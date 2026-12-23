@@ -1,0 +1,104 @@
+// Present-day car bodies for traffic and parked rows: one curved skin from sill to roof, so panels catch the light the way pressed steel does.
+// A shape is a centre line (nose to tail), a waist line and a few zones for glass. Original shapes; no makers' names, badges or logos.
+// Same output as trafficGeometry in carmodel.js: `color` plus `paintMask` (1 where the instance colour paints it), wheels on the ground at y = 0, +z forward.
+import * as THREE from 'three';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const GLASS = 0x1a242c, BLACK = 0x15171a, LAMP = 0xf1f3ea, RED = 0xb3241b, ALLOY = 0xa9adad;
+/* [fraction of half length, metres up]; screen and rear: where the glass runs along the centre line; side: the side windows; posts: pillars between them */
+export const MODERN = {
+  metro: { top: [[1, .56], [.985, .66], [.94, .735], [.8, .82], [.6, .895], [.42, .955], [.03, 1.37], [-.1, 1.43], [-.28, 1.44], [-.45, 1.385], [-.76, 1.09], [-.85, 1.055], [-.975, 1.035], [-1, .93]], waist: [.9, .985], screen: [.42, .05], rear: [-.45, -.75], side: [.33, -.63], posts: [-.13], trim: false },
+  hatch: { top: [[1, .56], [.98, .69], [.93, .78], [.78, .87], [.6, .93], [.47, .985], [.06, 1.38], [-.08, 1.45], [-.4, 1.455], [-.74, 1.4], [-.8, 1.36], [-.95, 1.0], [-.985, .9], [-1, .74]], waist: [.93, 1.01], screen: [.47, .08], rear: [-.8, -.94], side: [.37, -.78], posts: [-.16, -.62], trim: false, gate: true },
+  suv: { top: [[1, .7], [.985, .84], [.94, .93], [.78, 1.0], [.6, 1.045], [.45, 1.085], [.1, 1.56], [-.05, 1.655], [-.4, 1.67], [-.78, 1.61], [-.84, 1.57], [-.96, 1.14], [-.985, 1.02], [-1, .84]], waist: [1.03, 1.12], screen: [.45, .12], rear: [-.84, -.95], side: [.36, -.82], posts: [-.12, -.58], trim: true, rack: true, gate: true },
+  panelvan: { top: [[1, .64], [.985, .84], [.95, .98], [.86, 1.1], [.74, 1.21], [.67, 1.29], [.44, 2.12], [.36, 2.29], [.2, 2.36], [-.3, 2.39], [-.9, 2.37], [-.975, 2.31], [-1, 2.12]], waist: [1.2, 1.24], screen: [.66, .43], rear: [-.985, -.99], side: [.52, .16], posts: [.17], trim: true, gate: true, roof: .9, tail: 1.12 },
+  /* the square-shouldered saloon of the late eighties: flat bonnet, upright glass, a proper boot, four round lamps */
+  saloon: { top: [[1, .62], [.988, .77], [.96, .835], [.72, .885], [.5, .915], [.38, .945], [.12, 1.315], [.05, 1.36], [-.08, 1.385], [-.26, 1.38], [-.35, 1.335], [-.55, .985], [-.6, .955], [-.95, .925], [-.985, .87], [-1, .74]], waist: [.875, .915], screen: [.37, .13], rear: [-.36, -.54], side: [.31, -.47], posts: [-.09], trim: false, roof: .72, tail: .72, bow: .04, retro: true },
+  /* the minibus taxi: a sloped nose running straight into a tall screen, a row of windows to the tail */
+  minibus: { top: [[1, .62], [.985, .8], [.95, .92], [.86, 1.05], [.75, 1.15], [.68, 1.21], [.43, 1.96], [.35, 2.09], [.2, 2.16], [-.3, 2.19], [-.88, 2.17], [-.965, 2.11], [-1, 1.95]], waist: [1.13, 1.17], screen: [.67, .42], rear: [-.985, -.99], side: [.455, -.93], posts: [.17, -.14, -.44, -.71], trim: true, gate: true, roof: .85, tail: 1.02, bands: [[.86, .1, 0xe7b62a], [.77, .045, 0x2a6b45]], pane: [1.36, .56, 1.68] },
+  /* the bakkie: a cab with an open load bed behind it; `tub` is where the bed starts, and its tailgate folds down */
+  bakkie: { top: [[1, .74], [.985, .9], [.94, .985], [.8, 1.035], [.6, 1.07], [.46, 1.1], [.17, 1.65], [.08, 1.74], [-.08, 1.78], [-.19, 1.765], [-.245, 1.69], [-.262, 1.1], [-.97, 1.09], [-1, 1.04]], waist: [1.02, 1.04], screen: [.455, .19], rear: [-.25, -.257], side: [.35, -.2], posts: [-.215], trim: true, roof: .74, tail: .8, tub: -.28 },
+  /* the cash van: an armoured cab and a tall steel box */
+  cashvan: { top: [[1, .82], [.985, 1.02], [.94, 1.11], [.8, 1.18], [.6, 1.23], [.545, 1.26], [.35, 1.87], [.26, 1.97], [.1, 2.0], [.03, 1.95], [.012, 1.08], [-1, 1.06]], waist: [1.15, 1.16], screen: [.54, .37], rear: [-.985, -.99], side: [.42, .08], posts: [.095], trim: true, gate: true, roof: .8, tail: .84, bed: .02, cargo: 2.36, bands: [[1.42, .22, 0xe0a020], [1.24, .07, 0x23282b]] },
+  /* the sports coupe: a long low nose, the cabin set back and the roof falling in one line to the tail */
+  sports: { top: [[1, .5], [.985, .6], [.94, .675], [.8, .765], [.6, .845], [.42, .895], [.3, .93], [-.06, 1.195], [-.16, 1.24], [-.3, 1.235], [-.5, 1.15], [-.8, .975], [-.95, .935], [-.985, .88], [-1, .76]], waist: [.82, .89], screen: [.31, -.04], rear: [-.36, -.76], side: [.23, -.52], posts: [-.25], trim: false, roof: .62, tail: .79, lip: true, two: true },
+  /* a light truck: a short-nosed cab on a chassis with a box behind it; `bed` is where the cab ends and the bare frame starts */
+  boxtruck: { top: [[1, .75], [.985, 1.05], [.95, 1.28], [.86, 1.44], [.8, 1.54], [.665, 2.4], [.6, 2.56], [.32, 2.6], [.275, 2.5], [.262, 1.02], [-1, 1.0]], waist: [1.5, 1.5], screen: [.79, .67], rear: [-.985, -.99], side: [.633, .3], posts: [.318], trim: true, gate: true, roof: .86, tail: .82, bed: .27, cargo: 3.1 }
+};
+const curve = (P, f) => { for (let i = 1; i < P.length; i++) if (f >= P[i][0]) { const m = j => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0] || 1); }, [a, ya] = P[i - 1], [b, yb] = P[i], h = b - a, t = (f - a) / h, d = (yb - ya) / h, lim = v => d === 0 || v * d < 0 ? 0 : Math.sign(d) * Math.min(Math.abs(v), 3 * Math.abs(d)), m0 = lim(m(i - 1)), m1 = lim(m(i)), t2 = t * t, t3 = t2 * t; return ya * (2 * t3 - 3 * t2 + 1) + m0 * h * (t3 - 2 * t2 + t) + yb * (3 * t2 - 2 * t3) + m1 * h * (t3 - t2); } return P.at(-1)[1]; };
+
+const lerp = (a, b, t) => a + (b - a) * t, sat = v => Math.max(0, Math.min(1, v)), lowOf = M => M.trim ? .28 : .2;
+/* the front door: from just ahead of the first pillar to just behind the screen. The single source for the panel that swings and the hole it leaves. */
+export function modernDoor(p, shape) { const M = MODERN[shape], hl = p.L / 2; return { z0: M.posts[0] * hl - .045, z1: M.side[0] * hl - .16, y0: lowOf(M) + .13, y1: Math.min(M.waist[0], p.belt - .12) }; }
+/* the skin as loose faces: fn(corner, corner, corner, colour or null for paint, 1 or -1 for that side's front door, 2 for the boot lid or tailgate, 3 for the bonnet, else 0) */
+function skin(p, shape, fn) {
+  const M = MODERN[shape], hl = p.L / 2, W2 = p.W / 2, R = p.wr + .05, low = lowOf(M), door = modernDoor(p, shape);
+  const width = widthOf(p), bowed = z => (z > 0 ? -1 : 1) * (M.bow ?? .15) * sat(1 - (hl - Math.abs(z)) / .5);
+  const ring = z => {
+    const f = z / hl, w = width(z), yc = curve(M.top, f), waist = lerp(M.waist[1], M.waist[0], sat((f + .8) / 1.25)), belt = Math.min(waist, yc - .045), up = sat((yc - belt - .05) / .34); let yb = low + .07 * (1 - sat((hl - Math.abs(z)) / .3)) ** 2; for (const c of [p.wb / 2, -p.wb / 2]) { const d = z - c; if (Math.abs(d) < R) yb = Math.max(yb, p.wr + Math.sqrt(R * R - d * d)); } yb = Math.min(yb, belt - .16);
+    const xb = w - .045, xe = lerp(w - .13, W2 * (M.roof || .655), up), ye = yc - lerp(.02, .055, up), L = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], A = [xb, belt], E = [xe, ye], s1 = Math.max(yb + .05, Math.min(low + .13, belt - .12)), s2 = Math.max(s1 + .02, lerp(low, belt, .52)), s3 = Math.max(s2 + .02, belt - .085), G5 = L(A, E, .07), G6 = L(A, E, .9); G5[0] += .012 * up; G6[0] += .02 * up;
+    return [[w - .055, yb], [w - .012, s1], [w, s2], [w - .006, s3], A, G5, G6, E, [xe * .56, yc - .012], [0, yc]].map(([x, y]) => [x, y, z + bowed(z) * (x / W2) ** 2]);
+  };
+  const zs = new Set([hl, hl - .03, hl - .08, hl - .16, hl - .3, -hl, -hl + .03, -hl + .08, -hl + .18]), gz = []; for (const f of [...M.screen, ...M.rear, ...M.side, ...M.top.map(q => q[0])]) zs.add(f * hl); zs.add(door.z1); for (const f of M.posts) { zs.add(f * hl + .045); zs.add(f * hl - .045); gz.push(f * hl); }
+  for (const c of [p.wb / 2, -p.wb / 2]) for (let i = 0; i <= 9; i++) zs.add(c - Math.cos(Math.PI * i / 9) * R); const Z = [...zs].filter(z => Math.abs(z) <= hl).sort((a, b) => b - a).filter((z, i, a) => !i || a[i - 1] - z > .012);
+  const face = (a, b, c, d, k, s) => { fn(a, b, c, k, s); fn(a, c, d, k, s); }, flip = v => [-v[0], v[1], v[2]]; let prev = null, pz = 0;
+  for (const z of Z) { const cur = ring(z); if (prev) { const m = (z + pz) / 2, f = m / hl, side = f < M.side[0] && f > M.side[1], post = gz.some(q => Math.abs(m - q) < .046), pane = f < M.screen[0] && f > M.screen[1] || f < M.rear[0] && f > M.rear[1];
+      for (let k = 0; k < 9; k++) { if (k > 6 && M.tub && f < M.tub && f > -.965) continue; const c = M.bed && f < M.bed && (k < 7 || f > M.rear[0]) || k === 0 && M.trim ? BLACK : k === 4 && side ? BLACK : k === 5 && side ? (post ? BLACK : GLASS) : k >= 7 && pane ? GLASS : null, a = prev[k], b = prev[k + 1], d = cur[k + 1], e = cur[k], s = k > 0 && k < 6 && m < door.z1 && m > door.z0 ? 1 : 0, t = M.tub && f < M.rear[0] ? 0 : k > 6 && (M.gate ? f < M.rear[0] : f < M.rear[1] && f > -.96) ? 2 : k > 6 && f > M.screen[0] && f < .94 ? 3 : 0; face(a, e, d, b, c, t || s); face(flip(a), flip(b), flip(d), flip(e), c, t || -s); } } prev = cur; pz = z; }
+  for (const [z, s] of [[Z[0], 1], [Z.at(-1), -1]]) { const r = ring(z), pts = [...r, ...r.slice(0, 9).reverse().map(flip)], c = [0, (r[0][1] + r[9][1]) / 2, z]; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; s > 0 ? fn(c, a, b, null, 0) : fn(c, b, a, null, M.tub ? 2 : 0); }); }
+}
+const widthOf = p => z => { const hl = p.L / 2, e = sat((hl - Math.abs(z)) / (z > 0 ? .62 : .46)), t = z / hl; return p.W / 2 * (1 - (z > 0 ? .2 : .13) * (1 - Math.sqrt(1 - (1 - e) ** 2)) - .02 * t * t); };
+/* what sits on the skin: box(w, h, d, x, y, z, colour or null, yaw, role). Roles 'door' and 'mirror' belong to the front doors. */
+function fittings(p, shape, box) {
+  const M = MODERN[shape], hl = p.L / 2, W2 = p.W / 2, low = lowOf(M), R = p.wr + .05, width = widthOf(p), gz = M.posts.map(f => f * hl);
+  // the face: slim lamps wrapping the corners, a dark mouth, a lamp bar at the back
+  const yl = curve(M.top, .955) - .075, yt = M.tail ?? curve(M.top, -.985) - .1, wn = width(hl - .1), wt = width(-hl + .08), high = M.trim ? .1 : 0;
+  if (M.retro) retroFace(p, box, wn, wt);
+  for (const s of [-1, 1]) {
+    if (!M.retro) { box(.36, .075, .1, s * (wn - .2), yl, hl - .115, BLACK, s * .42); box(.33, .026, .105, s * (wn - .195), yl + .022, hl - .105, LAMP, s * .42); box(.1, .042, .105, s * (wn - .27), yl - .017, hl - .085, LAMP, s * .42); box(.2, .1, .05, s * (wn - .2), .4 + high, hl - .075, BLACK, s * .3); box(.05, .03, .06, s * (wn - .22), .4 + high, hl - .06, LAMP);
+    box(.34, .08, .07, s * (wt - .2), yt, -hl + .085, RED, -s * .34); box(.05, .05, .075, s * (wt - .24), yt, -hl + .065, 0xe3e1d2, -s * .34);
+    }
+    box(.2, .03, .05, s * (W2 - .01), M.waist[0] + .035, M.side[0] * hl - .2, BLACK, 0, 'mirror'); box(.17, .11, .09, s * (W2 + .05), M.waist[0] + .085, M.side[0] * hl - .2, null, 0, 'mirror'); box(.13, .08, .012, s * (W2 + .055), M.waist[0] + .085, M.side[0] * hl - .25, 0x8f989c, 0, 'mirror'); for (const q of [M.side[0] * hl - .16, ...gz.slice(0, 1), ...(M.two ? [] : [Math.max(M.side[1] * hl + .22, -p.wb / 2 + R - .1)])]) box(.008, M.waist[0] - low - .22, .011, s * (W2 - .004), (M.waist[0] + low) / 2 + .02, q, BLACK); for (const q of M.bed || M.two ? [gz[0] + .1] : [gz[0] + .1, gz[0] - .7]) box(.02, .024, .17, s * (W2 + .004), M.waist[0] - .13, q, null, 0, q > gz[0] ? 'door' : '');
+    if (M.rack) box(.035, .035, hl * .95, s * W2 * .62, curve(M.top, -.35) - .015, -.36 * hl, BLACK);
+  }
+  if (M.bed) { const a = M.bed * hl - .12, b = -hl + .04, m = (a + b) / 2, h = M.cargo - 1.06; box(p.W + .04, h, a - b, 0, 1.06 + h / 2, m, 0xe9e7df); for (const s of [-1, 1]) { box(.03, .1, a - b + .02, s * (W2 + .015), 1.1, m, 0x8d9294); box(.03, .08, a - b + .02, s * (W2 + .015), M.cargo - .05, m, 0x8d9294); box(.05, .42, p.wb - 1.3, s * (W2 - .06), .72, 0, 0x8d9294); for (const q of [a, b]) box(.06, h, .06, s * (W2 + .01), 1.06 + h / 2, q, 0x8d9294); box(.05, h - .2, .03, s * .05, 1.06 + h / 2, b - .015, 0x6d7274); } }
+  if (M.lip) { box(W2 * 1.5, .028, .13, 0, .955, -hl * .975, null); for (const s of [-1, 1]) { box(.3, .1, .05, s * W2 * .5, low + .13, -hl + .02, BLACK); box(.012, .1, .34, s * (W2 - .004), .52, -.36 * hl, BLACK); } }
+  if (M.pane) box(M.pane[0], M.pane[1], .02, 0, M.pane[2], -hl - .004, GLASS);
+  if (M.tub) { const a = M.tub * hl, b = -hl + .1, m = (a + b) / 2, q = 0x2a2c2c; box(p.W - .3, .04, a - b, 0, .62, m, q); for (const s of [-1, 1]) { box(.03, .46, a - b, s * (W2 - .16), .84, m, q); box(.09, .04, a - b + .1, s * (W2 - .13), 1.09, m, BLACK); } box(p.W - .3, .48, .03, 0, .85, a, q); box(p.W - .24, .46, .03, 0, .86, -hl + .06, q); for (let i = -3; i <= 3; i++) box(.03, .016, a - b, i * .2, .648, m, 0x3a3d3d); }
+  if (M.bands) { const d = modernDoor(p, shape), e = hl * .72; for (const [y, h, c] of M.bands) for (const s of [-1, 1]) for (const [a, b, role] of M.bed ? [[-hl + .06, M.bed * hl - .14, '']] : [[d.z1, e, ''], [d.z0, d.z1, 'door'], [-hl + .3, d.z0, '']]) box(.016, h, b - a - .008, s * (W2 + (M.bed ? .024 : 0)), y, (a + b) / 2, c, 0, role); }
+  if (p.livery) { const d = modernDoor(p, shape), e = hl * .72; for (const s of [-1, 1]) for (const [a, b, role] of [[d.z1, e, ''], [d.z0, d.z1, 'door'], [-e, d.z0, '']]) { box(.018, .2, b - a - .008, s * (W2 - .001), .7, (a + b) / 2, 0x17407f, 0, role); box(.018, .045, b - a - .008, s * W2, .825, (a + b) / 2, 0xe7b62a, 0, role); }
+    const y = curve(M.top, -.1); box(1.05, .05, .24, 0, y + .02, -.1 * hl, 0x1b1d1f); for (const s of [-1, 1]) box(.42, .11, .2, s * .27, y + .09, -.1 * hl, 0x2a57c4); }
+  if (M.retro) return;
+  box(W2 * .98, .1 + high * .6, .05, 0, yl - .17, hl - .022, BLACK); box(W2 * 1.25, .075, .05, 0, low + .15, hl - .03, BLACK); box(W2 * 1.04, .1, .05, 0, low + .1, -hl + .015, BLACK); box(W2 * 1.0, .018, .03, 0, yt + .02, -hl + .01, RED); for (const s of [1, -1]) box(.46, .11, .014, 0, s > 0 ? yl - .28 : yt - .17, s * (hl + .008), 0xe3e1d2);
+}
+/* black grille between four round lamps, bright-edged bumpers that wrap the corners, a rubbing strip along each side */
+function retroFace(p, box, wn, wt) {
+  const hl = p.L / 2, W2 = p.W / 2, CH = 0xb9bdbb, d = modernDoor(p, 'saloon'), R = p.wr + .06;
+  box(wn * 1.62, .175, .05, 0, .665, hl - .035, BLACK); for (const s of [-1, 1]) { box(.085, .15, .035, s * .055, .67, hl + .005, CH); box(.055, .12, .04, s * .055, .67, hl + .008, BLACK); for (const x of [.235, .4]) { box(.165, .165, .05, s * (wn - x), .665, hl - .012, CH, 0, 'round'); box(.14, .14, .06, s * (wn - x), .665, hl - .01, LAMP, 0, 'round'); } box(.17, .05, .05, s * (wn - .2), .505, hl - .03, 0xe08a24, s * .3); }
+  for (const [e, w] of [[1, wn], [-1, wt]]) { box(w * 1.86, .13, .12, 0, .405, e * (hl - .01), BLACK); box(w * 1.86, .022, .126, 0, .455, e * (hl - .01), CH); for (const s of [-1, 1]) { const x = widthOf(p)(e * (hl - .27)) + .012; box(.06, .13, .4, s * x, .405, e * (hl - .25), BLACK, -s * e * .2); box(.064, .022, .4, s * x, .455, e * (hl - .25), CH, -s * e * .2); } }
+  for (const s of [-1, 1]) { box(.32, .15, .05, s * (wt - .2), .7, -hl + .012, RED, -s * .1); box(.1, .15, .052, s * (wt - .06), .7, -hl + .035, 0xe08a24, -s * .5); box(.06, .06, .056, s * (wt - .31), .7, -hl + .008, 0xe3e1d2);
+    for (const [a, b, role] of [[d.z1, p.wb / 2 - R, ''], [d.z0, d.z1, 'door'], [-p.wb / 2 + R, d.z0, '']]) if (b - a > .05) box(.016, .045, b - a - .01, s * (W2 + .002), .56, (a + b) / 2, BLACK, 0, role); }
+  box(.46, .11, .014, 0, .4, hl + .056, 0xe3e1d2); box(.5, .12, .014, 0, .69, -hl - .008, 0xe3e1d2);
+}
+/* the driven car: the same skin split into body, doors and glass, each with its own normals already smoothed across the joins */
+export function modernSkin(p, shape) {
+  const pos = [], tag = []; skin(p, shape, (a, b, c, k, s) => { pos.push(...a, ...b, ...c); tag.push((k == null ? 'paint' : k === GLASS ? 'glass' : 'black') + s); });
+  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g = toCreasedNormals(g, .62); const P = g.attributes.position.array, N = g.attributes.normal.array, out = {};
+  tag.forEach((t, i) => { const o = out[t] ||= { p: [], n: [] }; for (let j = i * 9; j < i * 9 + 9; j++) { o.p.push(P[j]); o.n.push(N[j]); } });
+  const geo = t => { const o = out[t] || { p: [], n: [] }, b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(o.p.length / 3 * 2), 2)); return b; };
+  const at = f => [curve(MODERN[shape].top, f) - .03, f * p.L / 2];
+  return { paint: s => geo('paint' + s), glass: s => geo('glass' + s), black: s => geo('black' + s), fittings: box => fittings(p, shape, box), boot: MODERN[shape].tub ? [.56, -p.L / 2 + .02] : at(MODERN[shape].rear[MODERN[shape].gate ? 0 : 1]), hood: at(MODERN[shape].screen[0]) };
+}
+/* four wheels as plain geometry: tyre, dark dish, spokes and a rim edge */
+export function trafficWheels(p, put, spokes) {
+  for (const s of [-1, 1]) for (const z of [p.wb / 2, -p.wb / 2]) { const x = s * (p.W / 2 - .125), r = p.wr; put(new THREE.CylinderGeometry(r, r, .22, 18).rotateZ(Math.PI / 2).translate(x, r, z), 0x121314); put(new THREE.CylinderGeometry(r * .72, r * .72, .012, 18).rotateZ(Math.PI / 2).translate(x + s * .108, r, z), 0x1d2023);
+    for (let i = 0; i < spokes; i++) put(new THREE.BoxGeometry(.016, r * .7, .26 / spokes).translate(0, r * .36, 0).rotateX(i / spokes * Math.PI * 2).translate(x + s * .116, r, z), ALLOY); put(new THREE.TorusGeometry(r * .71, .013, 4, 18).rotateY(Math.PI / 2).translate(x + s * .112, r, z), ALLOY); }
+}
+/* the light one-piece car for traffic */
+export function modernGeometry(p, shape) {
+  const M = MODERN[shape], W2 = p.W / 2, low = lowOf(M), parts = [], tri = [], ink = [];
+  const put = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, c = new THREE.Color(hex ?? 0xffffff), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(new Float32Array(n).fill(hex == null ? 1 : 0), 1)); parts.push(g); };
+  const box = (w, h, d, x, y, z, c, ry = 0, role = '') => put((role === 'round' ? new THREE.CylinderGeometry(w / 2, w / 2, d, 14).rotateX(Math.PI / 2) : new THREE.BoxGeometry(w, h, d)).rotateY(ry).translate(x, y, z), c); skin(p, shape, (a, b, c, k) => { tri.push(...a, ...b, ...c); ink.push(k); });
+  { let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g = toCreasedNormals(g, .62); const n = ink.length * 3, col = new Float32Array(n * 3), mask = new Float32Array(n), c = new THREE.Color(); ink.forEach((k, i) => { c.set(k ?? 0xffffff); for (let j = 0; j < 3; j++) { c.toArray(col, (i * 3 + j) * 3); mask[i * 3 + j] = k == null ? 1 : 0; } }); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(mask, 1)); parts.push(g); }
+  trafficWheels(p, put, 5);
+  fittings(p, shape, box);
+  box(p.W - .36, .42, p.L - .5, 0, low + .27, 0, 0x101112); const g = mergeGeometries(parts); g.computeBoundingSphere(); return g;
+}

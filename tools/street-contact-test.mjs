@@ -59,3 +59,10 @@ test('blocked exit uses the opposite door, and never exits into a building',()=>
   assert.deepEqual(calls,[[1,true],[1,false]]);
   w.bi.resolve=()=>({moved:true});assert.equal(board(w,false),false);
 });
+
+test('a driver pulls out round your parked car, clears it, and comes back to the lane',()=>{
+  const sim=new Sim(new RoadGraph()),a={x:0,z:0,yaw:0};sim.parked={x:0.4,z:40,y:0};let near=99;
+  for(let i=0;i<900;i++){a.z+=5/60;a.x=-(a.dodge||0);sim.goRound(a,0,1,1/60);if(Math.abs(a.z-40)<4)near=Math.min(near,Math.abs(a.x-.4));}
+  assert.ok(near>2.2,'passed '+near+' m from its middle');assert.ok(Math.abs(a.dodge)<.05);
+  sim.parked=null;a.dodge=1;for(let i=0;i<60;i++)sim.goRound(a,0,1,1/60);assert.equal(a.dodge,0);
+});

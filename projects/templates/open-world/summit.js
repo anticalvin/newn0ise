@@ -142,9 +142,8 @@ export class Summit {
   /* ----- plants and rocks near the player (instanced, rebuilt as you walk) ----- */
   ensureVeg() {
     if (!this.vegMeshes) {
-      const shrub = new THREE.IcosahedronGeometry(0.55, 0).scale(1, 0.7, 1).translate(0, 0.35, 0), tuft = new THREE.ConeGeometry(0.22, 1.1, 5).translate(0, 0.55, 0), proteaH = new THREE.IcosahedronGeometry(0.22, 0).translate(0, 0.95, 0), rock = new THREE.IcosahedronGeometry(1, 0);
-      const mk = (geo, mat, max) => { const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.castShadow = false; this.group.add(m); return m; };
-      this.vegMeshes = { shrub: mk(shrub, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 1600), tuft: mk(tuft, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 1600), flower: mk(proteaH, new THREE.MeshStandardMaterial({ color: 0xd98a96, roughness: 0.7, flatShading: true }), 400), rock: mk(rock, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 700) };
+      const F = this.w.flora, mk = (sp, max) => { const m = new THREE.InstancedMesh(F.S[sp].geo, F.mat, max); m.userData.shared = true; m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; this.group.add(m); return m; };   // the world's own plants and stones
+      this.vegMeshes = { shrub: mk('shrub', 1600), tuft: mk('tuft', 1600), flower: mk('protea', 400), rock: mk('rock', 700) };
     }
   }
   buildVeg(px, pz) {
@@ -158,8 +157,8 @@ export class Summit {
       if (this.trail && !plantAllowed(this.trail, x, z, 0, 4.2)) continue;   // nothing grows within 4 m of the tread (jitter below moves a plant by up to 1.5 m)
       const plateau = h > 940 && slope < 0.25, south = Math.cos(asp - Math.PI / 2) * 0.5 + 0.5;   // south- and east-facing ravines are wetter
       const fy = (1 - sm(0.5, 0.85, slope)) * sm(130, 260, h) * (plateau ? 0.55 : 1) * (0.55 + 0.45 * south), r = h2(cx, cz, 3);
-      const place = (k, y, s, rot, c, sy = 1) => { const m = V[k]; if (n[k] >= m.instanceMatrix.count) return; e.set(0, rot, 0); q.setFromEuler(e); m.setMatrixAt(n[k], M.compose(p.set(x + (h2(cx, cz, 9) - 0.5) * 3, y, z + (h2(cx, cz, 10) - 0.5) * 3), q, sc.set(s, s * sy, s))); if (c !== undefined) m.setColorAt(n[k], col.setHex(c)); n[k]++; };
-      if (r < fy * 0.9) { const k = h2(cx, cz, 4); place('shrub', w.heightAt(x, z), 0.45 + k * 0.75, k * 6.28, [0x6f7340, 0x7d7a47, 0x5d6a3b, 0x8a8650][Math.floor(k * 4) % 4], 0.8 + h2(cx, cz, 5) * 0.5); if (h2(cx, cz, 6) < 0.18) place('flower', w.heightAt(x, z) + 0.3 * (0.45 + k * 0.75), 0.45 + k * 0.75, 0, [0xd98a96, 0xe8b36a, 0xd9d0b8][Math.floor(k * 3) % 3]); }
+      const place = (k, y, s, rot, c, sy = 1) => { const m = V[k]; if (n[k] >= m.instanceMatrix.count) return; e.set(0, rot, 0); q.setFromEuler(e); m.setMatrixAt(n[k], M.compose(p.set(x + (h2(cx, cz, 9) - 0.5) * 3, y, z + (h2(cx, cz, 10) - 0.5) * 3), q, sc.set(s, s * sy, s))); if (c !== undefined) m.setColorAt(n[k], col.setHex(c).multiplyScalar(.95 / Math.max(col.r, col.g, col.b))); n[k]++; };
+      if (r < fy * 0.9) { const k = h2(cx, cz, 4), bloom = h2(cx, cz, 6) < 0.18; if (!bloom) place('shrub', w.heightAt(x, z), 0.45 + k * 0.75, k * 6.28, [0x6f7340, 0x7d7a47, 0x5d6a3b, 0x8a8650][Math.floor(k * 4) % 4], 0.8 + h2(cx, cz, 5) * 0.5); else place('flower', w.heightAt(x, z) - .04, 0.5 + k * 0.6, k * 6.28); }
       else if (r < fy * 1.3) place('tuft', w.heightAt(x, z), 0.5 + h2(cx, cz, 7) * 0.8, h2(cx, cz, 8) * 6.28, [0x8d8a52, 0x9a8f5a, 0x78774a][Math.floor(h2(cx, cz, 11) * 3)]);
       const rr = h2(cx, cz, 12), rp = 0.07 + 0.55 * sm(0.4, 1.1, slope) + (plateau ? 0.25 : 0);
       if (rr < rp && n.rock < 700) { const k = h2(cx, cz, 13), s = 0.3 + k * k * k * (plateau ? 2.6 : 1.8); place('rock', w.heightAt(x, z) + s * 0.2, s, h2(cx, cz, 14) * 6.28, [0x9a8f7c, 0x8c8272, 0x7d7566, 0x9b7e60][Math.floor(k * 4) % 4], 0.55 + h2(cx, cz, 15) * 0.5); }
@@ -191,6 +190,7 @@ export class Summit {
     if (this.cable) this.rideCable(dt); else if (this.run.phase === 'ascent') this.runTick(dt, wk);
     this.photoKey(); this.markers(dt); this.hudTick(dt); this.envTick(dt);
   }
+  get ownsSky() { const k = this.w.walker; return this.active && !!(this.run?.phase === 'ascent' || this.cable || this.weather.forced || this.w.groundAt(k.x, k.z) > 220); }
   nearMountain(x, z) { const b = this.bbox; return !!b && x > b.x0 - 1400 && x < b.x1 + 1400 && z > b.z0 - 1600 && z < b.z1 + 900 || this.w.groundAt(x, z) > 140; }
   ownsWay(id) { return this.active && this.data.source.osmWays.includes(id); }
   climbAllowed(x, z) { if (!this.active) return false; const n = this.trail.nearest(x, z); return n.d < 3.2; }   // the mapped path is always walkable; off it, steep rock blocks
@@ -269,7 +269,7 @@ export class Summit {
     this.autoStart(wk);
   }
   envTick(dt) {
-    const A = this.tAcc; if (A.env < 0.5) return; A.env = 0; const e = this.env, a = this.a, wk = this.w.walker; if (!this.nearMountain(wk.x, wk.z)) { this.fogMul = 1; return; }
+    const A = this.tAcc; if (A.env < 0.5) return; A.env = 0; const e = this.env, a = this.a, wk = this.w.walker; if (!this.ownsSky) { this.fogMul = 1; this.rainSet = 0; return; }
     a.core.exec({ cmd: 'environment.set', cloud: clamp(0.15 + e.vis < 1 ? 0.8 : 0.2, 0, 1), wind: clamp(e.wind, 0, 1) }); const rain = e.rain; if (Math.abs((this.rainSet || 0) - rain) > 0.05) { this.rainSet = rain; a.core.exec({ cmd: 'weather.set', rain }); }
     this.fogMul = e.inCloud ? 1 + (1 - e.vis) * 26 : 1 + (1 - e.vis) * 1.5;
   }
@@ -309,7 +309,7 @@ export class Summit {
   }
   hudTick(dt) {
     if (this.tAcc.hud < 0.12) return; this.tAcc.hud = 0; this.ensureHud(); const h = this.hud, wk = this.w.walker, n = this.near || this.trail.nearest(wk.x, wk.z), near = this.nearMountain(wk.x, wk.z);
-    h.hidden = !near || !!this.w.god || this.w.mode === 'edit' || !!this.w.tour?.mode || this.w.driving || this.w.launch.root.visible; if (h.hidden) return;
+    h.hidden = !near || this.run.phase === 'idle' && n.d > 700 || !!this.w.god || this.w.mode === 'edit' || !!this.w.tour?.mode || this.w.driving || this.w.launch.root.visible; if (h.hidden) return;
     const r = this.run, $ = s => h.querySelector(s), prog = clamp(Math.max(r.maxS, 0) / this.trail.length, 0, 1), here = clamp(n.s / this.trail.length, 0, 1);
     $('#smt-fil').style.width = (prog * 100) + '%'; $('#smt-me').style.left = (here * 100) + '%';
     $('#smt-time').textContent = r.phase === 'idle' ? '--:--' : fmtTime(r.t); const e = this.env;
@@ -338,7 +338,7 @@ export class Summit {
       case 'world.summit.goto': return c.station === 'beacon' ? this.gotoBeacon() : this.gotoStation(c.station);
       case 'world.summit.photo': return this.photo();
       case 'world.summit.cable': return this.startCable(c.up === false ? 1 : c.up === true ? 0 : undefined);
-      case 'world.summit.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'summit.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.blend = 1; return { ok: true, msg: 'Weather: ' + c.state }; }
+      case 'world.summit.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'summit.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.forced = true; this.weather.blend = 1; return { ok: true, msg: 'Weather: ' + c.state }; }
       case 'world.summit.reset': { this.progress = blankProgress(); this.saveProgress(); this.run = new Run(this.trail, STATIONS, this.progress); this.vp.forEach(v => { v.taken = false; }); return { ok: true, msg: 'Progress cleared' }; }
       case 'world.summit.stamina': { this.stamina.v = clamp(+c.value, 0, 100); if (this.stamina.v > 25) this.stamina.exhausted = false; else if (this.stamina.v <= 0) this.stamina.exhausted = true; return { ok: true, stamina: this.stamina.v }; }
     }

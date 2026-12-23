@@ -15,7 +15,7 @@ import { personLook } from './phone/kit.js';
 
 const PRICES = { compact: 400, utility: 900 };
 const rainWord = r => r < 0.05 ? 'Dry' : r < 0.3 ? 'Light rain' : r < 0.65 ? 'Rain' : 'Heavy rain';
-const GENERIC = /^(dummy|brawler|heavy|enemy|npc|actor|player|target|bot|zombie)/i;
+const GENERIC = /^(dummy|brawler|heavy|enemy|npc|actor|player|target|bot|zombie|civilian)/i;
 const dist2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -33,22 +33,26 @@ export function createPhone(app) {
   const here = () => { const c = car(), P = player(); const p = c ? c.cp : P ? P.pos : { x: 0, z: 0 }; return { x: p.x, z: p.z }; };
   const yaw = () => { const c = car(), P = player(); return c ? c.yaw() : P ? P.ryaw : 0; };
   const pinPos = (w = st.waypoint()) => { if (!w) return null; if (w.actor) { const a = actorNamed(w.actor); return a ? { x: a.pos.x, z: a.pos.z } : (w.x != null ? w : null); } return { x: w.x, z: w.z }; };
+  // in South Africa the phone reads the world itself: its money, its car, the name of where you are
+  const world = () => { const G = app.geo; return G && G.active && G.play && G.play.record && G.shell ? G : null; }; let cashWas = null;
+  const watchCash = () => { const G = world(); if (!G) { cashWas = null; return; } const c = Math.round(G.play.record.credits), d0 = cashWas == null ? 0 : c - cashWas; cashWas = c; if (d0) S.push('phone.txWorld', { what: G.shell.place(), amount: d0, n: Date.now() }, 40); };
   const host = {
+    money: () => world() ? world().play.record.credits : S.get('wallet'), activity: () => S.get(world() ? 'phone.txWorld' : 'phone.tx') || [], cash: n => (world() ? 'R ' : '') + Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' '),
     a: app, store: st, music, get os() { return os; },
     hap(p) { if (!st.settings().haptics) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } },
-    cue(kind, vol = 1) { if (st.settings().sound) cue(music, kind, vol); },
+    cue(kind, vol = 1) { if (os) os.cues = (os.cues || 0) + 1; if (st.settings().sound) cue(music, kind, vol); },
     close() { return d.close(); },
     battery: () => bat, charging: () => !!car(),
     signal() { const r = app.weather ? app.weather.rain : 0; return r > 0.7 ? 2 : r > 0.4 ? 3 : 4; },
     env() { const e = app.env ? app.env.p : { time: 12, cloud: 0, wind: 0 }; return { time: e.time, cloud: e.cloud || 0, wind: e.wind || 0, day: app.env && app.env.day != null ? app.env.day : (e.time > 6 && e.time < 19 ? 1 : 0) }; },
     weather() { const W = app.weather, rain = W ? W.rain : 0, wet = W ? W.wet : 0, e = host.env(), night = app.lightpool ? app.lightpool.night > 0.5 : (e.time >= 19 || e.time < 6); return { rain, wet, night, icon: rain > 0.15 ? 'rain' : night ? 'moon' : e.cloud > 0.6 ? 'weather' : 'sun', label: rain > 0.05 ? rainWord(rain) : night ? 'Clear night' : e.cloud > 0.6 ? 'Cloudy' : 'Clear', sub: (night ? 'Night' : 'Day') + ' · wind ' + Math.round(e.wind * 12) + ' m/s' }; },
-    here, yaw, placeName() { const h = here(); return 'grid ' + Math.round(h.x / 100) + ', ' + Math.round(h.z / 100); },
+    world, here, yaw, placeName() { if (world()) return app.geo.shell.place(); const h = here(); return 'grid ' + Math.round(h.x / 100) + ', ' + Math.round(h.z / 100); },
     pinPos, distTo(w) { const p = pinPos(w); return p ? dist2(here(), p) : null; },
     pinInfo() { const w = st.waypoint(), p = pinPos(w); if (!p) return null; const d0 = dist2(here(), p), mins = m => m < 1 ? '<1 min' : Math.round(m) + ' min'; return { name: w.name || 'Pin', dist: d0, walk: mins(d0 / 1.4 / 60), drive: d0 > 350 ? mins(d0 / 14 / 60) : null }; },
-    setPin(p) { st.setWaypoint(p.actor ? { actor: p.actor, name: p.name || p.actor, x: p.x, z: p.z } : { x: p.x, z: p.z, name: p.name || 'Pin' }); os && os.toast('Pin set · ' + (p.name || 'Pin')); },
+    setPin(p) { st.setWaypoint(p.actor ? { actor: p.actor, name: p.name || p.actor, x: p.x, z: p.z } : { x: p.x, z: p.z, name: p.name || 'Pin' }); host.cue('pin'); os && os.toast('Pin set · ' + (p.name || 'Pin')); },
     people() { const h = here(), out = []; for (const c of st.contacts()) { const a = actorNamed(c.name); out.push({ name: c.name, role: c.role, dist: a ? dist2(h, a.pos) : null, reachable: !!a || ['Ines', 'Kai', 'Dealer'].includes(c.name) }); } for (const a of actors()) if (!out.some(o => o.name === a.name) && a.pos && dist2(h, a.pos) < 60) out.push({ name: a.name, role: 'Nearby', dist: dist2(h, a.pos), reachable: true }); return out; },
     callable(name) { return host.people().some(p => p.name === name && p.reachable); },
-    nearestCar() { const R = app.lv && app.lv.rt, h = here(); let best = null, bd = 1e9; for (const v of R && R.cars || []) { if (v === car()) continue; const dd = dist2(h, v.cp); if (dd < bd) { bd = dd; best = { x: v.cp.x, z: v.cp.z, name: 'Nearest car' }; } } return best; },
+    nearestCar() { if (world()) { const c = app.geo.car; return c ? { x: c.x, z: c.z, name: 'Your car' } : null; } const R = app.lv && app.lv.rt, h = here(); let best = null, bd = 1e9; for (const v of R && R.cars || []) { if (v === car()) continue; const dd = dist2(h, v.cp); if (dd < bd) { bd = dd; best = { x: v.cp.x, z: v.cp.z, name: 'Nearest car' }; } } return best; },
     places() { const h = here(), out = [], R = app.lv && app.lv.rt; for (const a of actors()) if (a.pos) out.push({ id: 'a-' + a.name, name: a.name, sub: 'Person', actor: a.name, x: a.pos.x, z: a.pos.z, dist: dist2(h, a.pos) }); const race = R && R.race; if (race && race.gates.length) { const g = race.gates[race.player ? race.player.p % race.N : 0]; out.push({ id: 'gate', name: 'Next checkpoint', sub: 'Race', x: g.x, z: g.z, dist: dist2(h, g) }); } const nc = host.nearestCar(); if (nc) out.push({ id: 'car', name: 'Nearest car', sub: 'Vehicle', x: nc.x, z: nc.z, dist: dist2(h, nc) }); return out.sort((p, q) => p.dist - q.dist).slice(0, 8); },
     mapData(cx, cz, R) {
       const roads = [], dots = [], G = app.geo, rt = app.lv && app.lv.rt;
@@ -58,32 +62,33 @@ export function createPhone(app) {
       const race = rt && rt.race; let route = null; if (race && race.gates.length) { route = race.gates.map(q => [q.x, q.z]); route.push(route[0]); const g = race.gates[race.player ? race.player.p % race.N : 0]; dots.push({ x: g.x, z: g.z, c: '#f0b86a', r: 6 }); }
       return { roads, dots, route };
     },
+    market: () => app.geo && app.geo.active && app.geo.life && app.geo.life.daily.own.phone() || null,
     vehicles: () => VEHICLES,
-    buy(id) { const owned = S.get('vehicles.owned') || [], price = PRICES[id]; if (!VEHICLES[id] || owned.includes(id)) return false; if (S.get('wallet') < price) { os && os.toast('Not enough money'); return false; } S.add('wallet', -price); S.push('vehicles.owned', id, 20); tx(VEHICLES[id].name, -price); st.say('Dealer', 'Your ' + VEHICLES[id].name + ' is registered to you.'); ev.emit('vehicle.bought', { model: id, price }); host.hap([10, 40, 18]); host.cue('ding'); return true; },
+    buy(id) { const owned = S.get('vehicles.owned') || [], price = PRICES[id]; if (!VEHICLES[id] || owned.includes(id)) return false; if (S.get('wallet') < price) { host.cue('no'); os && os.toast('Not enough money'); return false; } host.cue('pay'); S.add('wallet', -price); S.push('vehicles.owned', id, 20); tx(VEHICLES[id].name, -price); st.say('Dealer', 'Your ' + VEHICLES[id].name + ' is registered to you.'); ev.emit('vehicle.bought', { model: id, price }); host.hap([10, 40, 18]); host.cue('ding'); return true; },
     volume: () => S.get('phone.volume') ?? 0.6, setVolume(v) { music.vol(v); os && os.invalidate(); },
     // ---- messages: you write, they answer in their own time, and it all persists ----
     send(name, text) { st.say(name, text, { out: true }); host.replyLater(name, text); },
     replyLater(name, text) { if (!host.callable(name)) return; const my = epoch, wait = 1200 + Math.random() * 1600; setTimeout(() => { if (my !== epoch) return; const t = String(text), a = actorNamed(name), reply = t === 'location' ? 'Got it. I can see where you are.' : /where/i.test(t) ? (a ? 'I am about ' + Math.round(dist2(here(), a.pos)) + ' m away.' : 'Near the harbour. Come find me.') : /way|omw/i.test(t) ? 'See you soon.' : /thank/i.test(t) ? 'Anytime.' : /later/i.test(t) ? 'Sure. Take care.' : ['Okay.', 'Got it.', 'Sounds good.', 'Let me think about that.'][(t.length + name.length) % 4]; st.say(name, reply); }, wait); },
     // ---- calls ----
     callState: () => call,
-    startCall(name) { if (call) { os.toast('A call is already active'); return; } call = { name, phase: 'dialing', t0: os.t, incoming: false, ok: host.callable(name) }; ringtone(music, 'Orbit'); host.hap(10); os.push('call', name); },
+    startCall(name) { if (call) { os.toast('A call is already active'); return; } call = { name, phase: 'dialing', t0: os.t, incoming: false, ok: host.callable(name) }; nextRing = 0; host.hap(10); os.push('call', name); },
     incoming(name) { if (call) return false; call = { name, phase: 'incoming', t0: os.t, incoming: true, ok: true, born: performance.now() }; nextRing = 0; const n = st.notify(name, 'Incoming call', 'calls', name); if (d.open) { if (!os.locked && os.pageId !== 'call') os.push('call', name); } else banner(n, true); return true; },
-    answer() { if (!call || call.phase !== 'incoming') return; call.phase = 'connected'; call.t0 = os.t; host.hap(12); },
-    endCall(decline) { if (!call) return; const c = call; call = null; st.logCall(c.name, c.incoming ? (c.phase === 'incoming' ? (decline ? 'Declined' : 'Missed') : 'Incoming') : 'Outgoing'); if (c.incoming && c.phase === 'incoming' && !decline) st.notify('Missed call', c.name, 'calls', c.name); host.hap(10); if (os && os.pageId === 'call') os.back(); },
+    answer() { if (!call || call.phase !== 'incoming') return; call.phase = 'connected'; call.t0 = os.t; host.cue('pickup'); host.hap(12); },
+    endCall(decline) { if (!call) return; const c = call; call = null; host.cue('hangup'); st.logCall(c.name, c.incoming ? (c.phase === 'incoming' ? (decline ? 'Declined' : 'Missed') : 'Incoming') : 'Outgoing'); if (c.incoming && c.phase === 'incoming' && !decline) st.notify('Missed call', c.name, 'calls', c.name); host.hap(10); if (os && os.pageId === 'call') os.back(); },
     openCamera: () => camOpen(),
   };
   const apps = [...commsApps(host), ...worldApps(host), ...mediaApps(host), ...systemApps(host)];
   const d = new Device(app, { name: 'n0ise' }); os = new PhoneOS(host, apps); d.os = os; os.fresh = true;
   const tickCall = () => {
-    if (!call) return; const t = os.t - call.t0;
-    if (call.phase === 'dialing' && t > 1.8) { if (!call.ok) { call.phase = 'unavailable'; call.t0 = os.t; } else { call.phase = 'connected'; call.t0 = os.t; const a = actorNamed(call.name); st.say(call.name, a ? 'I’m ' + Math.round(dist2(here(), a.pos)) + ' m away. ' + (a.fall ? 'Give me a second.' : 'See you here.') : 'Hey. I can talk for a minute.', { silent: true }); ev.emit('phone.call', { actor: a ? a.id : call.name, distance: a ? Math.round(dist2(here(), a.pos)) : null }); } os.dirty = true; }
+    if (!call) return; const t = os.t - call.t0; if (call.phase === 'dialing' && performance.now() >= nextRing) { host.cue('dial'); nextRing = performance.now() + 2400; }
+    if (call.phase === 'dialing' && t > 1.8) { if (!call.ok) { call.phase = 'unavailable'; call.t0 = os.t; } else { call.phase = 'connected'; call.t0 = os.t; host.cue('pickup'); const a = actorNamed(call.name); st.say(call.name, a ? 'I’m ' + Math.round(dist2(here(), a.pos)) + ' m away. ' + (a.fall ? 'Give me a second.' : 'See you here.') : 'Hey. I can talk for a minute.', { silent: true }); ev.emit('phone.call', { actor: a ? a.id : call.name, distance: a ? Math.round(dist2(here(), a.pos)) : null }); } os.dirty = true; }
     else if (call.phase === 'unavailable' && t > 1.8) { const c = call; call = null; st.logCall(c.name, 'Unavailable'); if (os.pageId === 'call') os.back(); }
     else if (call.phase === 'incoming') { const now = performance.now(); if (now >= nextRing) { ringtone(music, st.settings().tone); host.hap([200, 120, 200]); nextRing = now + 2600; } if (now - call.born > 20000) host.endCall(false); }
   };
   // ---- DOM banner: one pooled glass pill for what arrives while the phone is down ----
   let bn = null, bt = 0;
   const banner = (n, isCall) => {
-    if (!st.settings().notifications || !d.playing() || (app.ui && app.ui.startOpen)) return; host.cue('ding'); host.hap(isCall ? [200, 120, 200] : 14);
+    if (!st.settings().notifications || !d.playing() || (app.ui && app.ui.startOpen)) return; host.cue(isCall ? 'receive' : n.app === 'messages' ? 'receive' : 'ding'); host.hap(isCall ? [200, 120, 200] : 14);
     if (!bn) { bn = document.createElement('button'); bn.type = 'button'; bn.className = 'glass'; bn.style.cssText = 'position:fixed;z-index:60;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);width:min(92vw,380px);min-height:56px;text-align:left;padding:10px 16px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:rgba(24,28,36,.82);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);color:#f3f4f6;font:500 13px/1.35 -apple-system,system-ui,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.2,.9,.25,1.1);cursor:pointer'; bn.onclick = () => { bn.style.transform = 'translate(-50%,-140%)'; const n0 = bn._n; if (n0 && d.playing()) { const r = d.show(); if (r.ok || d.open) { os.locked = false; os.lockY.snap(0); os.openNote(n0); } } }; document.body.appendChild(bn); }
     bn._n = n; bn.innerHTML = '<b style="font-weight:700;display:block">' + esc(n.title) + '</b><span style="opacity:.8">' + esc(n.text) + '</span>' + (isCall ? '<span style="float:right;color:#5fd39a;font-weight:700">Tap to answer</span>' : ''); requestAnimationFrame(() => { bn.style.transform = 'translate(-50%,0)'; }); clearTimeout(bt); bt = setTimeout(() => { bn.style.transform = 'translate(-50%,-140%)'; }, isCall ? 9000 : 4200);
   };
@@ -107,7 +112,7 @@ export function createPhone(app) {
       const src = app.renderer.domElement, w = 480, h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
       st.addPhoto({ id: 'p' + Date.now().toString(36), t: st.time(), place: host.placeName(), selfie: !!d.selfie, url: c.toDataURL('image/jpeg', 0.72) }); ev.emit('phone.photo', { count: S.get('phone.photos') });
       const f = d.camEl && d.camEl.querySelector('#cam-flash'); if (f) { f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); } const th = d.camEl && d.camEl.querySelector('#cam-thumb'); if (th) th.style.backgroundImage = 'url(' + st.photos()[0].url + ')';
-      host.cue('shutter'); host.hap(18); app.fx && app.fx.play('pickup', 0.3);
+      host.cue('shutter'); host.hap(18);
     } catch (e) { app.ui && app.ui.toast('Could not save the photo: ' + (e.message || e)); }
   };
   const show0 = d.show.bind(d); d.show = id => { const r = show0(id); if (bn && (r.ok || d.open)) bn.style.transform = 'translate(-50%,-140%)'; return r; };
@@ -119,8 +124,8 @@ export function createPhone(app) {
   // ---- per frame: the phone's own clock (battery, calls, meeting people) runs whether or not it is in your hand ----
   const upd = d.update.bind(d);
   d.update = dt => {
-    upd(dt); if (!d.open) os.t += dt; const lit = d.open && !os.locked; bat = Math.max(1, Math.min(100, bat + (car() ? 1 / 30 : lit ? -1 / 80 : -1 / 420) * dt)); const r = Math.round(bat); if (r !== batShown) { batShown = r; st.setBattery(r); if (r <= 20 && lowAt > 20) st.notify('Battery low', '20% left. A car charges the phone.', 'settings'); else if (r <= 10 && lowAt > 10) st.notify('Battery very low', '10% left.', 'settings'); lowAt = r; if (d.open) os.dirty = true; }
-    tickCall(); if ((meetT += dt) > 1) { meetT = 0; const h = here(); for (const a of actors()) if (a.pos && dist2(h, a.pos) < 5 && !a.metOnce && st.contacts().length < 24) { a.metOnce = true; st.meet(a.name, 'Local'); } }
+    upd(dt); if (!d.open) os.t += dt; const lit = d.open && !os.locked; bat = Math.max(1, Math.min(100, bat + (car() ? 1 / 30 : lit ? -1 / 80 : -1 / 420) * dt)); const r = Math.round(bat); if (r !== batShown) { batShown = r; st.setBattery(r); if (r <= 20 && lowAt > 20) host.cue('low'), st.notify('Battery low', '20% left. A car charges the phone.', 'settings'); else if (r <= 10 && lowAt > 10) host.cue('low'), st.notify('Battery very low', '10% left.', 'settings'); lowAt = r; if (d.open) os.dirty = true; }
+    tickCall(); if ((meetT += dt) > 1) { meetT = 0; watchCash(); const h = here(); for (const a of actors()) if (a.pos && dist2(h, a.pos) < 5 && !a.metOnce && st.contacts().length < 24) { a.metOnce = true; st.meet(a.name, 'Local'); } }
     const ok = !d.open && d.playing() && !(app.ui && (app.ui.startOpen || app.ui.modalOpen())) && !app.cinematic; b.style.display = ok ? 'flex' : 'none'; const dot = b.lastChild; if (dot) dot.style.display = st.unread() + st.unreadNotes() > 0 ? 'block' : 'none';
   };
   const disp = d.dispose.bind(d); d.dispose = () => { epoch++; removeEventListener('keydown', key); b.remove(); if (bn) bn.remove(); music.pause(); disp(); };

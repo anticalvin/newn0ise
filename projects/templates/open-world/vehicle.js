@@ -1,5 +1,6 @@
 // Player on foot and one drivable car. Both are kinematic controllers on the streamed terrain: they sample the tile heightfields, collide with building footprints and
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
+import { finishOwnCar } from './carfinish.js';
 import * as THREE from 'three';
 import { carMesh } from '../../../src/core/vehicle.js';
 import { HANDLING } from '../../../src/core/handling.js';
@@ -66,7 +67,7 @@ export class Car {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
     if (physicsOnly) return;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
-    const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = 0.86; g.add(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
+    const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = 0.86; g.add(car); finishOwnCar(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
   }
   // shared handling (profile 'drive.default', object id 'open-world.car'): the same layers as the level car
@@ -74,16 +75,18 @@ export class Car {
   setClass(id) {
     const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
     const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
-    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.8 * C.scale[1] + 0.06; g.add(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
+    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
   }
   /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
-    const road = w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
+    const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
-    this.terrain = sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
+    if ((this.wadeT = (this.wadeT || 0) - dt) <= 0) { this.wadeT = .12; const top = onRoad && !loose ? null : w.wilds?.freshAt(this.x, this.z); this.wade = top == null ? 0 : Math.max(0, Math.min(1.5, top - this.y)); }   // how deep the car stands in a river or dam
+    const wade = this.wade > .12 ? this.wade : 0;
+    this.terrain = wade ? 'Water' : sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
     const utility = this.clsId === 'bakkie', rough = !onRoad || loose;
     const targetGrip = sand ? .56 : loose ? .81 : rough ? .72 : 1;
     const blend = 1 - Math.exp(-6 * dt);
@@ -91,18 +94,19 @@ export class Car {
     const drag = (sand ? .26 : loose ? .064 : rough ? .105 : 0) * (utility ? .75 : 1);
     const hv = this.handling(), bo = w.boost || 1;
     const top = (rough ? (sand ? 15 : loose ? 24 : 20) : Math.min(40, Math.max(14, road.edge.cls.speed * 1.5))) * bo * hv.topSpeed;
+    const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
-    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / top);
+    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
     if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
     // Let momentum bleed off across verges and changes of road class.
     if (!this.air) {
       const grade = rough ? clamp(-Math.sin(this.pitch), -.55, .55) : 0;
-      a -= this.speed * drag + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
+      a -= this.speed * (drag + wade * 1.9) + (throttle || Math.abs(this.speed) > .5 ? grade * 5 : 0);
     }
-    this.speed = clamp(this.speed + a * dt, -7, Math.max(top, this.speed - 4 * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
+    this.speed = clamp(this.speed + a * dt, wade ? -2.5 : -7, Math.max(topNow, this.speed - (4 + wade * 16) * dt)); this.aLong += (a - this.aLong) * (1 - Math.exp(-10 * dt));
     // Lateral. Steering sets a yaw rate from the wheelbase (bicycle model); the front tyres can only deliver so much sideways acceleration (grip x surface x friction circle), the
     // rear likewise, minus whatever the driven axle is spending on acceleration (rwd loses rear grip under power, fwd loses front grip), and the handbrake takes most of the rear grip.
     // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.

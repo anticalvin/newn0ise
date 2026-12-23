@@ -4,7 +4,7 @@
 export const IDENTITY = {
   capetown: {
     title: 'Cape Town', line: 'Mother City · Atlantic light',
-    grade: { gain: [1.0, 1.0, 1.03], shade: [0.92, 1.0, 1.12], sat: 1.1, contrast: 1.07 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
+    grade: { gain: [1.0, 1.0, 1.03], shade: [0.98, 1.0, 1.05], sat: 1.1, contrast: 1.07 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
     ground: { dry: 0x9a916a, green: 0x74814f, park: 0x5d7d42, wood: 0x4a6038, dryb: 0xa3926a, lush: 0x5b7440, soil: [0.62, 0.55, 0.42] },
     grass: { tip: 0xa8a468, root: 0x5a6434, h: 0.34, cover: 0.62 }, trees: 'cape'
   },
@@ -28,4 +28,17 @@ export const IDENTITY = {
   }
 };
 IDENTITY.robben = { ...IDENTITY.capetown, title: 'Robben Island', line: 'Table Bay' };
-export const identityOf = key => IDENTITY[key] || IDENTITY.wild;
+/* The rest of the country by its real climate: winter-rain Cape, the Karoo and Kalahari, the bushveld, the green east coast, and the Highveld in between. */
+const W = IDENTITY.wild;
+Object.assign(IDENTITY, {
+  westcape: { ...IDENTITY.capetown, title: 'Western Cape', line: 'Vineyards and blue mountains' },
+  karoo: { ...W, title: 'Karoo', line: 'Koppies, windmills and a very big sky', grade: { gain: [1.08, 1.0, 0.9], shade: [1.04, 0.98, 0.98], sat: 0.96, contrast: 1.14 }, air: { color: [1.08, 1.0, 0.9], density: 0.7 }, ground: { dry: 0xb08c60, green: 0x958657, park: 0x7d8148, wood: 0x6a6b42, dryb: 0xb5895c, lush: 0x8a8450, soil: [0.68, 0.44, 0.28] }, grass: { tip: 0xc4ab72, root: 0x857248, h: 0.26, cover: 0.24 }, trees: 'karoo' },
+  bushveld: { ...W, title: 'Bushveld', line: 'Thorn trees and red earth', grade: { gain: [1.07, 1.0, 0.92], shade: [1.03, 0.99, 0.96], sat: 1.06, contrast: 1.1 }, air: { color: [1.08, 1.0, 0.9], density: 1.05 }, ground: { dry: 0xa9824e, green: 0x7d8143, park: 0x6b7e3c, wood: 0x57693a, dryb: 0xad8350, lush: 0x687c3e, soil: [0.66, 0.34, 0.2] }, grass: { tip: 0xc9ab62, root: 0x766a34, h: 0.62, cover: 0.7 }, trees: 'bushveld' },
+  eastcoast: { ...IDENTITY.durban, title: 'East Coast', line: 'Green hills down to the sea' }
+});
+export function biomeAt(lat, lon) {
+  if (lat == null) return 'wild'; if (lat < -31.2 && lon < 20.2 || lat < -33.55 && lon < 26.4) return 'westcape';
+  if (lon > 30.1 && lat < -26.8 || lon > 28 && lat < -31 || lon > 26.4 && lat < -32.9) return 'eastcoast';
+  if (lat > -25.65 || lon > 30.9 && lat > -26.5) return 'bushveld'; if (lon < 25.2) return 'karoo'; return 'wild';
+}
+export const identityOf = (key, lat, lon) => IDENTITY[key] || IDENTITY[biomeAt(lat, lon)];

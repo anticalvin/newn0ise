@@ -1,70 +1,53 @@
 import * as THREE from 'three';
+import { headOf } from './lighting.js';
+import { CRAFT, sail, sailPower } from './crafts.js';
+import { craftMesh } from './craftmodels.js';
 
-// Single local craft. The hull rides the same ocean samples as the swimmer.
+// The boat you are in: the speedboat you can call for anywhere at sea, or any boat taken from its mooring (venues.js). The hull rides the same ocean samples as the swimmer.
 export class Launch {
-  constructor(group) {
-    this.root=new THREE.Group();
-    group.add(this.root);
-    this.root.visible=false;
-    const part=(geo,color,x,y,z)=>{
-      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.38}));
-      m.position.set(x,y,z);this.root.add(m);return m;
-    };
-    const box=(w,h,d,...args)=>part(new THREE.BoxGeometry(w,h,d),...args);
-    const hull=new THREE.Shape();
-    hull.moveTo(-1,-2.7);hull.lineTo(1,-2.7);hull.lineTo(1,1);
-    hull.quadraticCurveTo(.9,2.3,0,3.35);hull.quadraticCurveTo(-.9,2.3,-1,1);hull.closePath();
-    for(const [y,d,color] of [[-.38,.64,0x123746],[.27,.08,0xe26336],[.35,.07,0xfff3d6]]){
-      const geo=new THREE.ExtrudeGeometry(hull,{depth:d,bevelThickness:.025,bevelSize:.03,bevelSegments:1});
-      geo.rotateX(Math.PI/2);part(geo,color,0,y+d,0);
-    }
-    box(1.76,.04,3.5,0x986844,0,.45,-.67);
-    for(const s of [-1,1]){
-      box(.14,.32,3.9,0xeeeade,.94*s,.58,-.65);
-      box(.62,.23,.68,0xffeacd,.46*s,.58,-.42);
-      box(.62,.62,.14,0xffeacd,.46*s,.83,-.78);
-    }
-    box(1.74,.48,.43,0x223236,0,.7,.67);
-    box(1.81,.48,.07,0x438795,0,1.12,.71).rotation.x=.45;
-    box(.52,1.25,.52,0x202328,0,.13,-2.91);
-  }
+  constructor(group) { this.group=group; this.root=new THREE.Group(); group.add(this.root); this.root.visible=false; this.item=null; this.c=CRAFT.launch; this.speed=0; }
+  hull(id,paint){ const k=id+paint; if(this.key===k)return; this.key=k; this.root.clear(); this.root.add(this.mesh=craftMesh(id,paint)); }
+  /* climb into a moored boat */
+  take(g,item){ const w=g.walker; this.item=item; this.c=item.c; item.busy=true; this.hull(item.id,item.paint); if(item.mesh)item.mesh.visible=false; Object.assign(w,{x:item.x,z:item.z,yaw:item.yaw}); this.start(w); g.a.cam.yaw=item.yaw+Math.PI; g.a.cam.dist=item.c.dist; }
+  start(w){ this.root.visible=true; this.speed=this.lean=0; this.yaw=w.yaw; this.timer=0; w.vx=w.vz=w.vy=w.speed=w.swim=0; w.swimming=false; }
   toggle(w){
-    this.root.visible=!this.root.visible;
-    this.speed=0;this.yaw=w.yaw;this.timer=0;
-    w.vx=w.vz=w.vy=w.speed=w.swim=0;w.swimming=false;
+    if(!this.root.visible){ this.item=null; this.c=CRAFT.launch; this.hull('launch',5); this.start(w); return; }
+    this.root.visible=false; w.vx=w.vz=w.vy=w.speed=w.swim=0; w.swimming=false; const o=this.item; this.item=null;
+    if(o){ Object.assign(o,{x:w.x,z:w.z,yaw:this.yaw,busy:false}); if(o.mesh)o.mesh.visible=true; }
+    this.c=CRAFT.launch;
   }
+  /* the wind of the shared environment, as a direction it comes from */
+  static wind(g){ const p=g.a.env.p,a=p.windAng||0; return {from:Math.atan2(-Math.cos(a),-Math.sin(a)),force:p.wind??.5}; }
   step(g,dt,input){
-    const w=g.walker;
-    this.speed+=(input.mz*(input.mz<0?5:24)-this.speed)*(1-Math.exp(-dt*1.05));
-    this.yaw-=input.mx*dt*(1.35-.025*Math.abs(this.speed));
-    const sx=Math.sin(this.yaw),sz=Math.cos(this.yaw);
-    const x=w.x+sx*this.speed*dt,z=w.z+sz*this.speed*dt;
-    const lead=Math.sign(this.speed)*3;
-    if([0,lead].every(d=>g.heightAt(x+sx*d,z+sz*d)<-.45 && !g.bi.inside(x+sx*d,z+sz*d))){
-      w.x=x;w.z=z;
-    }else this.speed=0;
-    const wave=d=>g.ocean.heightAt(w.x+sx*d,w.z+sz*d);
-    w.y=wave(0);w.yaw=this.yaw;
+    const w=g.walker,c=this.c,s=this.s||={},wind=Launch.wind(g);
+    Object.assign(s,{x:w.x,z:w.z,yaw:this.yaw,speed:this.speed,lean:this.lean});
+    const ev=sail(s,c,input,dt,wind,this.env||={clear:(x,z,d)=>g.heightAt(x,z)<-d&&!g.bi.inside(x,z)&&(g.venues?.deckAt(x,z)??null)===null});
+    this.speed=s.speed;this.yaw=s.yaw;this.lean=s.lean;w.x=s.x;w.z=s.z;w.yaw=s.yaw;
+    if(ev==='bump')g.a.fx?.play?.('thud',.8);
+    this.dead=c.sail&&input.mz>0&&!sailPower(s.yaw-wind.from);
+    if(this.dead&&!(this.told>0)){this.told=14;g.say('No wind in the sails · turn across it',2600);}this.told-=dt;
+    const sx=Math.sin(this.yaw),sz=Math.cos(this.yaw),L=c.len*.33,wave=d=>g.ocean.heightAt(w.x+sx*d,w.z+sz*d),y=wave(0);
+    // a light hull thrown off a crest falls back; a heavy one ploughs through
+    if(c.hop&&this.y!==undefined&&this.speed>14){this.vy=(this.vy||0)-9.8*dt;const fly=this.y+this.vy*dt;if(fly>y){this.y=fly;}else{this.vy=Math.max(0,(y-this.y)/Math.max(dt,.005))*.55;this.y=y;}}else{this.y=y;this.vy=0;}
+    w.y=this.y;
     this.root.position.set(w.x-g.origin.x,w.y,w.z-g.origin.z);
-    this.root.rotation.set((wave(-2)-wave(2))*.22-this.speed*.003,this.yaw,-input.mx*this.speed*.008,'YXZ');
-    if((this.timer-=dt)<0 && Math.abs(this.speed)>2){
-      this.timer=.14;
-      for (const side of [-1,1]) {
-        const spread = side*(1+Math.abs(this.speed)*.046);
-        g.ocean.water.splash(this.root.position.x-4*sx+sz*spread,this.root.position.z-4*sz-sx*spread,1.05);
-      }
-      g.ocean.water.splash(this.root.position.x-3*sx,this.root.position.z-3*sz,1.6);
+    this.root.rotation.set((wave(-L)-wave(L))/L*.42*c.ride-Math.max(0,this.speed)/c.vmax*(c.len<7?.07:.02),this.yaw,this.lean+Math.sin(performance.now()/900)*.016,'YXZ');
+    this.mesh.userData.tick(dt,0,Math.sin(s.yaw-wind.from),this.speed);
+    const pace=Math.abs(this.speed);
+    if((this.timer-=dt)<0 && pace>2 && w.y<y+.4){
+      this.timer=.14;const back=c.len*.5,size=.55+c.len*.08*Math.min(1,pace/8);
+      for (const side of [-1,1]) { const spread=side*(c.len*.17+pace*.046); g.ocean.water.splash(this.root.position.x-back*1.2*sx+sz*spread,this.root.position.z-back*1.2*sz-sx*spread,size); }
+      if(!c.sail&&!c.paddle)g.ocean.water.splash(this.root.position.x-back*sx,this.root.position.z-back*sz,size*1.5);
     }
   }
 }
-
 export class NightDrive {
   constructor(group,car){
     const beam=this.beam=new THREE.SpotLight(0xfff2d7,0,64,.48,.55,1.55);
     beam.position.set(0,.86,2.28);beam.target.position.set(0,-.7,20);
     car.model.add(beam,beam.target);
     this.delay=0;
-    this.pool=Array.from({length:3},()=>{
+    this.pool=Array.from({length:6},()=>{
       const lamp=new THREE.PointLight(0xffbf78,0,13,1.65);group.add(lamp);return lamp;
     });
   }
@@ -79,15 +62,15 @@ export class NightDrive {
     this.delay=.18;this.origin=g.origin.x;this.z=g.origin.z;
     const near=[];
     for(const t of g.tiles.values())if(t.props&&t.lampPoints){
-      for(const [lx,y,lz] of t.lampPoints){
-        const x=lx+t.ox,z=lz+t.oz,d=(x-g.walker.x)**2+(z-g.walker.z)**2;
-        if(d<2500)near.push({x,y,z,d});
+      for(const l of t.lampPoints){
+        const [lx,y,lz]=headOf(l),x=lx+t.ox,z=lz+t.oz,d=(x-g.walker.x)**2+(z-g.walker.z)**2;
+        if(d<3600)near.push({x,y,z,d,k:l[4]||0});
       }
     }
     near.sort((a,b)=>a.d-b.d);
     this.pool.forEach((l,i)=>{
-      const p=near[i];l.intensity=p?dark*52:0;
-      if(p)l.position.set(p.x-this.origin,p.y+4.65,p.z-this.z);
+      const p=near[i];l.intensity=p?dark*[95,170,420][p.k]:0;
+      if(!p)return;l.distance=[17,26,42][p.k];l.color.setHex([0xffb469,0xffc88c,0xeaf0ff][p.k]);l.position.set(p.x-this.origin,p.y-.15,p.z-this.z);
     });
   }
 }

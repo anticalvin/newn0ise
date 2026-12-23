@@ -46,6 +46,8 @@ export function gaitAt(sp, leg = 0.81) {
 const mkFoot = () => ({ p: new V(), p0: new V(), p1: new V(), mode: 0, t: 0, T: 0.4, u: 0, planted: 9, yaw: 0, yaw0: 0, pitch: 0, pitch0: 0, gy: 0, clr: 0 });
 const damp = (o, x, v, want, st, dt) => { const om = 2 / st, k = om * dt, ex = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k), d = o[x] - want, tp = (o[v] + om * d) * dt; o[v] = (o[v] - om * tp) * ex; o[x] = want + (d + tp) * ex; };
 
+// Setting off, the standing foot starts under the hip instead of well ahead of it, so the first swing is a quick one: at the normal pace the body outruns that foot and sinks.
+const FIRST = 1.6;
 export class Gait {
   constructor() {
     this.f = [mkFoot(), mkFoot()]; this.onStep = null; this.stepsMade = 0; this.tmp = [new V(), new V(), new V()]; this.reset(); this.live = false;
@@ -86,14 +88,14 @@ export class Gait {
   start(hc, yaw, G) {
     const a = v => (v.p.x - hc.x) * this.vx + (v.p.z - hc.z) * this.vz, up = this.f.findIndex(f => f.mode === 1), first = up >= 0 ? up : a(this.f[0]) <= a(this.f[1]) ? 0 : 1, d = gaitAt(this.sp, G.L1 + G.L2).duty;
     const u = up >= 0 ? this.f[up].u : 0; this.walking = true; this.phase = frac(d + u * (1 - d) - first * 0.5 + 1e-4);
-    if (up < 0) this.lift(this.f[first], hc);
+    this.first = FIRST; if (up < 0) this.lift(this.f[first], hc);
   }
   stop() { this.walking = false; for (const f of this.f) if (f.mode === 1) { f.p0.copy(f.p); f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.t = 0; f.u = 0; f.T = 0.2; f.clr = 0.02; f.gy = f.p.y; f.set = true; } }
   lift(f, hc) { f.mode = 1; f.u = 0; f.t = 0; f.p0.copy(f.p); if (hc) { f.rx = f.p.x - hc.x; f.rz = f.p.z - hc.z; } f.gy = f.p.y; f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.set = false; }
-  land(f, i, sp) { f.mode = 0; f.planted = 0; f.u = 0; f.p.x = f.p1.x; f.p.z = f.p1.z; f.p.y = f.p1.y; this.stepsMade++; if (this.onStep) this.onStep(-i2s(i), sp); }
+  land(f, i, sp) { f.mode = 0; f.planted = 0; f.u = 0; f.p.x = f.p1.x; f.p.z = f.p1.z; f.p.y = f.p1.y; this.stepsMade++; this.first = 0; if (this.onStep) this.onStep(-i2s(i), sp); }
   // ---- travelling: both feet on the stride clock ----
   stride(hc, dt, C) {
-    const { yaw, G, Lc, sp, k, ground } = C, dx = sp > 0.05 ? this.vx / sp : Math.sin(yaw), dz = sp > 0.05 ? this.vz / sp : Math.cos(yaw), f0 = k.cad / 2, travel = sp * k.duty / f0;
+    const { yaw, G, Lc, sp, k, ground } = C, dx = sp > 0.05 ? this.vx / sp : Math.sin(yaw), dz = sp > 0.05 ? this.vz / sp : Math.cos(yaw), f0 = k.cad / 2 * (this.first || 1), travel = sp * k.duty / (k.cad / 2);
     // a sharp turn or a push can carry the hip away from the standing foot: hurry the clock instead of stretching the leg
     let over = 0; for (let i = 0; i < 2; i++) { const f = this.f[i]; if (f.mode === 0) over = Math.max(over, Math.hypot(f.p.x - hc.x, f.p.z - hc.z) / Lc - 0.72); }
     const inc = Math.min(0.12, f0 * (1 + 3 * Math.max(0, over)) * dt); this.phase = frac(this.phase + inc);

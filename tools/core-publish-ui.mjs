@@ -19,6 +19,8 @@ async function until(b,expr,label,ms=90000) {
 const hit = sel => `(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return null;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return r.width>0&&r.height>0&&e.contains(document.elementFromPoint(x,y))?[x,y]:null})()`;
 async function click(b,sel) {
   await until(b,hit(sel),'Pointer ready: '+sel);
+  // a menu may still be sliding in: aim only once the target has stopped moving, or a neighbour is under the pointer by the time it lands
+  for(let was='',i=0;i<50;i++) { const now=JSON.stringify(await b.eval(hit(sel))); if(now!=='null'&&now===was) break; was=now; await b.sleep(100); }
   await b.click(...await b.eval(hit(sel)));
 }
 const ready = 'window.n0?.app?.phys?.ready && n0.app.level && n0.app.mode==="edit" && n0.workspace.workspace==="Build" && n0.app.files && document.getElementById("core-startup").hidden';

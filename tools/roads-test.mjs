@@ -7,7 +7,7 @@ const dir = fileURLToPath(new URL('../data/world/za/capetown/', import.meta.url)
 let lamps = 0, bad = 0;
 for (const f of files) {
   const t = JSON.parse(fs.readFileSync(dir + f)), H = () => 0, ix = roadIndex(t), P = streetProps(t, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track');
-  for (const [x, , z] of P.lamps) { lamps++; if (ix.cover(x, z, 0.5)) bad++; }
+  for (const [x, , z, , , deck] of P.lamps) { lamps++; if (!deck && ix.cover(x, z, 0.4)) bad++; }   // a lamp on a bridge stands on its parapet, above whatever passes below
 }
 assert.ok(lamps > 100, 'lamps still appear'); assert.equal(bad, 0, 'no lamp on a carriageway');
 

@@ -127,7 +127,7 @@ node tools/world/road_quality.mjs --check   # the gate: grade, sideways tilt, se
 
 The raw PBF and the DEM downloads are **not** in git (`*.pbf`, `tmp/world-cache/` are ignored). The importer reads the PBF once (about 3.5 minutes for the whole country), keeps roads, buildings, land use, water, POIs for each configured region, and a national index (simplified coastline, motorway/trunk/primary roads, cities and towns). Elevation comes from AWS Terrain Tiles (Terrarium), not OSM. Output: `data/world/za/manifest.json` (counts, sha256 of every file, source versions), `national.json`, `national_dem.bin` (0.025° grid), and 1 km tiles `capetown/t_<x>_<z>.json` (40×40 height grid, roads cut exactly at tile edges, buildings, areas, POIs). Cape Town pilot: about 8 km × 10 km, 16,225 road ways, 22,540 buildings, 6.8 MB.
 
-Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped), `levels` (levels × 3.2 m) or `inferred` (deterministic guess from building type and id). Inferred heights, roofs and lane counts are labelled as such by `world.building.inspect` and `world.road.inspect` and are never presented as survey data.
+Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped), `levels` (levels × 3.2 m), `estimate` (satellite estimate, see `tools/world/heights.py`) or `inferred` (deterministic guess from building type and id). Inferred heights, roofs and lane counts are labelled as such by `world.building.inspect` and `world.road.inspect` and are never presented as survey data.
 
 ## Roads on real ground (`tools/world/bake_roads.mjs`)
 
@@ -166,7 +166,7 @@ OpenStreetMap data is ODbL 1.0: © OpenStreetMap contributors. The HUD and the m
 - **God view** flies a free camera from street level up to 4,200 km. Above 45 km the streamed ground is hidden and a full-size relief mesh of South Africa (about 1,750 x 1,550 km at true scale, hillshaded, height exaggerated 6x, 30 city labels, a marker where you stand) takes over. Enter or "Drop here" puts you at that spot anywhere in the country.
 
 ## The rest of the country (`wilds.js`)
-Outside a detailed region the ground is generated, not surveyed: national DEM (about 2.7 km grid) plus deterministic fractal detail keyed to lat/lon, OSM trunk, primary and motorway centrelines (41k polylines) as drivable roads, sparse trees by rough climate, and towns and cities as clusters of simple buildings sized by population. 1 km chunks stream within 6.5 km, share edge samples (no seams), and the frame re-projects (new UTM zone) when you are more than 3.3 degrees from its central meridian. Real streets, buildings, traffic and the shop interior exist only in Cape Town until more regions are imported.
+Outside a detailed region the ground is generated, not surveyed: national DEM (about 1.3 km grid, finer in the mountains) plus deterministic fractal detail keyed to lat/lon, OSM trunk, primary and motorway centrelines (41k polylines) as drivable roads, sparse trees by rough climate, and towns and cities as clusters of simple buildings sized by population. 1 km chunks stream within 6.5 km, share edge samples (no seams), and the frame re-projects (new UTM zone) when you are more than 3.3 degrees from its central meridian. Real streets, buildings, traffic and the shop interior exist only in Cape Town until more regions are imported.
 
 ## Roads and ground
 Roads sit on the highest ground across their width plus pavements, are smoothed along their length, and have a 1.2 m bank on both sides so they never float on a slope or let land poke through. Bridges follow a straight line between their ends but never below the ground. Coarse terrain LODs use the lowest nearby sample so they stay under roads and buildings.
@@ -183,16 +183,20 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 - **Roads** use mapped or inferred lane counts, intersection patches, selected bridge decks and simple traffic signals. Some junctions, turn restrictions and grade separations remain approximate.
 - **Simulation** follows the road graph with local contact checks and Cape crowd schedules. Pedestrians lack a full navigation mesh.
 - **Terrain:** Cape Town is a 96×96 grid per 1 km tile (about 10.4 m), Catmull-Rom resampled from AWS Terrarium zoom 14. The underlying source is still SRTM-class (~30 m), so the grid is smoother and better placed, not truly surveyed at 10 m. For real detail, give the importer a local DEM/DTM: `python3 tools/world/import.py --terrain-only --dem cape.tif --dem-license "..."` (needs `pip install rasterio`; recorded as non-redistributable in the manifest, Terrarium stays the committed fallback). Provenance lives in `manifest.json` under `regions.capetown.terrain`. LODs are strides 1/3/8 of the grid (`lodStride`), `heightAt` always reads the full grid. No terrain editing in the world. The far relief is a 1.5 km grid; the national relief is 2.7 km, so outside Cape Town the ground is smooth and blocky-looking.
-- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide street detail, regions generated on demand.
+- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, regions generated on demand.
 
 
 ## Street life and the pause screen (December 2026)
+
+Every outside dataset, its terms and what it made is listed in `data/world/za/sources.json`, along with the ones left out because their terms are not confirmed.
 
 | What | Status | Where |
 |---|---|---|
 | City identity | **Working.** Cape Town, Johannesburg and Durban each have their own film grade, air, soil, planting and grass. | `identity.js`, `foliage.js`, `flora.js` |
 | Roads | **Working, still approximated.** Decks clear the street below, carry barriers, meet the land at the same height, and pieces that meet at a bend share one cut. A few steps over 0.12 m remain (13 in the shipped cities when last measured). | `decks.js`, `roads.js` |
 | Spaza shops | **Working, designed.** Up to four per tile on residential streets, always in the same place. Buy food that heals, or rob the till: the shop then stays shut for ten minutes. Positions and names are invented. | `stalls.js`, `life.js` |
+| Small towns | **Real, see "The whole country" below.** The invented main streets (`dorp.js`) are only used where the country data cannot load. | `country.js` |
+| Durban harbour | **Working, approximated.** The bay is open water joined to the sea by its ship channel. The elevation data had it at 0 m and blurred the mouth shut, so the channel is opened by hand in `cape-shore.mjs`; depths are estimated. Cranes, ships and the liner are invented and stand at the real pier, Point and roadstead. | `cape.js`, `tools/world/cape-shore.mjs` |
 | Blackwater Jewellers | **Working.** Beside streets where OpenStreetMap has a jeweller, when there is room. The brand is fiction. | `stalls.js` |
 | Cash vans | **Working, simple.** One at a time. Ram it and it stops, two guards get out, then take the cash or the van. | `life.js` |
 | Missions | **Working.** Four per city at real coordinates, given by one person at the hub, plus side jobs from people on corners, trails and farm roads. Rules are data in `quests.js`. | `quests.js`, `life.js` |
@@ -201,7 +205,85 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon. No maker's names or badges. | `src/core/carmodel.js` |
 | Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
 
-Tests: `node --test tools/quests-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+Tests: `node --test tools/quests-test.mjs tools/dorp-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+
+## The whole country, and a day in it (December 2026)
+
+Outside the three detailed cities, every tile is now built from OpenStreetMap: 1.94 million streets, tracks, rivers and rails, 3.41 million building footprints, 335 thousand areas and 73 thousand named places, packed by `tools/world/country.py` into 2,101 quarter-degree cells (81 MB, 2.4 MB the largest). The game loads only the cells around you, and the same tile pipeline as the cities builds them.
+
+| What | Status | Where |
+|---|---|---|
+| Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height, and the 1.92 million that are not plain rectangles also keep their mapped corners; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
+| Air (`src/core/airpass.js`) | **Working.** Haze that lies low, warms toward the sun, thickens at dawn and in rain, and shafts of light behind trees and buildings. The haze is one layer over the ground you stand on, so it does not fill each valley separately. | `manager.js` (`breathe`) |
+| Mountains and rocky coasts | **Real relief, coarse.** 756 quarter-degree cells (30 MB) hold ground heights every 55 or 110 m, from SRTM through AWS Terrain Tiles. Roads are graded into it. Rock beds, ribs, boulders and ledges are drawn, not surveyed. Tunnels under 700 m are open cuttings; longer ones are not drawn. | `relief.js`, `tools/world/relief.py` |
+| Flatter ground outside the cities | **Approximated.** Heights come from a grid of about 1.3 km with invented small-scale relief on top. | `wilds.js`, `terrain.js` |
+| Wild plants | **Approximated.** Each climate has its own mix: fynbos, Highveld and Drakensberg grass, bushveld, coastal bush, Karoo. The mix follows region and height, not a vegetation map. | `foliage.js` (`veld`), `flora.js` |
+| Building heights in the three cities | **Estimated for 318,166 buildings** that had only a guess, from Google Open Buildings 2.5D Temporal (2023), calibrated per city on mapped heights (`hs: "estimate"`). On mapped buildings held out of the fit, the mean error is 1.5 m in Cape Town, 4.3 m in Johannesburg and 4.1 m in Durban; the old guess was out by 3.4, 9.1 and 7.9 m. | `tools/world/heights.py` |
+| Farmland, vineyards, dams | **Real outlines, invented planting.** | `countryside.js` |
+| Food | **Working.** Shops, cafes and takeaways at their mapped places. What you buy is held in the hand and eaten bite by bite; H puts it away or takes it out, X drops it. Menus follow the province; menus and prices are invented. | `daily.js`, `daily-rules.js` |
+| Petrol | **Working.** The tank runs down, a dry tank stops the car, and an attendant at a mapped station fills it. A tank lasts about 60 km of game driving. Forecourt layouts are invented, and each station takes its band colour from its name. | `daily.js`, `places.js` |
+| Home | **Working.** The Bree Street flat has a street door, a bed that passes the night and saves, a fridge, a wardrobe, a desk, a record player and a lift. | `daily.js` |
+| Jobs and sights | **Working, generated.** People at real shops, schools and libraries send you to other real places nearby. The errands and the people are fiction and do not speak for those businesses. | `daily-rules.js`, `life.js` |
+| Map and routes | **Working.** Streets, places, search, filters and road routes with turn directions. Turn restrictions are not known, and times are estimates. | `map.js`, `router.js` |
+
+Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/core-smoke.mjs "day:" --city-gpu`. Rebuild the data: `python3 -B tools/world/country.py south-africa-261121.osm.pbf` (about six minutes).
+
+## Airfields, harbours, circuits, night and radio (December 2026)
+
+| Area | Status | Where |
+| --- | --- | --- |
+| Venues | **Working.** Runways, taxiways, aprons, piers, pontoons and motor circuits across the country at their mapped shapes, from `tools/world/venues.py`. Widths, markings, kerbs, jumps and which craft stand there are designed. | `venues.js`, `data/world/za/venues/` |
+| Craft | **Working, simplified handling.** Fourteen kinds with their own numbers: three propeller planes, an airliner, a helicopter, speedboat, jet ski, kayak, sloop, motor yacht, trawler, motocross bike, quad and superbike. Not simulators: no stall model, no gears, no damage. Models are built from code and are not real makes. | `crafts.js`, `craftmodels.js`, `touring.js`, `coast.js` |
+| Lap times | **Working.** A full lap of a closed circuit is timed and the best is saved. No opponents. | `venues.js` |
+| Harbour basins | **Working, approximated.** Water is cut to the mapped coastline by `tools/world/harbours.mjs`. The ground grid is 10.4 m, so the shore between quay and water can still look sloped. | `data/world/za/coast.json` |
+| Street lighting | **Working.** Lamps by road class: 5.6 m on streets, 8.4 m on main roads, 12.6 m and brighter on highways. Each tile has one light map that ground, roads and walls read. Lamp places are generated, not surveyed. A pool of six real lights follows you. | `lighting.js`, `manager.js` |
+| Ambient shading | **Working.** Half-resolution depth shading with a depth-aware blur, on in the world only. | `src/core/ambient.js` |
+| Radio | **Working.** Five music stations and one talk station, composed in code. Comma and full stop change station. News lines only report things that are true in your save. Speech uses the computer's own offline English voice when there is one, otherwise words on screen. | `radio.js` |
+| Map | **Working.** Filters for airports, harbours and race tracks. | `map.js` |
+
+| Things you own | **Working.** Every thing is one record with one place (bag, hand, home, worn, shelf or market), so it cannot be copied or lost. Found in the street, bought at real clothes, book, music, craft, sport, furniture, electronics and second-hand shops, given by people you help, or taken. Older food bags move over once. | `goods.js`, `belongings.js` |
+| Stoep Market | **Working, fiction.** On the phone and in the pause menu. A listed thing is reserved, can be taken back, and always sells after 1 to 96 game hours depending on price. Paid once. No network and no real money. | `goods.js`, `src/core/phone/apps-world.js` |
+| Shelf at 16 on Bree | **Working.** Eight places for things you want to see. One home only so far. | `belongings.js` |
+
+Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
+
+## People at places, and shopfronts (December 2026)
+`streetlife.js` puts people where people gather: queues at taxi ranks, seats at spazas and cafés, groups outside shops, fruit tables on busy roads, neighbours on residential streets. Each has fixed hours, a stable id (`tile#s…`) and a place clear of walls and carriageways. E says hello. Fright (a hit, a shot) turns them into ordinary pedestrians who run. Schools, clinics, hospitals and places of worship get no group. Up to 120 a tile in the three cities, 70 elsewhere, all within the simulation's own cap.
+Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a high street is busier than a side road.
+The nearest twelve people wear one of fourteen Character Builder bodies: no two nearby share a body while one is spare, and clothes are dyed per person. Everyone further away is an instanced figure with a head, forearms, hands and shoes. Backed against a wall, the camera hides your own body instead of cutting through it. **Approximated:** bodies repeat across a city, and the two kinds of person differ visibly at the changeover.
+
+The sea's colour comes from depth: sunlight loses red on the way down to pale sand or dark weed and back, so shallows are turquoise and deep water is blue. The east coast is set greener than the Atlantic. Foam is a bright edge with lace behind it. Granite boulders stand in outcrops in the shallows, and sand has ripples, hollows and a dark tide band. **Approximated:** the sea bed is a smooth slope, not surveyed depth; weed, outcrops and boulders are invented; boulders do not stop you.
+
+Pylons are the real ones: `tools/world/power.py` takes every mapped transmission line of 88 kV and up from OpenStreetMap (about 74,000 km, 253,000 mapped towers) into `power.json`, and `pylons.js` draws those within 2.6 km. The file is 2.3 MB, about 660 KB compressed, and loads once after the world is ready. **Approximated:** tower shape, height and wire sag follow the voltage, not a survey; a line tagged above 800 kV, or with no voltage, counts as 88 kV.
+
+Grass within 13 m is thin bent blades with seed heads; further out it is painted cards. Dams take their level from the ground along their shoreline, not from their middle, which used to flood part of Bergville.
+
+Where a street or flyover crosses a mapped building (`crossings.js`), the building stops below the deck, or the street gets a gap or an archway through it. Mapped roofs in the three cities stand on posts instead of being solid blocks. This is worked out at load; the map data and ids do not change. The shape of each gap is ours, not surveyed.
+
+Roadside bulb signs (`marquee.js`) name eight places that do not exist; they light up after dark. Woods have ferns or tall grass, brush and fallen logs under the trees. The delivery van is a panel van with the same skin in traffic and when you drive it; so is the light truck, a cab with a box behind it. Timber taverns with a veranda (`taverns.js`, four invented names) stand on open level plots beside main roads, at most two in a square kilometre; you cannot order at them yet. Drivers brake for you on foot as well as for your car; they still cannot stop in no distance. Table Mountain's trail plants are the same species as everywhere else, and its slopes grow proteas and shrubs, not cactus.
+`places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
+**Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
+
+## Façades, street clutter and weather (December 2026)
+
+| Part | State |
+|---|---|
+| Façades (`finish.js`, `buildings.js`) | **Invented on real footprints.** Eight wall styles (ribbon, curtain wall, plaster sash, face brick, piers, balconied flats, house, shed) picked from the building's kind, size and climate. Rooms and shop shelves behind the glass are drawn in the shader: you cannot walk into them. |
+| Present-day cars (`src/core/carmodern.js`) | **Working.** A sedan, a hatchback and an SUV with curved bodies drive in traffic, stand parked and can be driven, with opening doors, bonnet and boot. The Gusheshe saloon and the police car use the same kind of body with an eighties shape. So do the minibus taxi, the cash van and the bakkie, whose tailgate folds down over an open bed. No makers' names. |
+| Dust and splashes (`dust.js`) | **Working.** Your car raises dust on gravel, sand and veld, smoke when it slides on tar and spray in water; other cars raise dust on dirt roads. None in the wet. |
+| Driving into rivers and dams | **Working in the country tiles.** A ford slows the car to a crawl and deep water nearly stops it. Inland water inside the three cities has no such drag yet. |
+| Street clutter (`clutter.js`) | **Approximated.** Parked cars, poles and wires, street trees, bins, benches, hydrants, signs, billboards and murals are placed by rule from the real streets, not from a survey. So are fruit and clothes stalls on busier streets, picnic tables in mapped parks, umbrellas and lifeguard huts on mapped sea beaches, and paint on bridge columns. Railings stand near junctions on main city roads, wires drop from poles to low houses, and some flat city roofs carry a billboard. The twelve brands on the billboards are invented. Near ones are solid. |
+| Weather (`climate.js`) | **Seeded, not live.** Each region has its own habits: afternoon storms on the Highveld, wind and winter-style rain at the Cape, a dry Karoo. The first day is always dry. A thunderstorm darkens the day and the street lamps and windows come on. Rain wets the tar, fills puddles, lowers grip and brings out umbrellas. Settings → Weather, or `world.weather`, holds one sky. Hikes run their own weather while you are on the route. Lightning is a picture and a sound: it hits nothing. After dark, wet ground goes darker under a lamp and mirrors it as one streak, and shops that are open at night spill light onto the pavement (`openShops` in `buildings.js`, the blue channel of `lampMap`). This is approximated from a light map: signs, windows upstairs and headlights do not show in the reflection. |
+| Cars (`carfinish.js`) | Paint and glass mirror a sky, a skyline and a road **drawn by formula**, not the real street around them. Moving cars light their lamps after dark. Drivers go round the car you left standing. |
+| Trees (`foliage.js`, `flora.js`) | A full version within 120 m of you, with shadows; a light one beyond that. |
+| Phone | Held in the character's own hand with no finger over the glass, with RotOS and a sound for every press. |
+
+Tests: `node --test tools/clutter-test.mjs tools/climate-test.mjs tools/dust-test.mjs`, `node tools/core-smoke.mjs "weather:" --city-gpu`.
+
+## Being stopped, and being driven (December 2026)
+`custody.js`: at one star an officer walks over and writes a fine: pay it, owe it, or walk away (two stars). At two stars and up, E near an officer puts your hands up. Arrest costs a fine and some hours; you come out at the nearest real station, and a car parked near you goes to its yard for R 450. Earlier fines and arrests raise the next fine, up to double. Nothing you own is taken.
+`rides.js`: wave down a minibus with E, or use a mapped taxi rank or bus station, pick from nearby landmarks or towns further off, and it drives there on the route the map draws. E sleeps through the rest, F gets out when it is slow. Your own car waits where it was. The minibus follows its line exactly (it is not a physics car), slows for bends and for cars in front, but does not stop at red lights.
+Close-up people used to be unable to walk under their own power more than 124 m from the region's origin, a limit from Core's island. The streamed world no longer has it, so officers, angry drivers and crews can chase you.
 
 ## Ground fill, real places, fighting (December 2026)
 

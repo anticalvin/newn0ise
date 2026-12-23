@@ -171,7 +171,7 @@ export class StreetPlay {
       ${WEAPONS.map((id,i)=>i>1&&!a.has(id)?`<button data-do="buy-${i}">${names[i]} · R${PRICES[i]}</button>`:'').join('')}
       </div><div><small>City guide · travel ends a job</small><div class="za-places"></div></div></div>
       <p>K trail bike &nbsp; / &nbsp; Y floatplane &nbsp; / &nbsp; M map &nbsp; / &nbsp; Q equipment</p></section>`;
-    this.modal.querySelector('h1').textContent=w.region?.name||'South Africa';
+    this.modal.querySelector('h1').textContent=w.shell.place();
     this.places=(w.provider.destinations||[]).filter(p=>p.k==='landmark');
     this.places.forEach((p,i)=>{
       const b=document.createElement('button');b.dataset.do='city-'+i;
@@ -310,9 +310,9 @@ export class StreetPlay {
         this.nextDraw=(this.nextDraw||0)-dt;
         if(this.nextDraw<=0){
           this.nextDraw=.1;this.goal.hidden=false;
-          const road=w.roadAt(w.walker.x,w.walker.z)?.edge?.r,L=w.life,at=L.quest?.s.at,ll=w.latLon();
+          const road=w.roadAt(w.walker.x,w.walker.z)?.edge?.r,L=w.life,at=L.quest?.s.at||L.nav,ll=w.latLon();
           this.goal.querySelector('strong').textContent=road?.name||road?.ref||w.placeName(ll.lat,ll.lon);
-          this.goal.querySelector('span').textContent=road?.name||road?.ref?(w.region?.name||'South Africa'):w.region?'':'South Africa';
+          this.goal.querySelector('span').textContent=L.turn||(road?.name||road?.ref?(w.regionKey?w.region.name:w.placeName(ll.lat,ll.lon)):'');
           this.paint(L.route||[],at,at?Math.max(.34,Math.min(w.driving?.6:.95,120/Math.max(1,Math.hypot(at.x-w.walker.x,at.z-w.walker.z)))):w.driving?.6:.95);
         }
       }else this.goal.hidden=true;
@@ -367,7 +367,7 @@ export class StreetPlay {
     }
     for(const chunk of w.wilds.chunks.values()){
       if(Math.abs(chunk.ox+500-p.x)>1500||Math.abs(chunk.oz+500-p.z)>1500)continue;
-      for(const [ax,az,bx,bz] of chunk.segs||[]){c.moveTo(ax,az);c.lineTo(bx,bz);}
+      for(const [ax,az,bx,bz] of [...chunk.segs||[],...chunk.town?.lines||[]]){c.moveTo(ax,az);c.lineTo(bx,bz);}
     }
     c.lineCap='round';c.strokeStyle='#606468';c.lineWidth=5/scale;c.stroke();
     c.beginPath();

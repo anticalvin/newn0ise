@@ -30,7 +30,8 @@ export class GeoOcean {
     const g = this.geo, o = g.origin, wx = cam.position.x + o.x, wz = cam.position.z + o.z;
     // rebuild after 720 m of travel, or when streamed terrain changed what heightAt returns (tiles load after the first window); stale rebuilds are rate-limited to one per second
     const now = performance.now(), stale = this.gen !== g.heightGen && now >= this.genT;
-    if (!this.job && (!this.ready || stale || Math.hypot(wx - this.cx, wz - this.cz) > REBUILD)) { if (stale) this.genT = now + 1000; this.start(this.ready && stale ? this.cx : wx, this.ready && stale ? this.cz : wz); }
+    const far = Math.hypot(wx - this.cx, wz - this.cz) > REBUILD;   // far wins over stale: ground that keeps streaming must never pin the window to where the player used to be
+    if (!this.job && (!this.ready || stale || far)) { if (stale) this.genT = now + 1000; const keep = this.ready && !far; this.start(keep ? this.cx : wx, keep ? this.cz : wz); }
     if (this.job) this.step();
     this.src.uniforms.uTC.value.set(this.cx - o.x, this.cz - o.z);
     this.water.u.uTC.value.copy(this.src.uniforms.uTC.value);

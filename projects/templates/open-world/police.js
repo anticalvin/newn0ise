@@ -26,13 +26,13 @@ export class Police {
     this.off = world.sim.events.on(e => this.crime(e));
   }
   async load() {
-    if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = j.stations.filter(s => s.region === reg); } catch (e) { this.stations = []; }
+    if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = reg ? j.stations.filter(s => s.region === reg) : this.w.land.pois(this.w.focus().x, this.w.focus().z, 9000, p => p.k === 'amenity:police').map(p => ({ x: p.x, z: p.z, name: p.n || 'SAPS' })); } catch (e) { this.stations = []; }
   }
   crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(8, this.heat + h); }
   /* a marked saloon from the same lofted body as the traffic, with two lamps that flash */
   mesh() {
-    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.55, -0.2); g.add(l); return l; };
+    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.48, -0.22); g.add(l); return l; };
     m.castShadow = true; m.userData.shared = true; g.add(m); g.userData = { r: lamp(-0.28, this.mat.red), bl: lamp(0.28, this.mat.blue) }; g.traverse(o => { if (o.isMesh) o.userData.shared = true; }); return g;
   }
   dispatch(st) {

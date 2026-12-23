@@ -1,0 +1,55 @@
+// What happens when the police catch up. One star is a stop: an officer walks over and writes a fine you can pay, owe, or walk away from. At two stars and up, E puts your hands up near an officer.
+// Arrest takes time and money: you come out of the nearest real station later, your car waits in the yard until you pay, and a record makes the next fine bigger. All of it is money and time, never your things.
+// The rules are pure and tested in node; Custody puts them in the street.
+export const FINE = [0, 300, 900, 2500, 6000], HOURS = [0, 2, 5, 9, 14], YARD = 450;
+/* the fine for this many stars, for someone with this many earlier fines and arrests */
+export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(4, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
+/* pay what you can now, owe the rest */
+export const settle = (cash, due) => { const paid = Math.max(0, Math.min(cash, due)); return { paid, owed: due - paid }; };
+export const record = l => ({ fines: 0, arrests: 0, owed: 0, yard: null, ...(l || {}) });
+/* what an officer near you does: walks over, waits, or fights */
+export const stance = (stars, d, refused) => stars > 1 || refused ? 'fight' : d > 2.6 ? 'walk' : 'talk';
+
+export class Custody {
+  constructor(daily) { this.d = daily; this.w = daily.w; this.refused = false; this.asked = false; this.busy = false; }
+  get me() { const m = this.d.me; if (!m.law || m.law.owed === undefined) m.law = record(m.law); return m.law; }   // one object: callers hold on to it
+  get priors() { const m = this.me; return m.fines + m.arrests; }
+  officers() { const w = this.w, p = w.walker; return (w.police?.officers || []).filter(o => o.ac.state !== 'dead').map(o => ({ o, d: Math.hypot(o.ac.pos.x + w.origin.x - p.x, o.ac.pos.z + w.origin.z - p.z) })); }
+  update() {
+    const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; return; } if (w.play.panel || this.busy) return;
+    for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'fight') { if (ac.sentry) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
+      ac.sentry = (dt, p) => { const dx = p.pos.x - ac.pos.x, dz = p.pos.z - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > 2.4; ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; };
+      if (s === 'talk' && !this.asked && !w.home && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
+  }
+  stop() {
+    const w = this.w, n = this.fine = fineFor(1, this.priors); w.shell.talk('Constable', w.shell.place?.() || 'Police', this.priors > 2 ? 'You again. I keep a page in my book just for you. You know how this goes.' : 'Stay there, please. Someone saw what happened. I can write it up here, or we can do it at the station.', [['life:law:pay', 'Take the fine', 'R ' + n], ['life:law:go', 'Go to the station'], ['life:law:run', 'Walk away', 'Two stars']], 'You are being stopped');
+  }
+  /* E near an officer or a stopped patrol car, once it has gone past a fine */
+  aim() { const w = this.w, P = w.police; if (!P || P.stars < 2 || w.driving || w.home || this.busy || !(this.officers().some(q => q.d < 14) || P.units.some(u => u.arrived && Math.hypot(u.x - w.walker.x, u.z - w.walker.z) < 16))) return null; return { kind: 'surrender', text: 'Put your hands up' }; }
+  act(v) {
+    const w = this.w, P = w.police, m = this.me; w.play.close(); if (v === 'run') { this.refused = true; P.heat = Math.max(P.heat, 1.9); return; } if (v === 'go') return this.arrest(); if (v === 'owed') { const q = settle(this.d.cash, m.owed); if (!q.paid) return w.say('You have no money on you', 2400); this.d.l.pay(-q.paid); m.owed = q.owed; w.say(q.owed ? 'Paid R ' + q.paid + ' · R ' + q.owed + ' to go' : 'All paid up', 3000); return this.d.l.save(); } if (v === 'yard') return this.collect();
+    if (v === 'pay') { const q = settle(this.d.cash, this.fine || fineFor(1, this.priors)); if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.fines++; this.clear(); w.say(q.owed ? `Fined · R ${q.owed} still owing at any station` : `Fined R ${q.paid} · go well`, 4000); this.d.l.save(); }
+  }
+  clear() { const P = this.w.police; P.heat = 0; P.stars = 0; for (const o of [...P.officers]) P.dismiss(o); for (const u of P.units) { u.state = 'leave'; u.path = []; } this.asked = this.refused = false; }
+  /* the pavement in front of a station: the kerb of the nearest street, on the station's side */
+  front(s) { const w = this.w, n = w.graph.nearest(s.x, s.z, 160, true); if (!n) return { x: s.x, z: s.z }; const dx = s.x - n.x, dz = s.z - n.z, L = Math.hypot(dx, dz) || 1, o = Math.min(L, (n.edge.cls.w || 7) / 2 + 2); let x = n.x + dx / L * o, z = n.z + dz / L * o; if (w.bi.inside(x, z)) { x = n.x + dx / L * (n.edge.cls.w || 7) / 2; z = n.z + dz / L * (n.edge.cls.w || 7) / 2; } const r = w.bi.resolve(x, z, .4); return { x: r.x, z: r.z, yaw: Math.atan2(n.x - s.x, n.z - s.z) }; }
+  /* put you outside the station, and again while its streets and walls are still arriving (at most 40 looks, 10 s) */
+  release(s, looks = 40) {
+    const w = this.w, me = w.walker, f = this.front(s); Object.assign(me, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), vx: 0, vz: 0, vy: 0, yaw: f.yaw || 0 }); w.a.cam.yaw = (f.yaw || 0) + Math.PI;
+    const look = () => { if (looks-- <= 0 || !w.active || w.driving || Math.hypot(me.x - f.x, me.z - f.z) > 12) return; if (w.bi.inside(me.x, me.z) || (f.yaw === undefined && w.graph.nearest(s.x, s.z, 160, true))) return this.release(s, looks); setTimeout(look, 250); };
+    setTimeout(look, 250);
+  }
+  station(r = 1e9) { const w = this.w, me = w.walker; let b = null, bd = r; for (const s of w.police?.stations || []) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < bd) { bd = d; b = s; } } return b; }
+  arrest() {
+    const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.();
+    w.shell.fade(() => {
+      const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
+      a.env.set({ time: (a.env.p.time + HOURS[Math.min(4, stars)]) % 24 }); w.nightfall?.(); if (s) this.release(s); a.player.hp = Math.max(a.player.hp, 60);
+      this.busy = false; this.d.l.save(); w.save(); w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : ''), true);
+    });
+  }
+  /* on foot outside any station: settle up, or fetch the car */
+  desk() { const m = this.me; if (!m.owed && !m.yard) return null; const s = this.station(260); if (!s) return null; const f = this.front(s); return Math.hypot(f.x - this.w.walker.x, f.z - this.w.walker.z) < 7 ? { kind: 'desk', s, text: 'Speak to the desk at ' + s.name } : null; }
+  talk(s) { const m = this.me, w = this.w; w.shell.talk('Desk sergeant', s.name, m.yard ? 'One car in the yard with your name on the form. The form also has a price on it.' : 'There is a balance on your file. We take cash, and we take it seriously.', [...(m.yard ? [['life:law:yard', 'Fetch the car', 'R ' + YARD]] : []), ...(m.owed ? [['life:law:owed', 'Pay what I owe', 'R ' + m.owed]] : []), ['close', 'Not now']], s.name); }
+  collect() { const w = this.w, m = this.me, y = m.yard, c = w.car, p = w.walker; if (!y || !this.d.spend(YARD)) return; const n = w.graph.nearest(p.x, p.z, 60, true); c.setClass(y.cls); c.setHue(y.hue); const e = n?.edge, yaw = e ? Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z) : p.yaw; Object.assign(c, { x: n?.x ?? p.x + 3, z: n?.z ?? p.z, yaw, speed: 0, steer: 0 }); c.y = w.groundAt(c.x, c.z); c.root.visible = true; m.yard = null; this.d.l.save(); w.say('Your car is out front · F to get in', 3600); }
+}

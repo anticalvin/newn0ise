@@ -9,7 +9,7 @@ g.nodeAt = (x, z) => g.nodes.get(Math.round(x * 10) + ',' + Math.round(z * 10));
 let fail = 0; const say = (n, ok, x = '') => { console.log((ok ? '  ok   ' : '  FAIL ') + n + (x ? '  ' + x : '')); if (!ok) fail++; };
 const edges = [...g.byTile.values()].flat().filter(e => e.cls.car && e.cls.w >= 6 && e.len > 30); say('graph loaded with drivable edges', edges.length > 100, edges.length + ' edges, tiles ' + tiles.length);
 const tr = new Traffic(g, { seed: 3 }); for (const n of g.nodes.values()) if (n.edges.size >= 3) tr.junctionKeys.add(Math.round(n.x * 2) + ',' + Math.round(n.z * 2));
-let seedR = 12345; const rnd = () => (seedR = (seedR * 1664525 + 1013904223) >>> 0) / 4294967296;
+let seedR = +(process.argv[2] || 12345); const rnd = () => (seedR = (seedR * 1664525 + 1013904223) >>> 0) / 4294967296;
 const pick = () => { const e = edges[Math.floor(rnd() * edges.length)]; return { x: e.a.x, z: e.a.z }; };
 const dt = 0.1; let alive = 0, samples = 0, speedSum = 0, tries = 0;
 for (let i = 0; i < 6000; i++) {   // 10 simulated minutes
@@ -23,5 +23,7 @@ say('cars reach their destinations (the street functions without the player)', t
 say('overlaps are rare (<= 50 car-frames in 10 simulated minutes; a few merge points outside the junction set still overlap, known limit)', tr.stats.overlaps <= 50, 'overlap frames ' + tr.stats.overlaps);
 say('traffic keeps moving (mean speed above 3 m/s)', meanSpeed > 3, meanSpeed.toFixed(1));
 say('no car is stuck for more than a minute (no gridlock)', tr.stuck === 0, 'stuck ' + tr.stuck);
+// other days, other routes: the same ten minutes with four more seeds, side by side
+if (!process.argv[2]) { const { execFile } = await import('node:child_process'); await Promise.all([90210, 7, 500, 42].map(n => new Promise(done => execFile(process.execPath, [fileURLToPath(import.meta.url), String(n)], (e, out) => { const o = /overlap frames (\d+)/.exec(out)?.[1]; say('route seed ' + n, !e, 'overlap frames ' + o); done(); })))); }
 console.log('NOT TESTED: lights, lanes and overtaking, parking, physical near tier, rendering, pedestrians crossing, other tiles.');
 console.log(fail ? 'traffic-test: ' + fail + ' failed' : 'traffic-test: ok'); process.exit(fail ? 1 : 0);

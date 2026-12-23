@@ -1,4 +1,4 @@
-// After bake_roads and cape-shore. Leave ground intact under overpasses.
+// After bake_roads and cape-shore. With --skyline only the distant relief and towers are written, the decks are left alone: enough after heights.py. Leave ground intact under overpasses.
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {HeightField} from '../../projects/templates/open-world/terrain.js';
@@ -65,7 +65,7 @@ for(const {key,index,chain} of roads){
   if(!patches.has(key)) patches.set(key,[]);
   patches.get(key).push([index,chain.map(n=>Math.round(n.y*100))]);
 }
-for(const [key,entry] of Object.entries(region.tiles)){
+if(!process.argv.includes('--skyline')) for(const [key,entry] of Object.entries(region.tiles)){
   const file=new URL(entry.file,root), t=JSON.parse(fs.readFileSync(file));
   if(!patches.has(key)&&!t.roads.some(r=>r.deck))continue;
   for(const r of t.roads)delete r.deck;
@@ -74,8 +74,9 @@ for(const [key,entry] of Object.entries(region.tiles)){
   fs.writeFileSync(file,bytes);entry.bytes=bytes.length;
   entry.sha256=createHash('sha256').update(bytes).digest('hex');
 }
-const bytes=Buffer.from(JSON.stringify({relief,skyline}));
 const file='capetown/horizon.json';
+const {land}=JSON.parse(fs.readFileSync(new URL(file,root)));   // horizon-land.mjs writes this part
+const bytes=Buffer.from(JSON.stringify({relief,skyline,land}));
 fs.writeFileSync(new URL(file,root),bytes);
 region.horizon={file,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
 region.terrain.deck='Estimated height in centimetres per resampled 5 m station. Not surveyed clearance.';

@@ -1,7 +1,9 @@
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
 import { grain, groundFinish, facadeFinish } from './finish.js';
-import { roadIndex, carriageWidth } from './roads.js';
+import { roadIndex, carriageWidth, deckVerts } from './roads.js';
+import { LAMPS, lampKind } from './lighting.js';
+import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
@@ -55,7 +57,12 @@ function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
   return { shape, rh: Math.max(0.5, rh) };
 }
 
-function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front) {
+/* Bays of a wall whose shop is open after dark, as [x, z] just outside the glass. The same rule the facade shader uses for its shutters (finish.js), so light falls only where a window is lit. */
+export function openShops(ax, az, bx, bz, nx, nz, bays, h, door, style, sd) {
+  const out = []; if (bays < 1 || style === 6 || style === 7 || Math.floor(h / 3.25 + .5) < 3) return out;
+  for (let i = 0; i < bays; i++) { const q = sd * 23.1 + i * .71; if (!(door && i === Math.floor(bays / 2)) && q - Math.floor(q) < .5) continue; const t = (i + .5) / bays; out.push([ax + (bx - ax) * t + nx * 1.1, az + (bz - az) * t + nz * 1.1]); } return out;
+}
+function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front, shop = null) {
   const n = xs.length;
   let longest=0, entrance=-1;
   for(let i=0;i<n;i++){
@@ -69,7 +76,7 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front)
     const bays = L<1.7 ? 0 : Math.max(1,Math.round(L/2.95));
     // The entrance wall counts its floors from the street, not from the highest ground under the building: on a slope the door would otherwise hang above the pavement.
     let gb = gmin; if (height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
-    const h = top-gb, flag = i===entrance ? bays : -bays;
+    const h = top-gb, flag = i===entrance ? bays : -bays; if (shop) S.shops.push(...openShops(xs[i], zs[i], xs[j], zs[j], nx, nz, bays, h, i === entrance, shop.style, shop.sd));
     S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
@@ -139,12 +146,55 @@ export function footprintGroundMin(xs, zs, height, seed = 1e9) {
 
 /* Geometry for the buildings of one tile. filter(b) can drop some (skyline LOD, the interactive store, authored landmarks).
    Parts replace the outline when present. mid=true builds massing only (no roof forms), for the mid LOD ring. Returns {geometry, count, triangles, parts} or null. */
+/* What kind of building it is, from its mapped use, height and size; its own number decides between the likely ones. */
+export function facadeStyle(b, h, area, tile = {}) {
+  const k = b.k, r = hash(b.id * 17 + 3), pick = o => { let t = r * o.reduce((a, q) => a + q[1], 0); for (const [s, w] of o) if ((t -= w) <= 0) return s; return o[0][0]; };
+  if (k === 'industrial' || k === 'warehouse' || k === 'garage' || k === 'shed' || k === 'garages') return h > 10 && area < 900 ? 3 : 7; if (/^(church|cathedral|mosque|temple|synagogue|chapel)$/.test(k)) return 2;
+  if (h < 7.5 && (PITCHED.has(k) || area < 260)) return k !== 'yes' || area < 420 ? 6 : pick([[2, 4], [3, 2], [6, 3]]); if (k === 'apartments' || k === 'residential' || k === 'dormitory') return h > 9 ? pick([[5, 6], [3, 2], [2, 1], [0, 1]]) : pick([[3, 3], [2, 3], [5, 2]]);
+  if (k === 'hotel') return pick([[5, 3], [4, 3], [1, 1], [2, 2]]); if (h > 45) return pick([[1, 5], [0, 3], [4, 4]]); if (h > 22) return pick([[1, 2], [0, 4], [4, 4], [5, 2], [3, 1]]); if (h > 11) return pick([[0, 2], [4, 2], [3, 3], [2, 4], [5, 2]]); void tile; return pick([[2, 6], [3, 3], [0, 1], [4, 1]]);
+}
+const STYLE_PAINT = { 0: [0xc9c4b8, 0xb5b0a5, 0xd8d3c6, 0xa49d92, 0xbfae98], 1: [0x3c4448, 0x4a4640, 0x2f3a40], 3: [0x9a5138, 0x8a4430, 0xa8674a, 0x7b4334, 0xb27c58, 0x94604a], 4: [0xd2c9b8, 0xa99e8e, 0xc6b79f, 0x8f8a82, 0xdcd6ca], 5: [0xe7dfcf, 0xd9c7a8, 0xe9e6de, 0xc99f7d, 0xb9c3bf], 7: [0x9aa3a6, 0xb7b2a5, 0x7f8f93, 0xa58f74, 0x8d9a86] };
+const PLASTER_OLD = { capetown: [0xe9e2d0, 0xd9b98c, 0xc9886a, 0x9fb5ac, 0xe3cf9f, 0xb7c4cc, 0xd98f77, 0xf0ebe0], johannesburg: [0xd8c3a0, 0xb98a66, 0xcbb79d, 0xe2d6bf, 0xa9775a], durban: [0xf2e8cf, 0xa9cfc4, 0xf0c9a4, 0xe8b7a2, 0xd3dfd8, 0xf4dfa8] };
+function styleColour(wc, style, sd, region) { const p = style === 2 ? PLASTER_OLD[region] || PLASTER_OLD.capetown : STYLE_PAINT[style]; if (p) wc.setHex(p[Math.floor(sd * 997) % p.length]).offsetHSL(0, 0, (sd * 7.3 % 1 - .5) * .06); }
+/* A box standing on the building in world axes along one wall: ax,az..bx,bz is its back edge, d how far it stands out, y0..y1 its height. mark: 1 plain, 2 glass. */
+function ledge(S, ax, az, bx, bz, nx, nz, d, y0, y1, c, gmin, mark = 1, inner = false) {
+  const face = (P, n) => { const q = S.pos.length / 3; for (const v of P) { S.pos.push(...v); S.nor.push(...n); S.col.push(c.r, c.g, c.b); S.base.push(gmin); S.facade.push(0, 0, 0, mark); } const [a, b, e] = P, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = e[0] - a[0], vy = e[1] - a[1], vz = e[2] - a[2]; if ((uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] >= 0) S.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); else S.idx.push(q, q + 2, q + 1, q, q + 3, q + 2); };
+  const L = Math.hypot(bx - ax, bz - az) || 1, tx = (bx - ax) / L, tz = (bz - az) / L, ox = nx * d, oz = nz * d, A = [ax + ox, az + oz], B = [bx + ox, bz + oz];
+  face([[A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]]], [nx, 0, nz]); face([[ax, y1, az], [bx, y1, bz], [B[0], y1, B[1]], [A[0], y1, A[1]]], [0, 1, 0]); face([[ax, y0, az], [bx, y0, bz], [B[0], y0, B[1]], [A[0], y0, A[1]]], [0, -1, 0]);
+  face([[ax, y0, az], [A[0], y0, A[1]], [A[0], y1, A[1]], [ax, y1, az]], [-tx, 0, -tz]); face([[bx, y0, bz], [B[0], y0, B[1]], [B[0], y1, B[1]], [bx, y1, bz]], [tx, 0, tz]); if (inner) face([[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], [-nx, 0, -nz]);
+}
+const edges = (xs, zs, sign, f) => { for (let i = 0, n = xs.length; i < n; i++) { const j = (i + 1) % n, dx = xs[j] - xs[i], dz = zs[j] - zs[i], L = Math.hypot(dx, dz); if (L > .6) f(xs[i], zs[i], xs[j], zs[j], sign * dz / L, -sign * dx / L, L, dx / L, dz / L); } };
+/* The top of a flat-roofed building: a parapet you can see over, and a cornice or a plain coping that suits its age. */
+function crown(S, xs, zs, top, wc, gmin, sign, style, sd, h, low = -1e9) {
+  if (h < 3.2 || xs.length > 60) return; const c = wc.clone().multiplyScalar(style === 1 ? 1.5 : 1.04), up = style === 6 ? .28 : style === 7 ? .2 : .55 + .5 * sd, out = style === 2 ? .34 : style === 0 ? .22 : .1;
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { const e = out * .98; ledge(S, ax - nx * .22 - tx * e, az - nz * .22 - tz * e, bx - nx * .22 + tx * e, bz - nz * .22 + tz * e, nx, nz, .22 + out, top - (style === 2 ? .42 : .2), top + up, c, gmin, 1, true); if (h > 9 && gmin + 3 > low && (style === 2 || style === 3) && L > 3) ledge(S, ax, az, bx, bz, nx, nz, .14, gmin + 3.05, gmin + 3.3, c, gmin); });
+}
+/* Lift houses, tanks and air plant on the roof, kept inside the outline. */
+function plant(S, xs, zs, top, gmin, sd, area, h, style) {
+  if (area < 90 || h < 7 || style === 7) return; const n = xs.length, inside = (x, z) => { let q = false; for (let a = 0, b = n - 1; a < n; b = a++) if ((zs[a] > z) !== (zs[b] > z) && x < (xs[b] - xs[a]) * (z - zs[a]) / (zs[b] - zs[a]) + xs[a]) q = !q; return q; };
+  let i0 = 0, best = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, L = Math.hypot(xs[j] - xs[i], zs[j] - zs[i]); if (L > best) { best = L; i0 = i; } } const j0 = (i0 + 1) % n, tx = (xs[j0] - xs[i0]) / best, tz = (zs[j0] - zs[i0]) / best, x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), rnd = (k => () => (k = k * 16807 % 2147483647) / 2147483647)(1 + Math.floor(sd * 2e9)); rnd();
+  const want = Math.min(6, 1 + Math.floor(area / 160)); for (let k = 0, t = 0; k < want && t < 24; t++) { const big = k === 0 && h > 10, w = big ? 3.4 + rnd() * 2 : .9 + rnd() * 1.3, d = big ? 3 + rnd() * 1.6 : .8 + rnd(), y = big ? 2.4 + rnd() : .8 + rnd() * .7, x = x0 + (x1 - x0) * (.1 + .8 * rnd()), z = z0 + (z1 - z0) * (.1 + .8 * rnd()), P = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + (tx * u - tz * v) * .5, z + (tz * u + tx * v) * .5]); if (!P.every(q => inside(q[0], q[1]))) continue; k++;
+    const c = new THREE.Color(big ? 0xb9b2a4 : rnd() > .5 ? 0x9aa0a2 : 0x6f7476), nx = tz, nz = -tx; ledge(S, P[3][0], P[3][1], P[2][0], P[2][1], P[0][0] - P[3][0] > 0 ? nx : nx, nz, d, top, top + y, c, gmin, 1, true); }
+}
+/* Flats have balconies: a slab and a solid or glass rail on the longer walls, floor by floor. */
+function balconies(S, xs, zs, gmin, top, wc, sign, sd, low = -1e9) {
+  const h = top - gmin, rows = Math.max(1, Math.floor(h / 3.25 + .5)), H = h / rows, c = wc.clone().multiplyScalar(1.05), glass = sd > .55, deep = 1.05 + .35 * sd; let made = 0;
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5.4 || made > 60) return; const bays = Math.max(1, Math.round(L / 2.95)), bw = L / bays, run = sd > .3 ? 2 : bays; for (let r = 1; r < rows; r++) for (let b = 0; b < bays; b += run + (run < bays ? 1 : 0)) { const s = b * bw + .12, e = Math.min(L, (b + run) * bw) - .12; if (e - s < 1.6) continue; made++; const y = gmin + r * H; if (y < low + .5) continue; const p = [ax + tx * s, az + tz * s, ax + tx * e, az + tz * e]; ledge(S, ...p, nx, nz, deep, y - .16, y + .03, c, gmin); ledge(S, p[0] + nx * (deep - .07), p[1] + nz * (deep - .07), p[2] + nx * (deep - .07), p[3] + nz * (deep - .07), nx, nz, .06, y + .03, y + 1.05, c, gmin, glass ? 2 : 1, true); } });
+}
+/* The covered pavement of an old high street: a tin roof on slender posts, and on the grander ones a balcony with an iron rail above it. */
+function veranda(S, xs, zs, gmin, sign, sd, pave, height, slab) {
+  const white = new THREE.Color([0xe8e3d6, 0x2f4a40, 0x6d2f27, 0xd9d2c0, 0x2d3b4c][Math.floor(sd * 41) % 5]), tin = new THREE.Color([0x8d9493, 0x7c4b3a, 0x55655d][Math.floor(sd * 89) % 3]), deep = 1.55;
+  edges(xs, zs, sign, (ax, az, bx, bz, nx, nz, L, tx, tz) => { if (L < 5) return; for (const u of [.1, .5, .9]) for (const d of [.7, 1.45]) if (!pave(ax + tx * L * u + nx * d, az + tz * L * u + nz * d)) return; const y = gmin + 3.08, two = !slab && sd < .34, n = Math.max(2, Math.round(L / 3.3) + 1), beam = [ax + nx * (deep - .1), az + nz * (deep - .1), bx + nx * (deep - .1), bz + nz * (deep - .1)];
+    if (slab) { const c = new THREE.Color([0xb9b2a4, 0x8f8b84, 0x3a3f42][Math.floor(sd * 61) % 3]); ledge(S, ax, az, bx, bz, nx, nz, deep + .1, y + .1, y + .34, c, gmin); return; }
+    ledge(S, ax, az, bx, bz, nx, nz, deep, y, y + .1, tin, gmin); ledge(S, ...beam, nx, nz, .12, y - .22, y + .16, white, gmin, 1, true); if (two) { for (const [a, b] of [[.98, 1.05], [.55, .59], [.16, .2]]) ledge(S, ...beam, nx, nz, .06, y + a, y + b, white, gmin, 1, true); ledge(S, ax, az, bx, bz, nx, nz, deep, y + 2.86, y + 2.94, tin, gmin); ledge(S, ...beam, nx, nz, .1, y + 2.7, y + 2.98, white, gmin, 1, true); for (let s = .3; s < L; s += .42) ledge(S, beam[0] + tx * s, beam[1] + tz * s, beam[0] + tx * (s + .03), beam[1] + tz * (s + .03), nx, nz, .03, y + .16, y + 1, white, gmin); }
+    for (let i = 0; i < n; i++) { const s = .12 + (L - .32) * i / (n - 1), px = beam[0] + tx * s, pz = beam[1] + tz * s; ledge(S, px, pz, px + tx * .1, pz + tz * .1, nx, nz, .1, height(px, pz) - .1, y + (two ? 2.9 : 0), white, gmin, 1, true); } });
+}
 export function buildGeometry(tile, height, filter, opt = {}) {
-  const S = { pos: [], nor: [], col: [], base: [], facade: [], idx: [] }; let count = 0, parts = 0;
+  const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3) return;
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
-    const A = ringArea(xs, zs); if (Math.abs(A) < (isPart ? 1.5 : 4)) return;
+    const A = ringArea(xs, zs); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
     const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
     // Occupied floors sit uphill. Retaining walls reach the downhill edge.
@@ -166,10 +216,16 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     const lot=!isPart&&tile.fronts?.get(owner.id);
     if(lot?.paint && !owner.col)wc.setHex(lot.paint);
     if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
-    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front);
+    const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
+    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front, !isPart && !opt.mid ? { style, sd } : null);
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
-    pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
+    if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
+      const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
+      if (Math.abs(A) > .68 * Math.abs(BA)) pushRoof(S, bx, bz, top, form, b, rc, gmin, BA > 0 ? 1 : -1, (bx[0] + bx[2]) / 2, (bz[0] + bz[2]) / 2); else { form.shape = 'flat'; pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz); }
+    } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style !== 6 && style !== 7 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
+    while (S.style.length < S.base.length*2) S.style.push(style, sd);
     if (isPart) parts++;
   };
   for (const b of tile.buildings) {
@@ -180,54 +236,76 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   if (!count) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.nor, 3));
+  g.setAttribute('aStyle', new THREE.Float32BufferAttribute(S.style, 2));
   g.setAttribute('aFacade',new THREE.Float32BufferAttribute(S.facade,4));
   g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(S.base, 1)); g.setIndex(S.idx);
-  return { geometry: g, count, parts, triangles: S.idx.length / 3 };
+  return { geometry: g, shops: S.shops, count, parts, triangles: S.idx.length / 3 };
 }
 
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
 export const uSoil = { value: new THREE.Vector3(0.6, 0.5, 0.38) };   // shared: the earth colour of the region (identity.js)
 let _noLamps; const noLamps = () => { if (!_noLamps) { _noLamps = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); _noLamps.needsUpdate = true; } return _noLamps; };
-/** Light on the ground from every street lamp of a tile, one texel per 2.5 m. The materials above read it, so a whole city is lit for the price of one texture lookup. */
-export function lampMap(lamps, size = 1000) {
-  const n = 400, k = n / size, R = 23, d = new Uint8Array(n * n);
-  for (const [x, , z] of lamps) for (let j = Math.max(0, Math.floor((z - R) * k)); j <= Math.min(n - 1, Math.ceil((z + R) * k)); j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= Math.min(n - 1, Math.ceil((x + R) * k)); i++) { const e = Math.hypot((i + 0.5) / k - x, (j + 0.5) / k - z) / R; if (e >= 1) continue; const v = (1 - e * e) ** 2 * 250, q = j * n + i; d[q] = Math.min(255, d[q] + v * (1 - d[q] / 300)); }
-  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
+/* lean the shading by the slope of rockUp (metres), from screen derivatives */
+const rockNormal = `if (rockUp > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(rockUp), hy = dFdy(rockUp); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 g = sign(dt) * (hx * r1 + hy * r2); normal = normalize(abs(dt) * normal - g * .8); }\n`;
 export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, org = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.02, side });
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
   const road = !!polygonOffset;
   if (road) m.defines = { CAPE_ROAD: 1 };
-  const u = { uGrain:{ value:grain() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil }; m.userData.u = u;
+  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...WET }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows' : road ? 'geo-road' : 'geo-tile') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-3' : road ? 'geo-road-2' : 'geo-tile-3') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat winLit=0.0;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;\n{ float lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).r : 0.; totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .33) * lampLight * lampLight * 5.2 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
-    const extra = windows ? 'varying vec4 vFacade;' : road ? 'varying vec3 vRoad;' : '';
-    const attr = windows ? 'attribute vec4 aFacade;' : road ? 'attribute vec3 aRoad;' : '';
-    const assign = windows ? 'vFacade=aFacade;' : road ? 'vRoad=aRoad;' : '';
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
+    const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
+    const attr = windows ? 'attribute vec4 aFacade; attribute vec2 aStyle;' : road ? 'attribute vec3 aRoad;' : '';
+    const assign = windows ? 'vFacade=aFacade; vStyle=aStyle;' : road ? 'vRoad=aRoad;' : '';
     const vary = 'varying vec3 vLocal;'+extra+'\n';
     sh.vertexShader = attr+vary+sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal=position;'+assign);
     sh.fragmentShader = 'uniform sampler2D uGrain;'+vary+sh.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
+    if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,glz);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,glzMetal);');
     if (org) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 gp = vWP.xz + uOrg; float n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
+      { vec2 gp = vWP.xz + uOrg; vec3 raw = diffuseColor.rgb; float low = 1. - smoothstep(1.6, 2.8, vWP.y), sandy = smoothstep(mix(.45, .24, low), mix(.6, .36, low), raw.r) * smoothstep(mix(.12, .06, low), mix(.24, .14, low), raw.r - raw.b), n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
         // Bare earth breaks through the grass in patches, with pebbles and dead stalks up close.
         float greenish = smoothstep(-.02, .05, diffuseColor.g - diffuseColor.r * .93), far = length(cameraPosition - vWP), near = 1. - smoothstep(14., 70., far);
         float patchy = smoothstep(.54, .74, gn(gp * .071) * .55 + gn(gp * .31 + 9.) * .45); vec3 soil = uSoil * uSoil * (.55 + .7 * gn(gp * 2.3));
         diffuseColor.rgb = mix(diffuseColor.rgb, soil, patchy * greenish * .62);
-        float peb = gn(gp * 9.7) * gn(gp * 23.); diffuseColor.rgb *= 1. + near * (peb * 1.5 - .38); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .3 * step(.62, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
-        float steep = 1.0 - smoothstep(0.55, 0.95, vWN.y); float band = 0.5 + 0.5 * sin(vWP.y * 0.967 + gn(gp * 0.2) * 3.0); diffuseColor.rgb *= 1.0 - 0.2 * steep * band * (0.5 + 0.5 * gn(gp * 0.9)); }`);
+        float peb = smoothstep(.5, .9, gn(gp * 13.) * gn(gp * 5.3 + 3.) * 1.7), gritty = 1. - smoothstep(4., 18., far); diffuseColor.rgb *= 1. + near * (.16 * peb + .22 * (gn(gp * 3.1) - .5)) + gritty * .3 * (gh(floor(gp * 90.)) * .6 + gh(floor(gp * 37.)) * .4 - .5); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .16 * smoothstep(.42, .95, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
+        // Beach: fine grain, wind ripples and trodden hollows above the tide, dark firm sand below it.
+        if (sandy > 0.) { float fine = 1. - smoothstep(3., 22., far), dent = gn(gp * 2.1 + gn(gp * .7) * 2.), rip = sin((gp.x * .8 + gp.y * .6) * 21. + gn(gp * .9) * 9.), tide = 1. - smoothstep(.55, 1.35, vWP.y + (gn(gp * .13) - .5) * .7);
+          vec3 sd = raw * (.86 + .16 * gn(gp * .19) + .08 * gn(gp * 1.1)) * (1. + fine * (.16 * (gh(floor(gp * 150.)) - .5) + .05 * rip * (1. - tide)) - near * .12 * smoothstep(.55, .85, dent) * (1. - tide)); sd *= mix(vec3(1.), vec3(.60, .55, .50), tide);
+          diffuseColor.rgb = mix(diffuseColor.rgb, sd, sandy); rockUp = sandy * near * (1. - tide) * (dent * .05 + rip * .004 * fine); }
+        // City ground: concrete pavers and tar where the map is built up solid, worn earth along the edges. The surface raster (surface.js) says where.
+        vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float hard = smoothstep(.42, .58, gr.r), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
+        if (hard > 0.) { vec2 pv = gp * vec2(1.65, 1.65); float block = step(.52, gn(gp * .021)); pv.x += .5 * mod(floor(pv.y), 2.) * block; vec2 pe = abs(fract(pv) - .5); float joint = smoothstep(.455, .49, max(pe.x, pe.y)) * (1. - smoothstep(14., 46., far)), tone = gh(floor(pv));
+          vec3 slab = mix(vec3(.205, .2, .19), vec3(.235, .185, .15), block * .8) * (.82 + .2 * tone * near + .3 * gn(gp * .37) + .12 * gn(gp * 6.)); slab *= 1. - .5 * joint; slab *= 1. - .3 * smoothstep(.6, .78, gn(gp * .55 + 31.)); 
+          if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));
+        // Rock: beds of uneven thickness that follow gentle folds, each its own tone, broken by joints and streaked by water. Drawn, not surveyed.
+        float steep = 1. - smoothstep(.56, .78, vWN.y + (gn(gp * .06) - .5) * .16);
+        if (steep > 0.) {
+          float s0 = gp.x + gp.y, y = vWP.y + gn(gp * .011) * 26. + gn(gp * .07) * 5. + gn(gp * .31) * .9, side = smoothstep(.35, .65, vWN.x * vWN.x / (vWN.x * vWN.x + vWN.z * vWN.z + 1e-5)), s = mix(gp.x, gp.y, side), px = fwidth(y);
+          float B = y / 14.5, big = gh(vec2(floor(B), 5.)), b = y / (1.7 + 2.6 * big), id = floor(b), f = fract(b), one = gh(vec2(id, floor(B) + 3.)), deep = smoothstep(.35, .95, gh(vec2(id, 17.)) * .75 + gn(vec2(s0 * .05, id)) * .45), k = 1. - smoothstep(.12, .6, px), kb = 1. - smoothstep(4., 14., px);
+          float ledge = smoothstep(0., .16, f) * (1. - smoothstep(.8, 1., f)), wide = 2.2 + 5. * one, jx = abs(fract(s / wide + one * 7. + gn(vec2(s * .4, y * .5)) * .12) - .5), joint = smoothstep(.5, .455, jx);
+          float streak = smoothstep(.45, .8, gn(vec2(s * .23, y * .018)) * .65 + gn(vec2(s * .9, y * .05)) * .35);
+          vec3 c = diffuseColor.rgb; c *= mix(1., .74 + .5 * big, kb) * mix(1., .76 + .42 * one, k); c = mix(c, c * vec3(1.16, .93, .74), kb * step(.62, big) * .8); c *= mix(1., 1. - deep * .42 * (1. - ledge), k) * mix(1., .62 + .38 * joint, k * deep * (1. - smoothstep(40., 160., far)));
+          c *= 1. - .3 * streak; c *= .9 + .22 * gn(vec2(s, y) * 2.7); diffuseColor.rgb = mix(diffuseColor.rgb, c, steep);
+          rockUp += steep * (1. - smoothstep(.03, .16, px)) * (ledge * deep * .55 + joint * deep * .2 + gn(vec2(s, y) * 1.3) * .3 + gn(vec2(s, y) * 4.1) * .08); }
+      }`);
+    // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
+    const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
   };
   return m;
 }
@@ -239,10 +317,12 @@ export class BuildingIndex {
   addTile(tk, tile, ox, oz) {
     const list = [];
     for (const b of tile.buildings) {
-      const pts = b.p.map((v, i) => v / 10 + (i % 2 ? oz : ox)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+     for (const ring of b.solids || [b.p]) {
+      const pts = ring.map((v, i) => v / 10 + (i % 2 ? oz : ox)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 1]); z1 = Math.max(z1, pts[i + 1]); }
-      const rec = { id: b.id, pts, b, x0, x1, z0, z1, tile: tk }; list.push(rec); this.byId.set(b.id, rec);
+      const rec = { id: b.id, pts, b, x0, x1, z0, z1, tile: tk, top: b.top ?? Infinity }; list.push(rec); if (!this.byId.has(b.id)) this.byId.set(b.id, rec);
       for (let cx = Math.floor(x0 / 64); cx <= Math.floor(x1 / 64); cx++) for (let cz = Math.floor(z0 / 64); cz <= Math.floor(z1 / 64); cz++) { const k = cx + ',' + cz; let c = this.cells.get(k); if (!c) this.cells.set(k, c = new Set()); c.add(rec); }
+     }
     }
     this.byTile.set(tk, list);
   }
@@ -252,10 +332,10 @@ export class BuildingIndex {
   }
   near(x, z, r = 0) { const out = new Set(); for (let cx = Math.floor((x - r) / 64); cx <= Math.floor((x + r) / 64); cx++) for (let cz = Math.floor((z - r) / 64); cz <= Math.floor((z + r) / 64); cz++) { const c = this.cells.get(cx + ',' + cz); if (c) for (const rec of c) out.add(rec); } return out; }
   /* Push a circle (x,z,rad) out of any footprint. Returns the corrected position and whether it moved. `skip` ignores one building (the one being entered). */
-  resolve(x, z, rad, skip) {
+  resolve(x, z, rad, skip, y = -Infinity) {   // `y`: how high you are; on a deck you are above the roof of what stands under it
     let moved = false;
     for (const rec of this.near(x, z, rad + 2)) {
-      if (rec.id === skip || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
+      if (rec.id === skip || y > rec.top || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
       const p = rec.pts; let inside = false, bestD = 1e9, bx = 0, bz = 0;
       for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
         const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];
@@ -286,17 +366,17 @@ export function gantries(tile, height) {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
-export function streetProps(tile, height, roadsOk, vegOk = null) {
+export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null) {
   const lamps = [], trees = [], ix = roadIndex(tile);
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
-    let acc = hash(r.id) * 30; const side = hash(r.id * 3) > 0.5 ? 1 : -1;
+    if (r.tunnel === 'yes' || r.dirt || (tile.country && !tile.town && !/^(motorway|trunk)$/.test(r.c))) continue; const kind = lampKind(r.c), wide = kind === 1 && !/yes/.test(r.oneway || ''), deck = r.deck ? deckVerts(r) : null; let acc = hash(r.id) * 24, side = hash(r.id * 3) > 0.5 ? 1 : -1;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
-      const nx = -(bz - az) / L, nz = (bx - ax) / L;
-      const off = carriageWidth(r) / 2 + 1.9;     // beside the pavement, never on the carriageway, whatever the road's width
-      for (let d = acc; d < L; d += 38) { const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side; if (!ix.cover(x, z, 1.1) && (!vegOk || vegOk(x, z, 0.4))) lamps.push([x, height(x, z), z]); acc = d + 38 - L; }
-      acc = Math.max(0, acc - 0);
+      const nx = -(bz - az) / L, nz = (bx - ax) / L, gap = LAMPS[kind].gap;
+      const off = carriageWidth(r) / 2 + (deck ? .25 : kind === 2 ? 1.7 : 1.35);     // at the back of the kerb or on the parapet, never on the carriageway, whatever the road's width
+      let d = acc; for (; d < L; d += gap) { if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; if (x < 0 || z < 0 || x > 1000 || z > 1000 || (!deck && (ix.cover(x, z, .5) || (postOk && !postOk(x, z))))) continue; lamps.push([x, deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z), z, Math.atan2(-nx * side, -nz * side), kind, deck ? 1 : 0]); }
+      acc = d - L;
     }
   }
   for (const a of tile.areas || []) {
@@ -309,5 +389,5 @@ export function streetProps(tile, height, roadsOk, vegOk = null) {
       if (ins && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
     }
   }
-  return { lamps: lamps.slice(0, 700), trees };
+  return { lamps: lamps.slice(0, 1400), trees };
 }

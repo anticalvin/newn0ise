@@ -4,11 +4,11 @@
 // Species are low-poly stand-ins chosen for the region: umbrella stone pines and gums in plantations, oaks and planes in gardens, palms on the coast and in
 // suburbs, fynbos shrubs, restios and proteas on the slopes, sandstone and granite boulders, dune grass and beach rocks. One InstancedMesh per species per tile.
 import * as THREE from 'three';
-import { plants, foliageMaterial, PLANTING, choose } from './foliage.js';
+import { plants, foliageMaterial, PLANTING, choose, veld, windU } from './foliage.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9 };
-const AREA_KIND = { wood: KIND.wood, forest: KIND.wood, scrub: KIND.scrub, heath: KIND.scrub, rock: KIND.rock, bare_rock: KIND.rock, scree: KIND.rock, park: KIND.park, grass: KIND.park, garden: KIND.park, meadow: KIND.park, cemetery: KIND.park, residential: KIND.residential, beach: KIND.beach, sand: KIND.beach, commercial: KIND.built, industrial: KIND.built, retail: KIND.built, pitch: KIND.pitch, water: KIND.water };
+export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9, crop: 10 };
+const AREA_KIND = { crop0: KIND.crop, crop1: KIND.crop, crop2: KIND.crop, crop3: KIND.crop, vineyard: KIND.crop, orchard: KIND.crop, wetland: KIND.scrub, wood: KIND.wood, forest: KIND.wood, scrub: KIND.scrub, heath: KIND.scrub, rock: KIND.rock, bare_rock: KIND.rock, scree: KIND.rock, park: KIND.park, grass: KIND.park, garden: KIND.park, meadow: KIND.park, cemetery: KIND.park, residential: KIND.residential, beach: KIND.beach, sand: KIND.beach, commercial: KIND.built, industrial: KIND.built, retail: KIND.built, pitch: KIND.pitch, water: KIND.water };
 export const CELL = 8;
 
 /* land-use raster (8 m) for one tile from its OSM areas (polygons in tile-local decimetres) */
@@ -29,51 +29,73 @@ export function landRaster(data, size) {
 }
 
 export class Flora {
-  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.farMat = foliageMaterial({ far: true }); this.trees = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  /* A mesh of trees is drawn in the light version; the ones close to you are drawn again in full by `near`, and only those throw shadows. */
+  light(m, sp) { const S = this.S[sp]; if (!S?.lite) return m; m.geometry = S.lite; m.material = this.farMat; m.castShadow = false; m.userData.species = sp; m.userData.shared = true; m.computeBoundingSphere(); this.trees.add(m); this.at = null; return m; }
+  /* x, z: where you are in the render space of `origin`. Refilled every 16 m, or when trees arrive or leave. */
+  follow(x, z, origin, R = 120) {
+    const wx = x + origin.x, wz = z + origin.z, N = this.near; N.position.set(this.ax - origin.x || 0, 0, this.az - origin.z || 0); if (this.at) windU.uCut.value.set(this.at[0] - origin.x, this.at[1] - origin.z, R);
+    if (this.at && this.count === this.trees.size && Math.hypot(wx - this.at[0], wz - this.at[1]) < 16) return; const by = {}, M = new THREE.Matrix4(), c = new THREE.Color();
+    for (const m of this.trees) { let p = m; while (p.parent) p = p.parent; if (!p.isScene) { if (m.userData.stood) this.trees.delete(m); continue; } m.userData.stood = true; m.updateWorldMatrix(true, false); const e = m.instanceMatrix.array, w = m.matrixWorld.elements; for (let i = 0; i < m.count; i++) { const dx = e[i * 16 + 12] + w[12] - x, dz = e[i * 16 + 14] + w[14] - z; if (dx * dx + dz * dz < R * R) (by[m.userData.species] ||= []).push(m, i); } }
+    this.at = [wx, wz]; this.count = this.trees.size; this.ax = origin.x; this.az = origin.z; N.position.set(0, 0, 0); windU.uCut.value.set(x, z, R); const old = new Set(Object.keys(this.nearN)); this.stats.near = 0;
+    for (const [sp, l] of Object.entries(by)) { const n = l.length / 2; old.delete(sp); let q = this.nearN[sp]; if (!q || q.userData.room < n) { if (q) { q.removeFromParent(); q.dispose(); } const room = Math.ceil(n * 1.4) + 8; q = this.nearN[sp] = new THREE.InstancedMesh(this.S[sp].geo, this.mat, room); q.userData.room = room; q.userData.shared = true; q.castShadow = q.receiveShadow = true; N.add(q); }
+      for (let i = 0; i < n; i++) { const m = l[i * 2], k = l[i * 2 + 1]; m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); q.setMatrixAt(i, M); if (m.instanceColor) m.getColorAt(k, c); else c.setRGB(1, 1, 1); q.setColorAt(i, c); }
+      q.count = n; q.visible = true; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); this.stats.near += n; }
+    for (const sp of old) this.nearN[sp].visible = false;
+  }
   /* Build the clutter of one region tile. H(x,z): tile-local ground height. ok(x,z,r): the surface raster says a plant may stand here (tile-local).
      dense: 1 for near tiles, about 0.5 for mid tiles (shrubs and tufts are skipped there). Returns a Group, or null. */
+  /* where groves stand: smooth in region metres, so tiles and chunks agree */
+  grove(x, z) { const f = (a, b) => { const i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v); return (h2(i, j) * (1 - s) + h2(i + 1, j) * s) * (1 - t) + (h2(i, j + 1) * (1 - s) + h2(i + 1, j + 1) * s) * t; }; return f(x / 170, z / 170) * .7 + f(x / 60 + 9, z / 60) * .3; }
   build(t, H, ok, dense = 1) {
+    const wild = t.data.country, bare = this.wildStyle || this.style, ox = t.data.tx * 1000, oz = t.data.tz * 1000;
     const T = t.data.size || 1000, L = t.land ||= landRaster(t.data, T), P = PLANTING[this.style] || PLANTING.cape, lists = {}, push = (sp, x, y, z, s, yaw, tint) => (lists[sp] || (lists[sp] = [])).push([x, y, z, s, yaw, tint]);
     const step = dense >= 1 ? 6.5 : 11, seedX = t.data.tx * 977, seedZ = t.data.tz * 613;
     for (let gz = 0; gz < T / step; gz++) for (let gx = 0; gx < T / step; gx++) {
       const r1 = h2(gx + seedX, gz + seedZ), r2 = h2(gx * 3 + seedX + 17, gz * 5 + seedZ + 29), r3 = h2(gx + seedX + 101, gz + seedZ + 211);
       const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step; if (x >= T || z >= T) continue;
       const kind = L.g[Math.min(L.n - 1, Math.floor(z / CELL)) * L.n + Math.min(L.n - 1, Math.floor(x / CELL))];
-      if (kind === KIND.built || kind === KIND.pitch || kind === KIND.water) continue;
-      const h = H(x, z); if (h < 0.6) continue;
+      if (kind === KIND.built || kind === KIND.pitch) continue; const h = H(x, z);
+      if (h < 0.6) {   // boulders standing in the shallows, in outcrops with open sand between them
+        if (h > -2.4 && dense >= 1 && !wild && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
+        continue;
+      }
+      if (kind === KIND.water || kind === KIND.crop) continue;
       const sl = Math.hypot(H(x + 4, z) - H(x - 4, z), H(x, z + 4) - H(x, z - 4)) / 8;
       const coast = h < 14 && (H(x + 60, z) < 0.3 || H(x - 60, z) < 0.3 || H(x, z + 60) < 0.3 || H(x, z - 60) < 0.3);
-      const mountain = h > 110 && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
+      const mountain = (t.data.country ? sl > 0.3 : h > 110) && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
       let pick = null, rad = 0.6;
       const tree = list => choose(list, h2(gx + seedX + 5, gz + seedZ + 71)), low = () => choose(P.low, h2(gx + seedX + 9, gz + seedZ + 37)), tuft = P.tuft;
       if (kind === KIND.beach) { if (r3 < 0.03) pick = 'granite'; else if (r3 < 0.12) pick = 'tuft'; }
       else if (coast && h < 4.5 && kind !== KIND.rock) { if (kind === KIND.park && r3 < 0.05) { pick = tree(P.coast); rad = 1.6; } else continue; }
+      else if (wild && kind !== KIND.wood && kind !== KIND.park && kind !== KIND.residential && kind !== KIND.rock) { pick = veld(bare, h, sl, r3, h2(gx + seedX + 5, gz + seedZ + 71), this.grove(ox + x, oz + z)); rad = 1.8; }
       else if (coast && kind === KIND.open) { if (r3 < 0.26) pick = tuft; else if (r3 < 0.4) pick = low(); else if (r3 < 0.47) { pick = tree(P.coast); rad = 1.6; } }
       else if (kind === KIND.rock || sl > 1.1) { if (r3 < 0.32) pick = 'rock'; else if (r3 < 0.44) pick = 'shrub'; else if (r3 < 0.5) pick = 'tuft'; }
-      else if (kind === KIND.wood) { if (r3 < 0.4) pick = tree(P.wood); else if (r3 < 0.42) pick = 'snag'; else if (r3 < 0.62) pick = low(); rad = 2.4; }
+      else if (kind === KIND.wood) { if (r3 < 0.4) pick = tree(P.wood); else if (r3 < 0.42) pick = 'snag'; else if (r3 < 0.56) pick = low(); else if (r3 < .575) pick = 'log'; else if (r3 < .86) { pick = this.style === 'cape' || this.style === 'coast' ? (r2 < .62 ? 'fern' : tuft) : tuft; } rad = pick === 'log' ? 3 : this.S[pick]?.small ? .6 : 2.4; }
       else if (kind === KIND.scrub || mountain) { const f = mountain ? Math.min(1, (h - 110) / 200) : 1, g = this.style === 'cape' ? 1 : 0.6; if (r3 < (0.4 * f + 0.12) * g) pick = low(); else if (r3 < (0.56 * f + 0.17) * g) pick = tuft; else if (r3 < (0.62 * f + 0.18) * g) pick = 'rock'; else if (r3 < (0.635 * f + 0.2) * g) { pick = h < 450 && sl < 0.6 ? tree(P.open) : 'snag'; rad = 1.8; } }
       else if (kind === KIND.park) { if (r3 < 0.075) { pick = tree(P.garden); rad = 2.3; } else if (r3 < 0.12) pick = low(); }
       else if (kind === KIND.residential) { if (r3 < 0.06) { pick = tree(P.garden); rad = 1.8; } else if (r3 < 0.13) pick = low(); }
       else { if (r3 < 0.035) { pick = tree(P.open); rad = 1.8; } else if (r3 < 0.1) pick = low(); else if (r3 < 0.15) pick = tuft; else if (r3 < 0.162 && sl > 0.25) pick = 'rock'; }
-      if(!pick && dense>=1 && !coast && sl<.48 && h>3 && (kind===KIND.park || kind===KIND.open || kind===KIND.scrub) && r1<.26){
+      if(!pick && dense>=1 && !coast && sl<.48 && h>3 && (kind===KIND.park || kind===KIND.open || kind===KIND.scrub || kind===KIND.wood) && r1<(kind===KIND.wood ? .9 : .26)){
         for(let j=0;j<3;j++){
           const u=x+j*.48,v=z+j*(r2-.5);
           if(u<T && v>=0 && v<T && (!ok||ok(u,v,.55)))push(tuft,u,H(u,v)-.035,v,.5+r3*.46,yaw+j,.77+r1*.55);
         }
       }
+      if (mountain && this.style === 'cape' && (pick === 'cactus' || pick === 'euphorbia' || pick === 'spekboom' || pick === 'aloe')) pick = r2 < .4 ? 'protea' : 'shrub';   // Table Mountain is fynbos
       if (!pick) continue;
       const small = this.S[pick].small; if (dense < 1 && small) continue;
       if (pick === 'rock' || pick === 'granite') rad = 1.4;
       if (ok && !ok(x, z, small ? 0.6 : rad)) continue;
       const tint = 0.84 + r1 * 0.32, sc = pick === 'rock' || pick === 'granite' ? 0.5 + r1 * r1 * 2.2 : small ? 0.6 + r2 * 0.9 : s;
-      push(pick, x, h - (pick === 'rock' || pick === 'granite' ? 0.15 * sc : 0.05), z, sc, yaw, tint);
+      push(pick, x, h - (pick === 'rock' || pick === 'granite' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, yaw, tint);
     }
     const g = new THREE.Group(); g.name = 'flora'; let n = 0;
     const Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     for (const [sp, list] of Object.entries(lists)) {
       const S = this.S[sp], m = new THREE.InstancedMesh(S.geo, this.mat, list.length);
       list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s * (0.85 + (tint - 0.85) * 0.6), s))); m.setColorAt(i, c.setRGB(tint, tint, tint * 0.96)); });
-      m.castShadow = S.shadow && dense >= 1; m.receiveShadow = dense >= 1 && !S.small; m.frustumCulled = true; m.computeBoundingSphere(); m.userData.species = sp; g.add(m); n += list.length;
+      m.castShadow = S.shadow && dense >= 1; m.receiveShadow = dense >= 1 && !S.small; m.frustumCulled = true; m.computeBoundingSphere(); m.userData.species = sp; this.light(m, sp); g.add(m); n += list.length;
     }
     this.stats.tiles++; this.stats.instances += n; g.userData.count = n; g.userData.lists = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length]));
     return n ? g : null;
@@ -84,18 +106,15 @@ export class Flora {
     const lists = {}, push = (sp, a) => (lists[sp] || (lists[sp] = [])).push(a), S = 1000, step = dense >= 1 ? 11 : 16;
     for (let gz = 0; gz < S / step; gz++) for (let gx = 0; gx < S / step; gx++) {
       const r1 = h2(gx + c.tx * 977, gz + c.tz * 613), r2 = h2(gx * 3 + c.tx * 977 + 17, gz * 5 + c.tz * 613 + 29), r3 = h2(gx + c.tx * 977 + 101, gz + c.tz * 613 + 211);
-      const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step, h = H(x, z); if (h < 1.5 || h > 2600) continue;
+      const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step, h = H(x, z); if (h < 1.5 || h > 3300) continue;
       const sl = Math.hypot(H(x + 6, z) - H(x - 6, z), H(x, z + 6) - H(x, z - 6)) / 12;
-      let pick = null; const wet = 1 / dryness;
-      if (sl > 0.7) { if (r3 < 0.25) pick = 'rock'; else if (r3 < 0.32) pick = 'shrub'; }
-      else if (dryness > 1.5) { if (r3 < 0.07) pick = 'shrub'; else if (r3 < 0.13) pick = 'tuft'; else if (r3 < 0.15) pick = 'rock'; else if (r3 < 0.153) pick = 'snag'; }   // Karoo, Kalahari edge: sparse bushes, stones
-      else { if (r3 < 0.012 * wet) pick = h > 1200 ? 'gum' : r1 < 0.6 ? 'oak' : 'gum'; else if (r3 < 0.06 * wet + 0.012) pick = 'shrub'; else if (r3 < 0.14 * wet + 0.012) pick = 'tuft'; else if (r3 < 0.15 * wet + 0.012) pick = 'rock'; }
-      if (!pick || (dense < 1 && (pick === 'shrub' || pick === 'tuft')) || nearRoad(x, z)) continue;
-      const big = pick === 'oak' || pick === 'gum', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9;
-      push(pick, [x, h - (pick === 'rock' ? 0.15 * sc : 0.05), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
+      let pick = veld(this.wildStyle || this.style, h, sl, r3, h2(gx + c.tx * 977 + 5, gz + c.tz * 613 + 71), this.grove(c.ox + x, c.oz + z));
+      if (!pick || (dense < 1 && this.S[pick].small) || nearRoad(x, z)) continue;
+      const big = !this.S[pick].small && pick !== 'rock', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9;
+      push(pick, [x, h - (pick === 'rock' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
     }
     const g = new THREE.Group(), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); let n = 0;
-    for (const [sp, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(this.S[sp].geo, this.mat, list.length); m.userData.species = sp; list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s, s))); m.setColorAt(i, col.setRGB(tint, tint * (dryness > 1.5 ? 0.95 : 1), tint * 0.85)); }); m.castShadow = sp === 'oak' || sp === 'gum'; m.computeBoundingSphere(); g.add(m); n += list.length; }
+    for (const [sp, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(this.S[sp].geo, this.mat, list.length); m.userData.species = sp; list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s, s))); m.setColorAt(i, col.setRGB(tint, tint * (dryness > 1.5 ? 0.95 : 1), tint * 0.85)); }); m.castShadow = sp === 'oak' || sp === 'gum'; m.computeBoundingSphere(); this.light(m, sp); g.add(m); n += list.length; }
     this.stats.instances += n; return n ? g : null;
   }
 }

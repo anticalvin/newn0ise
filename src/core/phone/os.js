@@ -1,6 +1,6 @@
 // RotOS: the phone's operating system. One canvas, one draw pass, no DOM. Owns navigation (stack, home, app switcher, lock screen), gestures (drag-scroll with inertia, edge swipe back, swipe up for home
 // and the switcher), keyboard and pad focus, springs, banners and the status bar. Apps are plain objects {id, title, draw(os, k, page), onOpen?, live?, key?}; they read game state through os.host / os.st.
-import { Kit, W, H, THEMES, APPS, DOCK, clamp, lerp } from './kit.js';
+import { Kit, W, H, THEMES, APPS, clamp, lerp } from './kit.js';
 import { hh } from './store.js';
 
 class Spring { constructor(x = 0, k = 300, c = 34) { this.x = x; this.v = 0; this.to = x; this.k = k; this.c = c; } set(v) { this.to = v; } snap(v) { this.x = this.to = v; this.v = 0; } get moving() { return Math.abs(this.to - this.x) > 0.002 || Math.abs(this.v) > 0.02; }
@@ -23,24 +23,24 @@ export class PhoneOS {
   get page() { return this.stack[this.stack.length - 1]; } get pageId() { return this.page.id; } get theme() { const s = this.st.settings(); let t = s.theme; if (t === 'auto') { const h = this.st.time(); t = h >= 19 || h < 6 ? 'dark' : 'light'; } const P = { ...THEMES[t === 'light' ? 'light' : 'dark'] }; if (s.contrast) { P.text = P.dark ? '#fff' : '#000'; P.muted = P.dark ? '#d8dce0' : '#3b3f45'; P.accent = P.dark ? '#6ba5ff' : '#0b4fb8'; } return P; }
   invalidate() { this.dirty = true; }
   // ---- lifecycle ----
-  raise(id) { this.open = true; this.input = this.input === 'key' ? 'key' : 'pointer'; const idle = performance.now() - this.lastUse; if (idle > 25000 || this.fresh) { this.locked = true; this.lockY.snap(0); } this.fresh = false; this.sw.on = false; if (id && id !== 'home') { this.locked = false; this.lockY.snap(0); this.stack = [this.stack[0]]; this.push(id, null, true); } this.dirty = true; this.host.hap(8); }
-  lower() { this.open = false; this.lastUse = performance.now(); this.ptr = null; this.sw.on = false; if (this.pageId !== 'home') this.snap(this.pageId); this.dirty = true; }
-  unlock() { if (!this.locked) return; this.locked = false; this.lockY.set(-H); this.host.hap(10); this.host.cue('tick'); this.dirty = true; }
+  raise(id) { this.open = true; this.input = this.input === 'key' ? 'key' : 'pointer'; const idle = performance.now() - this.lastUse; if (idle > 25000 || this.fresh) { this.locked = true; this.lockY.snap(0); } this.fresh = false; this.sw.on = false; if (id && id !== 'home') { this.locked = false; this.lockY.snap(0); this.stack = [this.stack[0]]; this.push(id, null, true); } this.dirty = true; this.host.hap(8); this.host.cue('raise'); }
+  lower() { if (this.open) this.host.cue('lower'); this.open = false; this.lastUse = performance.now(); this.ptr = null; this.sw.on = false; if (this.pageId !== 'home') this.snap(this.pageId); this.dirty = true; }
+  unlock() { if (!this.locked) return; this.locked = false; this.lockY.set(-H); this.host.hap(10); this.host.cue('unlock'); this.dirty = true; }
   // ---- navigation ----
   app(id) { return this.apps.get(id); }
   push(id, data = null, fromOutside = false) {
     const ap = this.apps.get(id); if (!ap) return; if (ap.full) { ap.full(this, data); return; } this.snap(this.pageId); this.touchRecent(id); this.sw.on = false; this.appOpenFrom = this.pageId === 'home' ? this.iconCenter(id) : null;
-    this.stack.push({ id, data, focus: ap.focus ? ap.focus(this, data) : null, scroll: 0 }); this.enter(1); if (ap.onOpen) ap.onOpen(this, this.page); this.host.a.events.emit('device.app', { device: 'Phone', app: id });
+    this.stack.push({ id, data, focus: ap.focus ? ap.focus(this, data) : null, scroll: 0 }); this.enter(1); this.host.cue('open', .8); if (ap.onOpen) ap.onOpen(this, this.page); this.host.a.events.emit('device.app', { device: 'Phone', app: id });
   }
-  back() { if (this.sw.on) { this.sw.on = false; this.dirty = true; return; } if (this.locked) return; if (this.pageId === 'home') { this.host.close(); return; } const ap = this.app(this.pageId); if (ap && ap.onBack && ap.onBack(this, this.page) === false) return; this.snap(this.pageId); this.stack.pop(); this.appOpenFrom = null; this.enter(-1); this.host.cue('back', .6); }
-  home() { if (this.sw.on) this.sw.on = false; if (this.pageId === 'home') { this.dirty = true; return; } this.snap(this.pageId); this.stack = [this.stack[0]]; this.appOpenFrom = null; this.enter(-1); this.host.hap(6); }
+  back() { if (this.sw.on) { this.sw.on = false; this.dirty = true; return; } if (this.locked) return; if (this.pageId === 'home') { this.host.close(); return; } const ap = this.app(this.pageId); if (ap && ap.onBack && ap.onBack(this, this.page) === false) return; this.snap(this.pageId); this.stack.pop(); this.appOpenFrom = null; this.enter(-1); this.host.cue('back'); }
+  home() { if (this.sw.on) this.sw.on = false; if (this.pageId === 'home') { this.dirty = true; return; } this.snap(this.pageId); this.stack = [this.stack[0]]; this.appOpenFrom = null; this.enter(-1); this.host.hap(6); this.host.cue('home'); }
   enter(dir) { this.trDir = dir; this.tr.snap(0); this.tr.set(1); this.focusRect = null; this.ptr = null; this.vy = 0; this.draft = ''; this.dirty = true; this.lastUse = performance.now(); }
   touchRecent(id) { this.recents = [id, ...this.recents.filter(x => x !== id)].slice(0, 6); }
   snap(id) { if (!id || id === 'home' || !this.k.g || this.sw.on || this.sw.open.x > 0.02 || this.locked) return; try { let c = this.snaps.get(id); if (!c) { c = document.createElement('canvas'); c.width = 150; c.height = 300; this.snaps.set(id, c); } c.getContext('2d').drawImage(this.k.g.canvas, 0, 0, c.width, c.height); } catch (e) { } }
   iconCenter(id) { const it = this.k.items.find(i => i.id === 'app-' + id); return it ? { x: it.x + it.w / 2, y: it.y + it.h / 2 } : null; }
-  switcher(on = !this.sw.on) { if (this.locked) return; if (on) this.snap(this.pageId); this.sw.on = on; this.sw.x = 0; this.swSel = 0; this.sw.open.snap(0); this.sw.open.set(1); this.host.hap(8); this.dirty = true; }
+  switcher(on = !this.sw.on) { if (this.locked) return; if (on) this.snap(this.pageId); this.sw.on = on; this.sw.x = 0; this.swSel = 0; this.sw.open.snap(0); this.sw.open.set(1); this.host.hap(8); this.host.cue(on ? 'cards' : 'back'); this.dirty = true; }
   toast(msg) { this.toastMsg = { msg, t: this.t }; this.dirty = true; }
-  showBanner(n) { if (!this.st.settings().notifications) return; this.banner = { n, t0: this.t, y: new Spring(-70, 320, 26) }; this.banner.y.set(0); this.host.cue('ding'); this.host.hap(12); this.dirty = true; }
+  showBanner(n) { if (!this.st.settings().notifications) return; this.banner = { n, t0: this.t, y: new Spring(-70, 320, 26) }; this.banner.y.set(0); this.host.cue(n.app === 'messages' ? 'receive' : 'ding'); this.host.hap(12); this.dirty = true; }
   // ---- input: pointer in logical 360x720 ----
   hitAt(x, y) { for (let i = this.k.items.length - 1; i >= 0; i--) { const it = this.k.items[i]; if (it.disabled) continue; if (x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h && (!it.scrollable || (y >= this.k.sc.top && y <= this.k.sc.bottom))) return it; } return null; }
   pointer(kind, x, y) {
@@ -65,7 +65,7 @@ export class PhoneOS {
       }
       const now = performance.now();
       if (p.mode === 'scroll') { const s = clamp(p.scroll0 - dy, -40, this.k.sc.max + 40); this.page.scroll = s; const dt = Math.max(1, now - p.lastT); this.vy = this.vy * .6 + (-(y - p.lastY) / dt * 1000) * .4; p.lastY = y; p.lastT = now; }
-      else if (p.mode === 'drag') p.item.drag(x, y);
+      else if (p.mode === 'drag') { p.item.drag(x, y); const q = Math.round(x / 14); if (q !== p.notch) { if (p.notch != null) this.host.cue('detent'); p.notch = q; } }
       else if (p.mode === 'edge') this.swipe = clamp(dx, 0, W);
       else if (p.mode === 'homeswipe') this.homeDrag = clamp(-dy, 0, 400);
       else if (p.mode === 'lockswipe') this.lockY.snap(clamp(dy, -H, 0));
@@ -84,30 +84,35 @@ export class PhoneOS {
     if (m) return;
     // a tap
     if (this.locked) { if (p.item && p.item.lockfn) { p.item.lockfn(); return; } if (y > 560) this.unlock(); else this.host.hap(4); return; }
-    const it = p.item || this.hitAt(x, y); if (it) { this.page.focus = it.id; this.host.hap(6); this.host.cue('tick', .7); if (it.tap) it.tap(x, y); else if (it.fn) it.fn(); this.dirty = true; }
+    const it = p.item || this.hitAt(x, y); if (it) { this.page.focus = it.id; this.host.hap(6); this.use(it, x, y); this.dirty = true; }
   }
+  // one way in for every press, so every press answers: switches say on or off, things with their own sound keep it, and pages that open play their own
+  use(it, x, y) { const n = this.cues; const q = it.cue || (it.toggle !== undefined ? (it.toggle ? 'off' : 'on') : it.danger && it.id !== 'end' ? 'bin' : null); if (q) this.host.cue(q); if (it.tap && x != null) it.tap(x, y); else if (it.fn) it.fn(); if (!q && this.cues === n) this.host.cue('tick'); }
+  hover(x, y) { if (this.ptr || this.locked || this.sw.on || !this.k.g) return; const it = this.hitAt(x, y); if (!it || it.nofocus || it.id === this.page.focus || this.pageId !== 'home') return; this.page.focus = it.id; this.dirty = true; if (it.id.startsWith('app-')) this.host.cue('move', .6); }
+  // a page or a list under the finger ticks past like a wheel
+  detents() { const n = Math.round(this.page.scroll / 52); if (this.notch != null && n !== this.notch && this.notchOf === this.page && this.t - (this.notchT || 0) > 0.035) { this.host.cue('detent', .8); this.notchT = this.t; } this.notch = n; this.notchOf = this.page; }
   wheel(dy) { if (this.locked || this.sw.on) return; this.vy = 0; this.page.scroll = clamp(this.page.scroll + dy * .8, 0, this.k.sc.max); this.dirty = true; }
-  closeRecent(id) { this.recents = this.recents.filter(x => x !== id); this.snaps.delete(id); this.stack = this.stack.filter(s => s.id !== id || s.id === 'home'); if (!this.stack.length) this.stack = [{ id: 'home', data: null, focus: 'app-messages', scroll: 0 }]; if (!this.recents.length) this.sw.on = false; this.host.hap(6); }
+  closeRecent(id) { this.recents = this.recents.filter(x => x !== id); this.snaps.delete(id); this.stack = this.stack.filter(s => s.id !== id || s.id === 'home'); if (!this.stack.length) this.stack = [{ id: 'home', data: null, focus: 'app-messages', scroll: 0 }]; if (!this.recents.length) this.sw.on = false; this.host.hap(6); this.host.cue('close'); }
   openNote(n) { this.stack = [this.stack[0]]; const ap = n.app; if (ap === 'messages' && n.data) { this.push('messages'); this.push('thread', n.data); } else if (ap === 'contacts' && n.data) { this.push('contacts'); this.push('contact', n.data); } else if (this.apps.has(ap)) this.push(ap, n.data); else this.push('reminders'); this.st.readNotes(n.data); }
   // ---- keyboard / pad: semantic actions ----
   action(a) {
     this.input = 'key'; this.lastUse = performance.now(); this.dirty = true;
     if (this.locked) { if (a === 'confirm' || a === 'up') this.unlock(); else if (a === 'back') this.host.close(); return; }
     if (this.sw.on) { const n = this.recents.length; if (a === 'left') this.swSel = clamp((this.swSel ?? 0) - 1, 0, n - 1); else if (a === 'right') this.swSel = clamp((this.swSel ?? 0) + 1, 0, n - 1); else if (a === 'confirm') { const id = this.recents[this.swSel ?? 0]; this.sw.on = false; if (id) { this.stack = [this.stack[0]]; this.push(id); } } else if (a === 'back' || a === 'switcher') this.sw.on = false; else if (a === 'home') this.home(); this.sw.x = -(this.swSel ?? 0) * 162; return; }
-    if (['up', 'down', 'left', 'right'].includes(a)) { const ap = this.app(this.pageId); if (ap && ap.nav && ap.nav(this, a)) return; this.ensure(); const id = nextFocus(this.k.items.filter(i => i.id !== 'homebar'), this.page.focus, a); if (id && id !== this.page.focus) { this.page.focus = id; this.follow(); this.host.cue('tick', .5); this.host.hap(3); } return; }
+    if (['up', 'down', 'left', 'right'].includes(a)) { const ap = this.app(this.pageId); if (ap && ap.nav && ap.nav(this, a)) return; this.ensure(); const id = nextFocus(this.k.items.filter(i => i.id !== 'homebar'), this.page.focus, a); if (id && id !== this.page.focus) { this.page.focus = id; this.follow(); this.host.cue('move'); this.host.hap(3); } return; }
     if (a === 'back') { this.back(); return; } if (a === 'home') { this.home(); return; } if (a === 'switcher') { this.switcher(); return; }
-    if (a === 'confirm') { this.ensure(); const it = this.k.items.find(i => i.id === this.page.focus); if (it && !it.disabled) { this.host.cue('tick', .7); this.host.hap(6); if (it.fn) it.fn(); } return; }
+    if (a === 'confirm') { this.ensure(); const it = this.k.items.find(i => i.id === this.page.focus); if (it && !it.disabled) { this.host.hap(6); this.use(it); } return; }
     const ap = this.app(this.pageId); if (ap && ap.act) ap.act(this, a);
   }
   sendMessage(text) { text = String(text || '').trim(); if (!text || this.pageId !== 'thread') return; this.host.send(this.page.data, text); this.draft = ''; this.page.stick = true; this.host.cue('send'); this.host.hap(8); this.dirty = true; }
   ensure() { if (this.dirty && this.k.g) this.draw(this.k.g, this.now, true); }
   follow() { const it = this.k.items.find(i => i.id === this.page.focus); if (!it || !it.scrollable) return; const { top, bottom, max } = this.k.sc; if (it.y < top + 6) this.page.scroll = clamp(this.page.scroll + it.y - top - 6, 0, max); else if (it.y + it.h > bottom - 6) this.page.scroll = clamp(this.page.scroll + it.y + it.h - bottom + 6, 0, max); }
   // printable keys feed the draft on pages that take text; returns true when consumed
-  type(e) { const ap = this.app(this.pageId); if (!ap || !ap.text || this.locked) return false; if (e.key === 'Backspace') { this.draft = this.draft.slice(0, -1); this.dirty = true; return true; } if (e.key === 'Enter') { ap.text(this, this.draft); return true; } if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && this.draft.length < 140) { this.draft += e.key; this.dirty = true; return true; } return false; }
+  type(e) { const ap = this.app(this.pageId); if (!ap || !ap.text || this.locked) return false; if (e.key === 'Backspace') { if (this.draft) this.host.cue('erase'); this.draft = this.draft.slice(0, -1); this.dirty = true; return true; } if (e.key === 'Enter') { ap.text(this, this.draft); return true; } if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && this.draft.length < 140) { this.draft += e.key; this.host.cue('key'); this.dirty = true; return true; } return false; }
   // ---- per-frame ----
   get live() { if (!this.open) return false; const ap = this.app(this.pageId); return this.dirty || this.tr.moving || this.lockY.moving || this.sw.open.moving || this.ring.moving || !!this.banner || !!this.toastMsg || Math.abs(this.vy) > 4 || this.swipe > 0 || this.homeDrag > 0 || !!this.focusMoving || this.locked || (ap && ap.live && ap.live(this)); }
   update(dt) {
-    this.t += dt; this.tr.step(dt); this.lockY.step(dt); this.sw.open.set(this.sw.on ? 1 : 0); if (this.sw.on || this.sw.open.moving) this.sw.open.step(dt);
+    this.t += dt; this.detents(); this.tr.step(dt); this.lockY.step(dt); this.sw.open.set(this.sw.on ? 1 : 0); if (this.sw.on || this.sw.open.moving) this.sw.open.step(dt);
     if (this.banner) { this.banner.y.step(dt); if (this.t - this.banner.t0 > 3.8 && this.banner.y.to === 0) this.banner.y.set(-80); if (this.banner.y.to < 0 && this.banner.y.x < -78) this.banner = null; this.dirty = true; }
     if (this.toastMsg && this.t - this.toastMsg.t > 2.2) { this.toastMsg = null; this.dirty = true; }
     if (this.vy && !this.ptr) { const k = this.k.sc; this.page.scroll += this.vy * dt; this.vy *= Math.exp(-dt * 3.4); if (this.page.scroll < 0) { this.page.scroll = lerp(this.page.scroll, 0, Math.min(1, dt * 14)); this.vy *= .5; } else if (this.page.scroll > k.max) { this.page.scroll = lerp(this.page.scroll, k.max, Math.min(1, dt * 14)); this.vy *= .5; } if (Math.abs(this.vy) < 4) { this.vy = 0; this.page.scroll = clamp(this.page.scroll, 0, k.max); } this.dirty = true; }
@@ -150,28 +155,20 @@ export class PhoneOS {
   }
   // ---- home ----
   drawHome(g, k, P, S, behindLock) {
-    const st = this.st, w = this.host.weather(); k.wallpaper(S.wall); const dim = g.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(8,16,28,.18)'); dim.addColorStop(1, 'rgba(8,16,28,.38)'); k.rect(0, 0, W, H, dim);
-    this.statusBar(g, k, P, true);
-    const glassF = 'rgba(20,28,44,.46)'; const tm = st.time();
-    // widgets: clock and conditions, next thing to do
-    k.glass(18, 58, 156, 110, 22, glassF); k.text(hh(tm), 34, 96, 40, '#fff', 300); k.text(w.label, 34, 130, 13, '#fff', 650); k.text(w.sub, 34, 148, 11.5, 'rgba(255,255,255,.72)', 500); k.glyph(w.icon, 150, 80, 22, '#fff', 1.7);
-    const wp = st.waypoint(), unread = st.unread(); k.glass(186, 58, 156, 110, 22, glassF);
-    if (wp) { const d = this.host.distTo(wp); k.glyph('pin', 204, 82, 18, '#7cc4ff', 2); k.text('Navigating', 220, 82, 12, '#7cc4ff', 700); k.text(this.fitW(k, wp.name || 'Pin', 124, 15, 700), 202, 112, 15, '#fff', 700); k.text(d == null ? '' : fmtDist(d), 202, 138, 22, '#fff', 300); }
-    else { k.glyph('messages', 204, 82, 18, '#6fe39a', 2); k.text('Messages', 220, 82, 12, '#6fe39a', 700); k.text(unread ? unread + ' unread' : 'All read', 202, 118, 20, '#fff', 300); const th = st.threads()[0]; if (th) k.text(this.fitW(k, th.from, 124, 12, 600), 202, 144, 12, 'rgba(255,255,255,.75)', 600); }
-    k.hit('widget-a', 'Weather', 18, 58, 156, 110, () => this.push('weather')); k.hit('widget-b', wp ? 'Maps' : 'Messages', 186, 58, 156, 110, () => this.push(wp ? 'map' : 'messages'));
-    const grid = APPS.filter(a => !DOCK.includes(a.id)); grid.forEach((a, i) => { const x = 48 + (i % 4) * 88, y = 214 + Math.floor(i / 4) * 92, pr = this.press === 'app-' + a.id ? .9 : 1; g.save(); g.translate(x, y); g.scale(pr, pr); g.translate(-x, -y); k.appIcon(a.id, x, y, 29); g.restore(); k.text(a.name, x, y + 41, 11, '#fff', 560, 'center'); this.badge(k, a.id, x + 22, y - 22); k.hit('app-' + a.id, a.name, x - 34, y - 34, 68, 80, () => this.push(a.id)); });
-    // now playing / latest message
-    const mu = this.host.music, y0 = 408; k.glass(18, y0, 324, 112, 22, glassF);
-    if (mu.on) { k.appIcon('music', 52, y0 + 38, 22); k.text('NOW PLAYING', 86, y0 + 28, 10, '#ff8ca4', 700); k.text(this.fitW(k, mu.name, 180, 17, 700), 86, y0 + 50, 17, '#fff', 700); k.glyph('pause', 312, y0 + 38, 22, '#fff', 2.2); k.hit('np-toggle', 'Pause', 280, y0 + 14, 56, 50, () => { mu.pause(); this.dirty = true; }); k.hit('np-open', 'Music', 18, y0, 250, 112, () => this.push('music')); this.eq(k, 86, y0 + 92, 200, mu); }
-    else { const th = st.threads()[0]; if (th) { k.avatar(th.from, 50, y0 + 38, 20); k.text(th.from, 82, y0 + 30, 15, '#fff', 700); k.text(hh(th.last.t), 328, y0 + 30, 11, 'rgba(255,255,255,.65)', 500, 'right'); const ls = k.wrap(th.last.text, 244, 13); ls.slice(0, 2).forEach((l, i) => k.text(l, 82, y0 + 52 + i * 17, 13, 'rgba(255,255,255,.88)', 500)); k.hit('np-msg', 'Open ' + th.from, 18, y0, 324, 112, () => { this.push('messages'); this.push('thread', th.from); }); } else { k.text('Nothing new', 180, y0 + 56, 16, 'rgba(255,255,255,.7)', 500, 'center'); } }
-    // dock
-    k.glass(14, 574, 332, 92, 30, 'rgba(20,28,44,.52)'); DOCK.forEach((id, i) => { const x = 51 + i * 86, y = 620, pr = this.press === 'app-' + id ? .9 : 1; g.save(); g.translate(x, y); g.scale(pr, pr); g.translate(-x, -y); k.appIcon(id, x, y, 29); g.restore(); this.badge(k, id, x + 22, y - 22); k.hit('app-' + id, APPS.find(a => a.id === id).name, x - 36, y - 36, 72, 72, () => this.push(id)); });
-    const f = k.items.find(i => i.id === this.page.focus); if (!behindLock && this.input === 'key' && f) { const label = f.label || ''; const lw = Math.max(90, k.measure(label, 14, 650) + 32); k.glass((W - lw) / 2, 532, lw, 30, 15, 'rgba(20,28,44,.7)'); k.text(label, W / 2, 547, 14, '#fff', 650, 'center'); }
+    const st = this.st; k.wallpaper(S.wall); const dim = g.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(21,44,57,.19)'); dim.addColorStop(1, 'rgba(20,41,55,.33)'); k.rect(0, 0, W, H, dim); this.statusBar(g, k, P, true);
+    // one card, for whatever matters now: the way you are going, what is playing, or what is waiting
+    const wp = st.waypoint(), mu = this.host.music, nn = st.unreadNotes(), card = 'rgba(30,43,70,.73)', y0 = 58; k.rect(18, y0, 324, 100, card, 20); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; k.rr(18.5, y0 + .5, 323, 99, 20); g.stroke();
+    if (wp) { const d = this.host.distTo(wp); k.appIcon('map', 44, y0 + 30, 14); k.text('Maps', 66, y0 + 30, 17, '#fff', 720); k.text(d == null ? '' : fmtDist(d), 326, y0 + 30, 15, '#a9d4ff', 700, 'right'); k.text(this.fitW(k, wp.name || 'Pin', 290, 15, 600), 34, y0 + 70, 15, '#fff', 600); k.hit('widget-a', 'Maps', 18, y0, 324, 100, () => this.push('map')); }
+    else if (mu.on) { k.appIcon('music', 44, y0 + 30, 14); k.text('Pulse', 66, y0 + 30, 17, '#fff', 720); k.text(this.fitW(k, mu.name, 170, 15, 600), 34, y0 + 70, 15, '#fff', 600); this.eq(k, 206, y0 + 78, 72, mu, 14); k.hit('np-open', 'Pulse', 18, y0, 262, 100, () => this.push('music')); k.glyph('pause', 312, y0 + 50, 22, '#fff', 2.4); k.hit('np-toggle', 'Pause', 286, y0 + 22, 54, 56, () => { mu.pause(); this.dirty = true; }); }
+    else { k.appIcon('reminders', 44, y0 + 30, 14); k.text('Reminders', 66, y0 + 30, 17, '#fff', 720); k.text(nn ? nn + (nn === 1 ? ' new notification' : ' new notifications') : 'You’re all caught up', 34, y0 + 70, 15, '#fff', 600); k.hit('widget-a', 'Reminders', 18, y0, 324, 100, () => this.push('reminders')); }
+    APPS.forEach((a, i) => { const x = 50 + (i % 4) * 86.6, y = 212 + Math.floor(i / 4) * 88, pr = this.press === 'app-' + a.id ? .88 : 1; g.save(); g.translate(x, y); g.scale(pr, pr); g.translate(-x, -y); g.shadowColor = 'rgba(10,20,34,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3; k.appIcon(a.id, x, y, 30); g.restore(); this.badge(k, a.id, x - 22, y - 22); k.hit('app-' + a.id, a.name, x - 38, y - 40, 76, 80, () => this.push(a.id)); });
+    // the name of what you are on, where the design keeps it: one pill, not thirteen labels
+    const f = k.items.find(i => i.id === this.page.focus); if (!behindLock) { const label = (f && f.label) || 'Messages', lw = Math.max(112, k.measure(label, 16, 650) + 40); k.rect((W - lw) / 2, 628, lw, 44, 'rgba(28,41,60,.8)', 22); k.text(label, W / 2, 650, 16, '#fff', 650, 'center'); }
     this.homebar(k, P, true);
   }
   fitW(k, s, w, size, weight) { return k.fit(s, w, size, weight); }
   badge(k, id, x, y) { const n = id === 'messages' ? this.st.unread() : id === 'reminders' ? this.st.unreadNotes() : 0; if (!n) return; k.circle(x, y, 9, '#ff3b30'); k.text(n > 9 ? '9+' : n, x, y + .5, 11, '#fff', 750, 'center'); }
-  eq(k, x, y, w, mu) { const t = this.t * 5; for (let i = 0; i < 28; i++) { const h = 3 + (mu.on ? Math.abs(Math.sin(t + i * .7)) * 16 * (.4 + .6 * Math.abs(Math.sin(i * .31))) : 0); k.rect(x + i * (w / 28), y - h, 4, h, 'rgba(255,255,255,.55)', 2); } this.dirty = true; }
+  eq(k, x, y, w, mu, n = 28) { const t = this.t * 5; for (let i = 0; i < n; i++) { const h = 3 + (mu.on ? Math.abs(Math.sin(t + i * .7)) * 16 * (.4 + .6 * Math.abs(Math.sin(i * .31))) : 0); k.rect(x + i * (w / n), y - h, 4, h, 'rgba(255,255,255,.55)', 2); } this.dirty = true; }
   // ---- lock ----
   drawLock(g, k, P, S) {
     const y = this.lockY.x, st = this.st, fade = clamp(1 + y / 380, 0, 1); g.save(); g.translate(0, y); g.globalAlpha = fade; k.wallpaper(S.wall); k.rect(0, 0, W, H, 'rgba(8,16,28,.28)'); this.statusBar(g, k, P, true);
@@ -194,8 +191,8 @@ export class PhoneOS {
   drawFocus(g, k, P, S, motion) {
     let prev = this.page.focus; if (this.locked || this.sw.on) return; const items = k.items.filter(i => !i.disabled && !i.nofocus && i.id !== 'back');
     if (!items.some(i => i.id === prev)) { this.page.focus = prev = (items[0] || { id: 'back' }).id; }
-    const f = k.items.find(i => i.id === prev); if (!f || this.input !== 'key') { this.focusMoving = false; return; }
-    const home = this.pageId === 'home', r = home && f.id.startsWith('app-') ? 20 : 12, goal = { x: f.x - 2, y: f.y - 2, w: f.w + 4, h: f.h + 4 };
+    const f = k.items.find(i => i.id === prev); const home = this.pageId === 'home', icon = home && f && f.id.startsWith('app-'); if (!f || (this.input !== 'key' && !icon)) { this.focusMoving = false; return; }
+    const r = icon ? 37 : home ? 22 : 12, goal = icon ? { x: f.x + 1, y: f.y + 3, w: 74, h: 74 } : { x: f.x - 2, y: f.y - 2, w: f.w + 4, h: f.h + 4 };
     if (!this.focusRect || !S.motion) this.focusRect = { ...goal }; else for (const q of ['x', 'y', 'w', 'h']) this.focusRect[q] = lerp(this.focusRect[q], goal[q], .38);
     const fr = this.focusRect; this.focusMoving = Object.keys(goal).some(q => Math.abs(fr[q] - goal[q]) > .5); g.save(); if (f.scrollable) { g.beginPath(); g.rect(0, k.sc.top, W, k.sc.bottom - k.sc.top); g.clip(); } g.strokeStyle = home ? '#fff' : P.accent; g.lineWidth = 2.6; k.rr(fr.x, fr.y, fr.w, fr.h, r); g.stroke(); g.restore();
   }

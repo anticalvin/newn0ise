@@ -4,7 +4,7 @@
 // and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
 import { CLASSES, laneInfo } from './roads.js';
 
-export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7 };
+export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9 };   // PLAZA: the hard ground between buildings in a city centre
 export const SURF_NAME = Object.fromEntries(Object.entries(SURF).map(([k, v]) => [v, k.toLowerCase()]));
 export const CELL = 2;                                  // metres per cell
 const GREEN_KINDS = new Set(['park', 'grass', 'wood', 'scrub', 'pitch', 'rock']);
@@ -38,7 +38,7 @@ const stronger = (cur, v) => cur < v;                   // classes are ordered b
 
 /* Build the class raster for a tile record (the parsed tile json). `size` metres square. */
 export function rasterizeTile(data, size) {
-  const n = Math.ceil(size / CELL), g = new Uint8Array(n * n), counts = new Uint32Array(8);
+  const n = Math.ceil(size / CELL), g = new Uint8Array(n * n), counts = new Uint32Array(10);
   for (const a of data.areas || []) {
     const v = GREEN_KINDS.has(a.k) ? SURF.GREEN : a.k === 'water' ? SURF.WATER : a.k === 'beach' || a.k === 'sand' ? SURF.BEACH : 0; if (!v) continue;
     fillPoly(g, n, a.p.map(q => q / 10), v);
@@ -57,8 +57,25 @@ export function rasterizeTile(data, size) {
   for (const { cls, pts, r, info } of roads) { if (cls.car) continue; paintBand(g, n, pts, 0, Math.max(cls.w, 1.6) / 2 + 0.3, SURF.PATH, (c, v) => c !== SURF.ROAD && stronger(c, v)); void r; void info; }
   for (const { r, cls, pts, info } of roads) { if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
   for (let e = 0, E = data.ends || []; e < E.length; e += 7) if (E[e + 6] === 0) { const c = [[E[e] / 10, E[e + 1] / 10], [E[e] / 10 + 0.01, E[e + 1] / 10]], R = E[e + 5] / 10; paintBand(g, n, c, 0, R + 0.6, SURF.ROAD, () => true); paintBand(g, n, c, R, R + 2.4, SURF.PAVEMENT, stronger); }   // turning circles
+  for (const b of data.hard?.bands || []) paintBand(g, n, b.p, 0, b.w, SURF.PATH, stronger); for (const p of data.hard?.polys || []) fillPoly(g, n, p, SURF.APRON);   // runways, circuits and aprons (venues.js)
+  pave(g, n, data);
   for (let i = 0; i < g.length; i++) counts[g[i]]++;
   return { n, g, counts };
+}
+
+/* Where buildings stand shoulder to shoulder, or the map says shops and industry, nothing grows between them: that ground is paved. Judged on 20 m blocks over a 100 m neighbourhood. */
+function pave(g, n, data) {
+  const B = 10, m = Math.ceil(n / B), built = new Float32Array(m * m), trade = new Uint8Array(n * n), sum = new Float64Array((m + 1) * (m + 1));
+  for (const a of data.areas || []) if (/^(commercial|retail|industrial)$/.test(a.k)) fillPoly(trade, n, a.p.map(q => q / 10), 1);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (g[j * n + i] === SURF.BUILDING) built[(j / B | 0) * m + (i / B | 0)]++;
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) sum[(j + 1) * (m + 1) + i + 1] = built[j * m + i] + sum[j * (m + 1) + i + 1] + sum[(j + 1) * (m + 1) + i] - sum[j * (m + 1) + i];
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+    const a = Math.max(0, i - 2), b = Math.min(m, i + 3), c = Math.max(0, j - 2), d = Math.min(m, j + 3), k = (sum[d * (m + 1) + b] - sum[c * (m + 1) + b] - sum[d * (m + 1) + a] + sum[c * (m + 1) + a]) / ((b - a) * (d - c) * B * B);
+    const dense = k > 0.24; if (!dense && k < 0.1) continue;
+    for (let y = j * B; y < Math.min(n, (j + 1) * B); y++) for (let x = i * B; x < Math.min(n, (i + 1) * B); x++) { const q = y * n + x; if (g[q] === SURF.NONE && (dense || trade[q])) g[q] = SURF.PLAZA; }
+  }
+  // the leftover strip between a pavement and the wall behind it is paved too, wherever the building stands right at the street
+  for (let j = 3; j < n - 3; j++) for (let i = 3; i < n - 3; i++) { const q = j * n + i; if (g[q] !== SURF.NONE) continue; for (const e of [1, n]) { let a = 0, b = 0; for (let k = 1; k < 4; k++) { a = a || (g[q + e * k] || 0); b = b || (g[q - e * k] || 0); } if ((a === SURF.PAVEMENT && b === SURF.BUILDING) || (b === SURF.PAVEMENT && a === SURF.BUILDING)) { g[q] = SURF.PLAZA; break; } } }
 }
 
 export class SurfaceMap {
@@ -88,9 +105,16 @@ export class SurfaceMap {
     const t = this.tiles.get(tk); if (!t) return 0; let hit = 0;
     for (const [dx, dz] of [[0, 0], [q, 0], [-q, 0], [0, q], [0, -q]]) {
       const i = Math.floor((lx + dx) / CELL), j = Math.floor((lz + dz) / CELL); if (i < 0 || j < 0 || i >= t.n || j >= t.n) continue;
-      const c = t.g[j * t.n + i]; if (c >= SURF.PAVEMENT) hit++;
+      const c = t.g[j * t.n + i]; if (c >= SURF.PAVEMENT && c < SURF.PLAZA) hit++;
     }
     return hit / 5;
+  }
+  /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls) */
+  groundPixels(tk) {
+    const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, d = new Uint8Array(n * n * 4);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
+      if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD) d[q * 4 + 1] = 255; }
+    return { n, data: d };
   }
   stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }
 }

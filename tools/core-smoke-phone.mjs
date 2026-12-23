@@ -9,7 +9,7 @@ const H = "const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(700);const
 t('phone: raises locked, unlocks with a swipe, and the home screen has every app', '/core.html?start=blank', `async()=>{${H}
 const {D,os}=await boot();if(!os.locked)return 'a fresh phone should raise on the lock screen';os.ensure();if(!os.k.items.some(i=>i.id==='lock-cam'))return 'lock screen has no camera shortcut';
 os.pointer('down',180,600);for(let i=1;i<=8;i++)os.pointer('move',180,600-i*30);os.pointer('up',180,360);for(let i=0;i<40;i++)D.update(0.02);if(os.locked)return 'swipe up should unlock';os.ensure();
-const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,map,messages,music,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
+const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,map,market,messages,music,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
 const st=ex({cmd:'phone.state'});if(st.locked!==false||st.battery<1)return 'phone.state '+JSON.stringify(st);D.close();return true}`);
 
 t('phone: every app and settings page draws and offers touch targets, and the status bar follows the world clock', '/core.html?start=blank', `async()=>{${H}
@@ -52,3 +52,9 @@ t('phone: a held phone owns the keys: movement keys never reach the character, a
 const {D,os}=await boot();os.unlock();for(let i=0;i<40;i++)D.update(0.02);const P=a.player,x0=P.pos.x,z0=P.pos.z;
 if(a.session.owner()!=='phone')return 'owner '+a.session.owner();window.dispatchEvent(new KeyboardEvent('keydown',{key:'w',code:'KeyW',bubbles:true,cancelable:true}));step(30);window.dispatchEvent(new KeyboardEvent('keyup',{key:'w',code:'KeyW',bubbles:true}));if(Math.hypot(P.pos.x-x0,P.pos.z-z0)>0.05)return 'W moved the character while the phone was up';
 os.push('settings');key(D,'Escape');if(os.pageId!=='home')return 'Escape should go back, on '+os.pageId;key(D,'Escape');if(D.open)return 'Escape on the home screen should put the phone away';if(a.session.owner()==='phone')return 'input not released';return true}`);
+
+t('phone: the character\'s own hand holds it, no finger covers the glass, and every press has a sound', '/core.html?start=blank', `async()=>{${H}
+const {D,os}=await boot();for(let i=0;i<120&&a.player.modelAsset!=='builder';i++){step(20);await wait(150)}D.realHand();if(!D.own)return 'the simple hand is still there: '+a.player.modelAsset;if(D.plain.visible)return 'two hands';
+if(D.covered>0)return 'the hand covers '+(D.covered*1000).toFixed(1)+' mm of the screen';const j=D.own.userData.joints;for(const f of [3,4,5])if(j[f][3][0]>-0.037)return 'finger '+f+' does not reach round the edge';
+os.locked=false;os.lockY.snap(0);const heard=[];const cue=os.host.cue;os.host.cue=(k,v)=>{heard.push(k);cue(k,v)};os.push('settings');os.ensure();os.back();os.push('sound');os.ensure();const it=os.k.items.find(i=>i.toggle!==undefined);os.use(it);os.push('music');os.home();os.lower();os.host.cue=cue;
+for(const k of ['open','back','home','lower'])if(!heard.includes(k))return 'no sound for '+k+': '+heard;if(!heard.includes('off'))return 'a switch says nothing: '+heard;D.close();return true}`);

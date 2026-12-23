@@ -517,6 +517,7 @@ function frame(now) {
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
+  if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;   // streets still arriving: that hitch says nothing about this machine
   acc += elapsed; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
     if (fps < 44 && pr > floorPr) { pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
     else if (fps < 24 && pr <= floorPr + 1e-6 && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: shed the sun's shadow cost in steps (smaller map, then none), draw less of the city
