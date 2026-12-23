@@ -63,10 +63,10 @@ import kit from '../../../assets/core/kenney/car-kit/traffic.json' with {type:'j
 export const bodies={
   sedan:['sedan',1.71,1.4,4.46], sports:['hatchback-sports',1.84,1.4,4.1],
   bakkie:['truck',1.8,1.79,5.17], van:[null,1.98,2.4,5.4],
-  truck:['delivery',2.36,3.14,6.6], taxi:[null,1.9,2.21,5.47], cashvan:[null,1.98,2.42,5.56], police:[null,1.75,1.58,4.58], hatch:[null,1.76,1.46,4.02], suv:[null,1.88,1.7,4.56], metro:[null,1.82,1.44,4.62]
+  truck:[null,2.24,3.1,7.2], taxi:[null,1.9,2.21,5.47], cashvan:[null,1.98,2.42,5.56], police:[null,1.75,1.58,4.58], hatch:[null,1.76,1.46,4.02], suv:[null,1.88,1.7,4.56], metro:[null,1.82,1.44,4.62]
 };
 export function fleetModel(id,lamps=false){
-  const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',hatch:'hatch',suv:'suv',metro:'metro',van:'panelvan'}[id];
+  const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',hatch:'hatch',suv:'suv',metro:'metro',van:'panelvan',truck:'boxtruck'}[id];
   if(own)return {geometry:trafficGeometry(own),material:paintMaterial(lamps)};
   if(!name)return trafficModel(true,lamps);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();

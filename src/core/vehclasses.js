@@ -1,6 +1,6 @@
 // Vehicle classes: one table that says what each kind of vehicle IS (body, wheelbase, mass, which axle is driven, handling profile). The handling numbers themselves live in handling.js
 // (versioned shared profiles), so a class is a name for a body plus a profile, and every route that reads profiles (the streamed world car, traffic, the level car) sees the same values.
-// Bodies are the procedural models in carmodel.js: the saloon, minibus and bakkie are lofted bodies of their own; van and truck are still the 'utility' body scaled (docs/LEVIATHAN.md).
+// Bodies are the procedural models in carmodel.js: the saloon, minibus and bakkie are lofted bodies of their own; the metro, hatch, SUV, van and truck share one modern skin (carmodern.js).
 export const VEHICLE_CLASSES = {
   metro: { name: 'Metro sedan', model: 'metro', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.72, mass: 1380, drive: 'fwd', color: '#d8dadb', len: 4.62 },
   hatch: { name: 'Mshini hatch', model: 'hatch', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.56, mass: 1120, drive: 'fwd', color: '#b8352a', len: 4.02 },
@@ -10,7 +10,7 @@ export const VEHICLE_CLASSES = {
   taxi: { name: 'Quantum minibus taxi', model: 'minibus', scale: [1, 1, 1], profile: 'drive.taxi', wb: 3.1, mass: 2600, drive: 'rwd', color: '#efede4', len: 5.36 },
   bakkie: { name: 'Bakkie', model: 'bakkie', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.0, mass: 1850, drive: 'rwd', color: '#d8d5c8', len: 5.02 },
   van: { name: 'Delivery van', model: 'panelvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.4, mass: 2400, drive: 'rwd', color: '#d9d6cc', len: 5.4 },
-  truck: { name: 'Heavy truck', model: 'utility', scale: [1.22, 1.75, 1.8], profile: 'drive.truck', wb: 4.8, mass: 7500, drive: 'rwd', color: '#c4452f', len: 8.5 },
+  truck: { name: 'Heavy truck', model: 'boxtruck', scale: [1, 1, 1], profile: 'drive.truck', wb: 5.4, mass: 7500, drive: 'rwd', color: '#c4452f', len: 7.2 },
 };
 Object.assign(VEHICLE_CLASSES, {
   cashvan: { name: 'Cash van', model: 'cashvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.3, mass: 5200, drive: 'rwd', color: '#e9e6da', len: 5.4, special: true },

@@ -63,7 +63,9 @@ test('systemic event: a crash stops the struck car, slows traffic behind it, and
   const queued = cars().filter(a => a !== car && Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
   const mean = v => v.reduce((x, y) => x + y, 0) / (v.length || 1);
   console.log('# crash: mean speed within 50 m before', mean(base).toFixed(1), 'during', mean(queued).toFixed(1), 'm/s');
-  assert.ok(mean(queued) < mean(base) * 0.7, 'traffic around the crash is slower');
+  // the same four streets with and without a crash, over 20 s: one instant says more about the lights than about the crash
+  const pace = crash => { let n = 0, v = 0; for (let k = 0; k < 4; k++) { const g = grid(), sim = new Sim(g); place(sim, g, 24); run(sim, 25, null, 150, 150); const near = () => [...sim.actors.values()].filter(a => a.tier === 'near'), c = near().filter(a => a.v > 3)[k], { x, z } = c; if (crash) { c.wreck = sim.time + 30; c.v = 0; sim.events.emit('crash', x, z, { strength: 1, radius: 60, ttl: 40 }); } run(sim, 20, () => { for (const a of near()) if (a !== c && Math.hypot(a.x - x, a.z - z) < 50) { n++; v += a.v || 0; } }, 150, 150); } return v / n; };
+  const calm = pace(false), slow = pace(true); console.log('# mean over 20 s, no crash', calm.toFixed(1), 'crash', slow.toFixed(1)); assert.ok(slow < calm * 0.7, 'traffic around the crash is slower');
   R(35); assert.equal(sim.events.list.filter(e => e.kind === 'crash').length, 0, 'event expired'); assert.ok(!(car.wreck > sim.time), 'wreck cleared');
   R(40); const after = cars().filter(a => Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
   console.log('# after recovery mean', mean(after).toFixed(1)); assert.ok(mean(after) > mean(queued), 'speeds recover');
@@ -74,4 +76,15 @@ test('a pedestrian near a crash stops and looks once, then walks on', () => {
   sim.update(0.05, 0, 0); sim.update(0.05, 0, 0); sim.events.emit('crash', ped.x + 6, ped.z, { ttl: 20, radius: 40 }); sim.update(0.05, 0, 0); sim.update(0.05, 0, 0);
   assert.ok(ped.gawk > sim.time, 'gawking'); const t0 = ped.t; run(sim, 2); assert.equal(ped.t, t0, 'stands still while looking');
   run(sim, 14); assert.notEqual(ped.t, t0, 'walks on after'); const m = ped.mem; run(sim, 1); assert.equal(ped.mem, m, 'reacts once');
+});
+
+test('a driver stops for someone standing in the lane, passes someone on the pavement, and cannot stop in no distance', () => {
+  const go = (off, side) => { const g = new RoadGraph(); g.addTile('t', { roads: [{ id: 1, c: 'primary', p: [0, 0, 6000, 0] }] }, 0, 0); const e = g.byTile.get('t')[0], sim = new Sim(g); sim.actors.set('t#c0', { id: 't#c0', kind: 'car', vc: 'sedan', ak: e.a.k, bk: e.b.k, t: .3, dir: 1, speed: 1, seed: 7, hue: .1, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: 't' });
+    const c = sim.actors.get('t#c0'); run(sim, 5, null, 300, 0); assert.ok(c.v > 8, 'moving'); const hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); sim.foot = { x: c.x + hx * off + hz * side, z: c.z + hz * off - hx * side, y: 0 }; const from = c.x * hx + c.z * hz, at = sim.foot.x * hx + sim.foot.z * hz; run(sim, 14, null, 300, 0); return { v: c.v, left: at - (c.x * hx + c.z * hz), went: c.x * hx + c.z * hz - from }; };
+  const lane = go(60, 0); assert.ok(lane.v < .2 && lane.left > 2.5, `stopped ${lane.left.toFixed(1)} m short`); assert.ok(go(60, 2.6).left < 0, 'drives past the pavement'); assert.ok(go(4, 0).went > 1, 'no brakes are that good');
+});
+
+test('a driver at speed stops behind a standing vehicle instead of running into it', () => {
+  const g = new RoadGraph(); g.addTile('t', { roads: [{ id: 1, c: 'primary', p: [0, 0, 6000, 0] }] }, 0, 0); const e = g.byTile.get('t')[0], sim = new Sim(g), car = (id, t, o = {}) => sim.actors.set(id, { id, kind: 'car', vc: 'sedan', ak: e.a.k, bk: e.b.k, t, dir: 1, speed: 1, seed: 7, hue: .1, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: 't', ...o });
+  car('t#a', .3); car('t#b', .62, { stopT: 1e9 }); let hit = 0, top = 0; const a = sim.actors.get('t#a'), b = sim.actors.get('t#b'); run(sim, 25, () => { top = Math.max(top, a.v || 0); if (Math.hypot(a.x - b.x, a.z - b.z) < 4.4 || a.wreck > sim.time) hit++; }, 300, 0); assert.ok(top > 10, 'was moving'); assert.equal(hit, 0); assert.ok(a.v < .2 && Math.hypot(a.x - b.x, a.z - b.z) < 12, 'queues behind it');
 });
