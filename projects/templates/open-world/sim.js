@@ -25,7 +25,7 @@ export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
-      const {geometry,material}=fleetModel(id);
+      const {geometry,material}=fleetModel(id,true);
       return [id,mk(geometry,material)];
     }));
     this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
@@ -121,6 +121,7 @@ export class Sim {
       }
     }
     if (a.gap !== undefined) { const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
+    if (a.dodge > .3) vt = Math.min(vt, 5);   // easing round a parked car
     if (a.yield !== undefined && !panic && !((a.stuck || 0) > 4)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, a.yield)));
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
     a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined) && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // queued behind someone (not at a red): audio honks after a few seconds
@@ -189,7 +190,7 @@ export class Sim {
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
@@ -232,10 +233,16 @@ export class Sim {
     this.contacts(cells);
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
-      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined;
+      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; this.goRound(a, hx, hz, dt);
       if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
       for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) { const o = cells.get((Math.floor(a.x / 14) + dx) + ',' + (Math.floor(a.z / 14) + dz)); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 30) { const gap = d - 4.4; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
     }
+  }
+  /* the car you left at the kerb (or in the lane): drivers pull out round it and back in. `parked` is null while you drive it, then it is a leader like any other. */
+  goRound(a, hx, hz, dt) {
+    const b = this.parked; let want = 0, snap = false;
+    if (b) { const rx = b.x - a.x, rz = b.z - a.z, fwd = rx * hx + rz * hz, left = rx * hz - rz * hx + -(a.dodge || 0); if (fwd > -7 && fwd < 20 && Math.abs(left) < 2.7 && !(this.actorFloor && Math.abs(this.actorFloor(a) - b.y) > 1.65)) { want = Math.min(4.4, 2.7 - left); snap = Math.abs(fwd) < 6 && !a.dodge; } }
+    const d = want - (a.dodge || 0); a.dodge = snap ? want : Math.abs(d) < .01 ? want : (a.dodge || 0) + Math.sign(d) * Math.min(Math.abs(d), 1.7 * dt);
   }
   /* cars that cross paths: the later id gives way, and bodies that still meet push each other apart. A slow touch is a pause; a hard one leaves both standing with the crash other drivers slow for. */
   contacts(cells) {

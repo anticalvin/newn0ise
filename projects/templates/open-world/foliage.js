@@ -5,15 +5,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* atlas, 2 x 2 cells: 0 solid, 1 broad leaves, 2 fine leaves / needles, 3 grass blades. Grey-white, so vertex colour does the colouring. */
-const N = 256, C = N / 2; let atlasTex = null;
+const N = 512, C = N / 2; let atlasTex = null;
 function atlas() {
   if (atlasTex) return atlasTex; const d = new Uint8Array(N * N * 4), put = (x, y, v, a) => { if (x < 0 || y < 0 || x >= N || y >= N) return; const i = (y * N + x) * 4; if (a < d[i + 3] && a < 200) return; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = a; };
   for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) put(x, y, 235, 255);
   const cell = (cx, cy) => { for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const i = ((y + cy) * N + x + cx) * 4; d[i] = d[i + 1] = d[i + 2] = 190; d[i + 3] = 0; } };
-  const leaves = (cx, cy, count, len, wid, seed) => { cell(cx, cy); for (let k = 0; k < count; k++) { const a = h2(k, seed) * 6.283, r = Math.sqrt(h2(k, seed + 1)) * C * 0.4, px = C / 2 + Math.cos(a) * r, py = C / 2 + Math.sin(a) * r, t = a + (h2(k, seed + 2) - 0.5) * 2.2, L = len * (0.7 + h2(k, seed + 3) * 0.6), W = wid * (0.8 + h2(k, seed + 4) * 0.4), v = 130 + h2(k, seed + 5) * 125, c = Math.cos(t), s = Math.sin(t);
+  const leaves = (cx, cy, count, len, wid, seed) => { cell(cx, cy); for (let k = 0; k < count; k++) { const a = h2(k, seed) * 6.283, r = Math.sqrt(h2(k, seed + 1)) * C * 0.43, px = C / 2 + Math.cos(a) * r, py = C / 2 + Math.sin(a) * r, t = a + (h2(k, seed + 2) - 0.5) * 2.2, L = len * (0.7 + h2(k, seed + 3) * 0.6), W = wid * (0.8 + h2(k, seed + 4) * 0.4), v = 130 + h2(k, seed + 5) * 125, c = Math.cos(t), s = Math.sin(t);
     for (let u = -L; u <= L; u += 0.5) for (let w = -W; w <= W; w += 0.5) { const e = 1 - (u / L) ** 2; if (Math.abs(w) > W * e) continue; const x = Math.round(px + u * c - w * s), y = Math.round(py + u * s + w * c); if (x < 1 || y < 1 || x >= C - 1 || y >= C - 1) continue; put(cx + x, cy + y, Math.min(255, v * (Math.abs(w) < 0.6 ? 0.78 : 1)), 255); } } };
-  leaves(C, 0, 46, 13, 5, 3); leaves(0, C, 150, 11, 1.3, 9);
-  cell(C, C); for (let k = 0; k < 30; k++) { const x0 = 6 + h2(k, 41) * (C - 12), H = C * (0.45 + h2(k, 42) * 0.52), lean = (h2(k, 43) - 0.5) * 34, w0 = 1.5 + h2(k, 44) * 1.6, v = 150 + h2(k, 45) * 105; for (let y = 0; y < H; y += 0.5) { const t = y / H, x = x0 + lean * t * t, w = w0 * (1 - t * 0.92); for (let q = -w; q <= w; q += 0.5) { const X = Math.round(x + q); if (X > 0 && X < C - 1) put(C + X, C + Math.round(y), v * (0.55 + 0.45 * t), 255); } } }
+  leaves(C, 0, 210, 13.5, 5.4, 3); leaves(0, C, 620, 12, 1.7, 9);
+  cell(C, C); for (let k = 0; k < 30; k++) { const x0 = 12 + h2(k, 41) * (C - 24), H = C * (0.45 + h2(k, 42) * 0.52), lean = (h2(k, 43) - 0.5) * 68, w0 = 3 + h2(k, 44) * 3.2, v = 150 + h2(k, 45) * 105; for (let y = 0; y < H; y += 0.5) { const t = y / H, x = x0 + lean * t * t, w = w0 * (1 - t * 0.92); for (let q = -w; q <= w; q += 0.5) { const X = Math.round(x + q); if (X > 0 && X < C - 1) put(C + X, C + Math.round(y), v * (0.55 + 0.45 * t), 255); } } }
   atlasTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.magFilter = THREE.LinearFilter; atlasTex.anisotropy = 4; atlasTex.needsUpdate = true; return atlasTex;
 }
 const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
@@ -28,7 +28,7 @@ export function foliageMaterial({ field = false } = {}) {
         ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 256.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; }')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
   return m;
 }
@@ -44,8 +44,12 @@ const limb = (r, L, hex, y, yaw, tilt) => finish(new THREE.CylinderGeometry(r * 
 /* a canopy: leaf cards on an ellipsoid shell, coloured lighter at the top, around a dark core */
 function crown(cx, cy, cz, rx, ry, rz, cards, size, hexes, cellId, seed, core = 0.7) {
   const parts = [], P = new THREE.Vector3();
-  if (core) { const g = new THREE.IcosahedronGeometry(1, 0).scale(rx * core, ry * core, rz * core).translate(cx, cy, cz); g.deleteAttribute('uv'); parts.push(finish(g, col(hexes[0]).multiplyScalar(0.42).getHex(), 0, 0.35)); }
-  for (let i = 0; i < cards; i++) { const y = 1 - (i + 0.5) / cards * 1.72, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + seed, k = 0.78 + h2(i, seed) * 0.26, s = size * (0.8 + h2(i, seed + 7) * 0.5); P.set(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k);
+  if (core) {   // the shaded inside of the tree: a small solid heart, and round it a broken shell cut from the same leaves
+    const dark = m => col(hexes[0]).multiplyScalar(m).getHex(), g = new THREE.IcosahedronGeometry(1, 0).scale(rx * core * .55, ry * core * .62, rz * core * .55).translate(cx, cy, cz); g.deleteAttribute('uv'); parts.push(finish(g, dark(.3), 0, .35));
+    const sh = new THREE.IcosahedronGeometry(1, 1).scale(rx * core * 1.02, ry * core * 1.02, rz * core * 1.02).translate(cx, cy, cz).toNonIndexed(), uv = sh.attributes.uv; for (let i = 0; i < uv.count; i += 3) { const a = h2(i, seed) * 6.283; for (let k = 0; k < 3; k++) uv.setXY(i + k, .5 + .4 * Math.cos(a + k * 2.094), .5 + .4 * Math.sin(a + k * 2.094)); } parts.push(finish(sh, dark(.52), cellId, .35));
+  }
+  const big = Math.max(rx, rz) > 1.6; if (big) { cards = Math.round(cards * 1.7); size *= .84; }
+  for (let i = 0; i < cards; i++) { const y = 1 - (i + 0.5) / cards * 1.72, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + seed, k = (0.74 + h2(i, seed) * 0.3) * (big ? .9 + .2 * Math.sin(a * 3 + seed + y * 2) * Math.sqrt(1 - Math.min(1, y * y)) : 1), s = size * (0.8 + h2(i, seed + 7) * 0.5); P.set(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k);
     const g = new THREE.PlaneGeometry(s, s); g.rotateZ(h2(i, seed + 3) * 6.283).rotateX(-0.9 + h2(i, seed + 5) * 1.4).rotateY(Math.atan2(P.x, P.z) + (h2(i, seed + 6) - 0.5) * 1.3).translate(cx + P.x * rx, cy + P.y * ry, cz + P.z * rz);
     const f = finish(g, hexes[i % hexes.length], cellId, 0.5 + 0.5 * Math.max(0, y)), n = f.attributes.normal, p = f.attributes.position, c = f.attributes.color, up = 1.0 + 0.75 * (y * 0.5 + 0.5); for (let v = 0; v < p.count; v++) { const nx = (p.getX(v) - cx) / rx, ny = (p.getY(v) - cy) / ry + 0.35, nz = (p.getZ(v) - cz) / rz, L = Math.hypot(nx, ny, nz) || 1; n.setXYZ(v, nx / L, ny / L, nz / L); c.setXYZ(v, c.getX(v) * up, c.getY(v) * up, c.getZ(v) * up); } parts.push(f); }
   return parts;

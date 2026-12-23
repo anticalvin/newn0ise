@@ -1,8 +1,9 @@
 // One instanced batch per silhouette. Paint is instance-tinted, trim stays fixed.
 import * as THREE from 'three';
+import { finishCar } from './carfinish.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-export function trafficModel(bus) {
+export function trafficModel(bus,lamps=false) {
   const pieces = [];
   const add = (geo,colour) => {
     const n=geo.attributes.position.count, rgb=new THREE.Color(colour ?? 0xffffff);
@@ -45,15 +46,15 @@ export function trafficModel(bus) {
   }
   box(.84,.21,.045,0,.79,end,rubber);
   const geometry=mergeGeometries(pieces);
-  return {geometry,material:paintMaterial()};
+  return {geometry,material:paintMaterial(lamps)};
 }
-function paintMaterial(){
+function paintMaterial(lamps=false){
   const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.56,metalness:.14});
   material.onBeforeCompile=sh=>{
     sh.vertexShader='attribute float paintMask;\n'+sh.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb=mix(color.rgb,vColor.rgb,paintMask);\n#endif');
   };
-  return material;
+  return finishCar(material,'fleet',lamps);
 }
 
 import {trafficGeometry} from '../../../src/core/carmodel.js';
@@ -64,10 +65,10 @@ export const bodies={
   bakkie:['truck',1.8,1.79,5.17], van:['van',1.93,2.32,5.14],
   truck:['delivery',2.36,3.14,6.6], taxi:[null,1.9,2.21,5.47], cashvan:[null,1.98,2.42,5.56], police:[null,1.75,1.58,4.58], hatch:[null,1.66,1.44,3.86], suv:[null,1.86,1.74,4.6]
 };
-export function fleetModel(id){
+export function fleetModel(id,lamps=false){
   const [name,w,h,l]=bodies[id], own={sedan:'saloon',taxi:'minibus',bakkie:'bakkie',cashvan:'cashvan',police:'police',hatch:'hatch',suv:'suv'}[id];
-  if(own)return {geometry:trafficGeometry(own),material:paintMaterial()};
-  if(!name)return trafficModel(true);
+  if(own)return {geometry:trafficGeometry(own),material:paintMaterial(lamps)};
+  if(!name)return trafficModel(true,lamps);
   const [v,faces]=kit[name],geometry=new THREE.BufferGeometry();
   const pos=[],colors=[],mask=[],color=new THREE.Color();
   for(let i=0;i<faces.length;i+=4){
@@ -83,5 +84,5 @@ export function fleetModel(id){
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setAttribute('paintMask',new THREE.Float32BufferAttribute(mask,1));
   geometry.computeVertexNormals();
-  return {geometry,material:paintMaterial()};
+  return {geometry,material:paintMaterial(lamps)};
 }
