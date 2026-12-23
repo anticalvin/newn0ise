@@ -107,7 +107,7 @@ t('world: ocean reuses Core water, follows wind and the same terrain height', '/
  const x=g.walker.x,z=g.walker.z,a=n0.app;a.env.set({sea:0.9,windAng:0});const y0=o.heightAt(x+500,z-300,3);a.env.set({windAng:1.2});for(let i=0;i<25&&!(o.water.u.uSea.value>=0.89&&o.water.u.uWindAng.value>=1.1);i++)await new Promise(r=>setTimeout(r,200));const y1=o.heightAt(x+500,z-300,3);
  if(o.water.u.uSea.value<0.89)return 'sea state not driven by environment';if(o.water.u.uWindAng.value<1.1)return 'wind direction not driven by environment';
  const g0=g.heightGen,r0=o.stats.rebuilds;for(let i=0;i<60&&!(g.heightGen!==g0&&o.stats.rebuilds>r0)&&o.gen!==g.heightGen;i++)await new Promise(r=>setTimeout(r,200));if(o.gen!==g.heightGen&&o.stats.rebuilds===r0)return 'ocean window not rebuilt after streamed terrain changed heights '+JSON.stringify({gen:o.gen,hg:g.heightGen,g0,r0,rb:o.stats.rebuilds,job:!!o.job,genT:o.genT,ready:o.ready});o.start(o.cx,o.cz);while(o.job)o.step();
- const i=Math.round((x-(o.cx-4000))/(8000/384)),j=Math.round((z-(o.cz-4000))/(8000/384));const tex=o.h[j*385+i],real=g.heightAt(o.cx-4000+i*8000/384,o.cz-4000+j*8000/384);
+ const sz=o.src.uniforms.uS.value,n=o.src.uniforms.uN.value,x0=o.cx-sz/2,z0=o.cz-sz/2,i=Math.round((x-x0)/(sz/n)),j=Math.round((z-z0)/(sz/n));if(i<0||j<0||i>n||j>n)return 'the player is outside the ocean window';const tex=o.h[j*(n+1)+i],real=g.heightAt(x0+i*sz/n,z0+j*sz/n);
  return Math.abs(tex-real)<1e-3?true:'ocean height window disagrees with GeoWorld.heightAt '+tex+' vs '+real}`);
 
 t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?start=world', `async()=>{const m=await import('/projects/templates/open-world/buildings.js');const H=()=>0,sq=(x,z,w,d)=>[x,z,x+w*10,z,x+w*10,z+d*10,x,z+d*10];

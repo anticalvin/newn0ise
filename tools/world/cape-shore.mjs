@@ -10,6 +10,13 @@ const manifest=JSON.parse(fs.readFileSync(path)), region=manifest.regions[proces
 const coords=Object.keys(region.tiles).map(k=>k.split('_').map(Number));
 const xs=coords.map(c=>c[0]), zs=coords.map(c=>c[1]), x0=Math.min(...xs), z0=Math.min(...zs);
 const grid=region.grid, W=(Math.max(...xs)-x0+1)*grid+1, H=(Math.max(...zs)-z0+1)*grid+1, N=W*H;
+// The radar DEM blurs narrow harbour mouths shut, so the flood never reached Durban Bay. The dredged ship channel (centreline in region metres, half width) is opened by hand
+// from the gap between the Point and the Bluff; anything paved or built still stays land.
+const CHANNEL={durban:{half:95,line:[[2900,2640],[3060,2540],[3140,2320],[3270,2080],[3440,1945],[3590,1790],[3640,1480]]}}[process.argv[2]];
+const inChannel=(x,z)=>!!CHANNEL&&CHANNEL.line.some(([bx,bz],i)=>{
+  if(!i)return false;const [ax,az]=CHANNEL.line[i-1],ex=bx-ax,ez=bz-az,t=Math.max(0,Math.min(1,((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez)));
+  return Math.hypot(x-ax-ex*t,z-az-ez*t)<CHANNEL.half;
+});
 const field=new Uint8Array(N), queue=new Int32Array(N), tiles=[];
 function each(t,fn){
   for(let j=0;j<=grid;j++) for(let i=0;i<=grid;i++)
@@ -20,11 +27,11 @@ for(const [key,entry] of Object.entries(region.tiles)){
   const t=JSON.parse(fs.readFileSync(file));
   delete t.seaDepth;
   const hf=new HeightField(t);
-  if(Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);continue;}
+  if(!CHANNEL&&Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);continue;}
   tiles.push({file,t,entry});
   const {g,n}=rasterizeTile(t,t.size);
   each(t,(idx,k,i,j)=>{
-    if(hf.h[k]>(t.tz<-4 ? 1.65 : .95)) {field[idx]=255;return;}
+    if(hf.h[k]>(t.tz<-4 ? 1.65 : .95)&&!inChannel(t.tx*region.tile+i*hf.step,t.tz*region.tile+j*hf.step)) {field[idx]=255;return;}
     const x=Math.floor(i*hf.step/CELL),z=Math.floor(j*hf.step/CELL);
     for(let a=Math.max(0,z-6);a<Math.min(z+7,n);a++)
       for(let b=Math.max(0,x-6);b<Math.min(x+7,n);b++)

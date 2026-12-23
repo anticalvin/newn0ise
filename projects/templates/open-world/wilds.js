@@ -3,6 +3,7 @@ import {clipRoad} from './navigation.js';
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
 import * as THREE from 'three';
+import { buildTown, setNight } from './dorp.js';
 import { terrainGeometry, HeightField } from './terrain.js';
 import { CLASSES, ribbon, bank, resample, acc, toGeometry } from './roads.js';
 import { tileMaterial } from './buildings.js';
@@ -210,10 +211,12 @@ export class Wilds {
     // flora (flora.js): bushes, tufts, rocks and scattered trees by rough climate, never on the asphalt
     const mid = c.mask[Math.floor((G + 1) * (G + 1) / 2)], dryness = mid === 'dry' ? 2 : mid === 'lush' ? 0.7 : 1;
     const nearRoad = (x, z, clearance = 4) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + clearance) return true; } return false; };
-    c.floraArgs = [H, nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
+    c.town = this.town(c, H);
+    c.floraArgs = [H, c.town ? (x, z) => nearRoad(x, z) || c.town.busy(x, z, 1) : nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
     // settlements: a town or city centred in this chunk becomes a cluster of simple buildings sized by population
     const houses = [];
     for (const pl of this.places || []) {
+      if (pl.k !== 'city') continue;   // towns and villages are laid out by dorp.js
       if (pl.lat < s0 || pl.lat > n0 || pl.lon < w0 || pl.lon > e0) continue; const q = f.toLocal(pl.lat, pl.lon), cx = q.x - c.ox, cz = q.z - c.oz; if (cx < 0 || cx >= S || cz < 0 || cz >= S) continue;
       const n = Math.max(8, Math.min(220, Math.round((pl.pop || 4000) / 3500))), R = Math.sqrt(n) * 24;
       for (let i = 0; i < n; i++) { const ang = h2(pl.id + i, 5) * 6.283, d = Math.sqrt(h2(pl.id + i, 6)) * R, x = cx + Math.cos(ang) * d, z = cz + Math.sin(ang) * d; if (x < 0 || x >= S || z < 0 || z >= S) continue; const wd = 9 + h2(pl.id + i, 7) * 14, hh = (pl.k === 'city' && d < R * 0.4 ? 14 : 3.2) + h2(pl.id + i, 8) * (pl.k === 'city' ? 22 : 4); const depth = 8 + h2(pl.id + i, 9) * 10;
@@ -225,6 +228,19 @@ export class Wilds {
     if (houses.length) { const im = new THREE.InstancedMesh(this.houseGeo, this.hmat, houses.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
       houses.forEach((h, i) => { im.setMatrixAt(i, M.compose(p.set(h[0], h[1] - 0.2, h[2]), q.setFromAxisAngle(up, h[6]), s.set(h[3], h[4], h[5]))); im.setColorAt(i, col.setHSL(0.08 + h[7] * 0.05, 0.12 + h[7] * 0.15, 0.62 + h[7] * 0.22)); }); im.castShadow = true; im.receiveShadow = true; c.group.add(im); c.houses = im; }
     c.detail = true;
+  }
+  /* the part of any small town that falls in this chunk. The anchor comes from the place and the national road alone, so neighbouring chunks agree. */
+  town(c, H) {
+    const f = this.w.frame, M = 620, segs = this.segsNear(c, 60), near = (x, z, m) => { const X = x + c.ox, Z = z + c.oz; return segs.some(s => { const ex = s[2] - s[0], ez = s[3] - s[1], t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < s[4] / 2 + m; }); };
+    let out = null; const seen = new Set();
+    for (const pl of this.places || []) {
+      if (pl.k === 'city' || seen.has(pl.id)) continue; const q = f.toLocal(pl.lat, pl.lon); if (q.x < c.ox - M - 700 || q.x > c.ox + S + M + 700 || q.z < c.oz - M - 700 || q.z > c.oz + S + M + 700) continue; seen.add(pl.id);
+      let road = null, bd = 700; for (const r of this.nearby(pl.lat - 0.01, pl.lon - 0.01, pl.lat + 0.01, pl.lon + 0.01)) { if (r.c === 'motorway') continue; let p = null; for (const [lo, la] of r.p) { const n = f.toLocal(la, lo); if (p) { const ex = n.x - p.x, ez = n.z - p.z, L = ex * ex + ez * ez; if (L > 1) { const t = Math.max(0, Math.min(1, ((q.x - p.x) * ex + (q.z - p.z) * ez) / L)), x = p.x + ex * t, z = p.z + ez * t, d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; road = { x: x - c.ox, z: z - c.oz, yaw: Math.atan2(ex, ez) }; } } } p = n; } }
+      const o = road ? [road.x, road.z] : [q.x - c.ox, q.z - c.oz]; if (o[0] < -M || o[0] > S + M || o[1] < -M || o[1] > S + M) continue;
+      const t = buildTown(pl, c, { S, H, nearRoad: near, road, centre: o, roadMat: this.rmat, dry: pl.lon < 25 && pl.lat < -27.5 && pl.lat > -33.4, maize: pl.lat > -29.2 && pl.lat < -26 && pl.lon > 25 && pl.lon < 30 });
+      if (!t.group.children.length) continue; c.group.add(t.group); if (!out) out = t; else { const a = out, b = t; out = { lines: [...a.lines, ...b.lines], solids: [...a.solids, ...b.solids], stalls: [...a.stalls, ...b.stalls], corners: [...a.corners, ...b.corners], busy: (x, z, m) => a.busy(x, z, m) || b.busy(x, z, m) }; }
+    }
+    return out;
   }
   strip(a, pts, cls, c, r = {}) {
     const sub = resample(pts, 6); if (sub.length < 2) return; const width = cls.w, big = width >= 11, HW = r.c === 'motorway' || r.c === 'trunk';
@@ -250,15 +266,17 @@ export class Wilds {
       }
     }
   }
+  townBusy(x, z) { const c = this.chunks.get(this.key(Math.floor(x / S), Math.floor(z / S))); return !!c?.town && c.town.busy(x - c.ox, z - c.oz, 0.4); }
   drop(k) {
     const c = this.chunks.get(k); if (!c) return; this.chunks.delete(k); if (c.hf) this.w.heightGen++; if (!c.group) return; this.group.remove(c.group);
     if (c.trees && this.w.flora) this.w.flora.drop(c.trees);
-    c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o === c.road) { o.geometry.dispose(); this.stats.freed++; } });
+    c.group.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o === c.road) { o.geometry.dispose(); this.stats.freed++; } });
     Object.values(c.terr || {}).forEach(g => { g.dispose(); this.stats.freed++; });
   }
   rebase() { for (const c of this.chunks.values()) if (c.group) c.group.position.set(c.ox - this.w.origin.x, 0, c.oz - this.w.origin.z); }
   /* every few frames: want the chunks around the focus that no detailed region covers, build a few per call, drop the rest */
   update(fx, fz, budget = 2) {
+    setNight(Math.max(0, Math.min(1, (0.5 - this.w.a.env.day) * 3)));
     const w = this.w, tx0 = Math.floor(fx / S), tz0 = Math.floor(fz / S), R = Math.ceil(LOAD / S), want = [];
     for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
       const tx = tx0 + i, tz = tz0 + j, d = Math.hypot(Math.max(tx * S - fx, 0, fx - (tx + 1) * S), Math.max(tz * S - fz, 0, fz - (tz + 1) * S)); if (d > LOAD) continue;

@@ -193,6 +193,8 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | City identity | **Working.** Cape Town, Johannesburg and Durban each have their own film grade, air, soil, planting and grass. | `identity.js`, `foliage.js`, `flora.js` |
 | Roads | **Working, still approximated.** Decks clear the street below, carry barriers, meet the land at the same height, and pieces that meet at a bend share one cut. A few steps over 0.12 m remain (13 in the shipped cities when last measured). | `decks.js`, `roads.js` |
 | Spaza shops | **Working, designed.** Up to four per tile on residential streets, always in the same place. Buy food that heals, or rob the till: the shop then stays shut for ten minutes. Positions and names are invented. | `stalls.js`, `life.js` |
+| Small towns | **Working, designed.** Every town and village outside the detailed regions gets a main street along its real road, shops you can use, a church, a filling station, houses, a windpump, silos in maize country and people with side jobs. Names, positions and main roads are from OpenStreetMap; the streets and buildings are invented, not surveyed. | `dorp.js`, `wilds.js` |
+| Durban harbour | **Working, approximated.** The bay is open water joined to the sea by its ship channel. The elevation data had it at 0 m and blurred the mouth shut, so the channel is opened by hand in `cape-shore.mjs`; depths are estimated. Cranes, ships and the liner are invented and stand at the real pier, Point and roadstead. | `cape.js`, `tools/world/cape-shore.mjs` |
 | Blackwater Jewellers | **Working.** Beside streets where OpenStreetMap has a jeweller, when there is room. The brand is fiction. | `stalls.js` |
 | Cash vans | **Working, simple.** One at a time. Ram it and it stops, two guards get out, then take the cash or the van. | `life.js` |
 | Missions | **Working.** Four per city at real coordinates, given by one person at the hub, plus side jobs from people on corners, trails and farm roads. Rules are data in `quests.js`. | `quests.js`, `life.js` |
@@ -201,7 +203,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon. No maker's names or badges. | `src/core/carmodel.js` |
 | Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
 
-Tests: `node --test tools/quests-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+Tests: `node --test tools/quests-test.mjs tools/dorp-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
 
 ## Ground fill, real places, fighting (December 2026)
 

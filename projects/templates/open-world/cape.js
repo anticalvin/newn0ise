@@ -54,6 +54,28 @@ function vessel(parent,x,z,yaw,liner=false){
 function port(g,tick){
   // Origin on the container quay. Ships face down the channel.
   const dock=add(g,new T.Group(),0,0,0);dock.rotation.y=.48;
+  quay(dock);
+  const ship=vessel(dock,-94,0,0),liner=vessel(g,-1610,-195,.28,true);
+  const outbound=vessel(g,240,-1400,1.2);
+  tick.push(t=>{ship.position.y=.25*Math.sin(t);liner.rotation.z=.012*Math.sin(.45*t);outbound.position.x=240+900*Math.sin(t*.01);});
+}
+/* Durban: the container pier in the bay, a liner at the Point, a ship working the channel and others waiting at anchor off the beachfront.
+   The pier, the channel and the roadstead are where they really are; the ships are invented. */
+const CHANNEL=[[1700,2790],[2300,2790],[2850,2660],[3060,2540],[3140,2320],[3270,2080],[3440,1945],[3590,1790],[3640,1480],[3900,700],[5200,-400]];
+function durbanPort(g,tick){
+  const dock=add(g,new T.Group(),1190,0,2950);dock.rotation.y=Math.PI;quay(dock);
+  const ship=vessel(dock,-96,40,0),liner=vessel(g,2400,2712,Math.PI/2,true);
+  const route=new T.CatmullRomCurve3(CHANNEL.map(([x,z])=>V(x,0,z)),false,'centripetal'),mover=vessel(g,0,0,0),p=V(0,0,0),d=V(0,0,0);
+  const waiting=[[6300,1500,.5],[7100,300,.62],[6000,-900,.44],[7700,2300,.56]].map(([x,z,a])=>vessel(g,x,z,a));
+  tick.push(t=>{
+    // out to sea, then back in, ten minutes each way; it turns round out of sight at the ends
+    const u=(t/600)%2,k=u<1?u:2-u,s=u<1?1:-1;route.getPointAt(k,p);route.getTangentAt(k,d);
+    mover.position.set(p.x,.2*Math.sin(t*.6),p.z);mover.rotation.y=Math.atan2(-d.x*s,-d.z*s);
+    ship.position.y=.12*Math.sin(t*.7);liner.rotation.z=.006*Math.sin(.45*t);
+    waiting.forEach((v,i)=>{v.position.y=.5*Math.sin(t*.5+i);v.rotation.z=.014*Math.sin(t*.4+i*2);});
+  });
+}
+function quay(dock){
   batch(dock,b=>{
     b(0,1,0,140,8,520,0x817d72);
     for(let j=0;j<4;j++)b(18+j*14,5.06,0,.3,.08,510,cream);
@@ -70,9 +92,11 @@ function port(g,tick){
       b(-72,44,z,7,5,6,cream);b(-72,35,z,.35,16,.35,steel);b(-72,27,z,4,2,12,yellow);
     }
   });
-  const ship=vessel(dock,-94,0,0),liner=vessel(g,-1610,-195,.28,true);
-  const outbound=vessel(g,240,-1400,1.2);
-  tick.push(t=>{ship.position.y=.25*Math.sin(t);liner.rotation.z=.012*Math.sin(.45*t);outbound.position.x=240+900*Math.sin(t*.01);});
+  // work lamps on the crane beams and along the yard, bright enough to read as a working port at night
+  const lamps=[];for(let i=-2;i<=2;i++)for(const [x,y] of [[-96,46],[-72,46],[-40,46],[-10,46],[-41,77]])lamps.push([x,y,i*91]);
+  for(let i=-5;i<=5;i++)lamps.push([62,18,i*46]);
+  const bulbs=new T.InstancedMesh(new T.BoxGeometry(1.5,.7,1.5),new T.MeshBasicMaterial({color:0xfff1cf}),lamps.length);
+  lamps.forEach(([x,y,z],i)=>bulbs.setMatrixAt(i,new T.Matrix4().makeTranslation(x,y,z)));dock.add(bulbs);
 }
 function rail(g,tick,w,data){
   const curve=new T.CatmullRomCurve3(data.track.map(([x,z])=>V(x,w.heightAt(x,z)+.27,z)));
@@ -205,17 +229,16 @@ function beach(g,tick,w){
 }
 const districts=[
   [0,4670,1950,rail],[1240,3420,3300,(g,t)=>port(add(g,new T.Group(),1240,0,3420),t)],
-  [14980,9450,3400,air],[-7060,-8848,1250,(...args)=>air(...args,true)],[1800,-8750,2800,beach]
+  [14980,9450,3400,air],[-7060,-8848,1250,(...args)=>air(...args,true)],[1800,-8750,2800,beach],[3000,1700,5200,durbanPort,'durban']
 ];
 export class CapeLife{
   constructor(w){this.w=w;this.live=new Map();}
   update(){
     const w=this.w,data=w.provider.cape;
-    if(!data||w.regionKey!=='capetown')return;
     const p=w.focus();
     for(const d of districts){
-      const [x,z,r,build]=d,dist=Math.hypot(p.x-x,p.z-z);
-      if(dist>r+350){this.drop(d);continue;}
+      const [x,z,r,build,city='capetown']=d,dist=Math.hypot(p.x-x,p.z-z);
+      if(w.regionKey!==city||(!data&&city==='capetown')||dist>r+350){this.drop(d);continue;}
       if(!this.live.has(d)&&dist<r){
         const group=new T.Group(),tick=[];
         build(group,tick,w,data);

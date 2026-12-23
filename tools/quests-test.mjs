@@ -27,3 +27,19 @@ test('story order, side jobs and shops are stable', () => {
 test('every town with a note is a real place in the shipped data', () => {
   const have = new Set([...JSON.parse(readFileSync(new URL('../data/world/za/national.json', import.meta.url))).places, ...JSON.parse(readFileSync(new URL('../data/world/za/localities.json', import.meta.url))).places].map(p => p.n)); for (const n of Object.keys(TOWNS)) assert.ok(have.has(n), n);
 });
+
+test('every story point in every city is on dry land, close to a road', async () => {
+  const fs = await import('node:fs'), root = new URL('../data/world/za/', import.meta.url), man = JSON.parse(fs.readFileSync(new URL('manifest.json', root)));
+  const { RegionFrame } = await import('../projects/templates/open-world/georef.js'), { HeightField } = await import('../projects/templates/open-world/terrain.js'), Q = await import('../projects/templates/open-world/quests.js');
+  const tiles = {}, tile = (c, k) => { const id = c + k; if (!(id in tiles)) { const e = man.regions[c].tiles[k]; const t = e && JSON.parse(fs.readFileSync(new URL(e.file, root))); tiles[id] = t ? { t, hf: new HeightField(t) } : null; } return tiles[id]; };
+  for (const city of Object.keys(Q.STORY)) {
+    const m = man.regions[city], f = new RegionFrame(m.zone, m.e0, m.n0, true), pts = new Map(), walk = o => { if (Array.isArray(o) && o.length === 2 && typeof o[0] === 'number' && o[0] < -20 && o[1] > 15) pts.set(o.join(), o); else if (o && typeof o === 'object') Object.values(o).forEach(walk); };
+    walk(Q.STORY[city]); walk([[Q.HUBS[city].lat, Q.HUBS[city].lon]]); assert.ok(pts.size > 3);
+    for (const [lat, lon] of pts.values()) {
+      const p = f.toLocal(lat, lon), T = m.tile, tx = Math.floor(p.x / T), tz = Math.floor(p.z / T), here = tile(city, tx + '_' + tz); assert.ok(here, `${city} ${lat},${lon} has no map tile`);
+      const h = here.hf.at(p.x - tx * T, p.z - tz * T); assert.ok(h > 0.6, `${city} ${lat},${lon} is in the water (${h.toFixed(1)} m)`); let best = 1e9;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = tile(city, (tx + a) + '_' + (tz + b)); if (q) for (const r of q.t.roads) for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2] / 10 + (tx + a) * T, az = r.p[i - 1] / 10 + (tz + b) * T, ex = r.p[i] / 10 + (tx + a) * T - ax, ez = r.p[i + 1] / 10 + (tz + b) * T - az, u = Math.max(0, Math.min(1, ((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez || 1))); best = Math.min(best, Math.hypot(p.x - ax - ex * u, p.z - az - ez * u)); } }
+      assert.ok(best < 130, `${city} ${lat},${lon} is ${Math.round(best)} m from a road`);
+    }
+  }
+});

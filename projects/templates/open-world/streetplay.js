@@ -367,7 +367,7 @@ export class StreetPlay {
     }
     for(const chunk of w.wilds.chunks.values()){
       if(Math.abs(chunk.ox+500-p.x)>1500||Math.abs(chunk.oz+500-p.z)>1500)continue;
-      for(const [ax,az,bx,bz] of chunk.segs||[]){c.moveTo(ax,az);c.lineTo(bx,bz);}
+      for(const [ax,az,bx,bz] of [...chunk.segs||[],...chunk.town?.lines||[]]){c.moveTo(ax,az);c.lineTo(bx,bz);}
     }
     c.lineCap='round';c.strokeStyle='#606468';c.lineWidth=5/scale;c.stroke();
     c.beginPath();
