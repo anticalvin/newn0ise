@@ -14,6 +14,7 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 import * as THREE from 'three';
 import { DataProvider, Storage } from './data.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
+import { GROUND, SunField, loadSurfaces } from './ground.js';
 import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, setRock, rockOf } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
@@ -128,7 +129,7 @@ export class GeoWorld {
     this.contact = contact;
     this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this);
-    this.grainU = { uOrg: { value: new THREE.Vector2() } };
+    this.grainU = { uOrg: GROUND.uOrg }; loadSurfaces();
     this.graffiti = new Graffiti(this); this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
@@ -367,7 +368,7 @@ export class GeoWorld {
     let key = regionKey && man.regions[regionKey] ? regionKey : this.regionAtLL(lat, lon, EDGE);   // the same edge frameCheck uses, or a place just outside it (Cape Town airport) loads twice
     if (key && regionKey === undefined) { /* inside a detailed region */ }
     this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
-    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
+    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); this.dressRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
     this.summit.clear(); this.summit.active = false; this.summit.trail = null; this.summit.cells = null;
     if (key) { this.frame = new RegionFrame(this.region.zone, this.region.e0, this.region.n0); this.T = this.region.tile; this.tileList = Object.keys(this.region.tiles).map(k => { const [tx, tz] = k.split('_').map(Number); return { key: k, tx, tz }; }); }
     else { const z = zoneOf(lon), p = fromLatLon(lat, lon, z); this.frame = new RegionFrame(z, Math.round(p.e / 1000) * 1000, Math.round(p.n / 1000) * 1000); this.T = 1000; this.tileList = []; }
@@ -390,7 +391,12 @@ export class GeoWorld {
           if(!res.ok)throw Error('horizon '+res.status);
           data=await res.json();provider.backdrops.set(spec.sha256,data);
         }
-        this.horizon=new Horizon(data);this.group.add(this.horizon.mesh);
+        const pk=this.region.peaks;let peaks=null;
+        if(pk)try{peaks=provider.backdrops.get(pk.sha256);if(!peaks){const r=await fetch(provider.base+pk.file+'?v='+pk.sha256.slice(0,8));if(!r.ok)throw Error('peaks '+r.status);peaks=await r.json();provider.backdrops.set(pk.sha256,peaks);}}catch(e){console.warn(e);}
+        const bk=this.region.blocks;let blocks=null;
+        if(bk)try{blocks=provider.backdrops.get(bk.sha256);if(!blocks){const r=await fetch(provider.base+bk.file+'?v='+bk.sha256.slice(0,8));if(!r.ok)throw Error('blocks '+r.status);blocks=await r.arrayBuffer();provider.backdrops.set(bk.sha256,blocks);}}catch(e){console.warn(e);}
+        this.horizon=new Horizon(data,peaks,blocks);this.group.add(this.horizon.mesh);if(this.horizon.blocks)this.group.add(this.horizon.blocks.mesh);
+        this.sunField?.dispose();this.sunField=new SunField(...this.horizon.box(),(x,z)=>this.horizon.fineAt(x,z));this.sunField.use();this.sunField.update(this.a.env.lightDir,true);
       } catch(e){console.warn('Using national relief',e);}
     }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
@@ -435,7 +441,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.trains?.clear(); this.graffiti?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.trains?.clear(); this.graffiti?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -539,6 +545,9 @@ export class GeoWorld {
     this.far.position.set(fx - this.origin.x, -4, fz - this.origin.z); this.far.userData.anchor = { x: fx, z: fz };
     this.group.add(this.far);
   }
+  /** the stone of this part of the country: its tint, how much of the scrub is fynbos, and where mountain ground starts. Only the Cape rises out of the sea; inland, height above sea level says nothing. */
+  dressRock(kind) { GROUND.uRock.value.set(...({ cape: [1, 1, 1, 1], berg: [.74, .72, .7, .1], escarp: [1.12, .86, .7, .35] }[kind])); GROUND.uHigh.value.set(...(this.regionKey === 'capetown' ? [110, 230] : [1e5, 2e5])); }
+  surfaceTex() { const i = GROUND.uSurfC.value.image; return { w: i.width, layers: i.depth }; }
   placeFar() { if (this.far) this.far.position.set(this.far.userData.anchor.x - this.origin.x, -4, this.far.userData.anchor.z - this.origin.z); }
 
   // ---------- streaming ----------
@@ -635,7 +644,7 @@ export class GeoWorld {
     t.mBld.userData.u.uDetail.value = next === 'near' ? 1 : 0;
     for (const m of t.meshes) if (m.userData.kind === 'road-minor') m.visible = next !== 'far';
     // far tiles show only the skyline: tall or large buildings (built once, on demand)
-    if (next === 'far' && !t.sky && t.data) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), id = this.store && this.store.id;
+    if (next === 'far' && !t.sky && t.data && !this.horizon?.blocks) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), id = this.store && this.store.id;
       const r = buildGeometry(t.data, H, b => b.id !== id && !this.landmarks.has(b.id) && (b.h >= 16 || b.p.length > 16), { mid: true }); if (r) { t.sky = new THREE.Mesh(r.geometry, t.mBld); t.group.add(t.sky); t.meshes.push(t.sky); } else t.sky = null; t.skyTried = true; }
     for (const m of t.bld || []) m.visible = next !== 'far';
     if (t.sky) t.sky.visible = next === 'far';
@@ -675,7 +684,7 @@ export class GeoWorld {
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
-  nightfall() { const n = this.dark; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
+  nightfall() { const n = this.dark; GROUND.uNight.value = n; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
@@ -752,7 +761,7 @@ export class GeoWorld {
     if (a.scene.fog) {
       const elevation=a.env.shared.uSun.value.y;
       const gold=Math.exp(-((elevation/.26)**2))*a.env.day;
-      a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000112 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
+      this.sunField?.update(a.env.lightDir); a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000112 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
       const air=this.look?.air, haze=this.climate.fog(), grey=clamp((haze-1)/2,0,1)*a.env.day; a.scene.fog.density*=(air?.density??1)*haze;
       a.scene.fog.color.setRGB((.012+.48*a.env.day+.56*gold)*(air?.color[0]??1),(.018+.58*a.env.day-.12*gold)*(air?.color[1]??1),(.04+.72*a.env.day-.52*gold)*(air?.color[2]??1)); if(grey)a.scene.fog.color.lerp(new THREE.Color(.27,.31,.35),grey*.85).multiplyScalar(1-.42*(a.env.gloom||0)*a.env.day);
     }
@@ -1220,7 +1229,7 @@ export class GeoWorld {
     this.placeMarker();
   }
   godCam() { const cam = this.a.camera, d = this.a.cam.dist, far = Math.max(140000, d * 70), near = clamp(d / 1500, 0.4, 3000); if (Math.abs(cam.far - far) > far * 0.05 || Math.abs(cam.near - near) > near * 0.05) { cam.far = far; cam.near = near; cam.updateProjectionMatrix(); } }
-  detail(on) { if(this.horizon)this.horizon.mesh.visible=on; for (const t of this.tiles.values()) if (t.group) t.group.visible = on; this.wilds.group.visible = on; if (this.far) this.far.visible = on; this.sim.group.visible = on; this.sea.visible = on; this.ocean.mesh.visible = on; this.car.root.visible = on && (this.region || this.car.root.visible || true); }
+  detail(on) { this.horizon?.show(on); for (const t of this.tiles.values()) if (t.group) t.group.visible = on; this.wilds.group.visible = on; if (this.far) this.far.visible = on; this.sim.group.visible = on; this.sea.visible = on; this.ocean.mesh.visible = on; this.car.root.visible = on && (this.region || this.car.root.visible || true); }
   dropFromGod() {
     const g = this.god; if (!g) return; const ll = this.frame.toLatLon(g.x, g.z);
     if (ll.lat < -35.2 || ll.lat > -21.9 || ll.lon < 16.3 || ll.lon > 33.1) return this.say('That is outside South Africa. Move over land first.', 3000);

@@ -6,12 +6,14 @@
 // sandstone relief and fynbos tint as the streamed tiles, so a mountain does not change character where the detailed ground ends.
 // Built-up areas carry their cover and height from tools/world/horizon-land.mjs: the shader lays roofs on a street grid in proportion to it, instead of empty green and white boxes.
 import * as THREE from 'three';
+import {Blocks} from './skyline.js';
 import {decodeHM,landColor,mountainDetail} from './terrain.js';
+import {GROUND,AIR,FIELD_GLSL,SURFACE_GLSL,BUMP,gateSun} from './ground.js';
 
 const KINDS=['','residential','commercial','industrial','park','','wood','dry','','beach','water'];   // codes written by horizon-land.mjs
 const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
 /* height (decimetres) at fractional grid position (u, v) in 0..12: smooth inside, linear on the border */
-function sample(h,u,v){
+export function sample(h,u,v){
   const i=Math.min(11,Math.floor(u)),j=Math.min(11,Math.floor(v)),fu=u-i,fv=v-j;
   if(u<=0||v<=0||u>=12||v>=12){
     const a=h[j*13+i]*(1-fu)+h[j*13+i+1]*fu,b=h[(j+1)*13+i]*(1-fu)+h[(j+1)*13+i+1]*fu;
@@ -27,7 +29,9 @@ export function refinement(h){
 }
 
 export class Horizon {
-  constructor({relief,skyline,land,metro=false}){
+  constructor({relief,skyline,land,metro=false},peaks=null,blocks=null){
+    if(blocks){this.blocks=new Blocks(blocks);skyline=[];}   // every building with real volume, instead of a few hundred towers
+    this.fine=new Map();
     const pos=[],rgb=[],idx=[],urban=[],kind=[],tower=[],color=new THREE.Color(),towers=new Map(),detail=mountainDetail();
     this.fields=new Map();this.ranges=[];this.stats={vertices:0,refined:0};
     for(const b of skyline){
@@ -41,11 +45,12 @@ export class Horizon {
       this.fields.set(key,h);
       if(!h.some(v=>v>0)) continue;
       const lg=land&&land[key]?Uint8Array.from(atob(land[key]),c=>c.charCodeAt(0)):null;
-      const S=metro?2:refinement(h),n=12*S+1,base=pos.length/3,start=idx.length,step=1000/(12*S);
+      const pk=peaks?.tiles[key]&&Int8Array.from(atob(peaks.tiles[key]),c=>c.charCodeAt(0)<<24>>24),S=pk?4:metro?2:refinement(h),n=12*S+1,base=pos.length/3,start=idx.length,step=1000/(12*S);
       if(S>1)this.stats.refined++;
       // heights first (so slopes can look at neighbours), then colour and detail
       const ys=new Float32Array(n*n);
-      for(let j=0;j<n;j++)for(let i=0;i<n;i++)ys[j*n+i]=sample(h,i/S,j/S)/10;
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++)ys[j*n+i]=sample(h,i/S,j/S)/10+(pk?pk[j*n+i]*peaks.unit:0);   // the survey's own shape, where cape cliffs need it (tools/world/peaks.mjs)
+      this.fine.set(key,{n,ys});
       for(let j=0;j<n;j++)for(let i=0;i<n;i++){
         const k=j*n+i,x=tx*1000+i*step,z=tz*1000+j*step;let y=ys[k];
         const gx=(ys[j*n+Math.min(n-1,i+1)]-ys[j*n+Math.max(0,i-1)])/(step*(Math.min(n-1,i+1)-Math.max(0,i-1))),gz=(ys[Math.min(n-1,j+1)*n+i]-ys[Math.max(0,j-1)*n+i])/(step*(Math.min(n-1,j+1)-Math.max(0,j-1)));
@@ -96,7 +101,7 @@ export class Horizon {
     this.mesh.frustumCulled=false;
   }
   update(w){
-    this.mesh.position.set(-w.origin.x,0,-w.origin.z);
+    this.mesh.position.set(-w.origin.x,0,-w.origin.z);this.blocks?.update(w);
     const skip=new Set();
     for(const t of w.tiles.values())if(t.terrain&&t.mTerrain.userData.u.uFade.value>.9)skip.add(t.key);
     const stamp=[...skip].join(',');
@@ -116,7 +121,11 @@ export class Horizon {
     const line=q=>h[q]+(h[q+1]-h[q])*(u-a);
     return (line(k)*(1-v+b)+line(k+13)*(v-b))*.1;
   }
-  dispose(){this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
+  /** the drawn height, for the sun field */
+  fineAt(x,z){const i=Math.floor(x/1000),j=Math.floor(z/1000),t=this.fine.get(i+'_'+j);if(!t)return -20;const m=t.n-1,u=(x/1000-i)*m,v=(z/1000-j)*m,a=Math.min(m-1,Math.floor(u)),b=Math.min(m-1,Math.floor(v)),fu=u-a,fv=v-b,k=b*t.n+a,y=t.ys;return (y[k]*(1-fu)+y[k+1]*fu)*(1-fv)+(y[k+t.n]*(1-fu)+y[k+t.n+1]*fu)*fv;}
+  box(){const k=[...this.fields.keys()].map(s=>s.split('_').map(Number)),x=k.map(a=>a[0]),z=k.map(a=>a[1]);return [Math.min(...x)*1000,Math.min(...z)*1000,Math.max(...x)*1000+1000,Math.max(...z)*1000+1000];}
+  show(on){this.mesh.visible=on;if(this.blocks)this.blocks.mesh.visible=on;}
+  dispose(){this.blocks?.dispose();this.mesh.removeFromParent();this.mesh.geometry.dispose();this.mesh.material.dispose();}
 }
 const tmp=new THREE.Color();
 
@@ -124,14 +133,17 @@ const tmp=new THREE.Color();
    as the cells shrink below a pixel, so nothing shimmers at distance. */
 function horizonMaterial(){
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  m.customProgramCacheKey=()=>'geo-horizon-v2';
+  m.customProgramCacheKey=()=>'geo-horizon-v3';
   m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,GROUND);
     sh.vertexShader=sh.vertexShader
-      .replace('#include <common>','#include <common>\nattribute float aUrban; attribute float aLand; attribute float aTower;\nvarying float vUrban; varying float vLand; varying float vTower; varying vec3 vP;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvUrban=aUrban; vLand=aLand; vTower=aTower; vP=position;');
+      .replace('#include <common>','#include <common>\nattribute float aUrban; attribute float aLand; attribute float aTower;\nvarying float vUrban; varying float vLand; varying float vTower; varying vec3 vP, vNo;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvUrban=aUrban; vLand=aLand; vTower=aTower; vP=position; vNo=normal;');
     sh.fragmentShader=sh.fragmentShader
       .replace('#include <common>',`#include <common>
-varying float vUrban; varying float vLand; varying float vTower; varying vec3 vP;
+varying float vUrban; varying float vLand; varying float vTower; varying vec3 vP, vNo;
+${FIELD_GLSL}${SURFACE_GLSL}
+uniform float uNight; vec3 cityGlow=vec3(0.);
 float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 vec3 roofTone(float r, float kind){
   if(kind>2.5 && kind<3.5) return r<.55 ? vec3(.62,.63,.62) : r<.85 ? vec3(.46,.5,.52) : vec3(.74,.7,.62);
@@ -147,7 +159,10 @@ vec3 roofTone(float r, float kind){
     float cols=abs(fract((vP.x+vP.z)/3.1)-.5);
     glass*=1.-smoothstep(.2,.2+fwidth((vP.x+vP.z)/3.1),cols);
     diffuseColor.rgb*=mix(1.-.42*glass,.86,fade);
-  } else if(vUrban>.03){
+  } else {
+   float wild=(1.-smoothstep(.03,.22,vUrban))*smoothstep(1.5,6.,vP.y); gX=dFdx(vP); gY=dFdy(vP); if(wild>.004)diffuseColor.rgb=dress(vP,normalize(vNo),diffuseColor.rgb,wild);
+   if(uNight>.01&&vUrban>.03){ vec2 q=vP.xz/38.; float px=max(fwidth(q.x),fwidth(q.y)); vec2 o=fract(q)-.5; float r=max(.06,px*.8), dot1=1.-smoothstep(r*.5,r,length(o-vec2(hh(floor(q)),hh(floor(q)+9.))*.5+.25)); cityGlow=mix(vec3(1.,.62,.28),vec3(.95,.93,.85),step(.7,hh(floor(q)+3.)))*uNight*smoothstep(.03,.3,vUrban)*(dot1*mix(2.6,.55,smoothstep(.3,1.,px))*(1.-smoothstep(.7,1.6,px))+.10*smoothstep(.5,1.6,px)); }
+   if(vUrban>.03){
     float cell=13.;
     vec2 q=vP.xz/cell, id=floor(q), f=fract(q);
     float aa=clamp(max(fwidth(q.x),fwidth(q.y))*1.5,0.,1.);
@@ -169,8 +184,10 @@ vec3 roofTone(float r, float kind){
     vec3 blocks=mix(tone*.8,tone,block);
     vec3 avg=mix(diffuseColor.rgb,mean,clamp(vUrban*1.1,0.,.8));
     diffuseColor.rgb=mix(pat,mix(blocks,avg,far2),far);
+   }
   }
-}`);
+}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+BUMP).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cityGlow;').replace('#include <fog_fragment>',AIR);
+    sh.fragmentShader=gateSun(sh.fragmentShader,'vP');
   };
   return m;
 }
