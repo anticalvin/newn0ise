@@ -21,7 +21,7 @@ export class Launch {
   step(g,dt,input){
     const w=g.walker,c=this.c,s=this.s||={},wind=Launch.wind(g);
     Object.assign(s,{x:w.x,z:w.z,yaw:this.yaw,speed:this.speed,lean:this.lean});
-    const ev=sail(s,c,input,dt,wind,this.env||={clear:(x,z,d)=>g.heightAt(x,z)<-d&&!g.bi.inside(x,z)&&(g.venues?.deckAt(x,z)??null)===null});
+    const ev=sail(s,c,input,dt,wind,this.env||={clear:(x,z,d)=>g.heightAt(x,z)<-d&&!g.bi.inside(x,z)&&(g.venues?.deckAt(x,z)??null)===null&&!g.venues?.moor.blocks(x,z,.5)});
     this.speed=s.speed;this.yaw=s.yaw;this.lean=s.lean;w.x=s.x;w.z=s.z;w.yaw=s.yaw;
     if(ev==='bump')g.a.fx?.play?.('thud',.8);
     this.dead=c.sail&&input.mz>0&&!sailPower(s.yaw-wind.from);

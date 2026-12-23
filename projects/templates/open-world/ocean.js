@@ -11,12 +11,17 @@ export class GeoOcean {
     this.geo = geo; this.cx = 0; this.cz = 0; this.job = null; this.ready = false; this.gen = -1; this.genT = 0;
     this.h = new Float32Array(W * W).fill(-50);
     this.tex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
-    this.src = { uniforms: { uHeight: { value: this.tex }, uN: { value: N }, uS: { value: S }, uTC: { value: new THREE.Vector2() } }, hAt: (x, z) => this.hAt(x, z) };
+    this.src = { uniforms: { uHeight: { value: this.tex }, uN: { value: N }, uS: { value: S }, uTC: { value: new THREE.Vector2() } }, hAt: (x, z) => this.seen(x, z) };
     const a = geo.a; this.water = new Water(a.shared, this.src, a.env); this.mesh = this.water.mesh; geo.group.add(this.mesh); this.mesh.visible = true;
     this.stats = { rebuilds: 0 };
   }
   /* render-space ground height (same space the shader uses); window is stored in world metres so floating-origin rebases never invalidate it */
   hAt(x, z) { return this.geo.heightAt(x + this.geo.origin.x, z + this.geo.origin.z); }
+  /* the sea bed as the shader reads it, coarse texels and all, so what floats agrees with what is drawn */
+  seen(x, z) {
+    const u = ((x + this.geo.origin.x - this.cx) / S + .5) * N, v = ((z + this.geo.origin.z - this.cz) / S + .5) * N; if (!this.ready || !(u >= 0 && v >= 0 && u < N && v < N)) return this.hAt(x, z);
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, h = this.h, k = j * W + i; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + W] * (1 - a) + h[k + W + 1] * a) * b;
+  }
   /* CPU wave height at world metres, for buoyancy/physics: the same query the shader mirrors */
   heightAt(x, z, t = this.geo.a.shared.uTime.value) { return this.water.heightAt(x - this.geo.origin.x, z - this.geo.origin.z, t); }
   start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / (S/N)) * (S/N), cz: Math.round(wz / (S/N)) * (S/N), row: 0, h: new Float32Array(W * W) }; }

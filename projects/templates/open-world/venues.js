@@ -5,6 +5,7 @@ import { CRAFT, along, Laps } from './crafts.js';
 import { craftMesh } from './craftmodels.js';
 import { bulbMaterial } from './lighting.js';
 import { h1 } from './stalls.js';
+import { Moorings, sit } from './moorings.js';
 
 const PAVED = /asphalt|concrete|paved|tar/, DIRT = /dirt|unpaved|ground|gravel|sand|earth|clay/, clamp = THREE.MathUtils.clamp;
 const COL = Object.fromEntries(Object.entries({ tar: 0x3b3d40, old: 0x55585a, concrete: 0x8f8d86, dirt: 0x9a6b45, gravel: 0x8f8168, grass: 0x7d8650, timber: 0x8a7458, float: 0x9b9a92, quay: 0x8b8981, white: 0xe9e9e4, yellow: 0xe0b12c, red: 0xb83228, earth: 0x7f8055 }).map(([k, v]) => [k, new THREE.Color(v)]));
@@ -17,7 +18,7 @@ export function stripStyle(r, len) {
   if (r.k === 'taxiway') { const w = clamp(r.w || (len < 60 ? 6 : 15), 5, 24); return { kind: 'taxiway', w, paved: !loose, color: loose ? COL.gravel : COL.old, step: 10, shoulder: 10 }; }
   if (r.k === 'pier') return { kind: 'pier', w: clamp(r.w || 2.6, 1.6, 12), color: COL.timber, step: 4, flat: 1.25 };
   if (r.k === 'quay') return { kind: 'quay', w: 4.4, color: COL.quay, step: 8, flat: 1.9 };
-  if (r.k === 'pontoon') return { kind: 'pontoon', w: clamp(r.w || 1.9, 1.4, 6), color: COL.float, step: 4, flat: .62 };
+  if (r.k === 'pontoon') return { kind: 'pontoon', w: clamp(r.w || (len <= 34 ? 1.3 : 2.1), 1.2, 6), color: COL.float, step: 4, flat: .62 };
   const dirt = DIRT.test(s) || (!paved && /motocross|bmx/.test(r.sport || '')); return { kind: 'track', dirt, w: clamp(r.w || (dirt ? 7 : /kart/.test(r.sport || '') ? 7 : 11), 4, 16), color: dirt ? COL.dirt : COL.tar, step: dirt ? 2.5 : 5, shoulder: dirt ? 2.5 : 6 };
 }
 /* Jump height along a dirt track: a table-top every 58 m, 9 m up, 5 m flat, 9 m down. Skips the first 30 m so you do not start on one. */
@@ -28,7 +29,7 @@ const PIECE = 20, CELL = 48;
 
 export class Venues {
   constructor(w) {
-    this.w = w; this.group = new THREE.Group(); this.group.name = 'venues'; w.group.add(this.group); this.cells = new Map(); this.sites = []; this.items = []; this.grid = new Map(); this.slow = 0; this.t = 0; this.near = null; this.lap = null;
+    this.w = w; this.group = new THREE.Group(); this.group.name = 'venues'; w.group.add(this.group); this.cells = new Map(); this.sites = []; this.items = []; this.grid = new Map(); this.slow = 0; this.t = 0; this.near = null; this.lap = null; this.moor = new Moorings(this);
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, map: null, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); this.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10, side: THREE.DoubleSide });
     // floodlights: at night the tar, kerbs and markings give back a little of their own colour
     this.night = { value: 0 }; for (const m of [this.mat, this.paint]) m.onBeforeCompile = s => { s.uniforms.uNight = this.night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .95, .86) * uNight * .55;'); };
@@ -65,6 +66,7 @@ export class Venues {
     const l = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!l) return null; let y = null, h; for (const o of l) { if (o.poly) { if (!inPoly(x, z, o.poly)) continue; h = o.y; } else { const dx = o.bx - o.ax, dz = o.bz - o.az, L2 = dx * dx + dz * dz || 1, u = ((x - o.ax) * dx + (z - o.az) * dz) / L2; if (u < -.02 || u > 1.02) continue; const d = Math.abs((x - o.ax) * dz - (z - o.az) * dx) / Math.sqrt(L2), e = o.w / 2; if (d > e + (o.sh || 0)) continue; h = o.ya + (o.yb - o.ya) * clamp(u, 0, 1); if (d > e) h -= (h - this.w.heightAt(x, z)) * (d - e) / o.sh; } if ((last === undefined || h <= last + 1.3) && (y === null || h > y)) { y = h; this.hit = o; } } return y; }
   /* a race track for the car model: tar grips, dirt slides */
   trackAt(x, z) { if (this.deckAt(x, z) === null) return null; const s = this.hit.s; if (!s || !s.st || s.st.flat) return null; return s.st.dirt || !(s.st.paved ?? true) ? { d: 0, edge: { c: 'track', cls: { w: s.st.w, speed: 24 }, r: {} } } : { d: 0, edge: { c: 'raceway', cls: { w: s.st.w, speed: 44 }, r: {} } }; }
+  within(x, z, p) { return inPoly(x, z, p); }
   hull(x, z, draft) { const w = this.w; return w.heightAt(x, z) < -draft && !w.bi.inside(x, z) && this.deckAt(x, z) === null; }
   // ---------- meshes ----------
   build(s, k) {
@@ -85,6 +87,8 @@ export class Venues {
     }
     const g = new THREE.Group(), mesh = (P, C, m, U) => { if (!P.length) return; const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (U) G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.computeVertexNormals(); const N = G.attributes.normal; for (let i = 0; i < N.count; i++) if (N.getY(i) < 0) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); const o = new THREE.Mesh(G, m); o.receiveShadow = true; g.add(o); }; this.mat.map ||= grain(); mesh(pos, col, this.mat, uv); mesh(pp, pc, this.paint);
     if (st.flat && st.kind !== 'quay') { const posts = []; for (let i = i0; i <= i1; i += st.kind === 'pier' ? 1 : 3) for (const q of [-1, 1]) posts.push([i, q]); const m = new THREE.InstancedMesh(this.postG ||= new THREE.CylinderGeometry(.12, .12, 5, 7), this.postM ||= new THREE.MeshStandardMaterial({ color: 0x5b5145, roughness: .9 }), posts.length), M = new THREE.Matrix4(); posts.forEach(([i, q], j) => { const [x, y, z] = at(i, q * (h - .06)); m.setMatrixAt(j, M.makeTranslation(x, y - 1.75 + (st.kind === 'pontoon' ? .5 : 0), z)); }); m.castShadow = true; g.add(m); }
+    // waist-high service posts with a light on top, down one side of a pontoon
+    if (st.kind === 'pontoon') { const l = []; for (let i = i0; i < i1; i++) if (i % 3 === 1 || (n < 3 && i === n - 1)) l.push(at(i, h - .16)); if (l.length) { const m = new THREE.InstancedMesh(this.lampG ||= new THREE.BoxGeometry(.17, .95, .17).translate(0, .47, 0), this.lampM ||= new THREE.MeshStandardMaterial({ color: 0xdfe1dd, roughness: .6 }), l.length), M = new THREE.Matrix4(), G = new THREE.BufferGeometry(); l.forEach((p, j) => m.setMatrixAt(j, M.makeTranslation(...p))); m.castShadow = true; G.setAttribute('position', new THREE.Float32BufferAttribute(l.flatMap(p => [p[0], p[1] + 1.02, p[2]]), 3)); G.setAttribute('tone', new THREE.Float32BufferAttribute(l.flatMap(() => [.12, .42]), 2)); const o = new THREE.Points(G, this.bulb ||= bulbMaterial()); o.userData.night = true; g.add(m, o); } }
     if (st.kind === 'runway' && s.len > 700) { const L = [], T = []; for (let i = i0; i < i1; i++) if (i % 4 === 0 || i === n - 1) for (const q of [-1, 1]) { const [x, y, z] = at(i, q * (h + 1), .5); L.push(x, y, z); T.push(i < 2 || i > n - 3 ? 1 : .35, 2.1); } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); G.setAttribute('tone', new THREE.Float32BufferAttribute(T, 2)); const o = new THREE.Points(G, this.bulb ||= bulbMaterial()); o.userData.night = true; g.add(o); }
     g.position.set(cx, 0, cz); this.group.add(g); s.piece.set(k, g); return true;
   }
@@ -98,7 +102,7 @@ export class Venues {
     this.mat.map ||= grain(); const m = new THREE.Mesh(G, this.mat), g = new THREE.Group(); m.receiveShadow = m.castShadow = true; g.add(m); g.position.set(s.x, 0, s.z); this.group.add(g); s.mesh = g; return true;
   }
   // ---------- what stands there ----------
-  add(id, x, z, yaw, home, y) { if (this.items.some(o => Math.hypot(o.x - x, o.z - z) < (CRAFT[o.id].len + CRAFT[id].len) * .5 + 1.2)) return null; const o = { id, c: CRAFT[id], x, z, y: y ?? 0, yaw, paint: Math.floor(h1(x | 0, z | 0, 7) * 6), home: { x, z, y: y ?? 0, yaw }, site: home, mesh: null }; this.items.push(o); return o; }
+  add(id, x, z, yaw, home, y) { if (this.items.some(o => Math.hypot(o.x - x, o.z - z) < (CRAFT[o.id].len + CRAFT[id].len) * .5 + 1.2)) return null; this.moor.yieldTo(id, x, z, yaw); const o = { id, c: CRAFT[id], x, z, y: y ?? 0, yaw, paint: Math.floor(h1(x | 0, z | 0, 7) * 6), home: { x, z, y: y ?? 0, yaw }, site: home, mesh: null }; this.items.push(o); return o; }
   /* the planes, boats and bikes of one site, chosen once from its position so they are always the same ones */
   stock(s) {
     const r = s.r, w = this.w, rnd = (i, k = 0) => h1((r.a[0] * 1e5) | 0, (r.a[1] * 1e5) | 0, i * 31 + k), clear = (x, z, m) => { for (let a = 0; a < 6.2; a += .8) if (w.bi.inside(x + Math.sin(a) * m, z + Math.cos(a) * m)) return false; return !w.bi.inside(x, z); }, runways = this.sites.filter(q => q.r.k === 'runway' && q.pts && Math.hypot(q.x - s.x, q.z - s.z) < 3500), long = Math.max(0, ...runways.map(q => q.len));
@@ -119,8 +123,8 @@ export class Venues {
     const w = this.w; if (!w.region || !w.frame) return; if (this.frame !== w.frame) this.reframe(); this.t += dt; const f = w.focus(), O = w.origin; this.group.position.set(-O.x, 0, -O.z); this.group.visible = !w.home;
     if ((this.slow -= dt) <= 0) { this.slow = .35; const ll = w.latLon(f.x, f.z); this.prime(ll.lat, ll.lon); this.stream(f); }
     const night = clamp((.5 - w.a.env.day) * 3, 0, 1); this.night.value = night; if (this.bulb) { this.bulb.uniforms.uNight.value = night; this.bulb.uniforms.uPx.value = w.a.renderer.domElement.height * 1.3; }
-    for (const o of this.items) if (o.mesh && !o.busy) { if (o.c.kind === 'boat') { const y = w.ocean.heightAt(o.x, o.z), a = Math.sin(o.yaw), b = Math.cos(o.yaw), L = o.c.len * .4; o.mesh.position.set(o.x, y, o.z); o.mesh.rotation.set(clamp((w.ocean.heightAt(o.x - a * L, o.z - b * L) - w.ocean.heightAt(o.x + a * L, o.z + b * L)) / L * .4 * o.c.ride, -.1, .1), o.yaw, Math.sin(this.t * .8 + o.x) * .022, 'YXZ'); } }
-    this.traffic(dt, f); this.laps(dt);
+    for (const o of this.items) if (o.mesh && !o.busy) { if (o.c.kind === 'boat') { const a = Math.sin(o.yaw), b = Math.cos(o.yaw), { y } = sit(o.id, o.x, o.z, a, b, (x, z) => w.ocean.heightAt(x, z)), L = o.c.len * .4; o.mesh.position.set(o.x, y, o.z); o.mesh.rotation.set(clamp((w.ocean.heightAt(o.x - a * L, o.z - b * L) - w.ocean.heightAt(o.x + a * L, o.z + b * L)) / L * .4 * o.c.ride, -.1, .1), o.yaw, Math.sin(this.t * .8 + o.x) * .022, 'YXZ'); } }
+    this.moor.float(f, (x, z) => w.ocean.heightAt(x, z)); this.traffic(dt, f); this.laps(dt);
   }
   stream(f) {
     const w = this.w; let budget = 8; this.near = null; let bd = 1e9;
@@ -130,11 +134,12 @@ export class Venues {
       if (s.piece) for (let k = 0; k * PIECE < s.q.length - 1; k++) { const m = s.q[Math.min(s.q.length - 1, k * PIECE + (PIECE >> 1))], e = Math.hypot(m[0] - f.x, m[1] - f.z), far = s.st.kind === 'runway' ? 2200 : s.st.kind === 'taxiway' ? 1500 : 1000; if (e < far && !s.piece.has(k)) { if (budget > 0 && this.build(s, k)) budget--; } else if (e > far + 500 && s.piece.has(k)) this.drop(s, k); }
       else if (s.poly && !s.mesh && d < 1500 && budget > 0 && this.slab(s)) budget--;
       if (!s.stocked && d < 900 && (!s.poly || s.mesh)) s.stocked = this.stock(s); }
-    for (const o of this.items) { const d = Math.hypot(o.x - f.x, o.z - f.z), far = o.id === 'jet' ? 1900 : o.c.len > 9 ? 1000 : 520; if (d < far && !o.mesh) { o.mesh = craftMesh(o.id, o.paint); o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.y = o.yaw; this.group.add(o.mesh); } else if (d > far + 200 && o.mesh && !o.busy) { this.group.remove(o.mesh); o.mesh = null; } if (o.mesh && !o.busy && o.c.kind !== 'boat') { const y = Math.max(w.heightAt(o.x, o.z), this.deckAt(o.x, o.z) ?? -99) + .03; o.y = o.mesh.position.y = y; } }
+    for (const o of this.items) { const d = Math.hypot(o.x - f.x, o.z - f.z), far = o.id === 'jet' ? 1900 : o.c.len > 9 ? 1000 : 520; if (d < far && !o.mesh) { o.mesh = craftMesh(o.id, o.paint); o.mesh.userData.furl(true); o.mesh.position.set(o.x, o.y, o.z); o.mesh.rotation.y = o.yaw; this.group.add(o.mesh); } else if (d > far + 200 && o.mesh && !o.busy) { this.group.remove(o.mesh); o.mesh = null; } if (o.mesh && !o.busy && o.c.kind !== 'boat') { const y = Math.max(w.heightAt(o.x, o.z), this.deckAt(o.x, o.z) ?? -99) + .03; o.y = o.mesh.position.y = y; } }
+    this.moor.update(f);
   }
-  drop(s, k) { const g = s.piece.get(k); this.group.remove(g); g.traverse(o => { if (o.geometry && o.geometry !== this.postG) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); s.piece.delete(k); for (const [c, l] of this.grid) { const m = l.filter(o => o.s !== s || o.k !== k); if (m.length !== l.length) m.length ? this.grid.set(c, m) : this.grid.delete(c); } if (!s.st.flat) { for (let i = k * PIECE - 5; i <= (k + 1) * PIECE + 5; i++) { delete s.raw[i]; } for (let i = k * PIECE; i <= (k + 1) * PIECE; i++) delete s.y[i]; } }
+  drop(s, k) { const g = s.piece.get(k); this.group.remove(g); g.traverse(o => { if (o.geometry && o.geometry !== this.postG && o.geometry !== this.lampG) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); s.piece.delete(k); for (const [c, l] of this.grid) { const m = l.filter(o => o.s !== s || o.k !== k); if (m.length !== l.length) m.length ? this.grid.set(c, m) : this.grid.delete(c); } if (!s.st.flat) { for (let i = k * PIECE - 5; i <= (k + 1) * PIECE + 5; i++) { delete s.raw[i]; } for (let i = k * PIECE; i <= (k + 1) * PIECE; i++) delete s.y[i]; } }
   strike(s) { s.live = false; if (s.piece) for (const k of [...s.piece.keys()]) this.drop(s, k); if (s.mesh) { this.group.remove(s.mesh); s.mesh.children[0].geometry.dispose(); s.mesh = null; for (const [c, l] of this.grid) { const m = l.filter(o => o.s !== s); if (m.length !== l.length) this.grid.set(c, m); } } s.stocked = false; this.items = this.items.filter(o => { if (o.site !== s.r || o.busy) return true; if (o.mesh) this.group.remove(o.mesh); return false; }); }
-  clear() { for (const s of this.sites) if (s.live) this.strike(s); for (const o of this.items) if (o.mesh) this.group.remove(o.mesh); this.sites = []; this.items = []; this.grid.clear(); this.near = null; this.lap = null; if (this.flight) { this.group.remove(this.flight.m); this.flight = null; } }
+  clear() { this.moor.clear(); for (const s of this.sites) if (s.live) this.strike(s); for (const o of this.items) if (o.mesh) this.group.remove(o.mesh); this.sites = []; this.items = []; this.grid.clear(); this.near = null; this.lap = null; if (this.flight) { this.group.remove(this.flight.m); this.flight = null; } }
   label(s) { const r = s.r, n = r.n; if (r.k === 'aerodrome') return n && { n, t: 'air', x: s.x, z: s.z }; if (r.k === 'track' && s.len > 180) return { n: n || (s.st.dirt ? 'Dirt track' : 'Race track'), t: 'track', x: s.x, z: s.z }; if (/^(marina|harbour|boat_rental)$/.test(r.k)) return { n: n || (r.k === 'marina' ? 'Marina' : 'Harbour'), t: 'boat', x: s.x, z: s.z }; return null; }
   /* an airliner working the long runway: down the glide path, along the ground, away again */
   traffic(dt, f) {

@@ -54,3 +54,15 @@ test('finer ground loading under a rolling aircraft lifts it, and a real bank ac
   assert.notEqual(fly(s, c, { mx: 0, mz: 0, up: true }, dt, late), 'crash'); assert.equal(s.y, 2.4); assert.ok(s.ground);
   const d = fresh({ speed: 40 }), bank = { ...env, ground: (x, z) => z > 20 ? 3 : 0 }; let ev; for (let i = 0; i < 120 && !ev; i++) ev = fly(d, c, { mx: 0, mz: 0, up: true }, dt, bank); assert.equal(ev, 'crash');
 });
+const { berths, overlaps, boatRect, Moorings, sit } = await import('../projects/templates/open-world/moorings.js');
+test('a marina fills with boats that touch neither the jetties nor each other', () => {
+  const wall = (a, b, w) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, u: (b[0] - a[0]) / L, v: (b[1] - a[1]) / L, l: L / 2, b: w / 2 }; }, wet = () => true;
+  const main = [[0, 0], [90, 0]], fingers = Array.from({ length: 9 }, (_, i) => [[5 + i * 10, 1], [5 + i * 10, 13]]), walls = [wall(...main, 2.4), ...fingers.map(f => wall(...f, 1.2))], all = []; for (const f of [...fingers, main]) for (const b of berths(f, f === main ? 2.4 : 1.2, [...walls, ...all.map(b => boatRect(b.id, b.x, b.z, b.yaw))], wet)) all.push(b);
+  assert.ok(all.length > 18, all.length); assert.ok(new Set(all.map(b => b.id)).size > 1); assert.ok(all.some(b => b.z < 0), 'the open side of the walkway is used');
+  const R = all.map(b => boatRect(b.id, b.x, b.z, b.yaw)); R.forEach((r, i) => { for (const w of walls) assert.ok(!overlaps(r, w)); for (let j = 0; j < i; j++) assert.ok(!overlaps(r, R[j])); });
+  assert.deepEqual(berths(main, 2.4, walls, wet), berths(main, 2.4, walls, wet)); assert.equal(berths(main, 2.4, walls, () => false).length, 0);
+});
+test('a moored boat stops a hull, and gives its berth to one you can take', () => {
+  const m = new Moorings({ group: { add() {}, remove() {} } }), b = { id: 'yacht', x: 10, z: 10, yaw: .4 }; b.rect = boatRect('yacht', 10, 10, .4); m.boats.push(b); assert.ok(m.blocks(10, 10, .5)); assert.ok(!m.blocks(18, 10, .5)); assert.equal(m.boxes(10, 10).length, 1); m.yieldTo('cruiser', 40, 10, 0); assert.equal(m.boats.length, 1); m.yieldTo('cruiser', 12, 11, 0); assert.equal(m.boats.length, 0);
+});
+test('an open boat stays above the highest water along its hull, a decked one rides the middle', () => { const H = (x, z) => .5 * Math.cos(z); assert.equal(sit('yacht', 0, Math.PI, 0, 1, H).y, -.5); const y = sit('launch', 0, Math.PI, 0, 1, H).y; for (let z = -1.9; z < 2; z += .2) assert.ok(y > H(0, Math.PI + z)); });
