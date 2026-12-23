@@ -256,7 +256,7 @@ export function instantiate(T, ch) {
         const ak = role.startsWith('upArm.') ? role.slice(6) : role.startsWith('lowArm.') ? role.slice(7) : null;
         // Free gait follows the segment directions with the fitted limb lengths.
         // Reach IK is only needed when the hand has a task.
-        const reach = ak && Math.max(ch.rig?.[ak==='R'?0:1] || 0,ch.actW || 0,ch.handW || 0);
+        const reach = ak && Math.max(ch.rig?.[ak==='R'?0:1] || 0,ch.actW || 0,ch.handW || 0,ch.gun ? ch.aimW || 0 : 0);
         // the collarbone goes with the arm, a third of the way when it reaches and less when it swings, and carries the roll and the shrug of the walk (character.js)
         if (role.startsWith('upArm.') && clav[ak]) { const C = clav[ak], u = ch.shrug?.[ak], sg = ak === 'R' ? -1 : 1; pq.setFromRotationMatrix(cm.extractRotation(cm.multiplyMatrices(rinv, proc.chest.matrixWorld))); qs.setFromUnitVectors(cv.copy(r.dir).applyQuaternion(pq), d2); qw2.copy(pq).premultiply(q2.identity().slerp(qs, .16 + .14 * Math.min(1, reach)));
           if (u) qw2.premultiply(q2.setFromEuler(ce.set(0, -sg * u[0], sg * u[1]))); qw2.multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, cv); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
