@@ -19,3 +19,8 @@ const ramp = (x, z) => z > 40 && z < 50 ? 1.6 * ((z - 40) / 10) ** 1.4 : 0, hump
 test('a ramp at speed throws the car, faster goes higher, and it lands and drives on', () => { const slow = go(ramp, 7), fast = go(ramp, 20), more = go(ramp, 30); assert.ok(fast.air > .5 && fast.high > 1.2, 'air ' + fast.air + ' high ' + fast.high); assert.ok(more.air > fast.air && slow.air < fast.air); assert.ok(!fast.c.air && fast.c.y < .05 && fast.w.hits.length >= 1); });
 test('a hump lifts a fast car and not a slow one; every frame rate agrees', () => { assert.equal(go(hump, 6).air, 0); const l = [1 / 120, 1 / 60, 1 / 30].map(dt => go(hump, 26, dt).air); assert.ok(Math.min(...l) > .1, l.join()); assert.ok(Math.max(...l) - Math.min(...l) < .16, l.join()); });
 test('flat road, a gentle hill and a rough verge never throw it', () => { for (const g of [() => 0, (x, z) => 6 * Math.sin(z / 60), (x, z) => .06 * Math.sin(z * .9)]) assert.equal(go(g, 24).air, 0); });
+
+test('someone inside a car has four ways out, the nearest first, and each one leads out', async () => {
+  const { exits } = await import('../projects/templates/open-world/crash.js'); for (const yaw of [0, .7, 2.4, -1.9]) { const b = { x: 5, z: -3, yaw, W: 1.8, L: 4.2 }, x = 5 + Math.cos(yaw) * .6 + Math.sin(yaw) * .3, z = -3 - Math.sin(yaw) * .6 + Math.cos(yaw) * .3, o = exits(b, x, z);
+    assert.equal(o.length, 4); assert.ok(Math.abs(o[0][2] - .6) < 1e-9); for (const [i, j, d] of o) { assert.ok(d >= o[0][2]); assert.equal(exits(b, x + i * (d + .01), z + j * (d + .01)), null); assert.ok(exits(b, x + i * (d - .01), z + j * (d - .01))); } assert.equal(exits(b, 5 + Math.cos(yaw) * 1.3, -3 - Math.sin(yaw) * 1.3), null); }
+});
