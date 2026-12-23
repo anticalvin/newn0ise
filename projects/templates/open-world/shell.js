@@ -4,6 +4,8 @@ import { clock } from './venues.js';
 import { HUBS, STORY, SIDE, TOWNS, progress, nextStory } from './quests.js';
 import { nearestCar } from './law.js';
 import { LIVE_STATIONS, STATIONS } from './radio.js';
+import { HomeComputer } from './home-computer.js';
+import { HomeTV } from './home-tv.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
@@ -87,10 +89,10 @@ const ART = {
   johannesburg: '<path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300V400H0Z" fill="#fff" fill-opacity=".14"/><path d="M0 230H28V176H52V206H70V120H96V230H112V150H126V96H131V40H133V96H138V150H150V230H168V136C168 124 214 124 214 136V230H232V188H262V230H300" fill="none" stroke="#fff" stroke-width="2"/>',
   durban: '<path d="M40 210C70 60 230 60 260 210" fill="none" stroke="#fff" stroke-width="3"/><path d="M30 210C40 170 90 160 150 160S260 170 270 210Z" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-width="2"/><path d="M0 236C25 224 50 224 75 236S125 248 150 236 200 224 225 236 275 248 300 236M0 262C25 250 50 250 75 262S125 274 150 262 200 250 225 262 275 274 300 262" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>'
 };
-const KEYS = [['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['J or click', 'Punch or fire'], ['Right drag', 'Aim'], ['R', 'Reload'], ['E', 'Talk, buy, eat, look'], ['H', 'Food out of the bag, or away'], ['X', 'Drop what you hold'], ['F', 'Get in, swim out, open doors']]], ['Driving', [['W S', 'Throttle and brake'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['V', 'Change vehicle'], ['; / ← → Enter', 'Radio station picker'], [', .', 'Game radio station'], ['E', 'Petrol, stopped at the pumps'], ['F', 'Get out']]], ['Flying', [['Shift', 'More power, or climb in a helicopter'], ['Space', 'Less power and brakes, or descend'], ['W S', 'Nose up and down, or fly forward'], ['A D', 'Turn'], ['F', 'Get out, on the ground']]], ['On the water', [['W S', 'Ahead and astern'], ['A D', 'Steer'], ['F', 'Step ashore, or swim']]], ['Anywhere', [['Esc', 'Pause'], ['M', 'Map'], ['Q', 'Equipment'], ['L', 'Dispatch'], ['O', 'Phone'], ['K', 'Trail bike'], ['Y', 'Floatplane']]]];
+const KEYS = [['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['J or click', 'Punch or fire'], ['Right drag', 'Aim'], ['R', 'Reload'], ['E', 'Interact'], ['Tab', 'Switch to Edit or Play'], ['H', 'Food out of the bag, or away'], ['X', 'Drop what you hold'], ['F', 'Get in, swim out, open doors']]], ['Driving', [['W S', 'Throttle and brake'], ['A D', 'Steer'], ['Space', 'Handbrake'], ['V', 'Change vehicle'], ['; / ← → Enter', 'Radio station picker'], [', .', 'Game radio station'], ['E', 'Petrol, stopped at the pumps'], ['F', 'Get out']]], ['Flying', [['Shift', 'More power, or climb in a helicopter'], ['Space', 'Less power and brakes, or descend'], ['W S', 'Nose up and down, or fly forward'], ['A D', 'Turn'], ['F', 'Get out, on the ground']]], ['On the water', [['W S', 'Ahead and astern'], ['A D', 'Steer'], ['F', 'Step ashore, or swim']]], ['Anywhere', [['Esc', 'Pause'], ['M', 'Map'], ['Q', 'Equipment'], ['L', 'Dispatch'], ['O', 'Phone'], ['K', 'Trail bike'], ['Y', 'Floatplane']]]];
 
 export class Shell {
-  constructor(world) { this.w = world; this.paused = false; this.tab = 'missions'; this.cards = []; this.cardT = 0; this.cash = null; this.slow = 0; }
+  constructor(world) { this.w = world; this.paused = false; this.tab = 'missions'; this.cards = []; this.cardT = 0; this.cash = null; this.slow = 0; this.computer = new HomeComputer(this); this.tv = new HomeTV(this); }
   enter() {
     if (!this.el) {
       const el = this.el = document.createElement('div'); el.id = 'za-shell';
@@ -144,8 +146,9 @@ export class Shell {
     this.q('[data-z-live=disconnect]').disabled = !r.liveFrame;
   }
   owns() { const w = this.w; return !!(w.active && w.ready && !w.profile && this.el && !this.el.hidden); }
-  leave() { if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; this.$.liveRadio.hidden = true; this.radioPicker = false; this.$.radioPicker.hidden = true; this.q('.z-live-panel').hidden = true; this.q('[data-z-live=toggle]').setAttribute('aria-expanded', 'false'); }
+  leave() { this.computer.close(false); this.tv.stand(false); if (!this.el) return; this.pause(false); this.shut(); this.el.hidden = true; this.cards.length = 0; this.$.card.classList.remove('on'); this.cash = null; this.$.liveRadio.hidden = true; this.radioPicker = false; this.$.radioPicker.hidden = true; this.q('.z-live-panel').hidden = true; this.q('[data-z-live=toggle]').setAttribute('aria-expanded', 'false'); }
   key(e) {
+    if (this.computer.key(e) || this.tv.key(e)) return;
     const w = this.w, k = e.key; if (this.radioPicker) {
       const eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
       eat(); if ((k === 'Escape' || k === ';' || k === 'Enter' || k === ' ') && e.repeat) return;
@@ -173,13 +176,13 @@ export class Shell {
   }
   set(k) { const w = this.w, a = w.a; if (k === 'day') w.dayRate = w.dayRate ? 0 : 1 / 2880; else if (k.startsWith('sky:')) w.exec({ cmd: 'world.weather', state: k.slice(4) }, a.core); else if (k === 'grade') { this.plain = !this.plain; if (this.plain) a.post?.set({ on: false }); else w.applyGrade(); } else if (k.startsWith('t')) { a.env.set({ time: +k.slice(1) }); for (const t of w.tiles.values()) if (t.mBld) t.mBld.userData.u.uNight.value = 1 - a.env.day; } }
   pause(on) {
-    if (!this.el || this.paused === on) return; this.paused = on; this.liveRadio(); const w = this.w, p = this.$.pause; p.classList.toggle('on', on); p.setAttribute('aria-hidden', String(!on)); w.a.input.keys.clear(); w.brawl.held = false; if (!on) { if (p.contains(document.activeElement)) document.activeElement.blur(); return; }
+    if (!this.el || this.paused === on) return; this.paused = on; this.tv.tick(); this.liveRadio(); const w = this.w, p = this.$.pause; p.classList.toggle('on', on); p.setAttribute('aria-hidden', String(!on)); w.a.input.keys.clear(); w.brawl.held = false; if (!on) { if (p.contains(document.activeElement)) document.activeElement.blur(); return; }
     if (document.pointerLockElement) document.exitPointerLock(); w.play.close(); const h = w.a.env.p.time, c = Math.floor(h) + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); this.q('.z-nav h2').textContent = this.place() + ' · ' + c + ' · R ' + num(w.play.record.credits); this.page(this.tab); this.q('.z-nav [data-z=resume]').focus({ preventScroll: true });
   }
   place() { const w = this.w, ll = w.latLon(); return w.regionKey ? w.region.name : w.placeName(ll.lat, ll.lon); }
-  page(t) {
-    this.tab = t; const w = this.w, l = w.life, D = l.data, row = (a, b, c, z, off) => z ? `<button class="z-row" data-z="${z}"${off ? ' disabled' : ''}><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></button>` : `<div class="z-row"><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></div>`; let h = '';
-    for (const b of this.el.querySelectorAll('.z-nav button')) b.classList.toggle('on', b.dataset.z === t);
+  page(t, preview = false) {
+    if (!preview) this.tab = t; const w = this.w, l = w.life, D = l.data, row = (a, b, c, z, off) => z ? `<button class="z-row" data-z="${z}"${off ? ' disabled' : ''}><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></button>` : `<div class="z-row"><span>${esc(a)}<small>${esc(b)}</small></span><span>${esc(c)}</span></div>`; let h = '';
+    if (!preview) for (const b of this.el.querySelectorAll('.z-nav button')) b.classList.toggle('on', b.dataset.z === t);
     if (t === 'missions') {
       const q = l.quest, b = l.brief(); h = '<h3>Missions</h3>' + (q ? row(b.name, b.text, 'In progress') + row('Drop this job', 'You can take it again later', '', 'life:drop') : '');
       for (const [k, H] of Object.entries(HUBS)) { const p = progress(k, D.done), n = nextStory(k, D.done), here = w.regionKey === k; h += `<h4>${esc(H.name)} · ${p.done} of ${p.of}</h4>`; for (const s of STORY[k]) { const done = D.done[s.id], next = n === s; h += row(done || next ? s.name : 'Locked', next ? s.intro : done ? 'Passed' : 'Finish the one before it', done ? 'Done' : 'R ' + num(s.pay), next && !q ? (here ? 'life:story:' + s.id : 'life:go:' + k) : null); } }
@@ -190,6 +193,7 @@ export class Shell {
         + (w.regionKey === 'capetown' ? row('Hike Table Mountain', 'Platteklip Gorge, from the trailhead', '', 'hud:hike') : '') + (!w.regionKey ? row('Climb the nearest peak', 'Timed ascent with checkpoints', '', 'peak') : '') + row('Trail bike', 'From where you stand', 'K', 'bike') + row('Floatplane', 'See it all from above', 'Y', 'plane') + row('Drive the N3', 'Johannesburg to Durban on the real road, in Dispatch', 'L', 'jobs') + row('Swim at Sea Point', 'And take the speedboat out', '', 'hud:sea') + row('16 on Bree', 'Your place, up the lift', '', 'hud:home') + row('Choose on the map', 'Any town in the country', 'M', 'map');
     } else if (t === 'controls') h = '<h3>Controls</h3>' + KEYS.map(([n, l]) => `<h4>${n}</h4><div class="z-keys">${l.map(([k, v]) => `<div class="z-row"><span>${v}</span><kbd>${k}</kbd></div>`).join('')}</div>`).join('');
     else { const T = w.a.env.p.time; h = '<h3>Settings</h3>' + row('Time passes', 'A day lasts 48 minutes', w.dayRate ? 'On' : 'Off', 'set:day') + [['Morning', 7.2], ['Midday', 12.5], ['Golden hour', 17.6], ['Night', 21.5]].map(([n, v]) => row(n, 'Set the time of day', Math.abs(T - v) < 0.4 ? 'Now' : '', 'set:t' + v)).join('') + '<h4>Weather</h4>' + [['auto', 'By region', 'Highveld storms, Cape wind, Durban showers'], ['fair', 'Clear', ''], ['grey', 'Overcast', ''], ['rain', 'Rain', ''], ['storm', 'Thunderstorm', '']].map(([k, n, s]) => row(n, s, (w.climate?.forced || 'auto') === k ? 'On' : '', 'set:sky:' + k)).join('') + '<h4>Look</h4>' + row('City colour', 'Each city has its own light', this.plain ? 'Off' : 'On', 'set:grade') + row('Edit the world', 'Place things, close roads, fly over the country', '', 'edit') + '<h4>Credits</h4><p>Streets, buildings and places © OpenStreetMap contributors. Terrain from AWS Terrain Tiles. People, crews, shops and stories are fiction.</p>'; }
+    if (preview) return h;
     const same = this.drawn === t + l.daily.own.pick, top = this.$.page.scrollTop; this.drawn = t + l.daily.own.pick; this.$.page.innerHTML = h; this.$.page.scrollTop = same ? top : 0;
   }
   // ---------- conversations and shops: they share streetplay's one panel slot, so only one thing is ever open ----------
