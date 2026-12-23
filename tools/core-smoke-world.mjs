@@ -63,12 +63,12 @@ t('world: the island still loads and edits after the world closes', '/core.html?
  n0.exec({cmd:'terrain.stroke',tool:'raise',center:[0,0],radius:8,strength:1,duration:1});if(!(a.terrain.hAt(0,0)>h0+0.3))return 'sculpting broken';n0.exec({cmd:'undo'});if(Math.abs(a.terrain.hAt(0,0)-h0)>0.05)return 'undo broken';
  if(!a.terrain.mesh.visible)return 'island terrain hidden';if(!a.water.mesh.visible)return 'sea hidden';return true}`);
 
-t('world: Play is the default, E asks before switching to Edit, Escape stays', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,K=(k)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));
+t('world: Play is the default, Tab asks before switching to Edit, Escape stays', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,K=(k)=>window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));
  if(g.mode!=='play')return 'not in play mode at start';if(g.hud.querySelector('.ged').offsetParent!==null)return 'edit tools visible in play mode';
  const early=n0.exec({cmd:'world.view.god',on:true});if(early.ok)return 'god view must need Edit mode';
- K('e');if(g.mode!=='play'||g.promptEl.hidden)return 'E did not ask first (mode '+g.mode+')';K('Escape');if(g.mode!=='play'||!g.promptEl.hidden)return 'Escape did not cancel';
- K('e');K('e');if(g.mode!=='edit')return 'second E did not confirm';if(g.hud.querySelector('.ged').offsetParent===null)return 'edit tools hidden in edit mode';
- K('e');if(g.mode!=='play')return 'E in Edit should go straight back to Play';return true}`);
+ g.life.target=null;K('e');if(g.mode!=='play'||!g.promptEl.hidden)return 'E without interaction must not open Edit';K('Tab');if(g.mode!=='play'||g.promptEl.hidden)return 'Tab did not ask first (mode '+g.mode+')';K('Escape');if(g.mode!=='play'||!g.promptEl.hidden)return 'Escape did not cancel';
+ K('Tab');K('Enter');if(g.mode!=='edit')return 'Enter did not confirm Tab mode change';if(g.hud.querySelector('.ged').offsetParent===null)return 'edit tools hidden in edit mode';
+ K('Tab');if(g.mode!=='play')return 'Tab in Edit should go straight back to Play';return true}`);
 
 t('world: god view shows the whole country, then drops you in anywhere', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,a=n0.app,wait=ms=>new Promise(r=>setTimeout(r,ms));
  n0.exec({cmd:'world.mode',mode:'edit'});let r=n0.exec({cmd:'world.view.god',height:2200000});if(!r.ok)return r.msg;await wait(1500);

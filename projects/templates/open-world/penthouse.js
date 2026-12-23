@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const BREE = {lat:-33.91754037,lon:18.42165491};
 /* the tile the flat stands in is loaded, with its ground */
-export const suiteReady = world => { const t = world.tiles.get('-2_4'); return !!(t?.hf && t.data?.buildings.some(b => b.id === 1125233758)); };
+export const suiteReady = world => { const t = world.tiles.get('-2_4'); return !!(t?.hf && t.data?.buildings.some(b => b.id === 1125233758 && b.parts?.some(p => p.id === 1420022504))); };
 export function suite(world) {
   const t=world.tiles.get('-2_4');
   const tower=t?.data?.buildings.find(b=>b.id===1125233758);
@@ -29,25 +29,41 @@ export function suite(world) {
   }
   function box(X,Y,Z,w,h,d,col,block=false,batch=0){
     add(new THREE.BoxGeometry(w,h,d),col,X,Y+h/2,Z,batch);
-    if(block) solid.push([X,Z,w/2+.34,d/2+.34]);
+    if(block) solid.push([X,Z,w/2+.38,d/2+.38]);
   }
   const pot=(X,Y,Z,r,h,col)=>add(new THREE.CylinderGeometry(r,.76*r,h,12),col,X,Y+h/2,Z);
-  // Limestone shell, smoked glass, open terrace with a continuous handrail.
+  // Keep the existing surveyed slab. Recess the glazing to leave a genuine U-shaped
+  // terrace: 1.55 m side galleries and a 3.1 m front terrace; open center doors.
   box(0,-.44,0,17,.43,16,stone);
-  for(let i=0;i<68;i++) box(-8.375+i*.25,-.022,0,.245,.022,16,i%3?0xb28157:0x986746);
-  box(0,3.62,-1.5,17,.26,13,plaster);
-  box(0,0,-7.95,17,3.62,.14,plaster);
+  for(let i=0;i<68;i++) box(-8.375+i*.25,-.022,0,.245,.022,16,i%3?0x987b62:0x80654f);
+  // Interior pale oak parquet is distinct from the weathered terrace decking.
+  for(let i=0;i<52;i++) box(-6.375+i*.25,-.004,-1.53,.245,.008,12.7,i%5?0xc9a17a:0xb9926e);
+  box(0,3.62,-1.5,13.2,.26,13,plaster);
+  box(0,0,-7.95,13.2,3.62,.14,plaster);
+  const glass=0xafcdd7, rail=0x333b3f;
   for(const side of [-1,1]){
-    for(let j=0;j<=6;j++) box(side*8.42,0,-7.9+j*2.13,.095,3.62,.085,black);
-    box(side*8.42,0,-1.5,.035,3.6,12.9,0x99bdca,false,1);
-    box(side*5.14,0,4.87,6.6,3.62,.04,0x99bdca,true,1);
-    for(let j=0;j<4;j++) box(side*(1.84+2.17*j),0,4.87,.09,3.62,.1,black);
-    box(side*8.42,0,6.4,.05,1.1,3.1,0xa6c6ce,false,1);
-    box(side*8.42,1.1,6.4,.1,.07,3.1,black);
+    // continuous full-height side glazing, with a usable front opening leading to the terrace
+    box(side*6.6,0,-2.52,.045,3.6,10.82,glass,true,1);
+    for(let j=0;j<=5;j++) box(side*6.6,0,-7.9+j*2.16,.085,3.62,.085,black);
+    box(side*6.6,3.5,3.8,.09,.12,2.1,black);
+    box(side*6.6,0,3.0,.09,3.62,.085,black);
+    box(side*6.6,0,4.87,.09,3.62,.085,black);
+    // paired front glazing panels. The central 3.7 m sliding-door opening is real.
+    box(side*4.225,0,4.87,4.75,3.62,.04,glass,true,1);
+    for(let j=0;j<3;j++) box(side*(1.86+2.34*j),0,4.87,.09,3.62,.1,black);
+    box(side*3.9,1.06,4.91,.1,.3,.1,brass);
+    // laminated-glass balustrade on both entire sides, not just the front ends.
+    box(side*8.42,0,0,.045,1.1,15.9,glass,false,1);
+    box(side*8.42,1.1,0,.095,.07,15.9,rail);
+    for(let j=0;j<=8;j++) box(side*8.42,0,-7.88+j*1.97,.065,1.1,.065,rail);
+    // short rear returns close the U-shaped walkways at the back wall.
+    box(side*7.51,0,-7.94,1.8,1.1,.045,glass,false,1);
+    box(side*7.51,1.1,-7.94,1.8,.07,.09,rail);
   }
-  box(0,0,7.94,16.9,1.1,.045,0xa6c6ce,false,1);
-  box(0,1.1,7.94,17,.07,.09,black);
-  for(let i=-4;i<=4;i++) box(i*2.1,0,7.94,.06,1.1,.06,black);
+  box(0,0,7.94,16.9,1.1,.045,glass,false,1);
+  box(0,1.1,7.94,17,.07,.09,rail);
+  for(let i=-4;i<=4;i++) box(i*2.1,0,7.94,.06,1.1,.06,rail);
+  box(0,3.49,4.86,13.2,.16,.12,black);
   // Lift doors, call panel, illuminated reveals and slatted bedroom screen.
   box(0,0,-7.81,2.7,2.92,.22,black);
   for(const side of [-1,1]) box(side*.54,0,-7.68,1.06,2.7,.06,brass);
@@ -56,7 +72,12 @@ export function suite(world) {
   box(2,0,1.3,.14,3.62,4.8,oak,true);
   for(let i=0;i<29;i++) box(1.89,0,-1+i*.165,.09,3.6,.085,0x663f29);
   box(1.78,.99,1.32,.12,1.48,2.8,black);
-  box(1.708,1.04,1.32,.03,1.38,2.7,0x1c3445);
+  // Independent display surface so the world can attach playback without
+  // changing the merged shell's material. Black when switched off.
+  const tvMaterial=new THREE.MeshBasicMaterial({color:0x05090d,toneMapped:false});
+  const tvScreen=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.38),tvMaterial);
+  tvScreen.rotation.y=-Math.PI/2;tvScreen.position.set(1.704,1.73,1.32);
+  tvScreen.name='Suite television display';group.add(tvScreen);
   // Linen seating, rug, stone coffee table, books.
   box(-2,.005,1.35,5.1,.025,4.9,0xb25337);
   for(let i=0;i<14;i++) box(-4.38+i*.36,.031,1.35,.055,.009,4.7,0xecbb77);
@@ -69,44 +90,83 @@ export function suite(world) {
   pot(-1.47,.04,1.4,.59,.36,oak);pot(-1.47,.4,1.4,.94,.09,plaster);
   solid.push([-1.47,1.4,1.23,1.23]);
   for(let i=0;i<3;i++)box(-1.42,.49+.052*i,1.48,.54,.05,.37,[black,brass,sage][i]);
-  // Kitchen with stone waterfall island, stools, pendants and espresso station.
-  box(-5,0,-7.32,5.9,.98,1,oak,true);
-  box(-5,.98,-7.32,6,.08,1.08,plaster);
-  for(let i=0;i<8;i++){
-    box(-7.6+i*.744,1.86,-7.57,.73,1.38,.58,oak);
-    box(-7.6+i*.744,1.8,-7.57,.73,.04,.54,0xffcd85,false,2);
+  // Walnut cabinetry with honest appliance construction: steel fridge doors with
+  // split freezer drawer, recessed handles, oven hob, sink and stone worktops.
+  box(-3.32,0,-7.36,2.98,.92,1,oak,true);
+  box(-3.32,.92,-7.36,3.06,.075,1.08,plaster);
+  for(let i=0;i<4;i++){
+    const X=-4.43+i*.74;
+    box(X,.08,-6.82,.71,.76,.055,0x74503b);
+    box(X,.73,-6.78,.28,.025,.04,brass);
+    if(i>1){box(X,1.86,-6.07,.79,1.38,.58,oak);box(X,1.8,-6.07,.79,.04,.54,0xffcd85,false,2);}
   }
-  box(-6.6,1.06,-7.3,.75,.62,.51,black);
-  for(let i=0;i<4;i++)pot(-5.9+i*.21,1.06,-7.1,.075,.16,plaster);
-  box(-4.92,0,-4.79,4.45,1,1.22,stone,true);
-  box(-4.92,1,-4.79,4.57,.09,1.49,plaster);
+  // Full-height brushed stainless double door refrigerator, freezer below.
+  box(-5.72,.055,-7.27,1.38,2.27,1.04,0x343738,true);
+  box(-5.72,2.325,-7.27,1.38,.04,1.04,0x858b8d);
+  for(const side of [-1,1]){
+    box(-5.72+side*.322,.72,-6.727,.625,1.56,.07,0xb6b8b5);
+    box(-5.72+side*.075,1.05,-6.655,.035,.73,.045,0x464b4e);
+  }
+  box(-5.72,.13,-6.727,1.28,.54,.075,0xaaaead);
+  box(-5.72,.565,-6.655,.91,.042,.04,0x464b4e);
+  // Integrated oven and a black flush hob, rings and temperature controls.
+  box(-2.95,.09,-6.79,1.04,.75,.055,0x333538);
+  box(-2.95,.23,-6.745,.91,.46,.027,0x181f26);
+  box(-2.95,.75,-6.738,.72,.12,.028,0xabb0af);
+  for(const dx of [-.25,.25])pot(-2.95+dx,.998,-7.31,.18,.012,black);
+  box(-2.95,.994,-7.31,1.1,.015,.69,black);
+  box(-4.22,.99,-7.25,.84,.02,.54,0x7f8c8f);
+  box(-4.22,1.015,-7.25,.72,.025,.43,0x404b50);
+  pot(-4.22,1.03,-7.5,.031,.29,0x9ea7a8);
+  box(-4.22,1.28,-7.43,.045,.045,.21,0x9ea7a8);
+  box(-3.12,1.01,-7.62,.62,.48,.38,black);
+  for(let i=0;i<3;i++)pot(-3.82+i*.21,1.01,-7.07,.075,.16,plaster);
+  // Island with waterfall ends, stool backs and pendant downlights.
+  box(-4.55,0,-4.76,3.75,.98,1.18,stone,true);
+  box(-4.55,.98,-4.76,3.9,.09,1.43,plaster);
+  for(const side of [-1,1])box(-4.55+side*1.87,.04,-4.76,.085,.95,1.43,plaster);
   for(let i=0;i<3;i++){
-    const X=-6.3+i*1.38;
-    pot(X,0,-3.49,.065,.72,brass);pot(X,.72,-3.49,.32,.12,black);
+    const X=-5.65+i*1.1;
+    pot(X,0,-3.49,.21,.055,black);pot(X,.055,-3.49,.065,.665,brass);pot(X,.72,-3.49,.29,.12,black);
+    box(X,.81,-3.24,.46,.24,.08,oak);
     pot(X,2.46,-4.79,.02,1.16,black);
-    add(new THREE.SphereGeometry(.235,12,8),0xffcc87,X,2.36,-4.79,2);
+    add(new THREE.SphereGeometry(.19,12,8),0xffcc87,X,2.36,-4.79,2);
   }
   // Suite, artwork, bedside lamps and music desk.
-  box(5.27,0,-5.72,3.42,.44,3.94,oak,true);
-  box(5.27,.44,-5.72,3.35,.34,3.86,plaster);
-  box(5.27,.78,-5.04,3.43,.14,2.53,sage);
-  box(5.27,.92,-4.33,3.44,.04,.68,0xba6943);
+  box(4.88,0,-5.72,3.0,.44,3.94,oak,true);
+  box(4.88,.44,-5.72,2.95,.34,3.86,plaster);
+  box(4.88,.78,-5.04,3.03,.14,2.53,sage);
+  box(4.88,.92,-4.33,3.04,.04,.68,0xba6943);
   for(const side of [-1,1]){
-    box(5.27+side*.8,.78,-6.94,1.41,.22,.74,0xfff4dd);
-    pot(5.27+side*2.25,0,-7,.41,.65,oak);
-    pot(5.27+side*2.25,.65,-7,.22,.43,0xffbc70);
+    box(4.88+side*.8,.78,-6.94,1.41,.22,.74,0xfff4dd);
+    if(side<0){pot(3.02,0,-7,.28,.65,oak);pot(3.02,.65,-7,.16,.43,0xffbc70);}
+    else {box(6.37,1.57,-7,.12,.25,.20,brass);box(6.29,1.6,-7,.14,.2,.19,0xffbc70,false,2);}
   }
-  for(let i=0;i<3;i++)box(4+i*1.28,1.45,-7.81,1.14,1.67,.06,[0xcf693f,0x254c56,0xdca13b][i]);
-  box(5.45,.79,3.48,3.85,.12,1,oak,true);
+  for(let i=0;i<3;i++)box(3.05+i*1.22,1.45,-7.81,1.14,1.67,.06,[0xcf693f,0x254c56,0xdca13b][i]);
+  box(4.4,.79,3.48,3.85,.12,1,oak,true);
   for(const side of [-1,1]){
-    box(5.45+side*1.65,0,3.48,.09,.8,.96,black);
-    box(5.45+side*1.39,.91,3.69,.48,.72,.42,black);
+    box(4.4+side*1.65,0,3.48,.09,.8,.96,black);
+    box(4.4+side*1.39,.91,3.69,.48,.72,.42,black);
   }
-  box(5.45,.91,3.79,1.8,.92,.09,0x192832);
-  for(let i=0;i<32;i++)box(4.39+i*.068,.91,3.19,.064,.045,.34,i%7===0?black:plaster);
-  for(const X of [-7,7,-5,5]){
-    pot(X,0,6.2,.48,.76,stone);
-    for(let i=0;i<8;i++) add(new THREE.SphereGeometry(.16,6,6).scale(1,4,1).rotateZ(.57).rotateY(i*2.4),i%2?0x46652c:0x849458,X,1.08,6.2);
+  // Desk is a real slim flat-panel workstation, not a solid rectangular tablet.
+  box(4.4,.91,3.75,.48,.055,.37,black);
+  box(4.4,.965,3.79,.07,.34,.09,0x888d8d);
+  box(4.4,1.23,3.79,1.36,.74,.085,black);
+  box(4.4,1.27,3.738,1.27,.65,.015,0x153b51,false,2);
+  box(4.4,1.27,3.727,1.27,.055,.009,0x1e6584,false,2);
+  for(let i=0;i<4;i++)box(3.85+i*.15,1.82,3.726,.10,.077,.008,[0xc8e2ea,0xfecc74,0x61d1bb,0xc8e2ea][i],false,2);
+  box(4.38,.91,3.07,.93,.035,.34,black);
+  for(let row=0;row<5;row++)for(let col=0;col<15;col++){
+    if(row===4&&col>3&&col<10)continue;
+    box(3.95+col*.06,.945,2.94+row*.057,.047,.018,.044,0xd1cfca);
+  }
+  box(4.35,.945,3.167,.35,.018,.044,0xd1cfca);
+  add(new THREE.SphereGeometry(.085,12,8).scale(.72,.39,1.22),black,5.07,.947,3.12);
+  // Terrace planters are decorative at the front corners; keep the center and
+  // both side passages free for a continuous promenade.
+  for(const X of [-5.4,5.4]){
+    pot(X,0,7.10,.42,.65,stone);
+    for(let i=0;i<8;i++) add(new THREE.SphereGeometry(.16,6,6).scale(1,4,1).rotateZ(.57).rotateY(i*2.4),i%2?0x46652c:0x849458,X,.94,7.10);
   }
   // Low media console and a stack of records under the screen.
   box(1.54,.16,1.34,.58,.42,3.64,oak,true);
@@ -114,23 +174,23 @@ export function suite(world) {
   box(1.48,.58,2.39,.41,.08,.65,black);
   pot(1.48,.66,2.39,.18,.022,0x383736);
   pot(1.48,.685,2.39,.045,.01,brass);
-  for(const X of [-6.94,-2.73]){
+  for(const X of [-5.66,-2.73]){
     pot(X,0,3.05,.28,.07,black);
     pot(X,.07,3.05,.024,1.35,brass);
     add(new THREE.CylinderGeometry(.25,.36,.46,16),0xffdb9c,X,1.59,3.05,2);
   }
   // Listening wall with a channel of warm light, walnut shelving and framed prints.
-  box(-7.2,0,1.48,.79,.14,2.66,black);
-  box(-7.2,.79,1.48,.85,.09,2.66,oak,true);
-  for(const z of [.18,2.78])box(-7.2,0,z,.79,.8,.06,oak);
+  box(-5.77,0,1.48,.79,.14,2.66,black);
+  box(-5.77,.79,1.48,.85,.09,2.66,oak,true);
+  for(const z of [.18,2.78])box(-5.77,0,z,.79,.8,.06,oak);
   for(let i=0;i<3;i++){
     const z=.46+i*1.05;
-    box(-8.22,1.41,z,.09,1.54,.97,black);
-    box(-8.16,1.47,z,.04,1.42,.85,[0x9a3427,0x19474a,0xca8746][i]);
-    add(new THREE.CylinderGeometry(.31,.31,.02,32).rotateZ(Math.PI/2),plaster,-8.13,2.42-i*.23,z);
+    box(-6.44,1.41,z,.09,1.54,.97,black);
+    box(-6.38,1.47,z,.04,1.42,.85,[0x9a3427,0x19474a,0xca8746][i]);
+    add(new THREE.CylinderGeometry(.31,.31,.02,32).rotateZ(Math.PI/2),plaster,-6.35,2.42-i*.23,z);
   }
-  box(-7.57,.745,1.48,.06,.04,2.53,0xffae56,false,2);
-  solid.push([5.45,2.34,.57,.57],[7.69,-4.15,.61,.61],[-7.52,3.84,.67,.67]);
+  box(-6.07,.745,1.48,.06,.04,2.53,0xffae56,false,2);
+  solid.push([4.4,2.34,.57,.57],[5.86,-3.25,.61,.61],[-5.55,3.88,.52,.52],[-5.4,7.10,.75,.75],[5.4,7.10,.75,.75]);
   const materials=[new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76}),
     new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.105,depthWrite:false}),
     new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})];
@@ -150,6 +210,7 @@ export function suite(world) {
   };
   batches.forEach((items,i)=>{
     const mesh=new THREE.Mesh(mergeGeometries(items),materials[i]);
+    for(const geo of items)geo.dispose();
     mesh.receiveShadow=i===0;
     group.add(mesh);
   });
@@ -158,7 +219,7 @@ export function suite(world) {
     light.position.set(X,2.8,Z);group.add(light);
   }
   const undress=dressSuite(group);
-  return { group,y,x,z,angle,groundAt:()=>y,
+  return { group,y,x,z,angle,tvScreen,tvMaterial,couchSeat:{x:-3.81,z:1.30,y:.63,yaw:Math.PI/2},groundAt:()=>y,
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
       for(const [a,b,w,d] of solid){
@@ -167,7 +228,7 @@ export function suite(world) {
         if(w-Math.abs(dx)<d-Math.abs(dz)) u=a+(dx<0?-w:w);
         else v=b+(dz<0?-d:d);
       }
-      u=THREE.MathUtils.clamp(u,-8,8);v=THREE.MathUtils.clamp(v,-7.25,7.48);
+      u=THREE.MathUtils.clamp(u,-7.98,7.98);v=THREE.MathUtils.clamp(v,-7.51,7.51);
       return {x:x+c*u+s*v,z:z-s*u+c*v};
     },
     dispose(){undress();group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}
