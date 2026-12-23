@@ -63,7 +63,7 @@ export class HomeTV {
     const w=this.w;if(!w.home||!w.active||!w.ready||w.mode!=='play'||w.play.panel||this.shell.computer?.opened)return false;
     if(this.seated)return true;
     this.seated=true;const c=w.a.cam,a=this.anchor();this.cam={yaw:c.yaw,pitch:c.pitch,dist:c.dist};this.clearInput();w.brawl.holster?.();
-    Object.assign(c,{yaw:w.home.angle+a.yaw+Math.PI-.42,pitch:.12,dist:3.2});
+    Object.assign(c,{yaw:w.home.angle-1.0,pitch:.1,dist:2.9});
     this.holdSeat();w.say('Seated · E Watch TV · F Stand',4000);return true;
   }
   holdSeat(){

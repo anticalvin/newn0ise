@@ -31,7 +31,7 @@ import { GrassField, windU, PLANTING } from './foliage.js';
 import { assembleStations, spot } from './stations.js';
 import { aprons } from './forecourt.js';
 import { biomeAt, identityOf } from './identity.js';
-import { Places } from './places.js';
+import { Places, liveryOf } from './places.js';
 import { Brawl } from './brawl.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, gantries, truthOf, uSoil } from './buildings.js';
 import { Venues } from './venues.js';
@@ -459,7 +459,7 @@ export class GeoWorld {
         const obb=orientedBox(pts);
         if(kind && (Math.min(obb.w,obb.d)<8 || Math.max(obb.w,obb.d)<11 || hi-lo>1.3))continue;
         cx = obb.x + ox; cz = obb.z + oz; const st = b.station && t?.stations?.find(s => s.id === b.station);
-        out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
+        out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,livery:st?liveryOf(st.name)?.[0]:undefined,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
       }
     return out;
   }
@@ -484,7 +484,7 @@ export class GeoWorld {
     this.storeFrame = { cx: S.cx, cz: S.cz, yaw, w, d, y: y + 0.02 };
     this.pitU.uPit.value.set(0, 0, w / 2 + 0.4, d / 2 + 0.4); this.pitU.uPitYaw.value = yaw;
     try {
-      const spec = { prefab: 'retail.convenience', id: 'geo.store', parameters: { width: w, depth: d, height: 3, seed: S.id % 1000 }, position: [0, y + 0.02, 0], rotation: [0, yaw, 0], tags: ['building', 'osm'] };
+      const spec = { prefab: 'retail.convenience', id: 'geo.store', parameters: { width: w, depth: d, height: 3, seed: Math.abs(S.id) % 1000, front: 'glass', sign: S.name === 'Store' ? 'SHOP' : S.name, accent: '#' + (S.livery ?? [0x1d4f91, 0x7a2430, 0x245a3c, 0x2b2f36, 0xa8541f][Math.abs(S.id) % 5]).toString(16).padStart(6, '0') }, position: [0, y + 0.02, 0], rotation: [0, yaw, 0], tags: ['building', 'osm'] };
       if(S.kind){
         spec.prefab='district.building';
         spec.parameters={size:[w,clamp(S.height||7,6.5,13),d],kind:S.kind,enterable:true,seed:Math.abs(S.id)%1000};
@@ -880,7 +880,7 @@ export class GeoWorld {
     }else if(this.home&&this.shell.tv.seated){
       // The flat normally forces first person. A seated player gets a safe
       // over-the-shoulder view of avatar and television, inside the roof room.
-      const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-7.6,Math.min(7.6,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
+      const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-5.15,Math.min(1.1,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
       cam.position.set(H.x-this.origin.x+lx*ca+lz*sa,Math.max(w.y+1.35,Math.min(H.y+3.1,w.y+1.55+Math.sin(c.pitch)*D)),H.z-this.origin.z-lx*sa+lz*ca);
       c.target.set(px-Math.sin(c.yaw)*2.2,w.y+1.12,pz-Math.cos(c.yaw)*2.2);cam.lookAt(c.target);a.character.root.visible=true;
     }else if(this.home){

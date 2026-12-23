@@ -1,5 +1,6 @@
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
+import { garden } from './suite-garden.js';
 import {dressSuite} from './suite-props.js';
 import {rooms} from './suite-rooms.js';
 import {grain} from './finish.js';
@@ -130,6 +131,7 @@ export function suite(world) {
     pot(X,2.46,-4.79,.02,1.16,black);
     add(new THREE.SphereGeometry(.19,12,8),0xffcc87,X,2.36,-4.79,2);
   }
+  garden({box,pot,add});
   // Suite, artwork, bedside lamps and music desk.
   solid.push([4.88,-5.72,1.88,2.35]); rooms({box,pot,add,solid});
   for(const side of [-1,1]){

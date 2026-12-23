@@ -216,7 +216,7 @@ export function roadGeometries(tile, height, closed, decks) {
       if (bridge) { let g = height(p[0], p[1]); return Math.max(h0 + (h1 - h0) * (i / (sub.length - 1)) + 0.4, g + 0.3); }   // a bridge spans low ground but never dives into a rise
       return height(p[0], p[1]) + (carved ? 0.03 : 0.12);
     });
-    if(!deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - (carved ? 9 : 0.5));
+    if (bridge && !deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - 0.5);   // only a bridge may leave the ground: a path goes down a cliff with the cliff
     const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : r.dirt ? DIRT : cls.col);
     const floor = deck ? (x, z) => height(x, z) + 0.03 : bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // no deck, bridge or path edge is ever below the land beside it
@@ -286,7 +286,7 @@ export function roadGeometries(tile, height, closed, decks) {
           clipped(off, (sb, yb) => dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor)); }
       }
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
-      { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.02);
+      { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.28);
         for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; });
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
@@ -453,7 +453,7 @@ export function bank(a, pts, ys, half, col) {
 // Fold a roadside strip down on both sides. Use the same offset normals as the deck.
 const edgeY=(x,z,y,H,floor)=>H?H(x,z)+.03:floor?Math.max(y,floor(x,z)):y;
 /* a moulded concrete safety barrier: wide foot, sloped face, narrow top, closed at both ends */
-const JERSEY=[[-.29,-.3,.3],[-.29,.09,.47],[-.13,.34,.6],[-.09,.82,.7],[.09,.82,.7],[.13,.34,.6],[.29,.09,.47],[.29,-.3,.3]];
+const JERSEY=[[-.29,-.3,.12],[-.29,.09,.2],[-.13,.34,.29],[-.09,.82,.36],[.09,.82,.36],[.13,.34,.29],[.29,.09,.2],[.29,-.3,.12]];
 function barrier(a,pts,ys,offset,H,floor){
   const base=a.p.length/3,n=JERSEY.length;
   for(let i=0;i<pts.length;i++){

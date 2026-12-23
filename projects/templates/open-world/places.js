@@ -127,6 +127,7 @@ function rooms() {
 }
 
 /* the colours of the garages people know, by the name on the map: [band, words] */
+export const liveryOf = name => LIVERY.find(([r]) => r.test(name || ''))?.[1] || null;
 const LIVERY = [[/^bp/i, [0x0b7a3b, 0xffe24a]], [/shell/i, [0xf2c21a, 0xb3201d]], [/engen/i, [0x1d3f86, 0xffffff]], [/total/i, [0xc4262e, 0xffffff]], [/caltex/i, [0x12707a, 0xffffff]], [/astron/i, [0x4a2a7a, 0xffffff]], [/sasol/i, [0x1b4f8f, 0xffffff]], [/puma/i, [0x9d1f24, 0xffffff]]];
 const ATTENDANT = ['Blessing', 'Themba', 'Precious', 'Jabu', 'Nosipho', 'Elias', 'Goodness', 'Petrus'];
 const PRIORITY = k => /fuel/.test(k) ? 0 : /restaurant|cafe|fast_food|bar|pub|supermarket|convenience/.test(k) ? 1 : /bank|pharmacy|bakery|ice_cream|alcohol/.test(k) ? 2 : 3;
@@ -154,6 +155,7 @@ export class Places {
       const k = poi.k, x = poi.x / 10, z = poi.z / 10;
       if (k === 'amenity:fuel') { n++; continue; }
       if (slot >= MAX_SIGNS) continue;
+      if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
       t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship') { n++; continue; }   // a door you can be sent to, not a shopfront
       const st = STYLE[k] || generic(k), w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;

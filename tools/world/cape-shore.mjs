@@ -24,10 +24,10 @@ function each(t,fn){
 }
 for(const [key,entry] of Object.entries(region.tiles)){
   const file=new URL(entry.file,root);
-  const t=JSON.parse(fs.readFileSync(file));
+  const t=JSON.parse(fs.readFileSync(file)), stale=!!t.seaDepth;
   delete t.seaDepth;
   const hf=new HeightField(t);
-  if(!CHANNEL&&Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);continue;}
+  if(!CHANNEL&&Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);if(stale)tiles.push({file,t,entry});continue;}   // all land now: an old seabed must not stay behind as a hole
   tiles.push({file,t,entry});
   const {g,n}=rasterizeTile(t,t.size);
   each(t,(idx,k,i,j)=>{
