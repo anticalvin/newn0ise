@@ -275,7 +275,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
         float greenish = smoothstep(-.02, .05, diffuseColor.g - diffuseColor.r * .93), far = length(cameraPosition - vWP), near = 1. - smoothstep(14., 70., far);
         float patchy = smoothstep(.54, .74, gn(gp * .071) * .55 + gn(gp * .31 + 9.) * .45); vec3 soil = uSoil * uSoil * (.55 + .7 * gn(gp * 2.3));
         diffuseColor.rgb = mix(diffuseColor.rgb, soil, patchy * greenish * .62);
-        float peb = gn(gp * 9.7) * gn(gp * 23.); diffuseColor.rgb *= 1. + near * (peb * 1.5 - .38); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .3 * step(.62, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
+        float peb = smoothstep(.5, .9, gn(gp * 13.) * gn(gp * 5.3 + 3.) * 1.7), gritty = 1. - smoothstep(4., 18., far); diffuseColor.rgb *= 1. + near * (.16 * peb + .22 * (gn(gp * 3.1) - .5)) + gritty * .3 * (gh(floor(gp * 90.)) * .6 + gh(floor(gp * 37.)) * .4 - .5); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .16 * smoothstep(.42, .95, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
         // Beach: fine grain, wind ripples and trodden hollows above the tide, dark firm sand below it.
         if (sandy > 0.) { float fine = 1. - smoothstep(3., 22., far), dent = gn(gp * 2.1 + gn(gp * .7) * 2.), rip = sin((gp.x * .8 + gp.y * .6) * 21. + gn(gp * .9) * 9.), tide = 1. - smoothstep(.55, 1.35, vWP.y + (gn(gp * .13) - .5) * .7);
           vec3 sd = raw * (.86 + .16 * gn(gp * .19) + .08 * gn(gp * 1.1)) * (1. + fine * (.16 * (gh(floor(gp * 150.)) - .5) + .05 * rip * (1. - tide)) - near * .12 * smoothstep(.55, .85, dent) * (1. - tide)); sd *= mix(vec3(1.), vec3(.60, .55, .50), tide);

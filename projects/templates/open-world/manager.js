@@ -37,6 +37,7 @@ import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
+import { Pylons } from './pylons.js';
 import { Climate, STATES as SKIES, LABEL as SKYNAME } from './climate.js';
 import { Life } from './life.js';
 import { Shell } from './shell.js';
@@ -116,7 +117,7 @@ export class GeoWorld {
     this.walker = new Walker(); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this);
     this.grainU = { uOrg: { value: new THREE.Vector2() } };
-    this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.group.add(this.grass.mesh); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.nightDrive=new NightDrive(this.group,this.car); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -190,6 +191,7 @@ export class GeoWorld {
   }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   resolve(x, z, rad, skip) {
+    const leg = this.pylons.push(x, z, rad); if (leg) return { ...leg, moved: true };
     const r = this.bi.resolve(x, z, rad, this.storeActive && this.store ? this.store.id : skip);
     const wt=this.tileAt(r.x,r.z),wall=wt?.decks?.push(r.x-wt.ox,r.z-wt.oz,this.driving?this.car.y:this.walker.y,rad);
     if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}
@@ -347,7 +349,7 @@ export class GeoWorld {
     let key = regionKey && man.regions[regionKey] ? regionKey : Object.keys(man.regions).find(k => { const [s, w, n, e] = man.regions[k].bbox; return lat >= s && lat <= n && lon >= w && lon <= e; });
     if (key && regionKey === undefined) { /* inside a detailed region */ }
     this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
-    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = ''; if (this.saved) this.applyGrade();
+    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
     this.summit.clear(); this.summit.active = false; this.summit.trail = null; this.summit.cells = null;
     if (key) { this.frame = new RegionFrame(this.region.zone, this.region.e0, this.region.n0); this.T = this.region.tile; this.tileList = Object.keys(this.region.tiles).map(k => { const [tx, tz] = k.split('_').map(Number); return { key: k, tx, tz }; }); }
     else { const z = zoneOf(lon), p = fromLatLon(lat, lon, z); this.frame = new RegionFrame(z, Math.round(p.e / 1000) * 1000, Math.round(p.n / 1000) * 1000); this.T = 1000; this.tileList = []; }
@@ -719,7 +721,7 @@ export class GeoWorld {
     }
     this.breathe(dt);
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
-    this.clutter?.update(dt);
+    this.clutter?.update(dt); this.pylons.update(this.focus());
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.runJobs();
@@ -774,7 +776,7 @@ export class GeoWorld {
       this.car.apply(this.origin.x, this.origin.z);
       this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
       { const n = clamp((0.5 - a.env.day) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
-      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.grassKind(x, z) }, this.look.grass, key); } } this.play.update(dt);this.cape.update();
+      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.grassKind(x, z) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();
 
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera

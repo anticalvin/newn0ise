@@ -151,7 +151,8 @@ export class Wilds {
   }
   smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0); }
   riverY(x, z) { return Math.max(-0.3, this.smooth(x, z) - 1.6); }
-  waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; w.y = Math.max(0.1, this.smooth(w.x, w.z) - 0.6); } return w.y; }
+  waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; const p = w.p, n = p.length / 2, step = Math.max(1, Math.floor(n / 48)), Y = [this.smooth(w.x, w.z)]; if (n > 5) { Y.length = 0; for (let i = 0; i < n; i += step) Y.push(this.smooth(p[i * 2], p[i * 2 + 1])); } Y.sort((a, b) => a - b); w.y = Math.max(0.1, Y[Math.floor(Y.length * .3)] - 0.6); }   // the shoreline is at the water by definition; the middle of a crooked dam can be a hill
+    return w.y; }
   /* the top of the river or dam over a point, or null on dry land; same shapes and levels countryside.js draws */
   freshAt(x, z) {
     const land = this.w.land; if (!land?.on) return null; let top = null;

@@ -13,25 +13,26 @@ function atlas() {
   const leaves = (cx, cy, count, len, wid, seed) => { cell(cx, cy); for (let k = 0; k < count; k++) { const a = h2(k, seed) * 6.283, r = Math.sqrt(h2(k, seed + 1)) * C * 0.43, px = C / 2 + Math.cos(a) * r, py = C / 2 + Math.sin(a) * r, t = a + (h2(k, seed + 2) - 0.5) * 2.2, L = len * (0.7 + h2(k, seed + 3) * 0.6), W = wid * (0.8 + h2(k, seed + 4) * 0.4), v = 130 + h2(k, seed + 5) * 125, c = Math.cos(t), s = Math.sin(t);
     for (let u = -L; u <= L; u += 0.5) for (let w = -W; w <= W; w += 0.5) { const e = 1 - (u / L) ** 2; if (Math.abs(w) > W * e) continue; const x = Math.round(px + u * c - w * s), y = Math.round(py + u * s + w * c); if (x < 1 || y < 1 || x >= C - 1 || y >= C - 1) continue; put(cx + x, cy + y, Math.min(255, v * (Math.abs(w) < 0.6 ? 0.78 : 1)), 255); } } };
   leaves(C, 0, 210, 13.5, 5.4, 3); leaves(0, C, 620, 12, 1.7, 9);
-  cell(C, C); for (let k = 0; k < 30; k++) { const x0 = 12 + h2(k, 41) * (C - 24), H = C * (0.45 + h2(k, 42) * 0.52), lean = (h2(k, 43) - 0.5) * 68, w0 = 3 + h2(k, 44) * 3.2, v = 150 + h2(k, 45) * 105; for (let y = 0; y < H; y += 0.5) { const t = y / H, x = x0 + lean * t * t, w = w0 * (1 - t * 0.92); for (let q = -w; q <= w; q += 0.5) { const X = Math.round(x + q); if (X > 0 && X < C - 1) put(C + X, C + Math.round(y), v * (0.55 + 0.45 * t), 255); } } }
+  cell(C, C); for (let k = 0; k < 84; k++) { const x0 = 10 + h2(k, 41) * (C - 20), H = C * (0.35 + h2(k, 42) * 0.62), lean = (h2(k, 43) - 0.5) * 84, w0 = 1.3 + h2(k, 44) * 1.7, v = 150 + h2(k, 45) * 105; for (let y = 0; y < H; y += 0.5) { const t = y / H, x = x0 + lean * t * t, w = w0 * (1 - t * 0.92); for (let q = -w; q <= w; q += 0.5) { const X = Math.round(x + q); if (X > 0 && X < C - 1) put(C + X, C + Math.round(y), v * (0.55 + 0.45 * t), 255); } } }
   atlasTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.magFilter = THREE.LinearFilter; atlasTex.anisotropy = 4; atlasTex.needsUpdate = true; return atlasTex;
 }
 const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
 export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
-export function foliageMaterial({ field = false, far = false } = {}) {
+export function foliageMaterial({ field = false, far = false, blades = false, eye = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage-4' + (field ? '-field' : far ? '-far' : '');
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU);
-    sh.vertexShader = 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  m.customProgramCacheKey = () => 'geo-foliage-4' + (blades ? '-blades' : field ? '-field' : far ? '-far' : '');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU); if (eye) sh.uniforms.uEye = eye;
+    sh.vertexShader = (blades ? 'attribute vec2 aRoot;\n' : '') + 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * min(1., length(instanceMatrix[1].xyz) * 2.4);' : ''}   // short grass stands up, long grass bends
       { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = max(aSway, 0.) * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
         vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., step(aSway, -.5)); transformed.x += sw * .16; transformed.z += sw * .09;
         ${far ? 'vec2 rootAt = (modelMatrix * vec4(at0, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;' : ''}
-        ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' : ''} }`);
+        ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' + (blades ? '' : ' transformed *= smoothstep(.09, .25, d);') : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;\n  if (vStone.w > .5) { float up = (stoneN(vStone.xyz * 1.7) * .16 + stoneN(vStone.xyz * 6.) * .05 + stoneN(vStone.xyz * 21.) * .012) * (1. - smoothstep(12., 60., length(vViewPosition))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(up) * r1 + dFdy(up) * r2)); }')
       .replace('#include <common>', '#include <common>\nvarying vec4 vStone; float stoneH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float stoneN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(stoneH(i), stoneH(i + e.yxx), f.x), mix(stoneH(i + e.xyx), stoneH(i + e.yyx), f.x), f.y), mix(mix(stoneH(i + e.xxy), stoneH(i + e.yxy), f.x), mix(stoneH(i + e.xyy), stoneH(i + e.yyy), f.x), f.y), f.z); }')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; ' + (field ? '' : 'if (vStone.w > .5) { vec3 st = vStone.xyz; float nearS = 1. - smoothstep(6., 40., length(vViewPosition)); diffuseColor.a = 1.; diffuseColor.rgb *= .74 + .34 * stoneN(st * .9) + .2 * stoneN(st * 3.7); diffuseColor.rgb *= 1. + nearS * .42 * (stoneN(st * 38.) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .60, .56), smoothstep(.56, .74, stoneN(st * vec3(1.6, .35, 1.6) + 11.)) * .8); } else {float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;}') + ' }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * ' + (field ? '.24' : '.42') + '; ' + (field ? '' : 'if (vStone.w > .5) { vec3 st = vStone.xyz; float nearS = 1. - smoothstep(6., 40., length(vViewPosition)); diffuseColor.a = 1.; diffuseColor.rgb *= .74 + .34 * stoneN(st * .9) + .2 * stoneN(st * 3.7); diffuseColor.rgb *= 1. + nearS * .42 * (stoneN(st * 38.) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .60, .56), smoothstep(.56, .74, stoneN(st * vec3(1.6, .35, 1.6) + 11.)) * .8); } else {float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;}') + ' }')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
   return m;
 }
@@ -136,21 +137,33 @@ export function veld(style, h, slope, r, q, grove) {
 export const choose = (list, r) => { let s = 0; for (const e of list) s += e[1]; r *= s; for (const e of list) if ((r -= e[1]) < 0) return e[0]; return list[0][0]; };
 
 /* Grass around the player: a wrapping grid of tufts. Moving one cell only rewrites the row that wrapped, so the cost stays flat however far you walk. */
+/* a clump of real blades: thin, bent over, dark at the root, with a seed head on the tall ones */
+function clump() {
+  const P = [], K = [], W = [], O = [], tri = (a, b, c, k, o) => { O.push(...o, ...o, ...o); for (const [v, q] of [[a, k[0]], [b, k[1]], [c, k[2]]]) { P.push(...v); K.push(q, q, q); W.push(v[1] * v[1]); } };
+  for (let b = 0; b < 8; b++) { const a = h2(b, 5) * 6.283, r = .15 * Math.sqrt(h2(b, 6)), H = b === 0 ? 1.45 : .5 + .5 * h2(b, 7), f = h2(b, 8) * 6.283, lean = (b === 0 ? .16 : .22 + .34 * h2(b, 9)) * H, w = b === 0 ? .0035 : .0055 + .004 * h2(b, 10), x = Math.cos(a) * r, z = Math.sin(a) * r, dx = Math.cos(f), dz = Math.sin(f), at = (t, s) => [x + dx * lean * t * t - dz * w * s, H * (t - .12 * t * t), z + dz * lean * t * t + dx * w * s], A = at(0, -1), B = at(0, 1), C = at(.55, -.85), D = at(.55, .85), E = at(1, 0);
+    const o = [x, z]; tri(A, B, C, [.34, .34, .8], o); tri(C, B, D, [.8, .34, .8], o); tri(C, D, E, [.8, .8, 1.], o);
+    if (b === 0) { const L = at(.92, -2.1), R = at(.92, 2.1), T = at(1.1, 0), Q = at(.72, 0); tri(Q, R, L, [1., 1.2, 1.2], o); tri(L, R, T, [1.2, 1.2, 1.3], o); } }
+  const g = new THREE.BufferGeometry(), n = K.length / 3, no = new Float32Array(n * 3); for (let i = 0; i < n; i++) no[i * 3 + 1] = 1;
+  for (const [k, v, s] of [['position', new Float32Array(P), 3], ['normal', no, 3], ['color', new Float32Array(K), 3], ['uv', new Float32Array(n * 2).fill(.1), 2], ['aSway', new Float32Array(W), 1], ['aRoot', new Float32Array(O), 2]]) g.setAttribute(k, new THREE.BufferAttribute(v, s)); return g;
+}
 export class GrassField {
-  constructor(n = 116, cell = 0.62) {
-    this.n = n; this.cell = cell; this.cx = NaN; this.cz = NaN; this.key = ''; const h = 1, parts = [0, 1].map(i => { const g = finish(new THREE.PlaneGeometry(1.25, h).translate(0, h / 2, 0).rotateY(i * 1.571 + 0.4), 0xffffff, 3, y => y), no = g.attributes.normal, c = g.attributes.color, p = g.attributes.position; for (let v = 0; v < no.count; v++) { no.setXYZ(v, 0, 1, 0); const k = 0.45 + 0.55 * p.getY(v); c.setXYZ(v, k, k, k); } return g; });
-    this.mesh = new THREE.InstancedMesh(M(parts), foliageMaterial({ field: true }), n * n); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'grass'; this.count = 0;
+  constructor(n = 116, cell = 0.62, blades = false) {
+    this.n = n; this.cell = cell; this.blades = blades; this.eye = blades ? { value: new THREE.Vector4() } : windU.uEye; this.cx = NaN; this.cz = NaN; this.key = ''; const h = 1, parts = [0, 1].map(i => { const g = finish(new THREE.PlaneGeometry(1.25, h).translate(0, h / 2, 0).rotateY(i * 1.571 + 0.4), 0xffffff, 3, y => y), no = g.attributes.normal, c = g.attributes.color, p = g.attributes.position; for (let v = 0; v < no.count; v++) { no.setXYZ(v, 0, 1, 0); const k = 0.62 + 0.4 * p.getY(v); c.setXYZ(v, k, k, k); } return g; });
+    this.mesh = new THREE.InstancedMesh(blades ? clump() : M(parts), foliageMaterial({ field: true, blades, eye: this.eye }), n * n); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'grass'; this.count = 0;
   }
   /* w: { height(x,z), kind(x,z) -> 0 none .. 1 full }, look: identity.grass */
   update(x, z, ox, oz, w, look, key) {
     const n = this.n, s = this.cell, cx = Math.floor(x / s), cz = Math.floor(z / s), all = key !== this.key || !(Math.abs(cx - this.cx) < n && Math.abs(cz - this.cz) < n); if (all) { this.ax = ox; this.az = oz; }   // written relative to an anchor, so a floating-origin rebase only moves the mesh
-    this.mesh.position.set(this.ax - ox, 0, this.az - oz); windU.uEye.value.set(x - this.ax, z - this.az, n * s * 0.5, 0); if (!all && cx === this.cx && cz === this.cz) return; const px = this.cx, pz = this.cz, half = n >> 1;
+    this.mesh.position.set(this.ax - ox, 0, this.az - oz); this.eye.value.set(x - this.ax, z - this.az, n * s * 0.5, 0); if (!all && cx === this.cx && cz === this.cz) return; const px = this.cx, pz = this.cz, half = n >> 1;
     const tip = col(look.tip), root = col(look.root), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sv = new THREE.Vector3(), c = new THREE.Color(), im = this.mesh;
     const put = (gx, gz) => { const slot = ((gz % n + n) % n) * n + (gx % n + n) % n, r1 = h2(gx, gz), r2 = h2(gx + 911, gz - 377), X = (gx + r1) * s, Z = (gz + r2) * s, patch = h2(Math.floor(gx / 9), Math.floor(gz / 9)) * 0.5 + h2(Math.floor(gx / 3) + 7, Math.floor(gz / 3)) * 0.5, k = w.kind(X, Z); let hgt = 0;
-      if (k > 0 && r1 < look.cover * (0.45 + patch * 0.9) * Math.min(1, k + 0.2)) hgt = look.h * (k < 0.5 ? 0.42 : 0.6 + patch * 0.9) * (0.7 + r2 * 0.6);
-      const y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - 0.03, Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(hgt ? 0.75 + r2 * 0.5 : 0, hgt, hgt ? 0.75 + r2 * 0.5 : 0))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
+      if (k > 0 && r1 < look.cover * (0.45 + patch * 0.9) * Math.min(1, k + 0.2)) hgt = look.h * (k < 0.5 ? 0.3 : 0.6 + patch * 0.9) * (0.7 + r2 * 0.6);
+      if (this.blades) { const soft = Math.min(1, Math.max(0, (this.lump(X, Z) - .3) * 3.2)), full = Math.min(1, look.cover * 1.15) * (k < .5 ? .92 : .35 + .65 * soft); hgt = k > .1 && r1 < full ? look.h * (k < .5 ? .26 : .55 + .75 * soft) * (.65 + r2 * .7) : 0; }
+      const wide = hgt ? (.75 + r2 * .5) * (this.blades ? 1 : Math.min(1, .42 + hgt * 1.1)) : 0, y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - 0.03, Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(wide, hgt, wide))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
     for (let gz = cz - half; gz < cz + half; gz++) for (let gx = cx - half; gx < cx + half; gx++) if (all || gx < px - half || gx >= px + half || gz < pz - half || gz >= pz + half) put(gx, gz);
     this.cx = cx; this.cz = cz; this.key = key; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
   }
+  /* smooth thick and thin places, 0 to 1 */
+  lump(x, z) { const u = x / 2.7, v = z / 2.7, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); return (h2(i, j) * (1 - s) + h2(i + 1, j) * s) * (1 - t) + (h2(i, j + 1) * (1 - s) + h2(i + 1, j + 1) * s) * t; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
 }
