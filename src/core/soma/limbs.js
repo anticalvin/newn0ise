@@ -35,3 +35,13 @@ export function armsAvoidTorso(ch) {
   if (moved) ch.chest.updateMatrixWorld(true);
   void eu; return moved;
 }
+
+/** Put a hand on a point of the world: arm is ch.armR or ch.armL, `at` a scene position, w 0..1. The elbow keeps to the side it is on and drops a little, as an arm that bears weight does. */
+const Tw = new V(), Pw = new V(), q0 = new Q(), q9 = new Q();
+export function reachTo(ch, arm, at, w) {
+  if (!(w > .002)) return; arm.up.updateWorldMatrix(true, true); arm.up.getWorldPosition(S); arm.lo.getWorldPosition(El); arm.end.getWorldPosition(H);
+  const a = S.distanceTo(El), b = El.distanceTo(H); Tw.set(at.x, at.y, at.z); H2.copy(H).lerp(Tw, w); const R = (a + b) * .995; if (H2.distanceTo(S) > R) H2.sub(S).setLength(R).add(S);
+  const out = arm === ch.armR ? -1 : 1, y = ch.root.rotation.y; Pw.copy(El).sub(S); Pw.x += Math.cos(y) * out * .16; Pw.z -= Math.sin(y) * out * .16; Pw.y -= .12; twoBone(S, H2, a, b, Pw, K, A);
+  arm.up.parent.getWorldQuaternion(q0); v.copy(K).sub(S).normalize().applyQuaternion(q9.copy(q0).invert()); angles(v, AN); arm.up.rotation.set(AN.x, 0, AN.z); q0.multiply(q9.setFromEuler(arm.up.rotation));
+  v.copy(A).sub(K).normalize().applyQuaternion(q9.copy(q0).invert()); angles(v, AN); arm.lo.rotation.set(AN.x, 0, AN.z); arm.up.updateMatrixWorld(true);
+}

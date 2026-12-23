@@ -1,0 +1,103 @@
+// You on foot. The stick or the keys say where you want to go; the body has weight and gets there: it builds up speed, leans into a turn, plants a foot to turn back, slides along a wall it
+// runs into and feels it. Kinematic, on the streamed ground (see vehicle.js for why). The moves over things come from parkour.js, the poses from src/core/character.js.
+import { MOTION } from '../../../src/core/charmotion.js';   // mantle heights and durations come from the shared traversal profile
+import { traverse } from './parkour.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+export const PACE = { walk: 1.9, run: 5.2, sprint: 6.7, aim: 2.3, swim: 1.65, crawl: 2.8 };   // m/s
+const TIME = { over: .5, climbover: 1.05, vault: .5, high: .85 };
+
+export class Walker {
+  constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = 0; this.face = null; this.bump = null; }
+  /* turn what you ask for into a velocity */
+  steer(dt, mx, mz, run) {
+    const ask = Math.hypot(mx, mz), want = Math.min(1, ask), moving = want > .05, swim = !!this.swimming, mul = this.mul || 1; let sp = Math.hypot(this.vx, this.vz);
+    this.running = !!run && want > .1; const straight = this.running && sp > 4.5 && !this.turning; this.fresh = clamp(this.fresh + (straight ? dt : -dt * 3), 0, 1.5);   // a sprint builds up
+    if (this.face !== null && !swim) {   // aiming or in a fight: feet go where you ask, eyes stay on the target
+      const top = (run ? 3.4 : PACE.aim) * mul, k = 1 - Math.exp(-11 * dt), s = moving ? top / Math.max(1, ask) : 0; this.vx += (mx * s - this.vx) * k; this.vz += (mz * s - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz); this.turning = false; return;
+    }
+    const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : PACE.walk) * mul, goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
+    if (!moving) sp = Math.max(0, sp - (swim ? .5 + sp * 1.1 : 5 + sp * 5.5) * dt);   // water lets you glide, tar does not
+    else {
+      const off = wrap(goal - dir);
+      if (!swim && (sp > 2.6 || this.plant) && Math.abs(off) > 2.1) { this.turning = this.plant = true; sp = Math.max(0, sp - 27 * dt); if (sp < 1.4) { dir = goal; this.plant = false; } }   // turning back at a run: plant, then go
+      else {
+        this.plant = false; const rate = swim ? 3 : 15 / (1 + sp * .2); dir += clamp(off, -rate * dt, rate * dt); this.turning = Math.abs(off) > .5;
+        const aim = top * want * (1 - (sp > 2.4 ? .4 : .15) * Math.min(1, Math.abs(off) / 1.6)), up = swim ? 2.8 : run ? 6 + 9 * Math.max(0, 1 - sp / PACE.run) : 11; sp = sp < aim ? Math.min(aim, sp + up * dt) : Math.max(aim, sp - (swim ? 2 : 9) * dt);
+      }
+    }
+    this.vx = Math.sin(dir) * sp; this.vz = Math.cos(dir) * sp; this.speed = sp;
+  }
+  /* what the body does about it: which way it faces and how it leans */
+  carry(dt, v0) {
+    const goal = this.face !== null ? this.face : this.speed > .15 ? Math.atan2(this.vx, this.vz) : this.yaw, before = this.yaw; this.yaw += wrap(goal - this.yaw) * (1 - Math.exp(-(this.swimming ? 6 : 17) * dt));
+    const rate = clamp(wrap(this.yaw - before) / Math.max(dt, 1e-3), -7, 7), acc = (this.speed - v0) / Math.max(dt, 1e-3);
+    this.leanR += (clamp(-rate * this.speed / 24, -.9, .9) - this.leanR) * Math.min(1, dt * 7); this.leanF += (clamp(acc / 20, -1, 1) - this.leanF) * Math.min(1, dt * 9); this.landT *= Math.exp(-6.5 * dt);
+  }
+  update(dt, mx, mz, run, jump, w) {
+    this.cool = Math.max(0, this.cool - dt); this.touch = Math.max(0, this.touch - dt); this.bump = null;
+    if (this.m) { this.stepMantle(dt); return; }
+    const v0 = this.speed; this.steer(dt, mx, mz, run); this.carry(dt, v0);
+    // over the thing in front: at a run without asking, or when you jump at it
+    if (!this.swimming && !this.cool && w.near && this.onGround && Math.hypot(mx, mz) > .1 && (jump || this.speed > 3.6)) {
+      const d = Math.hypot(mx, mz), ux = mx / d, uz = mz / d, m = traverse(w, this.x, this.z, this.y, ux, uz, jump ? 1.15 : .42 + this.speed * .1);
+      if (m && (jump || m.type === 'over' && (this.vx * ux + this.vz * uz) > 3.4)) { this.begin(m, ux, uz); return; }
+    }
+    let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
+    const r = w.resolve(nx, nz, 0.38, null);
+    if (r.moved) {   // slide along it: only the part of the speed that goes into the wall is lost
+      const px = r.x - nx, pz = r.z - nz, n = Math.hypot(px, pz); if (n > 1e-5) { const ax = px / n, az = pz / n, into = -(this.vx * ax + this.vz * az); if (into > 0) { this.vx += ax * into; this.vz += az * into; this.speed = Math.hypot(this.vx, this.vz); if (!this.touch && into > 1.5) this.bump = { x: -ax, z: -az, force: into }; if (into > .05) this.touch = .3; } }
+    }
+    nx = r.x; nz = r.z;
+    const g0 = w.groundAt(this.x, this.z, this.y), g1 = w.groundAt(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
+    if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
+    else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
+    else { this.x = nx; this.z = nz; }
+    const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
+    const sea = w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity;
+    this.swimming = ground < (this.swimming ? -.75 : -1.05) && this.y < sea+.12;
+    this.swim = (this.swim||0) + (Number(this.swimming)- (this.swim||0))*(1-Math.exp(-6*dt));
+    if(this.swim<.01)this.swim=0;
+    if(this.swimming){
+      this.onGround=false;
+      this.vy += ((sea-.95-this.y)*30-9*this.vy)*dt;
+      this.y=Math.max(ground,sea-1.16,this.y+this.vy*dt);
+      return;
+    }
+    // Follow curbs and shallow downhill steps without starting a fall animation.
+    if (this.onGround && !jump && this.y-ground<=.26 && ground-this.y<=.5) {
+      this.y=ground; this.vy=0; return;
+    }
+    if (jump && this.onGround) { this.vy = 5.2 + Math.min(.7, this.speed * .1); this.onGround = false; }
+    this.vy -= (this.vy < 0 ? 21 : 17) * dt; this.y += this.vy * dt;   // hangs a touch at the top, comes down with weight
+    if (this.y <= ground) { if (!this.onGround && this.vy < -3) this.landT = clamp(-this.vy / 13, .15, 1); this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
+    if (this.onGround && ground - this.y < 0.6) this.y = ground;
+  }
+  begin(m, ux, uz) {
+    const keep = Math.max(0, this.vx * ux + this.vz * uz); this.m = { ...m, t: 0, dur: m.type === 'over' ? clamp((Math.hypot(m.to.x - this.x, m.to.z - this.z) + .2) / Math.max(3.4, keep), .4, .85) : TIME[m.type], from: { x: this.x, y: this.y, z: this.z }, dir: { x: ux, z: uz }, keep }; this.yaw = Math.atan2(ux, uz); this.vx = this.vz = this.vy = 0; this.onGround = false; this.landT = 0; if (this.onMantle) this.onMantle(m.type, m.height);
+  }
+  /* Mountain rock: ground steeper than about 45 degrees ahead stops you, unless the ledge is a mantle (shared traversal limits: vault up to 1.05 m, climb up to 1.75 m) or a marked scramble. True if blocked or mantling. */
+  probe(g0, w) {
+    const d = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / d, uz = this.vz / d, reach = 0.9, gp = w.groundAt(this.x + ux * reach, this.z + uz * reach, this.y) - g0;
+    if (gp / reach <= 1.0) return false; if (w.summit && w.summit.climbAllowed(this.x, this.z)) return false;
+    const P = MOTION.mantle, top = w.groundAt(this.x + ux * (reach + 0.9), this.z + uz * (reach + 0.9), this.y) - g0;
+    if (gp >= P.minLow && gp <= P.high && top >= gp - 0.35 && !this.cool) { this.begin({ type: gp <= P.vault ? 'vault' : 'high', height: gp, edge: { x: this.x + ux * .6, y: this.y + gp, z: this.z + uz * .6 }, to: { x: this.x + ux * (reach + 0.5), y: this.y + gp, z: this.z + uz * (reach + 0.5) } }, ux, uz); return true; }
+    return true;
+  }
+  stepMantle(dt) {
+    const m = this.m; m.t += dt; const k = m.k = clamp(m.t / m.dur, 0, 1), F = m.from, T = m.to, mix = q => { this.x = F.x + (T.x - F.x) * q; this.z = F.z + (T.z - F.z) * q; }; this.vy = 0; this.onGround = false;
+    if (m.type === 'over') { mix(k); const lift = m.edge.y + .1 - F.y, end = T.y - F.y; this.y = F.y + end * k + Math.sin(Math.min(1, k * 1.02) * Math.PI) ** .8 * Math.max(.1, lift - end * .5); this.speed = 0; }
+    else if (m.type === 'climbover') {   // hang, pull, swing the legs across, drop
+      const up = ease((k - .06) / .46), across = ease((k - .42) / .46), top = m.edge.y - .18, back = .34; mix(0); const ex = m.edge.x - m.dir.x * back, ez = m.edge.z - m.dir.z * back, a = ease(k / .14);
+      this.x = F.x + (ex - F.x) * a; this.z = F.z + (ez - F.z) * a; this.x += (T.x - this.x) * across; this.z += (T.z - this.z) * across; const drop = clamp((k - .72) / .28, 0, 1); this.y = F.y + (top - F.y) * up + (T.y - top) * drop * drop + Math.sin(across * Math.PI) * .16;
+    } else { const low = m.type === 'vault', rise = low ? ease(k / .7) : ease(k / .58), fw = low ? ease(k) : ease((k - .38) / .62); mix(fw); this.y = F.y + (T.y - F.y) * rise + (low ? Math.sin(k * Math.PI) * .1 : 0); }
+    this.speed = 0;
+    if (k >= 1) { const out = m.type === 'over' ? m.keep * .95 : m.type === 'climbover' ? 1.4 : 1.6; this.x = T.x; this.z = T.z; this.y = T.y; this.m = null; this.cool = MOTION.mantle.cooldown * .6; this.onGround = true; this.vx = m.dir.x * out; this.vz = m.dir.z * out; this.speed = out; this.landT = m.type === 'climbover' ? .4 : .2; }
+  }
+  /* for the character: which pose, how far into it, and where the hands hold (region metres) */
+  climbing() {
+    const m = this.m; if (!m) return null; const k = m.k || 0, low = m.type === 'over' || m.type === 'vault', rx = -m.dir.z, rz = m.dir.x, at = s => ({ x: m.edge.x + m.dir.x * .06 + rx * s, y: m.edge.y + .02, z: m.edge.z + m.dir.z * .06 + rz * s });
+    const hold = low ? ease(k / .16) * (1 - ease((k - .5) / .16)) : ease(k / .1) * (1 - ease((k - .56) / .16));
+    return { act: low ? 'vault' : 'climb', t: k * .6, hands: { w: hold, R: low ? null : at(.24), L: at(low ? -.1 : -.24) } };
+  }
+}
