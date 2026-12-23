@@ -71,6 +71,30 @@ const StudioLayerFx = (() => {
     }
     return m;
   }
+  /* A layer mask is a stable link to another picture's source pixels. Both the
+     inspector and the command registry use the same rules. Old projects retain
+     their references; invalid/missing links can be repaired or removed by name. */
+  const canMask = l => !!l && !l.locked && !['background','group','adjustment','crt'].includes(l.type);
+  function maskRefusal(layers,target,ref) {
+    const src = layers.find(l => l.id === ref);
+    if (!target || !layers.some(l => l.id === target.id)) return 'Choose a layer to mask.';
+    if (!src) return 'The source layer is missing.';
+    if (src.id === target.id) return 'A layer cannot mask itself.';
+    if (['background','group','adjustment','crt'].includes(src.type)) return 'Choose a picture layer as the mask source.';
+    const seen = new Set([target.id]);
+    let cursor = src;
+    while (cursor) {
+      if (seen.has(cursor.id)) return 'That source would create a circular mask link.';
+      seen.add(cursor.id);
+      cursor = cursor.mask?.kind === 'layer' ? layers.find(l => l.id === cursor.mask.ref) : null;
+    }
+    return '';
+  }
+  function maskLinkInfo(layers,target) {
+    if (target?.mask?.kind !== 'layer') return null;
+    const source = layers.find(l => l.id === target.mask.ref), reason = maskRefusal(layers,target,target.mask.ref);
+    return {source,status:!source ? 'missing' : reason ? 'invalid' : 'linked',reason};
+  }
   /* a starting mask for the artboard, centred, covering the middle of it */
   function newMask(kind,w,h) {
     const rect = {x:w*.2,y:h*.2,w:w*.6,h:h*.6,feather:Math.round(Math.min(w,h)*.02)};
@@ -92,5 +116,5 @@ const StudioLayerFx = (() => {
     } else return 1;
     return m.invert ? 1-a : a;
   }
-  return {DEFAULTS,LABEL,KEYS,MASK_KINDS,normalizeStyle,hasStyle,setEffect,setParam,reach,normalizeMask,newMask,coverage};
+  return {DEFAULTS,LABEL,KEYS,MASK_KINDS,normalizeStyle,hasStyle,setEffect,setParam,reach,normalizeMask,canMask,maskRefusal,maskLinkInfo,newMask,coverage};
 })();

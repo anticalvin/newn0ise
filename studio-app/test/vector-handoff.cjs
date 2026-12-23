@@ -64,6 +64,7 @@ const pngData = page => page.locator('#preview').evaluate(c => c.toDataURL());
     await page.locator('#export').click();
     const downloading = page.waitForEvent('download');
     await dialog(page).getByRole('button',{name:'Download SVG'}).click();
+    { const confirm=page.getByRole('button',{name:/^Download (mixed|flattened) SVG$/}); if(await confirm.isVisible()) await confirm.click(); }
     const svg = await readFile(await (await downloading).path(),'utf8');
     assert.match(svg,/<text[\s>]/);
     assert.match(svg,/&lt;vector&gt; &amp; Type/);
@@ -123,6 +124,7 @@ const pngData = page => page.locator('#preview').evaluate(c => c.toDataURL());
     await highRes.locator('#export').click();
     const highSVG = highRes.waitForEvent('download');
     await dialog(highRes).getByRole('button',{name:'Download SVG'}).click();
+    { const confirm=highRes.getByRole('button',{name:/^Download (mixed|flattened) SVG$/}); if(await confirm.isVisible()) await confirm.click(); }
     const highMarkup = await readFile(await (await highSVG).path(),'utf8');
     assert.match(highMarkup,/<svg[^>]*width="2880" height="1620"/);
     assert.match(highMarkup,/<text[\s>]/);

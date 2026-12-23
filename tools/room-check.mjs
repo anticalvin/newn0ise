@@ -46,6 +46,25 @@ if(out.roomLoaded){
   if(gpuMode){out.rustAfterGpu=await ev(`window.N0ISE_ROOM.rust()`);out.rsFrame=await ev(`(()=>{const c=document.getElementById('rsframe');return c?{w:c.width,h:c.height}:null})()`)}
   out.state=await ev(`window.N0ISE_ROOM.state()`);
   out.pick=await ev(`(()=>{let n=0,bad=0,hits=0;for(let x=40;x<innerWidth;x+=Math.round(innerWidth/18))for(let y=40;y<innerHeight;y+=Math.round(innerHeight/14)){const r=window.N0ISE_ROOM.pickCheck(x,y);n++;if(r[0]!==r[1])bad++;if(r[0])hits++}return {points:n,hits,mismatches:bad}})()`);
+  // Optional real-input inspect regression; run against the freshly built room bundle.
+  if(process.argv.includes('--inspect')){
+    const point=await ev(`(()=>{for(let y=innerHeight*.2;y<innerHeight*.85;y+=8)for(let x=innerWidth*.10;x<innerWidth*.92;x+=8){if(document.elementFromPoint(x,y)?.id==='gl'&&window.N0ISE_ROOM.pickCheck(x,y)[0]==='item')return [x,y]}return null})()`);
+    if(!point)throw Error('No visible interactive item in room');
+    const mouse=async(type,x,y,buttons=0)=>send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',buttons,clickCount:1});
+    // Do not use the test API to pick up/drop: click actual projected item and canvas.
+    await mouse('mousePressed',...point,1);await mouse('mouseReleased',...point,0);
+    for(let n=0;n<100&&(await ev(`window.N0ISE_ROOM.state()`))!=='inspect';n++)await sleep(100);
+    if(await ev(`window.N0ISE_ROOM.state()`)!=='inspect')throw Error('Click failed to enter inspect');
+    const blank=await ev(`(()=>{for(let y=innerHeight*.24;y<innerHeight*.65;y+=12)for(let x=innerWidth*.24;x<innerWidth*.65;x+=12){if(document.elementFromPoint(x,y)?.id==='gl'&&document.elementFromPoint(x+40,y)?.id==='gl')return [x,y]}return null})()`);
+    if(!blank)throw Error('No canvas area to inspect');
+    const [x,y]=blank;
+    await mouse('mousePressed',x,y,1);await mouse('mouseMoved',x+40,y,1);await mouse('mouseMoved',x,y,1);await mouse('mouseReleased',x,y);
+    if(await ev(`!!window.N0ISE_ROOM.ex.held`)!==true)throw Error('Returning to initial pixel after drag incorrectly dropped item');
+    await mouse('mousePressed',x,y,1);await mouse('mouseReleased',x,y);
+    for(let n=0;n<100&&(await ev(`window.N0ISE_ROOM.ex.busy`));n++)await sleep(100);
+    out.inspectClickDrop=await ev(`window.N0ISE_ROOM.state()==='room'&&!window.N0ISE_ROOM.ex.busy&&!document.getElementById('inspect').classList.contains('on')`);
+    if(!out.inspectClickDrop)throw Error('Ordinary click did not place item back');
+  }
   out.webgpu=await ev(`(async()=>{try{if(!navigator.gpu)return 'no navigator.gpu';const a=await navigator.gpu.requestAdapter();return a?'adapter ok':'no adapter'}catch(e){return 'error '+e.message}})()`);
   out.splashGone=await ev(`!document.getElementById('splash')`);
   if(shot){const b=await send('Page.captureScreenshot',{format:'png'});await writeFile(shot,Buffer.from(b.data,'base64'))}

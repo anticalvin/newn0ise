@@ -79,7 +79,8 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 <script type="module">
 import {PAGES,icon} from './ui/kit.js';
 const tools=document.querySelector('#tools'), buttons=document.querySelectorAll('[data-view]');
-const pages=PAGES.filter(p=>!['room','hub','desktop'].includes(p.id));
+// All Tools showcases the creative workspaces. Keep beta routes in the shared switcher and Room.
+const pages=PAGES.filter(p=>!['room','hub','desktop','core','after','physics'].includes(p.id));
 const room=PAGES.find(p=>p.id==='room');if(room&&!n0Device.mobile)pages.push({...room,href:'index.html?room&skip',hint:'Return to the 3D room'});
 const featured=[...document.querySelectorAll('.door')].map(a=>a.getAttribute('href'));
 pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featured.includes(b.href)?featured.indexOf(b.href):99));

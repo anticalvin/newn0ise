@@ -66,3 +66,16 @@
   .nst-track-name{height:52px}.nst-label-head{height:44px;padding-top:16px}
 }
 @media(prefers-reduced-motion:reduce){.nst-clip{transition:none}}
+
+/* Animation stays opt-in. The key editor uses native labels/focus and scrolls on short screens. */
+.nst-key-dot{position:absolute;top:2px;width:5px;height:5px;background:#ffe1a5;transform:translateX(-50%) rotate(45deg);pointer-events:none}
+.nst-animate{box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:#202222;color:#f1f1ed;border:1px solid #515453;border-radius:14px;padding:16px;font:14px/1.4 system-ui}
+.nst-animate::backdrop{background:#0009}.nst-dialog-head,.nst-pair{display:flex;justify-content:space-between;gap:9px;align-items:center}
+.nst-animate h2{font-size:18px;margin:0}.nst-animate p{font-size:13px;color:#c5c7c4;margin:10px 0}
+.nst-animate label{display:grid;gap:4px;flex:1;min-width:0;margin:6px 0;color:#d5d8d3;font-size:12px}
+.nst-animate :is(button,input,select){font:inherit;color:#f1f1ed;background:#303331;border:1px solid #595e5b;border-radius:6px;padding:6px 9px;min-height:36px;min-width:0}
+.nst-animate fieldset{margin:12px 0 0;border:0;padding:0}.nst-animate fieldset legend{font-weight:650}.nst-animate hr{border:0;border-top:1px solid #454a46;margin:15px 0}
+.nst-animate :disabled{opacity:.55}.nst-animate [data-act=starter]{width:100%;text-align:left}.nst-animate .nst-key-status{min-height:2em}
+@media(pointer:coarse){.nst-animate :is(button,input,select){min-height:44px}}
+.nst-actions [data-nst=live-export],.nst-actions [data-nst=silent-export]{border-radius:18px;padding:0 10px;white-space:nowrap;font-size:12px}
+.nst-actions [data-nst=live-export]:disabled,.nst-actions [data-nst=silent-export]:disabled{opacity:.5}

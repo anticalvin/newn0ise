@@ -141,7 +141,11 @@ if(x.state.layer==='boot'){x.act('ok');await wait(400)}
 const demos=()=>x.state.cats.find(c=>c.id==='play').items;
 const toggle=()=>demos().find(i=>i.id==='demo-lock').open();
 const type=async()=>{const field=q('#x-in');if(field.type!=='password')throw Error('visible password');field.value='local-test';x.act('ok');await wait(100)};
-const first=toggle();await type();await type();await first;
+const wrong=toggle();await type();await wrong;
+if(demos().some(i=>i.id==='ex:world'))return 'an arbitrary code opened the demo list';
+const first=toggle(), personal=[...q('#x-dlg-r').querySelectorAll('button')].find(b=>b.textContent==='Use a personal password');
+if(!personal)return 'fresh profile cannot choose to keep a local password';
+personal.click();await wait(50);await type();await type();await first;
 if(!demos().some(i=>i.id==='ex:world'))return 'missing South Africa';
 await toggle();if(demos().some(i=>i.id==='ex:world'))return 'still visible';
 const second=toggle();await type();await second;

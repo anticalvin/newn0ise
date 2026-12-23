@@ -59,5 +59,20 @@ const StudioTimelineView = (() => {
     {id:'fitSelection',label:'Zoom to selection',enabled:!!hasSelection,reason:'Select a clip first.'},
     {id:'import',label:'Import video…',enabled:true}
   ];
-  return {PAD,MIN_CLIP,inside,trimIn,trimOut,clipMenu,trackMenu,clamp,fitPps,limits,zoomAround,fitRange,fitSequence,pinch,followPlayhead};
+  /* A stalled browser storage/image/font load must not trap the export
+     modal. The caller owns the abort controller; clear listeners and timer
+     regardless of whether readiness, cancellation or timeout wins. */
+  function waitForExportReady(work,signal,timeoutMs=30000) {
+    return new Promise((resolve,reject)=>{
+      let timer;
+      const clean=()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);};
+      const finish=(ok,value)=>{clean();(ok?resolve:reject)(value);};
+      const abort=()=>{const e=Error('Export canceled.');e.name='AbortError';finish(false,e);};
+      if(signal?.aborted)return abort();
+      signal?.addEventListener('abort',abort,{once:true});
+      timer=setTimeout(()=>finish(false,Error('Export preparation took too long. Try again or reconnect the source.')),timeoutMs);
+      Promise.resolve().then(()=>{if(signal?.aborted){abort();return;}return work();}).then(value=>finish(true,value),error=>finish(false,error));
+    });
+  }
+  return {waitForExportReady,PAD,MIN_CLIP,inside,trimIn,trimOut,clipMenu,trackMenu,clamp,fitPps,limits,zoomAround,fitRange,fitSequence,pinch,followPlayhead};
 })();

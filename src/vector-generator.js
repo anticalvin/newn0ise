@@ -539,9 +539,23 @@ export function viewBox(paths) {
   return [-radius,-radius,radius*2,radius*2];
 }
 
+// One physical layout for SVG and Studio. SVG uses xMidYMid meet: the tighter
+// axis sets the uniform scale; the viewBox is centred on the generator origin.
+export function vectorOutputLayout(paths,frame) {
+  const base = viewBox(paths);
+  if (!(frame?.w > 0 && frame.h > 0)) return {size:base.slice(2),box:base,scale:1,offset:[0,0]};
+  const size = [frame.w,frame.h];
+  const box = frameViewBox(base,...size).map(n => Math.round(n*1000)/1000);
+  const scale = Math.min(size[0]/box[2],size[1]/box[3]);
+  // Rounding x/y and extent in the existing file format can shift an odd-sized
+  // frame's centre by half a thousandth. Preserve even that shift in Studio.
+  const offset = [-(box[0]+box[2]/2)*scale,-(box[1]+box[3]/2)*scale];
+  return {size,box,scale,offset};
+}
+
 /* frame: optional {w,h} from Lab's canvas size. The viewBox is framed to that ratio and the SVG's width and height are the chosen pixels, so the file and the preview agree. */
 export function exportVectorSVG(definition,frame,plate) {
-  const paths = generateGeometry(definition), base = viewBox(paths);
+  const paths = generateGeometry(definition), {size,box} = vectorOutputLayout(paths,frame);
   let output = paths;
   if (plate != null) {
     const {style} = validateDefinition(definition);
@@ -549,11 +563,7 @@ export function exportVectorSVG(definition,frame,plate) {
     output = paths.filter((_,i) => isAccent(style,i) === (plate === 'accent'));
     if (!output.length) throw Error('This plate has no paths. Adjust the accent interval or add more paths.');
   }
-  if (frame && frame.w > 0 && frame.h > 0) {
-    const box = frameViewBox(base,frame.w,frame.h).map(n => Math.round(n*1000)/1000);
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${frame.w}" height="${frame.h}" viewBox="${box.join(' ')}">${geometryMarkup(output)}</svg>`;
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${base[2]}" height="${base[3]}" viewBox="${base.join(' ')}">${geometryMarkup(output)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size[0]}" height="${size[1]}" viewBox="${box.join(' ')}">${geometryMarkup(output)}</svg>`;
 }
 
 function random(seed) {

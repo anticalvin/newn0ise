@@ -69,3 +69,13 @@ test('normalize refuses a mask that points at its own layer, bad styles, and sty
     lay('adj','adjustment',{style:{shadow:{}}}),lay('c','crt')]},v => v);
   assert.ok(!doc.layers[0].mask && !doc.layers[0].style && !doc.layers[1].style);
 });
+
+test('linked mask status identifies a deleted source without erasing the editable reference',()=>{
+  const target=lay('photo','shape',{mask:{kind:'layer',ref:'stencil',channel:'alpha',invert:false}});
+  const stencil=lay('stencil','shape',{name:'Circle stencil',visible:false});
+  const info=F.maskLinkInfo([target,stencil],target); assert.equal(info.status,'linked'); assert.equal(info.source.name,'Circle stencil');
+  assert.equal(F.maskLinkInfo([target],target).status,'missing'); assert.equal(target.mask.ref,'stencil');
+  stencil.name='Renamed stencil'; assert.equal(F.maskLinkInfo([target,stencil],target).source.name,'Renamed stencil');
+  stencil.mask={kind:'layer',ref:'photo'}; assert.equal(F.maskLinkInfo([target,stencil],target).status,'invalid');
+  assert.equal(F.maskLinkInfo([stencil],lay('unmasked','shape')),null);
+});

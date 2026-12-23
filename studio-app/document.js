@@ -141,6 +141,31 @@ const StudioDocument = (() => {
     return out;
   }
   const color = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  // Opacity keys are a percentage of the static layer opacity. Times are clip-local;
+  // trim/split update the offset so the surviving part of an envelope doesn't jump.
+  const keyTick = t => Math.round(t*1000000)/1000000;
+  function cleanOpacityKeys(raw) {
+    if (!Array.isArray(raw)) return [];
+    const byTime = new Map();
+    for (const key of raw.slice(0,256)) {
+      if (key && Number.isFinite(key.t) && key.t >= -6000 && key.t <= 6000 && Number.isFinite(key.v))
+        byTime.set(keyTick(key.t),clamp(key.v,0,100));
+    }
+    return [...byTime].sort((a,b) => a[0]-b[0]).map(([t,v]) => ({t,v}));
+  }
+  const localKeyTime = (l,t) => keyTick(t-(l.start || 0)+(l.opacityKeyOffset || 0));
+  function keyValue(l,time) {
+    const keys = l.opacityKeys;
+    if (!keys?.length) return 100;
+    const t = localKeyTime(l,time);
+    if (t <= keys[0].t) return keys[0].v;
+    for (let i=1;i<keys.length;i++) if (t <= keys[i].t) {
+      const a = keys[i-1], b = keys[i]; return a.v+(b.v-a.v)*(t-a.t)/(b.t-a.t);
+    }
+    return keys[keys.length-1].v;
+  }
+  const opacityAt = (l,t) => l.opacityKeys?.length ? l.opacity*keyValue(l,t)/100 : l.opacity;
+
   function normalize(raw,validateDefinition) {
     if (!raw || raw.format !== 'n0ise-studio' || ![1,2].includes(raw.version) ||
       !(Object.hasOwn(sizes,raw.ratio) || (raw.ratio === 'custom' && validSize(raw.size))) || !Array.isArray(raw.layers)) {
@@ -173,6 +198,9 @@ const StudioDocument = (() => {
       if (l.type === 'video') {
         if (typeof item.videoId !== 'string' || !item.videoId) throw new Error('This project contains an invalid video.');
         l.videoId = item.videoId.slice(0,80);
+        if (typeof item.videoName === 'string') l.videoName = item.videoName.slice(0,255);
+        if (Number.isSafeInteger(item.videoBytes) && item.videoBytes > 0) l.videoBytes = item.videoBytes;
+        if (typeof item.videoHash === 'string' && /^[0-9a-f]{64}$/.test(item.videoHash)) l.videoHash = item.videoHash;
         l.width = number(item.width,640,1,8192); l.height = number(item.height,360,1,8192);
         l.srcDur = number(item.srcDur,1,.05,6000); l.trim = number(item.trim,0,0,6000);
         l.volume = number(item.volume,1,0,1); l.muted = item.muted === true;
@@ -249,6 +277,11 @@ const StudioDocument = (() => {
         }
       }
       if (l.type === 'text') {
+        const keys = cleanOpacityKeys(item.opacityKeys);
+        if (keys.length) {
+          l.opacityKeys = keys;
+          if (Number.isFinite(item.opacityKeyOffset) && item.opacityKeyOffset) l.opacityKeyOffset = number(item.opacityKeyOffset,0,-6000,6000);
+        }
         l.text = String(item.text ?? 'Type here').slice(0,2000);
         l.font = typeof item.font === 'string' && /^[A-Za-z0-9 ]{2,40}$|^(sans-serif|serif|monospace)$/.test(item.font) ? item.font : 'sans-serif';
         if (Number.isFinite(item.fontWeight)) l.fontWeight = Math.max(100,Math.min(900,Math.round(item.fontWeight/100)*100));
@@ -374,5 +407,5 @@ const StudioDocument = (() => {
     if (!t.visible || !t.opacity || (g && (!g.visible || !g.opacity)) || (t.dur !== undefined && t.start !== undefined && !(time >= t.start && time < t.start+t.dur))) return 'hidden';
     return 'ok';
   }
-  return {copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
+  return {keyTick,cleanOpacityKeys,localKeyTime,keyValue,opacityAt,copyLayers,selectableLayers,solidFill,matchingFill,inverseSelection,clipRefusal,clipState,repairGroups,sizes,ratios,minSize,maxSize,validSize,dimensions,ratioName,labels,create,layer,sceneLayer,normalize,copy,clamp,id,history,connect,pipeline,outputConnected:g => pipeline(g) !== null};
 })();

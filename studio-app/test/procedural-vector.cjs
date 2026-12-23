@@ -43,7 +43,9 @@ async function saveStudio(page) {
 
 async function studioSVG(page) {
   await page.locator('#export').click();
-  return download(page,page.getByRole('button',{name:'Download SVG'}));
+  const event=page.waitForEvent('download'); await page.getByRole('button',{name:'Download SVG'}).click();
+  const confirm=page.getByRole('button',{name:/^Download (mixed|flattened) SVG$/}); if(await confirm.isVisible()) await confirm.click();
+  return require('node:fs').promises.readFile(await (await event).path(),'utf8');
 }
 
 async function changeValue(page,id,value) {

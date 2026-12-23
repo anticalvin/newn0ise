@@ -1,6 +1,8 @@
 # n0ise
 > Browser creative suite and game engine (no build step). Agents: start with AGENTS.md.
 
+- [Workspace map](https://n0ise.art/.well-known/n0ise-navigation.json): actual routes, native formats, handoffs and limitations. [Workspace guide](https://n0ise.art/docs/AGENT-NAVIGATION.md) · [Map JSON Schema](https://n0ise.art/.well-known/n0ise-navigation.schema.json).
+
 ## Make 3D models from text (agents)
 - [Agent guide + cheat sheet](docs/MODELING_AGENT.md): one call, strict errors with fixes, four-view PNG, ten rules, common mistakes
 - [Language reference + 10 worked examples](docs/MODELING.md): generated from the code

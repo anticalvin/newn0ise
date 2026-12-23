@@ -153,3 +153,16 @@ test('group duplicate returns actual editable members and rebinds internal masks
   assert.match(msg(()=>run([{tool:'layer.duplicate',args:{layer:'kit',id:'toolarge'}}],big)),/120 layers/);
   assert.equal(JSON.stringify(big),before,'over-budget duplication changes nothing');
 });
+
+test('layer masks reject self, unavailable targets and circular links without rewriting the source', () => {
+  const p = base1(), bad = (layer,ref,project = p) => msg(() => run([{tool:'mask.set',args:{layer,kind:'layer',ref}}],project));
+  assert.match(bad('box1','box1'),/cannot mask itself/);
+  assert.match(bad('box1','missing'),/source layer is missing/);
+  assert.match(bad('box1','background'),/picture layer/);
+  const linked = run([{tool:'mask.set',args:{layer:'box1',kind:'layer',ref:'box2'}},{tool:'mask.set',args:{layer:'box2',kind:'layer',ref:'box3'}}],p).project;
+  const before = JSON.stringify(linked); assert.match(bad('box3','box1',linked),/circular mask/); assert.equal(JSON.stringify(linked),before);
+  const locked = run([{tool:'layer.set',args:{layer:'box1',locked:true}}],p).project;
+  assert.match(bad('box1','box2',locked),/Unlock/);
+  same(at(linked,'box1').mask,{kind:'layer',ref:'box2',channel:'alpha',invert:false});
+  assert.equal(at(p,'box1').mask,undefined);
+});

@@ -3,6 +3,7 @@ import { el, btn, clamp, typing, flags, reducedMotion } from './util.js';
 import { icon, wallpaper, WALLS } from './icons.js';
 import { APPS, byId, isMobile } from './apps.js';
 import { createStore } from './store.js';
+import {WALLPAPER_MESSAGE,DESKTOP_STORAGE_KEY,savedWallpaper} from './wallpaper-bridge.js';
 import { createWM } from './wm.js';
 import { mountPage, resolveAppUrl } from './frame.js';
 import { NATIVE } from './builtins.js';
@@ -96,11 +97,28 @@ export function start({ storage = localStorage } = {}) {
   }
 
   /* ---------- preferences ---------- */
-  function applyPrefs() {
-    const p = store.state.prefs; $('#wall').src = wallpaper(store.state.wall);
-    desk.classList.toggle('dark', p.dark); desk.classList.toggle('reduce', p.reduce); desk.classList.toggle('nomag', !p.magnify); flags.reduce = !!p.reduce;
-    store.save();
+  let shownWall=null;
+  function paintWallpaper(){
+    const wall=store.state.wall;
+    if(wall===shownWall)return false;
+    const changed=shownWall!==null;shownWall=wall;$('#wall').src=wallpaper(wall);
+    if(embedded)parent.postMessage({type:WALLPAPER_MESSAGE,wall},location.origin);
+    return changed;
   }
+  function applyPrefs() {
+    const p = store.state.prefs;const wallpaperChanged=paintWallpaper();
+    desk.classList.toggle('dark', p.dark); desk.classList.toggle('reduce', p.reduce); desk.classList.toggle('nomag', !p.magnify); flags.reduce = !!p.reduce;
+    // Wallpaper selections are durable before the user can close/reload the Room.
+    if(wallpaperChanged)store.flush();else store.save();
+  }
+
+  // A separately opened Orchard tab can change the same wallpaper record.
+  // Reflect that preference without re-saving an unrelated stale window layout.
+  addEventListener('storage',e=>{
+    if(e.key!==DESKTOP_STORAGE_KEY&&e.key!==null)return;
+    const wall=savedWallpaper(storage);if(wall===store.state.wall)return;
+    store.state.wall=wall;paintWallpaper();
+  });
 
   /* ---------- menus ---------- */
   function hideMenu() { if (menu) { const a = menu.anchor; menu.node.remove(); menu = null; a && a.setAttribute('aria-expanded', 'false'); } }

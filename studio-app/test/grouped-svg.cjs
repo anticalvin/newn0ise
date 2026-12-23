@@ -15,6 +15,7 @@ async function download(page,format) {
   await page.locator('#export').click();
   const wait = page.waitForEvent('download');
   await page.getByRole('dialog').getByRole('button',{name:'Download '+format,exact:true}).click();
+  if (format==='SVG') { const confirm=page.getByRole('button',{name:'Download flattened SVG',exact:true}); if (await confirm.isVisible()) await confirm.click(); }
   return readFile(await (await wait).path());
 }
 async function inspect(page,svg,png) {
