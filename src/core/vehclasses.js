@@ -1,6 +1,6 @@
 // Vehicle classes: one table that says what each kind of vehicle IS (body, wheelbase, mass, which axle is driven, handling profile). The handling numbers themselves live in handling.js
 // (versioned shared profiles), so a class is a name for a body plus a profile, and every route that reads profiles (the streamed world car, traffic, the level car) sees the same values.
-// Bodies are the procedural models in carmodel.js: the saloon, minibus and bakkie are lofted bodies of their own; the metro, hatch, SUV, van and truck share one modern skin (carmodern.js).
+// Bodies are the procedural models in carmodel.js: the minibus and bakkie are lofted bodies of their own; the saloon, police car, metro, hatch, SUV, van and truck share one modern skin (carmodern.js).
 export const VEHICLE_CLASSES = {
   metro: { name: 'Metro sedan', model: 'metro', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.72, mass: 1380, drive: 'fwd', color: '#d8dadb', len: 4.62 },
   hatch: { name: 'Mshini hatch', model: 'hatch', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.56, mass: 1120, drive: 'fwd', color: '#b8352a', len: 4.02 },

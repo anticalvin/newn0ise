@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { MODERN, modernGeometry, modernSkin, modernDoor, trafficWheels } from './carmodern.js';
+import { modernGeometry, modernSkin, modernDoor, trafficWheels } from './carmodern.js';
 
 export const GROUND = -0.8;
 const Y = y => y + GROUND;
@@ -15,7 +15,7 @@ export const VEHICLES = {
   compact: { name: 'Pico', L: 3.7, W: 1.7, H: 1.46, wb: 2.4, track: 1.48, wr: 0.31, belt: 0.92, cabin: [-1.0, 1.0], mass: 1110, drive: 'fwd', power: 0.78, top: 50, steer: 0.6, grip: 1.0, stiff: 19, damp: 1.8, color: '#9c5144' },
   utility: { name: 'Atlas', L: 4.95, W: 2.02, H: 1.76, wb: 2.9, track: 1.7, wr: 0.38, belt: 1.08, cabin: [-1.55, 1.05], mass: 2200, drive: 'awd', power: 0.92, top: 48, steer: 0.46, grip: 0.95, stiff: 26, damp: 2.4, rack: true, color: '#b7b8b4' },
   // South African streets: lofted bodies (loftBody), original shapes in the spirit of the cars everybody knows. No makers' names, badges or logos.
-  saloon: { name: 'Gusheshe', loft: 'saloon', L: 4.33, W: 1.68, H: 1.39, wb: 2.57, track: 1.46, wr: 0.305, belt: 0.9, cabin: [-1.2, 0.8], ga: 0.45, gb: 0.385, screen: 0.56, back: 0.42, mass: 1210, drive: 'rwd', power: 0.95, top: 58, steer: 0.55, grip: 1.0, stiff: 20, damp: 1.9, color: '#b8322a' },
+  saloon: { name: 'Gusheshe', modern: 'saloon', loft: 'saloon', L: 4.33, W: 1.68, H: 1.39, wb: 2.57, track: 1.46, wr: 0.305, belt: 0.9, cabin: [-1.2, 0.8], ga: 0.45, gb: 0.385, screen: 0.56, back: 0.42, mass: 1210, drive: 'rwd', power: 0.95, top: 58, steer: 0.55, grip: 1.0, stiff: 20, damp: 1.9, color: '#b8322a' },
   minibus: { name: 'Siyaya minibus', loft: 'minibus', L: 5.36, W: 1.88, H: 2.2, wb: 3.1, track: 1.64, wr: 0.34, belt: 1.18, cabin: [-2.58, 1.78], ga: 0.465, gb: 0.42, screen: 0.72, back: 0.12, mass: 2300, drive: 'rwd', power: 0.8, top: 44, steer: 0.5, grip: 0.92, stiff: 24, damp: 2.2, color: '#efede4' },
   bakkie: { name: 'Bakkie', loft: 'bakkie', L: 5.02, W: 1.8, H: 1.78, wb: 3.0, track: 1.54, wr: 0.375, belt: 1.08, cabin: [-0.62, 1.12], ga: 0.455, gb: 0.39, screen: 0.6, back: 0.16, mass: 1850, drive: 'rwd', power: 0.9, top: 47, steer: 0.48, grip: 0.94, stiff: 25, damp: 2.3, color: '#d8d5c8' },
   hatch: { name: 'Mshini hatch', modern: 'hatch', loft: 'saloon', L: 4.02, W: 1.76, H: 1.46, wb: 2.56, track: 1.5, wr: 0.315, belt: 0.95, cabin: [-1.2, 0.9], ga: 0.45, gb: 0.39, screen: 0.6, back: 0.34, mass: 1020, drive: 'fwd', power: 0.74, top: 48, steer: 0.58, grip: 1.0, stiff: 19, damp: 1.8, color: '#b8352a' },
@@ -24,7 +24,7 @@ export const VEHICLES = {
   panelvan: { name: 'Delivery van', modern: 'panelvan', loft: 'saloon', L: 5.4, W: 1.98, H: 2.4, wb: 3.4, track: 1.7, wr: 0.35, belt: 1.24, cabin: [0.3, 1.66], ga: 0.455, gb: 0.43, screen: 0.6, back: 0.2, mass: 2100, drive: 'fwd', power: 0.95, top: 42, steer: 0.48, grip: 0.95, stiff: 26, damp: 2.4, color: '#e6e5df' },
   boxtruck: { name: 'Box truck', modern: 'boxtruck', loft: 'saloon', L: 7.2, W: 2.2, H: 2.6, wb: 5.4, track: 1.86, wr: 0.43, belt: 1.54, cabin: [1.0, 2.6], ga: 0.455, gb: 0.42, screen: 0.5, back: 0.1, mass: 6200, drive: 'rwd', power: 1.1, top: 34, steer: 0.44, grip: 0.92, stiff: 32, damp: 3.0, color: '#c4452f' },
   cashvan: { name: 'Cash van', loft: 'bakkie', cargo: 2.32, L: 5.4, W: 1.98, H: 1.98, wb: 3.3, track: 1.68, wr: 0.4, belt: 1.18, cabin: [0.1, 1.46], ga: 0.455, gb: 0.41, screen: 0.5, back: 0.1, mass: 5200, drive: 'rwd', power: 1.1, top: 36, steer: 0.44, grip: 0.95, stiff: 30, damp: 2.8, color: '#e9e6da' },
-  police: { name: 'Police saloon', loft: 'saloon', livery: true, L: 4.45, W: 1.72, H: 1.42, wb: 2.63, track: 1.48, wr: 0.315, belt: 0.92, cabin: [-1.22, 0.84], ga: 0.45, gb: 0.39, screen: 0.6, back: 0.44, mass: 1390, drive: 'rwd', power: 1.1, top: 62, steer: 0.55, grip: 1.05, stiff: 22, damp: 2.0, color: '#f1f1ec' },
+  police: { name: 'Police saloon', modern: 'saloon', loft: 'saloon', livery: true, L: 4.45, W: 1.72, H: 1.42, wb: 2.63, track: 1.48, wr: 0.315, belt: 0.92, cabin: [-1.22, 0.84], ga: 0.45, gb: 0.39, screen: 0.6, back: 0.44, mass: 1390, drive: 'rwd', power: 1.1, top: 62, steer: 0.55, grip: 1.05, stiff: 22, damp: 2.0, color: '#f1f1ec' },
 };
 // what a working vehicle carries on top of its body: the same tuples as faceParts, colour null = painted with the body
 function extras(p) {
@@ -55,7 +55,7 @@ export function loftBody(p, step = 0.07) {
 }
 /** The whole car as one light geometry for traffic: `color` attribute plus `paintMask` (1 where the instance colour paints it). Same proportions as the car you drive. Wheels on the ground at y = 0. */
 export function trafficGeometry(profile) {
-  if (MODERN[profile]) return modernGeometry(VEHICLES[profile], profile);
+  if (VEHICLES[profile]?.modern) return modernGeometry(VEHICLES[profile], VEHICLES[profile].modern);
   const p = VEHICLES[profile], hl = p.L / 2, parts = [], add = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, c = new THREE.Color(hex ?? 0xffffff), a = new Float32Array(n * 3), m = new Float32Array(n).fill(hex == null ? 1 : 0); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('paintMask', new THREE.BufferAttribute(m, 1)); parts.push(g); };
   const bx = (w, h, d, x, y, z, c) => add(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c), up = g => g.translate(0, -GROUND, 0), ga = p.W * p.ga, gb = p.W * p.gb, zf = p.cabin[1] - p.screen, zr = p.cabin[0] + p.back, yt = p.H - 0.04;
   add(up(loftBody(p, 0.2))); add(up(greenhouse(p)), 0x1a242c); for (const sx of [-1, 1]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([sx * ga, p.belt, p.cabin[0], sx * ga, p.belt, p.cabin[1], sx * gb, yt, zf, sx * gb, yt, zr], 3)); g.setIndex(sx > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]); add(g, 0x1a242c); }
@@ -192,7 +192,7 @@ export function buildCarModel(profile = 'coupe', color) {
   // lamps, grille, plates, exhaust
   const hlM = new THREE.MeshStandardMaterial({ color: 0xe9f2ff, emissive: 0xcfe6ff, emissiveIntensity: 0.15, roughness: 0.2 }), tlM = new THREE.MeshStandardMaterial({ color: 0x8a1a14, emissive: 0xff2210, emissiveIntensity: 0.25, roughness: 0.3 });
   const heads = [], tails = [];
-  const later = []; if (skin) skin.fittings((w, h, d, x, y, z, c, ry, role) => { const m = c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : c === 0xe3e1d2 && w > .4 ? null : mat(c, c === 0x8f989c ? .15 : .6, c === 0x8f989c ? .9 : 0); if (!m) return; const o = box(w, h, d, m, x, Y(y), z, body); o.rotation.y = ry || 0; if (m === hlM) heads.push(o); if (m === tlM) tails.push(o); if (role) later.push([o, Math.sign(x)]); });
+  const later = []; if (skin) skin.fittings((w, h, d, x, y, z, c, ry, role) => { const m = c == null ? paint : c === 0xf1f3ea ? hlM : c === 0xb3241b ? tlM : c === 0xe3e1d2 && w > .4 ? null : mat(c, c === 0x8f989c ? .15 : .6, c === 0x8f989c ? .9 : 0); if (!m) return; const o = role === 'round' ? new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 20).rotateX(Math.PI / 2), m) : box(w, h, d, m, x, Y(y), z, body); if (role === 'round') { o.position.set(x, Y(y), z); body.add(o); role = ''; } o.rotation.y = ry || 0; if (m === hlM) heads.push(o); if (m === tlM) tails.push(o); if (role) later.push([o, Math.sign(x)]); });
   else if (p.loft) { for (const [w, h, d, x, y, z, c] of [...faceParts(p), ...extras(p)]) for (const sx of x ? [-1, 1] : [1]) { const lamp = c === 0xf1f3ea, red = c === 0xb3241b, m = c == null ? paint : lamp ? hlM : red ? tlM : mat(c, c === 0xb9bdbb ? 0.25 : 0.6, c === 0xb9bdbb ? 0.9 : 0); let o; if (lamp && p.loft === 'saloon') { o = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 18).rotateX(Math.PI / 2), m); o.position.set(sx * x, Y(y), z); body.add(o); } else o = box(w, h, d, m, sx * x, Y(y), z, body); if (lamp) heads.push(o); if (red) tails.push(o); }
     if (p.loft === 'minibus') for (const f of [0.24, 0.47, 0.7]) for (const sx of [-1, 1]) bar([sx * (ga + 0.004), yb, z0 + (z1 - z0) * f], [sx * (gb + 0.004), yt, zr + (zf - zr) * f], 0.08, 0.05, paint); if (p.loft === 'bakkie') box(p.W - 0.3, 0.04, hl + z0 - 0.15, trim, 0, Y(0.62), (-hl + z0) / 2, body); }
   else for (const sx of [-1, 1]) { heads.push(box(p.W * 0.22, 0.1, 0.06, hlM, sx * p.W * 0.33, Y(p.belt - 0.18), hl + 0.0, body)); tails.push(box(p.W * 0.26, 0.09, 0.05, tlM, sx * p.W * 0.31, Y(p.belt - 0.22), -hl - 0.01, body)); box(0.07, 0.07, 0.3, chrome, sx * p.W * 0.3, Y(0.3), -hl + 0.05, body).rotation.x = Math.PI / 2; }

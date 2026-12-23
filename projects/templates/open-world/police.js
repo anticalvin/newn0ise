@@ -32,7 +32,7 @@ export class Police {
   add(h) { this.heat = Math.min(8, this.heat + h); }
   /* a marked saloon from the same lofted body as the traffic, with two lamps that flash */
   mesh() {
-    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.55, -0.2); g.add(l); return l; };
+    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.48, -0.22); g.add(l); return l; };
     m.castShadow = true; m.userData.shared = true; g.add(m); g.userData = { r: lamp(-0.28, this.mat.red), bl: lamp(0.28, this.mat.blue) }; g.traverse(o => { if (o.isMesh) o.userData.shared = true; }); return g;
   }
   dispatch(st) {
