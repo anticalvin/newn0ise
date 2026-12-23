@@ -56,7 +56,7 @@ export const ACTIONS = {
     [0.22, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.35, 0, -1.35], shR: [0.1, 0, 0], ftR: [-0.3, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1], laL: [-0.5, 0, 0], laR: [-0.5, 0, 0], bpos: [0, -0.04, 0.05], head: [0, -0.6, 0] }],
     [0.32, { hips: [0, 1.15, 0], chest: [0, -0.2, 0], spine: [0, 0, 0.18], thR: [-1.35, 0, -1.35], shR: [0.1, 0, 0], thL: [0.2, 0, 0.1], shL: [0.35, 0, 0], uaL: [-0.4, 0, 0.9], uaR: [-0.5, 0, -1.1] }], [0.62, {}]], { snap: 0.03 }),
   airkick: mk(0.5, [[0, {}], [0.08, { thL: [-1.25, 0, 0], shL: [0.15, 0, 0], thR: [0.35, 0, -0.1], shR: [1.5, 0, 0], spine: [0.22, 0, 0], uaL: [-0.4, 0, 0.7], uaR: [-0.4, 0, -0.7], laL: [-0.8, 0, 0], laR: [-0.8, 0, 0] }], [0.4, { thL: [-1.25, 0, 0], shL: [0.15, 0, 0], thR: [0.35, 0, -0.1], shR: [1.5, 0, 0], spine: [0.22, 0, 0] }], [0.5, {}]]),
-  block: mk(0.3, [[0, {}], [0.08, { uaR: [-1.4, -0.3, -0.35], laR: [-2.5, 0, 0], uaL: [-1.35, 0.3, 0.35], laL: [-2.45, 0, 0], spine: [0.25, 0, 0], head: [0.25, 0, 0], bpos: [0, -0.12, 0] }], [0.3, {}]], { hold: true, fadeOut: 0.08 }),
+  block: mk(0.3, [[0, {}], [0.08, { uaR: [-0.92, 0.5, -0.06], laR: [-2.12, 0, 0], uaL: [-1.0, -0.1, 0.06], laL: [-2.0, 0, 0], spine: [0.14, 0, 0], head: [0.24, 0.4, 0], bpos: [0, -0.07, 0] }], [0.3, {}]], { hold: true, fadeOut: 0.08 }),
   blockHit: mk(0.2, [[0, {}], [0.04, { spine: [-0.14, 0, 0], chest: [-0.08, 0, 0], head: [-0.15, 0, 0], bpos: [0, -0.14, -0.1] }], [0.2, {}]], { fadeIn: 0.02 }),
   hitF: mk(0.4, [[0, {}], [0.06, { body: [-0.22, 0, 0], spine: [-0.32, 0, 0], chest: [-0.2, 0, 0], head: [-0.65, 0, 0], uaR: [-0.35, 0, -0.9], uaL: [-0.35, 0, 0.9], laR: [-0.8, 0, 0], laL: [-0.8, 0, 0], bpos: [0, -0.04, -0.14] }], [0.2, { body: [-0.1, 0, 0], spine: [-0.14, 0, 0], head: [-0.25, 0, 0], bpos: [0, -0.05, -0.08] }], [0.4, {}]], { snap: 0.035, fadeOut: 0.16 }),
   hitB: mk(0.4, [[0, {}], [0.06, { body: [0.26, 0, 0], spine: [0.35, 0, 0], chest: [0.2, 0, 0], head: [0.5, 0, 0], uaR: [0.3, 0, -0.9], uaL: [0.3, 0, 0.9], bpos: [0, -0.04, 0.14] }], [0.4, {}]], { snap: 0.035 }),
@@ -82,8 +82,11 @@ export const ACTIONS = {
     [.75, {}],
   ], { snap: .06, fadeIn: .045 }),
   carry2: mk(0.2, [[0, {}], [0.2, { uaR: [-0.95, 0, -0.1], laR: [-1.2, 0.35, 0], uaL: [-0.95, 0, 0.1], laL: [-1.2, -0.35, 0], spine: [-0.04, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
-  dodge: mk(0.5, [[0, {}], [0.07, { body: [0, 0, 0], bpos: [0, -0.3, 0.08], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0], uaR: [-1.2, 0, -0.3], uaL: [-1.2, 0, 0.3], laR: [-2.4, 0, 0], laL: [-2.4, 0, 0] }],
-    [0.4, { body: [TAU, 0, 0], bpos: [0, -0.32, 0.1], spine: [0.7, 0, 0], head: [0.4, 0, 0], thR: [-1.35, 0, 0], shR: [2.0, 0, 0], thL: [-1.3, 0, 0], shL: [2.0, 0, 0] }], [0.5, { body: [TAU, 0, 0], bpos: [0, -0.12, 0.05] }]], { snap: 0.03, fadeIn: 0.02, fadeOut: 0.1 }),
+  // a shoulder roll along the floor: down on the hands, over the back with the knees in, up on the feet
+  dodge: mk(0.5, [[0, {}], [0.07, { body: [0.9, 0, 0], bpos: [0, -0.36, 0.08], spine: [0.7, 0, 0], head: [0.55, 0, 0], thR: [-1.5, 0, 0], shR: [2.0, 0, 0], thL: [-1.2, 0, 0], shL: [1.9, 0, 0], uaR: [-1.9, 0, -0.2], uaL: [-1.9, 0, 0.2], laR: [-0.7, 0, 0], laL: [-0.7, 0, 0] }],
+    [0.16, { body: [2.9, 0, 0.12], bpos: [0, -0.4, 0.1], spine: [0.9, 0, 0], head: [0.8, 0, 0], thR: [-1.95, 0, 0], shR: [2.35, 0, 0], thL: [-1.85, 0, 0], shL: [2.35, 0, 0], uaR: [-1.2, 0, -0.2], uaL: [-1.2, 0, 0.2], laR: [-1.9, 0, 0], laL: [-1.9, 0, 0] }],
+    [0.26, { body: [4.7, 0, 0.06], bpos: [0, -0.79, 0.1], spine: [0.85, 0, 0], head: [0.7, 0, 0], thR: [-1.95, 0, 0], shR: [2.35, 0, 0], thL: [-1.85, 0, 0], shL: [2.35, 0, 0], uaR: [-1.0, 0, -0.2], uaL: [-1.0, 0, 0.2], laR: [-1.9, 0, 0], laL: [-1.9, 0, 0] }],
+    [0.38, { body: [TAU - 0.25, 0, 0], bpos: [0, -0.58, 0.1], spine: [0.7, 0, 0], head: [0.3, 0, 0], thR: [-1.6, 0, 0], shR: [2.3, 0, 0], thL: [-1.3, 0, 0], shL: [2.2, 0, 0], uaR: [-0.8, 0, -0.3], uaL: [-0.8, 0, 0.3], laR: [-1.2, 0, 0], laL: [-1.2, 0, 0] }], [0.5, { body: [TAU, 0, 0], bpos: [0, -0.12, 0.05] }]], { snap: 0.024, fadeIn: 0.02, fadeOut: 0.1 }),
   // ---- more strikes (moves.js picks them; the other-handed versions are mirrored below) ----
   uppercut: mk(0.52, [[0, {}], [0.1, { uaR: [0.25, 0, -0.18], laR: [-1.75, 0, 0], chest: [0.12, -0.5, 0], hips: [0, -0.35, 0], spine: [0.34, 0, 0], bpos: [0, -0.19, 0.02], thL: [-0.65, 0, 0.1], shL: [0.85, 0, 0], thR: [0.1, 0, -0.1], shR: [0.8, 0, 0] }],
     [0.2, { uaR: [-1.32, 0.12, 0.08], laR: [-1.72, 0, 0], chest: [-0.12, 0.66, 0], hips: [0, 0.5, 0], spine: [-0.04, 0, 0], bpos: [0, 0.01, 0.15], thL: [-0.3, 0, 0.08], shL: [0.25, 0, 0], thR: [0.22, 0, -0.06], shR: [0.35, 0, 0], ftR: [0.5, 0, 0], head: [-0.05, -0.3, 0] }],
@@ -245,7 +248,7 @@ export class Character {
     if (typeof s === 'number') s = { speed: s, vf: s, vs: 0, onGround: onGround !== false, vy: vy || 0, depth: depth || 0, leanF: 0, leanR: 0, stance: 0, act: null, actT: 0, actHold: false, blocking: false, landT: 0 };
     if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
     for (const k of ['speed', 'vf', 'vs', 'vy', 'depth', 'leanF', 'leanR', 'stance', 'landT', 'actT']) if (!Number.isFinite(s[k])) s = { ...s, [k]: 0 };
-    const gaitOn = !!(s.ground && !PROC_GAIT_OFF && s.onGround && !s.riding && s.depth < 1.3 && !s.swim && this.gaitEnabled !== false);
+    const gaitOn = s.act !== 'dodge' && !!(s.ground && !PROC_GAIT_OFF && s.onGround && !s.riding && s.depth < 1.3 && !s.swim && this.gaitEnabled !== false);
     this.gaitW += ((gaitOn ? 1 : 0) - this.gaitW) * Math.min(1, dt * 12); if (!gaitOn && this.gait) this.gait.reset();
     const gl = this.gaitLegW;   // 1 while the planner owns the legs: clip legs, bob and big torso twist step aside
     this.dtLast = dt; this.t += dt; const L = this.loco, set = (b, x = 0, y = 0, z = 0) => { const i = BI[b] * 3; L[i] = x; L[i + 1] = y; L[i + 2] = z; };
@@ -444,12 +447,13 @@ export class Character {
       for (let b = 10; b < 16; b++) { const n = N[b], i = b * 3; cur[i] = n.rotation.x; cur[i + 1] = n.rotation.y; cur[i + 2] = n.rotation.z; vel[i] = vel[i + 1] = vel[i + 2] = 0; }
     } else if (this.gait) this.gait.live = false;
     // ---- an authored pose bends the knees, which lifts the feet: put the lowest one (or, sliding, the hip) back on the floor ----
-    { const on = s.onGround && A && !A.air && (STRIKES[s.act] && !STRIKES[s.act].air || /^(hit|slide)/.test(s.act)) ? wEnv : 0; let want = 0;
+    { const on = s.onGround && A && !A.air && (STRIKES[s.act] && !STRIKES[s.act].air || /^(hit|slide|dodge)/.test(s.act)) ? wEnv : 0; let want = 0;
       if (on > 0.01) {
         const rs = this.root.scale.x, y0 = this.root.position.y, ey = o => { o.updateWorldMatrix(true, false); return o.matrixWorld.elements[13] - y0; }, ank = (this.legGeom ? this.legGeom.ankle : 0.09) * rs;
-        want = Math.min(ey(this.legR.end), ey(this.legL.end)) - ank; if (s.act === 'slide') want = Math.min(want, ey(this.hips) - 0.13 * rs); want = Math.max(-0.2, Math.min(0.45, want)) * on / rs;
+        want = Math.min(ey(this.legR.end), ey(this.legL.end)) - ank; if (s.act === 'slide') want = Math.min(want, ey(this.hips) - 0.13 * rs); if (s.act === 'dodge') want = Math.max(-0.45, Math.min(0.9, Math.min(want, ey(this.hips) - 0.14 * rs, ey(this.chest) - 0.13 * rs, ey(this.headG) - 0.13 * rs) + (this.model ? 0.12 : 0))) / rs;   // a roll goes over whatever part of you is lowest
+        else want = Math.max(-0.2, Math.min(0.45, want)) * on / rs;
       }
-      this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * 30); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
+      this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * (s.act === 'dodge' ? 75 : 30)); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
     poseWeapon(this, dt, s);
     // hands on a ledge, a wall or a rail: s.hands = { w, R, L } in scene metres
     { const h = s.hands, hw = h ? h.w : 0; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
