@@ -9,7 +9,8 @@ const GLASS = 0x1a242c, BLACK = 0x15171a, LAMP = 0xf1f3ea, RED = 0xb3241b, ALLOY
 export const MODERN = {
   metro: { top: [[1, .56], [.985, .66], [.94, .735], [.8, .82], [.6, .895], [.42, .955], [.03, 1.37], [-.1, 1.43], [-.28, 1.44], [-.45, 1.385], [-.76, 1.09], [-.85, 1.055], [-.975, 1.035], [-1, .93]], waist: [.9, .985], screen: [.42, .05], rear: [-.45, -.75], side: [.33, -.63], posts: [-.13], trim: false },
   hatch: { top: [[1, .56], [.98, .69], [.93, .78], [.78, .87], [.6, .93], [.47, .985], [.06, 1.38], [-.08, 1.45], [-.4, 1.455], [-.74, 1.4], [-.8, 1.36], [-.95, 1.0], [-.985, .9], [-1, .74]], waist: [.93, 1.01], screen: [.47, .08], rear: [-.8, -.94], side: [.37, -.78], posts: [-.16, -.62], trim: false, gate: true },
-  suv: { top: [[1, .7], [.985, .84], [.94, .93], [.78, 1.0], [.6, 1.045], [.45, 1.085], [.1, 1.56], [-.05, 1.655], [-.4, 1.67], [-.78, 1.61], [-.84, 1.57], [-.96, 1.14], [-.985, 1.02], [-1, .84]], waist: [1.03, 1.12], screen: [.45, .12], rear: [-.84, -.95], side: [.36, -.82], posts: [-.12, -.58], trim: true, rack: true, gate: true }
+  suv: { top: [[1, .7], [.985, .84], [.94, .93], [.78, 1.0], [.6, 1.045], [.45, 1.085], [.1, 1.56], [-.05, 1.655], [-.4, 1.67], [-.78, 1.61], [-.84, 1.57], [-.96, 1.14], [-.985, 1.02], [-1, .84]], waist: [1.03, 1.12], screen: [.45, .12], rear: [-.84, -.95], side: [.36, -.82], posts: [-.12, -.58], trim: true, rack: true, gate: true },
+  panelvan: { top: [[1, .64], [.985, .84], [.95, .98], [.86, 1.1], [.74, 1.21], [.67, 1.29], [.44, 2.12], [.36, 2.29], [.2, 2.36], [-.3, 2.39], [-.9, 2.37], [-.975, 2.31], [-1, 2.12]], waist: [1.2, 1.24], screen: [.66, .43], rear: [-.985, -.99], side: [.52, .16], posts: [.17], trim: true, gate: true, roof: .9, tail: 1.12 }
 };
 const curve = (P, f) => { for (let i = 1; i < P.length; i++) if (f >= P[i][0]) { const m = j => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0] || 1); }, [a, ya] = P[i - 1], [b, yb] = P[i], h = b - a, t = (f - a) / h, d = (yb - ya) / h, lim = v => d === 0 || v * d < 0 ? 0 : Math.sign(d) * Math.min(Math.abs(v), 3 * Math.abs(d)), m0 = lim(m(i - 1)), m1 = lim(m(i)), t2 = t * t, t3 = t2 * t; return ya * (2 * t3 - 3 * t2 + 1) + m0 * h * (t3 - 2 * t2 + t) + yb * (3 * t2 - 2 * t3) + m1 * h * (t3 - t2); } return P.at(-1)[1]; };
 
@@ -22,7 +23,7 @@ function skin(p, shape, fn) {
   const width = widthOf(p), bowed = z => (z > 0 ? -1 : 1) * .15 * sat(1 - (hl - Math.abs(z)) / .5);
   const ring = z => {
     const f = z / hl, w = width(z), yc = curve(M.top, f), waist = lerp(M.waist[1], M.waist[0], sat((f + .8) / 1.25)), belt = Math.min(waist, yc - .045), up = sat((yc - belt - .05) / .34); let yb = low + .07 * (1 - sat((hl - Math.abs(z)) / .3)) ** 2; for (const c of [p.wb / 2, -p.wb / 2]) { const d = z - c; if (Math.abs(d) < R) yb = Math.max(yb, p.wr + Math.sqrt(R * R - d * d)); } yb = Math.min(yb, belt - .16);
-    const xb = w - .045, xe = lerp(w - .13, W2 * .655, up), ye = yc - lerp(.02, .055, up), L = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], A = [xb, belt], E = [xe, ye], s1 = Math.max(yb + .05, Math.min(low + .13, belt - .12)), s2 = Math.max(s1 + .02, lerp(low, belt, .52)), s3 = Math.max(s2 + .02, belt - .085), G5 = L(A, E, .07), G6 = L(A, E, .9); G5[0] += .012 * up; G6[0] += .02 * up;
+    const xb = w - .045, xe = lerp(w - .13, W2 * (M.roof || .655), up), ye = yc - lerp(.02, .055, up), L = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)], A = [xb, belt], E = [xe, ye], s1 = Math.max(yb + .05, Math.min(low + .13, belt - .12)), s2 = Math.max(s1 + .02, lerp(low, belt, .52)), s3 = Math.max(s2 + .02, belt - .085), G5 = L(A, E, .07), G6 = L(A, E, .9); G5[0] += .012 * up; G6[0] += .02 * up;
     return [[w - .055, yb], [w - .012, s1], [w, s2], [w - .006, s3], A, G5, G6, E, [xe * .56, yc - .012], [0, yc]].map(([x, y]) => [x, y, z + bowed(z) * (x / W2) ** 2]);
   };
   const zs = new Set([hl, hl - .03, hl - .08, hl - .16, hl - .3, -hl, -hl + .03, -hl + .08, -hl + .18]), gz = []; for (const f of [...M.screen, ...M.rear, ...M.side, ...M.top.map(q => q[0])]) zs.add(f * hl); zs.add(door.z1); for (const f of M.posts) { zs.add(f * hl + .045); zs.add(f * hl - .045); gz.push(f * hl); }
@@ -37,7 +38,7 @@ const widthOf = p => z => { const hl = p.L / 2, e = sat((hl - Math.abs(z)) / (z 
 function fittings(p, shape, box) {
   const M = MODERN[shape], hl = p.L / 2, W2 = p.W / 2, low = lowOf(M), R = p.wr + .05, width = widthOf(p), gz = M.posts.map(f => f * hl);
   // the face: slim lamps wrapping the corners, a dark mouth, a lamp bar at the back
-  const yl = curve(M.top, .955) - .075, yt = curve(M.top, -.985) - .1, wn = width(hl - .1), wt = width(-hl + .08), high = M.trim ? .1 : 0;
+  const yl = curve(M.top, .955) - .075, yt = M.tail ?? curve(M.top, -.985) - .1, wn = width(hl - .1), wt = width(-hl + .08), high = M.trim ? .1 : 0;
   for (const s of [-1, 1]) {
     box(.36, .075, .1, s * (wn - .2), yl, hl - .115, BLACK, s * .42); box(.33, .026, .105, s * (wn - .195), yl + .022, hl - .105, LAMP, s * .42); box(.1, .042, .105, s * (wn - .27), yl - .017, hl - .085, LAMP, s * .42); box(.2, .1, .05, s * (wn - .2), .4 + high, hl - .075, BLACK, s * .3); box(.05, .03, .06, s * (wn - .22), .4 + high, hl - .06, LAMP);
     box(.34, .08, .07, s * (wt - .2), yt, -hl + .085, RED, -s * .34); box(.05, .05, .075, s * (wt - .24), yt, -hl + .065, 0xe3e1d2, -s * .34);

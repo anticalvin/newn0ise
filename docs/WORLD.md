@@ -257,6 +257,8 @@ The sea's colour comes from depth: sunlight loses red on the way down to pale sa
 Pylons are the real ones: `tools/world/power.py` takes every mapped transmission line of 88 kV and up from OpenStreetMap (about 74,000 km, 253,000 mapped towers) into `power.json`, and `pylons.js` draws those within 2.6 km. The file is 2.3 MB, about 660 KB compressed, and loads once after the world is ready. **Approximated:** tower shape, height and wire sag follow the voltage, not a survey; a line tagged above 800 kV, or with no voltage, counts as 88 kV.
 
 Grass within 13 m is thin bent blades with seed heads; further out it is painted cards. Dams take their level from the ground along their shoreline, not from their middle, which used to flood part of Bergville.
+
+Roadside bulb signs (`marquee.js`) name eight places that do not exist; they light up after dark. Woods have ferns or tall grass, brush and fallen logs under the trees. The delivery van is a panel van with the same skin in traffic and when you drive it; the truck is still a simple model. Table Mountain's trail plants are the same species as everywhere else, and its slopes grow proteas and shrubs, not cactus.
 `places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
 **Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
 

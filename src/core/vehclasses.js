@@ -9,7 +9,7 @@ export const VEHICLE_CLASSES = {
   sedan: { name: 'Gusheshe saloon', model: 'saloon', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.57, mass: 1210, drive: 'rwd', color: '#b8322a', len: 4.33 },
   taxi: { name: 'Quantum minibus taxi', model: 'minibus', scale: [1, 1, 1], profile: 'drive.taxi', wb: 3.1, mass: 2600, drive: 'rwd', color: '#efede4', len: 5.36 },
   bakkie: { name: 'Bakkie', model: 'bakkie', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.0, mass: 1850, drive: 'rwd', color: '#d8d5c8', len: 5.02 },
-  van: { name: 'Delivery van', model: 'utility', scale: [1.0, 1.3, 1.1], profile: 'drive.van', wb: 3.3, mass: 2400, drive: 'rwd', color: '#d9d6cc', len: 5.4 },
+  van: { name: 'Delivery van', model: 'panelvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.4, mass: 2400, drive: 'rwd', color: '#d9d6cc', len: 5.4 },
   truck: { name: 'Heavy truck', model: 'utility', scale: [1.22, 1.75, 1.8], profile: 'drive.truck', wb: 4.8, mass: 7500, drive: 'rwd', color: '#c4452f', len: 8.5 },
 };
 Object.assign(VEHICLE_CLASSES, {
