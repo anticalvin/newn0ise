@@ -40,6 +40,7 @@ import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
+import { Fences } from './fences.js';
 import { Pylons } from './pylons.js';
 import { Climate, STATES as SKIES, LABEL as SKYNAME } from './climate.js';
 import { Life } from './life.js';
@@ -646,7 +647,7 @@ export class GeoWorld {
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
         (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); if (t.places) g.add(t.places); }
-    if (this.surfaceOn && this.clutterOn !== false) (this.clutter ||= new Clutter(this)).build(t, H);
+    if (this.surfaceOn && this.clutterOn !== false) (this.clutter ||= new Clutter(this)).build(t, H); if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
@@ -656,7 +657,7 @@ export class GeoWorld {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
     this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs);
   }
-  dropProps(t) { if (!t.props) return; this.clutter?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
+  dropProps(t) { if (!t.props) return; this.clutter?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
     if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
@@ -727,7 +728,7 @@ export class GeoWorld {
     }
     this.breathe(dt);
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
-    this.clutter?.update(dt); this.pylons.update(this.focus());
+    this.clutter?.update(dt); this.fences?.update(); this.pylons.update(this.focus());
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.runJobs();
