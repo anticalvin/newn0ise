@@ -6,7 +6,7 @@ import {zipWrite,zipRead} from '../src/n0world-file.js';
 export const PORTABLE_LIMIT = 64 * 1048576;
 const limits = {zip:PORTABLE_LIMIT,file:PORTABLE_LIMIT,files:256,json:PORTABLE_LIMIT,ratio:1};
 const enc = new TextEncoder(), dec = new TextDecoder();
-const typeOf = blob => /^video\/[a-z0-9.+_-]+$/i.test(blob.type) ? blob.type : 'video/mp4';
+const typeOf = blob => /^(video|audio)\/[a-z0-9.+_-]+$/i.test(blob.type) ? blob.type : 'video/mp4';
 export function videoGroups(doc) {
   const groups = new Map();
   const layers = [...(doc.layers || []),...(doc.artboards || []).filter(a => a.id !== doc.activeArtboard).flatMap(a => a.layers || [])];
@@ -14,6 +14,7 @@ export function videoGroups(doc) {
     if (!groups.has(layer.videoId)) groups.set(layer.videoId,[]);
     groups.get(layer.videoId).push(layer);
   }
+  if (doc.sound?.id && !groups.has(doc.sound.id)) groups.set(doc.sound.id,[doc.sound]);
   return groups;
 }
 
@@ -84,7 +85,7 @@ export async function readStudioMedia(file,normalize) {
   const groups=videoGroups(doc), blobs=new Map(), paths=new Set();
   for (const source of manifest.sources) {
     if (!groups.has(source?.id) || blobs.has(source.id) || !/^media\/[1-9][0-9]*$/.test(source.path) || paths.has(source.path) ||
-        !/^video\/[a-z0-9.+_-]+$/i.test(source.type) || !files[source.path]?.length) throw Error('Invalid video source in Studio package.');
+        !/^(video|audio)\/[a-z0-9.+_-]+$/i.test(source.type) || !files[source.path]?.length) throw Error('Invalid video source in Studio package.');
     const data=files[source.path],layers=groups.get(source.id);
     await validateSource(layers,data);
     blobs.set(source.id,new Blob([data],{type:source.type})); paths.add(source.path);

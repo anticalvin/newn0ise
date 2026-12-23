@@ -166,3 +166,15 @@ test('layer masks reject self, unavailable targets and circular links without re
   same(at(linked,'box1').mask,{kind:'layer',ref:'box2',channel:'alpha',invert:false});
   assert.equal(at(p,'box1').mask,undefined);
 });
+test('motion and live effects: an assistant can animate a design and keyframe an effect', () => {
+  const r = run([{tool:'text.add',args:{text:'HELLO',id:'title'}},{tool:'shape.add',args:{width:200,height:200,id:'dot'}},{tool:'motion.timing',args:{duration:6,bpm:100}},{tool:'motion.auto',args:{style:'punchy'}},{tool:'motion.loop',args:{layer:'dot',style:'beat'}},
+    {tool:'motion.keys',args:{layer:'dot',property:'x',keys:[{t:0,v:0},{t:2,v:1080,ease:'spring'}]}},{tool:'effect.find',args:{query:'threshold'}},{tool:'effect.add',args:{layer:'title',effect:'threshold'}}]);
+  const at = id => r.project.layers.find(l => l.id === id), hit = r.results[6].effects.find(e => e.id === 'threshold'), slide = hit.params.find(p => p.max !== undefined);
+  same(at('dot').anim.tracks.x.map(k => k.v),[-540,540]); assert.equal(at('dot').anim.loop.p,'beat'); assert.ok(at('title').anim.in); assert.ok(r.project.time > 0,'rests on a complete frame');
+  const add = r.results[7]; assert.equal(add.node,'e1');
+  const k = run([{tool:'motion.keys',args:{layer:'title',property:add.path+slide.k,keys:[{t:0,v:slide.min},{t:1,v:slide.max}]}},{tool:'effect.set',args:{layer:'title',values:{[slide.label]:slide.max}}}],r.project).project;
+  assert.equal(k.layers.find(l => l.id === 'title').anim.tracks['fx.e1.'+slide.k].length,2);
+  const off = run([{tool:'effect.remove',args:{layer:'title'}}],k).project.layers.find(l => l.id === 'title'); assert.equal(off.chain.nodes.some(n => n.type === 'effect'),false); assert.ok(off.chain.edges.some(e => e.to === 'output'));
+  assert.match(msg(() => run([{tool:'effect.add',args:{layer:'title',effect:'thresh'}}],r.project)),/Close: .*threshold/);
+  assert.match(msg(() => run([{tool:'motion.in',args:{layer:'dot',style:'letters'}}],r.project)),/works on text/);
+});

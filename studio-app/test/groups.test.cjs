@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const {webcrypto} = require('node:crypto');
 const src = f => readFileSync(join(__dirname,'..',f),'utf8');
-const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
+const D = runInNewContext(['graph-model','curves','adjust','looks','lutlib','procgraph','anim','document'].map(n => src(n+'.js')).join('\n')+'\n({D:StudioDocument})',{crypto:webcrypto,structuredClone}).D;
 const L = (id,extra = {}) => ({id,type:'shape',...extra}), G = (id,extra = {}) => ({id,type:'group',...extra});
 const ids = a => a.map(l => l.id).join(',');
 test('repairGroups pulls members under their header in their existing order',() => {

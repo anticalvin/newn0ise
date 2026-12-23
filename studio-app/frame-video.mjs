@@ -3,8 +3,11 @@
 // File-backed video seeks through independent decoders only when users ask
 // for a silent frame-by-frame export.
 import {renderSpin} from '../src/turntable-video.js';
+import {renderMp4,videoConfig} from './mp4.mjs';
+export const movieFormat = async plan => await videoConfig(plan) ? 'MP4' : 'WebM';
 const pureLayers = new Set(['background','shape','text','image','path','brush','gradient','procedure','procgraph','group','crt','video']);
 const pureNodes = new Set(['time','lfo','keyframe','map','image','noise','pattern','shape','transform','color','blur','threshold','blend','layer','layermask','curves','levels','posterize','lut','composite','ramp','constant','edge','displace','mirror','invert','switch','math','random','output']);
+const pureChain = new Set(['layer','upload','effect','output']);
 export function framePlan(doc,[width,height],{silentVideo=false}={}) {
   const fps = doc.fps || 30, frames = Math.ceil(doc.duration*fps);
   const reason = text => ({reason:text});
@@ -25,14 +28,18 @@ export function framePlan(doc,[width,height],{silentVideo=false}={}) {
       if (String(layer.videoId).startsWith('live:')) return reason('Live cameras require live recording.');
       if (!silentVideo) return reason('File video may carry sound. Use live recording for playback, or Render silent for exact output frames without sound.');
     }
-    if (!pureLayers.has(layer.type) || layer.chain || layer.look)
+    // Studio's live effects are single passes driven by the timeline clock, so a chain of them renders the same frame every time.
+    if (!pureLayers.has(layer.type) || layer.look || layer.chain?.nodes.some(n => !pureChain.has(n.type)))
       return reason('This timeline uses a scene, effect or adjustment that requires live recording.');
     if (layer.type === 'procgraph' && (!layer.graph || layer.graph.nodes.some(n => !pureNodes.has(n.type))))
       return reason('This timeline contains a graph with live inputs, history or an unsupported node.');
   }
   return {plan:{width,height,fps,frames,seconds:frames/fps,writer:'n0ise Studio'}};
 }
-export function renderMovie(options) {
+// H.264 in an MP4 first: phones and social apps take it. WebM stays as the fallback for browsers without that encoder.
+export async function renderMovie(options) {
+  const movie = await renderMp4(options); if (movie) return movie;
+  if (options.sound) throw Object.assign(Error('This browser cannot encode sound frame by frame.'),{code:'no-audio'});
   return renderSpin(options).catch(error => {
     if (error?.name === 'AbortError') throw error;
     throw Error(String(error?.message || error).replace(/spin/gi,'movie').replace(/turn\b/g,'timeline'));

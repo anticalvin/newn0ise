@@ -825,7 +825,7 @@ a.brand:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
  .stagehead>span:last-child{display:flex;align-items:center}
  .stagehead #dimension{white-space:nowrap;font-variant-numeric:tabular-nums}
  .app .mobilebar{padding:4px;gap:2px;border-radius:28px}
- .mobilebar [data-mobile]{min-height:44px;font-size:12px;border-radius:24px}
+ .mobilebar :is([data-mobile],[data-motion]){min-height:44px;font-size:12px;border-radius:24px}
  .mobilebar #n-launch-in{display:grid;place-items:center;padding:0;flex:0 0 44px}
  .app .railTabs button,.app .pane input.field,.app .pane select.field{min-height:44px}
  #launcher #launchDrop{display:none}
@@ -1227,8 +1227,10 @@ body.procgraph-open .xhud{display:none!important}
   .app .documentbar #docname{grid-column:1;grid-row:1;justify-self:start;max-width:min(280px,100%);background:transparent;border-color:transparent;font-weight:600}
   .app .documentbar #docname:hover{background:#ffffff0d}
   .app .documentbar #viewtabs{grid-column:2;grid-row:1}
-  .app .documentbar .nst-toggle{grid-column:3;grid-row:1}
-  .app .documentbar .docactions{grid-column:4;grid-row:1;justify-self:end}
+  .app .documentbar{grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr)}
+  .app .documentbar .nst-toggle{grid-column:4;grid-row:1}
+  .app .documentbar .mo-toggle{grid-column:3}
+  .app .documentbar .docactions{grid-column:5;grid-row:1;justify-self:end}
 }
 #export{background:var(--n-acc);color:var(--n-on-acc);border-color:transparent;font-weight:600}
 #export:hover{background:#fff}
