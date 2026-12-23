@@ -9,7 +9,7 @@ const go = st => `n0.exec({cmd:'world.summit.goto',station:'${st}'})`;
 
 t('summit: Cape Town loads the mapped trail and builds the tread', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,s=g.summit;
  const st=S();if(Math.abs(st.trailLength-2054.2)>1)return 'length '+st.trailLength;${go('lower')};for(let i=0;i<60&&S().tread<2;i++)await W(250);await W(1500);
- if(S().tread<1)return 'no tread chunks built';let steps=0;for(const c of s.chunks.values())steps+=c.userData.steps;if(steps<20)return 'few steps '+steps;return true}`);
+ if(S().tread<1)return 'no tread chunks built: '+JSON.stringify({ready:g.ready,active:s.active,tiles:[...g.tiles.values()].map(t=>t.state).join(),walker:[g.walker.x|0,g.walker.z|0]});let steps=0;for(const c of s.chunks.values())steps+=c.userData.steps;if(steps<20)return 'few steps '+steps;return true}`);
 
 t('summit: mountain detail is applied, stays near the surveyed ground and keeps tile seams exact', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo;${go('gorge')};await settle();
  const tiles=[...g.tiles.values()].filter(x=>x.hf&&x.hf.detailed);if(tiles.length<3)return 'detail on '+tiles.length+' tiles';let maxd=0,n=0;for(const t of tiles)for(let i=0;i<200;i++){const x=40+Math.random()*920,z=40+Math.random()*920,a=t.hf.at(x,z),b=t.hf.baseAt(x,z);maxd=Math.max(maxd,Math.abs(a-b));n++}
