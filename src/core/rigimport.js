@@ -219,7 +219,7 @@ export function instantiate(T, ch) {
   drv.fingers = { L: fing.L.length, R: fing.R.length };
   const armIK = {}, clav = {};   // clav: the shoulder/clavicle bone above each upper arm; it follows part of the arm's swing so the sleeve does not collapse when the arm lifts
   for (const sd of ['L', 'R']) { const ub = roles.find(r => r.role === 'upArm.' + sd); const pb = ub && ub.bone.parent; if (pb && pb.isBone && /shoulder|clavic/i.test(pb.name)) { const m4 = new M().multiplyMatrices(rinv, pb.matrixWorld); clav[sd] = { b: pb, q: new Q().setFromRotationMatrix(new M().extractRotation(m4)), local: pb.quaternion.clone() }; } }
-  const qs = new Q(), qw2 = new Q(), qp2 = new Q();
+  const qs = new Q(), qw2 = new Q(), qp2 = new Q(), cm = new M(), cv = new V(), ce = new THREE.Euler();
   for (const sd of ['L', 'R']) { const u = bonePos('upArm.' + sd), l = bonePos('lowArm.' + sd), h = bonePos('hand.' + sd); if (u && l && h) armIK[sd] = { a: u.distanceTo(l), c: l.distanceTo(h), S: new V(), E: new V(), E0: new V(), W: new V(), L: new V(), pole: new V() }; }
   // the legs' real geometry for the foot planner (soma/gait.js): thigh and shin length, ankle height above the sole, hip half width and hip-joint height, all in root units
   { const uL = bonePos('upLeg.L'), uR = bonePos('upLeg.R'), kL = bonePos('lowLeg.L'), fL = bonePos('foot.L'), kR = bonePos('lowLeg.R'), fR = bonePos('foot.R');
@@ -256,10 +256,12 @@ export function instantiate(T, ch) {
         const ak = role.startsWith('upArm.') ? role.slice(6) : role.startsWith('lowArm.') ? role.slice(7) : null;
         // Free gait follows the segment directions with the fitted limb lengths.
         // Reach IK is only needed when the hand has a task.
-        const reach = ak && Math.max(ch.rig?.[ak==='R'?0:1] || 0,ch.actW || 0);
+        const reach = ak && Math.max(ch.rig?.[ak==='R'?0:1] || 0,ch.actW || 0,ch.handW || 0);
+        // the collarbone goes with the arm, a third of the way when it reaches and less when it swings, and carries the roll and the shrug of the walk (character.js)
+        if (role.startsWith('upArm.') && clav[ak]) { const C = clav[ak], u = ch.shrug?.[ak], sg = ak === 'R' ? -1 : 1; pq.setFromRotationMatrix(cm.extractRotation(cm.multiplyMatrices(rinv, proc.chest.matrixWorld))); qs.setFromUnitVectors(cv.copy(r.dir).applyQuaternion(pq), d2); qw2.copy(pq).premultiply(q2.identity().slerp(qs, .16 + .14 * Math.min(1, reach)));
+          if (u) qw2.premultiply(q2.setFromEuler(ce.set(0, -sg * u[0], sg * u[1]))); qw2.multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, cv); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
         if (ak && armIK[ak] && reach>.01) { const natural = d2.clone(), I = armIK[ak], hd = ch['arm' + ak].end;
           if (role.startsWith('upArm.')) {
-            if (clav[ak]) { const C = clav[ak]; qs.setFromUnitVectors(r.dir, d2); qw2.identity().slerp(qs, 0.3).multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, d1); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
             bone.getWorldPosition(tmp); I.S.copy(tmp).applyMatrix4(rinv); at(hd, I.W); at(ch['arm' + ak].lo, I.E0);
             const dv = tmp.copy(I.W).sub(I.S), len = Math.max(Math.abs(I.a-I.c)+.001,Math.min(dv.length(), I.a + I.c - .002)); dv.normalize();
             I.pole.copy(I.E0).sub(I.S); I.pole.addScaledVector(dv, -I.pole.dot(dv)); if (I.pole.lengthSq() < 1e-8) I.pole.set(0, -1, 0); I.pole.normalize();

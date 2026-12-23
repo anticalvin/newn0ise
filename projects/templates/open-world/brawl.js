@@ -198,16 +198,27 @@ export class Brawl {
     const world=this.w;
     const ground=world.home||world.summit?.cable?null:(x,z)=>{
       x+=world.origin.x;z+=world.origin.z;
-      return world.pavement(x,z,world.groundAt(x,z,w.y));
-    };
+      const y=world.pavement(x,z,world.groundAt(x,z,w.y)); return world.home?y:Math.max(y,world.topAt(x,z,w.y));
+    }, up=w.climbing?.(), hands=this.hands(w,up), lean={leanR:w.leanR||0,leanF:w.leanF||0,landT:w.landT||0};
+    if (up) return { speed:0, vf:0, vs:0, onGround:false, vy:0, depth:0, stance:0, act:up.act, actT:up.t, actHold:true, blocking:false, prof:'player', ...lean, hands };
     const yaw=w.yaw, vf=w.vx*Math.sin(yaw)+w.vz*Math.cos(yaw),vs=w.vx*Math.cos(yaw)-w.vz*Math.sin(yaw);
     if (!this.act && !this.stance && this.weapon === 'fists') {
-      return {speed:w.speed,vf,vs,streetWalk:true,depth:0,leanR:0,leanF:0,stance:0,landT:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
+      return {speed:w.speed,vf,vs,streetWalk:true,depth:0,...lean,hands,look:this.w.bumps.look,prof:'player',stance:0,actT:0,onGround:w.onGround,vy:w.vy,swim:w.swim||0,
         ground};
     }
-    return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, leanF: 0, leanR: 0, stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT / (this.act && this.move.tempo || 1), actHold: false, blocking: false, landT: 0,
-      weaponPose: this.weapon !== 'fists' && (this.aiming || this.stance > 0) ? { mode: this.recoil > 0.2 ? 'fire' : this.arsenal.reloading ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(new THREE.Vector3()), recoil: this.recoil, reload: this.arsenal.reloading ? 1 : 0 } : null };
+    return { speed: w.speed, vf, vs, streetWalk:true, ground, onGround: w.onGround, vy: w.vy || 0, depth: 0, ...lean, prof: 'player', stance: this.weapon === 'fists' && this.stance > 0 ? 1 : 0, act: this.act, actT: this.actT / (this.act && this.move.tempo || 1), actHold: false, blocking: false,
+      weaponPose: this.weaponPose(w) };
   }
+  /* a gun in the hand is always held: up along the sights while you aim or have just fired, low and ready across the body the rest of the time (src/core/weaponpose.js) */
+  weaponPose(w) {
+    if (this.weapon === 'fists' || this.weapon === 'spray' || this.act || w.swimming) return null; const re = this.arsenal.reloading;
+    if (!re && !this.aiming && !(this.stance > 0)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
+    return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: re ? Math.sin(this.arsenal.reloadProgress * Math.PI) : 0 };
+  }
+  /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
+  facing() { const p = this.w.walker; if (this.weapon !== 'fists' && this.weapon !== 'spray' && this.aiming) return this.camYaw(); const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
+  /* hands on the edge you climb, or up against the wall you ran into, in scene metres */
+  hands(w, up) { const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
   poseAfter(dt, st) { const ch = this.w.a.character; if (ch && ch.gun && typeof st === 'object') poseWeapon(ch, dt, st); }
   hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); const s = this.arsenal.state, n = def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }
   holster() { if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of this.pickups.splice(0)) this.fx.remove(k.g); }

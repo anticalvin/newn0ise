@@ -5,7 +5,7 @@
 import { STRIKES } from './moves.js';
 import { isLongGrip, poseWeapon } from './weaponpose.js';
 import { mannequin } from './soma/mannequin.js';
-import { armsAvoidTorso } from './soma/limbs.js';
+import { armsAvoidTorso, reachTo } from './soma/limbs.js';
 import { Gait, solveBlock, setBlockPelvis, BLOCK_LEG } from './soma/gait.js';
 import * as THREE from 'three';
 import { patchStandard } from './glsl.js';
@@ -36,7 +36,8 @@ const sstep = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x)
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- keyframed actions (partial poses; unspecified bones stay on the locomotion pose) ----------
-const GUARD = { uaR: [-0.95, 0, -0.15], laR: [-1.95, 0, 0], uaL: [-0.78, 0, 0.2], laL: [-1.85, 0, 0] };
+// a boxer's guard: elbows down by the ribs, the rear fist at the chin, the lead fist a hand's length further out. The twist on the upper arm brings the fists in front of the face, not the elbows out.
+const GUARD = { uaR: [-0.42, 0.55, -0.1], laR: [-2.25, 0, 0], uaL: [-0.5, 0.2, 0.1], laL: [-1.95, 0, 0] };
 const mk = (dur, keys, o = {}) => ({ dur, keys, fadeIn: 0.04, fadeOut: 0.12, snap: 0.045, ...o });
 export const ACTIONS = {
   jab: mk(0.34, [[0, {}], [0.06, { uaL: [-0.7, 0, 0.1], laL: [-2.1, 0, 0], chest: [0, 0.15, 0], hips: [0, 0.1, 0] }],
@@ -267,7 +268,7 @@ export class Character {
     const snT = gl > 0.01 && this.gait ? this.gait.sn * fw : sn * fw;
     set('hips', 0.0, -snT * (0.07 + 0.05 * rn) * k + sway * 0.03 * idle, sway1 * 0.035 * k);
     set('spine', lean + s.landT * 0.12 + br * 0.008 * idle, snT * 0.05 * k, 0);
-    set('chest', br * 0.018 * idle, snT * (0.11 + 0.07 * rn) * k, -sway1 * 0.02 * k);
+    set('chest', br * 0.018 * idle, snT * (0.15 + 0.09 * rn) * k, -sway1 * (0.035 + .02 * rn) * k);
     set('head', -lean * 0.9 + Math.sin(this.t * 0.9) * 0.02 * idle, -snT * 0.07 * k + Math.sin(this.t * 0.45) * 0.08 * idle, 0);
     // ---- legs: hip swings the thigh, the knee folds only while the leg swings forward (that is what lifts the foot off the ground), the ankle keeps the foot level ----
     const swing = sn * amp * (Math.abs(fw) > 0.2 ? Math.sign(fw) : 1) * Math.max(0.35, Math.abs(fw)), side = sn * amp * 0.9 * sd, dirS = Math.sign(fw || 1);
@@ -282,6 +283,8 @@ export class Character {
     set('thR', gR[0] + 0.02 - s.landT * 0.3, 0, side * 0.7 - 0.03); set('thL', gL[0] + 0.02 - s.landT * 0.3, 0, side * 0.7 + 0.03);
     set('shR', gR[1] + s.landT * 0.4, 0, 0); set('shL', gL[1] + s.landT * 0.4, 0, 0);
     set('ftR', gR[2] * 0.8, 0, 0); set('ftL', gL[2] * 0.8, 0, 0);
+    // the shoulders themselves: each rolls forward with its own arm and drops as it goes back, and both rise a little with a breath, a run or a hard landing (rigimport.js moves the collarbones by it)
+    { const u = this.shrug || (this.shrug = { R: [0, 0], L: [0, 0] }), drv = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn * dirS, e = Math.min(1, dt * 13); for (const [n, sg] of [['R', 1], ['L', -1]]) { u[n][0] += (drv * sg * (.1 + .09 * rn) * k - u[n][0]) * e; u[n][1] += (.05 * rn + br * .02 * idle + Math.abs(drv) * .03 * k + s.landT * -.12 - u[n][1]) * e; } }
     // ---- arms: loose, like they hang. A damped spring per joint follows a small swing, so the arm lags the stride, overshoots a little and settles; the shoulder is free,
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
     const snA = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
@@ -291,7 +294,7 @@ export class Character {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
       const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.95 * Math.min(1, rn * 1.5) * k) + br * 0.01;
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
-      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 14 : 19) + rn * 6, zeta = j === 2 ? .68 : .72; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
+      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = j === 2 ? .58 : .62; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.3 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
       if (this.gun && (this.handedness === 'right') === (i === 0)) {
@@ -323,9 +326,9 @@ export class Character {
     const st = this.stW;
     if (st > 0.001) {
       const bn = Math.sin(this.t * 7.5) * 0.012, add = (b, ax, ay, az, w = st) => { const i = BI[b] * 3; L[i] += ax * w; L[i + 1] += ay * w; L[i + 2] += az * w; }, mix = (b, x, y, z, w = st) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      add('bpos', 0, -0.09 + bn * (1 - k), 0); add('spine', 0.04, 0, 0); add('hips', 0, 0.25, 0); add('chest', 0, -0.18, 0); add('head', 0.03, 0, 0);
+      add('bpos', 0, -0.045 + bn * (1 - k), 0); const sw = Math.sin(this.t * 2.1) * (1 - k); add('spine', 0.03, 0, sw * .025); add('hips', 0, -0.42, 0); add('chest', 0.05, -0.12 + sw * .03, 0); add('head', 0.07, 0.5, 0); add('bpos', sw * .018, 0, 0);
       if (gl < 0.5) { add('thL', -0.32 * (1 - k * 0.6), 0, 0.08); add('thR', 0.2 * (1 - k * 0.6), 0, -0.08); add('shL', 0.45, 0, 0); add('shR', 0.5, 0, 0); }
-      mix('uaR', ...GUARD.uaR, st); mix('laR', ...GUARD.laR, st); mix('uaL', ...GUARD.uaL, st); mix('laL', ...GUARD.laL, st);
+      const gb = Math.sin(this.t * 7.5 + .8) * .03 + Math.sin(this.t * 3.1) * .03; mix('uaR', GUARD.uaR[0] + gb * .6, GUARD.uaR[1], GUARD.uaR[2], st); mix('laR', GUARD.laR[0] - gb, 0, 0, st); mix('uaL', GUARD.uaL[0] - gb, GUARD.uaL[1], GUARD.uaL[2], st); mix('laL', GUARD.laL[0] + gb * 1.6, 0, 0, st);   // the hands are never still
     }
     // air
     if (this.airW > 0.001 && !clipOn) {
@@ -448,6 +451,8 @@ export class Character {
       }
       this.plantY = (this.plantY || 0) + (want - (this.plantY || 0)) * Math.min(1, dt * 30); if (Math.abs(this.plantY) > 1e-4) this.body.position.y -= this.plantY; }
     poseWeapon(this, dt, s);
+    // hands on a ledge, a wall or a rail: s.hands = { w, R, L } in scene metres
+    { const h = s.hands, hw = h ? h.w : 0; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
     if (this.model) this.model.sync();
