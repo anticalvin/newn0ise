@@ -58,7 +58,7 @@ export const groundFinish = `
 `;
 
 // Façades. vStyle.x picks the kind of building, vStyle.y is that building's own number, so neighbours differ while every floor of one building agrees.
-// 0 ribbon windows, 1 glass curtain wall, 2 plaster with tall sashes, 3 face brick, 4 piers and deep bays, 5 flats behind balconies, 6 house, 7 shed.
+// 0 ribbon windows, 1 glass curtain wall, 2 plaster with tall sashes, 3 face brick, 4 piers and deep bays, 5 flats behind balconies, 6 house, 7 shed, 8 church: one tall storey with arched windows.
 // Everything is in metres on the wall. Openings are set back: the reveal is shaded by the real sun, the room behind has walls, a floor and a lamp, and the pane reflects the sky by Fresnel.
 export const facadeFinish = `
   vec2 uv = vFacade.xy;
@@ -67,7 +67,7 @@ export const facadeFinish = `
   if(vFacade.z>0.0) {
     int st=int(vStyle.x+.5); float sd=vStyle.y, BW=2.95;
     float height = vWP.y-vBase, top = vFacade.z-height;
-    float rows = max(1.,floor(vFacade.z/3.25+.5)), H=vFacade.z/rows;
+    float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=vFacade.z/rows;
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
     float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
     float px=max(fwidth(uv.x)*BW,fwidth(height)); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
@@ -97,6 +97,7 @@ export const facadeFinish = `
       else if(st==4){ hw=1.06; lo=.42; hi=H-.40; deep=.42; bars=2.; }
       else if(st==5){ hw=1.12; lo=.06; hi=2.38; deep=.12; bars=2.; open=seed>.12; }
       else if(st==6){ hw=seed>.6?1.02:.62; lo=seed2>.8?1.35:.92; hi=2.18; open=seed>.18; bars=seed>.6?3.:2.; }
+      else if(st==8){ hw=.46+.10*sd; lo=1.55; hi=max(3.,min(H-.7,2.4+H*.42)); deep=.26; bars=2.; open=H>3.9; }
       else { hw=.95; lo=H-1.35; hi=H-.55; open=mod(id.x,3.)<.5; bars=3.; deep=.08; }
       if(shop){ hw=1.36; lo=.34; hi=H-.98; deep=.34; open=true; bars=1.; }
       if(door){ hw=st==6||rows<3.?.52:.92; lo=0.; hi=2.18; deep=.24; open=true; }
@@ -106,10 +107,11 @@ export const facadeFinish = `
       if(st==3&&open&&abs(p.x)<hw+.12&&p.y>hi&&p.y<hi+.20) diffuseColor.rgb=trim*.92;
       if((st==2||st==3||st==6)&&open&&!door&&!shop&&abs(p.x)<hw+.12&&p.y<lo&&p.y>lo-.10) diffuseColor.rgb=trim;
       else if((st==2||st==3||st==6)&&open&&!door&&!shop&&abs(p.x)<hw+.10&&p.y<lo-.10&&p.y>lo-.10-.14*max(.4,thrown.y)) diffuseColor.rgb*=.58;
+      if(st==8&&open&&!door){ float sur=p.y>hi-hw?length(vec2(p.x,p.y-hi+hw))-hw:max(abs(p.x)-hw,lo-p.y); if(sur<.15) diffuseColor.rgb=trim; float but=BW*.5-abs(p.x); if(but<.24&&top>.9) diffuseColor.rgb*=1.07; }
       if(st==4){ float pier=BW*.5-abs(p.x); if(pier<.30) diffuseColor.rgb*=1.10; }
       if(shop&&p.y>H-.94){ vec3 band=seed2>.5||st==1?mix(vec3(.035,.05,.055),vec3(.16,.10,.06),sd):mix(vec3(.30,.07,.05),vec3(.06,.16,.22),fract(sd*7.)); float b2=step(p.y,H-.30); diffuseColor.rgb=mix(wall*.9,band,b2); if(p.y>H-.34&&p.y<H-.26) diffuseColor.rgb=trim; }
       if(shop&&p.y<.34&&!door) diffuseColor.rgb=mix(vec3(.09,.09,.085),wall*.5,.4);
-      vec2 e=vec2(hw-abs(p.x),min(p.y-lo,hi-p.y)); float inn=min(e.x,e.y);
+      vec2 e=vec2(hw-abs(p.x),min(p.y-lo,hi-p.y)); float inn=min(e.x,e.y); if(st==8&&!door&&p.y>hi-hw) inn=hw-length(vec2(p.x,p.y-hi+hw));
       if(open&&inn>0.){
         float fr=door||shop?.055:st==1?.032:.045; vec3 frame=st==1||st==0?vec3(.11,.115,.12):st==2||st==6?mix(vec3(.80,.78,.72),vec3(.17,.12,.08),step(.7,sd)):mix(vec3(.62,.62,.60),vec3(.12,.11,.10),step(.45,sd));
         // where the reveal's own shadow falls on the glass: shift the opening along the sun by its depth
@@ -121,6 +123,7 @@ export const facadeFinish = `
         else {
           float wide=hw>5.?BW*.5:hw, bx=abs(fract((g.x/wide*.5+.5)*bars)-.5)/bars*wide*2., mull=wide/bars-bx; float cross=st==1?min(abs(g.y-.72),abs(g.y-H+.04)):st==2?abs(g.y-mix(lo,hi,.5)):st==5||shop?abs(g.y-mix(lo,hi,.84)):9.;
           float edge=hw>5.?(st==1?9.:min(g.y-lo,hi-g.y)):min(hw-abs(g.x),min(g.y-lo,hi-g.y));
+          if(st==8&&!door){ cross=abs(fract(g.y*1.15)-.5)/1.15; if(g.y>hi-hw) edge=hw-length(vec2(g.x,g.y-hi+hw)); }
           float line=min(min(mull,cross),edge);
           float aa=max(px*.75,.004), ln=1.-smoothstep(fr-aa,fr+aa,line);
           {
@@ -133,7 +136,7 @@ export const facadeFinish = `
             float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.70:.58)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
             vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
             // blinds and curtains, most of them half open
-            float drop=lo<0.?0.:lo; if(!shop&&!solid&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
+            float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
             float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
             float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); if(shut){ R=0.; sees=0.; fres=0.; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
             vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln);
@@ -142,7 +145,7 @@ export const facadeFinish = `
         }
       }
       if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
-      float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
+      float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7||st==8?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.92,pane,gf),settle); glz*=1.-settle; glzMetal*=1.-settle; if(settle>.0){ glz=max(glz,settle*gf*.55); glzMetal=max(glzMetal,settle*gf*(st==1?.42:.18)); }
       winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.028*gf/.5,settle);
     }
