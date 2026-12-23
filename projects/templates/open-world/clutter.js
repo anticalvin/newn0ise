@@ -10,7 +10,7 @@ import { PLANTING } from './foliage.js';
 
 export const CELL = 200, FULL = 120, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
-const MODELS = [['sedan', 5], ['hatch', 6], ['suv', 3], ['bakkie', 4], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
+const MODELS = [['sedan', 2], ['metro', 4], ['hatch', 6], ['suv', 4], ['bakkie', 3], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
 export const modelFor = r => { let q = r * MW; for (const [m, w] of MODELS) if ((q -= w) <= 0) return m; return 'sedan'; };
 /* how busy the kerbs are and what stands on the pavement, by place */
 const PLACE = { capetown: { cars: .62, trees: .30, poles: .55 }, johannesburg: { cars: .5, trees: .5, poles: .6 }, durban: { cars: .52, trees: .5, poles: .6 }, other: { cars: .3, trees: .22, poles: .8 } };
@@ -96,7 +96,7 @@ const TALL = { fruit: [.85, .4], clothes: [1.1, .45], picnic: [.9, .75], guard: 
 function street(G) {
   const canopy = (k, y, r, a, b) => { for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; k.box(Math.sin(t) * r * .52, y - .12, Math.cos(t) * r * .52, r * .8, .03, r * 1.02, i & 1 ? a : b, .3, t); } };
   const f = kit(); f.box(0, .72, 0, 1.6, .05, .75, 0x8d6b45); for (const x of [-.72, .72]) for (const z of [-.3, .3]) f.box(x, .36, z, .05, .7, .05, 0x6d5136); f.box(0, .3, 0, 1.5, .04, .65, 0x7a5a3a); const FRUIT = [0xe2862a, 0xc63a2b, 0xe8c63c, 0x7fae3f, 0xf0a93a, 0x8a3150];
-  for (let i = 0; i < 6; i++) { const x = -.64 + i * .256; f.box(x, .79, .02, .23, .09, .6, 0xb99663, .12); for (let j = 0; j < 9; j++) f.cyl(x - .07 + (j % 3) * .07, .87 + (j % 2) * .025, -.2 + Math.floor(j / 3) * .2, .042, .075, FRUIT[i], j, 6); } f.cyl(-.5, 1.3, -.25, .022, 2.6, 0xd7d4ca, 0, 6); canopy(f, 2.42, 1.15, 0xc8402f, 0xf0e8d6); f.box(1.05, .22, -.1, .4, .42, .32, 0x2f6d9c); f.box(1.05, .5, -.1, .36, .1, .3, 0x7fae3f); G.fruit = f.done();
+  for (let i = 0; i < 6; i++) { const x = -.64 + i * .256; f.box(x, .79, .02, .23, .09, .6, 0xb99663, .12); for (let j = 0; j < 9; j++) f.ball(x - .07 + (j % 3) * .07, .865 + (j % 2) * .02, -.2 + Math.floor(j / 3) * .2, .046, FRUIT[i]); } f.cyl(-.5, 1.3, -.25, .022, 2.6, 0xd7d4ca, 0, 6); canopy(f, 2.42, 1.15, 0xc8402f, 0xf0e8d6); f.box(1.05, .22, -.1, .4, .42, .32, 0x2f6d9c); f.box(1.05, .5, -.1, .36, .1, .3, 0x7fae3f); G.fruit = f.done();
   const c = kit(); for (const x of [-1.1, 1.1]) for (const z of [-.5, .5]) c.cyl(x, 1.2, z, .024, 2.4, 0xb9bcbd, 0, 6); c.box(0, 2.42, -.3, 2.4, .03, .75, 0x2f6b8a, -.28); c.box(0, 2.42, .3, 2.4, .03, .75, 0x2f6b8a, .28); c.cyl(0, 1.75, -.3, .015, 2.2, 0x9a9d9e, Math.PI / 2, 6); const DYE = [0xd8572a, 0x1f5f6b, 0xf0c04a, 0xb8447a, 0x2c6f4a, 0x26356b, 0xe9e2d0];
   for (let i = 0; i < 11; i++) c.box(-1 + i * .2, 1.38, -.3, .15, .68, .1, DYE[(i * 3) % 7]); c.box(0, .62, .3, 2, .05, .55, 0x7d6748); for (const x of [-.9, .9]) c.box(x, .3, .3, .05, .6, .4, 0x5b4a3a); for (let i = 0; i < 8; i++) c.box(-.84 + i * .24, .7, .3, .2, .1 + (i % 3) * .03, .34, DYE[(i * 5 + 1) % 7]); G.clothes = c.done();
   const p = kit(); for (let i = 0; i < 5; i++) p.box(0, .74, -.3 + i * .15, 1.8, .045, .13, 0x86643f); for (const s of [-1, 1]) { p.box(0, .44, s * .72, 1.8, .045, .26, 0x86643f); p.box(s * .62, .38, 0, .07, .07, 1.6, 0x6a4d30); for (const z of [-1, 1]) p.box(s * .62, .37, z * .34, .07, .82, .07, 0x6a4d30, z * .35); } G.picnic = p.done();
