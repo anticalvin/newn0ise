@@ -1,3 +1,4 @@
+import { inFront } from './depth.js';
 import { GameplayHud } from './gameplay-hud.js';
 // Fight HUD: player health, combo counter, floating enemy bars, lock-on reticle. Pure DOM, positioned from world space each frame.
 import * as THREE from 'three';
@@ -116,7 +117,7 @@ export class Hud {
       let b = this.pool.get(e); if (!b) { b = document.createElement('div'); b.className = 'ebar'; b.innerHTML = '<div class="bar"><i></i></div>'; this.bars.appendChild(b); this.pool.set(e, b); }
       seen.add(e); const d = e.pos.distanceTo(P.pos), locked = P.lock === e, show = A.mode === 'explore' && e.alive && !e.dummy && (e.hurtT > 0 || locked || d < 9) || (A.mode === 'explore' && e.dummy && e.hurtT > 0);
       this.v.set(e.rpos.x, e.rpos.y + 2.05 * e.scale, e.rpos.z).project(cam);
-      const on = show && this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1; b.style.opacity = on ? 1 : 0;
+      const on = show && inFront(this.v, cam) && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1; b.style.opacity = on ? 1 : 0;
       if (on) { b.style.transform = `translate(${(this.v.x * 0.5 + 0.5) * innerWidth}px,${(-this.v.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`; b.firstChild.firstChild.style.transform = `scaleX(${Math.max(0, e.hp / e.maxHp)})`; }
       if (locked && on) { this.lock.style.opacity = 1; this.lock.style.transform = `translate(${(this.v.x * 0.5 + 0.5) * innerWidth}px,${(-this.v.y * 0.5 + 0.5) * innerHeight + 34}px) translate(-50%,0)`; }
     }

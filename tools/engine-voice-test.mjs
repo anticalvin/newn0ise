@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import { firing, blend, revs, REVS } from '../src/core/city/engine-voice.js';
+test('a loop is whole cycles long, clean, centred and joins itself without a click', () => { for (const rpm of REVS) for (const cyl of [4, 6, 8]) { const d = firing(24000, rpm, cyl, 8); assert.equal(d.length, Math.round(120 / rpm * 8 * 24000)); let s = 0, step = 0; for (let i = 0; i < d.length; i++) { assert.ok(Number.isFinite(d[i]) && Math.abs(d[i]) <= 1); s += d[i]; if (i) step = Math.max(step, Math.abs(d[i] - d[i - 1])); } assert.ok(Math.abs(s / d.length) < 1e-3); assert.ok(Math.abs(d[0] - d.at(-1)) <= step * 1.5 + .02); } });
+test('revs climb smoothly and the blend never drops out', () => { for (let x = 0; x <= 1; x += .02) { const p = blend(revs(x)).reduce((a, b) => a + b.gain ** 2, 0); assert.ok(p > .95 && p < 1.05, x + ' ' + p); } assert.ok(revs(0) < revs(.5) && revs(.5) < revs(1)); });

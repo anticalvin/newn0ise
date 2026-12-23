@@ -1,5 +1,6 @@
 // Photo walk for Core: an overlay on Core's own renderer. Pick a lens and a frame, walk the coast, press the shutter.
 // A shot counts for a subject on the list when that subject is inside the frame, near enough and not behind a hill. The roll keeps the last 12 shots on this device only.
+import { inFront } from './depth.js';
 import * as THREE from 'three';
 
 const LENSES = [['24', 24], ['35', 35], ['50', 50], ['85', 85]];
@@ -24,7 +25,7 @@ export function createPhotoWalk(app) {
   let list = [];
 
   const proj = new THREE.Vector3();
-  function inFrame(pt, fr) { proj.set(pt[0], pt[1], pt[2]).project(app.camera); return proj.z < 1 && proj.x > fr.x0 && proj.x < fr.x1 && proj.y > fr.y0 && proj.y < fr.y1; }
+  function inFrame(pt, fr) { proj.set(pt[0], pt[1], pt[2]).project(app.camera); return inFront(proj, app.camera) && proj.x > fr.x0 && proj.x < fr.x1 && proj.y > fr.y0 && proj.y < fr.y1; }
   const rect = () => { // the frame in normalised device coordinates: it fits inside 90% of the screen at the chosen ratio
     const W = innerWidth, H = innerHeight, a = W / H, wpx = frame > a ? W * .9 : H * .9 * frame, hpx = frame > a ? W * .9 / frame : H * .9, w = wpx / W, h = hpx / H;
     return { x0: -w, x1: w, y0: -h, y1: h, w, h };

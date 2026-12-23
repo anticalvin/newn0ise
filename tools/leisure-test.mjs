@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import { beach, picnic } from '../projects/templates/open-world/leisure.js';
+const H = (x, z) => (60 - z) * .04, U = Array.from({ length: 60 }, (_, i) => [10 + (i % 12) * 9, 1, 8 + Math.floor(i / 12) * 6, i]);
+test('a beach fills: people in the shade, at the water and in it, and the same people next time', () => { const b = beach(U, H), g = new Set(b.people.map(p => p[4])); assert.deepEqual(beach(U, H), b); for (const k of ['shade', 'paddle', 'swim', 'game', 'cart']) assert.ok(g.has(k), k); assert.ok(b.people.length > 40 && b.people.length <= 90); for (const [x, z, yaw, , k] of b.people) { assert.ok(Number.isFinite(x + z + yaw)); const h = H(x, z); if (k === 'swim') assert.ok(h < -.8 && h > -1.35, h); else if (k === 'paddle') assert.ok(h < 0 && h > -.6); else assert.ok(h > 0); } });
+test('nobody goes where there is no room, and an empty beach stays empty', () => { assert.equal(beach(U, H, () => false).people.length, 0); assert.equal(beach([], H).people.length, 0); });
+test('some picnic tables have a braai with somebody at the fire', () => { const p = picnic(U); assert.ok(p.props.length > 15 && p.props.length < 45); assert.ok(p.people.filter(q => q[3] === 'hold').length === p.props.length); assert.ok(p.people.some(q => q[3] === 'bench')); });

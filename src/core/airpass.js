@@ -1,21 +1,22 @@
 // The air between you and things: haze that lies low and thins with height, brighter toward the sun, and shafts of light where something stands in front of it.
 // Works from the depth the scene pass already wrote. `air` is set by the world each frame: { sun: Vector3 (unit, toward it), light: [r,g,b], haze: [r,g,b], density (1/m at `floor`), floor (m), height (m), shafts (0..1) }.
+import { DEPTH_GLSL } from './depth.js';
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export class AirPass extends Pass {
   constructor() {
     super(); this.air = null; this.camera = null; this.rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType });
-    this.rays = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: { value: null }, tDiffuse: { value: null }, at: { value: new THREE.Vector2() }, aspect: { value: 1 } }, vertexShader: VERT, fragmentShader: `varying vec2 vUv; uniform sampler2D tDepth, tDiffuse; uniform vec2 at; uniform float aspect;
+    this.rays = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: { value: null }, tDiffuse: { value: null }, at: { value: new THREE.Vector2() }, aspect: { value: 1 } }, vertexShader: VERT, fragmentShader: DEPTH_GLSL + `varying vec2 vUv; uniform sampler2D tDepth, tDiffuse; uniform vec2 at; uniform float aspect;
       void main(){
         vec2 d = (at - vUv) * min(1., .55 / max(.001, length((at - vUv) * vec2(aspect, 1.)))); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), s = 0., w = 0.;
         for (int i = 0; i < 28; i++) { float t = (float(i) + j) / 28., k = 1. - t * .55; vec2 q = vUv + d * t; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) { s += .35 * k; w += k; continue; }
-          s += k * step(.999999, texture2D(tDepth, q).x) * smoothstep(.25, 1.5, dot(texture2D(tDiffuse, q).rgb, vec3(.35, .5, .15))); w += k; }
+          s += k * float(n0sky(texture2D(tDepth, q).x)) * smoothstep(.25, 1.5, dot(texture2D(tDiffuse, q).rgb, vec3(.35, .5, .15))); w += k; }
         gl_FragColor = vec4(s / w, 0., 0., 1.);
       }` });
-    this.lay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: { value: null }, tDiffuse: { value: null }, tRays: { value: this.rt.texture }, px: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 }, view: { value: new THREE.Vector2() }, turn: { value: new THREE.Matrix3() }, eye: { value: 0 }, sun: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3() }, haze: { value: new THREE.Vector3() }, density: { value: 0 }, height: { value: 100 }, shafts: { value: 0 } }, vertexShader: VERT, fragmentShader: `varying vec2 vUv; uniform sampler2D tDepth, tDiffuse, tRays; uniform vec2 px, view; uniform float near, far, eye, density, height, shafts; uniform mat3 turn; uniform vec3 sun, light, haze;
+    this.lay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: { value: null }, tDiffuse: { value: null }, tRays: { value: this.rt.texture }, px: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 }, view: { value: new THREE.Vector2() }, turn: { value: new THREE.Matrix3() }, eye: { value: 0 }, sun: { value: new THREE.Vector3() }, light: { value: new THREE.Vector3() }, haze: { value: new THREE.Vector3() }, density: { value: 0 }, height: { value: 100 }, shafts: { value: 0 } }, vertexShader: VERT, fragmentShader: DEPTH_GLSL + `varying vec2 vUv; uniform sampler2D tDepth, tDiffuse, tRays; uniform vec2 px, view; uniform float near, far, eye, density, height, shafts; uniform mat3 turn; uniform vec3 sun, light, haze;
       void main(){
-        vec4 c = texture2D(tDiffuse, vUv); float z = texture2D(tDepth, vUv).x; bool sky = z > .999999; float dist = near * far / (far - z * (far - near));
+        vec4 c = texture2D(tDiffuse, vUv); float z = texture2D(tDepth, vUv).x; bool sky = n0sky(z); float dist = n0metres(z, near, far);
         vec3 r = vec3((vUv * 2. - 1.) * view, -1.); float len = length(r); vec3 dir = turn * (r / len); float t = sky ? 9000. : min(dist * len, 9000.);
         float rise = dir.y * t / height, sum = density * t * exp(-clamp(eye / height, -3., 20.)) * (abs(rise) < .001 ? 1. : (1. - exp(-clamp(rise, -12., 40.))) / rise);   // the haze along the ray, exactly
         float a = (1. - exp(-min(sum, 8.))) * (sky ? .32 : 1.), mu = dot(dir, sun), g = .72, glow = (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5) * .16 + .22 * max(0., mu);

@@ -3,6 +3,7 @@
 // world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Everything is synthesised (no files), pooled, and prioritised by distance.
 // What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
 import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix, suiteShelter, suiteBed } from './city/audiomap.js';
+import { EngineVoice } from './city/engine-voice.js';
 import { HANDLING } from './handling.js';
 
 export class CityAudio {
@@ -75,12 +76,12 @@ export class CityAudio {
     const car = geo.car, fx = this.a.fx;
     if (geo.driving) {
       const hv = car.handling(), top = 36 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
-      fx.engine(true, gr.rpm, Math.max(0, Math.min(1, car.aLong / 6)), (IDLE_HZ[cls] || 26) / 26, mix.engine);
+      (this.motor ||= new EngineVoice()).set(c, fx.out, gr.rpm, Math.max(0, Math.min(1, car.aLong / 5)), Math.max(.7, Math.min(1.25, (IDLE_HZ[cls] || 26) / 26)), mix.engine, /sport|super|coupe/.test(cls) ? 8 : /bakkie|suv|van|police|truck/.test(cls) ? 6 : 4);
       const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16 * mix.tyres, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
-    } else { fx.engine(false); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
+    } else { this.motor?.off(); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
   }
   // Called even while simulation is paused/muted. Do not require fx.sound to
   // be true: otherwise a previously created looping graph would never fade.
-  pause() { const fx = this.a.fx, c = fx?.audio; if (!c) return; const t = c.currentTime; if (this.built) { this.out.gain.setTargetAtTime(0, t, 0.08); this.squeal.g.gain.setTargetAtTime(0, t, 0.08); } if (fx.eng) fx.engine(false); }
+  pause() { const fx = this.a.fx, c = fx?.audio; if (!c) return; const t = c.currentTime; if (this.built) { this.out.gain.setTargetAtTime(0, t, 0.08); this.squeal.g.gain.setTargetAtTime(0, t, 0.08); } this.motor?.off(); if (fx.eng) fx.engine(false); }
   stop() { if (this.off) this.off(); this.off = null; this.bound = null; this.pause(); }
 }
