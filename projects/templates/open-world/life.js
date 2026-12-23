@@ -1,6 +1,7 @@
 // The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
 // Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
 import { Shooter } from './armed.js';
+import { Gunsmith } from './gunsmith.js';
 import { Guide } from './guide.js';
 import { SAFE } from './map.js';
 import * as THREE from 'three';
@@ -22,7 +23,7 @@ const KEEPER = ['Eish. Not again.', 'Take it. Take it and go.', 'My cousin is a 
 
 export class Life {
   constructor(world) {
-    this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
+    this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.smith = new Gunsmith(world); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
     this.arrows = new Guide(world); this.people = new Map(); this.foes = []; this.robbed = new Map(); this.quest = null; this.target = null; this.holding = false; this.event = null; this.van = null; this.t = 0; this.vanT = 6; this.route = null; this.routeT = 0; this.card = null;
     const dot = document.createElement('canvas'); dot.width = dot.height = 64; const x = dot.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = '#fff'; for (const i of [-1, 0, 1]) { x.beginPath(); x.arc(32 + i * 13, 32, 4.4, 0, 7); x.fill(); }
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
@@ -88,7 +89,7 @@ export class Life {
   // ---------- shops ----------
   shut(s) { return (this.robbed.get(s.id) || 0) > this.w.sim.time; }
   shop(s) {
-    this.at = s; const w = this.w; if (s.kind === 'jeweller') return w.shell.talk(s.name, s.road || 'Jeweller', 'Gold in the window, bars on the glass, and a guard round the corner who has seen you now.', [['life:rob', 'Smash the cases', 'Two stars'], ['close', 'Just looking']]);
+    this.at = s; const w = this.w; if (s.kind === 'guns') return this.smith.open(s); if (s.kind === 'jeweller') return w.shell.talk(s.name, s.road || 'Jeweller', 'Gold in the window, bars on the glass, and a guard round the corner who has seen you now.', [['life:rob', 'Smash the cases', 'Two stars'], ['close', 'Just looking']]);
     w.shell.shop(s, this.daily.local(), w.play.record.credits);
   }
   /* bought food goes in your hand; anything more goes in the bag (daily.js) */
@@ -179,10 +180,12 @@ export class Life {
     if (w.driving || w.tour.mode || w.walker.swimming) return; let bd = 2.7;
     for (const o of this.people.values()) { if (!o.ac || o.ac.state === 'dead') continue; const d = Math.hypot(o.ac.pos.x + w.origin.x - me.x, o.ac.pos.z + w.origin.z - me.z); if (d < bd) { bd = d; this.target = { kind: 'person', o, text: 'Talk to ' + o.name }; } } if (this.target) return;
     const v = this.van; if (v?.open && !v.looted && !v.gone) { const b = this.back(v); if (Math.hypot(b.x - me.x, b.z - me.z) < 3.4) { this.target = { kind: 'loot', text: 'Take the cash', hold: Math.min(1, (this.lootT || 0) / 2.4) }; return; } }
-    const s = this.stalls.near(me.x, me.z, 7); this.target = this.daily.aimFoot(); if (s) { const f = this.stalls.front(s); if (Math.hypot(f.x - me.x, f.z - me.z) < 2.1 || (s.kind === 'spaza' && this.stalls.inside(me.x, me.z, true) === s)) this.target = this.shut(s) ? null : { kind: 'shop', s, text: s.kind === 'jeweller' ? s.name : 'Buy at ' + s.name }; }
+    const s = this.stalls.near(me.x, me.z, 7); this.target = this.daily.aimFoot(); if (s) { const f = this.stalls.front(s); if (Math.hypot(f.x - me.x, f.z - me.z) < 2.1 || ((s.kind === 'spaza' || s.kind === 'guns') && this.stalls.inside(me.x, me.z, true) === s)) this.target = this.shut(s) ? null : { kind: 'shop', s, text: s.kind !== 'spaza' ? s.name : 'Buy at ' + s.name }; }
   }
   use() { const t = this.target; if (t && t.kind !== 'person' && t.kind !== 'shop' && t.kind !== 'loot' && t.kind !== 'hold' && t.kind !== 'pumping') { this.holding = false; this.daily.use(t); } else if (t?.kind === 'person') { this.holding = false; this.talk(t.o); } else if (t?.kind === 'shop') { this.holding = false; this.shop(t.s); } }
-  act(a) { const w = this.w; if (this.daily.act(a)) return; if (a === 'accept') { const [q, o] = this.asked || []; w.play.close(); if (q) this.start(q, o); } else if (a === 'drop') { this.drop(); w.play.close(); } else if (a === 'rob') this.rob(); else if (a.startsWith('buy:')) this.buy(+a.slice(4)); else if (a.startsWith('go:')) this.travel(a.slice(3)); else if (a.startsWith('story:')) { w.play.close(); this.start(Object.values(STORY).flat().find(q => q.id === a.slice(6)), null); } }
+  act(a) { const w = this.w; if (this.daily.act(a)) return; if (a === 'accept') { const [q, o] = this.asked || []; w.play.close(); if (q) this.start(q, o); } else if (a === 'drop') { this.drop(); w.play.close(); } else if (a === 'rob') this.rob(); else if (a === 'gunshop') this.toGuns(); else if (a.startsWith('gun:')) this.smith.act(a.slice(4)); else if (a.startsWith('buy:')) this.buy(+a.slice(4)); else if (a.startsWith('go:')) this.travel(a.slice(3)); else if (a.startsWith('story:')) { w.play.close(); this.start(Object.values(STORY).flat().find(q => q.id === a.slice(6)), null); } }
+  /* point the way to the nearest gun shop in the streets that are loaded */
+  toGuns() { const w = this.w, me = w.focus(), s = this.stalls.near(me.x, me.z, 4000, 'guns'); w.play.close(); if (!s) return w.say('No gun shop near here · they stand among the houses', 3600); const p = this.stalls.front(s), l = w.frame.toLatLon(p.x, p.z); this.setNav({ lat: l.lat, lon: l.lon, n: s.name }); }
   travel(key) { const h = HUBS[key], w = this.w; if (!h) return; w.play.close(); const p = this.bossAt?.key === key && this.bossAt.snapped ? w.frame.toLatLon(this.bossAt.x + 4, this.bossAt.z + 4) : h; w.exec({ cmd: 'world.goto', lat: p.lat, lon: p.lon }, w.a.core); }
   /* a title card the first time you reach a city or one of the small towns */
   arrive() {
@@ -199,7 +202,7 @@ export class Life {
   /* what the minimap adds: spaza shops as dots, jewellers as diamonds, people with work as three dots, the cash van and anyone after you */
   marks(c, scale) {
     const w = this.w, p = w.walker, k = 1 / scale, R = 330 * k, at = (x, z, f) => { if (Math.abs(x - p.x) > R || Math.abs(z - p.z) > R) return; c.save(); c.translate(x, z); c.rotate(-w.a.cam.yaw); c.scale(k, k); f(); c.restore(); }; if (w.bree && w.frame) { const q = this.breeAt?.f === w.frame ? this.breeAt : this.breeAt = { f: w.frame, ...w.frame.toLocal(w.bree.lat, w.bree.lon) }; at(q.x, q.z, () => { c.fillStyle = SAFE; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-7.5, 0); c.lineTo(0, -7.5); c.lineTo(7.5, 0); c.lineTo(5, 0); c.lineTo(5, 6.5); c.lineTo(-5, 6.5); c.lineTo(-5, 0); c.closePath(); c.fill(); }); } c.fillStyle = '#c9cdd0';
-    for (const s of this.stalls.all()) at(s.x, s.z, () => { c.globalAlpha = this.shut(s) ? 0.3 : 1; if (s.kind === 'jeweller') { c.rotate(Math.PI / 4); c.fillRect(-7, -7, 14, 14); } else { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); } }); c.fillStyle = '#fff';
+    for (const s of this.stalls.all()) at(s.x, s.z, () => { c.globalAlpha = this.shut(s) ? 0.3 : 1; if (s.kind === 'jeweller') { c.rotate(Math.PI / 4); c.fillRect(-7, -7, 14, 14); } else if (s.kind === 'guns') { c.fillStyle = '#fff'; c.fillRect(-8, -5, 16, 5); c.fillRect(-7, -1, 5, 8); c.fillStyle = '#c9cdd0'; } else { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); } }); c.fillStyle = '#fff';
     for (const o of this.folk?.values() || []) if (this.offer(o)) at(o.x, o.z, () => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-16, -11, 32, 22, 11); c.fill(); c.fillStyle = '#121314'; for (const i of [-1, 0, 1]) { c.beginPath(); c.arc(i * 8, 0, 2.8, 0, 7); c.fill(); } });
     c.fillStyle = '#fff'; if (this.van?.x) at(this.van.x, this.van.z, () => { c.fillRect(-11, -8, 22, 16); c.fillStyle = '#121314'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText('R', 0, 5); });
     c.fillStyle = '#ff5a4d'; for (const f of this.foes) if (!f.out) at(f.ac.pos.x + w.origin.x, f.ac.pos.z + w.origin.z, () => { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); }); for (const u of w.police?.units || []) at(u.x, u.z, () => { c.fillStyle = '#5b8cff'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); });

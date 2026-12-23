@@ -542,7 +542,7 @@ function frame(now) {
   // slow-mo eases back to real time (and the XMB overlay freezes the simulation: sdt is 0 while it is open); the simulation then runs on fixed 60 Hz steps and rendering interpolates between the last two
   const nowMs = performance.now(), slowOn = nowMs < app.slow.until; tsc += ((slowOn ? app.slow.s : 1) - tsc) * Math.min(1, dt * (slowOn ? 20 : 6));
   // the weapon wheel stops the world, GTA style: time eases to zero while it is open and back to one when it closes (the wheel itself keeps running in real time)
-  { const wOn = !!(app.gamemode && app.gamemode.wheelOn); app.wheelTs = (app.wheelTs ?? 1) + ((wOn ? 0 : 1) - (app.wheelTs ?? 1)) * Math.min(1, dt * (wOn ? 9 : 7)); if (app.wheelTs < 0.004) app.wheelTs = 0; }
+  { const wOn = !!((app.gamemode && app.gamemode.wheelOn) || (app.geo?.active && (app.geo.play?.panel || app.geo.shell?.paused))); /* an open panel in the streamed world stops the people too */ app.wheelTs = (app.wheelTs ?? 1) + ((wOn ? 0 : 1) - (app.wheelTs ?? 1)) * Math.min(1, dt * (wOn ? 9 : 7)); if (app.wheelTs < 0.004) app.wheelTs = 0; }
   const sdt = ui.xmbPause ? 0 : dt * tsc * TUNE.timeScale * (app.lv.rt?.soma?.rate ?? 1) * (app.wheelTs ?? 1);
   fixedInput = inp;
   fixedModal = startOpen;
