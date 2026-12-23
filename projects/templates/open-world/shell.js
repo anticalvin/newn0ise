@@ -216,7 +216,7 @@ export class Shell {
     const same = this.drawn === t + l.daily.own.pick, top = this.$.page.scrollTop; this.drawn = t + l.daily.own.pick; this.$.page.innerHTML = h; this.$.page.scrollTop = same ? top : 0;
   }
   // ---------- conversations and shops: they share streetplay's one panel slot, so only one thing is ever open ----------
-  open(html, label, side = false) { const w = this.w, t = this.$.talk; if (w.play.panel) w.play.close(); w.play.panel = 'talk'; w.a.input.keys.clear(); w.brawl.held = w.brawl.aiming = false; t.innerHTML = html; t.classList.toggle('side', side); t.setAttribute('aria-label', label); t.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); if (document.pointerLockElement) document.exitPointerLock(); }
+  open(html, label, side = false) { const w = this.w, t = this.$.talk; if (w.play.panel) w.play.close(); w.play.panel = 'talk'; this.$.key.hidden = true; w.a.input.keys.clear(); w.brawl.held = w.brawl.aiming = false; t.innerHTML = html; t.classList.toggle('side', side); t.setAttribute('aria-label', label); t.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); if (document.pointerLockElement) document.exitPointerLock(); }
   shut() { if (this.$?.talk) { this.$.talk.hidden = true; this.$.talk.replaceChildren(); } }
   talk(name, role, text, acts, title) { this.open(`<header><b>${esc(name)}</b><span>${esc(title || role)}</span></header><p>${esc(text)}</p><footer>${acts.map(([z, t, n]) => `<button class="z-btn" data-z="${z}">${esc(t)}${n ? `<i>${esc(n)}</i>` : ''}</button>`).join('')}</footer>`, name); }
   shop(s, list, cash, got) { this.menu(s.name, s.road || 'Spaza', list, cash, got, 'life:buy:', true); }

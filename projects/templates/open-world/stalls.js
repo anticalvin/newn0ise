@@ -36,17 +36,17 @@ function spaza(v) {
 }
 /* A gun shop in the same footprint as a spaza: dark shutters, a steel counter, a pegboard wall with Core's own guns on it (added when you are close). */
 function gunshop() {
-  const k = kit(), w = 0x3b4043, in_ = 0x8c8a82, W = 2.2, D = 1.6, [d0, d1] = DOOR, br = 0xb08a55;
+  const k = kit(), w = 0x3b4043, in_ = 0xc9c4b4, W = 2.2, D = 1.6, [d0, d1] = DOOR, br = 0xb08a55;
   k.box(0, -0.47, 0.3, 5, 1, 4.6, 0x77746e); k.box(0, 0.035, 0, 4.3, 0.012, 3.1, 0x5a5854); k.box(0, 1.42, -D, W * 2 + .16, 2.8, 0.12, w); for (const s of [-1, 1]) { k.box(s * W, 1.42, 0, 0.12, 2.8, D * 2, w); k.box(s * (W - .075), 1.42, 0, 0.03, 2.7, D * 2 - .1, in_); }
   for (const [a, b, y, h] of [[-W, -1.7, 1.42, 2.8], [-1.7, .55, .5, .96], [.55, d0, 1.42, 2.8], [d1, W, 1.42, 2.8], [-1.7, .55, 2.5, .64], [d0, d1, 2.5, .64]]) { k.box((a + b) / 2, y, D, b - a, h, 0.12, w); k.box((a + b) / 2, y, D - .075, b - a, h, 0.03, in_); }
-  k.box(0, 1.42, -D + .075, W * 2 - .1, 2.7, .03, in_); k.box(0, 1.5, -D + .11, 4.0, 1.7, .03, 0x6d5a42); for (let r = 0; r < 7; r++) for (let i = 0; i < 19; i++) k.box(-1.88 + i * .209, .78 + r * .24, -D + .127, .012, .012, .004, 0x2c2620); for (const y of [.63, 2.37]) k.box(0, y, -D + .12, 4.04, .05, .05, br);
+  k.box(0, 1.42, -D + .075, W * 2 - .1, 2.7, .03, in_); k.box(0, 1.5, -D + .11, 4.0, 1.7, .03, 0xa88c62); for (let r = 0; r < 7; r++) for (let i = 0; i < 19; i++) k.box(-1.88 + i * .209, .78 + r * .24, -D + .127, .012, .012, .004, 0x2c2620); for (const y of [.63, 2.37]) k.box(0, y, -D + .12, 4.04, .05, .05, br);
   for (let i = -7; i <= 7; i++) k.box(-.575 + i * .15, 1.58, D + .02, .02, 1.2, .02, 0x23262a); for (const y of [1.0, 1.58, 2.16]) k.box(-.575, y, D + .02, 2.25, .03, .03, 0x23262a); for (const x of [d0, d1]) k.box(x, 1.1, D, .05, 2.2, .17, 0x23262a); k.box((d0 + d1) / 2, 2.2, D, .95, .05, .17, 0x23262a); k.box(d1 + .02, 1.1, D + .48, .04, 2.1, .86, 0x50555b); k.box(d1 - .005, 1.15, D + .8, .05, .3, .05, br);
   k.box(.35, .46, .33, .4, .88, 2.36, 0x2c2f33); k.box(.35, .93, .33, .5, .06, 2.42, br); k.box(.36, .97, .1, .34, .02, 1.1, 0x23412f); k.box(.36, 1.06, 1.2, .3, .2, .3, 0x202326); for (let i = 0; i < 3; i++) k.box(.36, 1.0, -.2 + i * .25, .1, .05, .16, [0x8a2f28, 0x2f4a6d, 0x4c5a3a][i]);
   for (let r = 0; r < 4; r++) { k.box(2.0, .5 + r * .45, -.2, .2, .03, 1.9, 0x2c2f33); for (let i = 0; i < 9; i++) { const q = h1(i, r, 31); if (q < .15) continue; k.box(2.0, .58 + r * .45, -1.05 + i * .21, .14, .12, .16, [0x8a2f28, 0xb08a55, 0x2f4a6d, 0x4c5a3a, 0xd9d2c0][Math.floor(q * 50) % 5]); k.box(1.925, .58 + r * .45, -1.05 + i * .21, .004, .05, .1, 0xe8e2d2); } }
   for (const x of [-1.6, -1.3]) k.box(x, .16, -1.2, .26, .24, .34, 0x4c5a3a); k.box(0, 2.88, .1, 4.9, .1, 3.9, 0x2a2d30); k.box(0, 2.5, D + .14, 4.5, .62, .1, 0x202326); for (const y of [2.17, 2.83]) k.box(0, y, D + .2, 4.5, .03, .03, br);
   return k.done();
 }
-const RACK = [['rifle', -1.05, 1.95], ['shotgun', -1.0, 1.55], ['smg', .1, 1.95], ['pistol', .2, 1.55], ['revolver', .75, 1.55]], ARMS = ['Klipspringer Arms', 'Drie Riviere Gunsmith', 'Ironwood Outfitters'];
+const RACK = [['rifle', -1.35, 2.1], ['smg', -.35, 2.1], ['rifle', .55, 2.1], ['smg', 1.5, 2.1], ['shotgun', -1.35, 1.68], ['pistol', -.4, 1.68], ['revolver', .05, 1.68], ['shotgun', .95, 1.68], ['revolver', -1.5, 1.3], ['pistol', -1.05, 1.3], ['shotgun', -.2, 1.3], ['pistol', .65, 1.3], ['revolver', 1.1, 1.3], ['pistol', 1.55, 1.3]], ARMS = ['Klipspringer Arms', 'Drie Riviere Gunsmith', 'Ironwood Outfitters'];
 const walkIn = s => s.kind === 'spaza' || s.kind === 'guns';
 /* A jeweller's front, 6.4 m wide, facing +z: dark stone, two barred windows with lit trays, a steel door. */
 function jeweller() {
@@ -92,8 +92,14 @@ export class Stalls {
   update(x, z) {
     const w = this.w;
     for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; this.tiles.set(t, this.plan(t)); break; }   // one tile per pass
-    for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
+    for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; if (!gone && list.length && (t.flora !== list.flora || t.props !== list.props)) { list.flora = t.flora; list.props = t.props; this.weed(t, list); } for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
     const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n;
+  }
+  /* no tree or bush grows through a shop or across its door. Run again whenever the square's plants were rebuilt. */
+  weed(t, list) {
+    const M = new THREE.Matrix4(), e = M.elements; let cut = 0; for (const root of [t.flora, t.props]) root?.traverse(m => { if (!m.isInstancedMesh || (root === t.props && !m.userData.species)) return; let hit = false;
+      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const x = e[12] + t.ox, z = e[14] + t.oz; for (const s of list) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 49) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (a < 4.2 && b > -3 && b < 5.5) { e.fill(0, 0, 12); m.setMatrixAt(i, M); hit = true; cut++; break; } } } if (hit) m.instanceMatrix.needsUpdate = true; });
+    if (cut) this.w.flora.at = null; return cut;
   }
   /* the guns on the wall are Core's models, hung only while you are near enough to see them */
   stock(s, x, z) {
