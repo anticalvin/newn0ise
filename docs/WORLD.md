@@ -183,7 +183,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 - **Roads** use mapped or inferred lane counts, intersection patches, selected bridge decks and simple traffic signals. Some junctions, turn restrictions and grade separations remain approximate.
 - **Simulation** follows the road graph with local contact checks and Cape crowd schedules. Pedestrians lack a full navigation mesh.
 - **Terrain:** Cape Town is a 96×96 grid per 1 km tile (about 10.4 m), Catmull-Rom resampled from AWS Terrarium zoom 14. The underlying source is still SRTM-class (~30 m), so the grid is smoother and better placed, not truly surveyed at 10 m. For real detail, give the importer a local DEM/DTM: `python3 tools/world/import.py --terrain-only --dem cape.tif --dem-license "..."` (needs `pip install rasterio`; recorded as non-redistributable in the manifest, Terrarium stays the committed fallback). Provenance lives in `manifest.json` under `regions.capetown.terrain`. LODs are strides 1/3/8 of the grid (`lodStride`), `heightAt` always reads the full grid. No terrain editing in the world. The far relief is a 1.5 km grid; the national relief is 2.7 km, so outside Cape Town the ground is smooth and blocky-looking.
-- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide street detail, regions generated on demand.
+- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, regions generated on demand.
 
 
 ## Street life and the pause screen (December 2026)
@@ -193,7 +193,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | City identity | **Working.** Cape Town, Johannesburg and Durban each have their own film grade, air, soil, planting and grass. | `identity.js`, `foliage.js`, `flora.js` |
 | Roads | **Working, still approximated.** Decks clear the street below, carry barriers, meet the land at the same height, and pieces that meet at a bend share one cut. A few steps over 0.12 m remain (13 in the shipped cities when last measured). | `decks.js`, `roads.js` |
 | Spaza shops | **Working, designed.** Up to four per tile on residential streets, always in the same place. Buy food that heals, or rob the till: the shop then stays shut for ten minutes. Positions and names are invented. | `stalls.js`, `life.js` |
-| Small towns | **Working, designed.** Every town and village outside the detailed regions gets a main street along its real road, shops you can use, a church, a filling station, houses, a windpump, silos in maize country and people with side jobs. Names, positions and main roads are from OpenStreetMap; the streets and buildings are invented, not surveyed. | `dorp.js`, `wilds.js` |
+| Small towns | **Real, see "The whole country" below.** The invented main streets (`dorp.js`) are only used where the country data cannot load. | `country.js` |
 | Durban harbour | **Working, approximated.** The bay is open water joined to the sea by its ship channel. The elevation data had it at 0 m and blurred the mouth shut, so the channel is opened by hand in `cape-shore.mjs`; depths are estimated. Cranes, ships and the liner are invented and stand at the real pier, Point and roadstead. | `cape.js`, `tools/world/cape-shore.mjs` |
 | Blackwater Jewellers | **Working.** Beside streets where OpenStreetMap has a jeweller, when there is room. The brand is fiction. | `stalls.js` |
 | Cash vans | **Working, simple.** One at a time. Ram it and it stops, two guards get out, then take the cash or the van. | `life.js` |
@@ -204,6 +204,23 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
 
 Tests: `node --test tools/quests-test.mjs tools/dorp-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+
+## The whole country, and a day in it (December 2026)
+
+Outside the three detailed cities, every tile is now built from OpenStreetMap: 1.94 million streets, tracks, rivers and rails, 3.41 million building footprints, 335 thousand areas and 73 thousand named places, packed by `tools/world/country.py` into 2,101 quarter-degree cells (81 MB, 2.4 MB the largest). The game loads only the cells around you, and the same tile pipeline as the cities builds them.
+
+| What | Status | Where |
+|---|---|---|
+| Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
+| Ground outside the cities | **Approximated.** Heights still come from a grid of about 2.7 km, so mountain towns are much smoother than in life. | `wilds.js`, `terrain.js` |
+| Farmland, vineyards, dams | **Real outlines, invented planting.** | `countryside.js` |
+| Food | **Working.** Shops, cafes and takeaways at their mapped places. What you buy is held in the hand and eaten bite by bite; H puts it away or takes it out, X drops it. Menus follow the province; menus and prices are invented. | `daily.js`, `daily-rules.js` |
+| Petrol | **Working.** The tank runs down, a dry tank stops the car, and an attendant at a mapped station fills it. A tank lasts about 60 km of game driving. Forecourt layouts are invented, and each station takes its band colour from its name. | `daily.js`, `places.js` |
+| Home | **Working.** The Bree Street flat has a street door, a bed that passes the night and saves, a fridge, a wardrobe, a desk, a record player and a lift. | `daily.js` |
+| Jobs and sights | **Working, generated.** People at real shops, schools and libraries send you to other real places nearby. The errands and the people are fiction and do not speak for those businesses. | `daily-rules.js`, `life.js` |
+| Map and routes | **Working.** Streets, places, search, filters and road routes with turn directions. Turn restrictions are not known, and times are estimates. | `map.js`, `router.js` |
+
+Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/core-smoke.mjs "day:" --city-gpu`. Rebuild the data: `python3 -B tools/world/country.py south-africa-261121.osm.pbf` (about six minutes).
 
 ## Ground fill, real places, fighting (December 2026)
 

@@ -1,9 +1,9 @@
-import {clipRoad} from './navigation.js';
 // The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 2.7 km grid) plus deterministic fractal detail
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
 import * as THREE from 'three';
 import { buildTown, setNight } from './dorp.js';
+import { clipLine } from './country.js';
 import { terrainGeometry, HeightField } from './terrain.js';
 import { CLASSES, ribbon, bank, resample, acc, toGeometry } from './roads.js';
 import { tileMaterial } from './buildings.js';
@@ -112,29 +112,48 @@ export class Wilds {
     const h=t?.hf?t.hf.at(X-t.ox,Z-t.oz):w.horizon?.height(X,Z);
     return h==null?y:lerp(h,y,sm(0,850,d));
   }
-  roadY(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x,z,r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0) + 0.12; }
-  /* national road segments (region metres) touching this chunk plus a margin, so both chunks on a shared edge carve it identically */
-  segsNear(c, margin) {
-    const f = this.w.frame, out = [], lo = [f.toLatLon(c.ox - margin, c.oz - margin), f.toLatLon(c.ox + S + margin, c.oz - margin), f.toLatLon(c.ox - margin, c.oz + S + margin), f.toLatLon(c.ox + S + margin, c.oz + S + margin)];
-    const s0 = Math.min(...lo.map(p => p.lat)), n0 = Math.max(...lo.map(p => p.lat)), w0 = Math.min(...lo.map(p => p.lon)), e0 = Math.max(...lo.map(p => p.lon));
-    for (const r of this.nearby(s0,w0,n0,e0)) {
-      if (r.s > n0 || r.nn < s0 || r.w > e0 || r.e < w0) continue; const cls = CLASSES[r.c]; if (!cls) continue;
-      let prev = null;
-      for (const [lo2, la] of r.p) { const q = f.toLocal(la, lo2); if (prev) { const x0 = Math.min(prev.x, q.x), x1 = Math.max(prev.x, q.x), z0 = Math.min(prev.z, q.z), z1 = Math.max(prev.z, q.z); if (x1 > c.ox - margin && x0 < c.ox + S + margin && z1 > c.oz - margin && z0 < c.oz + S + margin) out.push([prev.x, prev.z, q.x, q.z, cls.w]); } prev = q; }
-    }
+  /* A road is on land, whatever a 2.7 km relief grid makes of the coastline there. */
+  roadY(x, z) { return Math.max(2.6, this.w.horizon?.height(x, z) ?? this.smooth(x, z)) + 0.12; }
+  /* drivable lines near a rectangle in region metres: { c, n, bridge, tunnel, p: [x, z, ...] }. The whole mapped network where country cells are here, the national roads alone otherwise. */
+  linesIn(x0, z0, x1, z1, major = false) {
+    const land = this.w.land, f = this.w.frame; if (land?.on) return land.lines(x0, z0, x1, z1, major ? k => k < 2 || k > 11 && k < 15 : k => k < 15);
+    const lo = [f.toLatLon(x0, z0), f.toLatLon(x1, z0), f.toLatLon(x0, z1), f.toLatLon(x1, z1)], s0 = Math.min(...lo.map(p => p.lat)), n0 = Math.max(...lo.map(p => p.lat)), w0 = Math.min(...lo.map(p => p.lon)), e0 = Math.max(...lo.map(p => p.lon)), out = [];
+    for (const r of this.nearby(s0, w0, n0, e0)) { if (r.s > n0 || r.nn < s0 || r.w > e0 || r.e < w0 || !CLASSES[r.c]) continue; if (r.f !== f) { r.f = f; r.q = new Float64Array(r.p.length * 2); r.p.forEach(([lon, la], i) => { const q = f.toLocal(la, lon); r.q[i * 2] = q.x; r.q[i * 2 + 1] = q.z; }); } out.push({ c: r.c, n: r.n, ref: '', p: r.q }); }
     return out;
   }
-  /* Cut the road corridor into the ground grid: every vertex near a national road moves to just under that road's profile (full within the half width plus
-     about one grid step, eased out over 35 m). Terrain can then never poke through the asphalt, and the road never floats over a dip. */
-  carve(c, v) {
-    if (!this.roads) return false; const segs = this.segsNear(c, 130); c.carved = true; if (!segs.length) return true;
-    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
-      const x = c.ox + i * STEP, z = c.oz + j * STEP; let best = null, bd = 1e9;
-      for (const s of segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - s[0]) * ex + (z - s[1]) * ez) / L2)), px = s[0] + ex * t, pz = s[1] + ez * t, d = Math.hypot(x - px, z - pz) - s[4] / 2; if (d < bd) { bd = d; best = [px, pz]; } }
-      if (bd > STEP * 0.8 + 35) continue;
-      const k = 1 - sm(STEP * 0.8, STEP * 0.8 + 35, bd), idx = j * (G + 1) + i; v[idx] = lerp(v[idx], this.roadY(best[0], best[1]) - 0.3, k);
+  segsNear(c, margin) {
+    const out = [], x0 = c.ox - margin, x1 = c.ox + S + margin, z0 = c.oz - margin, z1 = c.oz + S + margin;
+    for (const r of this.linesIn(x0, z0, x1, z1)) { if (r.bridge || r.tunnel) continue; const w = CLASSES[r.c].w, p = r.p; for (let i = 0; i + 3 < p.length; i += 2) { const ax = p[i], az = p[i + 1], bx = p[i + 2], bz = p[i + 3]; if (Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) out.push([ax, az, bx, bz, w]); } }
+    return out;
+  }
+  /* visit every grid vertex within `reach` of a segment: fn(index, distance, nearest x, nearest z) */
+  stamp(ox, oz, n, segs, reach, fn) {
+    const st = S / n; for (const s of segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, R = reach + (s[4] || 0) / 2, i0 = Math.max(0, Math.ceil((Math.min(s[0], s[2]) - R - ox) / st)), i1 = Math.min(n, Math.floor((Math.max(s[0], s[2]) + R - ox) / st)), j0 = Math.max(0, Math.ceil((Math.min(s[1], s[3]) - R - oz) / st)), j1 = Math.min(n, Math.floor((Math.max(s[1], s[3]) + R - oz) / st));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + i * st, z = oz + j * st, t = Math.max(0, Math.min(1, ((x - s[0]) * ex + (z - s[1]) * ez) / L2)), px = s[0] + ex * t, pz = s[1] + ez * t, d = Math.hypot(x - px, z - pz) - (s[4] || 0) / 2; if (d < reach) fn(j * (n + 1) + i, d, px, pz); } }
+  }
+  /* Shape the ground of one square for what is mapped on it: river channels, dams lying level, then the road corridors. Every vertex near a road moves to just under that road's profile (full
+     within the half width plus about one grid step, eased out over 35 m), so the land never pokes through the asphalt and no road floats over a dip. */
+  carve(c, v, n = G) {
+    const land = this.w.land; if (!this.roads && !land?.on) return false; c.carved = true; const N = (n + 1) * (n + 1), ox = c.ox, oz = c.oz, st = S / n;
+    if (land?.on) {
+      const riv = land.lines(ox - 60, oz - 60, ox + S + 60, oz + S + 60, k => k === 15), segs = []; for (const r of riv) if (!r.tunnel) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push([r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], 0]);
+      if (segs.length) { const best = new Float32Array(N).fill(1e9), y = new Float32Array(N); this.stamp(ox, oz, n, segs, 42, (k, d, x, z) => { if (d < best[k]) { best[k] = d; y[k] = this.riverY(x, z) - 1.2; } }); for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(Math.min(v[k], y[k]), v[k], sm(11, 42, best[k])); }
+      for (const w of land.water(ox - 40, oz - 40, ox + S + 40, oz + S + 40)) { const y = this.waterY(w), i0 = Math.max(0, Math.floor((w.box[0] - 40 - ox) / st)), i1 = Math.min(n, Math.ceil((w.box[2] + 40 - ox) / st)), j0 = Math.max(0, Math.floor((w.box[1] - 40 - oz) / st)), j1 = Math.min(n, Math.ceil((w.box[3] + 40 - oz) / st));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + i * st, z = oz + j * st, k = j * (n + 1) + i; let ins = false, d = 1e9; const p = w.p; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { if ((p[a + 1] > z) !== (p[b + 1] > z) && x < (p[b] - p[a]) * (z - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) ins = !ins; const ex = p[a] - p[b], ez = p[a + 1] - p[b + 1], t = Math.max(0, Math.min(1, ((x - p[b]) * ex + (z - p[b + 1]) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - p[b] - ex * t, z - p[b + 1] - ez * t)); }
+          if (ins) v[k] = y - 0.25 - Math.min(0.9, d * 0.05); else if (d < 40) v[k] = lerp(Math.max(v[k], y + 0.35) > y + 3 ? lerp(y + 0.35, v[k], d / 40) : Math.max(v[k], y + 0.35), v[k], sm(14, 40, d)); } }
     }
+    const segs = this.segsNear(c, 130); if (!segs.length) return true; const best = new Float32Array(N).fill(1e9), bx = new Float64Array(N), bz = new Float64Array(N), flat = STEP * 0.8;
+    this.stamp(ox, oz, n, segs, flat + 35, (k, d, x, z) => { if (d < best[k]) { best[k] = d; bx[k] = x; bz[k] = z; } });
+    for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(this.roadY(bx[k], bz[k]) - 0.3, v[k], sm(flat, flat + 35, best[k]));
     return true;
+  }
+  smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0); }
+  riverY(x, z) { return Math.max(-0.3, this.smooth(x, z) - 1.6); }
+  waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; w.y = Math.max(0.1, this.smooth(w.x, w.z) - 0.6); } return w.y; }
+  /* ground of one country tile on an n x n grid: the same land as the wild chunks, sampled finer so streets and river banks are crisp */
+  field(ox, oz, n = 80) {
+    const b = new Float32Array((G + 1) ** 2), hz = this.w.horizon; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const x = ox + i * STEP, z = oz + j * STEP, p = this.w.frame.toLatLon(x, z); b[j * (G + 1) + i] = hz?.height(x, z) ?? this.border(x, z, this.height(p.lat, p.lon)); }
+    const v = new Float32Array((n + 1) ** 2), f = new GridField(b); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v[j * (n + 1) + i] = f.at(i * S / n, j * S / n); this.carve({ ox, oz }, v, n); return v;
   }
   /* the drivable surface of a national road at (x, z), or undefined off the asphalt: the ground query uses it so wheels and feet sit on the ribbon */
   surface(x, z) {
@@ -187,35 +206,22 @@ export class Wilds {
   details(c) {
     const w = this.w, f = w.frame, H = (x, z) => c.hf.at(Math.max(0, Math.min(S, x)), Math.max(0, Math.min(S, z)));
     const lo = [f.toLatLon(c.ox, c.oz), f.toLatLon(c.ox + S, c.oz), f.toLatLon(c.ox, c.oz + S), f.toLatLon(c.ox + S, c.oz + S)], s0 = Math.min(...lo.map(p => p.lat)) - 0.003, n0 = Math.max(...lo.map(p => p.lat)) + 0.003, w0 = Math.min(...lo.map(p => p.lon)) - 0.003, e0 = Math.max(...lo.map(p => p.lon)) + 0.003;
-    if (!c.carved && this.roads) { const v = c.hf.h; this.carve(c, v); Object.values(c.terr).forEach(g => g.dispose()); c.terr = {}; const st = c.stride; c.stride = 0; this.mesh(c, st || 1); w.heightGen++; }   // roads arrived after the ground was built
+    if (!c.carved && (this.roads || w.land?.on)) { const v = c.hf.h; this.carve(c, v); Object.values(c.terr).forEach(g => g.dispose()); c.terr = {}; const st = c.stride; c.stride = 0; this.mesh(c, st || 1); w.heightGen++; }   // roads arrived after the ground was built
     c.segs = []; const a = acc(); c.roadProps = { posts: [], signs: [] };
-    for (const r of this.nearby(s0,w0,n0,e0)) {
-      if (r.s > n0 || r.nn < s0 || r.w > e0 || r.e < w0) continue;
-      const cls = CLASSES[r.c]; if (!cls) continue;
-      const pts = r.p.map(([lo2, la]) => { const q = f.toLocal(la, lo2); return [q.x - c.ox, q.z - c.oz]; });
-      let run = [];
-      const flush = () => { if (run.length > 1) this.strip(a, run, cls, c, r); run = []; };
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const segment=clipRoad(pts[i],pts[i+1],S);
-        if(!segment){flush();continue;}
-        const [a,b]=segment,prev=run.at(-1);
-        if(prev&&Math.hypot(prev[0]-a[0],prev[1]-a[1])>.001)flush();
-        if(!run.length)run.push(a);
-        run.push(b);
-        c.segs.push([a[0]+c.ox,a[1]+c.oz,b[0]+c.ox,b[1]+c.oz,r.c,r.n||'']);
-      }
-      flush();
+    for (const r of this.linesIn(c.ox - 5, c.oz - 5, c.ox + S + 5, c.oz + S + 5, true)) {
+      const cls = CLASSES[r.c]; if (!cls || r.tunnel) continue; const label = r.ref || r.n || '';
+      for (const q of clipLine(r.p, 0, r.p.length / 2, c.ox, c.oz)) { const run = []; for (let i = 0; i < q.length; i += 2) { run.push([q[i] / 10, q[i + 1] / 10]); if (i) c.segs.push([run.at(-2)[0] + c.ox, run.at(-2)[1] + c.oz, run.at(-1)[0] + c.ox, run.at(-1)[1] + c.oz, r.c, label]); } this.strip(a, run, cls, c, { c: r.c, n: /^[NRM]\d/.test(label) ? label : '' }); }
     }
     const g = toGeometry(a); if (g) { this.stats.made++; const m = new THREE.Mesh(g, this.rmat); m.receiveShadow = true; c.group.add(m); c.road = m; }
     this.buildProps(c);
     // flora (flora.js): bushes, tufts, rocks and scattered trees by rough climate, never on the asphalt
     const mid = c.mask[Math.floor((G + 1) * (G + 1) / 2)], dryness = mid === 'dry' ? 2 : mid === 'lush' ? 0.7 : 1;
     const nearRoad = (x, z, clearance = 4) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + clearance) return true; } return false; };
-    c.town = this.town(c, H);
+    c.town = w.land?.on ? null : this.town(c, H);   // real streets and buildings arrive with the country tiles; designed villages only stand in when there is no country data
     c.floraArgs = [H, c.town ? (x, z) => nearRoad(x, z) || c.town.busy(x, z, 1) : nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
     // settlements: a town or city centred in this chunk becomes a cluster of simple buildings sized by population
     const houses = [];
-    for (const pl of this.places || []) {
+    for (const pl of w.land?.on ? [] : this.places || []) {
       if (pl.k !== 'city') continue;   // towns and villages are laid out by dorp.js
       if (pl.lat < s0 || pl.lat > n0 || pl.lon < w0 || pl.lon > e0) continue; const q = f.toLocal(pl.lat, pl.lon), cx = q.x - c.ox, cz = q.z - c.oz; if (cx < 0 || cx >= S || cz < 0 || cz >= S) continue;
       const n = Math.max(8, Math.min(220, Math.round((pl.pop || 4000) / 3500))), R = Math.sqrt(n) * 24;

@@ -26,7 +26,7 @@ export class Police {
     this.off = world.sim.events.on(e => this.crime(e));
   }
   async load() {
-    if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = j.stations.filter(s => s.region === reg); } catch (e) { this.stations = []; }
+    if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = reg ? j.stations.filter(s => s.region === reg) : this.w.land.pois(this.w.focus().x, this.w.focus().z, 9000, p => p.k === 'amenity:police').map(p => ({ x: p.x, z: p.z, name: p.n || 'SAPS' })); } catch (e) { this.stations = []; }
   }
   crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(8, this.heat + h); }

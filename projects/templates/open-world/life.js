@@ -3,8 +3,11 @@
 import * as THREE from 'three';
 import { Stalls, h1 } from './stalls.js';
 import { Fauna } from './fauna.js';
-import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, goods, till, RESTOCK, VAN_CASH } from './quests.js';
+import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, till, RESTOCK, VAN_CASH } from './quests.js';
 import { carriageWidth } from './roads.js';
+import { Daily } from './daily.js';
+import { nextTurn, far } from './router.js';
+import { GIVES, placeJob } from './daily-rules.js';
 import { palette } from './rig.js';
 import { boxPush } from './solid.js';
 import { STARS } from './police.js';
@@ -21,22 +24,22 @@ export class Life {
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(vec3(1.),.55*(1.-vY)*(1.-vY));}' }));
     beam.scale.set(1, 46, 1); this.ring = ring; this.beacon = new THREE.Group(); this.beacon.add(ring, beam); this.beacon.visible = false; this.group.add(this.beacon);
-    this.load();
+    this.load(); this.daily = new Daily(this);
   }
-  load() { this.data = { done: {}, towns: {}, cities: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
+  load() { this.data = { done: {}, towns: {}, cities: {}, me: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
   enter() {
     if (this.bound) return; this.bound = true;
-    addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'e' || !this.ready() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return; if (!this.target) return; e.preventDefault(); e.stopImmediatePropagation(); this.holding = true; if (!e.repeat) this.use(); }, true);
+    addEventListener('keydown', e => { const kk = e.key.toLowerCase(); if (!e.repeat && /^[hx]$/.test(kk) && this.ready() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') && !e.ctrlKey && !e.metaKey && !e.altKey && this.daily.key(kk)) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (kk !== 'e' || !(this.ready() || this.w.home && this.target?.kind === 'home') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return; if (!this.target) return; e.preventDefault(); e.stopImmediatePropagation(); this.holding = true; if (!e.repeat) this.use(); }, true);
     addEventListener('keyup', e => { if (e.key.toLowerCase() === 'e') this.holding = false; }, true); addEventListener('blur', () => { this.holding = false; });
   }
   ready() { const w = this.w; return w.active && w.ready && !w.god && !w.home && !w.prompting && w.mode === 'play' && !w.profile && !w.play.panel && !w.play.job?.cases && !w.a.ui.modalOpen() && !w.a.map?.el?.classList.contains('on'); }
-  leave() { this.drop(); this.clear(); this.save(); }
+  leave() { this.daily.leave(); this.drop(); this.clear(); this.save(); }
   /* everything tied to the current frame; the running quest survives a move because its places are kept in degrees */
   clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
-  boxes(x, z) { return this.stalls.boxes(x, z); }
+  boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
   push(r, rad) { for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
 
   // ---------- people ----------
@@ -48,7 +51,9 @@ export class Life {
     for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data) continue; if (!t.folk) { const edges = (w.graph.byTile.get(t.key) || []).filter(e => e.len > 14 && !/^(motorway|trunk)/.test(e.c)); t.folk = []; const streets = edges.filter(e => e.cls.car && e.c !== 'service' && e.c !== 'track'), paths = edges.filter(e => /^(path|track|footway|steps)$/.test(e.c) && w.heightAt(e.a.x, e.a.z) > 115 && w.regionKey === 'capetown');
         const put = (l, where, i) => { if (!l.length) return; const r = h1(t.tx, t.tz, 40 + i), e = l[Math.floor(r * l.length)], p = this.spot(e, 0.5, r > 0.5 ? 1 : -1), q = sideFor(where, h1(t.tx, t.tz, 60 + i)); if (!w.bi.inside(p.x, p.z)) t.folk.push({ id: t.key + '#' + where + i, ...p, where, q, name: q.who[Math.floor(h1(t.tx, t.tz, 80 + i) * q.who.length)] }); };
         if (streets.length > 8) { put(streets, 'city', 0); if (streets.length > 60) put(streets, 'city', 1); } if (paths.length) { put(paths, 'trail', 2); if (paths.length > 12) put(paths, 'trail', 3); } }
-      for (const p of t.folk) want.set(p.id, p); }
+      if (!t.work && w.land?.on && t.doors?.length && w.land.ready(t.tx * 1000 + 500, t.tz * 1000 + 500, 600)) this.realJobs(t);
+      for (const p of t.folk) want.set(p.id, p); for (const p of t.work || []) want.set(p.id, p); }
+    for (const p of this.daily.staff()) want.set(p.id, p);
     for (const c of w.wilds.chunks.values()) { if (!c.segs?.length) continue; if (!c.folk) { c.folk = []; if (h1(c.tx, c.tz, 21) > 0.72) { const s = c.segs[Math.floor(h1(c.tx, c.tz, 22) * c.segs.length)], x = (s[0] + s[2]) / 2, z = (s[1] + s[3]) / 2, L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, q = sideFor('road', h1(c.tx, c.tz, 23)); c.folk.push({ id: 'w' + c.tx + '_' + c.tz, x: x - (s[3] - s[1]) / L * 9, z: z + (s[2] - s[0]) / L * 9, yaw: Math.atan2(s[3] - s[1], -(s[2] - s[0])), where: 'road', q, name: q.who[Math.floor(h1(c.tx, c.tz, 24) * q.who.length)] }); } } c.folk && c.town && !c.townFolk && (c.townFolk = c.town.corners.map((k, i) => { const r = h1(c.tx, c.tz, 30 + i), q = sideFor('road', r); return { id: 'd' + c.tx + '_' + c.tz + '_' + i, x: k.x, z: k.z, yaw: k.yaw, where: 'road', q, name: q.who[Math.floor(h1(c.tx, c.tz, 34 + i) * q.who.length)] }; })); for (const p of c.folk) want.set(p.id, p); for (const p of c.townFolk || []) want.set(p.id, p); }
     const near = [...want.values()].map(p => [Math.hypot(p.x - f.x, p.z - f.z), p]).filter(a => a[0] < 75).sort((a, b) => a[0] - b[0]).slice(0, 3), keep = new Set(near.map(a => a[1].id));
     for (const [d, p] of near) { let o = this.people.get(p.id); if (!o) this.people.set(p.id, o = { ...p }); if (!o.ac && d < 62 && !w.tilePending(o.x, o.z)) this.person(o); }
@@ -61,9 +66,15 @@ export class Life {
     o.dot = new THREE.Sprite(this.dotMat); o.dot.scale.setScalar(o.where === 'boss' ? 0.42 : 0.3); this.group.add(o.dot);
   }
   unpeople(o) { if (o.ac) this.w.a.combat.remove(o.ac); o.dot?.removeFromParent(); o.ac = o.dot = null; }
-  offer(o) { return o.where === 'boss' ? nextStory(this.w.regionKey, this.data.done) : this.data.done[o.id] ? null : o.q; }
+  /* up to three people per square kilometre who work at a real place and need something from another real place */
+  realJobs(t) {
+    const w = this.w, x = t.tx * 1000 + 500, z = t.tz * 1000 + 500, all = w.land.pois(x, z, 4600).filter(p => p.n).map(p => ({ id: p.id, k: p.k, n: p.n, x: p.x, z: p.z, ...w.frame.toLatLon(p.x, p.z) })); t.work = [];
+    const doors = t.doors.filter(d => GIVES(d)).sort((a, b) => h1(a.id % 1e6, 3, 1) - h1(b.id % 1e6, 3, 1)); for (const d of doors) { if (t.work.length > 2) break; if (t.work.some(j => Math.hypot(j.x - d.x, j.z - d.z) < 140) || w.bi.inside(d.x, d.z)) continue; const q = placeJob(d, all, h1(d.id % 1e6, t.tx, t.tz)); if (!q) continue; t.work.push({ id: 'r#' + d.id, x: d.x + Math.cos(d.yaw) * 1.7, z: d.z - Math.sin(d.yaw) * 1.7, yaw: d.yaw, where: 'place', q, name: q.who[0], at: d.n }); }
+  }
+  offer(o) { if (o.where === 'pump') return null; return o.where === 'boss' ? nextStory(this.w.regionKey, this.data.done) : this.data.done[o.id] ? null : o.q; }
   talk(o) {
-    const w = this.w, q = this.offer(o), sh = w.shell, role = o.where === 'boss' ? this.hub().role : { city: 'On the corner', trail: 'On the trail', road: 'At the roadside' }[o.where]; const face = Math.atan2(w.walker.x - o.x, w.walker.z - o.z); if (o.ac) o.ac.yaw = face; o.yaw = face;
+    if (o.where === 'pump') { const f = Math.atan2(this.w.walker.x - o.x, this.w.walker.z - o.z); o.yaw = f; return this.daily.forecourt(o.p); }
+    const w = this.w, q = this.offer(o), sh = w.shell, role = o.where === 'place' ? o.at : o.where === 'boss' ? this.hub().role : { city: 'On the corner', trail: 'On the trail', road: 'At the roadside' }[o.where]; const face = Math.atan2(w.walker.x - o.x, w.walker.z - o.z); if (o.ac) o.ac.yaw = face; o.yaw = face;
     if (this.quest?.giver === o.id) return sh.talk(o.name, role, this.quest.q.intro, [['close', 'On my way']]);
     if (!q) return sh.talk(o.name, role, o.where === 'boss' ? 'You have done everything I had. Go and look at the sea for once.' : say(THANKS), [['close', 'Goodbye']]);
     if (this.quest) return sh.talk(o.name, role, 'You look busy. Finish what you are doing and come back.', [['close', 'Later'], ['life:drop', 'Drop the current job']]);
@@ -74,9 +85,10 @@ export class Life {
   shut(s) { return (this.robbed.get(s.id) || 0) > this.w.sim.time; }
   shop(s) {
     this.at = s; const w = this.w; if (s.kind === 'jeweller') return w.shell.talk(s.name, s.road || 'Jeweller', 'Gold in the window, bars on the glass, and a guard round the corner who has seen you now.', [['life:rob', 'Smash the cases', 'Two stars'], ['close', 'Just looking']]);
-    w.shell.shop(s, goods(w.regionKey), w.play.record.credits, Math.round(w.a.player.hp || 0));
+    w.shell.shop(s, this.daily.local(), w.play.record.credits);
   }
-  buy(i) { const w = this.w, g = goods(w.regionKey)[i], r = w.play.record; if (!g) return; if (r.credits < g[1]) return w.shell.note('Not enough money'); r.credits -= g[1]; const P = w.a.player, max = P.maxHp || 120; P.hp = Math.min(max, (P.hp || max) + g[2]); this.event = 'buy'; w.play.refresh(); w.play.save(); w.shell.shop(this.at, goods(w.regionKey), r.credits, Math.round(P.hp), g[0]); }
+  /* bought food goes in your hand; anything more goes in the bag (daily.js) */
+  buy(i) { const w = this.w, l = this.daily.local(), g = l[i]; if (!g || !this.daily.spend(g[1])) return; this.event = 'buy'; this.daily.give(g[0]); w.shell.shop(this.at, l, w.play.record.credits, g[0]); }
   pay(n) { const w = this.w; w.play.record.credits += n; w.play.refresh(); w.play.save(); }
   rob() {
     const s = this.at, w = this.w; w.play.close(); if (!s || this.shut(s)) return; const j = s.kind === 'jeweller', cash = j ? 1800 + Math.round(s.seed * 18) * 100 : till(s.seed, w.a.env.p.time), p = this.stalls.front(s, 3.6);
@@ -98,7 +110,8 @@ export class Life {
   stepVan(dt) {
     const w = this.w, S = w.sim, f = w.focus(), v = this.van; if (!w.region) return; const hunt = this.quest && (this.quest.step.van || this.quest.step.do === 'loot');
     if (v) { const d = Math.hypot(v.x - f.x, v.z - f.z); if (!S.actors.has(v.id) || v.gone || (v.x && d > 900)) { if (v.gone) { w.brawl.report('theft', f.x, f.z, 1.8, 70, 25); if (!v.open) this.foesAt({ x: v.x + Math.cos(v.yaw) * 3, z: v.z - Math.sin(v.yaw) * 3 }, 1, 'Guards', 'guard', true); } S.actors.delete(v.id); this.van = null; this.vanT = v.gone ? 240 : hunt ? 4 : 30; return; }
-      if (!v.open && v.wreck > S.time) { v.open = true; v.wreck = 0; v.stopT = 1e12; v.v = 0; this.foesAt({ x: v.x + Math.cos(v.yaw) * 2.6, z: v.z - Math.sin(v.yaw) * 2.6 }, 2, 'Guards', 'guard', true); w.say('The van is open. Take the cash, or take the van', 4000); }
+      if (!v.open && v.wreck > S.time) { v.open = true; v.wreck = 0; v.stopT = 1e12; v.v = 0; v.pin = [v.x, v.z, v.yaw]; this.foesAt({ x: v.x + Math.cos(v.yaw) * 2.6, z: v.z - Math.sin(v.yaw) * 2.6 }, 2, 'Guards', 'guard', true); w.say('The van is open. Take the cash, or take the van', 4000); }
+      if (v.pin) { [v.x, v.z, v.yaw] = v.pin; v.v = 0; v.wreck = 0; }   // it stays where it stopped, whatever drives into it
       return; }
     this.vanT -= dt * (hunt ? 4 : 1); if (this.vanT > 0) return; this.vanT = 5; const list = []; for (const [, l] of w.graph.byTile) for (const e of l) if (/^(primary|secondary|tertiary)$/.test(e.c) && e.len > 20) { const d = Math.hypot(e.a.x - f.x, e.a.z - f.z); if (d > (hunt ? 110 : 170) && d < 420) list.push(e); }
     if (!list.length) return; const e = list[Math.floor(Math.random() * list.length)], a = this.carRecord('cash#' + (this.vans = (this.vans || 0) + 1), 'cashvan', e, 0.3); if (e.r.oneway === '-1') a.dir = -1; S.actors.set(a.id, a); this.van = a;
@@ -137,21 +150,33 @@ export class Life {
     if (r === 'fail') return this.fail('Out of time'); if (r === 'done') { if (st.crime) w.brawl.report('theft', me.x, me.z, st.crime, 80, 25); s.parkedAs = null; w.a.hap?.(); this.next(); }
   }
   /* the line from you to the objective along real streets, refreshed every few seconds */
+  /* a destination you picked on the map: { lat, lon, n } or null. Finds the way on real roads; resolves with { ...place, r } (r is null when no road goes there). */
+  async setNav(p) {
+    const w = this.w, id = this.navId = (this.navId || 0) + 1; if (!p) { this.nav = null; return null; } const m = w.a.map; await m.load(); const me = w.latLon(); let r = null; try { r = await m.router.route(me, p, { alive: () => id === this.navId }); } catch (e) { console.warn('route', e.message); } if (id !== this.navId) return this.nav; this.navT = 0; this.navI = 0; return this.nav = { ...p, r, frame: null };
+  }
+  /* where you are on that route: trims what is behind you, finds a new way when you leave it, and ends it when you arrive */
+  stepNav(dt) {
+    const N = this.nav, w = this.w; this.turn = null; if (!N) return; const me = w.driving ? w.car : w.walker; if (N.frame !== w.frame) { N.frame = w.frame; Object.assign(N, w.frame.toLocal(N.lat, N.lon)); N.xz = N.r?.points.map(([lon, lat]) => w.frame.toLocal(lat, lon)); this.navI = 0; }
+    const d = Math.hypot(N.x - me.x, N.z - me.z); if (d < 28) { w.say('You are there · ' + (N.n || 'destination'), 3600); w.a.hap?.(); this.nav = null; this.navId++; return; } if (!N.xz) { this.navLine = [{ x: me.x, z: me.z }, N]; return; }
+    let best = 1e9, bi = this.navI; const P = N.xz, from = Math.max(0, this.navI - 3), to = this.navT > 0 ? Math.min(P.length - 1, this.navI + 60) : P.length - 1; this.navT = (this.navT || 0) - dt; if (this.navT <= 0) this.navT = 2.5; let bp = null; for (let i = from; i < to; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((me.x - a.x) * dx + (me.z - a.z) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(me.x - a.x - dx * u, me.z - a.z - dz * u); if (q < best) { best = q; bi = i; bp = { x: a.x + dx * u, z: a.z + dz * u }; } } this.navI = bi;
+    if (best > 140 && to === P.length - 1 && !this.rerouting) { this.rerouting = true; this.setNav({ lat: N.lat, lon: N.lon, n: N.n }).finally(() => { setTimeout(() => { this.rerouting = false; }, 5000); }); }
+    this.navLine = [{ x: me.x, z: me.z }, ...(bp ? [bp] : []), ...P.slice(bi + 1, bi + 260)]; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + (N.n || 'your pin') : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' on ' : ' into ') + t.name;
+  }
   guide(dt) {
-    const Q = this.quest, w = this.w; if (!Q?.s.at) { this.route = null; return; } this.routeT -= dt; const p = Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 2600, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
+    const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 2600, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
   }
 
   // ---------- what E does here ----------
   aim() {
-    const w = this.w, me = w.walker; this.target = null; if (!this.ready()) return; const Q = this.quest, st = Q?.step;
+    const w = this.w, me = w.walker; this.target = this.daily.aim(); if (this.target || !this.ready()) return; const Q = this.quest, st = Q?.step;
     if (st?.do === 'hold' && !w.driving && Q.s.at && Math.hypot(Q.s.at.x - me.x, Q.s.at.z - me.z) < (st.r || 4.5)) { this.target = { kind: 'hold', text: st.text, hold: Math.min(1, (Q.s.h || 0) / st.secs) }; return; }
     if (w.driving || w.tour.mode || w.walker.swimming) return; let bd = 2.7;
     for (const o of this.people.values()) { if (!o.ac || o.ac.state === 'dead') continue; const d = Math.hypot(o.ac.pos.x + w.origin.x - me.x, o.ac.pos.z + w.origin.z - me.z); if (d < bd) { bd = d; this.target = { kind: 'person', o, text: 'Talk to ' + o.name }; } } if (this.target) return;
     const v = this.van; if (v?.open && !v.looted && !v.gone) { const b = this.back(v); if (Math.hypot(b.x - me.x, b.z - me.z) < 3.4) { this.target = { kind: 'loot', text: 'Take the cash', hold: Math.min(1, (this.lootT || 0) / 2.4) }; return; } }
-    const s = this.stalls.near(me.x, me.z, 7); if (s) { const f = this.stalls.front(s); if (Math.hypot(f.x - me.x, f.z - me.z) < 2.1) this.target = this.shut(s) ? null : { kind: 'shop', s, text: s.kind === 'jeweller' ? s.name : 'Buy at ' + s.name }; }
+    const s = this.stalls.near(me.x, me.z, 7); this.target = this.daily.aimFoot(); if (s) { const f = this.stalls.front(s); if (Math.hypot(f.x - me.x, f.z - me.z) < 2.1) this.target = this.shut(s) ? null : { kind: 'shop', s, text: s.kind === 'jeweller' ? s.name : 'Buy at ' + s.name }; }
   }
-  use() { const t = this.target; if (t?.kind === 'person') { this.holding = false; this.talk(t.o); } else if (t?.kind === 'shop') { this.holding = false; this.shop(t.s); } }
-  act(a) { const w = this.w; if (a === 'accept') { const [q, o] = this.asked || []; w.play.close(); if (q) this.start(q, o); } else if (a === 'drop') { this.drop(); w.play.close(); } else if (a === 'rob') this.rob(); else if (a.startsWith('buy:')) this.buy(+a.slice(4)); else if (a.startsWith('go:')) this.travel(a.slice(3)); else if (a.startsWith('story:')) { w.play.close(); this.start(Object.values(STORY).flat().find(q => q.id === a.slice(6)), null); } }
+  use() { const t = this.target; if (t && t.kind !== 'person' && t.kind !== 'shop' && t.kind !== 'loot' && t.kind !== 'hold' && t.kind !== 'pumping') { this.holding = false; this.daily.use(t); } else if (t?.kind === 'person') { this.holding = false; this.talk(t.o); } else if (t?.kind === 'shop') { this.holding = false; this.shop(t.s); } }
+  act(a) { const w = this.w; if (this.daily.act(a)) return; if (a === 'accept') { const [q, o] = this.asked || []; w.play.close(); if (q) this.start(q, o); } else if (a === 'drop') { this.drop(); w.play.close(); } else if (a === 'rob') this.rob(); else if (a.startsWith('buy:')) this.buy(+a.slice(4)); else if (a.startsWith('go:')) this.travel(a.slice(3)); else if (a.startsWith('story:')) { w.play.close(); this.start(Object.values(STORY).flat().find(q => q.id === a.slice(6)), null); } }
   travel(key) { const h = HUBS[key], w = this.w; if (!h) return; w.play.close(); const p = this.bossAt?.key === key && this.bossAt.snapped ? w.frame.toLatLon(this.bossAt.x + 4, this.bossAt.z + 4) : h; w.exec({ cmd: 'world.goto', lat: p.lat, lon: p.lon }, w.a.core); }
   /* a title card the first time you reach a city or one of the small towns */
   arrive() {
@@ -160,7 +185,7 @@ export class Life {
   }
   update(dt) {
     const w = this.w; if (w.god || w.profile) { this.beacon.visible = false; return; } this.t += dt; const f = w.focus();
-    if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.fauna.update(dt); this.stepFoes(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
+    if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.daily.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
     if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;
     for (const o of this.people.values()) if (o.dot) { const a = o.ac.pos; o.dot.position.set(a.x, a.y + 2.15 + Math.sin(this.t * 2) * 0.03, a.z); o.dot.visible = !!this.offer(o) && o.ac.state !== 'dead'; if (o.ac.state === 'free' && !o.ac.fall) { o.ac.yaw = o.yaw; o.ac.intent.mx = o.ac.intent.mz = 0; } }
     const at = this.quest?.s.at, b = this.beacon; b.visible = !!at; if (at) { const k = Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
