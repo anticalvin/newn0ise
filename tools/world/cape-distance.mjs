@@ -74,8 +74,9 @@ if(!process.argv.includes('--skyline')) for(const [key,entry] of Object.entries(
   fs.writeFileSync(file,bytes);entry.bytes=bytes.length;
   entry.sha256=createHash('sha256').update(bytes).digest('hex');
 }
-const bytes=Buffer.from(JSON.stringify({relief,skyline}));
 const file='capetown/horizon.json';
+const {land}=JSON.parse(fs.readFileSync(new URL(file,root)));   // horizon-land.mjs writes this part
+const bytes=Buffer.from(JSON.stringify({relief,skyline,land}));
 fs.writeFileSync(new URL(file,root),bytes);
 region.horizon={file,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
 region.terrain.deck='Estimated height in centimetres per resampled 5 m station. Not surveyed clearance.';

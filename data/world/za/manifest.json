@@ -7710,8 +7710,8 @@
    },
    "horizon": {
     "file": "capetown/horizon.json",
-    "bytes": 511733,
-    "sha256": "51e5727d00164195d4f60e609b28898e94afa166e009b1249544e94bb09ec6fe"
+    "bytes": 1261617,
+    "sha256": "d8d0e59e039a55b33dd8d7d2c8d3f49b491eabf08e6de8b47c63106ebc024fe3"
    }
   },
   "robben": {
