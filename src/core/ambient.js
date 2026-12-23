@@ -1,9 +1,10 @@
 // Contact shading for the whole frame: a depth-only ambient occlusion pass. It darkens the corners where walls meet pavements, under cars, below eaves and between people and the ground.
 // Works from the depth the scene pass already wrote (no second render of the world): occlusion at half resolution, then a depth-aware blur while it is laid over the picture.
+import { DEPTH_GLSL } from './depth.js';
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const COMMON = 'varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 px; uniform float near, far; float lin(vec2 uv){ float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }\n';
+const COMMON = DEPTH_GLSL + 'varying vec2 vUv; uniform sampler2D tDepth; uniform vec2 px; uniform float near, far; float lin(vec2 uv){ return n0metres(texture2D(tDepth, uv).x, near, far); }\n';
 export class AmbientPass extends Pass {
   constructor() {
     super(); this.amount = 0.8; this.radius = 1.1; this.rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false });

@@ -94,7 +94,7 @@ const canvas = document.getElementById('c');
 const startup = window.n0CoreBoot;
 startup?.stage('Preparing graphics…');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true }); }
 catch (error) { startup?.fail('graphics'); throw error; }
 renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;

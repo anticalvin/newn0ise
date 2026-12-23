@@ -306,6 +306,20 @@ Close-up people used to be unable to walk under their own power more than 124 m 
 
 Countrywide street detail, full interiors and manufacturer-specific vehicle replicas remain outside this implementation.
 
+## Street life, spray paint and things that break (December 2026)
+
+| Thing | Status | Where |
+| --- | --- | --- |
+| Graffiti | **Working, invented.** Tags, throw-ups and pieces are drawn stroke by stroke as spray (soft edge, overspray, drips) and put on alley and shop walls by rule. Places of worship, schools, hospitals, museums and memorials are left clean. The writers' names are fiction. | `graffiti.js` |
+| Spraying | **Working.** Key 7 or the gear wheel. Hold click at a wall within 2.6 m. R changes colour, `[` and `]` the cap, Backspace undoes. Your paint is saved in this browser only. | `graffiti.js` |
+| Alleys | **Approximated.** Wheelie bins, bags and cartons stand along narrow gaps between real buildings, clear of every wall. | `clutter.js` |
+| Things that break | **Working, simple.** A car breaks bins, benches, signs and stalls into at most 90 pooled pieces, and shakes leaves off shrubs. Trunks and boulders stop the car. A punch breaks small things. Buildings do not break, and things are whole again when the tile is loaded again. | `smash.js` |
+| Beaches | **Invented people on mapped sand.** Sunbathers, paddlers, swimmers, ball games, an ice cream cart, surfboards and sandcastles, from 07:00 to 18:00. Swimmers stand in the water; they do not swim strokes. Close up they are the simple figures, not the full characters. | `leisure.js` |
+| Park braais | **Invented.** About half the picnic tables have people, a drum braai and smoke in the afternoon. | `leisure.js` |
+| Your engine | **Working, synthesised.** Built from single firings of 4, 6 or 8 cylinders at three speeds, cross-faded by revs and opened up by load. No recordings. | `src/core/city/engine-voice.js` |
+| Buildings in streets | **Corrected in the three cities.** Mapped footprints that crossed a street are cut open, roofs under flyovers are lowered, and walls that leaned into a lane stand behind the kerb. About 7,000 outlines moved and about 1,200 very small ones were dropped, so these outlines no longer match OpenStreetMap exactly (they carry `cut: 1`). Run after `bake_decks.mjs`. | `tools/world/clear_roads.mjs` |
+| Distance flicker | **Changed.** The depth buffer runs reversed where the browser has `EXT_clip_control`, so far surfaces keep their order from 0.06 m to 140 km. Other browsers keep ordinary depth. | `src/core/depth.js` |
+
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.
 

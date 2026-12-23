@@ -7,7 +7,11 @@ function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
     uniforms: { ...shared, uGloom: shared.uGloom ||= { value: 0 }, uCape: { value: 0 }, uDisc: { value: disc } },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
-    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww;
+#ifdef USE_REVERSED_DEPTH_BUFFER
+ gl_Position.z = 0.;
+#endif
+}`,
     fragmentShader: NOISE_GLSL + SKY_GLSL + `varying vec3 vDir; uniform float uDisc, uCape, uGloom;
       // cumulus: a slab of air marched in ten steps. The base is flat and the threshold climbs with height, so clouds dome; one tap towards the sun gives them a lit side and a dark belly.
       mat2 n0rot=mat2(.80,.60,-.60,.80); float n0cum(vec2 p, float h){ float b=n0fbm(p*.40+3.); vec2 q=n0rot*p; float puff=n0noise(q*1.55+11.)*.5+n0noise(n0rot*q*3.4)*.28+n0noise(q*7.7)*.14+n0noise(n0rot*q*16.)*.08; float d=b*.62+.38*puff; float cut=.665-.30*uCloud+.17*h*h+.05*(1.-smoothstep(0.,.08,h)); return smoothstep(cut,cut+.075,d); }

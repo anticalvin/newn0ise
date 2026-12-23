@@ -654,6 +654,18 @@ function colliderBoxes(recipe, max = 48) {
   return out.map(toBox);
 }
 
+// src/core/depth.js
+var plain = { elements: new Float32Array(16) };
+function plainProjection(camera) {
+  const e = camera.projectionMatrix.elements;
+  if (!camera.reversedDepth || !camera.isPerspectiveCamera) return camera.projectionMatrix;
+  const p = plain.elements, n = camera.near, f2 = camera.far;
+  p.set(e);
+  p[10] = -(f2 + n) / (f2 - n);
+  p[14] = -2 * f2 * n / (f2 - n);
+  return plain;
+}
+
 // assets/engine/n0engine.js
 var N0Ambient = class {
   __destroy_into_raw() {
@@ -2018,7 +2030,7 @@ var rust = {
         v.upload_grass(gm.array, grass.mesh.instanceColor.array, grass.mesh.count);
         ver.g = gm.version + ":" + grass.mesh.count;
       }
-      const a = camera.projectionMatrix.elements, b = camera.matrixWorldInverse.elements, o = this.vp;
+      const a = plainProjection(camera).elements, b = camera.matrixWorldInverse.elements, o = this.vp;
       for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) o[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
       const p = camera.position;
       v.render(o, p.x, p.y, p.z, time, waterLevel);

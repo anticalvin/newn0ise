@@ -11,7 +11,12 @@ uniform float uScale; varying float vA; varying float vTone; varying float vDist
 void main(){
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_Position.z -= 0.0002 * gl_Position.w;   // grains sit a hair in front of the terrain so slopes never swallow them
+#ifdef USE_REVERSED_DEPTH_BUFFER
+  gl_Position.z += 0.0002 * gl_Position.w;
+#else
+  gl_Position.z -= 0.0002 * gl_Position.w;
+#endif
+    // grains sit a hair in front of the terrain so slopes never swallow them
   float d = max(-mv.z, 0.1);
   gl_PointSize = clamp(aSize * uScale / d, 2.0, 12.0);
   vA = aA; vTone = aTone; vDist = d;

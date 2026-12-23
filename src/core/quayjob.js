@@ -1,6 +1,7 @@
 // The Quay Job (projects/blackwater): a whole heist, from the phone call to the handover. The level supplies the places and people, found by tag so the district can be edited
 // freely; this file supplies what happens. The order is loose on purpose: you may skip the call, walk straight in the front, or fight everybody, and the job follows what you did.
 //   call > go > scout > inside > away > lose > hand > done       failing at any point offers the last checkpoint
+import { inFront } from './depth.js';
 import * as THREE from 'three';
 import { AiDriver } from './aidriver.js';
 import { styleCivilian } from './citylife.js';
@@ -226,7 +227,7 @@ export class QuayJob {
     this.heatEl.style.display = hot || eyes > 0.05 ? 'block' : 'none'; this.heatEl.firstChild.style.transform = 'scaleX(' + (hot ? this.heat : eyes) + ')';
     const wp = at && { x: at.x, z: at.z, name: text }; if (this.mine === a.waypoint || !a.waypoint) this.mine = a.waypoint = wp || null;
     if (!at || a.phone.open) { this.mark.style.display = 'none'; return; }
-    const v = this.v.set(at.x, at.y + a.terrain.hAt(at.x, at.z), at.z).project(a.camera), me = a.driving ? a.driving.cp : a.player.pos, d = Math.hypot(at.x - me.x, at.z - me.z), back = v.z > 1; let x = (back ? -v.x : v.x), y = (back ? -v.y : v.y); if (back) y = -0.8; x = clamp(x, -0.92, 0.92); y = clamp(y, -0.7, 0.72);
+    const v = this.v.set(at.x, at.y + a.terrain.hAt(at.x, at.z), at.z).project(a.camera), me = a.driving ? a.driving.cp : a.player.pos, d = Math.hypot(at.x - me.x, at.z - me.z), back = !inFront(v, a.camera); let x = (back ? -v.x : v.x), y = (back ? -v.y : v.y); if (back) y = -0.8; x = clamp(x, -0.92, 0.92); y = clamp(y, -0.7, 0.72);
     this.mark.style.display = d < 2.5 ? 'none' : 'block'; this.mark.style.transform = `translate(${((x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; const m = Math.round(d) + ' m'; if (m !== this.dist) { this.dist = m; this.mark.lastChild.textContent = m; }
   }
   dispose() {

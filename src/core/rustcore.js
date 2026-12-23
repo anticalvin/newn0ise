@@ -2,6 +2,7 @@
 // Everything here degrades to the original JavaScript: if WebAssembly or the .wasm file is unavailable `rust.ok` stays false and
 // every caller keeps its JS path (terrain.js, nature.js). Hot data never crosses by value: kernels write into buffers that live in
 // WebAssembly memory and JS copies out of a typed-array view once.
+import { plainProjection } from './depth.js';
 import init, { N0Engine, N0Voxel, fracture_box } from '../../assets/engine/n0engine.js';
 
 export const PRESETS = ['coast', 'blank', 'city', 'desert', 'highlands'];
@@ -81,7 +82,7 @@ export const rust = {
       if (ver.h !== terrain.hTex.version) { v.upload_heights(terrain.h); ver.h = terrain.hTex.version; }
       if (ver.p !== terrain.pTex.version) { v.upload_paint(terrain.paint); ver.p = terrain.pTex.version; }
       const gm = grass.mesh.instanceMatrix; if (ver.g !== gm.version + ':' + grass.mesh.count) { v.upload_grass(gm.array, grass.mesh.instanceColor.array, grass.mesh.count); ver.g = gm.version + ':' + grass.mesh.count; }
-      const a = camera.projectionMatrix.elements, b = camera.matrixWorldInverse.elements, o = this.vp;   // vp = projection * view, column-major
+      const a = plainProjection(camera).elements, b = camera.matrixWorldInverse.elements, o = this.vp;   // vp = projection * view, column-major
       for (let col = 0; col < 4; col++) for (let row = 0; row < 4; row++) o[col * 4 + row] = a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
       const p = camera.position; v.render(o, p.x, p.y, p.z, time, waterLevel);
     } catch (e) { this.viewError = String(e?.message || e); this.stopView(); }

@@ -138,7 +138,7 @@ export class StreetPlay {
       if(this.panel===next)this.close();else this.show(next);
     }else if(this.panel==='wheel'){
       if(k==='e')this.wheel(this.tab==='tools'?'items':'tools');
-      else if(this.tab==='tools' && /^[1-8]$/.test(k))this.select(this.gear[+k-1][0]);
+      else if(this.tab==='tools' && /^[1-9]$/.test(k))this.select(this.gear[+k-1][0]);
     }
   }
   close(){
@@ -188,7 +188,7 @@ export class StreetPlay {
     this.tab=tab;
     const w=this.w,a=w.brawl.arsenal;
     this.gear=WEAPONS.map((id,i)=>[i?id:'hands',names[i],!i?'J · punch':a.has(id)?a.ammo[id].mag+' loaded · '+a.ammo[id].reserve+' spare':'Dispatch · R'+PRICES[i]]);
-    this.gear.push(['map','Map','South Africa'],['jobs','Dispatch','Contracts and equipment']);
+    this.gear.push(['spray','Spray can','Hold click at a wall'],['map','Map','South Africa'],['jobs','Dispatch','Contracts and equipment']);
     this.modal.innerHTML='<div class="fl-hud"><div class="fl-modal fl-dim"></div></div>';
     const modalEl=this.modal.querySelector('.fl-modal');
     const inventory=['R '+this.record.credits,...a.list().map(id=>names[WEAPONS.indexOf(id)]+' '+a.ammo[id].mag+'/'+a.ammo[id].reserve)];
@@ -204,6 +204,7 @@ export class StreetPlay {
     const b=this.w.brawl;
     if(!b.canAttack())return this.w.say('Equip weapons on foot');
     if(id==='hands')b.equip('fists');
+    else if(id==='spray')b.equip('spray');
     else if(b.arsenal.has(id))b.equipGun(id);
     else this.show('jobs');
   }

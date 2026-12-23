@@ -62,7 +62,7 @@ export class WorldRig {
   update(dt) {
     const w = this.w, a = w.a, sim = w.sim, T = sim.time, ox = w.origin.x, oz = w.origin.z, P = w.walker; this.keepFloor();
     // promote the nearest people (never more than `max`), demote the ones that fell out of range
-    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
+    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || s.still?.beach || s.still?.pose === 'bench' || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
     want.sort((p, q) => p[0] - q[0]); for (const [, s] of want) { if (this.map.size >= this.max) break; this.spawn(s); }
     this.stats.rigs = this.map.size; this.stats.downs = 0;
     for (const [id, ac] of [...this.map]) {

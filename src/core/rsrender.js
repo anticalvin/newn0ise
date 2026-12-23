@@ -4,6 +4,7 @@
 // `render` call draws the frame. Materials (?rsmat=0..3, default from the quality tier): 1 albedo maps with mips + repeat/offset, 2 adds normal, ORM and
 // emissive maps and the streamed city's procedural windows, 3 adds the packed concrete/plaster/brick/asphalt detail sets on world-space tiling. Honest limits
 // (Approximated): skinned meshes animate on the GPU (joint palette), transparent glass is alpha-blended and sorted per mesh group (not per pane), the first-person weapon overlay is not drawn.
+import { plainProjection } from './depth.js';
 import * as THREE from 'three';
 
 const VF = 10, IF = 32, LF = 12, PF = 64, MF = 16;   // MF: floats a material hands to put(): 8 as before, then the two texture vec4s
@@ -192,8 +193,8 @@ export class RsRender {
     }
     if (this.palN) this.f.set_palette(this.pal.subarray(0, this.palN * 16));
     this.f.set_frame(this.inst.subarray(0, ni * IF), this.draw.subarray(0, nd * 4), this.lights.subarray(0, nl * LF));
-    const P = this.p; P.set(camera.matrixWorldInverse.elements, 0); P.set(camera.projectionMatrix.elements, 16);
-    _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); P.set(_pv.elements, 32);
+    const P = this.p; P.set(camera.matrixWorldInverse.elements, 0); const PM = plainProjection(camera); P.set(PM.elements, 16);
+    _pv.multiplyMatrices(PM, camera.matrixWorldInverse).invert(); P.set(_pv.elements, 32);
     P[48] = cam.x; P[49] = cam.y; P[50] = cam.z; P[51] = performance.now() / 1000;
     let sd = _v.set(0.4, 0.8, 0.3); if (sun) { sun.getWorldPosition(sd); sd.sub(sun.target.getWorldPosition(new THREE.Vector3())); }
     const env = this.a.env && this.a.env.p; if (env && env.time != null && !sun) { const t = (env.time - 6) / 12 * Math.PI; sd.set(Math.cos(t), Math.sin(t), 0.3); }

@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import * as THREE from 'three';
+import { plainProjection, inFront } from '../src/core/depth.js';
+test('other renderers still get the ordinary projection when the depth buffer is reversed', () => { const a = new THREE.PerspectiveCamera(50, 1.6, .4, 9000), b = a.clone(); b._reversedDepth = true; b.updateProjectionMatrix(); const p = plainProjection(b).elements; a.projectionMatrix.elements.forEach((v, i) => assert.ok(Math.abs(v - p[i]) < 1e-4, i)); assert.equal(plainProjection(a), a.projectionMatrix); });
+test('in front and behind are told apart either way round', () => { for (const r of [false, true]) { const c = new THREE.PerspectiveCamera(50, 1, .4, 9000); c._reversedDepth = r; c.updateProjectionMatrix(); c.updateMatrixWorld(); assert.ok(inFront(new THREE.Vector3(0, 0, -5).project(c), c)); assert.ok(!inFront(new THREE.Vector3(0, 0, 5).project(c), c)); } });
+test('the standalone file does not carry three.js', () => assert.ok(!/three\.core/.test(fs.readFileSync(new URL('../dist/n0sdf.js', import.meta.url), 'utf8'))));

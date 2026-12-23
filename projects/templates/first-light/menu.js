@@ -118,7 +118,7 @@ export function menuKey(g,ev){
 export function renderWheel(g,tab=g.wheelTab||'tools'){
  g.wheelTab=tab;const items=g.session.inventory, gear=g.gear || GEAR;
  const slots=tab==='tools'?gear.map(([id,name,desc])=>({id,name,desc})):items.map(i=>({id:'item:'+i,name:String(i).replace(/_/g,' '),desc:'Mission item'}));
- const N=8,R=Math.min(190,Math.min(innerWidth,innerHeight)*.3),W=Math.min(124,R*.66),H=Math.round(W*.66);
+ const N=Math.max(8,slots.length),R=Math.min(190,Math.min(innerWidth,innerHeight)*.3),W=Math.min(124,R*.66),H=Math.round(W*.66);
  const tiles=Array.from({length:N},(_,i)=>{
   const a=i/N*Math.PI*2,x=Math.sin(a)*R,y=-Math.cos(a)*R,s=slots[i];
   const on=s&&tab==='tools'&&g.session.equipment===s.id;
