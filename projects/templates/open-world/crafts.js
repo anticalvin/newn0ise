@@ -35,6 +35,7 @@ export function fly(s, c, inp, dt, env) {
     s.pitch = ease(s.pitch, inp.mz * .52 * say - Math.max(0, .9 - hold) * .5, c.nose, dt); s.bank = ease(s.bank, inp.mx * .98 * say, c.roll, dt);
     s.yaw -= clamp(9.81 * Math.tan(s.bank) / Math.max(18, s.speed), -.62, .62) * dt; s.sink = ease(s.sink || 0, hold < .95 ? (.95 - hold) * 17 : 0, 1.6, dt);
   }
+  if (s.ground) s.y = env.ground(s.x, s.z);   // finer ground can load under a rolling aircraft: ride up on it, only a step in the way ahead is a crash
   const f = s.speed * Math.cos(s.pitch) * dt, nx = s.x + Math.sin(s.yaw) * f, nz = s.z + Math.cos(s.yaw) * f, g = env.ground(nx, nz); let ny = s.y + (s.speed * Math.sin(s.pitch) - (s.sink || 0)) * dt;
   if (env.solid(nx, ny, nz)) { if (s.speed > 9) return 'crash'; s.speed = 0; return null; }
   s.x = nx; s.z = nz; const vy = (ny - s.y) / dt;

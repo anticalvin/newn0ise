@@ -49,3 +49,8 @@ test('the news only reports what happened in your game', () => {
   const t = STATIONS.find(s => s.talk), all = f => Array.from({ length: 14 }, (_, n) => say(t, n, f)).join(' '), quiet = all({ hour: 9, wind: .2 }), busy = all({ hour: 22, wanted: 2, laps: '1:02', helped: 3, towns: 4, wind: .9 });
   assert.ok(!/lap record|Police|favours|small towns/.test(quiet)); assert.ok(/lap record at 1:02/.test(busy) && /Police/.test(busy) && /3 by our count/.test(busy) && /4 of our small towns/.test(busy));
 });
+test('finer ground loading under a rolling aircraft lifts it, and a real bank across the runway still wrecks it', () => {
+  const c = CRAFT.jet; let up = 0; const s = fresh({ speed: 40 }), late = { ...env, ground: () => up }; fly(s, c, { mx: 0, mz: 0, up: true }, dt, late); up = 2.4;
+  assert.notEqual(fly(s, c, { mx: 0, mz: 0, up: true }, dt, late), 'crash'); assert.equal(s.y, 2.4); assert.ok(s.ground);
+  const d = fresh({ speed: 40 }), bank = { ...env, ground: (x, z) => z > 20 ? 3 : 0 }; let ev; for (let i = 0; i < 120 && !ev; i++) ev = fly(d, c, { mx: 0, mz: 0, up: true }, dt, bank); assert.equal(ev, 'crash');
+});
