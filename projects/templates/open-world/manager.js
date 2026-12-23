@@ -28,7 +28,8 @@ import { Launch, NightDrive } from './coast.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
 import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
 import { GrassField, windU, PLANTING } from './foliage.js';
-import { slabAt } from './daily.js';
+import { assembleStations, spot } from './stations.js';
+import { aprons } from './forecourt.js';
 import { biomeAt, identityOf } from './identity.js';
 import { Places } from './places.js';
 import { Brawl } from './brawl.js';
@@ -192,7 +193,7 @@ export class GeoWorld {
     return t?.decks?.at(x-t.ox,z-t.oz,h,last,way) ?? h;
   }
   groundAt(x, z, last) {
-    let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame; const T0 = this.tileAt(x, z); if (T0?.pumps?.length) h = slabAt(T0.pumps, x, z, h);
+    let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
@@ -434,7 +435,7 @@ export class GeoWorld {
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
-  shops(d,hf){
+  shops(d,hf,t=null){
     const T=d.size,ox=d.tx*T,oz=d.tz*T,out=new Map();
     const cand = new Map();
     const kinds={house:'home',detached:'home',residential:'home',bungalow:'home',semidetached_house:'home',terraced:'home',terrace:'home',cabin:'home',residence:'home',guest_house:'home',
@@ -457,7 +458,8 @@ export class GeoWorld {
         if(hi-lo>2.8)continue;
         const obb=orientedBox(pts);
         if(kind && (Math.min(obb.w,obb.d)<8 || Math.max(obb.w,obb.d)<11 || hi-lo>1.3))continue;
-        out.set(b.id,{id:b.id,kind,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
+        cx = obb.x + ox; cz = obb.z + oz; const st = b.station && t?.stations?.find(s => s.id === b.station);
+        out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
       }
     return out;
   }
@@ -475,9 +477,9 @@ export class GeoWorld {
   activateStore() {
     const a = this.a, S = this.store; if (!S || this.storeActive || !a.entities.prefabs.has('retail.convenience')) return;
     this.rebase(S.cx, S.cz);                                   // the store sits at the scene origin, well inside the entity registry's ±1000 m
-    const road = this.graph.nearest(S.cx, S.cz, 80, true), yaw = snap90(road ? Math.atan2(road.x - S.cx, road.z - S.cz) : 0);
-    const w = S.kind ? clamp(Math.min(S.obb.w,S.obb.d),8,20) : clamp(Math.max(S.obb.w, S.obb.d), 8, 24);
-    const d = S.kind ? clamp(Math.max(S.obb.w,S.obb.d),11,24) : clamp(Math.min(S.obb.w, S.obb.d), 6, 16);
+    const road = this.graph.nearest(S.cx, S.cz, 80, true), to = S.face || road, yaw = squareTo(S.obb, to ? Math.atan2(to.x - S.cx, to.z - S.cz) : 0);
+    const deep = Math.abs(Math.cos(yaw - (Math.PI / 2 - S.obb.a))) > .7, W = deep ? S.obb.d : S.obb.w, D = deep ? S.obb.w : S.obb.d;   // the room fills the real walls: width along the front, depth behind it
+    const w = clamp(W, 8, S.kind ? 20 : 24), d = S.kind ? clamp(D, 11, 24) : clamp(D, 6, 16);
     const door = d / 2 + 1.6, y = this.heightAt(S.cx + Math.sin(yaw) * door, S.cz + Math.cos(yaw) * door);   // the entrance is level with the street
     this.storeFrame = { cx: S.cx, cz: S.cz, yaw, w, d, y: y + 0.02 };
     this.pitU.uPit.value.set(0, 0, w / 2 + 0.4, d / 2 + 0.4); this.pitU.uPitYaw.value = yaw;
@@ -571,7 +573,8 @@ export class GeoWorld {
   initTile(t, data) {
     t.data = data; t.hf = new HeightField(data); if (t.hf.baked) meetDecks(t.hf, data); else carveRoads(t.hf, data); t.hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban';
     if (!data.country) t.data = data = clearRoads(data, (x, z) => t.hf.at(x, z), b => this.landmarks.has(b.id) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758);
-    if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(t.hf, data.heights, t.ox, t.oz)) t.hf.metro = false; this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: this.venues.hard(t.ox, t.oz, this.T) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    { const s = assembleStations(data, (x, z) => t.hf.at(x, z), b => this.landmarks.has(b.id)); t.stations = s.sites; t.data = data = s.data; }
+    if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(t.hf, data.heights, t.ox, t.oz)) t.hf.metro = false; this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;
@@ -592,12 +595,12 @@ export class GeoWorld {
   *tileJobs(t) {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
     const roads = roadGeometries(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
-    t.floors=null;t.roadMeshes=[];
+    t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
     if (d.country) for (const m of [waters(d, H), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     t.lots=frontages(d,this.regionKey==="capetown");
-    t.glow=[]; const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
+    t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
       const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
@@ -715,6 +718,11 @@ export class GeoWorld {
   trafficHits() {
     if (this.driving || this.god || this.tour.mode || this.launch.root.visible) { this.sim.trafficHits(null, this.brawl); return; }
     const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z, y:this.walker.y }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
+  }
+  /* your car met something solid, n = how hard, 0..1 */
+  onImpact(n = 1) {
+    const T = performance.now(); if (T < (this.bangT || 0)) return; this.bangT = T + 180; const a = this.a, c = this.car, pos = { x: c.x - this.origin.x, y: c.y + .6, z: c.z - this.origin.z };
+    a.fx?.play?.(n > .6 ? 'rock' : n > .3 ? 'crate' : 'thud', .35 + .65 * n, pos); if (n > .25) a.hap?.(); if (n > .5) this.sim.events.emit('crash', c.x, c.z, { strength: n, radius: 45, ttl: 20, by: 'wall' });
   }
   hitPlayer(car, sp, by = 'a car') {
     const a = this.a, P = a.player, T = this.sim.time; if ((this.hurtT || 0) > T || this.knocked) return; this.hurtT = T + 2;
@@ -1390,7 +1398,7 @@ export class GeoWorld {
   }
   rebuildRoads() { for (const t of this.tiles.values()) { if (t.state !== 'ready') continue; for (const m of t.meshes.filter(m => /^road-/.test(m.userData.kind || ''))) { t.group.remove(m); m.geometry.dispose(); } t.meshes = t.meshes.filter(m => !/^road-/.test(m.userData.kind || ''));
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), roads = roadGeometries(t.data, H, this.graph.closed, t.decks = new Decks()); for (const s of new Set((t.data.rails || []).map(r => r.span).filter(Boolean))) surface(s, t.decks);
-    t.floors=null;t.roadMeshes=[];
+    t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; if (name === 'minor' && t.lod === 'far') m.visible = false; t.group.add(m); t.meshes.push(m); } } }
   drawEdits() {
     for (const m of this.props.children.slice()) { this.props.remove(m); m.geometry.dispose(); m.material.dispose(); }
@@ -1406,7 +1414,9 @@ export class GeoWorld {
   }
 }
 const countBy = a => a.reduce((o, k) => (o[k || '?'] = (o[k || '?'] || 0) + 1, o), {});
-const snap90 = y => Math.round(y / (Math.PI / 2)) * (Math.PI / 2);
+/* the wall of a footprint's box that looks most nearly towards `y` */
+const squareTo = (o, y) => { const b = Math.PI / 2 - o.a; return b + Math.round((y - b) / (Math.PI / 2)) * (Math.PI / 2); };
+const join = (a, b) => b ? { bands: [...(a?.bands || []), ...b.bands], polys: [...(a?.polys || []), ...b.polys] } : a;
 function pointIn(x, z, p) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i] / 10, zi = p[i + 1] / 10, xj = p[j] / 10, zj = p[j + 1] / 10; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; } return ins; }
 function polyArea(p) { let A = 0; const n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } return Math.abs(A) / 2; }
 /* smallest oriented box around a footprint: brute force over edge directions */
@@ -1414,7 +1424,7 @@ function orientedBox(p) {
   const n = p.length / 2; let best = null;
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.atan2(p[j * 2 + 1] - p[i * 2 + 1], p[j * 2] - p[i * 2]), c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
     for (let k = 0; k < n; k++) { const u = p[k * 2] * c + p[k * 2 + 1] * s, v = -p[k * 2] * s + p[k * 2 + 1] * c; x0 = Math.min(x0, u); x1 = Math.max(x1, u); z0 = Math.min(z0, v); z1 = Math.max(z1, v); }
-    const area = (x1 - x0) * (z1 - z0); if (!best || area < best.area) best = { area, w: x1 - x0, d: z1 - z0, a }; }
+    const area = (x1 - x0) * (z1 - z0); if (!best || area < best.area) best = { area, w: x1 - x0, d: z1 - z0, a, x: (x0 + x1) / 2 * c - (z0 + z1) / 2 * s, z: (x0 + x1) / 2 * s + (z0 + z1) / 2 * c }; }
   return best;
 }
 const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });

@@ -20,7 +20,9 @@ export class Signals {
       const bearing = e => { const o = e.a === node ? e.b : e.a; return Math.atan2(o.x - node.x, o.z - node.z); };
       const ref = bearing(main), axis = new Map();
       for (const e of car) axis.set(e, Math.abs(Math.cos(bearing(e) - ref)) > 0.7071 ? 0 : 1);
-      out = { sig, on: true, axis, offset: hash(node.k) * CYCLE, half: Math.max(...car.map(e => e.cls.w)) / 2 + 1 };
+      // a slip road joining, a carriageway splitting or a motorway: roads that run together, not across each other, so nobody is stopped there
+      const across = big.some(e => Math.abs(Math.cos(bearing(e) - ref)) < .64), through = car.some(e => e.c === 'motorway');
+      if (across && !through) out = { sig, on: true, axis, offset: hash(node.k) * CYCLE, half: Math.max(...car.map(e => e.cls.w)) / 2 + 1 };
     }
     this.cache.set(node.k, out); return out;
   }

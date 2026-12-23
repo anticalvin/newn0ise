@@ -2,6 +2,7 @@
 // gets a readable storefront when its tile is near: a lit name sign and an awning on the facade of the building it sits in (the edge that faces the street),
 // café tables outside cafés and restaurants, and for fuel stations a forecourt canopy with pumps beside the road. Names are OSM data; signs carry the
 // name as plain text only (no brand logos). Geometry is small and per tile; textures are disposed with the tile.
+import { drawStation } from './forecourt.js';
 import { kit } from './stalls.js';
 import { CLASSES, roadIndex, laneInfo } from './roads.js';
 import * as THREE from 'three';
@@ -144,13 +145,14 @@ export class Places {
     t.doors = []; t.seats = []; t.pumps = []; const g = new THREE.Group(); g.name = 'places'; const disp = []; g.userData.disp = disp; let n = 0;
     const add = (geo, mat, x, y, z, sx, sy, sz, yaw = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     const data = t.data, access=frontageRoads(data), ix=roadIndex(data,H), clear=(x,z)=>!ix.coverSame(x,z,.28,null,0,H(x,z)), cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
+    this.fuel(g, t, H, disp); n += t.pumps.length;
     const pois = (data.pois || []).filter(p => p.k === 'amenity:fuel' || (p.n && (p.k.startsWith('shop:') || /^amenity:(restaurant|cafe|fast_food|bar|pub|bank|pharmacy|ice_cream|nightclub|cinema|theatre|library|post_office|taxi|bus_station|clinic|dentist|doctors|gym|car_wash|community_centre|police|hospital|school|kindergarten|university|college|fire_station|townhall|courthouse|place_of_worship)$/.test(p.k) || /^(tourism:(hotel|guest_house|hostel|motel|museum)|craft:(winery|brewery))$/.test(p.k)))).sort((a, b) => PRIORITY(a.k) - PRIORITY(b.k));
     const atlas = document.createElement('canvas'); atlas.width = AW * COLS; atlas.height = AH * Math.max(1, Math.ceil(Math.min(MAX_SIGNS, pois.length) / COLS)); const taken = new Map(), fr = boxes(), wp = [], wu = [], wi = []; const ctx = atlas.getContext('2d');
     const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = []; let slot = 0;
     const quad = (P, U, I, c, ux, uz, nx, nz, hw, y0, y1, uv) => { const b = P.length / 3; P.push(c[0] - ux * hw + nx * 0.02, y0, c[1] - uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y0, c[1] + uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y1, c[1] + uz * hw + nz * 0.02, c[0] - ux * hw + nx * 0.02, y1, c[1] - uz * hw + nz * 0.02); if (U) U.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
     for (const poi of pois) {
       const k = poi.k, x = poi.x / 10, z = poi.z / 10;
-      if (k === 'amenity:fuel') { this.fuel(g, poi, x, z, H, roadNear, add, disp, t); n++; continue; }
+      if (k === 'amenity:fuel') { n++; continue; }
       if (slot >= MAX_SIGNS) continue;
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
       t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship') { n++; continue; }   // a door you can be sent to, not a shopfront
@@ -184,27 +186,10 @@ export class Places {
   }
   awnMat(col) { // kept for callers outside build
     this._awn = this._awn || new Map(); let m = this._awn.get(col); if (!m) { m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }); this._awn.set(col, m); } return m; }
-  fuel(g, poi, x, z, H, roadNear, add, disp, t = null) {
-    const r = roadNear(x, z); let yaw = r ? r.yaw : h2(poi.id, 1) * 6.283, cx = x, cz = z;
-    if (r) { const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz) || 1, off = Math.min(d, 14); cx = r.x + dx / d * Math.max(10, off); cz = r.z + dz / d * Math.max(10, off); }   // between the shop and the street, clear of the carriageway
-    const y = Math.max(H(cx, cz), H(cx + 6, cz), H(cx - 6, cz), H(cx, cz + 6), H(cx, cz - 6)), c = Math.cos(yaw), s = Math.sin(yaw), P = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
-    const col = LIVERY.find(([r]) => r.test(poi.n || ''))?.[1] || [0x1c5d3a, 0xffffff], k = kit(), dark = 0x202429, pale = 0xe9e8e3;
-    if (t) { const [sx, sz] = P(0, 0.3), q = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], solid = (lx, lz, hx, hz) => { const [bx, bz] = P(lx, lz); return { c: [t.ox + bx, y + 1.2, t.oz + bz], h: [hx, 1.6, hz], q }; }; t.pumps.push({ id: poi.id, name: poi.n || 'the petrol station', x: t.ox + cx, z: t.oz + cz, y: y + 0.12, c, s, sx: t.ox + sx, sz: t.oz + sz, yaw, attendant: ATTENDANT[Math.floor(h2(poi.id, 5) * ATTENDANT.length)], solids: [solid(-3.5, 0, 1.75, 0.3), solid(3.5, 0, 1.75, 0.3), solid(-7, 0, 0.3, 0.3), solid(7, 0, 0.3, 0.3)] }); }
-    k.box(0, -0.4, 0, 18, 1.04, 13, 0x77777a); for (const e of [-1, 1]) for (const f of [-4.4, 0, 4.4]) k.box(f, 0.122, e * 5.6, 3.4, 0.008, 0.12, 0xe8e6de);
-    // canopy: white soffit with light panels, a band in the livery colour, two columns on the island line so cars can pass
-    k.box(0, 5.2, 0, 16, 0.34, 10, 0xf1f0ec); k.box(0, 5.46, 0, 16.2, 0.62, 10.2, col[0]); k.box(0, 5.78, 0, 16.3, 0.06, 10.3, pale); k.box(0, 5.2, 0, 16.26, 0.1, 10.26, col[1]);
-    for (const e of [-7, 7]) { k.box(e, 2.6, 0, 0.42, 5.1, 0.42, pale); k.box(e, 0.6, 0, 0.5, 0.9, 0.5, col[0]); }
-    for (const lx of [-3.5, 3.5]) {
-      k.box(lx, 0.2, 0, 5, 0.18, 1.1, 0xa9a8a2); for (const e of [-2.35, 2.35]) k.cyl(lx + e, 0.62, 0, 0.07, 0.9, 0xe8c53a);
-      for (const e of [-1.15, 1.15]) { const X = lx + e; k.box(X, 1.06, 0, 0.66, 1.56, 0.46, pale); k.box(X, 0.5, 0, 0.7, 0.42, 0.5, col[0]); k.box(X, 1.94, 0, 0.74, 0.24, 0.52, col[0]); for (const f of [-1, 1]) { k.box(X, 1.5, f * 0.236, 0.46, 0.3, 0.02, dark); k.box(X - 0.02, 1.55, f * 0.248, 0.3, 0.1, 0.01, 0xbfe3c8); k.box(X + 0.36, 1.1, f * 0.12, 0.08, 0.26, 0.12, dark); k.box(X + 0.4, 0.72, f * 0.12, 0.03, 0.6, 0.03, dark); k.box(X + 0.4, 0.44, f * 0.05, 0.03, 0.03, 0.18, dark); } }
-      k.box(lx, 0.62, 0, 0.42, 0.7, 0.36, 0x33565f);
-    }
-    k.box(8.6, 2.2, -5.4, 1.7, 4.4, 0.3, pale); k.box(8.6, 3.5, -5.4, 1.74, 1.4, 0.34, col[0]);
-    const geo = k.done(), body = new THREE.Mesh(geo, this.mats.awning); body.position.set(cx, y, cz); body.rotation.y = yaw; body.castShadow = body.receiveShadow = true; g.add(body); disp.push(geo);
-    const name = (poi.n || 'Petrol').toUpperCase(), tex = signTexture(name, { bg: '#' + col[0].toString(16).padStart(6, '0'), fg: '#' + col[1].toString(16).padStart(6, '0') }, 256, 48); disp.push(tex); const sm = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.4 }), lit = this.lit ||= new THREE.MeshBasicMaterial({ color: 0xfffbf0 }); disp.push(sm);
-    for (const e of [-3.5, 3.5]) for (const f of [-2.8, 2.8]) { const [px, pz] = P(e, f); add(this.box, lit, px, y + 5.02, pz, 1.7, 0.03, 0.5, yaw).castShadow = false; }
-    for (const sd of [-1, 1]) { const [px, pz] = P(0, sd * 5.13); add(this.box, sm, px, y + 5.46, pz, 5, 0.6, 0.04, yaw); const [tx, tz] = P(8.6, -5.4 + sd * 0.18); add(this.box, sm, tx, y + 3.7, tz, 1.66, 0.34, 0.02, yaw); }
-    this.stats.fuel++;
+  /* petrol stations were worked out with the tile (stations.js); here they are drawn */
+  fuel(g, t, H, disp) {
+    const mats = { awning: this.mats.awning, box: this.box, plane: this.plane ||= new THREE.PlaneGeometry(1, 1), lit: this.lit ||= new THREE.MeshBasicMaterial({ color: 0xfffbf0 }) }, hex = v => '#' + v.toString(16).padStart(6, '0');
+    for (const s of t.stations || []) { const col = LIVERY.find(([r]) => r.test(s.name))?.[1] || [0x1c5d3a, 0xffffff], r = drawStation(s, H, { col, ox: t.ox, oz: t.oz, mats, disp, attendant: ATTENDANT[Math.floor(h2(s.id, 5) * ATTENDANT.length)], sign: (n, c, w, h) => signTexture(n, { bg: hex(c[0]), fg: hex(c[1]) }, w, h) }); g.add(r.group); t.pumps.push(r.pump); this.stats.fuel++; }
   }
   drop(g) { if (!g) return; g.removeFromParent(); for (const d of g.userData.disp || []) d.dispose(); this.stats.signs = Math.max(0, this.stats.signs - (g.userData.count || 0)); }
 }

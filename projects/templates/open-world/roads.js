@@ -185,6 +185,12 @@ export function roadIndex(tile, height) {
     for (const g of l) { if (g.id === skipId || (y === undefined && Math.abs(g.lyr - lyr) >= 1)) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (y !== undefined && Math.abs(g.ya + (g.yb - g.ya) * t - y) > 1.6) continue; if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
     return false;
   },
+  /* is there a carriageway over (x, z) lower than y? */
+  below(x, z, margin, y) {
+    const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
+    for (const g of l) { const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (g.ya + (g.yb - g.ya) * t < y && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
+    return false;
+  },
   cover(x, z, margin = 0, skipId = null) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
     for (const g of l) { if (g.id === skipId || g.bridge) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
@@ -263,9 +269,15 @@ export function roadGeometries(tile, height, closed, decks) {
       }
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
       const lyr = Number(r.layer) || (bridge || deck ? 1 : 0);
+      const free = (x, z, y) => !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, y);
       const clipped = (off, fn) => {
-        const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i); const x = q[0] - dz * off, z = q[1] + dx * off; return !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, ys[i]); });
+        const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i); return free(q[0] - dz * off, q[1] + dx * off, ys[i]); });
         for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(cut(sub, i, j), ys.slice(i, j + 1), i); i = j + 1; }
+      };
+      /* from station i towards its neighbour k, the last place on this edge that is still clear of the other road: a barrier runs right up to where they meet, not to the last whole station */
+      const reach = (i, k, off) => {
+        if (!sub[k]) return null; const [dx, dz] = tangent(sub, i), at = u => [sub[i][0] + (sub[k][0] - sub[i][0]) * u, sub[i][1] + (sub[k][1] - sub[i][1]) * u, ys[i] + (ys[k] - ys[i]) * u]; let lo = 0, hi = 1;
+        for (let n = 0; n < 6; n++) { const u = (lo + hi) / 2, p = at(u); if (free(p[0] - dz * off, p[1] + dx * off, p[2])) lo = u; else hi = u; } return lo > .06 ? at(lo) : null;
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
         for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => ribbon(a,sb,yb,.15,side*(width/2-.37),
@@ -276,7 +288,9 @@ export function roadGeometries(tile, height, closed, decks) {
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
       { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.02);
         for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; });
-          clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1); barrier(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
+          clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
+            if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
+            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') barrier(a, s2, y2, off, H, floor); else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary';
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
@@ -353,7 +367,7 @@ export function post(a, x, y, z, dx, dz, along, across, h, col) {
 function piers(a, sub, ys, width, height, ix, decks) {
   let run = 12; for (let i = 1; i < sub.length - 1; i++) {
     const dx0 = sub[i][0] - sub[i - 1][0], dz0 = sub[i][1] - sub[i - 1][1], L = Math.hypot(dx0, dz0) || 1; run += L; if (run < 24) continue; const [x, z] = sub[i], g = height(x, z); if (ys[i] - g < 3.4 || g < -3) continue; const dx = dx0 / L, dz = dz0 / L, half = Math.max(0.1, width * 0.27);
-    const feet = (width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.cover(f[0], f[1], 0.9))) continue; run = 0;
+    const feet = (width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.below(f[0], f[1], 1.7, ys[i] - 2.4))) continue; run = 0;   // clear of every carriageway underneath, bridges included, with room for its kerb and barrier
     post(a, x, ys[i] - 1.55, z, dx, dz, 1.1, width * 0.86, 0.85, [0.42, 0.41, 0.38]); for (const f of feet) { const y = height(f[0], f[1]) - 0.4; post(a, f[0], y, f[1], dx, dz, 0.95, 0.95, ys[i] - 1.5 - y, [0.46, 0.45, 0.42]); if (decks) (decks.columns ||= []).push([f[0], y + 0.4, f[1], Math.atan2(dx, dz), ys[i] - 1.9 - y, i]); }
   }
 }
@@ -437,19 +451,31 @@ export function bank(a, pts, ys, half, col) {
   }
 }
 // Fold a roadside strip down on both sides. Use the same offset normals as the deck.
+const edgeY=(x,z,y,H,floor)=>H?H(x,z)+.03:floor?Math.max(y,floor(x,z)):y;
+/* a moulded concrete safety barrier: wide foot, sloped face, narrow top, closed at both ends */
+const JERSEY=[[-.29,-.3,.3],[-.29,.09,.47],[-.13,.34,.6],[-.09,.82,.7],[.09,.82,.7],[.13,.34,.6],[.29,.09,.47],[.29,-.3,.3]];
 function barrier(a,pts,ys,offset,H,floor){
-  const top=a.p.length/3;
-  ribbon(a,pts,ys,.22,offset,new THREE.Color(0xbbb5a9),.78,H,floor);
+  const base=a.p.length/3,n=JERSEY.length;
   for(let i=0;i<pts.length;i++){
-    for(let s=0;s<2;s++){
-      const q=top+i*2+s, b=a.p.length/3;
-      a.p.push(a.p[3*q],a.p[3*q+1]-.75,a.p[3*q+2]);
-      a.c.push(.13,.115,.10);
-      if(i){
-        if(s) a.i.push(q-2,b-2,q,b-2,b,q);
-        else a.i.push(q-2,q,b-2,b-2,q,b);
-      }
-    }
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=edgeY(x,z,ys[i],H,floor);
+    for(const [o,h,c] of JERSEY){a.p.push(x-dz*o,y+h,z+dx*o);a.c.push(c,c*.97,c*.91);}
+    if(i)for(let k=0;k<n-1;k++){const p=base+(i-1)*n+k,q=base+i*n+k;a.i.push(p,p+1,q,p+1,q+1,q);}
+  }
+  for(const e of [0,pts.length-1]){const b=base+e*n;for(let k=1;k<n-1;k++)e?a.i.push(b,b+k,b+k+1):a.i.push(b,b+k+1,b+k);}
+}
+/* steel guardrail: a ribbed beam on posts, for ordinary roads */
+const BEAM=[[-.05,.43,.42],[-.05,.75,.62],[.05,.75,.66],[.05,.43,.42]];
+function guardrail(a,pts,ys,offset,H,floor){
+  const base=a.p.length/3,n=BEAM.length;let run=9;
+  for(let i=0;i<pts.length;i++){
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=edgeY(x,z,ys[i],H,floor);
+    for(const [o,h,c] of BEAM){a.p.push(x-dz*o,y+h,z+dx*o);a.c.push(c,c,c*1.02);}
+    if(i)for(let k=0;k<n;k++){const m=(k+1)%n,p=base+(i-1)*n,q=base+i*n;a.i.push(p+k,p+m,q+k,p+m,q+m,q+k);}
+  }
+  a.i.push(base,base+3,base+2,base,base+2,base+1);const b=base+(pts.length-1)*n;a.i.push(b,b+1,b+2,b,b+2,b+3);
+  for(let i=0;i<pts.length;i++){
+    if(i)run+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(run<3.8&&i<pts.length-1)continue;run=0;
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset;post(a,x,edgeY(x,z,ys[i],H,floor)-.4,z,dx,dz,.11,.09,1.2,[.36,.35,.33]);
   }
 }
 

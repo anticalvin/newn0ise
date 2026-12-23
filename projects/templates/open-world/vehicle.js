@@ -123,10 +123,15 @@ export class Car {
     const pull = rearCap * dt + Math.abs(this.lat) * (1 - Math.exp(-2.5 * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
     this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
-    let nx = this.x + (hx * this.speed + lx * this.lat) * dt, nz = this.z + (hz * this.speed + lz * this.lat) * dt, hit = false;
-    for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { hit = true; nx += r.x - (nx + hx * off); nz += r.z - (nz + hz * off); } }
-    if (w.groundAt(nx, nz, this.y) < -0.9) { hit = true; nx = this.x; nz = this.z; }
-    if (hit) { this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
+    // Move in steps shorter than the car is wide, so nothing thin is ever jumped over between two frames.
+    const mx = (hx * this.speed + lx * this.lat) * dt, mz = (hz * this.speed + lz * this.lat) * dt, steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.7)); let nx = this.x, nz = this.z, px = 0, pz = 0;
+    for (let q = 0; q < steps; q++) {
+      nx += mx / steps; nz += mz / steps; let c = false;
+      for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { const ex = r.x - (nx + hx * off), ez = r.z - (nz + hz * off); c = true; nx += ex; nz += ez; px += ex; pz += ez; } }
+      if (c && steps > 1 && Math.abs(px * mx + pz * mz) > .8 * Math.hypot(px, pz) * Math.hypot(mx, mz)) break;   // met it nearly square: this is as far as it goes
+    }
+    if (w.groundAt(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
+    else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w); }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
@@ -142,13 +147,21 @@ export class Car {
     } else {
     if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
     this.rise = this.rise == null ? 0 : this.rise + (((this.y - py) / Math.max(dt, 1e-3)) - this.rise) * (1 - Math.exp(-12 * dt));
-    if (this.y - ty > 0.5 && Math.abs(this.speed) > 6 && this.rise > -1) { this.air = true; this.airT = 0; this.vy = Math.max(-2, Math.min(14, this.rise)); }   // the ground fell away under a moving car: it flies
+    if (this.y - ty > 0.5 && Math.abs(this.speed) > 6 && this.rise > -1) { this.air = true; this.airT = 0; this.vy = Math.max(-2, Math.min(14, this.rise, Math.abs(this.speed) * .3)); }   // the ground fell away under a moving car: it flies
     }
     if (!this.air) {   // squat under power, dive under braking; lean into the bend
       this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;
       this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
     this.wheelSpin += this.speed * dt / 0.34;
+  }
+  /* Meet something solid whose face points along (nx, nz). Only the speed INTO it is lost: a square hit stops the car and bounces it a little, a scrape costs some speed and turns the nose along the wall. */
+  strike(nx, nz, hx, hz, lx, lz, w) {
+    let vx = hx * this.speed + lx * this.lat, vz = hz * this.speed + lz * this.lat; const into = -(vx * nx + vz * nz); if (into <= 0) return;
+    const v = Math.hypot(vx, vz) || 1, square = into / v; vx += nx * into * 1.22; vz += nz * into * 1.22; const t = Math.hypot(vx, vz) || 1, drag = Math.max(0, 1 - Math.min(.5, into * .2 / t)); vx *= drag; vz *= drag;
+    this.speed = vx * hx + vz * hz; this.lat = (vx * lx + vz * lz) * .6;
+    if (square < .75 && v > 1.5) { const side = lx * nx + lz * nz, fwd = Math.sign(hx * vx + hz * vz) || 1; this.yaw += Math.sign(side) * fwd * Math.min(.05, square * .08); }
+    if (into > 2.2) w.onImpact?.(Math.min(1, into / 14));
   }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);

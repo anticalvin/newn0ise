@@ -10,7 +10,6 @@ const stockCloth = i => GOODS[i.def]?.[6];
 import { FOOD, DRINK, OUTFITS, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
 
 /* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
-export function slabAt(pumps, x, z, h) { for (const p of pumps) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > 170) continue; const u = Math.abs(dx * p.c - dz * p.s), v = Math.abs(dx * p.s + dz * p.c), o = Math.max(u - 9, v - 6.5); if (o < 1.6 && p.y > h) h = o <= 0 ? p.y : p.y + (h - p.y) * o / 1.6; } return h; }
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), STAY = 420, mats = new Map();
 const mat = (c, r = 0.75) => { const k = c + '/' + r; return mats.get(k) || mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r })).get(k); };
 /* one thing you can hold. Its parts are ordered so that each bite takes the next one away. */
@@ -79,7 +78,7 @@ export class Daily {
   /* forecourts in the tiles around you (built by places.js) */
   *pumps() { for (const t of this.w.tiles.values()) for (const p of t.pumps || []) yield p; }
   station() { const w = this.w, me = w.focus(); let best = null; for (const p of this.pumps()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (!best || d < best.d) best = { ...p, d }; } if (!best && w.land?.on) for (const p of w.land.pois(me.x, me.z, 30000, q => q.k === 'amenity:fuel')) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (!best || d < best.d) best = { x: p.x, z: p.z, name: p.n || 'Petrol station', d }; } return best; }
-  at(r) { const me = this.w.driving ? this.w.car : this.w.walker; let best = null, bd = r; for (const p of this.pumps()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; best = p; } } return best; }
+  at(r) { const me = this.w.driving ? this.w.car : this.w.walker; let best = null, bd = r; for (const p of this.pumps()) for (const [x, z] of p.spots) { const d = Math.hypot(x - me.x, z - me.z); if (d < bd) { bd = d; best = { ...p, x, z }; } } return best; }
   forecourt(p) {
     const w = this.w, c = w.car, T = tank(c.clsId), room = T * (1 - this.me.fuel), full = Math.ceil(room * PETROL); this.here = p; if (!w.driving) return this.menuAt(p.name, 'amenity:fuel', 'Petrol station shop');
     w.shell.talk(p.attendant || 'Attendant', p.name, room < 1 ? 'She is full to the neck already. Shall I do the windscreen?' : `Unleaded is R ${PETROL.toFixed(2)} a litre. You have ${Math.round(this.litres)} of ${T}. Fill her up?`, [...(room >= 1 ? [['life:fuel:full', 'Fill up', 'R ' + full], ...(full > 200 ? [['life:fuel:200', 'R 200 worth', (200 / PETROL).toFixed(1) + ' L']] : [])] : []), ['life:fuel:wash', 'Oil, water, windscreen', 'R 10 tip'], ['close', 'Drive on']], p.name);
