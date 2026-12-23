@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { NOISE_GLSL, SKY_GLSL, FOG_WATER } from './glsl.js';
 import { S, N } from './terrain.js';
 
+const LEN = [58, 31, 17, 9.5, 5.2, 2.7], AMP = [0.52, 0.32, 0.17, 0.095, 0.05, 0.028], OFF = [0, 0.35, -0.5, 0.9, -1.1, 1.6];
 const WAVES = /* glsl */`
 uniform float uTime, uSea, uWindAng;
 void n0waves(vec2 p, float damp, out vec3 disp, out vec3 nrm){
@@ -37,7 +38,7 @@ varying vec3 vW; varying vec2 vP; varying float vH;
 ${NOISE_GLSL}${TERR}${WAVES}
 void main(){
   vec2 p = position.xz + uCenter;
-  float nz = n0fbm(p * 0.35);
+  float nz = mix(n0fbm(p * 0.35), 0.47, smoothstep(0.1, 3.2, uLevel - terrH(p)));   // the edge runs up the sand unevenly; open water rises as one, which heightAt can follow
   float lvl = uLevel + uSwash * (0.5 + 0.5 * sin(uTime * 0.55 + nz * 4.0));
   float depth0 = lvl - terrH(p);
   float damp = smoothstep(0.1, 3.2, depth0);
@@ -139,13 +140,13 @@ export class Water {
     const rg = new THREE.RingGeometry(0.85, 1, 40); rg.rotateX(-Math.PI / 2);
     for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 6; this.ripples.push({ m, t: 99, s: 1 }); }
   }
-  // CPU mirror of the dominant wave terms, for buoyancy and splashes (matches the shader approximately).
+  // The drawn surface at a point, for buoyancy and splashes: the same swash, shoaling and waves as the shader. The waves also push water sideways, so look up where this water came from.
   heightAt(x, z, t) {
-    const sea = this.u.uSea.value, wa = this.u.uWindAng.value; let y = 0;
-    const L = [58, 31, 17, 9.5, 5.2, 2.7], A = [0.52, 0.32, 0.17, 0.095, 0.05, 0.028], O = [0, 0.35, -0.5, 0.9, -1.1, 1.6];
-    for (let i = 0; i < 6; i++) { const a = wa + O[i] * 0.55, k = 6.2831853 / L[i], w = Math.sqrt(9.81 * k);
-      y += A[i] * sea * Math.sin(k * (Math.cos(a) * x + Math.sin(a) * z) - w * t + i * 1.7); }
-    return this.level + y * Math.min(1, Math.max(0, (this.level - this.terrain.hAt(x, z) - 0.1) / 3.1));
+    const sea = this.u.uSea.value, wa = this.u.uWindAng.value, lvl = this.level + this.u.uSwash.value * (0.5 + 0.5 * Math.sin(t * 0.55 + 0.47 * 4)), q = Math.min(1, Math.max(0, (lvl - this.terrain.hAt(x, z) - 0.1) / 3.1)), damp = q * q * (3 - 2 * q); let y = 0, px = x, pz = z;
+    for (let pass = 0; pass < 7; pass++) { let dx = 0, dz = 0; y = 0;
+      for (let i = 0; i < 6; i++) { const a = wa + OFF[i] * 0.55, ca = Math.cos(a), sa = Math.sin(a), k = 6.2831853 / LEN[i], ph = k * (ca * px + sa * pz) - Math.sqrt(9.81 * k) * t + i * 1.7, st = 0.15 * sea * damp / k * Math.cos(ph); dx += ca * st; dz += sa * st; y += AMP[i] * sea * damp * Math.sin(ph); }
+      const ex = x - dx - px, ez = z - dz - pz; if (ex * ex + ez * ez < 0.0025) break; px += ex; pz += ez; }
+    return lvl + y;
   }
   splash(x, z, s = 1) {
     const r = this.ripples.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.s = s; r.m.visible = true; r.m.position.set(x, this.level + 0.04, z);

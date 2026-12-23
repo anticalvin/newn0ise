@@ -234,6 +234,7 @@ Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/co
 | --- | --- | --- |
 | Venues | **Working.** Runways, taxiways, aprons, piers, pontoons and motor circuits across the country at their mapped shapes, from `tools/world/venues.py`. Widths, markings, kerbs, jumps and which craft stand there are designed. | `venues.js`, `data/world/za/venues/` |
 | Craft | **Working, simplified handling.** Fourteen kinds with their own numbers: three propeller planes, an airliner, a helicopter, speedboat, jet ski, kayak, sloop, motor yacht, trawler, motocross bike, quad and superbike. Not simulators: no stall model, no gears, no damage. Models are built from code and are not real makes. | `crafts.js`, `craftmodels.js`, `touring.js`, `coast.js` |
+| Moored boats | **Approximated.** Mapped pontoons fill with sloops, motor yachts and speedboats, sized to the berth, sails furled. Which berths are taken is drawn from the position, not from a survey. They stop a swimmer or another boat, and only the boats from `venues.js` can be taken out. | `moorings.js` |
 | Lap times | **Working.** A full lap of a closed circuit is timed and the best is saved. No opponents. | `venues.js` |
 | Harbour basins | **Working, approximated.** Water is cut to the mapped coastline by `tools/world/harbours.mjs`. The ground grid is 10.4 m, so the shore between quay and water can still look sloped. | `data/world/za/coast.json` |
 | Street lighting | **Working.** Lamps by road class: 5.6 m on streets, 8.4 m on main roads, 12.6 m and brighter on highways. Each tile has one light map that ground, roads and walls read. Lamp places are generated, not surveyed. A pool of six real lights follows you. | `lighting.js`, `manager.js` |
@@ -245,7 +246,7 @@ Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/co
 | Stoep Market | **Working, fiction.** On the phone and in the pause menu. A listed thing is reserved, can be taken back, and always sells after 1 to 96 game hours depending on price. Paid once. No network and no real money. | `goods.js`, `src/core/phone/apps-world.js` |
 | Shelf at 16 on Bree | **Working.** Eight places for things you want to see. One home only so far. | `belongings.js` |
 
-Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
+Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs tools/water-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
 
 ## People at places, and shopfronts (December 2026)
 `streetlife.js` puts people where people gather: queues at taxi ranks, seats at spazas and cafés, groups outside shops, fruit tables on busy roads, neighbours on residential streets. Each has fixed hours, a stable id (`tile#s…`) and a place clear of walls and carriageways. E says hello. Fright (a hit, a shot) turns them into ordinary pedestrians who run. Schools, clinics, hospitals and places of worship get no group. Up to 120 a tile in the three cities, 70 elsewhere, all within the simulation's own cap.
