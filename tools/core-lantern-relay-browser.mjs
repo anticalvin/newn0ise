@@ -17,6 +17,40 @@ async function until(b,expr,label,ms=90000){
   throw Error(label+': '+JSON.stringify(await b.eval('({where:location.href,scene:window.n0?.app?.playerScene,mode:window.n0?.app?.mode,pos:window.n0?.app?.player?.pos?.toArray(),mission:'+status+'})')));
 }
 const frames=(b,n)=>b.eval('(async()=>{for(let i=0;i<'+n+';i++)await new Promise(requestAnimationFrame);return true})()');
+// The authored course is down -Z, but WASD is camera-relative. Read the actual
+// view and position, choose the keyboard direction closest to the next gate,
+// and use only real key down/up events. Keep x within the playable corridor.
+async function walkGate(b,condition,targetZ,{jump=false,limit=210}={}){
+  const held=new Set();let maxCrossTrack=0;
+  async function steer(keys){
+    for(const key of [...held])if(!keys.includes(key)){await b.key(key,'keyUp');held.delete(key);}
+    for(const key of keys)if(!held.has(key)){await b.key(key);held.add(key);}
+  }
+  const moves=[['w',0,1],['s',0,-1],['a',-1,0],['d',1,0],
+    ['wa',-1,1],['wd',1,1],['sa',-1,-1],['sd',1,-1]];
+  try{
+    for(let i=0;i<limit;i++){
+      const state=await b.eval('({p:n0.app.player.pos.toArray(),yaw:n0.app.cam.yaw,done:Boolean('+condition+')})');
+      assert(state&&state.p?.every(Number.isFinite)&&Number.isFinite(state.yaw),'invalid runner state');
+      const [x,,z]=state.p;maxCrossTrack=Math.max(maxCrossTrack,Math.abs(x));
+      assert(maxCrossTrack<2.2,'left the authored corridor: '+JSON.stringify(state));
+      if(state.done){console.log('gate passed',targetZ,{x,z,maxCrossTrack});return;}
+      const dz=targetZ-z,wx=-x,wz=Math.max(-3,Math.min(3,dz)),d=Math.hypot(wx,wz)||1;
+      const c=Math.cos(state.yaw),q=Math.sin(state.yaw);
+      let best=0,keys=[];
+      for(const [k,mx,mz]of moves){
+        const n=Math.hypot(mx,mz),vx=(c*mx-q*mz)/n,vz=(-q*mx-c*mz)/n,score=(vx*wx+vz*wz)/d;
+        if(score>best){best=score;keys=[...k];}
+      }
+      assert(keys.length,'no camera-relative keyboard direction');
+      await steer(keys);
+      if(jump&&z < -5.5 && z > -12.3){await b.key(' ');await frames(b,3);await b.key(' ','keyUp');}
+      await frames(b,8);
+    }
+    assert.fail('gate not completed: '+JSON.stringify(await b.eval('({p:n0.app.player.pos.toArray(),mission:'+status+'})')));
+  }finally{await steer([]);await b.key(' ','keyUp');}
+}
+
 async function click(b,sel){
   const target='document.querySelector('+JSON.stringify(sel)+')';
   // A visible button can still sit behind the scene loader. Wait for an actual pointer hit,
@@ -40,10 +74,21 @@ try {
   await click(editor,'#mode [data-m="edit"]');await until(editor,'n0.app.mode==="edit"','return to editor');
   await editor.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
   // Select the visible Projects menu and prepare the explicit single-scene variant first.
-  await click(editor,'#ws-project');
+  // Current desktop toolbar groups Projects under File and Tools.
+  await click(editor,'#ws-more');await click(editor,'[data-file=project]');
+  await until(editor,'n0.xmb.isOpen && n0.xmb.state.layer==="list" && document.getElementById("xmb").classList.contains("on")','Projects launcher settled');
   const cat=await editor.eval(`[...document.querySelectorAll('.x-cat')].find(x=>x.textContent.trim()==='Projects')?.dataset.c`);assert(cat!==undefined);
-  await click(editor,'.x-cat[data-c="'+cat+'"]');
+  // The animated XMB rail changes hit positions. Follow its real Tab / Shift+Tab controls.
+  for(let i=0;i<20;i++){
+    const selected=await editor.eval('n0.xmb.state.cat');
+    if(+selected===+cat)break;
+    const modifiers=+selected>+cat?8:0;
+    await editor.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
+    await frames(editor,2);
+    await editor.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
+  }
   await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="Projects"','Projects selected');
+  console.log('Projects category selected by visible XMB keyboard route');
   const row=await editor.eval(`[...document.querySelectorAll('.x-col.cur .x-item')].find(x=>x.querySelector('.x-lb')?.textContent==='Publish game (HTML)')?.dataset.j`);assert(row!==undefined);
   const item='.x-col.cur .x-item[data-j="'+row+'"]';
   let lastURL;
@@ -56,8 +101,8 @@ try {
       await editor.tap(+selected < +row ? 'ArrowDown' : 'ArrowUp');
     }
     await until(editor,`document.querySelector(${JSON.stringify(item)})?.classList.contains('cur')`,'Publish selected');
-    await click(editor,item);
-    await until(editor,'document.querySelector(".ws-publish").open','Publish modal');
+    await editor.tap('Enter');
+    await until(editor,'document.querySelector(".ws-publish").open','Publish modal opened by XMB Enter');
     console.log('publish modal',scope,await editor.eval(`(()=>{const e=document.querySelector('[data-pub=${scope}]'),r=e.getBoundingClientRect();return {scope:document.querySelector('#ws-pub-scope').textContent,hidden:e.hidden,rect:[r.x,r.y,r.width,r.height],pointer:getComputedStyle(e).pointerEvents}})()`));
     await click(editor,'[data-pub='+scope+']');
     await until(editor,'!document.querySelector("[data-pub=save]").hidden && document.querySelector("[data-pub=save]").href.startsWith("blob:")','prepared HTML');
@@ -85,23 +130,29 @@ try {
   await frames(player,5);
   // Observe real frame intervals. These are diagnostics, not performance gates on a shared CI runner.
   const frameMs=await player.eval(`(async()=>{let last=await new Promise(requestAnimationFrame);const a=[];for(let i=0;i<30;i++){const n=await new Promise(requestAnimationFrame);a.push(n-last);last=n;}a.sort((a,b)=>a-b);return {n:a.length,p50:a[15],p95:a[28],max:a[29]}})()`);
-  await player.key('s');try{
-    await until(player,status+'?.flags["at-amber"]','amber stripe');
-    // Jump after reaching the moving platform, like a player; do not teleport or emit trigger events.
-    for(let i=0;i<100;++i){
-      if(await player.eval(status+'?.status==="complete"'))break;
-      const z=await player.eval('n0.app.player.pos.z');
-      if(z < -5.5 && z > -12.3){await player.key(' ');await frames(player,3);await player.key(' ','keyUp');}
-      await frames(player,6);
-    }
-  }finally{await player.key('s','keyUp');}
+  await walkGate(player,status+'?.flags["at-amber"]',4.8);
+  assert.equal(await player.eval(status+'?.flags["at-amber"]'),true,'amber stripe');
+  // Jump after reaching the moving platform like a player, with no teleport or trigger injection.
+  await walkGate(player,status+'?.status==="complete"',-11.8,{jump:true});
   assert.equal(await player.eval(status+'?.status'),'complete','quay mission');
+  assert.equal(await player.eval(status+'?.flags["at-crossing"]'),true,'crossing flag');
+  console.log('quay objective flags',await player.eval(status+'?.flags'));
   await player.tap('Escape');await until(player,'document.querySelector(".x-col.cur")?.querySelector("button")','pause menu');
   // The actual labelled, keyboard-operable pause picker. Select the target rather than relying on a row index.
   const target=await player.eval(`[...document.querySelectorAll('.x-col.cur .x-item')].find(x=>x.querySelector('.x-lb')?.textContent==='lantern')?.dataset.j`);assert(target!==undefined);
-  await click(player,'.x-col.cur .x-item[data-j="'+target+'"]');await frames(player,2);if(await scene(player)!=='lantern')await player.tap('Enter');
+  for(let i=0;i<20;i++){
+    const selected=await player.eval('document.querySelector(".x-col.cur .x-item.cur")?.dataset.j');
+    if(+selected===+target)break;
+    await player.tap(+selected<+target?'ArrowDown':'ArrowUp');
+  }
+  await until(player,`document.querySelector('.x-col.cur .x-item[data-j="${target}"]')?.classList.contains('cur')`,'lantern selected in pause menu');
+  await player.tap('Enter');
   await until(player,'n0.app.playerScene==="lantern" && '+status+'?.mission==="signal"','pause scene handoff');
-  await player.key('s');try{await until(player,status+'?.status==="complete"','lantern all-clear');}finally{await player.key('s','keyUp');}
+  await walkGate(player,status+'?.flags["at-brass"]',3);
+  await walkGate(player,status+'?.flags["at-glass"]',-3);
+  await walkGate(player,status+'?.status==="complete"',-10);
+  for(const gate of ['brass','glass','lamp'])assert.equal(await player.eval(status+'?.flags["at-'+gate+'"]'),true,gate+' flag');
+  console.log('lantern objective flags',await player.eval(status+'?.flags'));
   const finished=await player.eval(status);assert.deepEqual(finished.objectives.map(o=>[o.id,o.done]),[['brass',true],['glass',true],['lamp',true]]);
   console.log(JSON.stringify({game:'Lantern Relay',import:'file input',editorPlay:true,offline:true,bytes:bytes.length,quay:'complete',lantern:finished.status,controls:'keyboard + real pause menu',frameMs}));
 } finally {editor?.close();player?.close();await rm(dir,{recursive:true,force:true});}
