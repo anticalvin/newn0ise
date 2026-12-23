@@ -86,6 +86,8 @@ try {
     await editor.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
     await frames(editor,2);
     await editor.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
+    await until(editor,`+n0.xmb.state.cat!==${+selected}`,'Projects rail moved');   // one press, one step, however slow the machine is
+    await frames(editor,2);
   }
   await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="Projects"','Projects selected');
   console.log('Projects category selected by visible XMB keyboard route');
