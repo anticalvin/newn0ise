@@ -15,7 +15,7 @@ export class Car {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
     if (physicsOnly) return;
     // one car model for the whole engine: the same carMesh the level car uses (the old hand-built box car here was a duplicate)
-    const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = 0.86; g.add(car); finishOwnCar(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
+    const g = new THREE.Group(), car = carMesh(this.cls.color, this.cls.model); car.position.y = this.rideY = 0.86; g.add(car); finishOwnCar(car); this.mesh = car; this.bodyMat = car.userData.paint; this.wheels = car.userData.wheels;
     this.root = new THREE.Group(); this.root.add(g); this.model = g; this.root.visible = false;
   }
   // shared handling (profile 'drive.default', object id 'open-world.car'): the same layers as the level car
@@ -23,12 +23,13 @@ export class Car {
   setClass(id) {
     const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
     const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
-    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
+    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = this.rideY = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.harm = null; this.power = 1; this.toe = 0; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
   }
   /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
+    if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
@@ -45,9 +46,9 @@ export class Car {
     const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;
-    if (throttle > 0) a = 7.5 * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
+    if (throttle > 0) a = 7.5 * (this.power ?? 1) * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
-    else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 2.6);
+    else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, this.air ? .25 : 2.6);
     if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
     // Let momentum bleed off across verges and changes of road class.
     if (!this.air) {
@@ -64,22 +65,23 @@ export class Car {
     // same rule as the level car: full lock asks for what the front tyres can hold at this speed, and keys are ramped so a tap is not a swerve
     const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.3 * (back ? 2.4 : 1) / (1 + Math.abs(this.speed) * 0.022); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
     const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.92 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-7 * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
-    let yawRate = this.speed / C.wb * Math.tan(this.steer);
+    let yawRate = this.speed / C.wb * Math.tan(this.steer + (this.toe || 0));
     const lim = frontCap * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else yawRate *= 1.2;   // front tyres saturate: understeer. Handbrake: the tail swings
+    if (this.air) yawRate = 0; if (this.spin) { yawRate += this.spin; this.spin -= Math.sign(this.spin) * Math.min(Math.abs(this.spin), (this.air ? .1 : 2.4 + Math.abs(this.spin) * 1.6) * dt); }   // a crash leaves the car turning until the tyres catch it
     const dy = yawRate * dt, cd = Math.cos(dy), sd = Math.sin(dy); this.yaw += dy;
     const f2 = this.speed * cd + this.lat * sd, l2 = this.lat * cd - this.speed * sd; this.speed = f2; this.lat = l2;
-    const pull = rearCap * dt + Math.abs(this.lat) * (1 - Math.exp(-2.5 * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
+    const pull = this.air ? 0 : Math.abs(this.spin || 0) > .8 ? rearCap * .45 * dt : rearCap * dt + Math.abs(this.lat) * (1 - Math.exp(-2.5 * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
     this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     // Move in steps shorter than the car is wide, so nothing thin is ever jumped over between two frames.
-    const mx = (hx * this.speed + lx * this.lat) * dt, mz = (hz * this.speed + lz * this.lat) * dt, steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.7)); let nx = this.x, nz = this.z, px = 0, pz = 0;
+    const mx = (hx * this.speed + lx * this.lat) * dt, mz = (hz * this.speed + lz * this.lat) * dt, steps = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.7)); let nx = this.x, nz = this.z, px = 0, pz = 0, end = 0;
     for (let q = 0; q < steps; q++) {
       nx += mx / steps; nz += mz / steps; let c = false;
-      for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { const ex = r.x - (nx + hx * off), ez = r.z - (nz + hz * off); c = true; nx += ex; nz += ez; px += ex; pz += ez; } }
+      for (const off of this.bike ? [.65,-.65] : [1.5, -1.5]) { const r = w.resolve(nx + hx * off, nz + hz * off, this.bike ? .39 : 1.0, null); if (r.moved) { const ex = r.x - (nx + hx * off), ez = r.z - (nz + hz * off); c = true; end += off; nx += ex; nz += ez; px += ex; pz += ez; } }
       if (c && steps > 1 && Math.abs(px * mx + pz * mz) > .8 * Math.hypot(px, pz) * Math.hypot(mx, mz)) break;   // met it nearly square: this is as far as it goes
     }
     if (w.groundAt(nx, nz, this.y) < -0.9) { nx = this.x; nz = this.z; this.speed *= -0.25; this.lat *= 0.4; w.onImpact?.(); }
-    else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w); }
+    else { const n = Math.hypot(px, pz); if (n > 1e-4) this.strike(px / n, pz / n, hx, hz, lx, lz, w, end); }
     this.x = nx; this.z = nz;
     // suspension: four wheel samples give ride height, pitch and roll, smoothed so kerbs and hills feel like springs
     const fx = hx * 1.35, fz = hz * 1.35, rx = hz * 0.95, rz = -hx * 0.95;
@@ -89,31 +91,36 @@ export class Car {
     const ty = Math.max(hc, (hf + hb) / 2, (hl + hr) / 2), sk = 1 - Math.exp(-14 * dt);
     const py = this.y;
     if (this.air) {   // airborne off a lip: ballistic, nose follows the flight path, wheels back on the ground at touchdown
-      this.vy -= 18 * dt; this.y += this.vy * dt; this.airT = (this.airT || 0) + dt;
-      if (this.y <= ty) { this.y = ty; this.air = false; w.onImpact?.(Math.min(1, -this.vy / 14)); this.vy = 0; this.pitch *= 0.3; }
+      this.vy -= 14 * dt; this.y += this.vy * dt; this.airT = (this.airT || 0) + dt;
+      if (this.y <= ty) { const run = Math.max(2, Math.abs(this.speed) * .12), sg = Math.sign(this.speed) || 1, slope = (w.groundAt(this.x + hx * run * sg, this.z + hz * run * sg, ty + .6) - ty) / run * Math.abs(this.speed), hard = Math.max(0, slope - this.vy); this.y = ty;  this.air = false; this.landed = { hard, t: this.airT }; this.rise = Math.max(slope, (ty - w.groundAt(this.x - hx * 2 * sg, this.z - hz * 2 * sg, ty)) / 2 * Math.abs(this.speed)); this.susV = (this.susV || 0) - Math.min(3.2, hard * .34); if (hard > 2.5) w.onImpact?.(Math.min(1, hard / 15)); if (hard > 11) this.speed *= .86; this.vy = 0; this.pitch *= 0.5; }
       else this.pitch += (-Math.atan2(this.vy, Math.max(5, Math.abs(this.speed))) * 0.6 - this.pitch) * (1 - Math.exp(-5 * dt));
     } else {
     if (ty > this.y) this.y = Math.max(ty - 0.02, this.y + (ty - this.y) * (1 - Math.exp(-45 * dt))); else this.y += (ty - this.y) * sk;
-    this.rise = this.rise == null ? 0 : this.rise + (((this.y - py) / Math.max(dt, 1e-3)) - this.rise) * (1 - Math.exp(-12 * dt));
-    if (this.y - ty > 0.5 && Math.abs(this.speed) > 6 && this.rise > -1) { this.air = true; this.airT = 0; this.vy = Math.max(-2, Math.min(14, this.rise, Math.abs(this.speed) * .3)); }   // the ground fell away under a moving car: it flies
+    // The road ahead against the path the car would fly from here: when the ground drops faster than gravity can follow, the wheels leave it. A crest, a ramp, a hump or a kerb taken too fast.
+    const v = Math.abs(this.speed), t = .12, run = v * t * (Math.sign(this.speed) || 1); let up = 0, gone = false;
+    if (v > 6) { const sg = Math.sign(this.speed), b = Math.min(2, Math.abs(run)), back = w.groundAt(this.x - hx * b * sg, this.z - hz * b * sg, this.y), soon = w.groundAt(this.x + hx * run * .35, this.z + hz * run * .35, this.y), next = w.groundAt(this.x + hx * run, this.z + hz * run, this.y); up = Math.min((hc - back) / b * v, v * .5); this.susV = (this.susV || 0) + clamp((up - (this.rise || 0)) * .16, -.3, .3); gone = next < hc + up * t - .5 * 14 * t * t - .07 && soon < hc + up * t * .35 - .02 && (up > 1.5 || hc - next > .5) || this.y - ty > .5; }
+    if (gone) { this.air = true; this.airT = 0; this.vy = Math.max(0, up, Math.min(this.rise || 0, v * .5)); this.y = Math.max(this.y, ty); } this.rise = up;
     }
     if (!this.air) {   // squat under power, dive under braking; lean into the bend
       this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;
       this.roll += (Math.atan2(hr - hl, 1.9) - this.roll) * sk;
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
     this.wheelSpin += this.speed * dt / 0.34;
+    this.susV = ((this.susV || 0) - (this.sus || 0) * 130 * dt) * Math.exp(-7.5 * dt); this.sus = clamp((this.sus || 0) + this.susV * dt, -.15, .13);   // the body rides on its springs: it sinks on landing and settles
   }
   /* Meet something solid whose face points along (nx, nz). Only the speed INTO it is lost: a square hit stops the car and bounces it a little, a scrape costs some speed and turns the nose along the wall. */
-  strike(nx, nz, hx, hz, lx, lz, w) {
+  strike(nx, nz, hx, hz, lx, lz, w, end = 0) {
     let vx = hx * this.speed + lx * this.lat, vz = hz * this.speed + lz * this.lat; const into = -(vx * nx + vz * nz); if (into <= 0) return;
     const v = Math.hypot(vx, vz) || 1, square = into / v; vx += nx * into * 1.22; vz += nz * into * 1.22; const t = Math.hypot(vx, vz) || 1, drag = Math.max(0, 1 - Math.min(.5, into * .2 / t)); vx *= drag; vz *= drag;
     this.speed = vx * hx + vz * hz; this.lat = (vx * lx + vz * lz) * .6;
     if (square < .75 && v > 1.5) { const side = lx * nx + lz * nz, fwd = Math.sign(hx * vx + hz * vz) || 1; this.yaw += Math.sign(side) * fwd * Math.min(.05, square * .08); }
-    if (into > 2.2) w.onImpact?.(Math.min(1, into / 14));
+    if (end && into > 5 && !this.bike) { const r = Math.sign(end) * 1.5; this.spin = clamp((this.spin || 0) + r * (hz * nx - hx * nz) * into * .22, -2.6, 2.6); }   // a corner caught at speed throws the tail round
+    if (into > 2.2) w.onImpact?.(Math.min(1, into / 14), into, nx, nz);
   }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
-    this.model.rotation.set(this.pitch, 0, -this.roll, 'ZXY');
+    this.model.rotation.set(this.pitch, 0, -this.roll, 'ZXY'); this.mesh.position.y = this.rideY + (this.sus || 0);
+    if (this.sus) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - this.sus / (this.mesh.scale.y || 1); });
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }
 }

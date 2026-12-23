@@ -78,7 +78,7 @@ class Deformer {
 }
 
 // ---------- particles: sparks, smoke and glass shards in one pooled points object ----------
-class Particles {
+export class Particles {
   constructor(app, N) {
     this.a = app; this.N = N; this.i = 0; const g = this.geo = new THREE.BufferGeometry();
     this.pos = new Float32Array(N * 3).fill(-999); this.col = new Float32Array(N * 3); this.size = new Float32Array(N); this.alpha = new Float32Array(N); this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.kind = new Uint8Array(N); this.s0 = new Float32Array(N);
