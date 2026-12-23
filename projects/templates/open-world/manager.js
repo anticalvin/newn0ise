@@ -47,6 +47,7 @@ import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Graffiti } from './graffiti.js';
 import { Smash } from './smash.js';
+import { Crashes } from './crash.js';
 import { Fences } from './fences.js';
 import { Steeples } from './steeples.js';
 import { Pylons } from './pylons.js';
@@ -448,7 +449,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.trains?.clear(); this.graffiti?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -741,7 +742,7 @@ export class GeoWorld {
     const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z, y:this.walker.y }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
   }
   /* your car met something solid, n = how hard, 0..1 */
-  onImpact(n = 1) {
+  onImpact(n = 1, into = 0, nx, nz) { if (nx != null && into > 3 && this.driving) this.crash?.wall(this.car, into, nx, nz);
     const T = performance.now(); if (T < (this.bangT || 0)) return; this.bangT = T + 180; const a = this.a, c = this.car, pos = { x: c.x - this.origin.x, y: c.y + .6, z: c.z - this.origin.z };
     a.fx?.play?.(n > .6 ? 'rock' : n > .3 ? 'crate' : 'thud', .35 + .65 * n, pos); if (n > .25) a.hap?.(); if (n > .5) this.sim.events.emit('crash', c.x, c.z, { strength: n, radius: 45, ttl: 20, by: 'wall' });
   }
@@ -797,7 +798,7 @@ export class GeoWorld {
       else if (this.driving) {
         const k = a.input.keys; const car = this.car, ahead = Math.max(2, Math.abs(car.speed) * 0.35);
         if (!this.god && (this.tilePending(car.x, car.z) || this.tilePending(car.x + Math.sin(car.yaw) * ahead, car.z + Math.cos(car.yaw) * ahead))) { car.speed = 0; car.lat = 0; car.vy = 0; this.holding = 1; }   // wait for the road ahead to arrive
-        else { this.holding = 0; if(!this.boarding || this.boarding.time>.97)car.update(dtc, this.life.daily.dry && (inp.mz > 0 || car.speed < 0.5) ? 0 : clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
+        else { this.holding = 0; if (!this.life.rides.on) (this.sim.crash = this.crash ||= new Crashes(this)).before(dtc); if(!this.boarding || this.boarding.time>.97)car.update(dtc, this.life.daily.dry && (inp.mz > 0 || car.speed < 0.5) ? 0 : clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
         this.stuck = (Math.abs(this.car.speed) < 0.6 && Math.abs(inp.mz) > 0.5) ? (this.stuck || 0) + dtc : 0;
         if (this.stuck > 2 && !this.hinted) { this.hinted = true; this.say('Stuck? Press R to put the car back on the road.', 4000); } else if (this.stuck === 0) this.hinted = false;
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
@@ -812,7 +813,7 @@ export class GeoWorld {
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
-      this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera);
+      this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera);
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt);
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);

@@ -185,7 +185,7 @@ export class Sim {
     const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
     for (const a of this.actors.values()) {
-      if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T) continue;
+      if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T || a.kind === 'car' && this.crash) continue;
       const force=impact(car,a,this.origin);
       if(force<2.5 || a.down>T)continue;
       if(this.actorFloor && Math.abs(this.actorFloor(a)-car.y)>1.65)continue;
@@ -210,6 +210,7 @@ export class Sim {
   /* someone with a place of their own (streetlife.js) stays there; fright sends them off along the nearest street, from where they stood */
   leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = Math.max(-7, Math.min(7, x - a.x)); a.oz = Math.max(-7, Math.min(7, z - a.z)); this.place(a); }
   place(a) {
+    if (a.loose) { a.x = a.loose.x; a.z = a.loose.z; a.yaw = a.loose.yaw; return true; }   // struck: it goes where the crash sent it (crash.js)
     if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
@@ -218,13 +219,13 @@ export class Sim {
     const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
-    a.yaw = Math.atan2(hx, hz); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
+    a.yaw = Math.atan2(hx, hz) + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
   }
   /* knock-back: velocity slides the person off their path, drag stops it, and once they are up the offset eases back so they rejoin the pavement */
   shove(a, dt) {
     const k = Math.exp(-6 * dt); a.ox = (a.ox || 0) + (a.vx || 0) * dt; a.oz = (a.oz || 0) + (a.vz || 0) * dt; a.vx = (a.vx || 0) * k; a.vz = (a.vz || 0) * k;
     if (Math.abs(a.vx) < 0.05 && Math.abs(a.vz) < 0.05) a.vx = a.vz = 0;
-    if (!(a.down > this.time) && !a.vx && !a.vz) { const r = Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r; if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
+    if (!(a.down > this.time) && !a.vx && !a.vz) { const r = Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r; if (a.twist) { a.twist *= r; if (Math.abs(a.twist) < .01) a.twist = 0; } if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
     const m = Math.hypot(a.ox, a.oz); if (m > 7) { a.ox *= 7 / m; a.oz *= 7 / m; }
   }
   update(dt, fx, fz) {
@@ -282,7 +283,7 @@ export class Sim {
       if (d2 > 36 || a.hitC > T || b.hitC > T || a.wreck > T || b.wreck > T) continue; const force = Math.max(impact(a, b), 0); if (force < 1.2) continue; a.hitC = b.hitC = T + 3;
       const hard = a.panic > T || b.panic > T ? 5.5 : 10;   // a calm driver brakes in time for most of it
       if (force < hard && cos > 0.8) continue;   // same lane: the following distance sorts it out
-      if (force < hard) { b.stopT = Math.max(b.stopT || 0, T + 1.1); continue; } const n = Math.sqrt(d2) || 1, p = Math.min(3.2, force * 0.22); a.vx = -rx / n * p; a.vz = -rz / n * p; b.vx = rx / n * p; b.vz = rz / n * p; a.wreck = b.wreck = T + 9 + this.rng(a) * 9; a.v = b.v = 0; this.stats0.pileups = (this.stats0.pileups || 0) + 1; this.events.emit('crash', b.x, b.z, { strength: Math.min(1, force / 15), radius: 45, ttl: 20, by: 'traffic' });
+      if (force < hard) { b.stopT = Math.max(b.stopT || 0, T + 1.1); continue; } const n = Math.sqrt(d2) || 1, p = Math.min(3.2, force * 0.22), av = a.v, bv = b.v; a.vx = -rx / n * p; a.vz = -rz / n * p; b.vx = rx / n * p; b.vz = rz / n * p; a.wreck = b.wreck = T + 9 + this.rng(a) * 9; a.v = b.v = 0; if (this.crash) { a.v = av; b.v = bv; if (this.crash.pair(a, b)) a.vx = a.vz = b.vx = b.vz = 0; a.v = b.v = 0; } this.stats0.pileups = (this.stats0.pileups || 0) + 1; this.events.emit('crash', b.x, b.z, { strength: Math.min(1, force / 15), radius: 45, ttl: 20, by: 'traffic' });
     } }
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
@@ -296,6 +297,7 @@ export class Sim {
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
+        if(a.loose)continue;
         if(nc++>=320)continue;
         const batch=away>110?this.fleet.distant:this.fleet[a.vc];
         batch.setMatrixAt(batch.count,M);
