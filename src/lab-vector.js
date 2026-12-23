@@ -374,7 +374,7 @@ export function mountVectorLab({editor,applyPause}) {
         status('Studio layer updated.');
         window.close();
       } else {
-        const {ready} = openVectorTab('studio-app.html',definition);
+        const {ready} = openVectorTab('studio-app.html',definition,false,frame);
         await ready;
         status('Vector project opened in Studio.');
       }

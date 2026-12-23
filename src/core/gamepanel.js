@@ -24,9 +24,9 @@ export function gamePanel(app, host) {
     <button class="ws-detail-action" data-save-game>Save editable level</button>
     <button class="ws-detail-action" data-open-game>Open level…</button>
     <p>Keep the project for imported assets and prefab definitions.</p>
-    <button class="ws-detail-action" data-export-game>Export playable HTML</button>
+    <button class="ws-detail-action" data-export-game>Publish game (HTML)</button>
     <p>Desktop browser · Procedural characters. Test custom assets offline before sharing.</p>
-    <p role="status" data-result></p></section>`;
+    </section>`;
   const q = s => host.querySelector(s);
   const cars = records.filter(r=>r.prefab==='vehicle.car');
   if (cars.length) {
@@ -81,15 +81,7 @@ export function gamePanel(app, host) {
   q('[data-test-game]').onclick = level.play;
   q('[data-save-game]').onclick = level.saveFile;
   q('[data-open-game]').onclick = level.openFile;
-  const button = q('[data-export-game]'), out = q('[data-result]');
-  button.onclick = async () => {
-    button.disabled = true; out.textContent = 'Packing the scene and runtime…';
-    try {
-      const r = await app.core.exec({cmd:'project.exportPlayer',name:app.name});
-      out.textContent = r.msg;
-    } catch (err) { out.textContent = 'Export failed. ' + err.message; }
-    finally { button.disabled = false; }
-  };
+  q('[data-export-game]').onclick = () => window.n0.workspace.publishGame();
 }
 
 function coursePanel(app, host, records) {

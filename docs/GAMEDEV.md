@@ -71,7 +71,9 @@ Each command is one undo step. Tested in `tools/core-smoke-kits.mjs`.
 ```js
 await n0.exec({cmd:'project.save', name:'My game'});            // browser storage
 await n0.exec({cmd:'project.export', id:'my-game'});            // .n0project (scenes + imported models)
-await n0.exec({cmd:'project.exportPlayer'});                    // one HTML that runs offline
+await n0.exec({cmd:'project.exportPlayer'});                    // open project: all scenes and current edits
+await n0.exec({cmd:'project.exportPlayer',id:'my-game'});       // saved version of a named project
+await n0.exec({cmd:'project.exportPlayer',scope:'scene'});     // just the level on screen
 ```
 
 ### File formats: `.n0project`, `.n0save`, `.n0scene`, `.n0world`

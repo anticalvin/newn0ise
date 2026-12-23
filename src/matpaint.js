@@ -58,7 +58,10 @@ export function createPainter(c){
   }
 
   /* ---- per-material sets: base maps + the layers ---- */
-  const fromImg=(src,ctx,ch)=>{try{ctx.drawImage(src,0,0,R,R);if(ch==null)return;const id=ctx.getImageData(0,0,R,R),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i+ch];d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}ctx.putImageData(id,0,0);}catch(e){}};
+  // Lab inputs repeat in UV space before paint. Bake the same tiling into the
+  // base of the paint stack, not into the painted layers themselves.
+  const drawTiles=(ctx,img,rep=1)=>{const n=Math.max(1,Math.min(8,Number(rep)||1)),cell=R/n;for(let y=0;y<Math.ceil(n);y++)for(let x=0;x<Math.ceil(n);x++)ctx.drawImage(img,x*cell,y*cell,cell,cell);};
+  const fromImg=(src,ctx,ch,rep=1)=>{try{drawTiles(ctx,src,rep);if(ch==null)return;const id=ctx.getImageData(0,0,R,R),d=id.data;for(let i=0;i<d.length;i+=4){const v=d[i+ch];d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}ctx.putImageData(id,0,0);}catch(e){}};
   const keyOf=(o,m)=>{let i=0;for(const n of meshesOf(o)){const l=Array.isArray(n.material)?n.material:[n.material];const j=l.indexOf(m);if(j>=0)return i+'.'+j;i++;}return m.uuid;};
   function ensureSet(o,m){
     const P=o.paint||(o.paint={sets:{},undo:[],pending:null});meta(o);const key=keyOf(o,m);let s=P.sets[key];
@@ -67,13 +70,13 @@ export function createPainter(c){
     CH.forEach(k=>{s.cv[k]=cvs();s.cx[k]=s.cv[k].getContext('2d');});
     const imgOf=t=>t&&t.image&&(t.image.width||t.image.videoWidth)?t.image:null;
     const mk=k=>{const x=cvs();s.base[k]=x;return x.getContext('2d');};
-    {const g=mk('col'),im=imgOf(m.map);g.fillStyle='#ffffff';g.fillRect(0,0,R,R);if(im)try{g.drawImage(im,0,0,R,R);}catch(e){}
+    {const g=mk('col'),im=imgOf(m.map);g.fillStyle='#ffffff';g.fillRect(0,0,R,R);if(im)try{drawTiles(g,im,o.ltex?.base?.rep);}catch(e){}
       g.globalCompositeOperation='multiply';g.fillStyle='#'+m.color.getHexString();g.fillRect(0,0,R,R);g.globalCompositeOperation='source-over';}
-    {const g=mk('rou'),im=imgOf(m.roughnessMap);if(im)fromImg(im,g,1);else{g.fillStyle=grey(m.roughness);g.fillRect(0,0,R,R);}
+    {const g=mk('rou'),im=imgOf(m.roughnessMap);if(im)fromImg(im,g,1,o.ltex?.rou?.rep);else{g.fillStyle=grey(m.roughness);g.fillRect(0,0,R,R);}
       if(im&&m.roughness<.999){g.globalCompositeOperation='multiply';g.fillStyle=grey(m.roughness);g.fillRect(0,0,R,R);g.globalCompositeOperation='source-over';}}
     {const g=mk('met'),im=imgOf(m.metalnessMap);if(im)fromImg(im,g,2);else{g.fillStyle=grey(m.metalness);g.fillRect(0,0,R,R);}
       if(im&&m.metalness<.999){g.globalCompositeOperation='multiply';g.fillStyle=grey(m.metalness);g.fillRect(0,0,R,R);g.globalCompositeOperation='source-over';}}
-    {const g=mk('hgt'),im=imgOf(m.bumpMap);if(im)fromImg(im,g,0);else{g.fillStyle=grey(.5);g.fillRect(0,0,R,R);}}
+    {const g=mk('hgt'),im=imgOf(m.bumpMap);if(im)fromImg(im,g,0,o.ltex?.hgt?.rep);else{g.fillStyle=grey(.5);g.fillRect(0,0,R,R);}}
     {const g=mk('em'),im=imgOf(m.emissiveMap);g.fillStyle='#000';g.fillRect(0,0,R,R);if(im)try{g.drawImage(im,0,0,R,R);}catch(e){}
       if(!im&&(m.emissive.r+m.emissive.g+m.emissive.b)>.01){g.fillStyle='#'+m.emissive.getHexString();g.fillRect(0,0,R,R);}}
     CH.forEach(k=>{const t=new THREE.CanvasTexture(s.cv[k]);t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;if(k==='col'||k==='em')t.colorSpace=THREE.SRGBColorSpace;s.tex[k]=t;});
@@ -290,9 +293,8 @@ export function createPainter(c){
   /* replace the base (under every paint layer) of one channel from an image; paint stays above it. Data channels use one grey channel, never colour. */
   function setBase(o,ch,img,rep=1){
     if(!o||!o.paint||!Object.keys(o.paint.sets).length)return false;
-    const n=Math.max(1,Math.min(8,Math.round(rep))),cell=R/n;
     Object.values(o.paint.sets).forEach(s=>{const g=s.base[ch].getContext('2d');g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=ch==='col'?'#ffffff':'#000';g.fillRect(0,0,R,R);
-      for(let y=0;y<n;y++)for(let x=0;x<n;x++)g.drawImage(img,x*cell,y*cell,cell,cell);
+      drawTiles(g,img,rep);
       if(ch!=='col'){const id=g.getImageData(0,0,R,R),d=id.data,c=ch==='hgt'?0:1;for(let i=0;i<d.length;i+=4){const v=d[i+c];d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}g.putImageData(id,0,0);}
       else{const po=s.mat&&s.mat.userData&&s.mat.userData.paintOrig;void po;}});
     composeAll(o);return true;

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
-const T = runInNewContext(readFileSync(join(__dirname,'..','timeline-view.js'),'utf8')+'\nStudioTimelineView');
+const T = runInNewContext(readFileSync(join(__dirname,'..','timeline-view.js'),'utf8')+'\nStudioTimelineView',{setTimeout,clearTimeout});
 const near = (a,b,e = 1e-6) => assert.ok(Math.abs(a-b) < e,a+' vs '+b);
 
 test('limits adapt to the sequence: long sequences can zoom out to fit, short ones can zoom in to frames',() => {
@@ -56,4 +56,19 @@ test('clip menu: enabled state follows the playhead and the lock',() => {
 test('track menu: zoom to selection needs a selection',() => {
   assert.ok(!T.trackMenu({playing:false,hasSelection:false}).find(x => x.id === 'fitSelection').enabled);
   assert.equal(T.trackMenu({playing:true,hasSelection:true})[0].label,'Pause');
+});
+
+test('stalled export readiness is immediately cancellable',async()=>{
+  const ac=new AbortController();
+  let started=false;
+  const pending=T.waitForExportReady(()=>{started=true;return new Promise(()=>{});},ac.signal,10000);
+  await Promise.resolve();assert.equal(started,true);
+  ac.abort();
+  await assert.rejects(pending,{name:'AbortError'});
+});
+test('readiness runs once, propagates original failure and has a deadline',async()=>{
+  const ac=new AbortController();
+  assert.equal(await T.waitForExportReady(()=>22,ac.signal,100),22);
+  await assert.rejects(T.waitForExportReady(()=>Promise.reject(Error('broken source')),ac.signal,100),/broken source/);
+  await assert.rejects(T.waitForExportReady(()=>new Promise(()=>{}),ac.signal,5),/preparation took too long/);
 });

@@ -18,5 +18,8 @@ jobs:
       - run: npm run check:cycles
       - run: npm run check:projects
       - run: npm run check:bundles
+      - run: npm run test:room
+      # Fast local-first release regressions, no browser or new dependency.
+      - run: npm run test:release-focused
       - run: node tools/core-test-paired-player.mjs
       - run: node --test tools/release-version-test.mjs

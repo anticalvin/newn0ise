@@ -118,6 +118,7 @@ export function mountXmb(n0) {
     out.push({ id: 'openfile', label: 'Open file', icon: 'folderopen', desc: 'Open a .n0project or .n0save from your device. You can also drop one onto the page.', open: () => f.openFile() });
     out.push({ id: 'save', label: cur && cur.id ? 'Save' : 'Save project', icon: 'save', desc: cur && cur.id ? 'Save "' + esc(cur.name) + '"' + (cur.file ? ' back to ' + esc(cur.file) : ' in this browser') + '.' : 'Save this scene as a project in this browser.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.save() });
     out.push({ id: 'saveas', label: 'Save as / Download', icon: 'saveas', desc: 'Download the project as one .n0project file with every scene and asset inside.', open: () => need(canSaveScene(), 'There is nothing to save yet. Start or open a scene first.') && f.saveAs() });
+    if (S.hasScene) out.push({ id: 'publish-game-html', label: 'Publish game (HTML)', icon: 'saveas', desc: 'Prepare a standalone playable file with the current edits. Choose all project scenes or only this scene.', open: () => n0.workspace.publishGame() });
     if (cur?.id) out.push({ id: 'export-project-html', label: 'Export saved project as HTML', icon: 'saveas', desc: 'Pack the saved local scenes at their starting state. No live streamed maps or save slots. Some visuals and audio can fall back offline.', open: async () => {
       const proceed = await ask({ title: 'Export the saved project?', body: 'Only saved local scenes at their starting state are included. Unsaved changes, save slots and live maps are not included. Some visuals and audio can fall back offline.', ok: 'Export HTML', cancel: 'Cancel' });
       if (!proceed) return;
@@ -196,23 +197,46 @@ export function mountXmb(n0) {
     ];
   }
 
+  // This gate only reveals a menu of public examples. Never use the shared invitation for a profile with a personal verifier.
+  const demoKey = 'n0.astra.localDemos';
+  let publicMenuSession = false;
+  window.addEventListener('storage', e => {
+    if (publicMenuSession && e.key === demoKey && e.newValue !== null) {
+      publicMenuSession = false; S.unlocked = false; if (S.open) render(true);
+    }
+  });
   async function toggleDemos() {
-    if (S.unlocked) { S.unlocked = false; render(true); return; }
+    if (S.unlocked) { S.unlocked = false; publicMenuSession = false; render(true); return; }
     try {
-      const key = 'n0.astra.localDemos', stored = localStorage.getItem(key);
-      const askPassword = title => dialog({ title, body: '<input id="x-in" type="password" maxlength="100" aria-label="Demo password" autocomplete="off">', input: true,
-        buttons: [{label:'Cancel'}, {label:'Continue', cls:'ok', def:true}] }).then(i => i === 1 ? dlgEl.querySelector('#x-in').value : null);
-      const password = await askPassword(stored ? 'Unlock development projects' : 'Set a demo password for this browser');
-      if (!password) return;
-      if (!stored && password !== await askPassword('Repeat the password')) return ui.toast('Passwords differ');
-      const salt = stored ? stored.split('.')[0] : crypto.randomUUID();
+      const stored = localStorage.getItem(demoKey), fresh = stored === null;
+      const ask = (title, offerPersonal = false) => dialog({ title,
+        body: '<input id="x-in" type="password" maxlength="100" aria-label="Demo password" autocomplete="off">',
+        input: true, buttons: [{label:'Cancel'}, ...(offerPersonal ? [{label:'Use a personal password'}] : []), {label:'Continue', cls:'ok', def:true}]
+      }).then(i => {
+        const field = dlgEl.querySelector('#x-in');
+        const out = { password:i === (offerPersonal ? 2 : 1) ? field.value : '', personal:offerPersonal && i === 1 };
+        field.value = ''; return out;
+      });
+      let answer = await ask(fresh ? 'Enter the demo code' : 'Unlock development projects', fresh);
+      const personalSetup = fresh && answer.personal;
+      if (personalSetup) answer = await ask('Set a personal demo password');
+      if (!answer.password) return;
+      if (personalSetup) {
+        const repeat = await ask('Repeat the password');
+        if (!repeat.password) return;
+        if (answer.password !== repeat.password) return ui.toast('Passwords differ');
+      }
+      const publicMode = fresh && !personalSetup;
+      const salt = publicMode ? 'n0ise.Core.public-demo.v1' : personalSetup ? crypto.randomUUID() : stored.split('.')[0];
       const bytes = v => new TextEncoder().encode(v);
-      const material = await crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveBits']);
+      const material = await crypto.subtle.importKey('raw', bytes(answer.password), 'PBKDF2', false, ['deriveBits']);
       const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:bytes(salt), iterations:600000, hash:'SHA-256'}, material, 256);
       const value = salt + '.' + btoa(String.fromCharCode(...new Uint8Array(bits)));
-      if (stored && value !== stored) return ui.toast('Incorrect password');
-      if (!stored) localStorage.setItem(key, value);
-      S.unlocked = true; render(true);
+      // On a previous profile only its original stored verifier is eligible. Do not overwrite a setting made in another tab.
+      if (localStorage.getItem(demoKey) !== stored) return ui.toast('Demo settings changed. Open the menu again.');
+      if (!personalSetup && value !== (publicMode ? 'n0ise.Core.public-demo.v1.m/4u9kHr1c+zlo1ISTKT7NMGZ1fXMJb279Rab2nNejQ=' : stored)) return ui.toast('Incorrect code or password');
+      if (personalSetup) localStorage.setItem(demoKey, value);
+      publicMenuSession = publicMode; S.unlocked = true; render(true);
     } catch { ui.toast('Demo unlock requires HTTPS or localhost and browser storage.'); }
     finally { const field = dlgEl.querySelector('#x-in'); if (field?.type === 'password') field.value = ''; }
   }
@@ -246,7 +270,7 @@ export function mountXmb(n0) {
         { id: 'home-play', pic: pic('third'), label: 'Play the course', icon: 'person', desc: 'Run, climb the stairs and ride the platform to the orange arch.', open: launch('project:starter-third') },
         { id: 'home-open', label: 'Open a file', icon: 'folderopen', desc: 'A .n0project, .n0save, .n0scene or .n0world from your device. You can also drop one onto the page.', open: () => a.files.openFile() }] });
       cats.push({ id: 'play', label: 'Development', icon: 'lab', items: [
-        { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. The first visit sets a password for this browser only. Direct links remain public.', open:toggleDemos },
+        { id:'demo-lock', label:S.unlocked ? 'Lock demos' : 'Unlock demos', icon:'game', desc:'Experimental worlds and labs. Enter the demo code or use your existing personal password. This only changes the menu.', open:toggleDemos },
         ...(S.unlocked ? [
         { id:'quay-job', label:'Blackwater', icon:'car', desc:'The Quay Job · One diamond, two guards and a way out. Go in quietly or don’t.', open:launch('blackwater') },
         { id:'harbour-run', label:'Breakwater', icon:'car', desc:'Race the dock clock. Cross Amber, Teal and Coral in 90 seconds. F to drive, hold Q for weapons.', open:launch('breakwater') },
@@ -470,6 +494,7 @@ export function mountXmb(n0) {
   query.oninput = filterMenu;
   search.onclick = e => { if (e.target === search) dismissSearch(); };
   function act(name) {
+    if (document.querySelector('.ws-publish[open]')) return;
     if (S.layer === 'search') {
       if (name === 'back') dismissSearch();
       else if (name === 'ok') chooseMatch(cursor);
@@ -501,6 +526,7 @@ export function mountXmb(n0) {
   // keyboard. A sheet that closes itself on Escape (earlier listeners run first) must not also open the pause overlay: remember who was modal when the key arrived.
   { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
+    if (document.querySelector('.ws-publish[open]')) return;
     if (a.geo?.active && (a.geo.prompting || (!S.open && a.geo.play?.panel))) return;
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }

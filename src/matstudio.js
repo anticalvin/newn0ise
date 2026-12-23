@@ -1,4 +1,5 @@
 import {finishes,bakeFinish} from './finishes.js';
+import {scalarMapPreview,reliefInput} from './material-map-view.js';
 /* Material tab for 3D: a live preview, quick materials, evolving variations, CC0 PBR textures and HDRIs from Poly Haven,
    and physical-material layers (clear coat, sheen, glass, iridescence, anisotropy). Everything is three.js MeshPhysicalMaterial.
    Poly Haven assets are CC0 (https://polyhaven.com/license). Nothing is bundled: they load from their CDN on demand. */
@@ -157,6 +158,7 @@ export function createMatStudio(c){
   }
   /* A picture from Lab (or any canvas) feeding ONE input of the surface. Base colour is colour; roughness and height are data (one grey channel, no tint, linear),
      so colour effects never reach them. Paint layers stay above whichever input it is. */
+  const labOwned=new WeakMap();
   const LSLOT={base:['map','col',true],rou:['roughnessMap','rou',false],hgt:['bumpMap','hgt',false]};
   const fitImg=(src,max=1024)=>{const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight,k=Math.min(1,max/Math.max(w0,h0)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w0*k));cv.height=Math.max(1,Math.round(h0*k));cv.getContext('2d').drawImage(src,0,0,cv.width,cv.height);return cv;};
   function applyLab(o,spec,src){
@@ -169,6 +171,7 @@ export function createMatStudio(c){
     else{let n=0;meshes(o).forEach(me=>{if(!me.geometry.attributes.uv)return;(Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(!m.isMeshPhysicalMaterial)return;
       m.userData.ltOrig=m.userData.ltOrig||{};if(!(key in m.userData.ltOrig))m.userData.ltOrig[key]=m[key];
       const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=8;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.needsUpdate=true;
+      const owned=labOwned.get(m)||{};if(owned[key]===m[key])owned[key]?.dispose();owned[key]=t;labOwned.set(m,owned);
       m[key]=t;if(spec.slot==='base')m.color.set('#ffffff');if(spec.slot==='rou')m.roughness=1;if(spec.slot==='hgt')m.bumpScale=2.5;m.needsUpdate=true;n++;});});
       if(!n){toast('This object has no UV map, so a picture can’t be wrapped on it. Try a built-in shape.',5000);return false;}}
     (o.ltex=o.ltex||{})[spec.slot]={name:spec.name||'Lab texture',rep,url:cv.toDataURL('image/png')};
@@ -177,24 +180,31 @@ export function createMatStudio(c){
   function clearLab(o,slot){
     if(!o||!o.ltex||!o.ltex[slot])return;const [key,ch]=LSLOT[slot];
     if(o.paint&&Object.keys(o.paint.sets||{}).length)PNT.resetBase(o,ch);
-    else phys(o).forEach(m=>{const k=m.userData.ltOrig;if(k&&key in k){if(m[key]&&m[key].dispose)m[key].dispose();m[key]=k[key]||null;delete k[key];}if(slot==='base'&&m.userData.paintOrig)m.color.copy(m.userData.paintOrig.color);m.needsUpdate=true;});
+    else phys(o).forEach(m=>{const k=m.userData.ltOrig;if(k&&key in k){if(m[key]&&m[key].dispose)m[key].dispose();m[key]=k[key]||null;delete k[key];const owned=labOwned.get(m);if(owned)delete owned[key];}if(slot==='base'&&m.userData.paintOrig)m.color.copy(m.userData.paintOrig.color);m.needsUpdate=true;});
     delete o.ltex[slot];if(!Object.keys(o.ltex).length)delete o.ltex;bump();
   }
   const imgFromUrl=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('image'));i.src=u;});
   /* the small maps the surface is made of, so you can see what feeds what */
   function mapStrip(host,o){
-    const w=el('div','ms-maps');w.style.cssText='display:flex;gap:8px;margin:2px 0 10px;align-items:flex-start';
-    const m=o&&phys(o)[0]||(o&&meshes(o).map(n=>Array.isArray(n.material)?n.material[0]:n.material)[0]);
-    const cell=(label,draw,src)=>{const d=el('div');d.style.cssText='text-align:center;font-size:10px;opacity:.9';const cv=document.createElement('canvas');cv.width=cv.height=56;cv.style.cssText='width:56px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,.2);display:block';
-      try{const g=cv.getContext('2d');draw(g);}catch(e){}d.append(cv,el('div','',label),el('div','',src));d.lastChild.style.opacity='.6';w.appendChild(d);};
+    const w=el('div','ms-maps');w.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 10px;align-items:start';
+    const all=o?meshes(o).flatMap(n=>Array.isArray(n.material)?n.material:[n.material]):[],m=all[0];
+    if(!m){w.appendChild(el('div','note','No surface yet.'));host.appendChild(w);return;}
+    const fmt=v=>Number.isFinite(v)?Number(v.toFixed(2)):1;
+    const repeat=t=>t?.repeat?' · '+fmt(t.repeat.x)+' × '+fmt(t.repeat.y):'';
+    const cell=(label,draw,src)=>{const d=el('div');d.style.cssText='text-align:center;font-size:10px;opacity:.9;min-width:0';const cv=document.createElement('canvas');cv.width=cv.height=112;cv.style.cssText='width:100%;max-width:112px;height:auto;aspect-ratio:1;border-radius:8px;border:1px solid rgba(255,255,255,.2);display:block;margin:auto';
+      cv.setAttribute('aria-label',label+' map preview');try{const g=cv.getContext('2d');draw(g);}catch(e){d.appendChild(el('div','note','Preview unavailable'));}
+      d.append(cv,el('div','',label),el('div','',src));d.lastChild.style.opacity='.6';w.appendChild(d);};
     const img=t=>t&&t.image&&(t.image.width||t.image.videoWidth)?t.image:null;
     const gv=v=>{const n=Math.round(Math.max(0,Math.min(1,v))*255);return 'rgb('+n+','+n+','+n+')';};
-    if(!m){w.appendChild(el('div','note','No surface yet.'));host.appendChild(w);return;}
-    cell('Base colour',g=>{const i=img(m.map);if(i){g.fillStyle='#fff';g.fillRect(0,0,56,56);g.drawImage(i,0,0,56,56);g.globalCompositeOperation='multiply';}g.fillStyle='#'+m.color.getHexString();g.fillRect(0,0,56,56);},m.map?'map':'value');
-    cell('Roughness',g=>{const i=img(m.roughnessMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=gv(m.roughness);g.fillRect(0,0,56,56);}},m.roughnessMap?'map · data':'value');
-    cell('Metal',g=>{const i=img(m.metalnessMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=gv(m.metalness);g.fillRect(0,0,56,56);}},m.metalnessMap?'map · data':'value');
-    cell('Relief',g=>{const i=img(m.normalMap)||img(m.bumpMap);if(i)g.drawImage(i,0,0,56,56);else{g.fillStyle=m.normalMap?'#8080ff':gv(.5);g.fillRect(0,0,56,56);}},m.normalMap?'normal · data':m.bumpMap?'height · data':'flat');
+    const scalar=(g,t,ch,f)=>{const i=img(t);if(t&&!i)throw Error('map image unavailable');if(i){g.drawImage(i,0,0,112,112);const d=g.getImageData(0,0,112,112);scalarMapPreview(d.data,ch,f);g.putImageData(d,0,0);}else{g.fillStyle=gv(f);g.fillRect(0,0,112,112);}};
+    cell('Base colour',g=>{const i=img(m.map);if(m.map&&!i)throw Error('map image unavailable');if(i){g.fillStyle='#fff';g.fillRect(0,0,112,112);g.drawImage(i,0,0,112,112);g.globalCompositeOperation='multiply';}g.fillStyle='#'+(m.color?.getHexString()||'ffffff');g.fillRect(0,0,112,112);},m.map?'map'+repeat(m.map):'value');
+    cell('Roughness',g=>scalar(g,m.roughnessMap,1,m.roughness??.5),m.roughnessMap?'green · ×'+fmt(m.roughness)+repeat(m.roughnessMap):'value');
+    cell('Metal',g=>scalar(g,m.metalnessMap,2,m.metalness??0),m.metalnessMap?'blue · ×'+fmt(m.metalness)+repeat(m.metalnessMap):'value');
+    const rel=reliefInput(m);
+    cell('Relief',g=>{const i=img(rel.texture);if(rel.texture&&!i)throw Error('map image unavailable');if(i){g.drawImage(i,0,0,112,112);if(!m.normalMap){const d=g.getImageData(0,0,112,112);scalarMapPreview(d.data,0);g.putImageData(d,0,0);}}else{g.fillStyle=m.normalMap?'#8080ff':gv(.5);g.fillRect(0,0,112,112);}},rel.label+repeat(rel.texture));
+    host.appendChild(el('div','note','Single UV tile per input; repeat counts show the actual texture settings. '+(all.length>1?'First material shown.':'')));
     host.appendChild(w);
+    if(rel.hiddenHeight){const warning=el('div','note','Normal map active: the height (bump) input is saved but does not affect shading while a normal map is present. These inputs do not change geometry.');warning.setAttribute('role','status');host.appendChild(warning);}
   }
   function retile(o){const s=o.ptex;if(!s)return;let n=0;phys(o).forEach(m=>{TK.forEach(k=>{if(m[k]){m[k].repeat.set(s.rep,s.rep);}});if(m.normalScale)m.normalScale.set(s.nk,s.nk);if(m.userData.ptOrig&&m.roughnessMap)m.roughness=clamp(s.rk,0,2);m.color.set(s.tint||'#ffffff');n++;});bump();}
   function clearTex(o){
@@ -677,18 +687,43 @@ export function createMatStudio(c){
         s.appendChild(btn('Remove texture','',()=>{clearTex(o2);live();build2();}));
         if(T.author)s.appendChild(el('div','ms-cr','Poly Haven · CC0 · '+T.author));}}
     SEC.lab=host=>{const s=sec(host,'Picture from Lab','one input at a time');
-      s.appendChild(el('div','note','Send a frame from Lab (Send to 3D texture), then choose where it goes. Base colour is colour. Roughness and relief are data: they use one grey channel and no tint, and colour effects never touch them. Paint stays on top.'));
+      s.appendChild(el('div','note','Send a frame from Lab (Send to 3D texture), then choose where it goes. Base colour is colour. Roughness and relief are data: they use one grey channel and no tint, and colour effects never touch them. Relief changes shading (bump), not geometry or silhouette. Paint stays on top.'));
       const o2=cur();if(!o2||!surfaceOk(o2)){s.appendChild(el('div','note','Pick an object first.'));return;}
       let slot=lsGet('n0.labslot')||'base',rep=1;
       chipRow(s,[['base','Base colour'],['rou','Roughness (data)'],['hgt','Relief (data)']],v=>slot===v,v=>{slot=v;lsSet('n0.labslot',v);build2();});
       sliderRow(s,'Tiling',()=>rep,v=>{rep=v;},1,8,1);
       const r=el('div','chips');
-      r.append(btn('Use latest from Lab','pri',async()=>{try{const h=await import('./handoff.js'),rec=await h.peek('lab-texture');if(!rec||!rec.blob){toast('Nothing from Lab yet. In Lab, press Send to 3D texture.',4500);return;}
-        const im=await imgFromUrl(URL.createObjectURL(rec.blob));const x=cur();if(applyLab(x,{slot,rep,name:(rec.meta&&rec.meta.name)||'Lab texture'},im)){live();commit&&commit();toast('Lab picture on '+x.name+' as '+({base:'base colour',rou:'roughness',hgt:'relief'})[slot]+'.',3200);build2();}}catch(e){toast('Couldn’t read the picture from Lab.',4000);}}),
+      r.append(btn('Use latest from Lab','pri',async()=>{const target=cur(),chosen=slot,tiling=rep;if(!surfaceOk(target))return;try{const h=await import('./handoff.js'),rec=await h.peek('lab-texture');if(!rec||!rec.blob){toast('Nothing from Lab yet. In Lab, press Send to 3D texture.',4500);return;}
+        const url=URL.createObjectURL(rec.blob);let im;try{im=await imgFromUrl(url);}finally{URL.revokeObjectURL(url);}if(cur()!==target){toast('Selection changed. Choose the target again.');return;}if(applyLab(target,{slot:chosen,rep:tiling,name:(rec.meta&&rec.meta.name)||'Lab texture'},im)){live();commit&&commit();toast('Lab picture on '+target.name+' as '+({base:'base colour',rou:'roughness',hgt:'relief'})[chosen]+'.',3200);build2();}}catch(e){toast('Couldn’t read the picture from Lab.',4000);}}),
         btn('Open Lab','',()=>{window.open('lab.html','n0ise-lab');}));
       s.appendChild(r);
       const have=o2.ltex?Object.keys(o2.ltex):[];
-      have.forEach(k=>{const row=el('div','chips');row.append(el('span','sub',({base:'Base colour',rou:'Roughness',hgt:'Relief'})[k]+': '+o2.ltex[k].name+' ×'+o2.ltex[k].rep),btn('Remove','',()=>{clearLab(cur(),k);live();commit&&commit();build2();}));s.appendChild(row);});};
+      const inputNames={base:'Base colour',rou:'Roughness',hgt:'Relief'};
+      have.forEach(k=>{
+        const current=o2.ltex[k],row=el('div','ms-lab-input');
+        row.append(el('div','sub',inputNames[k]+': '+current.name));
+        const controls=el('div','chips'),label=el('label','','Repeat');
+        label.style.cssText='display:flex;align-items:center;gap:8px;flex:1;min-width:112px';
+        const repeat=el('select');repeat.setAttribute('aria-label',inputNames[k]+' texture tiling');repeat.style.cssText='min-height:44px;flex:1';
+        const reps=Array.from({length:8},(_,i)=>i+1);
+        if(!reps.includes(current.rep))reps.push(current.rep);
+        reps.sort((a,b)=>a-b).forEach(n=>repeat.add(new Option(n+' × '+n,String(n))));
+        repeat.value=String(current.rep);
+        repeat.addEventListener('change',async()=>{
+          const next=Number(repeat.value);if(next===current.rep)return;
+          repeat.disabled=true;
+          try{
+            const im=await imgFromUrl(current.url);
+            if(cur()!==o2||o2.ltex?.[k]!==current){toast('Texture changed. Pick the input again.');return;}
+            if(applyLab(o2,{slot:k,rep:next,name:current.name},im)){live();commit&&commit();build2();}
+            else repeat.value=String(current.rep);
+          }catch(e){repeat.value=String(current.rep);toast('Could not retile this picture. The original stays.');}
+          finally{repeat.disabled=false;}
+        });
+        const remove=btn('Remove','',()=>{if(cur()!==o2)return;clearLab(o2,k);live();commit&&commit();build2();});
+        remove.setAttribute('aria-label','Remove '+inputNames[k]+' texture');
+        label.appendChild(repeat);controls.append(label,remove);row.append(controls);s.appendChild(row);
+      });};
     SEC.surface=host=>{const s=sec(host,'Fine-tune material');const set=(k,v)=>{put({[k]:v});};
       if(!surfaceOk(cur())){
         s.appendChild(el('div','note','Select an object with a material surface to change these settings.'));return;
@@ -756,7 +791,7 @@ export function createMatStudio(c){
       back.hidden=curSec==='quick';
       try{SEC[curSec](body);}catch(e){console.error(e);body.appendChild(el('div','note','This section hit a problem. Try another one, then come back.'));}
       if(surfaceOk(cur())&&['quick','mine','surface','tex','lab','paint','pattern','evolve'].includes(curSec)){
-        try{const maps=el('details','scene-group');maps.appendChild(el('summary','','Material maps'));mapStrip(maps,cur());body.appendChild(maps);}catch(e){console.error(e);}}
+        try{const maps=el('details','scene-group');maps.appendChild(el('summary','','Material maps'));mapStrip(maps,cur());maps.addEventListener('toggle',()=>{if(!maps.open)return;while(maps.children.length>1)maps.lastChild.remove();mapStrip(maps,cur());});body.appendChild(maps);}catch(e){console.error(e);}}
       if(scroll)scroll.scrollTop=y;
     };
     function selectSection(k){

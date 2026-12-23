@@ -25,7 +25,7 @@ async function step(name, fn) {
   try { const r = await fn(); report.steps.push({ step: name, ms: Date.now() - s, ...(verbose && r !== undefined ? { detail: r } : {}) }); }
   catch (e) {
     report.ok = false; const shot = join(out, 'fail-' + name.replace(/\W+/g, '-') + '.png'); try { await b.shot(shot); } catch (e2) { /* page gone */ }
-    report.failed = { step: name, expected: e.expected !== undefined ? e.expected : 'no error', actual: e.actual !== undefined ? e.actual : String(e.message || e), screenshot: shot, errors: b.errors.slice(0, 3) }; report.steps.push({ step: name, ms: Date.now() - s, failed: true });
+    report.failed = { step: name, assertion: String(e.message || e), expected: e.expected !== undefined ? e.expected : 'no error', actual: e.actual !== undefined ? e.actual : String(e.message || e), screenshot: shot, errors: b.errors.slice(0, 3) }; report.steps.push({ step: name, ms: Date.now() - s, failed: true });
   }
 }
 const expect = (name, actual, expected) => { const ok = typeof expected === 'function' ? expected(actual) : JSON.stringify(actual) === JSON.stringify(expected); if (!ok) { const e = new Error(name); e.expected = typeof expected === 'function' ? expected.toString().slice(0, 100) : expected; e.actual = actual; throw e; } };
@@ -60,15 +60,19 @@ async function walkFirstLight(key, minimum, viewfinder = false) {
 
 try {
   await step('boot', async () => {
-    const ok = await b.open(fl ? '/core.html?start=first-light&fldebug' : '/core.html', fl ? '!!document.querySelector("[data-act=begin]")' : undefined);
+    const ok = await b.open(fl ? '/core.html?start=first-light&fldebug' : '/core.html?start=blank', fl ? '!!document.querySelector("[data-act=begin]")' : undefined);
     expect('page loaded', ok, true);
-    if (fl) { await clickEl('[data-act="begin"]'); await b.sleep(1200); } else { await X({ cmd: 'scene.new', preset: 'blank' }); }
+    if (fl) { await clickEl('[data-act="begin"]'); await b.sleep(1200); } else {
+      expect('editable Blank scene, not the paused project chooser', await until(`n0.app.terrain.preset === 'blank' && !n0.app.ui.startOpen && !n0.app.ui.xmbOpen`, 6000), true);
+      await clickEl('#mode [data-m="explore"]');
+      expect('Blank Play session started', await until(`n0.app.mode === 'explore'`, 6000), true);
+    }
     expect('no page errors', b.errors.length, 0);
   });
 
   // ---- scout: viewfinder, movement stays live, still ----
   await step('scout:viewfinder', async () => {
-    if (fl) { await b.tap('c'); } else { await X({ cmd: 'capture.still' }); await b.eval(`n0.app.capture.viewfinder&&n0.app.capture.viewfinder()`); }
+    if (fl) { await b.tap('c'); } else { await b.eval(`n0.app.capture.viewfinder()`); }
     expect('viewfinder open', await until(`!!document.querySelector('#cap-viewfinder, #cap-controls')`, 5000), true);
   });
   await step('scout:move-with-viewfinder', async () => {
@@ -78,9 +82,11 @@ try {
     return walk;
   });
   await step('scout:still', async () => {
-    if (await b.eval(`!!document.querySelector('#vf-shot')`)) await clickEl('#vf-shot'); else await X({ cmd: 'capture.still' });
-    let st = { stills: [] }; for (let k = 0; k < 40 && !(st.stills || []).length; k++) { await b.sleep(400); st = await X({ cmd: 'direction.state' }); }   // the capture renders a frame first, which is slow in software
-    expect('a still with a thumbnail is stored', (st.stills || []).length >= 1, true);
+    const before = new Set(((await X({ cmd: 'direction.state' })).stills || []).map(s => s.id));
+    // Exercise the shutter itself. Do not prime it with a separate capture command that could satisfy this check.
+    await clickEl('#vf-shot');
+    let still; for (let k = 0; k < 40 && !still; k++) { await b.sleep(400); const state = await X({ cmd: 'direction.state' }); still = (state.stills || []).find(s => !before.has(s.id) && s.thumb); }
+    expect('the real shutter stored a NEW still with a thumbnail', !!still, true);
   });
   await step('scout:walk-take', async () => {
     if (!fl) { await X({ cmd: 'capture.take', action: 'start' }); await b.sleep(700); await X({ cmd: 'capture.take', action: 'mark' }); await b.sleep(800); await X({ cmd: 'capture.take', action: 'stop' }); await b.sleep(300); }

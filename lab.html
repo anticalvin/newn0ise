@@ -67,7 +67,8 @@
     <div class="group"><h3>Mood</h3><div id="moods" class="moods"></div></div>
   </div>
   <div class="lab-drawer" id="lab-export" hidden>
-    <div class="segment"><button class="pill" type="button" id="export">Download PNG</button><button class="pill" type="button" id="rec" title="Record 6 seconds"><svg><use href="#i-play"/></svg>Record 6s</button><button class="pill" type="button" id="tostudio">Send still to Studio</button><button class="pill" type="button" id="tofx" title="Send this frame to Effects">Send to Effects</button><button class="pill" type="button" id="totex3d" title="Use this frame as a texture on a 3D object">Send to 3D texture</button><button class="pill" type="button" id="dl">Download JavaScript</button><button class="pill" type="button" id="copy">Copy code</button></div>
+    <div class="segment"><button class="pill" type="button" id="export">Download PNG</button><button class="pill" type="button" id="rec" title="Record the live sketch for 6 seconds"><svg><use href="#i-play"/></svg>Record live 6s</button><button class="pill" type="button" id="tostudio">Send PNG still to Studio</button><button class="pill" type="button" id="tofx" title="Send this frame to Effects">Send to Effects</button><button class="pill" type="button" id="totex3d" title="Use this frame as a texture on a 3D object">Send to 3D texture</button><button class="pill" type="button" id="dl">Download JavaScript</button><button class="pill" type="button" id="copy">Copy code</button></div>
+    <p class="hint">Sketch stills open in Studio as a single image layer; p5 source and animation are not included. Download JavaScript to keep your code. For editable paths, switch to Vector.</p>
   </div>
   </div>
   <div class="lab-drawers" id="vector-drawers" hidden>
@@ -126,6 +127,7 @@
 </section>
 </main>
 <script src="src/lab-sketches-more.js"></script>
+<script src="src/lab-record.js"></script>
 <script src="src/lab-page.js"></script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
 <script type="module" src="assets/gp.js?v=7675e491"></script>

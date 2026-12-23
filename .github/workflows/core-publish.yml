@@ -1,0 +1,27 @@
+# Prove the downloaded game, not just the HTML payload. No app deploy or external service.
+name: Core publish and offline play
+on:
+  pull_request:
+    paths:
+      - 'src/core/**'
+      - 'projects/starter-third/**'
+      - 'examples/core/lantern-relay/**'
+      - 'tools/core-lantern-relay-*.mjs'
+      - 'tools/core-publish-ui.mjs'
+      - 'ui/core-xmb.css'
+      - 'tools/cdp.mjs'
+      - '.github/workflows/core-publish.yml'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  lantern-relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node --test tools/core-lantern-relay-test.mjs
+      - run: node tools/core-lantern-relay-browser.mjs
+      - run: node tools/core-publish-ui.mjs
