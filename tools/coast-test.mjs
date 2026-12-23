@@ -29,7 +29,7 @@ function heightAt(x,z){
   return fields.get(key).at(x-i*1000,z-j*1000);
 }
 const walker=frame.toLocal(-33.82,18.463);
-const g={walker,heightAt,a:{env:{p:{wind:.5,windAng:0}}},origin:{x:0,z:0},bi:{inside:()=>false},ocean:{heightAt:()=>0,water:{splash(){}}}};
+const g={walker,heightAt,a:{env:{p:{wind:.5,windAng:0}}},origin:{x:0,z:0},bi:{inside:()=>false},ocean:{heightAt:()=>0,water:{splash(){},wake:{body(){},drop(){}}}},afloat:{toss(){}}};
 const craft=new Launch(new Group());
 craft.toggle(walker);
 for(const coords of [[-33.88,18.43],[-33.8989,18.426]]){
