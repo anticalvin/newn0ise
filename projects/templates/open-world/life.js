@@ -1,5 +1,6 @@
 // The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
 // Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
+import { Guide } from './guide.js';
 import { SAFE } from './map.js';
 import * as THREE from 'three';
 import { Stalls, h1 } from './stalls.js';
@@ -21,7 +22,7 @@ const KEEPER = ['Eish. Not again.', 'Take it. Take it and go.', 'My cousin is a 
 export class Life {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
-    this.people = new Map(); this.foes = []; this.robbed = new Map(); this.quest = null; this.target = null; this.holding = false; this.event = null; this.van = null; this.t = 0; this.vanT = 6; this.route = null; this.routeT = 0; this.card = null;
+    this.arrows = new Guide(world); this.people = new Map(); this.foes = []; this.robbed = new Map(); this.quest = null; this.target = null; this.holding = false; this.event = null; this.van = null; this.t = 0; this.vanT = 6; this.route = null; this.routeT = 0; this.card = null;
     const dot = document.createElement('canvas'); dot.width = dot.height = 64; const x = dot.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = '#fff'; for (const i of [-1, 0, 1]) { x.beginPath(); x.arc(32 + i * 13, 32, 4.4, 0, 7); x.fill(); }
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(vec3(1.),.55*(1.-vY)*(1.-vY));}' }));
@@ -38,7 +39,7 @@ export class Life {
   ready() { const w = this.w; return w.active && w.ready && !w.god && !w.home && !w.prompting && w.mode === 'play' && !w.profile && !w.play.panel && !w.play.job?.cases && !w.a.ui.modalOpen() && !w.a.map?.el?.classList.contains('on'); }
   leave() { this.rides.cancel(); this.daily.leave(); this.drop(); this.clear(); this.save(); }
   /* everything tied to the current frame; the running quest survives a move because its places are kept in degrees */
-  clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; }
+  clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; this.arrows.clear(); }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
   boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...(this.w.clutter?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
@@ -162,7 +163,7 @@ export class Life {
     const d = Math.hypot(N.x - me.x, N.z - me.z); if (d < 28) { w.say('You are there · ' + (N.n || 'destination'), 3600); w.a.hap?.(); this.nav = null; this.navId++; return; } if (!N.xz) { this.navLine = [{ x: me.x, z: me.z }, N]; return; }
     let best = 1e9, bi = this.navI; const P = N.xz, from = Math.max(0, this.navI - 3), to = this.navT > 0 ? Math.min(P.length - 1, this.navI + 60) : P.length - 1; this.navT = (this.navT || 0) - dt; if (this.navT <= 0) this.navT = 2.5; let bp = null; for (let i = from; i < to; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((me.x - a.x) * dx + (me.z - a.z) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(me.x - a.x - dx * u, me.z - a.z - dz * u); if (q < best) { best = q; bi = i; bp = { x: a.x + dx * u, z: a.z + dz * u }; } } this.navI = bi;
     if (best > 140 && to === P.length - 1 && !this.rerouting) { this.rerouting = true; this.setNav({ lat: N.lat, lon: N.lon, n: N.n }).finally(() => { setTimeout(() => { this.rerouting = false; }, 5000); }); }
-    this.navLine = [{ x: me.x, z: me.z }, ...(bp ? [bp] : []), ...P.slice(bi + 1, bi + 260)]; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + (N.n || 'your pin') : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' on ' : ' into ') + t.name;
+    this.navLine = [{ x: me.x, z: me.z }, ...(bp ? [bp] : []), ...P.slice(bi + 1, bi + 260)]; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + (N.n || 'your pin') : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' along ' : ' into ') + t.name;
   }
   guide(dt) {
     const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 2600, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
@@ -190,7 +191,7 @@ export class Life {
     if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.daily.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
     if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;
     for (const o of this.people.values()) if (o.dot) { const a = o.ac.pos; o.dot.position.set(a.x, a.y + 2.15 + Math.sin(this.t * 2) * 0.03, a.z); o.dot.visible = !!this.offer(o) && o.ac.state !== 'dead'; if (o.ac.state === 'free' && !o.ac.fall) { o.ac.yaw = o.yaw; o.ac.intent.mx = o.ac.intent.mz = 0; } }
-    const at = this.quest?.s.at, b = this.beacon; b.visible = !!at; if (at) { const k = Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
+    this.arrows.update(dt, this.route, w.dark || 0); const pin = this.quest?.s.at ? null : this.nav?.x !== undefined && Math.hypot(this.nav.x - f.x, this.nav.z - f.z) < 1500 ? this.nav : null, at = this.quest?.s.at || pin, b = this.beacon; b.visible = !!at; if (at) { const k = pin ? 4 : Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
   }
   /* what the minimap adds: spaza shops as dots, jewellers as diamonds, people with work as three dots, the cash van and anyone after you */
   marks(c, scale) {

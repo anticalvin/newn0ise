@@ -1,5 +1,6 @@
 import {itinerary,locate} from './navigation.js';
 import {Contracts} from './contracts.js';
+import {INK,paintGround,roadRank} from './mapink.js';
 import * as THREE from 'three';
 import {renderWheel} from '../first-light/menu.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
@@ -356,24 +357,27 @@ export class StreetPlay {
   }
   paint(path,g,scale){
     const c=this.ctx,w=this.w,p=w.walker;
-    c.setTransform(1,0,0,1,0,0);c.fillStyle='#121314';c.fillRect(0,0,464,332);
+    c.setTransform(1,0,0,1,0,0);c.fillStyle=INK.land;c.fillRect(0,0,464,332);
     c.save();c.translate(232,166);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
     const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(300/scale/128));
-    c.beginPath();
+    paintGround(c,w.tiles.values(),p.x,p.z,300/scale,w.T||1000);
+    const roads=[new Path2D(),new Path2D(),new Path2D()];
     for(let x=-radius;x<=radius;x++)for(let z=-radius;z<=radius;z++){
       for(const e of w.graph.cells.get((centreX+x)+','+(centreZ+z))||[]){
         if(!e.cls.car)continue;
-        c.moveTo(e.a.x,e.a.z);c.lineTo(e.b.x,e.b.z);
+        const road=roads[roadRank(e.c)];road.moveTo(e.a.x,e.a.z);road.lineTo(e.b.x,e.b.z);
       }
     }
     for(const chunk of w.wilds.chunks.values()){
       if(Math.abs(chunk.ox+500-p.x)>1500||Math.abs(chunk.oz+500-p.z)>1500)continue;
-      for(const [ax,az,bx,bz] of [...chunk.segs||[],...chunk.town?.lines||[]]){c.moveTo(ax,az);c.lineTo(bx,bz);}
+      for(const [ax,az,bx,bz] of [...chunk.segs||[],...chunk.town?.lines||[]]){roads[1].moveTo(ax,az);roads[1].lineTo(bx,bz);}
     }
-    c.lineCap='round';c.strokeStyle='#606468';c.lineWidth=5/scale;c.stroke();
+    c.lineCap=c.lineJoin='round';
+    c.strokeStyle=INK.edge;roads.forEach((r,i)=>{c.lineWidth=(6.5+i*2)/scale;c.stroke(r);});
+    roads.forEach((r,i)=>{c.strokeStyle=[INK.minor,INK.mid,INK.major][i];c.lineWidth=(3.4+i*1.8)/scale;c.stroke(r);});
     c.beginPath();
     for(const point of path)c.lineTo(point.x,point.z);
-    c.strokeStyle='#fff';c.lineWidth=7/scale;c.stroke();
+    c.strokeStyle=INK.routeEdge;c.lineWidth=13/scale;c.stroke();c.strokeStyle=INK.route;c.lineWidth=8/scale;c.stroke();
     w.life?.marks(c,scale);
     if(g){c.fillStyle='#fff';c.beginPath();c.arc(g.x,g.z,10/scale,0,Math.PI*2);c.fill();}
     for(const place of w.provider.destinations){
@@ -381,10 +385,10 @@ export class StreetPlay {
       const q=w.frame.toLocal(place.lat,place.lon);
       if(Math.hypot(q.x-p.x,q.z-p.z)*scale>180)continue;
       c.save();c.translate(q.x,q.z);c.rotate(-w.a.cam.yaw);c.scale(1/scale,1/scale);
-      c.fillStyle='#ffffffc0';c.fillRect(-4,-4,8,8);c.font='600 17px system-ui';
-      c.textAlign='center';c.fillText(place.n,0,-10);c.restore();
+      c.fillStyle='#fff';c.fillRect(-4,-4,8,8);c.font='600 17px system-ui';
+      c.textAlign='center';c.strokeStyle='#101214d0';c.lineWidth=4;c.strokeText(place.n,0,-10);c.fillText(place.n,0,-10);c.restore();
     }
     c.translate(p.x,p.z);c.rotate(-p.yaw);c.fillStyle='#fff';c.beginPath();
-    c.moveTo(0,17/scale);c.lineTo(-10/scale,-11/scale);c.lineTo(10/scale,-11/scale);c.fill();c.restore();
+    c.moveTo(0,19/scale);c.lineTo(-12/scale,-12/scale);c.lineTo(0,-6/scale);c.lineTo(12/scale,-12/scale);c.closePath();c.strokeStyle='#0c0e10';c.lineWidth=4/scale;c.stroke();c.fill();c.restore();
   }
 }
