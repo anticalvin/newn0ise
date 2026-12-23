@@ -1,6 +1,7 @@
 // Phone audio: three generated tracks (WebAudio, no files) that double as the radio's stations, a volume that lives in the game save, ringtones and the little UI ticks.
 // Sound needs a user gesture to unlock; the first Play or tap does it.
 import { stream } from '../rng.js';
+import { sound, ring, TONES } from './sounds.js';
 const RND = stream('core/phone');
 export const TRACKS = [{ name: 'Harbour lights', bpm: 92, root: 45, chord: [[0, 7, 12, 16], [5, 9, 12, 17], [3, 7, 10, 15], [7, 11, 14, 19]] }, { name: 'Wet asphalt', bpm: 110, root: 40, chord: [[0, 3, 7, 12], [8, 12, 15, 20], [5, 8, 12, 17], [10, 14, 17, 22]] }, { name: 'After hours', bpm: 78, root: 48, chord: [[0, 4, 7, 11], [2, 5, 9, 12], [7, 11, 14, 17], [4, 7, 11, 16]] }];
 export const STATIONS = [{ mhz: 89.2, name: 'Harbour FM', track: 0 }, { mhz: 94.7, name: 'Wet Asphalt Radio', track: 1 }, { mhz: 101.3, name: 'After Hours', track: 2 }];
@@ -18,15 +19,7 @@ export class Music {
   get name() { return TRACKS[this.i].name; }
 }
 
-export const TONES = { Ripple: [523, 659, 784, 659], Orbit: [880, 660, 440], Softly: [392, 523, 659], Drip: [740, 580, 460, 340], Analog: [330, 330, 495, 660], Silent: [] };
-// short synthesized cues routed through the music bus so the phone volume governs them
-export function cue(music, kind, vol = 1) {
-  const c = music.ctx(); if (!c || !music.out) return false; const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-  const spec = { tick: [1900, 0.012, 0.018, 'sine'], back: [900, 0.014, 0.03, 'sine'], send: [1250, 0.05, 0.09, 'triangle'], shutter: [200, 0.12, 0.12, 'square'], ding: [1568, 0.08, 0.28, 'sine'] }[kind] || [1200, 0.02, 0.03, 'sine'];
-  o.type = spec[3]; o.frequency.value = spec[0]; g.gain.setValueAtTime(spec[1] * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + spec[2]); o.connect(g); g.connect(music.out); o.start(t); o.stop(t + spec[2] + 0.02); return true;
-}
-export function ringtone(music, name) {
-  const notes = TONES[name] || TONES.Ripple; const c = music.ctx(); if (!c || !notes.length) return false;
-  notes.forEach((hz, i) => { const t = c.currentTime + i * 0.15, o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); g.connect(music.out); o.start(t); o.stop(t + 0.34); });
-  return true;
-}
+export { TONES };
+// interface cues and ringtones (sounds.js), through the music bus so the phone's volume governs them
+export function cue(music, kind, vol = 1) { const c = music.ctx(); return c && music.out ? sound(c, music.out, kind, vol, kind === 'key' || kind === 'tick' || kind === 'detent' || kind === 'move' ? 0.96 + RND() * 0.08 : 1) : false; }
+export function ringtone(music, name) { const c = music.ctx(); return c && music.out ? ring(c, music.out, name) : false; }

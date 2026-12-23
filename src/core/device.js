@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { makeHand } from './fphands.js';
+import { gripHand, covers, GRIP } from './phone/grip.js';
 
 const W = 720, H = 1440, LW = 360, LH = 720, BW = 0.074, BH = 0.156, BD = 0.0085;
 const E = new THREE.Vector3(), ease = t => t * t * (3 - 2 * t);
@@ -81,7 +82,7 @@ export class Device {
     return free || (x>=0 && x<=1 && y>=0 && y<=1) ? {x:x*LW,y:y*LH} : null;
   }
   pdown(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); e.preventDefault(); const p = this.hitUv(e); if (!p) return; this.dragging = e.pointerId; this.os.pointer('down', p.x, p.y); }
-  pmove(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); if (this.dragging !== e.pointerId) return; const p = this.hitUv(e, true); if (p) this.os.pointer('move', p.x, p.y); }
+  pmove(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); if (this.dragging !== e.pointerId) { if (this.dragging == null && e.pointerType === 'mouse') { const h = this.hitUv(e); if (h) this.os.hover(h.x, h.y); } return; } const p = this.hitUv(e, true); if (p) this.os.pointer('move', p.x, p.y); }
   pup(e) { if (!this.open || this.full) return; e.stopImmediatePropagation(); if (this.dragging !== e.pointerId) return; this.dragging = null; const p = this.hitUv(e, true) || { x: 0, y: 0 }; this.os.pointer(e.type === 'pointercancel' ? 'cancel' : 'up', p.x, p.y); }
   // a full-screen app (the camera) hides the phone and returns the normal camera with a DOM overlay: used where the app needs to SEE the world
   beginFull(el) { this.a.session.leave('phone'); this.a.session.enter('viewfinder'); this.full = el; this.root.visible = false; document.body.appendChild(el); document.body.classList.add('n0-fullcam'); }
@@ -90,6 +91,7 @@ export class Device {
   draw() { this.os.draw(this.g, performance.now()); this.tex.needsUpdate = true; this.dirty = false; }
   // the right hand that holds it: palm behind the case, four fingers round the far edge, thumb resting on the near one; sleeve and skin follow the character
   buildHand() {
+    const was = this.root.children.length;
     const skin = this.skin = new THREE.MeshStandardMaterial({ color: 0xb08a72, roughness: 0.72 }), sleeve = this.sleeve = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.88 });
     const h = makeHand(skin), g = this.hand = new THREE.Group(); g.add(h.g); h.g.scale.x = -1;   // makeHand builds a left hand; mirrored it is the right
     const fingers = new THREE.Vector3(-0.97, 0.243, 0), zAxis = fingers.clone().negate(), yAxis = new THREE.Vector3(0, 0, -1), xAxis = new THREE.Vector3().crossVectors(yAxis, zAxis);
@@ -101,9 +103,17 @@ export class Device {
     const wrist = new THREE.Mesh(new THREE.CapsuleGeometry(0.023, 0.03, 6, 14), skin); wrist.position.copy(from).addScaledVector(d, -0.03); wrist.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
     arm.position.copy(from).addScaledVector(d, 0.55); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI)).normalize(); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
     cuff.position.copy(from).addScaledVector(d, 0.05); cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
-    this.root.add(g, wrist, arm, cuff);
+    this.plain = new THREE.Group(); this.plain.add(g, wrist, arm, cuff, ...this.root.children.slice(was)); this.root.add(this.plain); this.grip = GRIP;
   }
-  syncSkin() { const m = this.a.player && this.a.player.character && this.a.player.character.mats; if (m && m[0] && m[0].color && m[2] && m[2].color) { this.sleeve.color.copy(m[0].color).multiplyScalar(0.75); this.skin.color.copy(m[2].color); } }
+  // the character's own hand, cut from the body it wears and wrapped round the phone; the simple hand above only stands in until that body has loaded
+  realHand(force) {
+    const m = this.a.player && this.a.player.character && this.a.player.character.model, body = m && m.group; if (!force && body === this.handOf) return; this.handOf = body;
+    if (this.own) { this.own.removeFromParent(); this.own.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const x of [].concat(o.material)) x.dispose(); } }); this.own = null; }
+    try { this.own = body ? gripHand(body, 'R', this.grip) : null; } catch (e) { this.own = null; }
+    if (this.own) this.root.add(this.own); this.plain.visible = !this.own;
+  }
+  get covered() { return this.own ? covers(this.own, BW / 2 - .003, BH / 2 - .005) : 0; }
+  syncSkin() { this.realHand(); const m = this.a.player && this.a.player.character && this.a.player.character.mats; if (m && m[0] && m[0].color && m[2] && m[2].color) { this.sleeve.color.copy(m[0].color).multiplyScalar(0.75); this.skin.color.copy(m[2].color); } }
   // ---- per frame ----
   update(dt) {
     this.t += dt; const P = this.a.player, tgt = this.open && !this.full ? 1 : 0; this.amt += (tgt - this.amt) * Math.min(1, dt * 7);

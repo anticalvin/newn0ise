@@ -1,7 +1,7 @@
 // Phone data: everything the phone remembers, on top of the game save (gamesave.js), so it follows the player's slot and never the project. Messages, contacts met, the call log, alerts, settings,
 // battery and the waypoint live under save.phone.*; photos are small JPEGs in their own localStorage key (the gallery) because they are too big for the save. No rendering here.
 const PHOTO_KEY = 'n0.core.photos.v1', PHOTO_MAX = 24;
-export const SETTINGS = { wall: 0, theme: 'dark', tone: 'Ripple', sound: true, haptics: true, notifications: true, large: false, contrast: false, motion: true };
+export const SETTINGS = { wall: 0, theme: 'light', tone: 'Ripple', sound: true, haptics: true, notifications: true, large: false, contrast: false, motion: true };
 export const BASE_CONTACTS = [{ name: 'Ines', role: 'Friend' }, { name: 'Kai', role: 'Mechanic' }, { name: 'Dealer', role: 'Motör dealer' }];
 export const hh = t => { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
 
