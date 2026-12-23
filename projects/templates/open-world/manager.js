@@ -579,10 +579,10 @@ export class GeoWorld {
     this.stats.built++; yield;
     if (d.country) for (const m of [waters(d, H), rails(d, H)]) if (m) { t.group.add(m); t.meshes.push(m); }
     t.lots=frontages(d,this.regionKey==="capetown");
-    const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
+    t.glow=[]; const shops=t.shops=this.shops(d,t.hf), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
       const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
-      if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
+      if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
       yield;
     }
     for(const shop of shops.values()){ const own=d.buildings.find(b=>b.id===shop.id); if (own) { const r = buildGeometry({ tx:d.tx, tz:d.tz, size:d.size, buildings: [own] }, H); if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.userData.kind = 'store'; t.group.add(m); shop.mesh=m; t.meshes.push(m); if(this.storeActive&&this.store.id===shop.id)m.visible=false; } } }
@@ -650,7 +650,7 @@ export class GeoWorld {
   nightfall() { const n = 1 - this.a.env.day; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
-    if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
+    if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
     this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs);
   }
   dropProps(t) { if (!t.props) return; this.clutter?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }

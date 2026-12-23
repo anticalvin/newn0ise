@@ -57,7 +57,12 @@ function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
   return { shape, rh: Math.max(0.5, rh) };
 }
 
-function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front) {
+/* Bays of a wall whose shop is open after dark, as [x, z] just outside the glass. The same rule the facade shader uses for its shutters (finish.js), so light falls only where a window is lit. */
+export function openShops(ax, az, bx, bz, nx, nz, bays, h, door, style, sd) {
+  const out = []; if (bays < 1 || style === 6 || style === 7 || Math.floor(h / 3.25 + .5) < 3) return out;
+  for (let i = 0; i < bays; i++) { const q = sd * 23.1 + i * .71; if (!(door && i === Math.floor(bays / 2)) && q - Math.floor(q) < .5) continue; const t = (i + .5) / bays; out.push([ax + (bx - ax) * t + nx * 1.1, az + (bz - az) * t + nz * 1.1]); } return out;
+}
+function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front, shop = null) {
   const n = xs.length;
   let longest=0, entrance=-1;
   for(let i=0;i<n;i++){
@@ -71,7 +76,7 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front)
     const bays = L<1.7 ? 0 : Math.max(1,Math.round(L/2.95));
     // The entrance wall counts its floors from the street, not from the highest ground under the building: on a slope the door would otherwise hang above the pavement.
     let gb = gmin; if (height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
-    const h = top-gb, flag = i===entrance ? bays : -bays;
+    const h = top-gb, flag = i===entrance ? bays : -bays; if (shop) S.shops.push(...openShops(xs[i], zs[i], xs[j], zs[j], nx, nz, bays, h, i === entrance, shop.style, shop.sd));
     S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
@@ -185,7 +190,7 @@ function veranda(S, xs, zs, gmin, sign, sd, pave, height, slab) {
     for (let i = 0; i < n; i++) { const s = .12 + (L - .32) * i / (n - 1), px = beam[0] + tx * s, pz = beam[1] + tz * s; ledge(S, px, pz, px + tx * .1, pz + tz * .1, nx, nz, .1, height(px, pz) - .1, y + (two ? 2.9 : 0), white, gmin, 1, true); } });
 }
 export function buildGeometry(tile, height, filter, opt = {}) {
-  const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [] }; let count = 0, parts = 0;
+  const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3) return;
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
@@ -212,7 +217,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if(lot?.paint && !owner.col)wc.setHex(lot.paint);
     if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
     const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
-    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front);
+    pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front, !isPart && !opt.mid ? { style, sd } : null);
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
@@ -234,7 +239,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   g.setAttribute('aStyle', new THREE.Float32BufferAttribute(S.style, 2));
   g.setAttribute('aFacade',new THREE.Float32BufferAttribute(S.facade,4));
   g.setAttribute('color', new THREE.Float32BufferAttribute(S.col, 3)); g.setAttribute('aBase', new THREE.Float32BufferAttribute(S.base, 1)); g.setIndex(S.idx);
-  return { geometry: g, count, parts, triangles: S.idx.length / 3 };
+  return { geometry: g, shops: S.shops, count, parts, triangles: S.idx.length / 3 };
 }
 
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
@@ -260,7 +265,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec2 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rg : vec2(0.); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g) * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(1. - .62 * wetFilm - .2 * wetPool)') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade; attribute vec2 aStyle;' : road ? 'attribute vec3 aRoad;' : '';
     const assign = windows ? 'vFacade=aFacade; vStyle=aStyle;' : road ? 'vRoad=aRoad;' : '';
