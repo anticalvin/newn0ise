@@ -13,12 +13,13 @@ export const hash = (a, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) ^
 
 /* ---- cell file -> plain columns (coordinates still 0..65535, y north) ---- */
 export function decode(u8) {
-  let o = 4; const len = new DataView(u8.buffer, u8.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))); o += len; const [L, LP, A, AP, B] = head.n;
+  let o = 4; const len = new DataView(u8.buffer, u8.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + len))); o += len; const [L, LP, A, AP, B, SP = -1] = head.n;
   const bytes = n => u8.subarray(o, o += n), varint = n => { const r = new Uint32Array(n); for (let i = 0; i < n; i++) { let v = 0, s = 0, b; do { b = u8[o++]; v |= (b & 127) << s; s += 7; } while (b & 128); r[i] = v; } return r; }, zig = n => { const r = new Uint16Array(n); let p = 0; for (let i = 0; i < n; i++) { let v = 0, s = 0, b; do { b = u8[o++]; v |= (b & 127) << s; s += 7; } while (b & 128); p += v & 1 ? -((v + 1) >> 1) : v >> 1; r[i] = p; } return r; };
   const out = { names: head.names, pois: head.pois, lines: { n: 0 }, areas: { n: 0 }, blds: { n: 0 } };
   if (L) out.lines = { n: L, cls: bytes(L), flag: bytes(L), lanes: bytes(L), name: varint(L), count: varint(L), x: zig(LP), y: zig(LP) };
   if (A) out.areas = { n: A, kind: bytes(A), count: varint(A), x: zig(AP), y: zig(AP) };
   if (B) out.blds = { n: B, x: zig(B), y: zig(B), w: varint(B), d: varint(B), a: bytes(B), h: bytes(B), k: bytes(B) };
+  if (B && SP >= 0) { const b = out.blds, c = b.count = bytes(B), at = b.at = new Uint32Array(B); for (let i = 0, q = 0; i < B; i++) { at[i] = q; q += c[i]; } b.sx = new Int16Array(zig(SP).buffer); b.sy = new Int16Array(zig(SP).buffer); }
   return out;
 }
 
@@ -124,8 +125,9 @@ export class Country {
       for (const [i, p] of t.areas) areas.push({ id: c.base + 8e6 + i, k: c.areas.kind[i] === 7 ? 'crop' + Math.floor(hash(i, c.row, c.col) * 4) : AREA[c.areas.kind[i]], ...(c.areas.kind[i] < 2 ? { y: ground.level(this.pool(c, i)) } : null), p: p.map((v, q) => Math.round((v - (q % 2 ? oz : ox)) * 10)) });
       const B = c.blds; for (const i of t.blds) {
         const w = B.w[i] / 2, d = B.d[i] / 2, a = -B.a[i] / 256 * Math.PI + c.turn, ca = Math.cos(a), sa = Math.sin(a), x = B.p[i * 2] - ox, z = B.p[i * 2 + 1] - oz, id = c.base + 1e6 + i, kind = KIND[B.k[i]], area = w * d, r = hash(i, c.row, c.col), p = [];
-        for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.push(Math.round((x + u * w / 2 * ca - v * d / 2 * sa) * 10), Math.round((z + u * w / 2 * sa + v * d / 2 * ca) * 10));
-        buildings.push({ id, k: kind, h: B.h[i] ? B.h[i] / 2 : height(kind, area, r), hs: B.h[i] ? 'levels' : 'inferred', p, cx: x, cz: z, r: Math.hypot(w, d) / 2 });
+        const nc = B.count?.[i] || 0, box = []; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box.push(Math.round((x + u * w / 2 * ca - v * d / 2 * sa) * 10), Math.round((z + u * w / 2 * sa + v * d / 2 * ca) * 10));
+        if (nc) { const ct = Math.cos(c.turn), st = Math.sin(c.turn); for (let q = B.at[i]; q < B.at[i] + nc; q++) { const e = B.sx[q] / 4, s = -B.sy[q] / 4; p.push(Math.round((x + e * ct - s * st) * 10), Math.round((z + e * st + s * ct) * 10)); } } else p.push(...box);
+        buildings.push({ id, k: kind, ...(nc ? { box } : null), h: B.h[i] ? B.h[i] / 2 : height(kind, area, r), hs: B.h[i] ? 'levels' : 'inferred', p, cx: x, cz: z, r: Math.hypot(w, d) / 2 });
       }
       for (const p of t.pois) pois.push({ id: p.id, k: p.k, n: p.n || (p.k === 'amenity:fuel' ? p.e : ''), x: Math.round((p.x - ox) * 10), z: Math.round((p.z - oz) * 10), e: p.e });
     }

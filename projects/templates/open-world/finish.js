@@ -57,82 +57,99 @@ export const groundFinish = `
   #endif
 `;
 
+// Façades. vStyle.x picks the kind of building, vStyle.y is that building's own number, so neighbours differ while every floor of one building agrees.
+// 0 ribbon windows, 1 glass curtain wall, 2 plaster with tall sashes, 3 face brick, 4 piers and deep bays, 5 flats behind balconies, 6 house, 7 shed.
+// Everything is in metres on the wall. Openings are set back: the reveal is shaded by the real sun, the room behind has walls, a floor and a lamp, and the pane reflects the sky by Fresnel.
 export const facadeFinish = `
   vec2 uv = vFacade.xy;
   float grain = texture2D(uGrain,uv*.25).r-.5;
-  diffuseColor.rgb *= 1.0+.34*grain;
+  diffuseColor.rgb *= 1.0+.22*grain;
   if(vFacade.z>0.0) {
-    float height = vWP.y-vBase;
-    float top = vFacade.z-height;
-    float rows = max(1.,floor(vFacade.z/3.25+.5));
-    vec2 cell = vec2(uv.x,height*rows/vFacade.z);
-    vec2 f = fract(cell);
-    vec2 id = floor(cell);
-    float seed = fract(sin(dot(id+floor(vBase),vec2(12.9898,78.233)))*43758.5453);
-    vec3 trim=vec3(.84,.765,.62);
-    diffuseColor.rgb *= mix(.53,1.,smoothstep(0.,1.65,height));
-    // Soffit shadow and rain streaks underneath each run of windows.
-    float weather=texture2D(uGrain,vec2(uv.x*.5,height*.022)).r;
-    float rain=smoothstep(.14,.27,abs(f.x-.5))*(1.-smoothstep(.27,.36,abs(f.x-.5)));
-    diffuseColor.rgb*=1.-.24*(1.-smoothstep(.18,.58,top))-.22*rain*weather;
-    if(top<.25) diffuseColor.rgb = top<.17 ? trim : diffuseColor.rgb*.48;
-    // Once a window is only a few pixels wide the pattern shimmers: settle to the wall and glass it averages to.
-    vec3 wall=diffuseColor.rgb; float settle=smoothstep(.07,.34,max(fwidth(cell.x),fwidth(cell.y)));
-    if(uDetail>.5 && height>=0. && top>.3 && abs(vFacade.w)>.5){
-      bool door = vFacade.w>0. && id.y==0. && id.x==floor(vFacade.w*.5);
-      bool tower = rows>=5.;
-      if(rows>=3. && id.y==0. && !door){
-        // Deep, glazed street-level bays with a dark kick plate and canopy.
-        if(f.y<.12) diffuseColor.rgb*=.38;
-        if(f.y>.76 && f.y<.92) diffuseColor.rgb=mix(vec3(.033,.068,.072),vec3(.155,.105,.061),seed);
-        if(f.y>.68 && f.y<.76) diffuseColor.rgb*=.32;
-      }
-      float bottom = door ? 0. : tower || (rows>=3. && id.y==0.) ? .16 : .27;
-      float ledge = smoothstep(.78,.95,f.y)*(1.-smoothstep(.95,1.,f.y));
-      diffuseColor.rgb *= 1.-ledge*.21;
-      if(tower && f.y<.09) diffuseColor.rgb*=.58;
-      float cap=door?min(.81,2.17*rows/vFacade.z):.81;
-      vec2 d = vec2(abs(f.x-.5)-((tower || (rows>=3. && id.y==0.)) && !door ? .404 : .246),max(bottom-f.y,f.y-cap));
-      float edge = max(d.x,d.y);
-      if(edge<.043) {
-        vec3 frame = mix(trim,vec3(.19,.134,.09),step(.68,seed));
-        if(edge> .024) diffuseColor.rgb *= .54;
-        else if(edge>0.) diffuseColor.rgb = frame;
-        else if(door) {
-          vec2 panel=abs(fract(vec2(f.x*4.,f.y*3./cap))-.5);
-          diffuseColor.rgb = vec3(.205,.081,.029)*(.58+seed*.7+grain*.46);
-          if(max(panel.x,panel.y)>.42) diffuseColor.rgb *= .58;
-          if(distance(f,vec2(.68,cap*.46))<.017) diffuseColor.rgb=vec3(.95,.64,.22);
-        } else {
-          vec3 glass=mix(vec3(.025,.043,.058),vec3(.19,.29,.37),f.y*seed);
-          // Reflected sky and skyline, continuous across the panes of each frontage.
-          vec3 view=normalize(vWP-cameraPosition);
-          vec3 reflected=reflect(view,normalize(vWN));
-          float horizon=texture2D(uGrain,vec2(floor(reflected.x*43.+reflected.z*31.)/256.,.35)).r;
-          float sky=smoothstep(-.04,.04,reflected.y-.31*horizon+.09);
-          vec3 tint=mix(vec3(.065,.092,.12),vec3(.34,.57,.76),sky);
-          float grazing=pow(1.-clamp(abs(dot(view,normalize(vWN))),0.,1.),3.);
-          glass=mix(glass,tint,(.43+.42*grazing)*(1.-uNight));
-          glass*=.7+.3*smoothstep(.0,.14,.81-f.y);
-          if(seed>.55 && abs(f.x-.5)>.153) glass=mix(glass,trim,.4);
-          // View-dependent reveal, roller blinds and shaded room interiors.
-          float facing=max(.24,abs(dot(view,normalize(vWN))));
-          vec2 inset=f+vec2(dot(view,vec3(vWN.z,0.,-vWN.x)),view.y)*.072/facing;
-          float blind=step(.62,seed)*smoothstep(.44+.28*seed,.46+.28*seed,inset.y);
-          float slat=.78+.18*cos(inset.y*152.)*(1.-smoothstep(.002,.018,fwidth(inset.y)));
-          vec3 shade=mix(vec3(.17,.16,.144),vec3(.49,.425,.32),seed)*slat;
-          glass=mix(glass,shade,blind*.69*(1.-grazing));
-          glass*=.68+.32*smoothstep(.0,.07,min(inset.y-bottom,.82-inset.y));
-          float bar = min(abs(f.x-.5),abs(f.y-.54));
-          diffuseColor.rgb = bar<.011 ? frame*.76 : glass;
-          winLit = bar<.011 ? 0. : step(.72,seed)*uNight*(.15+.31*seed);
+    int st=int(vStyle.x+.5); float sd=vStyle.y, BW=2.95;
+    float height = vWP.y-vBase, top = vFacade.z-height;
+    float rows = max(1.,floor(vFacade.z/3.25+.5)), H=vFacade.z/rows;
+    vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
+    float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
+    float px=max(fwidth(uv.x)*BW,fwidth(height)); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
+    vec3 sunW=vec3(0.,1.,0.);
+    #if NUM_DIR_LIGHTS > 0
+      sunW=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz;
+    #endif
+    vec3 along=vec3(N.z,0.,-N.x); if(dot(dFdx(vWP),along)*dFdx(uv.x)+dot(dFdy(vWP),along)*dFdy(uv.x)<0.) along=-along;
+    float sunN=max(.05,dot(sunW,N)); vec2 thrown=vec2(dot(sunW,along),sunW.y)/sunN*step(.0,dot(sunW,N)); thrown=clamp(thrown,-3.,3.);
+    vec3 trim=st==3?vec3(.66,.60,.50):mix(vec3(.74,.71,.64),diffuseColor.rgb*1.18+.05,.45);
+    // the wall itself
+    if(st==3){ vec2 b=vec2(uv.x*BW,height)*vec2(4.4,12.5); b.x+=.5*mod(floor(b.y),2.); vec2 bf=abs(fract(b)-.5); float k=smoothstep(.40,.47,max(bf.x*.92,bf.y)), tone=fract(sin(dot(floor(b),vec2(41.3,17.7)))*4375.85), near=1.-smoothstep(.010,.045,px); diffuseColor.rgb*=mix(1.,.80+.36*tone,near); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.33),k*near*.55); }
+    else if(st==0||st==4){ vec2 q=vec2(f.x,fract(cell.y)); float joint=max(smoothstep(.494,.4985,abs(q.x-.5)),smoothstep(.492,.4985,abs(q.y-.5))); diffuseColor.rgb*=1.-.35*joint*(1.-smoothstep(.02,.06,px)); }
+    else if(st==7){ diffuseColor.rgb*=.80+.20*smoothstep(-.5,.5,sin(uv.x*BW*31.)*(1.-smoothstep(.02,.09,px))); }
+    diffuseColor.rgb *= mix(.66,1.,smoothstep(0.,1.1,height+.35*grain));
+    float weather=texture2D(uGrain,vec2(uv.x*.5,height*.022)).r, streak=texture2D(uGrain,vec2(uv.x*2.3,height*.012+sd)).r;
+    diffuseColor.rgb*=1.-.20*smoothstep(.45,.8,streak)*smoothstep(4.5,0.,top)-.12*weather;
+    vec3 wall=diffuseColor.rgb; float settle=smoothstep(.16,.62,px);
+    if(uDetail>.5 && height>=0. && abs(vFacade.w)>.5){
+      bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
+      // opening: half width, sill, head
+      float hw=.72, lo=.95, hi=2.30, deep=.16, bars=2.; bool open=true;
+      if(st==0){ hw=9.; lo=.92; hi=H-.62; deep=.22; bars=2.; }
+      else if(st==1){ hw=9.; lo=-1.; hi=H+1.; deep=.05; bars=2.; }
+      else if(st==2){ hw=.50+.12*sd; lo=.72; hi=min(H-.42,2.62); deep=.20; bars=1.; }
+      else if(st==3){ hw=.74+.22*sd; lo=.90; hi=2.42; deep=.14; bars=sd>.5?2.:3.; }
+      else if(st==4){ hw=1.06; lo=.42; hi=H-.40; deep=.42; bars=2.; }
+      else if(st==5){ hw=1.12; lo=.06; hi=2.38; deep=.12; bars=2.; open=seed>.12; }
+      else if(st==6){ hw=seed>.6?1.02:.62; lo=seed2>.8?1.35:.92; hi=2.18; open=seed>.18; bars=seed>.6?3.:2.; }
+      else { hw=.95; lo=H-1.35; hi=H-.55; open=mod(id.x,3.)<.5; bars=3.; deep=.08; }
+      if(shop){ hw=1.36; lo=.34; hi=H-.98; deep=.34; open=true; bars=1.; }
+      if(door){ hw=st==6||rows<3.?.52:.92; lo=0.; hi=2.18; deep=.24; open=true; }
+      if(st!=1 && top<.55) open=false;
+      // courses, sills and heads that stand proud of the wall, each with the line of shade the sun gives it
+      if(st==2){ float sur=max(abs(p.x)-hw-.13,max(lo-.10-p.y,p.y-hi-.16)); if(open&&sur<0.) diffuseColor.rgb=trim; float corn=abs(p.y-(H-.10)); if(corn<.08) diffuseColor.rgb=trim; else if(p.y>H-.18-.16*max(0.,thrown.y)&&p.y<H-.18) diffuseColor.rgb*=.62; if(sd>.62&&!shop&&open&&abs(abs(p.x)-hw-.25)<.20&&p.y>lo&&p.y<hi){ vec3 sh=mix(vec3(.10,.20,.17),vec3(.16,.22,.32),step(.5,fract(sd*9.))); diffuseColor.rgb=sh*(.7+.3*step(.4,fract(p.y*9.))); } }
+      if(st==3&&open&&abs(p.x)<hw+.12&&p.y>hi&&p.y<hi+.20) diffuseColor.rgb=trim*.92;
+      if((st==2||st==3||st==6)&&open&&!door&&!shop&&abs(p.x)<hw+.12&&p.y<lo&&p.y>lo-.10) diffuseColor.rgb=trim;
+      else if((st==2||st==3||st==6)&&open&&!door&&!shop&&abs(p.x)<hw+.10&&p.y<lo-.10&&p.y>lo-.10-.14*max(.4,thrown.y)) diffuseColor.rgb*=.58;
+      if(st==4){ float pier=BW*.5-abs(p.x); if(pier<.30) diffuseColor.rgb*=1.10; }
+      if(shop&&p.y>H-.94){ vec3 band=seed2>.5||st==1?mix(vec3(.035,.05,.055),vec3(.16,.10,.06),sd):mix(vec3(.30,.07,.05),vec3(.06,.16,.22),fract(sd*7.)); float b2=step(p.y,H-.30); diffuseColor.rgb=mix(wall*.9,band,b2); if(p.y>H-.34&&p.y<H-.26) diffuseColor.rgb=trim; }
+      if(shop&&p.y<.34&&!door) diffuseColor.rgb=mix(vec3(.09,.09,.085),wall*.5,.4);
+      vec2 e=vec2(hw-abs(p.x),min(p.y-lo,hi-p.y)); float inn=min(e.x,e.y);
+      if(open&&inn>0.){
+        float fr=door||shop?.055:st==1?.032:.045; vec3 frame=st==1||st==0?vec3(.11,.115,.12):st==2||st==6?mix(vec3(.80,.78,.72),vec3(.17,.12,.08),step(.7,sd)):mix(vec3(.62,.62,.60),vec3(.12,.11,.10),step(.45,sd));
+        // where the reveal's own shadow falls on the glass: shift the opening along the sun by its depth
+        vec2 q=p+thrown*deep; float shade=1.; if(hw<5.) shade*=smoothstep(-.02,.03,hw-abs(q.x)); shade*=smoothstep(-.02,.03,hi-q.y); shade=mix(.42,1.,shade);
+        // see round the reveal
+        vec2 look=vec2(dot(V,along),V.y)/max(.12,-dot(V,N)); vec2 g=p+look*deep; bool side=(hw<5.&&abs(g.x)>hw)||g.y>hi||g.y<lo;
+        if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68)*mix(.8,1.,shade); }
+        else if(door&&(st==6||rows<3.)){ vec3 ink=seed>.6?vec3(.23,.10,.045):seed>.3?vec3(.07,.14,.13):vec3(.30,.055,.045); vec2 pn=abs(fract(vec2(g.x/hw,g.y/hi*2.5))-.5); diffuseColor.rgb=ink*(max(pn.x,pn.y)>.40?.62:1.)*shade; if(distance(g,vec2(hw-.12,1.02))<.035) diffuseColor.rgb=vec3(.8,.6,.3); }
+        else {
+          float wide=hw>5.?BW*.5:hw, bx=abs(fract((g.x/wide*.5+.5)*bars)-.5)/bars*wide*2., mull=wide/bars-bx; float cross=st==1?min(abs(g.y-.72),abs(g.y-H+.04)):st==2?abs(g.y-mix(lo,hi,.5)):st==5||shop?abs(g.y-mix(lo,hi,.84)):9.;
+          float edge=hw>5.?(st==1?9.:min(g.y-lo,hi-g.y)):min(hw-abs(g.x),min(g.y-lo,hi-g.y));
+          float line=min(min(mull,cross),edge);
+          float aa=max(px*.75,.004), ln=1.-smoothstep(fr-aa,fr+aa,line);
+          {
+            bool solid=(st==1&&g.y<.72&&!shop); bool shut=shop&&!door&&fract(sd*23.1+id.x*.71)<(uNight>.5?.5:.16);   // opaque glass over the floor slab
+            // the room: a box as wide as the bay and four metres deep, met by the eye's own ray
+            vec3 rd=vec3(dot(V,along),V.y,max(.05,-dot(V,N))); vec3 ro=vec3(g.x+BW*.5,clamp(g.y,0.,H),0.), rm=vec3(BW,H-.25,4.); vec3 tt=(mix(vec3(0.),rm,step(0.,rd))-ro)/(rd+sign(rd+1e-6)*1e-4); float t=min(tt.x,min(tt.y,tt.z)); vec3 hit=ro+rd*t;
+            vec3 paint=mix(vec3(.46,.42,.36),vec3(.36,.42,.44),seed2); vec3 room=t==tt.y?(rd.y>0.?vec3(.58):vec3(.17,.12,.08)):paint*(t==tt.z?.82:1.); if(t==tt.z&&hit.y<1.15+.7*seed2&&abs(hit.x-BW*(.25+.5*seed))<.55) room=mix(vec3(.12,.08,.06),vec3(.22,.24,.27),seed2);
+            float trade=fract(sd*19.7+floor(id.x/3.)*.37); if(shop&&trade>=.45&&t==tt.z){ float bx2=fract(hit.x*.9), bn=floor(hit.x*.9); vec3 cloth=mix(vec3(.55,.20,.14),vec3(.16,.30,.36),fract(bn*.37+sd*5.)); room=hit.y<1.62&&abs(bx2-.5)<.13+.05*step(hit.y,1.2)&&hit.y>.35?cloth:paint*.8; }
+            if(shop&&trade<.45&&t!=tt.y){ float along2=t==tt.z?hit.x:hit.z+3.; vec2 sh=vec2(along2*5.2,hit.y*2.6); vec2 sf=fract(sh), si=floor(sh); float gd=fract(sin(dot(si+floor(sd*97.),vec2(27.6,57.1)))*9137.3), g2=fract(gd*31.7); if(hit.y<2.35&&hit.y>.18){ vec3 goods=mix(mix(vec3(.46,.12,.07),vec3(.62,.50,.24),step(.33,gd)),mix(vec3(.10,.24,.34),vec3(.20,.32,.16),step(.5,g2)),step(.62,gd)); room=sf.y<.10?vec3(.26,.20,.15):sf.x>.10&&sf.y<.45+.45*g2&&gd>.10?goods:vec3(.10,.085,.07); } }
+            float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.70:.58)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
+            vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
+            // blinds and curtains, most of them half open
+            float drop=lo<0.?0.:lo; if(!shop&&!solid&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
+            float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
+            float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); if(shut){ R=0.; sees=0.; fres=0.; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
+            vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln);
+            if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?.72:.46)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
+          }
         }
       }
-      if(!door && d.x<.057 && abs(f.y-bottom+.032)<.022) diffuseColor.rgb=trim;
-      vec3 pane=mix(vec3(.05,.075,.1),vec3(.2,.3,.39),.62-.5*uNight);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.86,pane,rows>=5.?.52:.27),settle*.9);
-      winLit=mix(winLit,uNight*.055,settle*.55);
+      if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
+      float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.92,pane,gf),settle); glz*=1.-settle; glzMetal*=1.-settle; if(settle>.0){ glz=max(glz,settle*gf*.55); glzMetal=max(glzMetal,settle*gf*(st==1?.42:.18)); }
+      winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.028*gf/.5,settle);
     }
+  } else if(vFacade.w>1.5) {
+    diffuseColor.rgb = vec3(.30,.36,.39); glz=.7; glzMetal=.45;
+  } else if(vFacade.w>.5) {
+    diffuseColor.rgb *= .94+.2*grain;
   } else {
     diffuseColor.rgb *= .86+.14*step(.12,fract(vLocal.y*3.5))+.28*grain;
   }

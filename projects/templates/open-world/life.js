@@ -40,7 +40,7 @@ export class Life {
   clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
-  boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
+  boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...(this.w.clutter?.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
   push(r, rad) { for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
 
   // ---------- people ----------

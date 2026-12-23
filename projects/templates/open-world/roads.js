@@ -151,6 +151,11 @@ export function meetDecks(hf, tile) {
    half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
 export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
 /** Height of a way at each of its own vertices when it runs on a deck, else null. */
+/* Where a parked car's middle stands, in metres from the centre line, or null where nobody may park: it must leave the driving lanes clear and room to walk past on the pavement. */
+export function parkingOffset(r) {
+  if (!/^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.c) || r.deck || (r.bridge && r.bridge !== 'no') || r.tunnel === 'yes') return null; const hw = carriageWidth(r) / 2, info = laneInfo(r); if (info.sidewalk === 'none' && r.c !== 'living_street') return null;
+  return info.lanes >= 3 ? hw - (info.lanes > 3 ? .3 : .05) : hw / Math.max(1, info.lanes) >= 1.45 ? hw + (hw / info.lanes >= 1.75 ? .02 : .24) : null;   // on wide streets the outer lane is the parking lane, as on Long Street
+}
 export function deckVerts(r) {
   if (!r.deck) return null; const out = [r.deck[0] / 100]; let n = 0;
   for (let i = 2; i < r.p.length; i += 2) { n += Math.max(1, Math.ceil(Math.hypot(r.p[i] / 10 - r.p[i - 2] / 10, r.p[i + 1] / 10 - r.p[i - 1] / 10) / 5)); out.push((r.deck[n] ?? r.deck.at(-1)) / 100); }

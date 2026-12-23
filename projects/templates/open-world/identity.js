@@ -4,7 +4,7 @@
 export const IDENTITY = {
   capetown: {
     title: 'Cape Town', line: 'Mother City · Atlantic light',
-    grade: { gain: [1.0, 1.0, 1.03], shade: [0.92, 1.0, 1.12], sat: 1.1, contrast: 1.07 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
+    grade: { gain: [1.0, 1.0, 1.03], shade: [0.98, 1.0, 1.05], sat: 1.1, contrast: 1.07 }, air: { color: [0.94, 1.0, 1.06], density: 0.85 },
     ground: { dry: 0x9a916a, green: 0x74814f, park: 0x5d7d42, wood: 0x4a6038, dryb: 0xa3926a, lush: 0x5b7440, soil: [0.62, 0.55, 0.42] },
     grass: { tip: 0xa8a468, root: 0x5a6434, h: 0.34, cover: 0.62 }, trees: 'cape'
   },

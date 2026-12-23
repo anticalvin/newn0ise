@@ -49,7 +49,7 @@ void main(){
   #include <fog_vertex>
 }`;
 const FRAG = /* glsl */`
-uniform vec3 uLightDir, uLightCol; uniform float uDay;
+uniform vec3 uLightDir, uLightCol; uniform float uDay, uCape;
 varying vec3 vW; varying vec2 vP; varying float vH;
 #include <fog_pars_fragment>
 ${NOISE_GLSL}${SKY_GLSL}${TERR}${WAVES}
@@ -71,7 +71,11 @@ void main(){
   float ndv = max(dot(N, V), 0.0);
   float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.005;
-  vec3 refl = n0Sky(normalize(R), 0.0, 1.0);
+  vec3 refl;
+  if (uCape > 0.0) {   // far waves are smaller than a pixel: together they mirror a higher, broader patch of sky than one flat surface would
+    R.y += 0.10 + 0.22 * (1.0 - fadeD); vec3 rd = normalize(R); refl = n0Cape(rd, n0Sky(rd, 0.0, 0.0)); float ov = smoothstep(0.62, 1.0, uCloud);
+    refl = mix(mix(refl, refl * 0.8 + 0.16 * uDay, smoothstep(0.2, 0.6, uCloud)), vec3(0.30, 0.34, 0.38) * (0.08 + 0.92 * uDay), ov); F *= mix(0.62, 1.0, fadeD);
+  } else refl = n0Sky(normalize(R), 0.0, 1.0);
   float kk = 1.0 - exp(-depth * 0.26);
   vec3 body = mix(vec3(0.05, 0.30, 0.29), vec3(0.006, 0.055, 0.105), kk);
   vec3 tint = mix(vec3(1.0), uLightCol / max(max(uLightCol.r, uLightCol.g), max(uLightCol.b, 0.001)), 0.55);
@@ -113,7 +117,7 @@ export class Water {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     this.u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uTime: shared.uTime, uSea: { value: 0.5 }, uWindAng: { value: 0 }, uLevel: { value: 0 }, uSwash: shared.uSwash, uTC: { value: new THREE.Vector2() }, uCenter: { value: new THREE.Vector2() },
-      uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 },
+      uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 }, uCape: { value: 0 },
       uSun: shared.uSun, uCloud: shared.uCloud, uCloudOff: shared.uCloudOff }]);
     Object.assign(this.u, terrain.uniforms);
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
@@ -136,7 +140,7 @@ export class Water {
   update(dt, cam, p, env) {
     this.level = p.tide; this.shared.uWater.value = p.tide; this.u.uLevel.value = p.tide;
     this.u.uSea.value = p.sea; this.u.uWindAng.value = p.windAng; this.u.uCenter.value.set(cam.position.x, cam.position.z);
-    this.u.uLightDir.value.copy(env.lightDir); this.u.uLightCol.value.copy(env.sun.color).multiplyScalar(Math.min(1, env.sun.intensity / 3.4 + 0.02)); this.u.uDay.value = env.day;
+    this.u.uLightDir.value.copy(env.lightDir); this.u.uLightCol.value.copy(env.sun.color).multiplyScalar(Math.min(1, env.sun.intensity / 3.4 + 0.02)); this.u.uDay.value = env.day; this.u.uCape.value = env.sky?.material.uniforms.uCape?.value || 0;
     this.u.fogDensity.value = env.scene.fog.density;
     for (const r of this.ripples) { if (r.t > 2.4) { r.m.visible = false; continue; } r.t += dt;
       const k = r.t / 2.4, sc = (0.4 + k * 4.5) * r.s; r.m.scale.set(sc, 1, sc); r.m.material.opacity = (1 - k) * 0.55 * Math.min(1, r.s); }

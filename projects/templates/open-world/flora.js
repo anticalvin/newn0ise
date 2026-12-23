@@ -4,7 +4,7 @@
 // Species are low-poly stand-ins chosen for the region: umbrella stone pines and gums in plantations, oaks and planes in gardens, palms on the coast and in
 // suburbs, fynbos shrubs, restios and proteas on the slopes, sandstone and granite boulders, dune grass and beach rocks. One InstancedMesh per species per tile.
 import * as THREE from 'three';
-import { plants, foliageMaterial, PLANTING, choose } from './foliage.js';
+import { plants, foliageMaterial, PLANTING, choose, windU } from './foliage.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9, crop: 10 };
@@ -29,7 +29,20 @@ export function landRaster(data, size) {
 }
 
 export class Flora {
-  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.farMat = foliageMaterial({ far: true }); this.trees = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  /* A mesh of trees is drawn in the light version; the ones close to you are drawn again in full by `near`, and only those throw shadows. */
+  light(m, sp) { const S = this.S[sp]; if (!S?.lite) return m; m.geometry = S.lite; m.material = this.farMat; m.castShadow = false; m.userData.species = sp; m.userData.shared = true; m.computeBoundingSphere(); this.trees.add(m); this.at = null; return m; }
+  /* x, z: where you are in the render space of `origin`. Refilled every 16 m, or when trees arrive or leave. */
+  follow(x, z, origin, R = 120) {
+    const wx = x + origin.x, wz = z + origin.z, N = this.near; N.position.set(this.ax - origin.x || 0, 0, this.az - origin.z || 0); if (this.at) windU.uCut.value.set(this.at[0] - origin.x, this.at[1] - origin.z, R);
+    if (this.at && this.count === this.trees.size && Math.hypot(wx - this.at[0], wz - this.at[1]) < 16) return; const by = {}, M = new THREE.Matrix4(), c = new THREE.Color();
+    for (const m of this.trees) { let p = m; while (p.parent) p = p.parent; if (!p.isScene) { if (m.userData.stood) this.trees.delete(m); continue; } m.userData.stood = true; m.updateWorldMatrix(true, false); const e = m.instanceMatrix.array, w = m.matrixWorld.elements; for (let i = 0; i < m.count; i++) { const dx = e[i * 16 + 12] + w[12] - x, dz = e[i * 16 + 14] + w[14] - z; if (dx * dx + dz * dz < R * R) (by[m.userData.species] ||= []).push(m, i); } }
+    this.at = [wx, wz]; this.count = this.trees.size; this.ax = origin.x; this.az = origin.z; N.position.set(0, 0, 0); windU.uCut.value.set(x, z, R); const old = new Set(Object.keys(this.nearN)); this.stats.near = 0;
+    for (const [sp, l] of Object.entries(by)) { const n = l.length / 2; old.delete(sp); let q = this.nearN[sp]; if (!q || q.userData.room < n) { if (q) { q.removeFromParent(); q.dispose(); } const room = Math.ceil(n * 1.4) + 8; q = this.nearN[sp] = new THREE.InstancedMesh(this.S[sp].geo, this.mat, room); q.userData.room = room; q.userData.shared = true; q.castShadow = q.receiveShadow = true; N.add(q); }
+      for (let i = 0; i < n; i++) { const m = l[i * 2], k = l[i * 2 + 1]; m.getMatrixAt(k, M); M.premultiply(m.matrixWorld); q.setMatrixAt(i, M); if (m.instanceColor) m.getColorAt(k, c); else c.setRGB(1, 1, 1); q.setColorAt(i, c); }
+      q.count = n; q.visible = true; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); this.stats.near += n; }
+    for (const sp of old) this.nearN[sp].visible = false;
+  }
   /* Build the clutter of one region tile. H(x,z): tile-local ground height. ok(x,z,r): the surface raster says a plant may stand here (tile-local).
      dense: 1 for near tiles, about 0.5 for mid tiles (shrubs and tufts are skipped there). Returns a Group, or null. */
   build(t, H, ok, dense = 1) {
@@ -73,7 +86,7 @@ export class Flora {
     for (const [sp, list] of Object.entries(lists)) {
       const S = this.S[sp], m = new THREE.InstancedMesh(S.geo, this.mat, list.length);
       list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s * (0.85 + (tint - 0.85) * 0.6), s))); m.setColorAt(i, c.setRGB(tint, tint, tint * 0.96)); });
-      m.castShadow = S.shadow && dense >= 1; m.receiveShadow = dense >= 1 && !S.small; m.frustumCulled = true; m.computeBoundingSphere(); m.userData.species = sp; g.add(m); n += list.length;
+      m.castShadow = S.shadow && dense >= 1; m.receiveShadow = dense >= 1 && !S.small; m.frustumCulled = true; m.computeBoundingSphere(); m.userData.species = sp; this.light(m, sp); g.add(m); n += list.length;
     }
     this.stats.tiles++; this.stats.instances += n; g.userData.count = n; g.userData.lists = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length]));
     return n ? g : null;
@@ -95,7 +108,7 @@ export class Flora {
       push(pick, [x, h - (pick === 'rock' ? 0.15 * sc : 0.05), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
     }
     const g = new THREE.Group(), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); let n = 0;
-    for (const [sp, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(this.S[sp].geo, this.mat, list.length); m.userData.species = sp; list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s, s))); m.setColorAt(i, col.setRGB(tint, tint * (dryness > 1.5 ? 0.95 : 1), tint * 0.85)); }); m.castShadow = sp === 'oak' || sp === 'gum'; m.computeBoundingSphere(); g.add(m); n += list.length; }
+    for (const [sp, list] of Object.entries(lists)) { const m = new THREE.InstancedMesh(this.S[sp].geo, this.mat, list.length); m.userData.species = sp; list.forEach(([x, y, z, s, yaw, tint], i) => { m.setMatrixAt(i, Mx.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), sv.set(s, s, s))); m.setColorAt(i, col.setRGB(tint, tint * (dryness > 1.5 ? 0.95 : 1), tint * 0.85)); }); m.castShadow = sp === 'oak' || sp === 'gum'; m.computeBoundingSphere(); this.light(m, sp); g.add(m); n += list.length; }
     this.stats.instances += n; return n ? g : null;
   }
 }
