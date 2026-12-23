@@ -96,8 +96,10 @@ export const wetNormal = `
 `;
 export const wetLamps = `
   if(uNight>.01 && wetFilm>.01){
-    vec3 rv=reflect(normalize(vWP-cameraPosition),normalize(vec3(0.,1.,0.)+(texture2D(uGrain,vLocal.xz*1.7).r-.5)*vec3(.05,0.,.05)*(1.-wetPool))); float fr=.05+.95*pow(1.-clamp(rv.y,0.,1.),4.); vec2 hitL=vec2(0.);
-    for(int i=0;i<4;i++){ vec2 at=vLocal.xz+rv.xz/max(rv.y,.045)*(3.4+float(i)*1.5); vec2 v=texture2D(uLamp,at/1000.).rg; hitL+=v*v*v; }
-    totalEmissiveRadiance+=(vec3(1.,.60,.26)*hitL.r+vec3(.84,.92,1.)*hitL.g)*.62*fr*uNight*mix(.35*wetFilm,1.,wetPool);
+    vec3 rv=reflect(normalize(vWP-cameraPosition),normalize(vec3(0.,1.,0.)+(texture2D(uGrain,vLocal.xz*1.7).r-.5)*vec3(.05,0.,.05)*(1.-wetPool))); float fr=.05+.95*pow(1.-clamp(rv.y,0.,1.),4.); vec3 hitL=vec3(0.); vec2 run=rv.xz/max(rv.y,.045); float far=length(run), lod=clamp(log2(max(1.,far*.45)),0.,2.);
+    // the reflected ray crosses shop windows, then street lamps (5.6 to 8.4 m), then highway masts (12.6 m): samples close enough together to smear each lamp into one streak, not a row of copies
+    float up=5.1; for(int i=0;i<6;i++){ hitL.r+=smoothstep(.40,.72,textureLod(uLamp,(vLocal.xz+run*up)/1000.,lod).r)*.42; up*=1.13; }
+    hitL.g=smoothstep(.40,.74,textureLod(uLamp,(vLocal.xz+run*11.8)/1000.,lod).g)+smoothstep(.40,.74,textureLod(uLamp,(vLocal.xz+run*13.4)/1000.,lod).g); hitL.b=textureLod(uLamp,(vLocal.xz+run*1.3)/1000.,lod).b+textureLod(uLamp,(vLocal.xz+run*2.2)/1000.,lod).b;
+    totalEmissiveRadiance+=(vec3(1.,.60,.26)*hitL.r+vec3(.84,.92,1.)*hitL.g+vec3(1.,.74,.44)*hitL.b)*1.7*fr*uNight*mix(.6*wetFilm,1.,wetPool);
   }
 `;

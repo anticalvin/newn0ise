@@ -24,9 +24,9 @@ export function lampGeometry(k) {
 }
 export const lampMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .35 });
 
-/* Light on the ground from every lamp of a tile, one texel per 2 m: red holds the warm light, green the white light. The tile materials read it, so a whole city is lit for one texture lookup. */
-export function lampMap(lamps, size = 1000) {
-  const n = 500, k = n / size, f = new Float32Array(n * n * 2), d = new Uint8Array(n * n * 4);
+/* Light on the ground from every lamp of a tile, one texel per 2 m: red holds the warm light, green the white light, blue what spills out of open shops. The tile materials read it, so a whole city is lit for one texture lookup. */
+export function lampMap(lamps, size = 1000, shops = []) {
+  const n = 500, k = n / size, f = new Float32Array(n * n * 2), s = new Float32Array(n * n), d = new Uint8Array(n * n * 4);
   for (const l of lamps) {
     const L = LAMPS[l[4] || 0], [x, , z] = headOf(l), R = L.reach, i1 = Math.min(n - 1, Math.ceil((x + R) * k)), j1 = Math.min(n - 1, Math.ceil((z + R) * k));
     for (let j = Math.max(0, Math.floor((z - R) * k)); j <= j1; j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= i1; i++) {
@@ -34,7 +34,8 @@ export function lampMap(lamps, size = 1000) {
       const v = L.power * (1 - q) ** 2 / (1 + e / (L.head * L.head * 1.6)), p = (j * n + i) * 2; f[p] += v * (1 - L.white); f[p + 1] += v * L.white;
     }
   }
-  for (let i = 0; i < n * n; i++) { d[i * 4] = 255 * (1 - Math.exp(-f[i * 2] * 1.25)); d[i * 4 + 1] = 255 * (1 - Math.exp(-f[i * 2 + 1] * 1.25)); }
+  for (const [x, z] of shops) for (let j = Math.max(0, Math.floor((z - 6) * k)); j <= Math.min(n - 1, Math.ceil((z + 6) * k)); j++) for (let i = Math.max(0, Math.floor((x - 6) * k)); i <= Math.min(n - 1, Math.ceil((x + 6) * k)); i++) { const q = (((i + .5) / k - x) ** 2 + ((j + .5) / k - z) ** 2) / 36; if (q < 1) s[j * n + i] += .5 * (1 - q) ** 3; }
+  for (let i = 0; i < n * n; i++) { d[i * 4 + 2] = 255 * (1 - Math.exp(-s[i])); d[i * 4] = 255 * (1 - Math.exp(-f[i * 2] * 1.25)); d[i * 4 + 1] = 255 * (1 - Math.exp(-f[i * 2 + 1] * 1.25)); }
   const t = new THREE.DataTexture(d, n, n); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
