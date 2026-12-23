@@ -1,6 +1,5 @@
 // Reversed depth: near is 1 and far is 0, so a floating point depth buffer keeps its precision out to the horizon. Core draws from 0.06 m to 140 km in one pass; with ordinary depth,
 // surfaces a few kilometres away shared the same value and flickered. Falls back to ordinary depth where the browser has no EXT_clip_control.
-import * as THREE from 'three';
 /* put in front of a fragment shader that reads tDepth: far(z) is sky or nothing drawn, metres(z) is distance along the view */
 export const DEPTH_GLSL = `
 #ifdef USE_REVERSED_DEPTH_BUFFER
@@ -13,6 +12,6 @@ export const DEPTH_GLSL = `
 `;
 /* after v.project(camera): is the point in front of the camera? */
 export const inFront = (v, camera) => camera.reversedDepth ? v.z > 0 : v.z < 1;
-const std = new THREE.PerspectiveCamera();
-/* the ordinary projection, for renderers outside three.js */
-export function plainProjection(camera) { if (!camera.reversedDepth || !camera.isPerspectiveCamera) return camera.projectionMatrix; for (const k of ['fov', 'aspect', 'near', 'far', 'zoom', 'filmGauge', 'filmOffset']) std[k] = camera[k]; std.view = camera.view; std.updateProjectionMatrix(); return std.projectionMatrix; }
+const plain = { elements: new Float32Array(16) };
+/* the ordinary projection, for renderers outside three.js: the same matrix with the two depth terms put back. No three.js import here, because the standalone n0sdf file includes this module. */
+export function plainProjection(camera) { const e = camera.projectionMatrix.elements; if (!camera.reversedDepth || !camera.isPerspectiveCamera) return camera.projectionMatrix; const p = plain.elements, n = camera.near, f = camera.far; p.set(e); p[10] = -(f + n) / (f - n); p[14] = -2 * f * n / (f - n); return plain; }
