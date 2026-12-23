@@ -227,7 +227,7 @@ export function roadGeometries(tile, height, closed, decks) {
         if (r.crossing === 'unmarked' || pts.length < 2) continue;
         const [x0, z0] = pts[0], [x1, z1] = pts.at(-1), Lc = Math.hypot(x1 - x0, z1 - z0); if (Lc < 3 || Lc > 40) continue;
         const dx = (x1 - x0) / Lc, dz = (z1 - z0) / Lc, white = new THREE.Color(0xe9e6da);
-        for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height); }
+        for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height)); }
         continue;
       }
       const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
@@ -239,7 +239,7 @@ export function roadGeometries(tile, height, closed, decks) {
     const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
     for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
-    (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),Number(cobble),strips]);
+    (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
     if(deck) {
       decks?.add(a,firstIndex,r);
       if(bridge) {
@@ -262,7 +262,7 @@ export function roadGeometries(tile, height, closed, decks) {
             return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, ys[i]) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
           for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
             const run=cut(sub,i,j), levels=ys.slice(i,j+1);
-            ribbon(a,run,levels,1.6,off*side,sc,.1+up,H);
+            finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H));
             ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd1d0c9),.118+up,H);
           } i = j + 1; }
         }
@@ -280,10 +280,10 @@ export function roadGeometries(tile, height, closed, decks) {
         for (let n = 0; n < 6; n++) { const u = (lo + hi) / 2, p = at(u); if (free(p[0] - dz * off, p[1] + dx * off, p[2])) lo = u; else hi = u; } return lo > .06 ? at(lo) : null;
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
-        for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => ribbon(a,sb,yb,.15,side*(width/2-.37),
-          new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor));
+        for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => paint(a,()=>ribbon(a,sb,yb,.15,side*(width/2-.37),
+          new THREE.Color(side===-direction(r) || !info.oneway ? 0xffc936 : 0xfff9e9),.072+up,H,floor)));
         for(let lane=1;lane<Math.min(info.lanes,7);lane++) { const off = width*(lane/info.lanes-.5);
-          clipped(off, (sb, yb) => dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor)); }
+          clipped(off, (sb, yb) => paint(a,()=>dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor))); }
       }
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
       { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.28);
@@ -297,12 +297,12 @@ export function roadGeometries(tile, height, closed, decks) {
         if(arterial){
           for(const side of [-1,1]){
             const off=side*(width/2-.24);
-            clipped(off,(sb,yb)=>ribbon(a,sb,yb,.12,off,new THREE.Color(0xece9de),.082+up,H,floor));
+            clipped(off,(sb,yb)=>paint(a,()=>ribbon(a,sb,yb,.12,off,new THREE.Color(0xece9de),.082+up,H,floor)));
           }
         }
         for(let lane=1;lane<Math.min(7,lanes);lane++){
           const off=width*(lane/lanes-.5);
-          clipped(off,(sb,yb)=>dashed(a,sb,yb,arterial?.16:.105,new THREE.Color(arterial?0xfffdf4:0xc7c5b9),.086+up,H,off,floor));
+          clipped(off,(sb,yb)=>paint(a,()=>dashed(a,sb,yb,arterial?.16:.105,new THREE.Color(arterial?0xfffdf4:0xc7c5b9),.086+up,H,off,floor)));
         }
       }
     }
@@ -325,9 +325,9 @@ export function junctionNodes(tile) {
 const UNDER = .045;
 function junctionPatches(tile, height, out, closed) {
   for (const n of junctionNodes(tile)) {
-    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.dirt ? DIRT : n.major ? 0x3c3d3f : 0x464749), lifted = n.y !== undefined && n.y > height(n.x, n.z) + 0.12, y = (lifted ? n.y : height(n.x, n.z)) + 0.07; if (lifted) { liftedPatch(a, n, R * 0.92, y, col); continue; }
+    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.dirt ? DIRT : n.major ? 0x3c3d3f : 0x464749), lifted = n.y !== undefined && n.y > height(n.x, n.z) + 0.12, y = (lifted ? n.y : height(n.x, n.z)) + 0.07; const kind = n.dirt ? FINISH.gravel : FINISH.tar; if (lifted) { finish(a, kind, () => liftedPatch(a, n, R * 0.92, y, col)); continue; }
     const put = (x, z) => { a.p.push(x, Math.max(height(x, z) + UNDER, y - .4), z); a.c.push(col.r, col.g, col.b); };   // a hair under the roads, so it only shows in the wedges between them and never flickers through
-    put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); }
+    finish(a, kind, () => { put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); } });
     for (let k = 0; k < 16; k++) { const q = (k + 1) % 16, i0 = base + 1 + k, i1 = base + 1 + q; a.i.push(base, i1, i0, i0, i1, i0 + 16, i1, i1 + 16, i0 + 16); }
   }
   stopLines(tile, height, out);
@@ -348,9 +348,17 @@ function stopLines(tile, height, out) {
       const dx = (qx - px) / L, dz = (qz - pz) / L, D = n0.w * 0.5 * 1.05 + 0.9, lx = -dz, lz = dx;   // outward direction, and the left of a vehicle driving in
       const c = [px + dx * D, pz + dz * D], span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
       const A = [c[0] + lx * span[0], c[1] + lz * span[0]], B = [c[0] + lx * span[1], c[1] + lz * span[1]];
-      ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height);
+      paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height));
+      const lanes = info.oneway ? info.lanes : Math.floor(info.lanes / 2); if (lanes < 2 || lanes > 4 || L < D + 16) continue;   // two lanes or more: an arrow in each, the kerb lane's also points left
+      for (let k = 0; k < lanes; k++) { const s = span[0] + (span[1] - span[0]) * (k + .5) / lanes, x = px + dx * (D + 11) + lx * s, z = pz + dz * (D + 11) + lz * s; paint(out.minor, () => laneArrow(out.minor, x, z, -dx, -dz, k === lanes - 1, height, white)); }
     }
   }
+}
+/* a lane arrow 4 m long, foot at (x, z), pointing along (dx, dz); `left` adds the branch for the turn */
+function laneArrow(a, x, z, dx, dz, left, height, col) {
+  const lx = dz, lz = -dx, piece = pts => { const b = a.p.length / 3; for (const [u, v] of pts) { const X = x + dx * u + lx * v, Z = z + dz * u + lz * v; a.p.push(X, height(X, Z) + .115, Z); a.c.push(col.r, col.g, col.b); } for (let i = 1; i < pts.length - 1; i++) { const [p, q, r] = [pts[0], pts[i], pts[i + 1]], up = (q[0] - p[0]) * (r[1] - p[1]) > (q[1] - p[1]) * (r[0] - p[0]); a.i.push(b, b + i + (up ? 0 : 1), b + i + (up ? 1 : 0)); } };
+  piece([[0, -.075], [2.7, -.075], [2.7, .075], [0, .075]]); piece([[2.7, -.32], [4, 0], [2.7, .32]]);
+  if (left) { piece([[1.05, .05], [1.75, .62], [1.93, .62], [1.3, .05]]); piece([[1.45, .6], [1.84, 1.15], [2.2, .6]]); }
 }
 // A junction up on an embankment: a flat patch at the deck's own height, only as wide as the road.
 function liftedPatch(a, n, R, y, col) {
@@ -403,6 +411,11 @@ function roadEnds(tile, height, out, decks) {
     } }
 }
 export const acc = () => ({ p: [], c: [], i: [] });
+/* What a stretch of ribbon is made of, for the road shader (finish.js): the third number of aRoad. */
+export const FINISH = { tar: 0, cobble: 1, paver: 2, gravel: 3, paint: 4 };
+/* everything `draw` adds to `a` gets this finish; bare tar has no lanes and so no wheel tracks */
+export function finish(a, kind, draw) { const s = a.p.length; draw(); if (a.p.length > s) (a.bands ||= []).push([s, a.p.length, kind === FINISH.tar ? .01 : 0, kind, 0]); }
+const paint = (a, draw) => finish(a, FINISH.paint, draw);
 /* Direction of travel at a point of a centre line. `t0` and `t1` on the line override its two ends, so two pieces that meet at a bend share one cross-cut and leave no wedge between them. */
 export function tangent(pts, i) {
   const own = i === 0 ? pts.t0 : i === pts.length - 1 ? pts.t1 : null; if (own) return own;
@@ -501,7 +514,7 @@ export function toGeometry(a) {
   const bands = new Float32Array(a.p.length);
   for (const [start,end,lanes,cobble,strips] of a.bands || []) {
     for (let i=start;i<end;i+=3) {
-      bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
+      if(strips) bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
       bands[i+1]=lanes; bands[i+2]=cobble;
     }
   }

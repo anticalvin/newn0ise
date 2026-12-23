@@ -1,6 +1,7 @@
 // Street shops you can walk up to: spaza shops along the residential streets and jewellers in the shopping streets. Placement is a pure function of the tile, so a shop is always in the same
 // place. They are designed objects on real streets (jewellers stand at the jewellers OpenStreetMap knows); names and brands are fiction.
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SPAZAS } from './quests.js';
 import { carriageWidth } from './roads.js';
@@ -45,7 +46,7 @@ export const sign = (text, bg, fg, w = 512, h = 96, font = '700 58px') => { cons
 export class Stalls {
   constructor(world) {
     this.w = world; this.tiles = new Map(); this.group = new THREE.Group(); this.group.name = 'stalls'; this.geo = []; this.signs = new Map();
-    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }); this.night = { value: 0 }; this.signG = { spaza: new THREE.PlaneGeometry(4.1, 0.46), jeweller: new THREE.PlaneGeometry(4.6, 0.56) };
+    this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })); this.night = { value: 0 }; this.signG = { spaza: new THREE.PlaneGeometry(4.1, 0.46), jeweller: new THREE.PlaneGeometry(4.6, 0.56) };
   }
   meshFor(s) {
     const g = new THREE.Group(), key = s.kind === 'jeweller' ? 9 : s.variant, geo = this.geo[key] ||= key === 9 ? jeweller() : spaza(s.variant), body = new THREE.Mesh(geo, this.mat); body.castShadow = body.receiveShadow = true;

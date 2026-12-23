@@ -7,6 +7,7 @@ import {updateShift,towardHub} from './shifts.js';
 import {impact,respond} from './contacts.js';
 import { bodies,fleetModel } from './traffic-models.js';
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
@@ -42,7 +43,7 @@ export class Sim {
     }));
     this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
-    const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true }), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
+    const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => inShadow(new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true })), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
     const P = this.parts = {
       head: mk(shade([new THREE.SphereGeometry(0.1, 12, 10).scale(.84, 1.2, .98).translate(0, 1.63, 0.004), 1], [new THREE.SphereGeometry(0.055, 8, 6).scale(1, .8, 1).translate(0, 1.55, .035), 1], [new THREE.ConeGeometry(.016, .045, 5).rotateX(-.35).translate(0, 1.622, .103), .95], [new THREE.CylinderGeometry(.05, .062, .13, 9).translate(0, 1.5, -.008), .9], [new THREE.BoxGeometry(.105, .014, .012).translate(0, 1.655, .092), .22], [new THREE.BoxGeometry(.05, .009, .01).translate(0, 1.575, .088), .55]), std(), 640),
       hair: mk(new THREE.SphereGeometry(0.108, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(.88, 1.2, 1.02).rotateX(-.36).translate(0, 1.642, -0.012), std(), 640),

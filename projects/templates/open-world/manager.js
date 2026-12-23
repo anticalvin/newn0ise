@@ -14,7 +14,7 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 import * as THREE from 'three';
 import { DataProvider, Storage } from './data.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
-import { GROUND, SunField, loadSurfaces } from './ground.js';
+import { GROUND, SunField, loadSurfaces, inShadowAll } from './ground.js';
 import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, setRock, rockOf } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
@@ -802,7 +802,7 @@ export class GeoWorld {
       if (!this.driving) this.car.speed *= Math.exp(-3 * dtc);
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
       { const fo = this.focus(); if (!this.storeActive && Math.hypot(fo.x - this.origin.x, fo.z - this.origin.z) > 1500) this.rebase(Math.round(fo.x / 1000) * 1000, Math.round(fo.z / 1000) * 1000); }
-      this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); }
+      this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); if (this.sunField) { inShadowAll(a.character.root); for (const ac of this.rig.map.values()) if (ac.char?.root || ac.character?.root) inShadowAll((ac.char || ac.character).root); } }
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
       this.summit.update(dt, inp); this.ranger.update(dt, inp);

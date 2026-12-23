@@ -1,6 +1,7 @@
 // A day out: people under the beach umbrellas, paddlers, swimmers and ball games at the waterline, an ice cream cart, surfboards and sandcastles in the sand, and braais by the picnic tables in the parks.
 // It reads the umbrellas and tables that clutter.js set out, so nobody is put where the ground is not fit for them. Everyone wears a swim top and shorts. beach() and picnic() are pure, so node can test them.
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import { h1, kit } from './stalls.js';
 
 /* umbrellas: [[x, y, z, yaw]] and H(x, z) the ground (sea level 0, seabed below), in tile metres. free(x, z): room for a person. Returns people [x, z, yaw, pose, group], props [kind, x, z, yaw], games [[ax, az, bx, bz]], carts [[x, z, yaw]]. */
@@ -43,7 +44,7 @@ export class Leisure {
     const H = (x, z) => w.heightAt(x + t.ox, z + t.oz), free = (x, z) => x > 0 && z > 0 && x < 1000 && z < 1000 && !w.bi.inside(x + t.ox, z + t.oz) && w.graph.clearOfRoads(x + t.ox, z + t.oz, .3), B = beach(shade, H, free, 90), P = picnic(tables, free), props = [...B.props, ...B.carts.map(q => ['cart', ...q]), ...P.props];
     const hire = (list, from, to) => list.forEach(([x, z, yaw, pose, group], i) => { const id = `${t.key}#l${group}${i}_${Math.round(x)}`, k = h1(Math.round(x * 10), Math.round(z * 10), 44), X = x + t.ox, Z = z + t.oz; if (w.sim.actors.has(id) || w.sim.actors.size >= w.sim.maxActors + 120) return; w.sim.actors.set(id, { id, kind: 'ped', still: { x: X, z: Z, yaw, pose, kind: group, beach: from === 7, stay: from === 7, from: from + k * 2, to: to + k * 1.5 }, t: .5, dir: 1, speed: 1.2, seed: Math.floor(k * 2 ** 31), x: X, z: Z, px: X, pz: Z, yaw, tier: 'far', last: 0, acc: 0, hue: k, tile: t.key }); S.ids.push(id); });
     hire(B.people, 7, 18); hire(P.people, 11, 19); for (const [x, z, yaw] of B.carts) S.vendors.push({ id: 'ice' + t.key + Math.round(x), k: 'amenity:ice_cream', n: 'the ice cream cart', x: x + t.ox + Math.sin(yaw) * 1.2, z: z + t.oz + Math.cos(yaw) * 1.2, yaw, from: 8, to: 18.5 });
-    S.games = B.games.map(g => [g[0] + t.ox, g[1] + t.oz, g[2] + t.ox, g[3] + t.oz]); S.fires.push(...P.props.map(p => [p[1] + t.ox, p[2] + t.oz])); this.mat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }); const G = shapes(), M = new THREE.Matrix4();
+    S.games = B.games.map(g => [g[0] + t.ox, g[1] + t.oz, g[2] + t.ox, g[3] + t.oz]); S.fires.push(...P.props.map(p => [p[1] + t.ox, p[2] + t.oz])); this.mat ||= inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 })); const G = shapes(), M = new THREE.Matrix4();
     for (const k of Object.keys(G)) { const l = props.filter(p => p[0] === k); if (!l.length) continue; const m = new THREE.InstancedMesh(G[k], this.mat, l.length); m.castShadow = m.receiveShadow = true; m.userData.shared = true; l.forEach(([, x, z, yaw], i) => m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(x, H(x, z), z))); m.computeBoundingSphere(); S.group.add(m); }
   }
   /* balls in the air and smoke off the coals, near you only */

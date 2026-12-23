@@ -1,6 +1,7 @@
 // Car paint, glass and lamps for every vehicle in the streamed world: the one you drive, the traffic, and the parked rows.
 // The street a panel reflects is drawn by formula: sky above, a broken skyline, dark road below. That sharp line along the flank is what makes paint read as paint.
 import * as THREE from 'three';
+import { GROUND, shadeFragment } from './ground.js';
 export const CAR = { uCarHi: { value: new THREE.Color(.25, .45, .8) }, uCarLo: { value: new THREE.Color(.8, .86, .95) }, uCarLand: { value: new THREE.Color(.2, .18, .16) }, uCarSun: { value: new THREE.Vector3(0, 1, 0) }, uCarSunC: { value: new THREE.Color(1, 1, 1) }, uCarTown: { value: 1 }, uCarNight: { value: 0 }, uCarWet: { value: 0 } };
 const lerp = (a, b, t) => a + (b - a) * t, set = (c, a, b, t, k) => c.setRGB(lerp(a[0], b[0], t) * k, lerp(a[1], b[1], t) * k, lerp(a[2], b[2], t) * k);
 /* once a frame is plenty: follows the sun, the clouds, the rain and whether there are buildings about */
@@ -22,7 +23,7 @@ export function finishCar(m, kind = 'fleet', lamps = false) {
   if (m.userData.finish) return m; m.userData.finish = kind; const fleet = kind === 'fleet', before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
   if (fleet) { m.roughness = .5; m.metalness = .12; }
   m.onBeforeCompile = (sh, r) => {
-    before?.call(m, sh, r); Object.assign(sh.uniforms, CAR);
+    before?.call(m, sh, r); Object.assign(sh.uniforms, CAR, GROUND); sh.fragmentShader = shadeFragment(sh.fragmentShader);
     sh.vertexShader = 'varying vec3 vCarW, vCarO;\n' + (fleet ? 'varying float vCarP; varying vec3 vCarC;\n' : '') + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vec4 cw=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -36,14 +37,14 @@ export function finishCar(m, kind = 'fleet', lamps = false) {
         float low=${fleet ? 'smoothstep(.62,.12,vCarO.y)' : 'smoothstep(.1,-.35,vCarO.y)'}*(1.-pane)*(1.-uCarWet);
         outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.333))*vec3(1.12,1.,.84)+uCarLand*.08,low*.38*paint);   // road dust along the sills
         float fr=paint*(.085+.915*pow(1.-nv,5.))*(1.-.7*low)*(1.+.35*uCarWet)+pane*(.1+.9*pow(1.-nv,5.))+bright*.22; fr=min(fr,.96);
-        vec3 seen=carStreet(cr,clamp(length(fwidth(cr))*2.,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*(pow(sd,900.)*7.+pow(sd,60.)*.28)*(paint+pane)*(1.-low);
+        vec3 seen=carStreet(cr,clamp(length(fwidth(cr))*2.,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*7.+pow(sd,60.)*.28)*(paint+pane)*(1.-low);
         outgoingLight=outgoingLight*(1.-fr)+seen*fr;
         ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(5.,4.4,3.4)+red*vec3(2.2,.09,.05));' : ''}
         ${kind === 'glass' ? 'diffuseColor.a=max(diffuseColor.a,fr);' : ''}
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (key ? key() : '') + 'car-1-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => (key ? key() : '') + 'car-2-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
 /* the car you drive is built from many meshes: only its paint and its glass change */
 export function finishOwnCar(root) { const u = root.userData, seen = new Set(); root.traverse(o => { for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m); if (!m.isMeshPhysicalMaterial) continue; finishCar(m, m.transparent ? 'glass' : 'paint'); } }); return u; }

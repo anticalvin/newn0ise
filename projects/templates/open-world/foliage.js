@@ -1,6 +1,7 @@
 // Leafed trees, succulents and grass for the streamed world. One procedural leaf atlas and one material: a trunk and a canopy are a single mesh, so a species is still one draw call per tile.
 // Canopies are leaf cards around a dark core with outward normals, so they light like a volume; everything sways in the wind in the vertex shader. Nothing here is a downloaded asset.
 import * as THREE from 'three';
+import { inShadow } from './ground.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,7 +35,7 @@ export function foliageMaterial({ field = false, far = false, blades = false, ey
       .replace('#include <common>', '#include <common>\nvarying vec4 vStone; float stoneH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float stoneN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(stoneH(i), stoneH(i + e.yxx), f.x), mix(stoneH(i + e.xyx), stoneH(i + e.yyx), f.x), f.y), mix(mix(stoneH(i + e.xxy), stoneH(i + e.yxy), f.x), mix(stoneH(i + e.xyy), stoneH(i + e.yyy), f.x), f.y), f.z); }')
       .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * ' + (field ? '.24' : '.42') + '; ' + (field ? '' : 'if (vStone.w > .5) { vec3 st = vStone.xyz; float nearS = 1. - smoothstep(6., 40., length(vViewPosition)); diffuseColor.a = 1.; diffuseColor.rgb *= .74 + .34 * stoneN(st * .9) + .2 * stoneN(st * 3.7); diffuseColor.rgb *= 1. + nearS * .42 * (stoneN(st * 38.) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .60, .56), smoothstep(.56, .74, stoneN(st * vec3(1.6, .35, 1.6) + 11.)) * .8); } else {float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;}') + ' }')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
-  return m;
+  return inShadow(m);
 }
 // ---------- geometry helpers ----------
 const col = hex => new THREE.Color(hex);

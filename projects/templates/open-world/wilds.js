@@ -6,7 +6,7 @@ import { buildTown, setNight } from './dorp.js';
 import { clipLine } from './country.js';
 import { terrainGeometry, HeightField } from './terrain.js';
 import { needsWildTerrain } from './terrain-seam.js';
-import { CLASSES, ribbon, bank, resample, acc, toGeometry } from './roads.js';
+import { CLASSES, ribbon, bank, resample, acc, toGeometry, finish, FINISH } from './roads.js';
 import { tileMaterial } from './buildings.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const dashedLine = (a, pts, ys, w, col, lift, off = 0) => { let d = 0; for (let i = 0; i < pts.length - 1; i++) { const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); if (Math.floor(d / 6) % 2 === 0) ribbon(a, [pts[i], pts[i + 1]], [ys[i], ys[i + 1]], w, off, col, lift); d += L; } };
@@ -270,15 +270,15 @@ export class Wilds {
     const ys = sub.map(p => this.roadY(p[0] + c.ox, p[1] + c.oz));   // flat across, on the shared road profile: the same height the ground query returns
     const col = new THREE.Color(cls.col), white = new THREE.Color(0xfffbed), yellow = new THREE.Color(0xffc536), gravel = new THREE.Color(HW ? 0x77736b : 0x8a7f66);
     // gravel or tarred shoulder under everything, then the carriageway with its wear bands, then the paint
-    ribbon(a, sub, ys, width + (HW ? 6 : 4.4), 0, gravel, -0.01); bank(a, sub, ys, width / 2 + (HW ? 3.2 : 2.3), new THREE.Color(0x6c685f));
+    finish(a, FINISH.gravel, () => ribbon(a, sub, ys, width + (HW ? 6 : 4.4), 0, gravel, -0.01)); bank(a, sub, ys, width / 2 + (HW ? 3.2 : 2.3), new THREE.Color(0x6c685f));
     if(HW)for(const side of [-1,1])
-      ribbon(a,sub,ys,1.55,side*(width/2+.76),new THREE.Color(0x565558),.006);
-    const start = a.p.length; ribbon(a, sub, ys, width, 0, col, 0.015); (a.bands ||= []).push([start, a.p.length, big ? 4 : 2, 0, 1]);
-    for (const side of [-1, 1]) ribbon(a, sub, ys, 0.19, side * (width / 2 - 0.35), yellow, 0.065);                       // yellow edge lines, as on South African roads
+      finish(a,FINISH.tar,()=>ribbon(a,sub,ys,1.55,side*(width/2+.76),new THREE.Color(0x565558),.006));
+    const start = a.p.length; ribbon(a, sub, ys, width, 0, col, 0.015); (a.bands ||= []).push([start, a.p.length, big ? 4 : 2, r.dirt ? FINISH.gravel : 0, 1]);
+    finish(a, FINISH.paint, () => { for (const side of [-1, 1]) ribbon(a, sub, ys, 0.19, side * (width / 2 - 0.35), yellow, 0.065);                       // yellow edge lines, as on South African roads
     if (cls.w >= 6) {
       if (big) { for (const o of [-0.14, 0.14]) ribbon(a, sub, ys, 0.12, o, white, 0.035); for (const o of [-width / 4, width / 4]) dashedLine(a, sub, ys, 0.18, white, 0.06, o); }
       else dashedLine(a, sub, ys, 0.17, white, 0.06, 0);
-    }
+    } });
     if (r.c && cls.car) {   // delineators on both sides, a route sign every ~1.3 km
       const off = width / 2 + (HW ? 3.6 : 2.7); let d = 0, nextSign = 500 + (r.n ? r.n.length : 0) * 37, run = 0;
       for (let i = 0; i < sub.length - 1; i++) {
