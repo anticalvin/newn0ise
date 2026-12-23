@@ -184,6 +184,14 @@ vec3 n0Sky(vec3 d, float disc, float clouds){
   }
   return col;
 }
+// the clear sky of the streamed world, over the base colour: shared by the dome and by what the sea reflects
+vec3 n0Cape(vec3 d, vec3 base){
+  float y=clamp(d.y,0.,1.), day=smoothstep(-.06,.30,uSun.y), low=exp(-pow(max(0.,uSun.y+.02)/.22,2.))*smoothstep(-.20,.02,uSun.y), mu=max(dot(d,normalize(uSun)),0.);
+  vec3 noon=mix(vec3(.50,.66,.80),vec3(.050,.165,.46),pow(y,.42));
+  vec3 dusk=mix(vec3(1.02,.52,.17),vec3(.72,.56,.36),smoothstep(0.,.16,y)); dusk=mix(dusk,vec3(.27,.41,.47),smoothstep(.08,.34,y)); dusk=mix(dusk,vec3(.075,.17,.32),smoothstep(.28,.85,y)); dusk=mix(dusk*vec3(.66,.74,.84),dusk,.3+.7*mu);
+  vec3 col=mix(base,noon,day*(1.-low)); col=mix(col,dusk,low*.9);
+  return col+vec3(1.,.72,.42)*(.34*pow(mu,9.)+1.3*pow(mu,130.))*(.25+.75*low)*smoothstep(-.12,.10,uSun.y)+vec3(1.,.93,.82)*pow(mu,900.)*6.*day;
+}
 vec3 n0SkyFog(vec3 d){ return n0Sky(normalize(vec3(d.x, clamp(d.y, 0.0, 0.07), d.z)), 0.0, 0.0); }
 `,Rm=`
 #ifdef USE_FOG

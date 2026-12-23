@@ -608,7 +608,7 @@ export class GeoWorld {
     if(t.lots)yards(t,H,this.bi);
     LAMPS.forEach((L, k) => { const list = p.lamps.filter(l => l[4] === k); if (!list.length) return; const m = new THREE.InstancedMesh(lampGeometry(k), lampMaterial, list.length), M = new THREE.Matrix4(); m.userData.shared = true; list.forEach(([x, y, z, yaw], i) => m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(x, y, z))); m.castShadow = true; m.userData.lamp = L.head; g.add(m); });
     if (p.trees.length) { const street = PLANTING[this.look?.trees || 'cape'].street, by = {}, M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), white = new THREE.Color(); p.trees.forEach((v, i) => (by[street[i % street.length]] ||= []).push(v));
-      for (const [sp, list] of Object.entries(by)) { const m = new THREE.InstancedMesh(this.flora.S[sp].geo, this.flora.mat, list.length); m.userData.shared = true; list.forEach(([x, y, z, k], i) => { const f = 0.62 * k; m.setMatrixAt(i, M.compose(pp.set(x, y, z), q.setFromAxisAngle(up, x * 7.3 + z), s.set(f, f, f))); const v = 0.86 + (i * 0.37 % 1) * 0.28; m.setColorAt(i, white.setRGB(v, v, v)); }); m.castShadow = true; g.add(m); } }
+      for (const [sp, list] of Object.entries(by)) { const m = new THREE.InstancedMesh(this.flora.S[sp].geo, this.flora.mat, list.length); m.userData.shared = true; list.forEach(([x, y, z, k], i) => { const f = 0.62 * k; m.setMatrixAt(i, M.compose(pp.set(x, y, z), q.setFromAxisAngle(up, x * 7.3 + z), s.set(f, f, f))); const v = 0.86 + (i * 0.37 % 1) * 0.28; m.setColorAt(i, white.setRGB(v, v, v)); }); m.castShadow = true; this.flora.light(m, sp); g.add(m); } }
     t.propCount = p.lamps.length + p.trees.length;
     // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
     for (const [x, y, z, yaw, hw, label] of gantries(t.data, H)) {
@@ -644,6 +644,8 @@ export class GeoWorld {
     this.stats.unloaded++;
   }
 
+  /* true while the ground around you is still being fetched and built, and for a moment after */
+  get settling() { const now = performance.now(); if (!this.ready) return (this.settleAt = now, true); for (const t of this.tiles.values()) if (t.state !== 'ready' && t.state !== 'error') { this.settleAt = now; break; } return now - (this.settleAt || 0) < 900; }
   /* the chase camera never ends up inside a building: walk the boom from the player outwards and stop short of the first wall (the height test lets it go over low roofs) */
   boom(target, pos) {
     const ox = this.origin.x, oz = this.origin.z, N = 14, near = this.clutter?.boxes(target.x + ox, target.z + oz, 9).filter(b => b.h[0] > .3) || [];
@@ -699,6 +701,7 @@ export class GeoWorld {
     }
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
     this.clutter?.update(dt);
+    if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.runJobs();
     const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, dt);

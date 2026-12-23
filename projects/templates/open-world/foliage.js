@@ -17,18 +17,20 @@ function atlas() {
   atlasTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); atlasTex.colorSpace = THREE.SRGBColorSpace; atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.magFilter = THREE.LinearFilter; atlasTex.anisotropy = 4; atlasTex.needsUpdate = true; return atlasTex;
 }
 const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
-export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
-export function foliageMaterial({ field = false } = {}) {
+export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
+/* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
+export function foliageMaterial({ field = false, far = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage' + (field ? '-field' : '');
+  m.customProgramCacheKey = () => 'geo-foliage-3' + (field ? '-field' : far ? '-far' : '');
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU);
-    sh.vertexShader = 'attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = 'attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = aSway * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
         transformed.x += sw * .16; transformed.z += sw * .09;
+        ${far ? 'vec2 rootAt = (modelMatrix * vec4(at0, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;' : ''}
         ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; ' + (field ? '' : 'float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;') + ' }')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
   return m;
 }
@@ -42,13 +44,14 @@ function finish(g, hex, cellId, sway) {   // paint, atlas cell, sway weight; eve
 const trunk = (r0, r1, H, hex, lean = 0, seg = 7) => { const g = new THREE.CylinderGeometry(r1, r0, H, seg, 3, true).translate(0, H / 2, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / H; p.setX(i, p.getX(i) + lean * t * t); if (t < 0.05) { p.setX(i, p.getX(i) * 1.35); p.setZ(i, p.getZ(i) * 1.35); } } g.computeVertexNormals(); return finish(g, hex, 0, 0); };
 const limb = (r, L, hex, y, yaw, tilt) => finish(new THREE.CylinderGeometry(r * 0.5, r, L, 5, 1, true).translate(0, L / 2, 0).rotateZ(-tilt).rotateY(yaw).translate(0, y, 0), hex, 0, 0);
 /* a canopy: leaf cards on an ellipsoid shell, coloured lighter at the top, around a dark core */
+let LITE = false;
 function crown(cx, cy, cz, rx, ry, rz, cards, size, hexes, cellId, seed, core = 0.7) {
   const parts = [], P = new THREE.Vector3();
   if (core) {   // the shaded inside of the tree: a small solid heart, and round it a broken shell cut from the same leaves
-    const dark = m => col(hexes[0]).multiplyScalar(m).getHex(), g = new THREE.IcosahedronGeometry(1, 0).scale(rx * core * .55, ry * core * .62, rz * core * .55).translate(cx, cy, cz); g.deleteAttribute('uv'); parts.push(finish(g, dark(.3), 0, .35));
-    const sh = new THREE.IcosahedronGeometry(1, 1).scale(rx * core * 1.02, ry * core * 1.02, rz * core * 1.02).translate(cx, cy, cz).toNonIndexed(), uv = sh.attributes.uv; for (let i = 0; i < uv.count; i += 3) { const a = h2(i, seed) * 6.283; for (let k = 0; k < 3; k++) uv.setXY(i + k, .5 + .4 * Math.cos(a + k * 2.094), .5 + .4 * Math.sin(a + k * 2.094)); } parts.push(finish(sh, dark(.52), cellId, .35));
+    const dark = m => col(hexes[0]).multiplyScalar(m).getHex(), g = new THREE.IcosahedronGeometry(1, 0).scale(rx * core * (LITE ? .8 : .55), ry * core * (LITE ? .8 : .62), rz * core * (LITE ? .8 : .55)).translate(cx, cy, cz); g.deleteAttribute('uv'); parts.push(finish(g, dark(LITE ? .45 : .3), 0, .35));
+    if (!LITE) { const sh = new THREE.IcosahedronGeometry(1, 1).scale(rx * core * 1.02, ry * core * 1.02, rz * core * 1.02).translate(cx, cy, cz).toNonIndexed(), uv = sh.attributes.uv; for (let i = 0; i < uv.count; i += 3) { const a = h2(i, seed) * 6.283; for (let k = 0; k < 3; k++) uv.setXY(i + k, .5 + .4 * Math.cos(a + k * 2.094), .5 + .4 * Math.sin(a + k * 2.094)); } parts.push(finish(sh, dark(.52), cellId, .35)); }
   }
-  const big = Math.max(rx, rz) > 1.6; if (big) { cards = Math.round(cards * 1.7); size *= .84; }
+  const big = Math.max(rx, rz) > 1.6; if (big) { cards = Math.round(cards * (LITE ? .55 : 1.7)); size *= LITE ? 1.35 : .84; } else if (LITE) { cards = Math.ceil(cards * .5); size *= 1.35; }
   for (let i = 0; i < cards; i++) { const y = 1 - (i + 0.5) / cards * 1.72, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + seed, k = (0.74 + h2(i, seed) * 0.3) * (big ? .9 + .2 * Math.sin(a * 3 + seed + y * 2) * Math.sqrt(1 - Math.min(1, y * y)) : 1), s = size * (0.8 + h2(i, seed + 7) * 0.5); P.set(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k);
     const g = new THREE.PlaneGeometry(s, s); g.rotateZ(h2(i, seed + 3) * 6.283).rotateX(-0.9 + h2(i, seed + 5) * 1.4).rotateY(Math.atan2(P.x, P.z) + (h2(i, seed + 6) - 0.5) * 1.3).translate(cx + P.x * rx, cy + P.y * ry, cz + P.z * rz);
     const f = finish(g, hexes[i % hexes.length], cellId, 0.5 + 0.5 * Math.max(0, y)), n = f.attributes.normal, p = f.attributes.position, c = f.attributes.color, up = 1.0 + 0.75 * (y * 0.5 + 0.5); for (let v = 0; v < p.count; v++) { const nx = (p.getX(v) - cx) / rx, ny = (p.getY(v) - cy) / ry + 0.35, nz = (p.getZ(v) - cz) / rz, L = Math.hypot(nx, ny, nz) || 1; n.setXYZ(v, nx / L, ny / L, nz / L); c.setXYZ(v, c.getX(v) * up, c.getY(v) * up, c.getZ(v) * up); } parts.push(f); }
@@ -56,16 +59,20 @@ function crown(cx, cy, cz, rx, ry, rz, cards, size, hexes, cellId, seed, core = 
 }
 /* long arching leaves from one point: palms, bananas, aloes, strelitzias */
 function rosette(x, y, z, count, len, wid, rise, droop, hexes, seed, fold = 0.35, seg = 5) {
+  if (LITE) { count = Math.ceil(count * .6); wid *= 1.5; seg = 2; }
   const parts = []; for (let i = 0; i < count; i++) { const g = new THREE.PlaneGeometry(1, 1, 2, seg), p = g.attributes.position, L = len * (0.82 + h2(i, seed) * 0.3), lift = rise * (0.75 + h2(i, seed + 1) * 0.5), a = i * 2.39996 + seed;
     for (let j = 0; j < p.count; j++) { const t = 0.5 - p.getY(j), s = p.getX(j), w = Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) * wid; p.setXYZ(j, t * L, t * lift - droop * t * t - Math.abs(s) * w * fold, s * w); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j < n.count; j++) { const t = p.getX(j) / L; n.setXYZ(j, t * 0.5, 0.86, 0); } g.rotateY(a).translate(x, y, z); g.deleteAttribute('uv'); parts.push(finish(g, hexes[i % hexes.length], 0, 0.7)); } return parts;
 }
 const M = (...p) => { const g = mergeGeometries(p.flat()); g.computeBoundingSphere(); return g; };
 const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, 0); };
-const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.SphereGeometry(0.5, 7, 5).scale(w, h, d).translate(0, h / 2, 0).rotateZ(tilt).rotateY(yaw).translate(x, y, z); g.deleteAttribute('uv'); return finish(g, hex, 0, 0); };
+const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.SphereGeometry(0.5, LITE ? 4 : 7, LITE ? 3 : 5).scale(w, h, d).translate(0, h / 2, 0).rotateZ(tilt).rotateY(yaw).translate(x, y, z); g.deleteAttribute('uv'); return finish(g, hex, 0, 0); };
 
 let SPECIES = null;
 export function plants() {
-  if (SPECIES) return SPECIES; const S = SPECIES = {}, add = (id, geo, shadow = true, small = false) => { S[id] = { geo, shadow, small }; };
+  if (SPECIES) return SPECIES; LITE = true; const light = species(); LITE = false; SPECIES = species(); for (const k in SPECIES) if (!/^(rock|granite|tuft|goldgrass|cane)$/.test(k)) SPECIES[k].lite = light[k].geo; return SPECIES;
+}
+function species() {
+  const S = {}, add = (id, geo, shadow = true, small = false) => { S[id] = { geo, shadow, small }; };
   const G = { broad: [0x4f7336, 0x5f8440, 0x436530], pine: [0x3f5c32, 0x4b6a38, 0x35502c], gum: [0x6d8560, 0x7c9269, 0x5e7655], trop: [0x2f6b2e, 0x3d7f35, 0x286027] };
   // the Cape
   add('pine', M(trunk(0.4, 0.22, 8.8, 0x6a4c38, 0.5), limb(0.14, 3, 0x6a4c38, 7.4, 0.6, 0.9), limb(0.14, 3, 0x6a4c38, 7.6, 2.9, 0.9), limb(0.12, 2.8, 0x6a4c38, 7.8, 4.8, 0.95), crown(0.5, 9.9, 0, 5.2, 1.7, 5, 30, 3.1, G.pine, 2, 3, 0.78)));

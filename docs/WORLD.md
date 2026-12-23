@@ -254,6 +254,8 @@ Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a 
 | Façades (`finish.js`, `buildings.js`) | **Invented on real footprints.** Eight wall styles (ribbon, curtain wall, plaster sash, face brick, piers, balconied flats, house, shed) picked from the building's kind, size and climate. Rooms and shop shelves behind the glass are drawn in the shader: you cannot walk into them. |
 | Street clutter (`clutter.js`) | **Approximated.** Parked cars, poles and wires, street trees, bins, benches, hydrants, signs, billboards and murals are placed by rule from the real streets, not from a survey. The twelve brands on the billboards are invented. Near ones are solid. |
 | Weather (`climate.js`) | **Seeded, not live.** Each region has its own habits: afternoon storms on the Highveld, wind and winter-style rain at the Cape, a dry Karoo. The first day is always dry. Rain wets the tar, fills puddles, lowers grip and brings out umbrellas. Settings → Weather, or `world.weather`, holds one sky. Hikes run their own weather while you are on the route. Lightning is a picture and a sound: it hits nothing. |
+| Cars (`carfinish.js`) | Paint and glass mirror a sky, a skyline and a road **drawn by formula**, not the real street around them. Moving cars light their lamps after dark. Drivers go round the car you left standing. |
+| Trees (`foliage.js`, `flora.js`) | A full version within 120 m of you, with shadows; a light one beyond that. |
 | Phone | Held in the character's own hand with no finger over the glass, with RotOS and a sound for every press. |
 
 Tests: `node --test tools/clutter-test.mjs tools/climate-test.mjs`, `node tools/core-smoke.mjs "weather:" --city-gpu`.
