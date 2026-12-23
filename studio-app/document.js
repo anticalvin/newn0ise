@@ -266,6 +266,7 @@ const StudioDocument = (() => {
           ? value.map(n => clamp(n,-8192,8192)) : fallback;
         l.gradient = {
           kind:rawGradient.kind === 'radial' ? 'radial' : 'linear',
+          ...(rawGradient.radialMode === 'center' ? {radialMode:'center'} : {}),
           from:point(rawGradient.from,[-dimensions(project)[0]/2,0]),
           to:point(rawGradient.to,[dimensions(project)[0]/2,0]),
           start:color(rawGradient.start,'#e9e5db'),end:color(rawGradient.end,'#101112')

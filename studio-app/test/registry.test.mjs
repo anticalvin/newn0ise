@@ -113,7 +113,7 @@ test('adjust.clip limits an adjustment to a layer and refuses bad targets', () =
 });
 test('gradient.add builds stops from canvas pixels', () => {
   const r = run([{tool:'gradient.add',args:{id:'grad',stops:[{at:1,color:'#101010'},{at:0,color:'#FF3B30'}],kind:'radial',fromX:540,fromY:675,toX:540,toY:1350}}]).project, g = at(r,'grad').gradient;
-  assert.equal(g.kind,'radial'); assert.equal(g.stops[0].color,'#ff3b30'); same(g.from,[0,0]); same(g.to,[0,675]);
+  assert.equal(g.kind,'radial'); assert.equal(g.radialMode,'center'); assert.equal(g.stops[0].color,'#ff3b30'); same(g.from,[0,0]); same(g.to,[0,675]);
   assert.match(msg(() => run([{tool:'gradient.add',args:{stops:[{at:0,color:'#ffffff'}]}}])),/at least 2|minItems|stops/);
   assert.match(msg(() => run([{tool:'gradient.add',args:{stops:[{at:2,color:'#ffffff'},{at:0,color:'#000000'}]}}])),/from 0 to 1/);
 });

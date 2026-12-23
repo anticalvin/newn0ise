@@ -61,10 +61,16 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 .desktop-link{white-space:nowrap}.nodeed{color:inherit;text-decoration:none;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;padding:12px 8px}.nodeed:hover{opacity:1}</style><link rel="stylesheet" href="ui/launcher.css">
 <script src="touch-guard.js"></script></head>
 <body>
-<header><a class="mark" href="desktop.html" style="color:inherit;text-decoration:none" aria-label="Open Orchard OS">n0ise</a>
+<header><a class="mark" href="index.html?home=1" target="_top" aria-label="n0ise home"><span>n0ise</span><small>← Home</small></a>
+<script>if(n0Device.mobile){const a=document.querySelector('header .mark');a.href='desktop.html';a.setAttribute('aria-label','Open Orchard OS');a.lastElementChild.textContent='Orchard ↗'}</script>
 <div class="views" role="group" aria-label="Launcher view">
 <button data-view="app" aria-pressed="true">List</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed Orchard OS">Orchard OS</a></div>
 <div data-n-sound></div></header>
+<form id="tool-finder" role="search" aria-label="Find a creative tool" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>
+  <input id="tool-query" type="search" placeholder="Find a tool, e.g. photo, 3D, vector…" aria-label="Find a creative tool" aria-controls="tools" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <button type="button" id="tool-clear" aria-label="Clear tool search" hidden>Clear</button>
+</form>
 <div id="library">
 <main>
   <a class="door rec" href="effects.html?cam=1" id="d1"><canvas></canvas><span class="n">01</span><span class="d">Shoot photos and video</span><i class="tick"></i><div class="t"><h2>Camera</h2><span class="go">→</span></div></a>
@@ -73,11 +79,36 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
   <a class="door" href="lab.html" id="d5"><canvas></canvas><span class="n">04</span><span class="d">Live p5 sketches</span><div class="t"><h2>Lab</h2><span class="go">→</span></div></a>
   <a class="door" href="3d.html" id="d3"><canvas></canvas><span class="n">05</span><span class="d">Build, sculpt and paint</span><div class="t"><h2>3D</h2><span class="go">→</span></div></a>
 </main>
-<nav id="tools" aria-label="Tools"></nav></div>
+<p id="tool-results" aria-live="polite" role="status" hidden></p>
+<nav id="tools" aria-label="Tools"></nav>
+<div id="tool-empty" hidden><strong>No matching tools</strong><p>Try photo, layers, 3D, character or a workspace name.</p><button type="button">Show all tools</button></div></div>
 <section id="recent" aria-label="Recent work" hidden><b>Recent</b></section>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
 <script type="module">
 import {PAGES,icon} from './ui/kit.js';
+// Task-oriented vocabulary for the public All Tools catalogue. The caller supplies
+// its already-filtered PAGES; search cannot introduce hidden/beta routes.
+const aliases={
+  camera:'capture shoot photo photos photography video picture pictures lens film',
+  studio:'design poster typography text type vector layers raster photo image edit masks illustration drawing logos paint collage export',
+  effects:'filter filters photo image video crt dither glitch print colour color look adjustment photography',
+  lab:'generative procedural code creative coding p5 patterns sketch sketches particles animation',
+  '3d':'model modelling modeling mesh sculpture sculpt material lighting light render rendering objects scene animation',
+  board:'moodboard mood board storyboard references planning collage canvas ideas',
+  library:'saved project projects assets files work exports',
+  nodes:'graph node connections pipeline workflow linked transfer',
+  character:'avatar portrait people person human face body clothing clothes mannequin',
+  room:'environment bedroom exploring skate skating spray basketball',
+};
+// Treat punctuation/accents as separators so "3D render" and "mood-board" work
+// like normal phrases, while each typed word narrows rather than broadens.
+const words=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function toolMatches(page,query){
+  const terms=words(query).split(/\s+/).filter(Boolean);
+  const text=words([page?.label,page?.hint,aliases[page?.id]].filter(Boolean).join(' '));
+  return terms.every(term=>text.includes(term));
+}
+
 const tools=document.querySelector('#tools'), buttons=document.querySelectorAll('[data-view]');
 // All Tools showcases the creative workspaces. Keep beta routes in the shared switcher and Room.
 const pages=PAGES.filter(p=>!['room','hub','desktop','core','after','physics'].includes(p.id));
@@ -86,6 +117,38 @@ const featured=[...document.querySelectorAll('.door')].map(a=>a.getAttribute('hr
 pages.sort((a,b)=>(featured.includes(a.href)?featured.indexOf(a.href):99)-(featured.includes(b.href)?featured.indexOf(b.href):99));
 tools.innerHTML=pages.map(p=>`<a data-tool="${p.id}" href="${p.href}" class="${featured.includes(p.href)?'featured':''}">${icon(p.icon)}<strong>${p.label}</strong><small>${p.hint}</small></a>`).join('');
 const roomLink=tools.querySelector('[data-tool=room]');if(roomLink)roomLink.target='_top';
+const finder=document.querySelector('#tool-finder'), query=document.querySelector('#tool-query'), clear=document.querySelector('#tool-clear'),
+  status=document.querySelector('#tool-results'), empty=document.querySelector('#tool-empty'), library=document.querySelector('#library');
+const toolLinks=[...tools.querySelectorAll('a')];
+const matches=()=>toolLinks.filter(a=>!a.hidden);
+function filter(resetScroll=true){
+  const active=!!query.value.trim();
+  document.body.classList.toggle('searching',active);
+  let count=0;
+  toolLinks.forEach((a,i)=>{a.hidden=active&&!toolMatches(pages[i],query.value);if(!a.hidden)count++;});
+  status.hidden=!active;status.textContent=active?count+' '+(count===1?'tool':'tools')+' found':'';
+  empty.hidden=!active||count!==0;clear.hidden=!query.value;
+  tools.setAttribute('aria-label',active?'Matching tools':'Tools');
+  if(resetScroll)library.scrollTop=0;
+}
+function reset(){query.value='';filter();query.focus();}
+function activate(){
+  if(!query.value.trim())return;
+  const found=matches();
+  if(found.length===1)found[0].click();
+  else if(found.length)found[0].focus();
+}
+query.addEventListener('input',()=>filter());
+query.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&query.value){e.preventDefault();e.stopPropagation();reset();}
+  if(e.key==='ArrowDown'&&query.value.trim()&&matches().length){e.preventDefault();e.stopPropagation();matches()[0].focus();}
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();activate();}
+});
+finder.addEventListener('submit',e=>{e.preventDefault();activate();});
+clear.addEventListener('click',reset);
+empty.querySelector('button').addEventListener('click',reset);
+addEventListener('pageshow',()=>filter(false));
+finder.hidden=false;filter(false);
 function view(mode){
   document.body.classList.toggle('desktop',mode==='grid');
   buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===mode));
@@ -190,8 +253,8 @@ if(!n0Device.mobile&&!CSS.supports('animation-timeline','view()')&&!matchMedia('
   new MutationObserver(()=>lib.querySelectorAll('#tools a:not(.in)').forEach(a=>io.observe(a))).observe(document.getElementById('tools'),{childList:true});
 }
 /* arrow keys and the d-pad step between doors (and into the recent row) */
-const doors=()=>[...document.querySelectorAll('.door,#tools a,#recent a')].filter(a=>a.offsetWidth);
-document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key)||(e.target.closest?.('#n-cmdk,#n-switch,.n-overlay,input,textarea,select,[contenteditable=true]')||document.activeElement?.closest('#n-cmdk,#n-switch,.n-overlay,input,textarea,select,[contenteditable=true]')))return;
+const doors=()=>[...document.querySelectorAll(document.body.classList.contains('searching')?'#tools a':'.door,#tools a,#recent a')].filter(a=>a.offsetWidth);
+document.addEventListener('keydown',e=>{if(!/^Arrow/.test(e.key)||(e.target.closest?.('#n-cmdk,#n-switch,.n-overlay,header,#tool-finder,#tool-empty,input,textarea,select,[contenteditable=true]')||document.activeElement?.closest('#n-cmdk,#n-switch,.n-overlay,input,textarea,select,[contenteditable=true]')))return;
   const a=doors(),i=a.indexOf(document.activeElement);if(!a.length)return;
   const fwd=e.key==='ArrowDown'||e.key==='ArrowRight',back=e.key==='ArrowUp'||e.key==='ArrowLeft';
   if(!fwd&&!back)return;e.preventDefault();const n=i<0?0:Math.max(0,Math.min(a.length-1,i+(fwd?1:-1)));a[n].focus();a[n].scrollIntoView({block:'nearest',inline:'nearest'});});

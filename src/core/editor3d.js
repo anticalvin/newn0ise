@@ -259,7 +259,7 @@ export function createEditor(app) {
   addEventListener('pointercancel', e => endPaletteDrag(e));
   addEventListener('blur', () => endPaletteDrag());
   addEventListener('keydown', e => {
-    if (!active() || app.ui.modalOpen() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (!active() || app.ui.modalOpen() || e.target.closest?.('#dr.on') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey; let used = true;
     if (mod && k === 'd') duplicate();
     else if (mod) used = false;

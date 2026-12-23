@@ -482,7 +482,7 @@
       brush:{points:[],stroke:paintColor,strokeWidth:toolOpts.brushSize},
       adjustment:{adj:{kind:'look'},look:StudioLooks.blank()},
       background:{fill:'#151617'},
-      gradient:{gradient:{kind:'linear',from:[-w/2,0],to:[w/2,0],start:paintColor,end:'#101112'}}
+      gradient:{gradient:{kind:'linear',radialMode:'center',from:[-w/2,0],to:[w/2,0],start:paintColor,end:'#101112'}}
     };
     return layer(type,{...defaults[type],...props});
   }
@@ -988,8 +988,12 @@
       context.append(action('Rasterize vector',() => rasterizeVector(l)));
     }
     if (l.type === 'gradient') {
-      context.append(field('Type','select',l.gradient.kind,v => { l.gradient.kind = v; },
+      context.append(field('Type','select',l.gradient.kind,v => { if(v === 'radial' && l.gradient.kind !== 'radial') l.gradient.radialMode = 'center'; l.gradient.kind = v; },
         {choices:[['linear','Linear'],['radial','Radial']]}));
+      if(l.gradient.kind === 'radial' && l.gradient.radialMode !== 'center') {
+        context.append(Object.assign(document.createElement('p'),{className:'muted compact',textContent:'Legacy radial geometry can leave part of the canvas transparent. Convert to a centred radial fill to cover the artboard without changing its stops.'}),
+          action('Convert to centred radial',() => { contextKey = ''; change(() => { l.gradient.radialMode = 'center'; }); }));
+      }
       context.append(gradientEditor(l));
     }
     if (view !== 'spatial' && l.chain) {
@@ -1650,6 +1654,9 @@
     host.style.setProperty('--stagefoot',Math.max(0,Math.round(gap))+'px');
   };
   new ResizeObserver(placeHud).observe(document.body); new ResizeObserver(placeHud).observe($('tools'));
+  // Opening the graph or timeline moves the dock without changing its own size.
+  // Track the artwork viewport as well, so contextual tools never cover the timeline.
+  new ResizeObserver(placeHud).observe(stage);
   new MutationObserver(placeHud).observe(hud,{attributes:true,attributeFilter:['hidden']});
   function addPointNext() {
     const l = editable(); if (!l || !l.points?.length) return;
@@ -2298,7 +2305,7 @@
     }
     if (g.kind === 'gradient') {
       const [w,h] = dims(), end = g.now ?? {x:g.p.x+Math.min(w*.55,500),y:g.p.y};
-      add('gradient',{gradient:{kind:toolOpts.gradKind,from:[g.p.x-w/2,g.p.y-h/2],
+      add('gradient',{gradient:{kind:toolOpts.gradKind,radialMode:'center',from:[g.p.x-w/2,g.p.y-h/2],
         to:[end.x-w/2,end.y-h/2],start:paintColor,end:'#101112'}});
       afterUse('gradient');
     }

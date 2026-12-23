@@ -182,3 +182,38 @@ html[data-device=mobile] body{
 [data-device=mobile] #library a:active{filter:none;transform:scale(.97);scale:none}
 @media(prefers-reduced-motion:reduce){#library .door,#library #tools a{transition:none}}
 [data-device=mobile] #library .door canvas{filter:grayscale(1) brightness(1.3)}
+
+/* The catalogue's finder stays above the scroll area, not over the artwork.
+   Search is a temporary view of the same public links; clearing restores List/Grid. */
+header .mark{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:7px;min-width:44px;min-height:44px;color:var(--n-ink);text-decoration:none;flex:none}
+header .mark::before{grid-column:1;grid-row:1/3;width:30px;height:30px;margin:0}
+header .mark span{grid-column:2;grid-row:1}
+[data-device=mobile] header .mark::before{width:26px;height:26px}
+header .mark small{grid-column:2;grid-row:2;font:500 var(--t-xs)/1.15 var(--f-ui);letter-spacing:0;text-transform:none;color:var(--n-mute)}
+#tool-finder{flex:none;display:flex;align-items:center;gap:8px;min-width:0;min-height:46px;margin:8px 10px 0;padding:0 5px 0 13px;border:1px solid var(--n-line-2);border-radius:var(--r-lg);background:var(--n-panel);color:var(--n-ink)}
+#tool-finder[hidden],#tool-clear[hidden],#tool-results[hidden],#tool-empty[hidden],#library #tools a[hidden]{display:none!important}
+#tool-finder:focus-within{border-color:var(--n-hot)}
+#tool-finder svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--n-mute);stroke-width:1.75;stroke-linecap:round}
+#tool-query{flex:1;min-width:0;width:100%;min-height:44px;border:0;background:none;color:var(--n-ink);font:400 16px var(--f-ui);outline:none;appearance:none}
+#tool-query::placeholder{color:var(--n-mute)}
+#tool-query::-webkit-search-cancel-button{display:none}
+#tool-clear,#tool-empty button{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md);background:var(--n-raise);color:var(--n-ink);font:600 13px var(--f-ui);cursor:pointer}
+#tool-clear:hover,#tool-empty button:hover{background:var(--n-raise-2)}
+#tool-results{color:var(--n-mute);padding:8px 4px 4px;font:500 12px var(--f-ui)}
+#tool-empty{display:grid;justify-items:center;gap:12px;text-align:center;border-radius:var(--r-lg);background:var(--n-panel);padding:26px 20px;margin-top:8px}
+#tool-empty p{color:var(--n-mute);font:400 13px/1.5 var(--f-ui)}
+body.searching main{display:none!important}
+body.searching #library #tools{min-height:0;margin:8px 0 0;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+body.searching #library #tools a:not([hidden]){display:grid;grid-column:auto;grid-auto-flow:row;min-height:108px;gap:8px;padding:16px 12px;animation:none;translate:none;scale:none;opacity:1}
+body.searching #tools a small{display:block;color:var(--n-mute);font-size:12px;text-align:center;line-height:1.35}
+body.searching #library #tools a svg{width:26px;height:26px;border:0;padding:0;background:none}
+body.searching #tools a strong{font:600 15px var(--f-ui)}
+@media(min-width:760px){#tool-finder{width:min(100% - 20px,520px);margin-inline:auto}body.searching #library #tools{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:540px) and (min-width:550px){body.searching #library #tools{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Keep the existing nine mobile destinations on-screen in compact layouts,
+   with touch-size cards, despite the extra finder row. */
+[data-device=mobile] main{height:max(310px,calc(100% - 86px))}
+@media(max-height:540px) and (min-width:550px){[data-device=mobile] main{height:max(146px,calc(100% - 86px))}}
+
+@media(min-width:760px){html:not([data-device=mobile]) body:not(.desktop):not(.searching) main{height:clamp(320px,calc(100% - 96px),950px)}}

@@ -40,12 +40,12 @@ export function mountXmb(n0) {
   const root = document.createElement('div'); root.id = 'xmb'; root.hidden = true; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'n0ise Core menu'); root.setAttribute('aria-modal', 'true');
   root.innerHTML = `<canvas class="x-wave" aria-hidden="true"></canvas><div class="x-fallback" aria-hidden="true"></div><div class="x-scrim" aria-hidden="true"></div>
   <header class="x-top"><div class="x-brand"><b>n0ise</b><span>Core</span><i id="x-where"></i></div><button id="x-find">${xi('search', 18)}<span>Search</span><kbd>/</kbd></button><div class="x-clock" id="x-clock" aria-hidden="true"></div></header>
-  <div id="x-search" hidden><section>
-    <input id="x-query" placeholder="Find games, tools and settings" aria-label="Search Core" autocomplete="off">
+  <div id="x-search" role="dialog" aria-modal="true" aria-label="Search Core" hidden><section>
+    <div class="x-search-head"><input id="x-query" placeholder="Find games, tools and settings" aria-label="Search Core" autocomplete="off"><button type="button" id="x-search-close" aria-label="Close search">Close</button></div>
     <div id="x-results"></div><small>↑ ↓ &nbsp; Navigate　 Enter &nbsp; Open　 Esc &nbsp; Close</small>
   </section></div>
   <aside id="x-preview" aria-hidden="true"></aside><main class="x-stage" id="x-stage"><nav class="x-cats" id="x-cats" role="tablist" aria-label="Categories"></nav><div class="x-cols" id="x-cols"></div></main>
-  <footer class="x-hints" id="x-hints" aria-hidden="true"></footer>
+  <footer class="x-hints" id="x-hints" role="group" aria-label="Menu actions"></footer>
   <div class="x-prog" id="x-prog" hidden role="status"><div><b id="x-prog-t"></b><i><u id="x-prog-b"></u></i><small id="x-prog-s"></small></div></div>
   <div class="x-ctx" id="x-ctx" role="menu" hidden></div>
   <div class="x-dlg" id="x-dlg" role="alertdialog" aria-modal="true" hidden><div class="x-card"><b id="x-dlg-t"></b><div id="x-dlg-b"></div><div class="x-row" id="x-dlg-r"></div></div></div>
@@ -332,9 +332,10 @@ export function mountXmb(n0) {
     if (prevCat) { const i = S.cats.findIndex(c => c.id === prevCat); if (i >= 0) S.cat = i; }
     S.cat = Math.min(S.cat, S.cats.length - 1);
     if (prevId) { const c = curCat(), i = c.items.findIndex(x => x.id === prevId); if (i >= 0) S.sel[c.id] = i; }
-    catsEl.innerHTML = S.cats.map((c, i) => `<button class="x-cat" role="tab" data-c="${i}" data-sound="none" tabindex="-1" style="--i:${i}">${xi(c.icon, 30)}<span>${esc(c.label)}</span></button>`).join('');
-    colsEl.innerHTML = S.cats.map((c, i) => `<div class="x-col" role="listbox" aria-label="${esc(c.label)}" data-c="${i}" style="--i:${i}">${c.items.map((it, j) => `<button class="x-item${it.thumb || it.svg ? ' has-thumb' : ''}${it.disabled ? ' off' : ''}" role="option" data-j="${j}" data-sound="none" tabindex="-1"><span class="x-ib">${iconHtml(it, 34)}</span><span class="x-tx"><b class="x-lb">${esc(it.label)}</b><small class="x-ds">${it.desc || ''}</small></span><span class="x-val">${it.value ? esc(it.value()) : it.meta ? esc(it.meta) : ''}</span></button>`).join('')}</div>`).join('');
+    catsEl.innerHTML = S.cats.map((c, i) => `<button class="x-cat" role="tab" id="x-tab-${i}" aria-controls="x-list-${i}" data-c="${i}" data-sound="none" tabindex="-1" style="--i:${i}">${xi(c.icon, 30)}<span>${esc(c.label)}</span></button>`).join('');
+    colsEl.innerHTML = S.cats.map((c, i) => `<div class="x-col" role="listbox" id="x-list-${i}" aria-labelledby="x-tab-${i}" data-c="${i}" style="--i:${i}">${c.items.map((it, j) => `<button class="x-item${it.thumb || it.svg ? ' has-thumb' : ''}${it.disabled ? ' off' : ''}" role="option" data-j="${j}" data-sound="none" tabindex="-1"${it.disabled ? ' aria-disabled="true"' : ''}><span class="x-ib">${iconHtml(it, 34)}</span><span class="x-tx"><b class="x-lb">${esc(it.label)}</b><small class="x-ds">${it.desc || ''}</small></span><span class="x-val">${it.value ? esc(it.value()) : it.meta ? esc(it.meta) : ''}</span></button>`).join('')}</div>`).join('');
     layout(false); if (S.layer === 'list' && S.open) focusCur();
+    else if (S.layer === 'search') filterMenu(true);
   }
   function layout() {
     const item = curItem(), preview = $('x-preview');
@@ -345,12 +346,33 @@ export function mountXmb(n0) {
     root.style.setProperty('--cat', S.cat);
     S.cats.forEach((c, i) => {
       const tab = catsEl.children[i], col = colsEl.children[i]; if (!tab || !col) return; const act = i === S.cat;
-      tab.setAttribute('aria-selected', act); tab.classList.toggle('cur', act); col.classList.toggle('cur', act);
-      const s = selOf(i); [...col.children].forEach((b, j) => { const o = j - s; b.style.setProperty('--o', o); b.classList.toggle('cur', o === 0); b.classList.toggle('above', o < 0); b.classList.toggle('below', o > 0); b.setAttribute('aria-selected', o === 0); b.tabIndex = act && o === 0 ? 0 : -1; b.hidden = false; b.dataset.far = Math.abs(o) > 7 ? '1' : '0'; });
+      tab.setAttribute('aria-selected', act); tab.classList.toggle('cur', act); col.classList.toggle('cur', act); col.setAttribute('aria-hidden', !act);
+      const s = selOf(i); [...col.children].forEach((b, j) => { const o = j - s; b.style.setProperty('--o', o); b.classList.toggle('cur', o === 0); b.classList.toggle('above', o < 0); b.classList.toggle('below', o > 0); b.setAttribute('aria-selected', o === 0); b.tabIndex = act && o === 0 ? 0 : -1; b.hidden = false; b.dataset.far = Math.abs(o) > 7 ? '1' : '0'; b.setAttribute('aria-hidden', Math.abs(o) > 7); });
     });
     hintsEl.innerHTML = hints(); $('x-where').textContent = S.mode === 'pause' ? 'Paused' : (S.hasScene ? a.name || '' : '');
   }
-  const hints = () => { const pad = a.input && a.input.pad && a.input.pad.active; const k = (g, t) => `<span><kbd>${g}</kbd>${t}</span>`; return pad ? k('✕', 'Select') + k('○', 'Back') + k('△', 'Options') + k('Start', S.mode === 'pause' ? 'Resume' : 'Close') : k('Enter', 'Select') + k('Esc', 'Back') + k('C', 'Options') + k('Tab', 'Next'); };
+  // Keep the XMB gestures and shortcuts, but expose the same actions as real thumb-sized buttons.
+  // A visible category/row direction remains available even when the neighboring item is clipped.
+  const hints = () => {
+    const pad = hasPad, item = curItem(), index = selOf(S.cat), fresh = S.mode === 'menu' && !S.hasScene;
+    const k = (action, text, label, key, disabled, primary = false) => `<button type="button" data-action="${action}" data-sound="none" aria-label="${esc(label)}" title="${esc(label)}${key ? ' · ' + key : ''}"${disabled ? ' disabled' : ''}${primary ? ' class="x-primary"' : ''}><span>${text}</span>${key ? '<kbd>' + key + '</kbd>' : ''}</button>`;
+    const back = fresh ? S.cat === 0 ? 'Tools' : 'Home' : 'Resume';
+    return k('back', back, fresh && S.cat === 0 ? 'Back to n0ise tools' : fresh ? 'Back to Home' : 'Resume scene', fresh && S.cat === 0 ? '' : pad ? '○' : 'Esc', false)
+      + k('prev', '‹', 'Previous category', pad ? 'LB' : 'PgUp', S.cat === 0)
+      + k('up', '↑', 'Previous item', '', index === 0)
+      + k('ok', item?.step ? 'Change' : 'Open', (item?.step ? 'Change ' : 'Open ') + (item?.label || 'item'), pad ? '✕' : 'Enter', !item?.open || item.disabled, true)
+      + k('down', '↓', 'Next item', '', index >= curItems().length - 1)
+      + k('next', '›', 'Next category', pad ? 'RB' : 'PgDn', S.cat === S.cats.length - 1)
+      + k('options', 'Options', 'Options for ' + (item?.label || 'item'), pad ? '△' : 'C', !item);
+  };
+  hintsEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn || btn.disabled || S.layer !== 'list') return;
+    if (btn.dataset.action === 'back' && S.mode === 'menu' && !S.hasScene && S.cat === 0) {
+      // A fresh launcher has no scene to resume; leave through the shared app switcher.
+      if (window.n0ui?.switcher) window.n0ui.switcher(true); else location.href = 'hub.html';
+    } else act(btn.dataset.action);
+  });
   function focusCur() { const col = colsEl.children[S.cat]; const b = col && col.children[selOf(S.cat)]; if (b) b.focus({ preventScroll: true }); }
 
   // ---------- movement ----------
@@ -378,7 +400,7 @@ export function mountXmb(n0) {
     ctxEl.style.left = Math.max(12, Math.min(W - w - 12, r.left + Math.min(r.width * 0.5, 160))) + 'px'; ctxEl.style.top = Math.max(60, Math.min(H - hgt - 12, r.bottom - 12)) + 'px'; ctxEl.hidden = false; requestAnimationFrame(() => ctxEl.classList.add('on'));
     ctxMark(); snd('tock');
   }
-  const ctxMark = () => [...ctxEl.querySelectorAll('[role=menuitem]')].forEach((b, i) => { const on = i === S.ctxSel; b.classList.toggle('cur', on); b.tabIndex = on ? 0 : -1; if (on) b.focus({ preventScroll: true }); });
+  const ctxMark = () => [...ctxEl.querySelectorAll('[role=menuitem]')].forEach((b, i) => { const on = i === S.ctxSel; b.classList.toggle('cur', on); b.tabIndex = on ? 0 : -1; if (on) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } });
   function closeCtx(quiet) { if (S.layer !== 'ctx') return; ctxEl.classList.remove('on'); ctxEl.hidden = true; S.layer = 'list'; S.ctxItem = null; if (!quiet) snd('back'); focusCur(); }
   async function runCtx() { const x = S.ctxItem.items[S.ctxSel]; if (x.disabled) { snd('error'); return; } closeCtx(true); snd('chime'); try { await x.run(); } catch (e) { ui.toast(e && e.message || String(e)); snd('error'); } }
 
@@ -454,7 +476,8 @@ export function mountXmb(n0) {
     dismissSearch();
     activate(m.item);
   }
-  function filterMenu() {
+  function filterMenu(keep = false) {
+    const old = keep ? matches[cursor] : null;
     const term = query.value.trim().toLowerCase();
     matches = [];
     S.cats.forEach((cat, ci) => cat.items.forEach((item,index) => {
@@ -464,7 +487,7 @@ export function mountXmb(n0) {
         matches.push({cat,ci,item,index,rank:label.startsWith(term) ? 0 : 1});
     }));
     matches.sort((a,b) => a.rank-b.rank);
-    cursor = 0;
+    cursor = Math.max(0, old ? matches.findIndex(m => m.cat.id === old.cat.id && m.item.id === old.item.id) : 0);
     results.replaceChildren();
     if (!matches.length) results.textContent = 'No matches';
     matches.forEach(({cat,item},i) => {
@@ -491,7 +514,9 @@ export function mountXmb(n0) {
     query.focus();
     filterMenu();
   };
-  query.oninput = filterMenu;
+  query.oninput = () => filterMenu();
+  $('x-search-close').onclick = dismissSearch;
+  results.addEventListener('focusin', e => { const index = [...results.children].indexOf(e.target); if (index >= 0) { cursor = index; markMatch(); } });
   search.onclick = e => { if (e.target === search) dismissSearch(); };
   function act(name) {
     if (document.querySelector('.ws-publish[open]')) return;
@@ -527,6 +552,7 @@ export function mountXmb(n0) {
   { const ca = ui.closeAll && ui.closeAll.bind(ui); if (ca) ui.closeAll = function () { const was = ui.modalOpen(); const r = ca(); if (was) S.closedAt = performance.now(); return r; }; }
   addEventListener('keydown', e => {
     if (document.querySelector('.ws-publish[open]')) return;
+    if (e.target.closest?.('#dr.on, #n-switch, #n-cmdk, .n-overlay')) return; // another focused overlay owns the keys
     if (a.geo?.active && (a.geo.prompting || (!S.open && a.geo.play?.panel))) return;
     const typing = e.target.matches && e.target.matches('input,textarea,select,[contenteditable]');
     if (S.layer === 'boot') { endBoot(); e.preventDefault(); return; }
@@ -538,8 +564,13 @@ export function mountXmb(n0) {
     if (S.layer === 'search') {
       e.stopImmediatePropagation();
       if (e.isComposing) return;
-      const action = {Escape:'back',Enter:'ok',ArrowDown:'down',ArrowUp:'up',Tab:e.shiftKey?'up':'down'}[e.key];
-      if (action) { e.preventDefault(); act(action); }
+      if (e.key === 'Tab') {
+        const nodes = [query, $('x-search-close'), ...results.querySelectorAll('button')], i = nodes.indexOf(document.activeElement);
+        e.preventDefault(); nodes[(i + nodes.length + (e.shiftKey ? -1 : 1)) % nodes.length].focus(); return;
+      }
+      if (e.key === 'Enter' && e.target.closest('button')) return; // native activation of focused Close or result
+      const action = {Escape:'back',Enter:'ok',ArrowDown:'down',ArrowUp:'up'}[e.key];
+      if (action) { e.preventDefault(); act(action); if ((action === 'up' || action === 'down') && e.target.closest('#x-results')) results.children[cursor]?.focus(); }
       return;
     }
     if (!typing && e.key === '/' && S.layer === 'list') {
@@ -574,7 +605,7 @@ export function mountXmb(n0) {
   stage.addEventListener('pointerup', endG); stage.addEventListener('pointercancel', endG);
   stage.addEventListener('contextmenu', e => { e.preventDefault(); const it = e.target.closest('.x-item'); if (it && S.layer === 'list') { const j = +it.dataset.j; if (+it.parentElement.dataset.c === S.cat) { S.sel[curCat().id] = j; layout(); openCtx(); } } });
   stage.addEventListener('wheel', e => { if (S.layer !== 'list') return; e.preventDefault(); const now = performance.now(); if (now - (stage._w || 0) < 90) return; stage._w = now; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) act(e.deltaX > 0 ? 'next' : 'prev'); else act(e.deltaY > 0 ? 'down' : 'up'); }, { passive: false });
-  stage.addEventListener('click', e => { if (e.detail === 0) { const it = e.target.closest('.x-item'); if (it && it.classList.contains('cur')) activate(); } });   // assistive tech and Enter on a button
+  stage.addEventListener('click', e => { if (e.detail === 0 && S.layer === 'list') { const tab = e.target.closest('.x-cat'), it = e.target.closest('.x-item'); if (tab) { S.cat = +tab.dataset.c; layout(); focusCur(); } else if (it && +it.parentElement.dataset.c === S.cat) { if (it.classList.contains('cur')) activate(); else { S.sel[curCat().id] = +it.dataset.j; layout(); focusCur(); } } } });   // assistive tech and Enter on a button
   ctxEl.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { S.ctxSel = +b.dataset.k; runCtx(); } });
   root.addEventListener('pointerdown', e => { if (S.layer === 'ctx' && !e.target.closest('#x-ctx')) { closeCtx(); e.stopPropagation(); } if (S.layer === 'boot') { endBoot(); e.stopPropagation(); } }, true);
 
@@ -582,10 +613,12 @@ export function mountXmb(n0) {
   let padRaf = 0, pprev = {}, rep = {}, hasPad = false;
   function pollPad(now) {
     padRaf = requestAnimationFrame(pollPad);
-    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(x => x && x.connected) : null; if (!gp) { hasPad = false; return; }
-    hasPad = true; const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(x => x && x.connected) : null;
+    const connected = !!gp; if (connected !== hasPad) { hasPad = connected; if (S.open && S.layer === 'list') layout(); }
+    if (!gp) return;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
     const st = { up: b(12) || gp.axes[1] < -0.55, down: b(13) || gp.axes[1] > 0.55, left: b(14) || gp.axes[0] < -0.55, right: b(15) || gp.axes[0] > 0.55, ok: b(0), back: b(1), options: b(3), prev: b(4), next: b(5), start: b(9) };
-    if (S.open || S.layer === 'boot') {
+    if ((S.open || S.layer === 'boot') && !document.querySelector('#n-switch:not([hidden])')) {
       for (const k of ['ok', 'back', 'options', 'prev', 'next']) if (st[k] && !pprev[k]) act(k);
       for (const k of ['up', 'down', 'left', 'right']) { if (st[k]) { if (!pprev[k]) { rep[k] = now + 380; act(k); } else if (now > rep[k]) { rep[k] = now + 110; act(k); } } }
       if (st.start && !pprev.start) { if (S.layer === 'boot') endBoot(); else if (S.layer === 'list') act('pause'); }

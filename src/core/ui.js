@@ -539,7 +539,14 @@ export function mountWorkspace(n0) {
         input.oninput = () => { filter = input.value; apply(); };
         input.onkeydown = e => {
           e.stopPropagation();
-          if (e.key === 'Enter') rows.find(row => !row.hidden)?.click();
+          const visible = rows.filter(row => !row.hidden);
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault(); (e.key === 'ArrowDown' ? visible[0] : visible.at(-1))?.focus();
+          } else if (e.key === 'Enter' && visible.length) {
+            e.preventDefault(); visible[0].focus(); visible[0].click();
+          } else if (e.key === 'Escape' && filter) {
+            e.preventDefault(); input.value = filter = ''; apply();
+          }
         };
       } else filter = '';
       apply();
@@ -558,7 +565,13 @@ export function mountWorkspace(n0) {
   on(details, 'click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.buildTab) { buildTab = b.dataset.buildTab; renderDetails(); return; }
-    if (b.dataset.entity) { a.editor.select([b.dataset.entity], e.shiftKey); return; }
+    if (b.dataset.entity) {
+      const id = b.dataset.entity, focused = b === document.activeElement;
+      a.editor.select([id], e.shiftKey);
+      // Selecting rerenders the inspector. Keep keyboard navigation on the same visible row.
+      if (focused) [...details.querySelectorAll('[data-entity]')].find(row => row.dataset.entity === id && !row.hidden)?.focus({ preventScroll: true });
+      return;
+    }
     if (b.dataset.edit === 'focus') return a.editor.focus();
     if (b.dataset.edit === 'duplicate') return a.editor.duplicate();
     if (b.dataset.edit === 'remove') return a.editor.remove();
@@ -599,7 +612,7 @@ export function mountWorkspace(n0) {
   on(details, 'keydown', e => { if (e.target.matches('input')) e.stopPropagation(); });
   // the editor's lists behave like the XMB lists: arrows move focus row to row with the same tick, Enter opens
   const vlist = (host, sel) => on(host, 'keydown', e => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const rows = [...host.querySelectorAll(sel)].filter(b => !b.disabled), i = rows.indexOf(document.activeElement); if (i < 0) return;
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; const rows = [...host.querySelectorAll(sel)].filter(b => !b.disabled && !b.hidden && b.getClientRects().length), i = rows.indexOf(document.activeElement); if (i < 0) return;
     e.preventDefault(); e.stopPropagation(); const t = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (t !== rows[i]) { t.focus(); try { window.n0iseSound && window.n0iseSound.play('tick'); } catch (err) { /* sound is optional */ } }
   });
   vlist(sidebar, 'nav button'); vlist(details, '.ws-entity-list button');
@@ -615,6 +628,10 @@ export function mountWorkspace(n0) {
   }
   // keep the hierarchy honest after undo, redo, placement and imports (not while the user is typing in it)
   const onCore = () => {
+    if (workspace === 'Build' && buildTab === 'house') {
+      const host = details.querySelector('[data-building-panel]')?.parentNode;
+      if (host) buildPanel.sync(host);
+    }
     if (workspace === 'Build' && buildTab === 'game' && a.level && !details.contains(document.activeElement)) {
       const panel = details.querySelector('[data-course-panel]')?.parentNode;
       if (panel) gamePanel(a,panel);

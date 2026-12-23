@@ -23,14 +23,40 @@ tw('building: a two-storey plan builds, collides, furnishes, undoes in one step 
   return true;
 });
 
-tw('building: the Build panel creates, furnishes and saves a building with no commands typed', '/core.html?start=blank', async () => {
-  const E = n0.app.entities; q('#mode [data-m=edit]').click(); await wait(200); q('[data-workspace=Build]').click(); await wait(400);
+tw('building: the Build panel previews, validates, furnishes a chosen floor and saves a previous building', '/core.html?start=blank', async () => {
+  const E = n0.app.entities; q('#mode [data-m=edit]').click(); await wait(200); q('[data-workspace=Build]').click(); q('[data-build-tab=house]').click(); await wait(400);
   const panel = q('[data-building-panel]'); if (!panel) return 'no building panel';
-  panel.querySelector('[data-bld=floors]').value = '2'; panel.querySelector('[data-bld=floors]').dispatchEvent(new Event('input', { bubbles: true }));
+  const input = (k, value) => { const f = q('[data-bld=' + k + ']'); f.value = value; f.dispatchEvent(new Event('input', { bubbles: true })); };
+  if (!q('[data-bld-preview] svg')) return 'missing plan preview';
+  input('width', '2'); if (!q('[data-bld-act=create]').disabled || panel.querySelector('[data-bld=width]').getAttribute('aria-invalid') !== 'true') return 'invalid dimensions not explained';
+  input('width', '8'); input('floors', '2'); input('preset', 'three');
+  if (q('[data-bld-act=create]').disabled || q('[data-bld-preview] .ws-plan-opening.door') == null) return 'valid plan not previewed';
   q('[data-bld-act=create]').click(); await wait(500); const cur = q('[data-building-current]'); if (!cur) return 'no building after Create';
-  const id = cur.querySelector('h4').textContent; if (![...E.recs.values()].some(r => r.parent === id && r.prefab === 'build.stairs')) return 'two floors but no stairs';
-  q('[data-bld-act=furnish]').click(); await wait(400); if (![...E.recs.values()].some(r => r.parent === id && r.prefab === 'asset')) return 'Furnish placed nothing';
+  const id = q('[data-bld=current]').value; if (![...E.recs.values()].some(r => r.parent === id && r.prefab === 'build.stairs')) return 'two floors but no stairs';
+  if ([...E.recs.values()].filter(r => r.parent === id && r.parameters.opening === 'door').length !== 7) return 'doors do not connect the three-room plan across floors';
+  const change = (field, value) => { const f = q('[data-bld=' + field + ']'); f.value = value; f.dispatchEvent(new Event('change', { bubbles: true })); };
+  change('floor', '1'); q('[data-bld-act=furnish][data-room=bedroom]').click(); await wait(400);
+  const inspect = () => n0.exec({cmd:'building.inspect',id});
+  if (inspect().furnished['bedroom:1'] !== 'bedroom' || inspect().furnished['bedroom:0']) return 'wrong furnished floor';
+  if (!q('[data-building-current]').textContent.includes('1/3 furnished')) return 'furnishing progress missing';
+  n0.exec({cmd:'undo'});
+  if (!q('[data-building-current]').textContent.includes('0/3 furnished')) return 'stale furniture status after undo';
+  n0.exec({cmd:'redo'});
+  if (!q('[data-building-current]').textContent.includes('1/3 furnished')) return 'stale furniture status after redo';
+  input('floors', '1'); q('[data-bld-act=create]').click(); await wait(250);
+  if (q('[data-bld=current]').value === id) return 'second building was not selected';
+  change('current', id); change('floor', '1');
+  if (!q('[data-bld-act=furnish][data-room=bedroom]').textContent.includes('Re-furnish')) return 'previous building progress lost';
   q('[data-bld=prefabName]').value = 'Panel house'; q('[data-bld-act=prefab]').click(); await wait(500);
   if (![...E.recs.values()].some(r => r.prefab === 'prefab.instance')) return 'Save as prefab made no instance';
+  q('[data-workspace=Scene]').click(); await wait(150);
+  for (const id of ['qa-visible-one', 'qa-hidden', 'qa-visible-two']) n0.exec({cmd:'entity.create',id,prefab:'prim.box',position:[0,1,0]});
+  const filter = q('[aria-label="Filter scene"]');
+  filter.focus(); filter.value = 'qa-visible'; filter.dispatchEvent(new Event('input',{bubbles:true}));
+  const down = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+  down(); if (document.activeElement.dataset.entity !== 'qa-visible-one') return 'filter did not focus first result';
+  down(); if (document.activeElement.dataset.entity !== 'qa-visible-two') return 'keyboard navigated a hidden result';
+  document.activeElement.click();
+  if (n0.app.editor.selected()[0] !== 'qa-visible-two' || document.activeElement.dataset.entity !== 'qa-visible-two') return 'selection lost keyboard focus';
   return true;
 });

@@ -231,7 +231,7 @@ function createStudioRender(vector) {
       const value = layer.gradient ?? {kind:'linear',from:[-w/2,0],to:[w/2,0],start:'#e9e5db',end:'#101112'};
       const from = value.from ?? [-w/2,0], to = value.to ?? [w/2,0];
       const g = value.kind === 'radial'
-        ? ctx.createRadialGradient(from[0],from[1],0,to[0],to[1],Math.max(1,Math.hypot(to[0]-from[0],to[1]-from[1])))
+        ? ctx.createRadialGradient(from[0],from[1],0, ...(value.radialMode === 'center' ? from : to),Math.max(1,Math.hypot(to[0]-from[0],to[1]-from[1])))
         : ctx.createLinearGradient(from[0],from[1],to[0],to[1]);
       if (Array.isArray(value.stops) && value.stops.length >= 2) for (const s of value.stops) g.addColorStop(Math.max(0,Math.min(1,s.at)),s.color);
       else { g.addColorStop(0,value.start ?? '#e9e5db'); g.addColorStop(1,value.end ?? '#101112'); }
