@@ -27,10 +27,10 @@ export function without(rings, quad) {
 const groundUnder = (p, height) => { let m = -1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const n = Math.max(1, Math.ceil(Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1]) / 40)); for (let k = 0; k < n; k++) m = Math.max(m, height((p[j] + (p[i] - p[j]) * k / n) / 10, (p[j + 1] + (p[i + 1] - p[j + 1]) * k / n) / 10)); } return m; };
 
 /* a mapped roof is a slab on posts, not a block: posts stand in from the corners and along the long sides, and keep off any street that runs under it */
-function canopy(b, cuts) {
+function canopy(b, cuts, gy) {
   const top = Math.max(cuts.length ? ARCH + .5 : 3, b.h), mh = top - .45, p = b.p, n = p.length, s = area(p) > 0 ? 1 : -1, posts = [], put = (x, y) => { if (within(p, x, y) && !cuts.some(q => within(q, x, y)) && !posts.some(o => Math.hypot(o[0] - x, o[1] - y) < 25)) posts.push([x, y]); };
   for (let i = 0; i < n && posts.length < 40; i += 2) { const j = (i + 2) % n, dx = p[j] - p[i], dy = p[j + 1] - p[i + 1], L = Math.hypot(dx, dy); if (L < 20) continue; const k = Math.max(1, Math.round(L / 80)), nx = -dy / L * 6 * s, ny = dx / L * 6 * s; for (let q = 0; q <= k; q++) { const t = Math.min(L - 7, Math.max(7, L * q / k)) / L; put(p[i] + dx * t + nx, p[i + 1] + dy * t + ny); } }
-  const rings = posts.map(([x, y]) => [x - 1.6, y - 1.6, x + 1.6, y - 1.6, x + 1.6, y + 1.6, x - 1.6, y + 1.6]); return { ...b, parts: [{ id: b.id, p, h: top, mh, hs: b.hs, rs: 'flat' }, ...rings.map(p => ({ id: b.id, p, h: mh, post: true, rs: 'flat' }))], solids: rings };
+  const rings = posts.map(([x, y]) => [x - 1.6, y - 1.6, x + 1.6, y - 1.6, x + 1.6, y + 1.6, x - 1.6, y + 1.6]); return { ...b, parts: [{ id: b.id, p, h: top, mh, gy, hs: b.hs, rs: 'flat' }, ...rings.map(p => ({ id: b.id, p, h: mh, gy, post: true, rs: 'flat' }))], solids: rings };
 }
 export function clearRoads(data, height, skip = () => false) {
   const cells = new Map(), box = b => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < b.p.length; i += 2) { x0 = Math.min(x0, b.p[i]); x1 = Math.max(x1, b.p[i]); y0 = Math.min(y0, b.p[i + 1]); y1 = Math.max(y1, b.p[i + 1]); } return { b, x0, x1, y0, y1 }; };
@@ -49,10 +49,10 @@ export function clearRoads(data, height, skip = () => false) {
       }
     }
   }
-  const swap = new Map(); for (const b of data.buildings) if (b.k === 'roof' && !b.parts?.length && !skip(b) && !hits.has(b)) swap.set(b, canopy(b, []));
+  const swap = new Map(); for (const b of data.buildings) if (b.k === 'roof' && !b.parts?.length && !skip(b) && !hits.has(b)) swap.set(b, canopy(b, [], groundUnder(b.p, height)));
   for (const [b, h] of hits) {
     if (h.len < 3) continue;   // a corner touching the centre line is a drawing error of a metre or so, not a crossing
-    const o = { ...b }, g = groundUnder(b.p, height); if (b.k === 'roof' && !b.parts?.length) { const cap = h.deck - SLAB - g; if (cap < LOW) swap.set(b, null); else swap.set(b, canopy({ ...b, h: Math.min(b.h, cap) }, h.cuts)); continue; } const all = b.parts?.length ? b.parts : [{ id: b.id, p: b.p, h: b.h, mh: b.mh, hs: b.hs }];
+    const o = { ...b }, g = groundUnder(b.p, height); if (b.k === 'roof' && !b.parts?.length) { const cap = h.deck - SLAB - g; if (cap < LOW) swap.set(b, null); else swap.set(b, canopy({ ...b, h: Math.min(b.h, cap) }, h.cuts, g)); continue; } const all = b.parts?.length ? b.parts : [{ id: b.id, p: b.p, h: b.h, mh: b.mh, hs: b.hs }];
     if (h.deck < Infinity) { const cap = h.deck - SLAB - g; if (cap < LOW) { swap.set(b, null); continue; } if (cap < b.h) { o.h = +cap.toFixed(1); o.hs = 'below the bridge'; if (b.parts) o.parts = all.filter(q => (q.mh || 0) < cap - 1).map(q => ({ ...q, h: Math.min(q.h, o.h) })); } o.top = g + o.h; }
     if (h.cuts.length) {
       const open = rings => h.cuts.reduce((r, q) => without(r, q), rings), parts = [];

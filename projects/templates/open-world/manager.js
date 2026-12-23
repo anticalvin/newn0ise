@@ -395,7 +395,7 @@ export class GeoWorld {
     }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
-    const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
+    const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
     this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
     const city=key&&!this.profile; this.sim.maxActors=capeCrowd?7600:city?6800:2600; this.sim.caps={car:city?95:44,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
@@ -460,7 +460,7 @@ export class GeoWorld {
       for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
-        const obb=orientedBox(pts);
+        const obb=roomIn(pts,orientedBox(pts));
         if(kind && (Math.min(obb.w,obb.d)<8 || Math.max(obb.w,obb.d)<11 || hi-lo>1.3))continue;
         cx = obb.x + ox; cz = obb.z + oz; const st = b.station && t?.stations?.find(s => s.id === b.station);
         out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,livery:st?liveryOf(st.name)?.[0]:undefined,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
@@ -1425,6 +1425,12 @@ const join = (a, b) => b ? { bands: [...(a?.bands || []), ...b.bands], polys: [.
 function pointIn(x, z, p) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i] / 10, zi = p[i + 1] / 10, xj = p[j] / 10, zj = p[j + 1] / 10; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; } return ins; }
 function polyArea(p) { let A = 0; const n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } return Math.abs(A) / 2; }
 /* smallest oriented box around a footprint: brute force over edge directions */
+/* an L or U shaped building has open ground inside its box: the shop floor goes in the largest upright rectangle that is all building */
+export function roomIn(p, o) {
+  if (polyArea(p) > .8 * o.w * o.d) return o; const c = Math.cos(o.a), s = Math.sin(o.a), nx = Math.max(4, Math.min(48, Math.round(o.w))), nz = Math.max(4, Math.min(48, Math.round(o.d))), ux = o.w / nx, uz = o.d / nz, H = new Array(nx).fill(0); let best = null;
+  for (let j = 0; j < nz; j++) for (let i = 0; i <= nx; i++) { if (i < nx) { const a = (i + .5) * ux - o.w / 2, b = (j + .5) * uz - o.d / 2; H[i] = pointIn((o.x + a * c - b * s) / 10, (o.z + a * s + b * c) / 10, p) ? H[i] + 1 : 0; let h = H[i]; for (let k = i; k >= 0 && (h = Math.min(h, H[k])); k--) { const A = (i - k + 1) * ux * h * uz; if (!best || A > best.A) best = { A, x: ((i + k + 1) / 2) * ux - o.w / 2, z: (j + 1 - h / 2) * uz - o.d / 2, w: (i - k + 1) * ux, d: h * uz }; } } }
+  return best ? { ...o, area: best.A, w: best.w, d: best.d, x: o.x + best.x * c - best.z * s, z: o.z + best.x * s + best.z * c } : o;
+}
 function orientedBox(p) {
   const n = p.length / 2; let best = null;
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.atan2(p[j * 2 + 1] - p[i * 2 + 1], p[j * 2] - p[i * 2]), c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;

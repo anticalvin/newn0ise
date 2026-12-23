@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { stand } from './stand_buildings.mjs';
+const sq = (x, z, s) => [x, z, x + s, z, x + s, z + s, x, z + s], road = { c: 'residential', p: [-100, 50, 300, 50] };
+test('a tower mapped only from the third floor up reaches the ground', () => { const o = stand({ id: 1, k: 'yes', h: 36, mh: 15, p: sq(0, 0, 100) }, []); assert.equal(o.mh, undefined); assert.equal(o.h, 36); });
+test('an upper storey comes down onto its podium, and one that already sits there is left alone', () => { const base = { id: 2, h: 10, p: sq(0, 0, 200) }, b = { id: 1, k: 'yes', h: 40, p: sq(0, 0, 200), parts: [base, { id: 3, h: 40, mh: 20, p: sq(50, 50, 80) }] }, o = stand(b, []); assert.equal(o.parts.find(q => q.id === 3).mh, 10); assert.equal(stand(o, []), o); });
+test('a thin slab with nothing below becomes a canopy', () => { const o = stand({ id: 1, k: 'yes', h: 4.2, p: sq(0, 0, 100), parts: [{ id: 2, h: 4.2, mh: 3.2, p: sq(0, 0, 100) }] }, []); assert.equal(o.k, 'roof'); assert.equal(o.parts, undefined); });
+test('a building that bridges a street stays up', () => { const b = { id: 1, k: 'yes', h: 14, mh: 6, p: sq(0, 0, 100) }; assert.equal(stand(b, [road]), b); });
