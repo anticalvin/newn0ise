@@ -375,7 +375,7 @@ export function gantries(tile, height) {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
-export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null) {
+export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null, over = null) {
   const lamps = [], trees = [], ix = roadIndex(tile, height);
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
@@ -393,8 +393,8 @@ export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null) 
         if (x < seam || z < seam || x > size - seam || z > size - seam ||
             ix.coverSame(x,z,deck ? .15 : .50,null,lyr,y) || (!deck && ix.cover(x,z,.4)) ||
             (!deck && postOk && !postOk(x, z))) continue;
-        // A ground pole must not pass vertically through an overhead motorway.
-        if (!deck && [2,4,6,8,10,12,14].some(dy => dy < LAMPS[kind].head + 1.5 && ix.coverSame(x,z,1.1,null,lyr,y+dy))) continue;
+        // No pole, on the ground or on a ramp, may pass through a road above it.
+        if ([2,4,6,8,10,12,14].some(dy => dy < LAMPS[kind].head + 1.5 && ix.coverSame(x,z,1.1,null,lyr,y+dy)) || over?.(x, z, y, LAMPS[kind].head + 1.5)) continue;   // `over` knows footbridges too
         lamps.push([x,y,z,Math.atan2(-nx * side, -nz * side),kind,deck ? 1 : 0]); }
       acc = d - L;
     }

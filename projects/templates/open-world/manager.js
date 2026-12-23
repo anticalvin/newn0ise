@@ -639,13 +639,14 @@ export class GeoWorld {
       const r = buildGeometry(t.data, H, b => b.id !== id && !this.landmarks.has(b.id) && (b.h >= 16 || b.p.length > 16), { mid: true }); if (r) { t.sky = new THREE.Mesh(r.geometry, t.mBld); t.group.add(t.sky); t.meshes.push(t.sky); } else t.sky = null; t.skyTried = true; }
     for (const m of t.bld || []) m.visible = next !== 'far';
     if (t.sky) t.sky.visible = next === 'far';
-    if (next === 'near' && !t.props) this.addProps(t); else if (next !== 'near' && t.props) this.dropProps(t);
+    if (next === 'near' && !t.props) { if (t.street) this.addProps(t); }   // before that the bridges are not built, and lamps would be placed through them; the finished tile comes back here
+    else if (next !== 'near' && t.props) this.dropProps(t);
     // ground clutter (flora.js): full density near, trees and rocks only in the mid ring, nothing far away
     const fd = next === 'near' ? 1 : next === 'mid' ? 0.5 : 0;
     if (fd !== (t.floraD || 0)) { this.flora.drop(t.flora); t.flora = null; t.floraD = fd;
       if (fd && t.data && this.floraOn !== false) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); t.flora = this.flora.build(t, H, this.surfaceOn ? (() => { const open = this.venues.open(t.ox, t.oz, T); return (x, z, r) => !(open && open(t.ox + x, t.oz + z)) && this.surface.vegetationOk(t.ox + x, t.oz + z, r); })() : null, fd); if (t.flora) t.group.add(t.flora); } }
   }
-  streetOf(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null); }
+  streetOf(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null, t.decks ? (x, z, y, h) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 2.5; d <= h; d += 2) if (t.decks.at(x + a, z + b, y, y + d) > y + 1.6) return true; return false; } : null); }
   addProps(t) {
     if (t.data.country && !t.vines) { t.vines = vines(t.data, (x, z) => t.hf.at(x, z)) || true; if (t.vines.isObject3D) { t.group.add(t.vines); t.meshes.push(t.vines); } }
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = t.street ||= this.streetOf(t);

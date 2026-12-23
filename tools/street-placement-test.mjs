@@ -19,6 +19,11 @@ test('true grade separation retains a legitimate parapet lamp above another road
   assert(decks.length>10);assert(decks.some(([x,y,z])=>ix.coverSame(x,z,.14,null,0,0)),'projected overlap on the lower level is allowed');
   assert(decks.every(([x,y,z])=>!ix.coverSame(x,z,.14,null,1,y)));
 });
+test('no pole on the ground, on a ramp or under a footbridge runs up through what is above it',()=>{
+  const tile={size:1000,roads:[road(123,'motorway',500,4),{...road(456,'motorway',500,10),p:[5000,1000,5000,9000]}],areas:[],buildings:[]};
+  const out=streetProps(tile,H,()=>true).lamps,low=out.filter(p=>p[1]===4); assert(low.length>10); assert(low.every(([x])=>Math.abs(x-500)>5));
+  assert.equal(streetProps(tile,H,()=>true,null,null,()=>true).lamps.length,0);
+});
 test('tile boundary remains clear of poles when neighbor tile not indexed',()=>{
   const tile={size:1000,roads:[{id:11,c:'motorway',p:[0,5000,10000,5000],deck:Array(201).fill(1000)}],areas:[],buildings:[]};
   const out=streetProps(tile,H,()=>true).lamps;
