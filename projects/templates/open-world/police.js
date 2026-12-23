@@ -30,13 +30,13 @@ export class Police {
   }
   crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(8, this.heat + h); }
-  /* a marked saloon from the same lofted body as the traffic, with two lamps that flash */
-  mesh() {
-    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.48, -0.22); g.add(l); return l; };
+  /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
+  mesh(kind = 'policevan') {
+    const van = kind === 'policevan', { geometry, material } = (Police.models ||= {})[kind] ||= fleetModel(kind), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, van ? 1.9 : 1.48, van ? .06 : -0.22); g.add(l); return l; };
     m.castShadow = true; m.userData.shared = true; g.add(m); g.userData = { r: lamp(-0.28, this.mat.red), bl: lamp(0.28, this.mat.blue) }; g.traverse(o => { if (o.isMesh) o.userData.shared = true; }); return g;
   }
   dispatch(st) {
-    const w = this.w, u = { id: ++this.stats.dispatched, x: st.x, z: st.z, yaw: 0, v: 0, path: [], plan: -9, state: 'respond', st, m: this.mesh(), officers: [], arrived: 0 }; u.yaw = Math.atan2(w.walker.x - st.x, w.walker.z - st.z);
+    const w = this.w, u = { id: ++this.stats.dispatched, x: st.x, z: st.z, yaw: 0, v: 0, path: [], plan: -9, state: 'respond', st, m: this.mesh(this.stats.dispatched % 3 ? 'policevan' : 'police'), officers: [], arrived: 0 }; u.yaw = Math.atan2(w.walker.x - st.x, w.walker.z - st.z);
     // start on the road next to the station
     const n = w.graph.nearest(st.x, st.z, 120, true); if (n) { const E = n.edge, A = E.a, B = E.b; u.x = A.x + (B.x - A.x) * n.t; u.z = A.z + (B.z - A.z) * n.t; }
     this.g.add(u.m); this.units.push(u); return u;
@@ -80,7 +80,7 @@ export class Police {
       band = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 })), lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color: 0x4d8dff }));
     post.position.y = 3.75; sign.position.set(0, 6.3, 0); band.position.set(0, 6.3, 0); lamp.position.set(0, 7.75, 0); lamp.userData.lamp = true; g.add(post, sign, band, lamp);
     const yaw = (Math.abs(Math.round(s.x * 7 + s.z * 3)) % 4) * Math.PI / 2;
-    for (let i = 0; i < 2; i++) { const c = this.mesh(); c.userData.parked = true; c.position.set(-5.5 + i * 3.2, 0, 5.5); c.rotation.y = yaw + Math.PI / 2 * 0; g.add(c); }
+    for (let i = 0; i < 2; i++) { const c = this.mesh(i ? 'police' : 'policevan'); c.userData.parked = true; c.position.set(-5.5 + i * 3.2, 0, 5.5); c.rotation.y = yaw + Math.PI / 2 * 0; g.add(c); }
     return g;
   }
   hudStars() {

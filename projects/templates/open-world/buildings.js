@@ -202,10 +202,12 @@ export function farColours(b, area, region) {
   const palette = CITY_PAINT[region], wc = parseCol(b.col, wallColor(b)), rc = parseCol(b.rc, new THREE.Color(ROOF[Math.floor(hash(b.id * 13) * ROOF.length)])); if (!b.col && palette && (b.k === 'yes' || b.k === 'apartments' || b.k === 'residential')) wc.set(palette[Math.floor(hash(b.id) * palette.length)]);
   const style = facadeStyle(b, b.h, area), sd = hash(b.id * 31 + 7); if (!b.col) styleColour(wc, style, sd, region); return { wall: wc.clone(), roof: rc.clone(), style };
 }
+/* buildings with a shape of their own elsewhere: the two cable stations (cableway.js). Their footprints stay solid here. */
+const OWN_SHAPE = new Set([28198399, 28198401]);
 export function buildGeometry(tile, height, filter, opt = {}) {
   const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
-    const n = p.length / 2; if (n < 3) return;
+    const n = p.length / 2; if (n < 3 || OWN_SHAPE.has(owner.id)) return;
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
     const A = ringArea(xs, zs); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
