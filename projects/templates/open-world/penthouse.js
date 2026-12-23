@@ -5,6 +5,8 @@ import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const BREE = {lat:-33.91754037,lon:18.42165491};
+/* the tile the flat stands in is loaded, with its ground */
+export const suiteReady = world => { const t = world.tiles.get('-2_4'); return !!(t?.hf && t.data?.buildings.some(b => b.id === 1125233758)); };
 export function suite(world) {
   const t=world.tiles.get('-2_4');
   const tower=t?.data?.buildings.find(b=>b.id===1125233758);

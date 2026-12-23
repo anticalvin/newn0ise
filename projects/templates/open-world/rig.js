@@ -71,10 +71,12 @@ export class WorldRig {
       if (w.tilePending(s.x,s.z) || d > this.far * (bz ? 1.8 : 1) || s.tier === 'far') { this.drop(id); continue; }
       if (ac.state === 'dead' || ac.hp <= 0) s.dead = true;
       if (bz || s.dead) {                                      // down, staggering or dead: the sim follows the body, and keeps the person still
+        if (s.still) { ac.poseOverride = null; s.panic = Math.max(s.panic || 0, T + 8); w.sim.leave(s); }
         this.stats.downs++; s.stopT = T + 0.4; const gx = ac.pos.x + ox, gz = ac.pos.z + oz; s.ox = gx - (s.x - (s.ox || 0)); s.oz = gz - (s.z - (s.oz || 0)); s.x = gx; s.z = gz; s.vx = s.vz = 0;
         const m = Math.hypot(s.ox, s.oz); if (m > 7) { s.ox *= 7 / m; s.oz *= 7 / m; }
         continue;
       }
+      const st = s.still; if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; const act = st.pose === 'sit' ? 'sit' : st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null;
       const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
       else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = s.panic > T || dd > 1.6; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }

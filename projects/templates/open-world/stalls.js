@@ -32,7 +32,7 @@ function jeweller() {
     for (let i = 0; i < 9; i++) k.box(s * 1.92 - 0.92 + i * 0.23, 1.9, 0.62, 0.02, 1.62, 0.02, br); }
   k.box(0, 1.32, 0, 1.3, 2.5, 0.12, 0x50555b); k.box(0, 1.32, 0.08, 0.05, 2.4, 0.03, 0x23262a); k.box(0.42, 1.2, 0.1, 0.05, 0.36, 0.06, br); return k.done();
 }
-const sign = (text, bg, fg, w = 512, h = 96, font = '700 58px') => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font + ' "Helvetica Neue", Arial, sans-serif'; x.fillText(text, w / 2, h / 2 + 3, w - 28); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+export const sign = (text, bg, fg, w = 512, h = 96, font = '700 58px') => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font + ' "Helvetica Neue", Arial, sans-serif'; x.fillText(text, w / 2, h / 2 + 3, w - 28); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 export class Stalls {
   constructor(world) {
@@ -68,11 +68,12 @@ export class Stalls {
     for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
     const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n;
   }
-  *all() { for (const l of this.tiles.values()) yield* l; }
+  *all() { for (const l of this.tiles.values()) yield* l; for (const c of this.w.wilds.chunks.values()) if (c.town) yield* c.town.stalls; }   // town shops stand in the generated country (dorp.js)
   near(x, z, r, kind) { let best = null; for (const s of this.all()) { if (kind && s.kind !== kind) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < r) { r = d; best = s; } } return best; }
   /* where the customer stands */
   front(s, d = s.kind === 'jeweller' ? 1.7 : 2.7) { return { x: s.x + Math.sin(s.yaw) * d, z: s.z + Math.cos(s.yaw) * d }; }
   /* solid boxes near a point, for the walker and the car */
-  boxes(x, z) { const out = []; for (const s of this.all()) if (Math.abs(s.x - x) < 9 && Math.abs(s.z - z) < 9) out.push({ c: [s.x, s.y + 1.4, s.z], h: s.kind === 'jeweller' ? [3.2, 1.9, 0.75] : [2.4, 1.6, 1.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
+  boxes(x, z) { const out = []; for (const c of this.w.wilds.chunks.values()) if (c.town) for (const b of c.town.solids) if (Math.abs(b.c[0] - x) < 28 && Math.abs(b.c[2] - z) < 28) out.push(b);
+    for (const s of this.all()) if (!s.built && Math.abs(s.x - x) < 9 && Math.abs(s.z - z) < 9) out.push({ c: [s.x, s.y + 1.4, s.z], h: s.kind === 'jeweller' ? [3.2, 1.9, 0.75] : [2.4, 1.6, 1.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
   clear() { for (const l of this.tiles.values()) for (const s of l) s.mesh?.removeFromParent(); this.tiles.clear(); }
 }

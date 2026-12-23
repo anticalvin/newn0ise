@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { plants, foliageMaterial, PLANTING, choose } from './foliage.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9 };
-const AREA_KIND = { wood: KIND.wood, forest: KIND.wood, scrub: KIND.scrub, heath: KIND.scrub, rock: KIND.rock, bare_rock: KIND.rock, scree: KIND.rock, park: KIND.park, grass: KIND.park, garden: KIND.park, meadow: KIND.park, cemetery: KIND.park, residential: KIND.residential, beach: KIND.beach, sand: KIND.beach, commercial: KIND.built, industrial: KIND.built, retail: KIND.built, pitch: KIND.pitch, water: KIND.water };
+export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9, crop: 10 };
+const AREA_KIND = { crop0: KIND.crop, crop1: KIND.crop, crop2: KIND.crop, crop3: KIND.crop, vineyard: KIND.crop, orchard: KIND.crop, wetland: KIND.scrub, wood: KIND.wood, forest: KIND.wood, scrub: KIND.scrub, heath: KIND.scrub, rock: KIND.rock, bare_rock: KIND.rock, scree: KIND.rock, park: KIND.park, grass: KIND.park, garden: KIND.park, meadow: KIND.park, cemetery: KIND.park, residential: KIND.residential, beach: KIND.beach, sand: KIND.beach, commercial: KIND.built, industrial: KIND.built, retail: KIND.built, pitch: KIND.pitch, water: KIND.water };
 export const CELL = 8;
 
 /* land-use raster (8 m) for one tile from its OSM areas (polygons in tile-local decimetres) */
@@ -39,11 +39,11 @@ export class Flora {
       const r1 = h2(gx + seedX, gz + seedZ), r2 = h2(gx * 3 + seedX + 17, gz * 5 + seedZ + 29), r3 = h2(gx + seedX + 101, gz + seedZ + 211);
       const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step; if (x >= T || z >= T) continue;
       const kind = L.g[Math.min(L.n - 1, Math.floor(z / CELL)) * L.n + Math.min(L.n - 1, Math.floor(x / CELL))];
-      if (kind === KIND.built || kind === KIND.pitch || kind === KIND.water) continue;
+      if (kind === KIND.built || kind === KIND.pitch || kind === KIND.water || kind === KIND.crop) continue;
       const h = H(x, z); if (h < 0.6) continue;
       const sl = Math.hypot(H(x + 4, z) - H(x - 4, z), H(x, z + 4) - H(x, z - 4)) / 8;
       const coast = h < 14 && (H(x + 60, z) < 0.3 || H(x - 60, z) < 0.3 || H(x, z + 60) < 0.3 || H(x, z - 60) < 0.3);
-      const mountain = h > 110 && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
+      const mountain = (t.data.country ? sl > 0.3 : h > 110) && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
       let pick = null, rad = 0.6;
       const tree = list => choose(list, h2(gx + seedX + 5, gz + seedZ + 71)), low = () => choose(P.low, h2(gx + seedX + 9, gz + seedZ + 37)), tuft = P.tuft;
       if (kind === KIND.beach) { if (r3 < 0.03) pick = 'granite'; else if (r3 < 0.12) pick = 'tuft'; }

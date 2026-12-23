@@ -23,7 +23,7 @@ export const STORY = {
     { id: 'ct2', name: 'Lights on Signal Hill', pay: 1500, intro: 'The Nightjars left a case up on Signal Hill. Go up, take it, and come down the other side.', steps: [
       go([-33.9172, 18.4037], 'Drive up Signal Hill', { r: 40 }), fight([-33.9172, 18.4037], 3, 'Nightjars', 'Deal with the Nightjars'), hold([-33.9172, 18.4037], 'Take the case', 2.5), go([-33.9515, 18.3778], 'Take it to Camps Bay', { r: 24, limit: 420 })] },
     { id: 'ct3', name: 'Paper cargo', pay: 2200, intro: 'There is a manifest in the harbour with my name on it. I want it to stop existing.', steps: [
-      go([-33.9128, 18.4330], 'Get into the docks', { r: 40 }), hold([-33.9128, 18.4330], 'Burn the manifest', 4, { crime: 3 }), lose('Shake the harbour police'), go([-33.9290, 18.4610], 'Meet Shireen in Salt River', { r: 18 })] },
+      go([-33.9141, 18.4313], 'Get into the docks', { r: 40 }), hold([-33.9141, 18.4313], 'Burn the manifest', 4, { crime: 3 }), lose('Shake the harbour police'), go([-33.9290, 18.4610], 'Meet Shireen in Salt River', { r: 18 })] },
     { id: 'ct4', name: 'The Strand Street job', pay: 6000, intro: 'One van, two guards, a Friday. After this you can buy the rank.', steps: [
       { do: 'ride', vc: 'cashvan', text: 'Stop a cash van and take it', van: true }, lose(), bring('cashvan', [-33.9335, 18.4700], 'Hide the van in Salt River')] }
   ],
@@ -43,9 +43,9 @@ export const STORY = {
     { id: 'db2', name: 'Point of no return', pay: 1700, intro: 'The Glass Tide are sitting on my container at the Point. Stand them up.', steps: [
       go([-29.8710, 31.0480], 'Go to the Point', { r: 50 }), fight([-29.8710, 31.0480], 4, 'Glass Tide', 'Clear the quay'), hold([-29.8710, 31.0480], 'Open the container', 3), go([-29.8675, 31.0461], 'Leave the key at uShaka', { r: 24 })] },
     { id: 'db3', name: 'Harbour bakkie', pay: 2300, intro: 'There is a bakkie at Maydon Wharf. Do not look under the sail.', steps: [
-      ride('bakkie', 'Take the bakkie at Maydon Wharf', [-29.8765, 31.0045]), { do: 'heat', stars: 2, text: 'They reported it stolen' }, lose(), bring('bakkie', [-29.8090, 31.0380], 'Park it at the Umgeni mouth')] },
+      ride('bakkie', 'Take the bakkie at Maydon Wharf', [-29.8765, 31.0045]), { do: 'heat', stars: 2, text: 'They reported it stolen' }, lose(), bring('bakkie', [-29.8071, 31.0381], 'Park it at the Umgeni mouth')] },
     { id: 'db4', name: 'Sugar run', pay: 6200, intro: 'One last van. Then we both sleep until Monday.', steps: [
-      { do: 'ride', vc: 'cashvan', text: 'Stop a cash van and take it', van: true }, lose(), bring('cashvan', [-29.7440, 31.0830], 'Get the van to Umhlanga')] }
+      { do: 'ride', vc: 'cashvan', text: 'Stop a cash van and take it', van: true }, lose(), bring('cashvan', [-29.7440, 31.0760], 'Get the van to Umhlanga')] }
   ]
 };
 const N = (a, b) => ({ near: [a, b] });

@@ -183,7 +183,7 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 - **Roads** use mapped or inferred lane counts, intersection patches, selected bridge decks and simple traffic signals. Some junctions, turn restrictions and grade separations remain approximate.
 - **Simulation** follows the road graph with local contact checks and Cape crowd schedules. Pedestrians lack a full navigation mesh.
 - **Terrain:** Cape Town is a 96×96 grid per 1 km tile (about 10.4 m), Catmull-Rom resampled from AWS Terrarium zoom 14. The underlying source is still SRTM-class (~30 m), so the grid is smoother and better placed, not truly surveyed at 10 m. For real detail, give the importer a local DEM/DTM: `python3 tools/world/import.py --terrain-only --dem cape.tif --dem-license "..."` (needs `pip install rasterio`; recorded as non-redistributable in the manifest, Terrarium stays the committed fallback). Provenance lives in `manifest.json` under `regions.capetown.terrain`. LODs are strides 1/3/8 of the grid (`lodStride`), `heightAt` always reads the full grid. No terrain editing in the world. The far relief is a 1.5 km grid; the national relief is 2.7 km, so outside Cape Town the ground is smooth and blocky-looking.
-- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide street detail, regions generated on demand.
+- **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, regions generated on demand.
 
 
 ## Street life and the pause screen (December 2026)
@@ -193,6 +193,8 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | City identity | **Working.** Cape Town, Johannesburg and Durban each have their own film grade, air, soil, planting and grass. | `identity.js`, `foliage.js`, `flora.js` |
 | Roads | **Working, still approximated.** Decks clear the street below, carry barriers, meet the land at the same height, and pieces that meet at a bend share one cut. A few steps over 0.12 m remain (13 in the shipped cities when last measured). | `decks.js`, `roads.js` |
 | Spaza shops | **Working, designed.** Up to four per tile on residential streets, always in the same place. Buy food that heals, or rob the till: the shop then stays shut for ten minutes. Positions and names are invented. | `stalls.js`, `life.js` |
+| Small towns | **Real, see "The whole country" below.** The invented main streets (`dorp.js`) are only used where the country data cannot load. | `country.js` |
+| Durban harbour | **Working, approximated.** The bay is open water joined to the sea by its ship channel. The elevation data had it at 0 m and blurred the mouth shut, so the channel is opened by hand in `cape-shore.mjs`; depths are estimated. Cranes, ships and the liner are invented and stand at the real pier, Point and roadstead. | `cape.js`, `tools/world/cape-shore.mjs` |
 | Blackwater Jewellers | **Working.** Beside streets where OpenStreetMap has a jeweller, when there is room. The brand is fiction. | `stalls.js` |
 | Cash vans | **Working, simple.** One at a time. Ram it and it stops, two guards get out, then take the cash or the van. | `life.js` |
 | Missions | **Working.** Four per city at real coordinates, given by one person at the hub, plus side jobs from people on corners, trails and farm roads. Rules are data in `quests.js`. | `quests.js`, `life.js` |
@@ -201,7 +203,54 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 | Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon. No maker's names or badges. | `src/core/carmodel.js` |
 | Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
 
-Tests: `node --test tools/quests-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+Tests: `node --test tools/quests-test.mjs tools/dorp-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+
+## The whole country, and a day in it (December 2026)
+
+Outside the three detailed cities, every tile is now built from OpenStreetMap: 1.94 million streets, tracks, rivers and rails, 3.41 million building footprints, 335 thousand areas and 73 thousand named places, packed by `tools/world/country.py` into 2,101 quarter-degree cells (81 MB, 2.4 MB the largest). The game loads only the cells around you, and the same tile pipeline as the cities builds them.
+
+| What | Status | Where |
+|---|---|---|
+| Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
+| Ground outside the cities | **Approximated.** Heights still come from a grid of about 2.7 km, so mountain towns are much smoother than in life. | `wilds.js`, `terrain.js` |
+| Farmland, vineyards, dams | **Real outlines, invented planting.** | `countryside.js` |
+| Food | **Working.** Shops, cafes and takeaways at their mapped places. What you buy is held in the hand and eaten bite by bite; H puts it away or takes it out, X drops it. Menus follow the province; menus and prices are invented. | `daily.js`, `daily-rules.js` |
+| Petrol | **Working.** The tank runs down, a dry tank stops the car, and an attendant at a mapped station fills it. A tank lasts about 60 km of game driving. Forecourt layouts are invented, and each station takes its band colour from its name. | `daily.js`, `places.js` |
+| Home | **Working.** The Bree Street flat has a street door, a bed that passes the night and saves, a fridge, a wardrobe, a desk, a record player and a lift. | `daily.js` |
+| Jobs and sights | **Working, generated.** People at real shops, schools and libraries send you to other real places nearby. The errands and the people are fiction and do not speak for those businesses. | `daily-rules.js`, `life.js` |
+| Map and routes | **Working.** Streets, places, search, filters and road routes with turn directions. Turn restrictions are not known, and times are estimates. | `map.js`, `router.js` |
+
+Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/core-smoke.mjs "day:" --city-gpu`. Rebuild the data: `python3 -B tools/world/country.py south-africa-261121.osm.pbf` (about six minutes).
+
+## Airfields, harbours, circuits, night and radio (December 2026)
+
+| Area | Status | Where |
+| --- | --- | --- |
+| Venues | **Working.** Runways, taxiways, aprons, piers, pontoons and motor circuits across the country at their mapped shapes, from `tools/world/venues.py`. Widths, markings, kerbs, jumps and which craft stand there are designed. | `venues.js`, `data/world/za/venues/` |
+| Craft | **Working, simplified handling.** Fourteen kinds with their own numbers: three propeller planes, an airliner, a helicopter, speedboat, jet ski, kayak, sloop, motor yacht, trawler, motocross bike, quad and superbike. Not simulators: no stall model, no gears, no damage. Models are built from code and are not real makes. | `crafts.js`, `craftmodels.js`, `touring.js`, `coast.js` |
+| Lap times | **Working.** A full lap of a closed circuit is timed and the best is saved. No opponents. | `venues.js` |
+| Harbour basins | **Working, approximated.** Water is cut to the mapped coastline by `tools/world/harbours.mjs`. The ground grid is 10.4 m, so the shore between quay and water can still look sloped. | `data/world/za/coast.json` |
+| Street lighting | **Working.** Lamps by road class: 5.6 m on streets, 8.4 m on main roads, 12.6 m and brighter on highways. Each tile has one light map that ground, roads and walls read. Lamp places are generated, not surveyed. A pool of six real lights follows you. | `lighting.js`, `manager.js` |
+| Ambient shading | **Working.** Half-resolution depth shading with a depth-aware blur, on in the world only. | `src/core/ambient.js` |
+| Radio | **Working.** Five music stations and one talk station, composed in code. Comma and full stop change station. News lines only report things that are true in your save. Speech uses the computer's own offline English voice when there is one, otherwise words on screen. | `radio.js` |
+| Map | **Working.** Filters for airports, harbours and race tracks. | `map.js` |
+
+| Things you own | **Working.** Every thing is one record with one place (bag, hand, home, worn, shelf or market), so it cannot be copied or lost. Found in the street, bought at real clothes, book, music, craft, sport, furniture, electronics and second-hand shops, given by people you help, or taken. Older food bags move over once. | `goods.js`, `belongings.js` |
+| Stoep Market | **Working, fiction.** On the phone and in the pause menu. A listed thing is reserved, can be taken back, and always sells after 1 to 96 game hours depending on price. Paid once. No network and no real money. | `goods.js`, `src/core/phone/apps-world.js` |
+| Shelf at 16 on Bree | **Working.** Eight places for things you want to see. One home only so far. | `belongings.js` |
+
+Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
+
+## People at places, and shopfronts (December 2026)
+`streetlife.js` puts people where people gather: queues at taxi ranks, seats at spazas and cafés, groups outside shops, fruit tables on busy roads, neighbours on residential streets. Each has fixed hours, a stable id (`tile#s…`) and a place clear of walls and carriageways. E says hello. Fright (a hit, a shot) turns them into ordinary pedestrians who run. Schools, clinics, hospitals and places of worship get no group. Up to 120 a tile in the three cities, 70 elsewhere, all within the simulation's own cap.
+Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a high street is busier than a side road.
+`places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
+**Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
+
+## Being stopped, and being driven (December 2026)
+`custody.js`: at one star an officer walks over and writes a fine: pay it, owe it, or walk away (two stars). At two stars and up, E near an officer puts your hands up. Arrest costs a fine and some hours; you come out at the nearest real station, and a car parked near you goes to its yard for R 450. Earlier fines and arrests raise the next fine, up to double. Nothing you own is taken.
+`rides.js`: wave down a minibus with E, or use a mapped taxi rank or bus station, pick from nearby landmarks or towns further off, and it drives there on the route the map draws. E sleeps through the rest, F gets out when it is slow. Your own car waits where it was. The minibus follows its line exactly (it is not a physics car), slows for bends and for cars in front, but does not stop at red lights.
+Close-up people used to be unable to walk under their own power more than 124 m from the region's origin, a limit from Core's island. The streamed world no longer has it, so officers, angry drivers and crews can chase you.
 
 ## Ground fill, real places, fighting (December 2026)
 

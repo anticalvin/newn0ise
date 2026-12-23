@@ -47,7 +47,7 @@ export function commsApps(host) {
         else { if (phase === 'connected') { k.button('c-loc', 'Send my location', 28, 450, 304, 52, () => { st.say(name, 'I am near ' + host.placeName() + '.', { out: true, loc: host.here() }); os.toast('Location sent to Messages'); }, { icon: 'pin' }); k.button('c-msg', 'Message', 28, 512, 304, 52, () => { host.endCall(); os.stack = [os.stack[0]]; os.push('messages'); os.push('thread', name); }, { icon: 'messages' }); }
           k.button('end', phase === 'connected' || phase === 'dialing' ? 'End call' : 'Close', 28, 590, 304, 56, () => { host.endCall(); if (os.pageId === 'call') os.back(); }, { danger: true, icon: 'phoneoff' }); }
       } },
-    { id: 'reminders', title: 'Alerts',
+    { id: 'reminders', title: 'Reminders',
       draw(os, k) { const P = k.P; let y = k.startScroll(); const ns = st.notes().slice().reverse(); for (const n of ns) { const ic = n.app === 'thread' ? 'messages' : n.app; k.rect(17, y, 326, 84, P.card, 14); k.appIcon(ic, 40, y + 24, 13); k.text(k.fit(n.title, 220, 14, 700), 62, y + 24, 14, P.text, 700); k.text(hh(n.t), 328, y + 24, 11, P.muted, 500, 'right'); k.wrap(n.text, 290, 12.5).slice(0, 2).forEach((t, i) => k.text(t, 30, y + 50 + i * 16, 12.5, P.text, 450)); if (!n.read) k.circle(330, y + 66, 4, P.accent); k.hit('n-' + n.id, n.title, 17, y, 326, 84, () => os.openNote(n)); y += 92; }
         if (!ns.length) { k.glyph('reminders', W / 2, y + 90, 54, P.muted, 1.4); k.text('You’re all caught up', W / 2, y + 144, 17, P.text, 650, 'center'); } else y = k.row('clear', 'Clear all', y + 4, () => st.clearNotes(), { icon: 'trash', chevron: false });
         k.endScroll(y); }, onOpen() { st.readNotes(); } },

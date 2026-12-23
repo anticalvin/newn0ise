@@ -9,6 +9,7 @@ export function lodStride(grid, want) { let s = want; while (s > 1 && grid % s) 
 export class HeightField {
   constructor(tile) {
     this.n = tile.grid + 1; this.size = tile.size; this.step = tile.size / tile.grid;
+    if (tile.heights) { this.h = Float32Array.from(tile.heights); this.baked = true; return; }   // a country tile (country.js) arrives with its ground already shaped
     const raw = decodeHM(tile.hm); this.h = new Float32Array(raw.length); for (let i = 0; i < raw.length; i++) this.h[i] = raw[i] / 10;
     // `hc`: roads baked into the ground region-wide (tools/world/bake_roads.mjs), centimetre offsets from the raw DEM. Baked tiles are never carved at runtime.
     this.baked = !!tile.hc; if (tile.hc) { const c = decodeHM(tile.hc); for (let i = 0; i < c.length && i < this.h.length; i++) this.h[i] += c[i] / 100; }
@@ -69,6 +70,7 @@ function mountainTint(out, h, slope, x, z) {
 const clamp01 = v => Math.max(0, Math.min(1, v));
 /** The ground colours of the region being streamed (identity.js). Call before its tiles are built. */
 export function setLand(g) { DRY.set(g.dry); GREEN.set(g.green); PARK.set(g.park); WOOD.set(g.wood); DRYB.set(g.dryb); LUSH.set(g.lush); }
+const CROP = { crop0: C(0xb49a55), crop1: C(0x6f8a3c), crop2: C(0x8a6a48), crop3: C(0x9aa04e), vineyard: C(0x8f7c55), orchard: C(0x7c7a4a), wetland: C(0x5d6f45) };   // stubble, green maize, ploughed earth, young wheat
 const tmp = new THREE.Color(), mix5 = new THREE.Color(), ROAD_GROUND = C(0x4d4e50);
 export function landColor(h, slope, kind, out = tmp, wx = NaN, wz = NaN) {
   if (h < -0.5) return out.copy(SEA).lerp(SAND, Math.min(1, (h + 40) / 60) * 0.4);
@@ -76,6 +78,7 @@ export function landColor(h, slope, kind, out = tmp, wx = NaN, wz = NaN) {
   if (h < 3.5) out.copy(SAND).lerp(DRY, Math.max(0, (h - 1.5) / 2));
   else out.copy(DRY).lerp(GREEN, Math.min(1, (h - 3) / 60));
   if (kind === 'park') out.lerp(PARK, 0.8); else if (kind === 'wood') out.lerp(WOOD, 0.85); else if (kind === 'beach') out.copy(SAND); else if (kind === 'dry') out.lerp(DRYB, 0.75); else if (kind === 'lush') out.lerp(LUSH, 0.6);
+  else if (CROP[kind]) out.lerp(CROP[kind], 0.72);
   else if (kind === 'residential' || kind === 'commercial' || kind === 'industrial') out.lerp(CITY, 0.5);
   if (kind === 'beach' || (h<2 && !kind)) {
     const wet = 1-THREE.MathUtils.smoothstep(h,0.1,1.65);

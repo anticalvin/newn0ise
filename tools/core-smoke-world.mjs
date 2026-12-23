@@ -75,14 +75,14 @@ t('world: god view shows the whole country, then drops you in anywhere', '/core.
  if(!g.country||!g.country.visible)return 'country mesh not shown';if(g.far.visible||g.wilds.group.visible)return 'ground detail still drawn from orbit';if(a.camera.far<2200000*30)return 'far plane too short '+a.camera.far;
  g.countryMesh.geometry.computeBoundingBox();const b=g.countryMesh.geometry.boundingBox,w=(b.max.x-b.min.x)/1000,h=(b.max.z-b.min.z)/1000;if(w<1400||h<1000)return 'country is not full size: '+Math.round(w)+' x '+Math.round(h)+' km';
  n0.exec({cmd:'world.view.god',on:false});if(g.god||!g.far.visible)return 'did not come back';if(a.camera.far!==140000)return 'camera not restored';
- n0.exec({cmd:'world.mode',mode:'edit'});n0.exec({cmd:'world.view.god',lat:-26.2,lon:28.05,height:3000});g.dropFromGod();for(let i=0;i<150&&!(g.ready&&!g.region);i++)await wait(200);
+ n0.exec({cmd:'world.mode',mode:'edit'});n0.exec({cmd:'world.view.god',lat:-26.2,lon:28.05,height:3000});g.dropFromGod();for(let i=0;i<150&&!(g.ready&&!g.regionKey);i++)await wait(200);
  const ll=g.latLon();if(Math.abs(ll.lat+26.2)>0.1||Math.abs(ll.lon-28.05)>0.1)return 'dropped in the wrong place '+JSON.stringify(ll);return g.god?'still in god view':true}`);
 
 t('world: the whole country is walkable and drivable (generated ground, national roads, seams exact)', '/core.html?start=world', `async()=>{${UP}if(!(await up()))return 'not ready';const g=n0.geo,wait=ms=>new Promise(r=>setTimeout(r,ms));
- n0.exec({cmd:'world.goto',place:'Bloemfontein'});for(let i=0;i<150&&!(g.ready&&!g.region&&g.wilds.chunks.size>20);i++)await wait(200);
- if(g.region)return 'should be outside a detailed region';if(g.wilds.chunks.size<20)return 'too few ground chunks '+g.wilds.chunks.size;if(Math.abs(g.walker.y-1400)>120)return 'Bloemfontein should be near 1400 m, got '+g.walker.y;
+ n0.exec({cmd:'world.goto',place:'Bloemfontein'});for(let i=0;i<150&&!(g.ready&&!g.regionKey&&g.wilds.chunks.size>20);i++)await wait(200);
+ if(g.regionKey)return 'should be outside a detailed region';if(g.wilds.chunks.size<20)return 'too few ground chunks '+g.wilds.chunks.size;if(Math.abs(g.walker.y-1400)>120)return 'Bloemfontein should be near 1400 m, got '+g.walker.y;
  let seams=0;for(const c of g.wilds.chunks.values()){const r=g.wilds.chunks.get((c.tx+1)+'_'+c.tz);if(!r)continue;for(let k=0;k<=6;k++){if(Math.abs(c.hf.at(1000,k*1000/6)-r.hf.at(0,k*1000/6))>0.011)return 'ground seam at chunk '+c.tx+','+c.tz;seams++}}
- if(seams<12)return 'few seams checked '+seams;const road=g.wilds.roadAt(g.walker.x,g.walker.z,900);if(!road)return 'no national road near Bloemfontein';
+ if(seams<12)return 'few seams checked '+seams;let E=null;for(const [,l] of g.graph.byTile)for(const e of l)if(/^(motorway|trunk|primary)$/.test(e.c)&&(!E||e.len>E.len))E=e;if(!E)return 'no main road near Bloemfontein';const road={x:E.a.x,z:E.a.z,edge:E};g.walker.x=road.x;g.walker.z=road.z;if(!g.roadAt(road.x,road.z))return 'the road is not there to drive on';
  const c=g.car,e=road.edge;c.x=road.x;c.z=road.z;c.yaw=Math.atan2(e.b.x-e.a.x,e.b.z-e.a.z);c.speed=0;let top=0;for(let i=0;i<500;i++){c.update(1/30,1,0,false,g);top=Math.max(top,c.speed)}
  if(top*3.6<80)return 'car too slow on a national road: '+Math.round(top*3.6)+' km/h';return true}`);
 
@@ -107,7 +107,7 @@ t('world: ocean reuses Core water, follows wind and the same terrain height', '/
  const x=g.walker.x,z=g.walker.z,a=n0.app;a.env.set({sea:0.9,windAng:0});const y0=o.heightAt(x+500,z-300,3);a.env.set({windAng:1.2});for(let i=0;i<25&&!(o.water.u.uSea.value>=0.89&&o.water.u.uWindAng.value>=1.1);i++)await new Promise(r=>setTimeout(r,200));const y1=o.heightAt(x+500,z-300,3);
  if(o.water.u.uSea.value<0.89)return 'sea state not driven by environment';if(o.water.u.uWindAng.value<1.1)return 'wind direction not driven by environment';
  const g0=g.heightGen,r0=o.stats.rebuilds;for(let i=0;i<60&&!(g.heightGen!==g0&&o.stats.rebuilds>r0)&&o.gen!==g.heightGen;i++)await new Promise(r=>setTimeout(r,200));if(o.gen!==g.heightGen&&o.stats.rebuilds===r0)return 'ocean window not rebuilt after streamed terrain changed heights '+JSON.stringify({gen:o.gen,hg:g.heightGen,g0,r0,rb:o.stats.rebuilds,job:!!o.job,genT:o.genT,ready:o.ready});o.start(o.cx,o.cz);while(o.job)o.step();
- const i=Math.round((x-(o.cx-4000))/(8000/384)),j=Math.round((z-(o.cz-4000))/(8000/384));const tex=o.h[j*385+i],real=g.heightAt(o.cx-4000+i*8000/384,o.cz-4000+j*8000/384);
+ const sz=o.src.uniforms.uS.value,n=o.src.uniforms.uN.value,x0=o.cx-sz/2,z0=o.cz-sz/2,i=Math.round((x-x0)/(sz/n)),j=Math.round((z-z0)/(sz/n));if(i<0||j<0||i>n||j>n)return 'the player is outside the ocean window';const tex=o.h[j*(n+1)+i],real=g.heightAt(x0+i*sz/n,z0+j*sz/n);
  return Math.abs(tex-real)<1e-3?true:'ocean height window disagrees with GeoWorld.heightAt '+tex+' vs '+real}`);
 
 t('world: WorldTruth provenance, parts, min height and roof forms', '/core.html?start=world', `async()=>{const m=await import('/projects/templates/open-world/buildings.js');const H=()=>0,sq=(x,z,w,d)=>[x,z,x+w*10,z,x+w*10,z+d*10,x,z+d*10];

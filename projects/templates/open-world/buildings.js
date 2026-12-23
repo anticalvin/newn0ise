@@ -1,7 +1,8 @@
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
 import { grain, groundFinish, facadeFinish } from './finish.js';
-import { roadIndex, carriageWidth } from './roads.js';
+import { roadIndex, carriageWidth, deckVerts } from './roads.js';
+import { LAMPS, lampKind } from './lighting.js';
 import * as THREE from 'three';
 
 const WALL = { house: [0xe8e1d2, 0xdcd0bb, 0xf0ece4, 0xd7c3a3], apartments: [0xd9cdb8, 0xc9bfae, 0xe0d6c4], commercial: [0xa9acaf, 0xb8bcc0, 0x9a9da0], office: [0x8f979d, 0xa3abb2, 0x7f878d], industrial: [0xa9a79f, 0x9b9a93], retail: [0xd0c7b6, 0xc2b8a6], yes: [0xe2d9c8, 0xd2c8b4, 0xc4bba9, 0xeae5db] };
@@ -188,19 +189,13 @@ export function buildGeometry(tile, height, filter, opt = {}) {
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
 export const uSoil = { value: new THREE.Vector3(0.6, 0.5, 0.38) };   // shared: the earth colour of the region (identity.js)
 let _noLamps; const noLamps = () => { if (!_noLamps) { _noLamps = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); _noLamps.needsUpdate = true; } return _noLamps; };
-/** Light on the ground from every street lamp of a tile, one texel per 2.5 m. The materials above read it, so a whole city is lit for the price of one texture lookup. */
-export function lampMap(lamps, size = 1000) {
-  const n = 400, k = n / size, R = 23, d = new Uint8Array(n * n);
-  for (const [x, , z] of lamps) for (let j = Math.max(0, Math.floor((z - R) * k)); j <= Math.min(n - 1, Math.ceil((z + R) * k)); j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= Math.min(n - 1, Math.ceil((x + R) * k)); i++) { const e = Math.hypot((i + 0.5) / k - x, (j + 0.5) / k - z) / R; if (e >= 1) continue; const v = (1 - e * e) ** 2 * 250, q = j * n + i; d[q] = Math.min(255, d[q] + v * (1 - d[q] / 300)); }
-  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
-}
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
 export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, org = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.02, side });
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
   const road = !!polygonOffset;
   if (road) m.defines = { CAPE_ROAD: 1 };
-  const u = { uGrain:{ value:grain() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil }; m.userData.u = u;
+  const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
   m.customProgramCacheKey = () => (windows ? 'geo-tile-windows' : road ? 'geo-road' : 'geo-tile') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
@@ -210,9 +205,9 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat winLit=0.0;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;\n{ float lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).r : 0.; totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .66, .33) * lampLight * lampLight * 5.2 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*vec3(1.0,0.78,0.45)*1.7;\n{ vec2 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rg : vec2(0.); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g) * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
     const extra = windows ? 'varying vec4 vFacade;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade;' : road ? 'attribute vec3 aRoad;' : '';
     const assign = windows ? 'vFacade=aFacade;' : road ? 'vRoad=aRoad;' : '';
@@ -227,6 +222,13 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
         float patchy = smoothstep(.54, .74, gn(gp * .071) * .55 + gn(gp * .31 + 9.) * .45); vec3 soil = uSoil * uSoil * (.55 + .7 * gn(gp * 2.3));
         diffuseColor.rgb = mix(diffuseColor.rgb, soil, patchy * greenish * .62);
         float peb = gn(gp * 9.7) * gn(gp * 23.); diffuseColor.rgb *= 1. + near * (peb * 1.5 - .38); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .3 * step(.62, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
+        // City ground: concrete pavers and tar where the map is built up solid, worn earth along the edges. The surface raster (surface.js) says where.
+        vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float hard = smoothstep(.42, .58, gr.r), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
+        if (hard > 0.) { vec2 pv = gp * vec2(1.65, 1.65); float block = step(.52, gn(gp * .021)); pv.x += .5 * mod(floor(pv.y), 2.) * block; vec2 pe = abs(fract(pv) - .5); float joint = smoothstep(.455, .49, max(pe.x, pe.y)) * (1. - smoothstep(14., 46., far)), tone = gh(floor(pv));
+          vec3 slab = mix(vec3(.205, .2, .19), vec3(.235, .185, .15), block * .8) * (.82 + .2 * tone * near + .3 * gn(gp * .37) + .12 * gn(gp * 6.)); slab *= 1. - .5 * joint; slab *= 1. - .3 * smoothstep(.6, .78, gn(gp * .55 + 31.)); 
+          if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
+          diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));
         float steep = 1.0 - smoothstep(0.55, 0.95, vWN.y); float band = 0.5 + 0.5 * sin(vWP.y * 0.967 + gn(gp * 0.2) * 3.0); diffuseColor.rgb *= 1.0 - 0.2 * steep * band * (0.5 + 0.5 * gn(gp * 0.9)); }`);
   };
   return m;
@@ -286,17 +288,17 @@ export function gantries(tile, height) {
 }
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
-export function streetProps(tile, height, roadsOk, vegOk = null) {
+export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null) {
   const lamps = [], trees = [], ix = roadIndex(tile);
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
-    let acc = hash(r.id) * 30; const side = hash(r.id * 3) > 0.5 ? 1 : -1;
+    if (r.tunnel === 'yes' || r.dirt || (tile.country && !tile.town && !/^(motorway|trunk)$/.test(r.c))) continue; const kind = lampKind(r.c), wide = kind === 1 && !/yes/.test(r.oneway || ''), deck = r.deck ? deckVerts(r) : null; let acc = hash(r.id) * 24, side = hash(r.id * 3) > 0.5 ? 1 : -1;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
-      const nx = -(bz - az) / L, nz = (bx - ax) / L;
-      const off = carriageWidth(r) / 2 + 1.9;     // beside the pavement, never on the carriageway, whatever the road's width
-      for (let d = acc; d < L; d += 38) { const x = ax + (bx - ax) * d / L + nx * off * side, z = az + (bz - az) * d / L + nz * off * side; if (!ix.cover(x, z, 1.1) && (!vegOk || vegOk(x, z, 0.4))) lamps.push([x, height(x, z), z]); acc = d + 38 - L; }
-      acc = Math.max(0, acc - 0);
+      const nx = -(bz - az) / L, nz = (bx - ax) / L, gap = LAMPS[kind].gap;
+      const off = carriageWidth(r) / 2 + (deck ? .25 : kind === 2 ? 1.7 : 1.35);     // at the back of the kerb or on the parapet, never on the carriageway, whatever the road's width
+      let d = acc; for (; d < L; d += gap) { if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; if (x < 0 || z < 0 || x > 1000 || z > 1000 || (!deck && (ix.cover(x, z, .5) || (postOk && !postOk(x, z))))) continue; lamps.push([x, deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z), z, Math.atan2(-nx * side, -nz * side), kind, deck ? 1 : 0]); }
+      acc = d - L;
     }
   }
   for (const a of tile.areas || []) {
@@ -309,5 +311,5 @@ export function streetProps(tile, height, roadsOk, vegOk = null) {
       if (ins && trees.length < 900 && (!vegOk || vegOk(jx, jz, 1.2))) trees.push([jx, height(jx, jz), jz, 0.8 + ((seed >>> 4) % 60) / 100]);
     }
   }
-  return { lamps: lamps.slice(0, 700), trees };
+  return { lamps: lamps.slice(0, 1400), trees };
 }

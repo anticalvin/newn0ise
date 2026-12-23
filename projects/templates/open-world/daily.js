@@ -1,0 +1,158 @@
+// An ordinary day in South Africa: food you buy at a real shop, hold and eat; a tank that runs down and real petrol stations with an attendant; your flat, with a bed, a fridge and a
+// wardrobe; and real places worth stopping at. Rules and words are in daily-rules.js; life.js owns the save, the people and what E does.
+import * as THREE from 'three';
+import { BREE } from './penthouse.js';
+import { awake } from './streetlife.js';
+import { Custody } from './custody.js';
+import { Belongings } from './belongings.js';
+import { GOODS, stock } from './goods.js';
+const stockCloth = i => GOODS[i.def]?.[6];
+import { FOOD, DRINK, OUTFITS, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
+
+/* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
+export function slabAt(pumps, x, z, h) { for (const p of pumps) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz > 170) continue; const u = Math.abs(dx * p.c - dz * p.s), v = Math.abs(dx * p.s + dz * p.c), o = Math.max(u - 9, v - 6.5); if (o < 1.6 && p.y > h) h = o <= 0 ? p.y : p.y + (h - p.y) * o / 1.6; } return h; }
+const V = new THREE.Vector3(), V2 = new THREE.Vector3(), STAY = 420, mats = new Map();
+const mat = (c, r = 0.75) => { const k = c + '/' + r; return mats.get(k) || mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r })).get(k); };
+/* one thing you can hold. Its parts are ordered so that each bite takes the next one away. */
+export function foodMesh(name) {
+  const [, , shape, n, col] = FOOD[name], g = new THREE.Group(), bits = [], put = (geo, m, x = 0, y = 0, z = 0, bite = true) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); if (bite) bits.push(o); return o; }, paper = mat(0xf4f1e8, 0.9);
+  if (shape === 'roll' || shape === 'stick') { const L = shape === 'roll' ? 0.24 : 0.2, r = shape === 'roll' ? 0.034 : 0.012; for (let i = n - 1; i >= 0; i--) { put(new THREE.CylinderGeometry(r * (i === n - 1 ? 0.8 : 1), r, L / n * 1.02, 12).rotateX(Math.PI / 2), mat(col), 0, 0, (i + 0.5) * L / n - 0.06); if (shape === 'roll' && r > 0.02) { const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, L / n), mat(0x9c3b22)); f.position.y = 0.028; bits.at(-1).add(f); } } if (shape === 'roll') put(new THREE.CylinderGeometry(0.038, 0.038, 0.1, 12, 1, true).rotateX(Math.PI / 2), paper, 0, 0, -0.03, false); }
+  else if (shape === 'cup' || shape === 'can') { const cup = shape === 'cup'; put(new THREE.CylinderGeometry(cup ? 0.04 : 0.032, cup ? 0.03 : 0.032, cup ? 0.115 : 0.12, 18), mat(col, cup ? 0.8 : 0.3), 0, 0.02, 0, false); put(new THREE.CylinderGeometry(cup ? 0.042 : 0.026, cup ? 0.042 : 0.032, 0.012, 18), mat(cup ? 0x2a1c14 : 0xc9cdd0, 0.4), 0, cup ? 0.082 : 0.086, 0, false); if (cup) put(new THREE.CylinderGeometry(0.0375, 0.034, 0.05, 18), mat(0x8a5a36), 0, 0.02, 0, false); }
+  else if (shape === 'bowl' || shape === 'wrap') { put(new THREE.CylinderGeometry(0.075, 0.05, 0.045, 18), shape === 'bowl' ? mat(0xf5f3ee, 0.6) : paper, 0, 0, 0.02, false); for (let i = 0; i < n; i++) { const a = i / n * 6.28, k = put(shape === 'bowl' ? new THREE.SphereGeometry(0.036, 10, 8) : new THREE.BoxGeometry(0.02, 0.09, 0.02), mat(i % 2 ? col : 0xa24a22), Math.cos(a) * 0.03, 0.03, 0.02 + Math.sin(a) * 0.03); k.rotation.set(0.3 * Math.sin(a), a, 0.3 * Math.cos(a)); } }
+  else if (shape === 'block') { for (let i = 0; i < n; i++) put(new THREE.BoxGeometry(0.047, 0.075, 0.047), mat(col), i % 2 ? 0.025 : -0.025, 0.02, i > 1 ? 0.045 : -0.005); put(new THREE.BoxGeometry(0.07, 0.02, 0.07), mat(0xa2421c), 0, 0.06, 0.02, false); }
+  else if (shape === 'tri' || shape === 'pie') { for (let i = n - 1; i >= 0; i--) put(new THREE.CylinderGeometry(0.085, 0.085, 0.026, 6, 1, false, i * 1.05 / n, 1.05 / n), mat(col), 0, 0.02, -0.02); }
+  else if (shape === 'kit') { put(new THREE.BoxGeometry(0.17, 0.12, 0.06), mat(col), 0, 0, 0.02); put(new THREE.BoxGeometry(0.06, 0.018, 0.062), mat(0xffffff), 0, 0, 0.021, false); put(new THREE.BoxGeometry(0.018, 0.06, 0.062), mat(0xffffff), 0, 0, 0.021, false); }
+  else for (let i = 0; i < n; i++) put(new THREE.SphereGeometry(0.046, 14, 10, i / n * 6.283, 6.283 / n), mat(col), 0, 0.02, 0.02);
+  for (const b of bits) if (b.material.side !== THREE.DoubleSide) b.material.side = THREE.DoubleSide; g.userData.bits = bits; return g;
+}
+
+export class Daily {
+  constructor(life) { this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); this.law = new Custody(this); }
+  get me() { const m = this.l.data.me ||= {}; if (!m.goods && !m.fridge) m.fridge = ['Milk tart', 'Naartjie', 'Cold drink']; if (m.fuel == null || !m.seen) { m.fuel ??= 0.62; m.outfit ??= -1; m.seen ||= {}; m.nights ??= 0; } return m; }
+  get goods() { return this.own.g; }
+  prov() { const p = this.w.latLon(); return provinceOf(p.lat, p.lon); }
+  local() { return spaza(this.prov()); }
+  get cash() { return this.w.play.record.credits; }
+  spend(n) { if (this.cash < n) { this.w.shell.note('Not enough money'); return false; } this.l.pay(-n); return true; }
+
+  // ---------- food ----------
+  give(name) { if (!FOOD[name]) return; if (this.held || this.w.driving) this.goods.add(name, { by: 'bought' }); else { this.goods.add(name, { by: 'bought' }); this.hold(name); } this.l.save(); }
+  fits(name) { return !(this.held || this.w.driving) || this.goods.room > 0 || this.goods.food().some(i => i.def === name); }
+  /* out of the bag and into the hand: the record moves with it, so a closed page never eats your lunch */
+  hold(name) { this.away(true); const it = this.goods.food().find(i => i.def === name); if (it) { this.goods.use(it.id); this.goods.add(name, { at: 'hand', by: it.by }); } this.held = { name, left: FOOD[name][3], mesh: foodMesh(name), root: new THREE.Group() }; this.held.root.add(this.held.mesh); this.held.root.rotation.order = 'YXZ'; this.l.group.add(this.held.root); this.w.brawl.holster(); }
+  /* put back in the bag (keep) or gone */
+  away(keep) { const h = this.held; if (!h) return; h.root.removeFromParent(); h.root.traverse(o => o.geometry?.dispose()); this.held = null; this.biteT = 0; const it = this.goods.in('hand')[0]; if (it) this.goods.use(it.id); if (keep && h.left === FOOD[h.name][3]) this.goods.add(h.name, { by: 'bought' }) || this.goods.add(h.name, { by: 'bought', at: 'fridge' }); }
+  bag() { return this.goods.food().map(i => [i.def, i.q]); }
+  fridge() { return this.goods.food('fridge').flatMap(i => Array(i.q).fill(i.def)); }
+  /* H: food away, or the next thing out of the bag */
+  swap() { if (this.held) { if (this.held.left < FOOD[this.held.name][3]) return this.w.say('Finish it, or drop it with X', 2400); this.away(true); return this.w.say('Put away', 1500); } const [n] = this.bag()[0] || []; if (!n) return this.w.say('Nothing to eat on you. Spazas, cafés and garages sell food', 3200); this.hold(n); this.w.say(n, 1500); }
+  eat() { const h = this.held; if (!h || this.biteT > 0) return; this.biteT = 1.15; this.bitten = false; this.w.a.hap?.(); }
+  stepFood(dt) {
+    const h = this.held, w = this.w, P = w.a.player; if (!h) return; if (w.driving || w.tour.mode || w.walker.swimming || w.brawl.weapon !== 'fists') { this.away(true); return; }
+    h.root.visible = !w.a.phone?.open && !w.home;
+    if (this.biteT > 0) {
+      this.biteT -= dt;
+      if (!this.bitten && this.biteT < 0.62) { this.bitten = true; h.left--; const bits = h.mesh.userData.bits; if (bits.length) { const gone = Math.round(bits.length * (1 - h.left / FOOD[h.name][3])); bits.forEach((b, i) => { b.visible = i >= gone; }); } const max = P.maxHp || 120; P.hp = Math.min(max, (P.hp ?? max) + FOOD[h.name][1] / FOOD[h.name][3]); }
+      if (this.biteT <= 0) { if (h.left <= 0) { const n = h.name; this.away(false); this.me.eaten = (this.me.eaten || 0) + 1; this.l.save(); w.say(this.me.eaten % 5 === 1 ? n + '. That is better' : n + ' finished', 1800); } }
+    }
+  }
+
+  /* the arm: held in front of you, up to the mouth for a bite (the street's character state, brawl.js) */
+  pose(st) { const h = this.held; if (!h || !st || typeof st !== 'object' || st.act || !h.root.visible) return; st.act = this.biteT > 0 ? DRINK.test(h.name) ? 'drink' : 'eat' : 'carry1'; st.actT = this.biteT > 0 ? 1.15 - this.biteT : 1; st.actHold = this.biteT <= 0; }
+  /* after the body has moved: the food sits in the palm of whichever hand is really drawn */
+  late(yaw) {
+    const h = this.held; if (!h) return; const c = this.w.a.player.character, m = c.model, hand = m?.boneOf?.('hand.R') || c.armR.end, low = m?.boneOf?.('lowArm.R') || c.armR.lo; hand.updateWorldMatrix(true, false); low.updateWorldMatrix(true, false); V.setFromMatrixPosition(hand.matrixWorld); V2.setFromMatrixPosition(low.matrixWorld); V2.subVectors(V, V2).normalize();
+    const up = this.biteT > 0 ? Math.sin(Math.min(1, (1.15 - this.biteT) / 0.36) * Math.PI / 2) * Math.min(1, this.biteT / 0.4) : 0, drink = DRINK.test(h.name); h.root.position.copy(V).addScaledVector(V2, m ? 0.085 : 0.02); h.root.position.x += Math.sin(yaw) * 0.03; h.root.position.z += Math.cos(yaw) * 0.03; h.root.position.y += 0.025; h.root.rotation.set(drink ? -1.1 * up : -0.12, yaw + (drink ? 0 : Math.PI * 0.8 * up), 0);
+  }
+
+  // ---------- petrol ----------
+  get litres() { return this.me.fuel * tank(this.w.car.clsId); }
+  get dry() { return this.w.driving && this.me.fuel <= 0; }
+  stepFuel(dt) {
+    const w = this.w, c = w.car; if (!w.driving || this.l.rides.on) { this.last = null; this.pump = null; return; } const sig = c.clsId + '|' + Math.round((c.hue || 0) * 500); if (this.sig && this.sig !== sig) { this.me.fuel = 0.25 + (Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2)) * 0.6); this.warned = false; } this.sig = sig;
+    if (this.last) { const d = Math.hypot(c.x - this.last.x, c.z - this.last.z); if (d < 12) this.me.fuel = Math.max(0, this.me.fuel - burn(c.clsId, d, c.aLong / 7) / tank(c.clsId)); } this.last = { x: c.x, z: c.z };
+    if (this.me.fuel < 0.14 && !this.warned) { this.warned = true; const s = this.station(); w.say(s ? `Low on petrol · ${s.name}, ${s.d < 950 ? Math.round(s.d / 10) * 10 + ' m' : (s.d / 1000).toFixed(1) + ' km'}` : 'Low on petrol', 5000); } if (this.me.fuel > 0.2) this.warned = false;
+    const p = this.pump; if (!p) return; if (Math.abs(c.speed) > 0.6 || Math.hypot(p.x - c.x, p.z - c.z) > 13) { this.pump = null; w.say(p.litres.toFixed(1) + ' litres · R ' + Math.round(p.paid), 2600); this.l.save(); return; }
+    const add = Math.min(dt * 9, p.want - p.litres), cost = add * PETROL; if (this.cash < cost) p.want = p.litres; else { p.litres += add; p.paid += cost; p.owe += cost; this.me.fuel = Math.min(1, this.me.fuel + add / tank(c.clsId)); if (p.owe >= 1) { const r = Math.floor(p.owe); w.play.record.credits -= r; p.owe -= r; } }
+    if (p.litres >= p.want - 0.001) { this.pump = null; w.play.save(); this.l.save(); w.say(p.litres.toFixed(1) + ' litres · R ' + Math.round(p.paid) + ' · drive safe', 3200); w.a.hap?.(); this.l.event = 'fuel'; }
+  }
+  /* forecourts in the tiles around you (built by places.js) */
+  *pumps() { for (const t of this.w.tiles.values()) for (const p of t.pumps || []) yield p; }
+  station() { const w = this.w, me = w.focus(); let best = null; for (const p of this.pumps()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (!best || d < best.d) best = { ...p, d }; } if (!best && w.land?.on) for (const p of w.land.pois(me.x, me.z, 30000, q => q.k === 'amenity:fuel')) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (!best || d < best.d) best = { x: p.x, z: p.z, name: p.n || 'Petrol station', d }; } return best; }
+  at(r) { const me = this.w.driving ? this.w.car : this.w.walker; let best = null, bd = r; for (const p of this.pumps()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; best = p; } } return best; }
+  forecourt(p) {
+    const w = this.w, c = w.car, T = tank(c.clsId), room = T * (1 - this.me.fuel), full = Math.ceil(room * PETROL); this.here = p; if (!w.driving) return this.menuAt(p.name, 'amenity:fuel', 'Petrol station shop');
+    w.shell.talk(p.attendant || 'Attendant', p.name, room < 1 ? 'She is full to the neck already. Shall I do the windscreen?' : `Unleaded is R ${PETROL.toFixed(2)} a litre. You have ${Math.round(this.litres)} of ${T}. Fill her up?`, [...(room >= 1 ? [['life:fuel:full', 'Fill up', 'R ' + full], ...(full > 200 ? [['life:fuel:200', 'R 200 worth', (200 / PETROL).toFixed(1) + ' L']] : [])] : []), ['life:fuel:wash', 'Oil, water, windscreen', 'R 10 tip'], ['close', 'Drive on']], p.name);
+  }
+  fuel(a) {
+    const w = this.w, c = w.car, p = this.here; w.play.close();
+    if (a === 'call') { const cost = Math.min(180, Math.max(0, this.cash)); if (cost) this.l.pay(-cost); this.me.fuel = Math.min(1, 10 / tank(c.clsId)); this.l.save(); return w.say(cost ? 'Ten litres in a cold drink bottle · R ' + cost : 'Pay me when you can, says the driver', 4200); }
+    if (a === 'wash') { if (this.spend(10)) { this.me.shine = 1; w.say('Clean glass, right pressures. Sharp sharp', 2800); } return; }
+    const room = tank(c.clsId) * (1 - this.me.fuel), want = Math.min(room, (a === 'full' ? 1e9 : +a) / PETROL, this.cash / PETROL); if (want < 0.2) return w.shell.note('Not enough money'); this.pump = { x: p?.x ?? c.x, z: p?.z ?? c.z, want, litres: 0, paid: 0, owe: 0 };
+  }
+
+  // ---------- real shopfronts, beds and sights ----------
+  menuAt(name, k, role, got) {
+    const prov = this.prov(), list = menu(k, prov); this.shopAt = { name, k, role }; if (!list) return; this.w.shell.menu(name, role, list, this.cash, got, 'life:take:');
+  }
+  take(i) { const s = this.shopAt, g = s && menu(s.k, this.prov())[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
+  sight(p) {
+    const w = this.w, m = this.me, first = !m.seen[p.id], ll = w.frame.toLatLon(p.x, p.z), pr = provinceOf(ll.lat, ll.lon); if (first) { m.seen[p.id] = [p.n, p.k, pr]; this.l.pay(famous(p.n) ? 200 : 60); this.l.save(); w.a.hap?.(); }
+    w.shell.talk(p.n, '', sightNote(p.n, p.k), [['close', first ? 'Take a photo' : 'Walk on', first ? '+ R ' + (famous(p.n) ? 200 : 60) : '']], kindName(p.k) + ' · ' + PROVINCE[pr]);
+  }
+  stay(p) { this.w.shell.talk(p.n, 'Reception', 'One room left, breakfast is at seven and the geyser needs ten minutes.', [['life:stay:7', 'Sleep until morning', 'R ' + STAY], ['life:stay:18', 'Nap until evening', 'R ' + STAY], ['close', 'Just looking']], kindName(p.k)); this.bill = STAY; }
+  sleep(hour, free) {
+    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
+  }
+
+  // ---------- home ----------
+  /* the flat in its own coordinates: where to stand, how close, what E does */
+  spots() { return [[5.27, -3.3, 1.7, 'Sleep', 'bed'], [-5, -6.2, 1.6, 'Open the fridge', 'fridge'], [2.9, -6.6, 1.1, 'Change clothes', 'wardrobe'], [3.05, 1.25, 1.35, 'Look at your shelf', 'shelf'], [5.45, 2.2, 1.5, 'Sit at the desk', 'desk'], [0.4, 2.2, 1.2, 'Put a record on', 'music'], [0, 7, 1.6, 'Look at the city', 'view'], [0, -6.9, 1.3, 'Take the lift down', 'lift']]; }
+  homeAim() {
+    const w = this.w, h = w.home, dx = w.walker.x - h.x, dz = w.walker.z - h.z, c = Math.cos(h.angle), s = Math.sin(h.angle), u = dx * c - dz * s, v = dx * s + dz * c; let best = null, bd = 9; for (const [x, z, r, text, id] of this.spots()) { const d = Math.hypot(u - x, v - z); if (d < r && d < bd) { bd = d; best = { kind: 'home', id, text }; } } return best;
+  }
+  homeUse(id) {
+    const w = this.w, sh = w.shell, m = this.me; if (id === 'lift') return w.street(); if (id === 'bed') return sh.talk('Your bed', '16 on Bree', 'The city hums, but not loudly.', [['life:sleep:7', 'Sleep until morning'], ['life:sleep:18', 'Nap until evening'], ['close', 'Not tired']], 'Saves the game');
+    if (id === 'fridge') return sh.talk('Fridge', '16 on Bree', this.fridge().length ? 'What is left:' : 'A light bulb and half a lemon. Bring something home.', [...this.fridge().slice(0, 6).map((n, i) => ['life:fridge:' + i, n]), ...(this.bag().length ? [['life:stock', 'Put my shopping in']] : []), ['close', 'Close it']], this.fridge().length + ' things');
+    if (id === 'wardrobe') return sh.talk('Wardrobe', '16 on Bree', 'What sort of day is it?', [...OUTFITS.map((o, i) => ['life:wear:' + i, o[0], m.outfit === i && !this.goods.in('worn').length ? 'On' : '']), ...(this.goods.items.some(i => stockCloth(i)) ? [['own:kind:Clothes', 'Clothes I bought']] : []), ['close', 'Stay as I am']], 'Clothes');
+    if (id === 'shelf') { this.own.pick = 0; sh.pause(true); return sh.page('things'); }
+    if (id === 'desk') { sh.pause(true); return sh.page('missions'); } if (id === 'music') { return this.music(!this.beat); } if (id === 'view') { const T = w.a.env.p.time; return w.say(T > 19 || T < 5.5 ? 'Table Bay in the dark, every ship a small street' : T > 16.8 ? 'Signal Hill is about to eat the sun' : 'The mountain has its cloth on, or it does not. Look left', 3800); }
+  }
+  /* a slow two-chord vamp for the record player: sine keys and a soft bass, quiet, stops when you leave */
+  music(on) { clearInterval(this.beat); this.beat = 0; if (this.gain) { this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.2); this.gain = null; } if (!on) return this.w.say('Needle up', 1400); const C = this.ctx ||= new AudioContext(), g = this.gain = C.createGain(); C.resume?.(); g.gain.value = 0.06; g.connect(C.destination); let i = 0; const note = (f, t, l, v, type) => { const o = C.createOscillator(), e = C.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + l); o.connect(e).connect(g); o.start(t); o.stop(t + l + 0.05); }, CH = [[349.2, 440, 523.3, 659.3], [392, 466.2, 587.3, 698.5], [261.6, 329.6, 392, 493.9], [293.7, 349.2, 440, 523.3]], B = [87.3, 98, 130.8, 73.4]; const bar = () => { const t = C.currentTime + 0.05, k = i++ % 4; for (const [n, f] of CH[k].entries()) { note(f, t + n * 0.02, 1.5, 0.3, 'sine'); note(f, t + 1.05 + n * 0.015, 0.7, 0.2, 'sine'); } note(B[k], t, 0.9, 0.7, 'triangle'); note(B[k] * 1.5, t + 1.4, 0.5, 0.45, 'triangle'); }; bar(); this.beat = setInterval(bar, 2100); this.w.say('Side A', 1600); }
+  async wear(i, quiet) {
+    const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); return this.style(o[0], [o[1], ['female_casualsuit01', 'female_elegantsuit01', 'female_elegantsuit01', 'female_sportsuit01', 'female_casualsuit02', 'female_casualsuit02'][i]], o[2], quiet);
+  }
+  async style(name, pair, color, quiet) {
+    const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; const f = base.base === 'female', style = pair[f ? 1 : 0]; Object.assign(base, { suit: { ...base.suit, style, color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' } });
+    if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
+  }
+  act(a) {
+    const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'law') this.law.act(v); else if (k === 'ride') this.l.rides.go(+v); else if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if (k === 'fridge') { const n = this.fridge()[+v], it = this.goods.food('fridge').find(i => i.def === n); w.play.close(); if (it && this.fits(n)) { this.goods.use(it.id); this.give(n); } } else if (k === 'stock') { for (const it of [...this.goods.food()]) while (it.q > 0 && this.fridge().length < 24) { this.goods.add(it.def, { at: 'fridge', by: it.by }); this.goods.use(it.id); } this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
+  }
+
+  // ---------- what E does ----------
+  /* the flat's street door: the kerb point nearest the building, once its streets are in */
+  door() { const w = this.w; if (w.regionKey !== 'capetown') return null; if (this.dk === w.frame) return this.dp; const q = w.frame.toLocal(BREE.lat, BREE.lon); if (!w.tileAt(q.x, q.z) || w.tilePending(q.x, q.z)) return null; const n = w.graph.nearest(q.x, q.z, 120, true); if (!n) return null; const dx = q.x - n.x, dz = q.z - n.z, L = Math.hypot(dx, dz) || 1, off = Math.min(L, (n.edge.cls.w || 7) / 2 + 1.6); this.dk = w.frame; return this.dp = { x: n.x + dx / L * off, z: n.z + dz / L * off }; }
+  aim() {
+    const w = this.w; if (this.l.rides.on) return this.l.rides.label(); const arm = this.law.aim(); if (arm) return arm; if (w.home) return !w.play.panel && !w.a.ui.modalOpen() ? this.homeAim() : null; if (!this.l.ready() || w.tour.mode || w.walker.swimming) return null; const me = w.walker;
+    if (w.driving) { if (this.pump) return { kind: 'pumping', text: this.pump.litres.toFixed(1) + ' L · R ' + Math.round(this.pump.paid), hold: this.pump.litres / this.pump.want }; if (Math.abs(w.car.speed) > 1.5) return null; const p = this.at(11); if (p) return { kind: 'pump', p, text: 'Petrol at ' + p.name }; if (this.dry) return { kind: 'dry', text: 'Wave someone down for petrol' }; return null; }
+    return null;
+  }
+  /* on foot, after people and stalls: a shopfront, a sight, your own front door, or the food in your hand */
+  aimFoot() {
+    const w = this.w, me = w.walker, h = this.door(); if (this.held) return { kind: 'eat', text: (DRINK.test(this.held.name) ? 'Drink' : 'Eat') + ' · ' + this.held.name, hold: this.biteT > 0 ? 1 - this.biteT / 1.15 : undefined }; if (h && Math.hypot(h.x - me.x, h.z - me.z) < 3.2) return { kind: 'flat', text: 'Go up to your flat' }; const lost = this.own.near(); if (lost) return { kind: 'lost', o: lost, text: 'Pick up ' + GOODS[lost.def][0].toLowerCase() };
+    const desk = this.law.desk(); if (desk) return desk; let best = null, bd = 2.6; const t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) if (/taxi|bus_station/.test(d.k) && Math.hypot(d.x - me.x, d.z - me.z) < 5) return { kind: 'hail', a: null, text: 'Take a taxi from ' + d.n }; for (const d of [...(t?.doors || []), ...(t?.vendors || []).filter(v => awake(v.from, v.to, w.a.env.p.time))]) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (menu(d.k, 'GP') || stock(d.k) || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } if (best) return { kind: 'door', d: best, text: menu(best.k, 'GP') || stock(best.k) ? 'Buy at ' + best.n : 'Stay at ' + best.n };
+    const p = this.at(6.5); if (p) return { kind: 'pump', p, text: 'Shop at ' + p.name }; if (this.near) return { kind: 'sight', p: this.near, text: this.me.seen[this.near.id] ? this.near.n : 'Look at ' + this.near.n }; const bus = this.l.rides.near(); if (bus) return { kind: 'hail', a: bus, text: 'Wave down the taxi' }; const who = w.streetlife.near(); return who ? { kind: 'greet', a: who, text: 'Say hello' } : null;
+  }
+  use(t) { const w = this.w; if (t.kind === 'home') this.homeUse(t.id); else if (t.kind === 'flat') w.upstairs(); else if (t.kind === 'lost') this.own.take(t.o); else if (t.kind === 'ride') this.l.rides.skip(); else if (t.kind === 'surrender') this.law.arrest(); else if (t.kind === 'desk') this.law.talk(t.s); else if (t.kind === 'hail') this.l.rides.ask(t.a); else if (t.kind === 'greet') w.streetlife.greet(t.a); else if (t.kind === 'pump') this.forecourt(t.p); else if (t.kind === 'dry') { this.here = null; w.shell.talk('A bakkie pulls over', '', 'Out of petrol? I have a can in the back. Always have a can in the back.', [['life:fuel:call', 'Take ten litres', 'R 180'], ['close', 'I will walk']], 'Passing driver'); } else if (t.kind === 'door') { if (stock(t.d.k) && !menu(t.d.k, 'GP')) this.own.shop(t.d); else if (menu(t.d.k, 'GP')) this.menuAt(t.d.n, t.d.k, kindName(t.d.k)); else this.stay(t.d); } else if (t.kind === 'sight') this.sight(t.p); else if (t.kind === 'eat') this.eat(); else return false; return true; }
+  key(k) { const w = this.w; if (w.driving || w.home && k === 'x') return false; if (k === 'h') { this.swap(); return true; } if (k === 'x' && this.held) { this.away(false); w.say('Dropped it', 1200); return true; } return false; }
+  /* attendants at the pumps, as people for life.js to stand there */
+  *staff() { for (const p of this.pumps()) yield { id: 'pump' + p.id, x: p.sx, z: p.sz, yaw: p.yaw, where: 'pump', name: p.attendant, p }; }
+  update(dt) {
+    const w = this.w; this.law.update(); this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
+    const me = w.focus(); this.near = null; let bd = w.driving ? 0 : 26; for (const p of w.land.pois(me.x, me.z, 26, q => q.n && SIGHT.test(q.k))) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; this.near = p; } }
+    if (this.me.outfit >= 0 && !this.dressed && !this.goods.in('worn').length && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }
+  }
+  leave() { this.away(true); this.own.dispose(); if (this.beat) this.music(false); this.pump = null; }
+}
