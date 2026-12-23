@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { CLASSES, resample, carriageWidth } from '../../projects/templates/open-world/roads.js';
 import { loadRegion, isBridge, isTunnel } from './road_audit.mjs';
 
-const CLEAR = 5.65, UNKNOWN = 5.2, GRADE = { motorway: 0.045, trunk: 0.05, primary: 0.06, secondary: 0.065, tertiary: 0.075 };
+const STOREY = 6.4, CLEAR = 5.65, UNKNOWN = 5.2, GRADE = { motorway: 0.045, trunk: 0.05, primary: 0.06, secondary: 0.065, tertiary: 0.075 };
 const gradeOf = r => GRADE[r.c] ?? (/_link$/.test(r.c) ? 0.075 : CLASSES[r.c].car ? 0.095 : 0.3);
 const layerOf = r => { const l = Number(r.layer); return Number.isFinite(l) && r.layer != null ? l : isBridge(r) ? 1 : 0; };
 
@@ -54,8 +54,11 @@ export function solve(tiles) {
     while (h.length) { const [v, n] = h[0], last = h.pop(); if (h.length) { h[0] = last; down(); } if (v < y[n] - 1e-6) continue; const l = links[n]; for (let q = 0; q < l.length; q += 3) { const m = l[q], nv = v - l[q + 1] * l[q + 2]; if (block && block.has(m)) continue; if (nv > y[m] + 1e-3) { y[m] = nv; h.push([nv, m]); up(h.length - 1); } } } };
   // a bridge with no mapped road beneath it still crosses something (a railway, a canal): give it air unless the land already falls away or water is there
   { const seeds = []; for (const w of ways) { if (!w.br || !w.car || crossed.has(w.r.id) || /^(service|track|living_street)$/.test(w.r.c)) continue; let L = 0; for (let i = 1; i < w.ns.length; i++) L += Math.hypot(X[w.ns[i]] - X[w.ns[i - 1]], Z[w.ns[i]] - Z[w.ns[i - 1]]); if (L < 14) continue; const drop = Math.max(...w.ns.map(n => base[n] - w.t.hf.at(X[n] - w.t.ox, Z[n] - w.t.oz))); if (drop > 3) continue; const wet = (w.t.data.areas || []).some(a => a.k === 'water' && inside(a.p || a.o, (X[w.ns[w.ns.length >> 1]] - w.t.ox) * 10, (Z[w.ns[w.ns.length >> 1]] - w.t.oz) * 10)); if (wet) continue; for (const n of w.ns.slice(1, -1).length ? w.ns.slice(1, -1) : w.ns) seeds.push([n, G[n] + UNKNOWN * Math.max(1, Math.min(2, w.lyr))]); } spread(seeds); }
+  // a main road never meets the end of its bridge at a wall: where the survey leaves one, the approach climbs to it
+  { const seeds = []; for (const w of ways) { if (!w.car || !/^(motorway|trunk|primary|secondary)/.test(w.r.c)) continue; for (let i = 1; i < w.ns.length; i++) { const a = w.ns[i - 1], b = w.ns[i], d = y[b] - y[a], L = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; if (Math.abs(d) / L > .12 && (w.br || /^(motorway|trunk)/.test(w.r.c))) seeds.push([d > 0 ? b : a, Math.max(y[a], y[b]) + .01]); } } spread(seeds); }
   const at = (s, t) => y[s.a] + (y[s.b] - y[s.a]) * t; let left = 0;
-  const lift = () => { let n = 0; for (const c of cross) { const need = at(c.lo, c.v) + CLEAR - at(c.hi, c.u); if (need <= 0.02) continue; n++; const lowside = new Set([c.lo.a, c.lo.b]); for (const n of [c.hi.a, c.hi.b]) if (!lowside.has(n)) floor[n] = Math.max(floor[n], y[n] + need); spread([[c.hi.a, y[c.hi.a] + need], [c.hi.b, y[c.hi.b] + need]], lowside); } return n; };
+  const lift = () => { let n = 0; for (const c of cross) { const need = at(c.lo, c.v) + CLEAR - at(c.hi, c.u); if (need <= 0.02) continue; n++; const lowside = new Set([c.lo.a, c.lo.b]); const top = e => Math.max(y[e], Math.min(y[e] + need, base[e] + STOREY * Math.max(1, c.hi.w.lyr) + 2.5));   // ramps that wind over themselves (a parkade) would otherwise lift each other for ever
+      for (const n of [c.hi.a, c.hi.b]) if (!lowside.has(n)) floor[n] = Math.max(floor[n], top(n)); spread([[c.hi.a, top(c.hi.a)], [c.hi.b, top(c.hi.b)]], lowside); } return n; };
   for (let round = 0; round < 6; round++) {
     left = lift(); if (!left && round) break;
     // 4. round the crests and sags of what was lifted

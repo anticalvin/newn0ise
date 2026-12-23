@@ -16,11 +16,13 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { CLASSES, laneInfo, resample } from '../../projects/templates/open-world/roads.js';
 
-export const BAKE_VERSION = 2;
+export const BAKE_VERSION = 3;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d;
 const smooth01 = t => t * t * (3 - 2 * t);
-const MAX_GRADE = 0.2;           // a street is never graded steeper than this (Cape Town's steepest mapped streets are about 18%)
+// How steep each kind of road may be, and how far its bumps are ironed out (times the base width). Engineers cut and fill a highway; a back street rides the hill (Cape Town's steepest mapped streets are about 18%).
+const RULE = { motorway: [.065, 3.4], trunk: [.075, 2.8], motorway_link: [.085, 2], trunk_link: [.085, 2], primary: [.12, 1.9], primary_link: [.12, 1.6], secondary: [.15, 1.5], secondary_link: [.15, 1.4], tertiary: [.18, 1.2] };
+const ruleOf = c => RULE[c] || [.2, 1];
 const MARGIN = +(process.env.BAKE_MARGIN || 0.8), BLEND = +(process.env.BAKE_BLEND || 1.6);   // shelf margin and blend width in grid cells
 const JUNCTION_REACH = 34;
 const TIE_REACH = +(process.env.BAKE_TIE_REACH || 24), TIE_BASE = +(process.env.BAKE_TIE_BASE || 0.05), TIE_SLOPE = +(process.env.BAKE_TIE_SLOPE || 0.03), TIE_SWEEPS = +(process.env.BAKE_SWEEPS || 60);       // metres over which a chain is bent to meet its junction elevation
@@ -34,6 +36,9 @@ export function bakeRegion(tiles, { T = 1000 } = {}) {
     const u = Buffer.from(t.data.hm, 'base64'), h = new Int16Array(u.buffer.slice(u.byteOffset, u.byteOffset + u.length)), n = G + 1;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = ((t.tz - tz0) * G + j) * NX + (t.tx - tx0) * G + i; raw[k] = h[j * n + i] / 10; have[k] = 1; }
   }
+  // a survey hole (one sample 217 m under the sea off the West Coast) is not a place: take the middle of its neighbours. Applied through `hc`, so `hm` stays untouched.
+  const holes = new Map(); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const k = j * NX + i; if (!have[k]) continue; const n = [k - 1, k + 1, k - NX, k + NX, k - NX - 1, k - NX + 1, k + NX - 1, k + NX + 1].filter(q => have[q]).map(q => raw[q]).sort((a, b) => a - b), lo = n[0], hi = n.at(-1); if (raw[k] < lo - 45 || raw[k] > hi + 45) holes.set(k, n[n.length >> 1] - raw[k]); }
+  for (const [k, d] of holes) raw[k] += d;
   const X0 = tx0 * T, Z0 = tz0 * T;
   const rawAt = (x, z) => {
     const fx = Math.min(NX - 1.0001, Math.max(0, (x - X0) / step)), fz = Math.min(NZ - 1.0001, Math.max(0, (z - Z0) / step)), i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j;
@@ -63,13 +68,13 @@ export function bakeRegion(tiles, { T = 1000 } = {}) {
       const info = laneInfo(w.r), width = info.lanes >= 4 && w.cls.w < 11 ? w.cls.w + 2 : w.cls.w, pts = resample(w.pts, 4);
       if (pts.length < 2) continue;
       const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-      chains.push({ id: w.r.id, cls: w.cls, car: !!w.cls.car, width, pts, s, y: null });
+      chains.push({ id: w.r.id, max: ruleOf(w.r.c)[0], iron: ruleOf(w.r.c)[1], cls: w.cls, car: !!w.cls.car, width, pts, s, y: null });
     }
   }
 
   // ---- 2. elevation along each chain ----
   for (const c of chains) {
-    const n = c.pts.length, y0 = c.pts.map(p => rawAt(p[0], p[1])), sigma = 12 + 1.2 * c.width, reach = sigma * 2.6, y = new Float64Array(n);
+    const n = c.pts.length, y0 = c.pts.map(p => rawAt(p[0], p[1])), sigma = (12 + 1.2 * c.width) * c.iron, reach = sigma * 2.6, y = new Float64Array(n);
     const L = c.s[n - 1], at = (i) => i;                                                   // extended sample j: real index, or reflected through an end
     for (let i = 0; i < n; i++) {
       let sw = 0, sy = 0;
@@ -126,10 +131,11 @@ export function bakeRegion(tiles, { T = 1000 } = {}) {
     }
     for (const c of chains) for (let rep = 0; rep < 2; rep++) { const y = c.y, t = Float64Array.from(y); for (let i = 1; i < y.length - 1; i++) y[i] = (t[i - 1] + 2 * t[i] + t[i + 1]) / 4; }
     for (const a of junctions) { let sw = 0, sy = 0; for (const [ci, i] of a) { const w = chains[ci].width ** 2; sw += w; sy += w * chains[ci].y[i]; } const m = sy / sw; for (const [ci, i] of a) chains[ci].y[i] = m; }
+    if (sweep % 6 === 5 || sweep === TIE_SWEEPS - 1) for (const c of chains) limitGrade(c, c.y);   // tying roads together may not steepen them again
   }
 
   // ---- 4. carve the global grid ----
-  const bestW = new Float32Array(NX * NZ), bestY = new Float32Array(NX * NZ);
+  const bestW = new Float32Array(NX * NZ), bestY = new Float64Array(NX * NZ), sumW = new Float64Array(NX * NZ);
   for (const c of chains) {
     const flat = c.width / 2 + (c.car && c.cls.w >= 4 ? 2.6 : 0.4) + step * MARGIN, blend = step * BLEND, reach = flat + blend;
     for (let q = 0; q < c.pts.length - 1; q++) {
@@ -139,27 +145,30 @@ export function bakeRegion(tiles, { T = 1000 } = {}) {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const x = X0 + i * step, z = Z0 + j * step, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), d = Math.hypot(x - (ax + dx * t), z - (az + dz * t)); if (d >= reach) continue;
         const k = j * NX + i, w = d <= flat ? 1 : 1 - smooth01((d - flat) / blend), y = c.y[q] + (c.y[q + 1] - c.y[q]) * t;
-        if (w > bestW[k] + 1e-3) { bestW[k] = w; bestY[k] = y; } else if (w > 0 && Math.abs(w - bestW[k]) <= 1e-3) bestY[k] = (bestY[k] + y) / 2;
+        if (w <= 0) continue; if (w > bestW[k]) bestW[k] = w;
+        const near = Math.max(0, d - c.width / 2), pull = w * w * c.width * c.width / (1 + near * near * .25) ** 2; sumW[k] += pull; bestY[k] += pull * y;   // roads that share ground share its height by nearness and width: no steps between them
       }
     }
   }
+  for (let k = 0; k < bestY.length; k++) if (sumW[k] > 0) bestY[k] /= sumW[k];
   const out = new Map(); let touched = 0;
   for (const t of tiles) {
     const n = G + 1, hc = new Int16Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = ((t.tz - tz0) * G + j) * NX + (t.tx - tx0) * G + i;
-      if (bestW[k] > 0) { hc[j * n + i] = Math.max(-32000, Math.min(32000, Math.round((raw[k] + (bestY[k] - raw[k]) * bestW[k] - raw[k]) * 100))); touched++; }
+      if (holes.has(k) && !(bestW[k] > 0)) hc[j * n + i] = Math.max(-32000, Math.min(32000, Math.round(holes.get(k) * 100)));
+      if (bestW[k] > 0) { hc[j * n + i] = Math.max(-32000, Math.min(32000, Math.round(((bestY[k] - raw[k]) * bestW[k] + (holes.get(k) || 0)) * 100))); touched++; }
     }
     out.set(t.tx + '_' + t.tz, hc);
   }
   return { hc: out, stats: { tiles: tiles.length, chains: chains.length, junctions: junctions.length, carvedSamples: touched, roadKm: +(chains.reduce((s, c) => s + c.s.at(-1), 0) / 1000).toFixed(1) } };
 }
 
-/* forward and backward pass: |dy/ds| <= MAX_GRADE, moving each sample as little as it can (the smaller change wins at each end) */
+/* forward and backward pass: |dy/ds| <= the limit for its class, moving each sample as little as it can (the smaller change wins at each end) */
 function limitGrade(c, y) {
   const n = y.length, a = Float64Array.from(y), b = Float64Array.from(y);
-  for (let i = 1; i < n; i++) { const m = MAX_GRADE * (c.s[i] - c.s[i - 1]); a[i] = Math.max(a[i - 1] - m, Math.min(a[i - 1] + m, a[i])); }
-  for (let i = n - 2; i >= 0; i--) { const m = MAX_GRADE * (c.s[i + 1] - c.s[i]); b[i] = Math.max(b[i + 1] - m, Math.min(b[i + 1] + m, b[i])); }
+  for (let i = 1; i < n; i++) { const m = c.max * (c.s[i] - c.s[i - 1]); a[i] = Math.max(a[i - 1] - m, Math.min(a[i - 1] + m, a[i])); }
+  for (let i = n - 2; i >= 0; i--) { const m = c.max * (c.s[i + 1] - c.s[i]); b[i] = Math.max(b[i + 1] - m, Math.min(b[i + 1] + m, b[i])); }
   for (let i = 0; i < n; i++) y[i] = (a[i] + b[i]) / 2;
 }
 

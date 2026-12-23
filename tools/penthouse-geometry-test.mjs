@@ -18,13 +18,13 @@ test('surveyed suite has reachable side galleries, door apertures, interaction a
         reached.add(k);todo.push([x,z]);
       }
     }
-    const spots=[['bed',5.27,-3.3],['fridge',-5,-6.2],['wardrobe',2.9,-6.6],['shelf',3.05,1.25],['desk',5.45,2.2],['music',.4,2.2],['view',0,7],['lift',0,-6.9],['left gallery',-7.5,-6.5],['right gallery',7.5,-6.5],['couch approach',-2.9,1.0]];
+    const spots=[['bed',5.27,-3.3],['fridge',-5,-6.2],['wardrobe',2.9,-6.6],['shelf',3.05,1.25],['desk',5.45,2.2],['music',.4,2.2],['view',0,7],['lift',0,-6.9],['left gallery',-7.5,-6.5],['right gallery',7.5,-6.5],['couch approach',-2.85,1.0],['basin',4.5,-.2],['shower',5.0,-1.2],['braai',6,5.6]];
     for(const [name,x,z] of spots) assert(Math.min(...todo.map(([u,v])=>distance(u,v,x,z)))<.21,name+' reachable');
     for(const [u,v] of [[-9,3],[9,3],[0,9],[7.5,-9]]) {const [x,z]=resolve(u,v);assert(Math.abs(x)<=7.981&&Math.abs(z)<=7.511,'bounded roof');}
     for(const x of [-6.6,6.6])assert(distance(...resolve(x,0),x,0)>.35,'side glass blocks walking');
     assert(distance(...resolve(0,4.87),0,4.87)<.016,'front opening is unblocked');
     assert(s.tvScreen.isMesh && s.tvScreen.material===s.tvMaterial);
-    assert.deepEqual(s.couchSeat,{x:-3.81,z:1.30,y:.63,yaw:Math.PI/2});
+    assert.deepEqual(s.couchSeat,{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2});
   } finally { s.dispose(); }
 });
 test('suite readiness requires surveyed roof part',()=>{const w=fakeWorld();w.tiles.get('-2_4').data.buildings[0].parts=[];assert(!suiteReady(w));assert.equal(suite(w),null);});

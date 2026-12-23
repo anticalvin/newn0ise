@@ -17,21 +17,27 @@ const inChannel=(x,z)=>!!CHANNEL&&CHANNEL.line.some(([bx,bz],i)=>{
   if(!i)return false;const [ax,az]=CHANNEL.line[i-1],ex=bx-ax,ez=bz-az,t=Math.max(0,Math.min(1,((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez)));
   return Math.hypot(x-ax-ex*t,z-az-ez*t)<CHANNEL.half;
 });
-const field=new Uint8Array(N), queue=new Int32Array(N), tiles=[];
+// Water already found stays water: finer relief can leave a harbour a metre or two proud of the sea, and judging it by height alone would fill the basin in. Paving and buildings still win.
+const known=new Uint8Array(N), field=new Uint8Array(N), queue=new Int32Array(N), tiles=[];
 function each(t,fn){
   for(let j=0;j<=grid;j++) for(let i=0;i<=grid;i++)
     fn((j+(t.tz-z0)*grid)*W+i+(t.tx-x0)*grid,j*(grid+1)+i,i,j);
 }
+for(const entry of Object.values(region.tiles)){
+  const t=JSON.parse(fs.readFileSync(new URL(entry.file,root)));if(!t.seaDepth)continue;
+  const d=Buffer.from(t.seaDepth,'base64');each(t,(idx,k)=>{if(d[k])known[idx]=1;});
+}
 for(const [key,entry] of Object.entries(region.tiles)){
   const file=new URL(entry.file,root);
-  const t=JSON.parse(fs.readFileSync(file));
+  const t=JSON.parse(fs.readFileSync(file)), stale=!!t.seaDepth;
   delete t.seaDepth;
   const hf=new HeightField(t);
-  if(!CHANNEL&&Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);continue;}
+  let had=false;each(t,idx=>{if(known[idx])had=true;});
+  if(!CHANNEL&&!had&&Math.min(...hf.h)>1.65) {each(t,idx=>field[idx]=255);if(stale)tiles.push({file,t,entry});continue;}   // all land now: an old seabed must not stay behind as a hole
   tiles.push({file,t,entry});
   const {g,n}=rasterizeTile(t,t.size);
   each(t,(idx,k,i,j)=>{
-    if(hf.h[k]>(t.tz<-4 ? 1.65 : .95)&&!inChannel(t.tx*region.tile+i*hf.step,t.tz*region.tile+j*hf.step)) {field[idx]=255;return;}
+    if(!known[idx]&&hf.h[k]>(t.tz<-4 ? 1.65 : .95)&&!inChannel(t.tx*region.tile+i*hf.step,t.tz*region.tile+j*hf.step)) {field[idx]=255;return;}
     const x=Math.floor(i*hf.step/CELL),z=Math.floor(j*hf.step/CELL);
     for(let a=Math.max(0,z-6);a<Math.min(z+7,n);a++)
       for(let b=Math.max(0,x-6);b<Math.min(x+7,n);b++)
@@ -47,6 +53,7 @@ function neighbours(i,fn){
 let head=0,tail=0;
 function wet(i){if(!field[i]){field[i]=254;queue[tail++]=i;}}
 wet(process.argv[2]==='durban' ? N-1 : 0);
+for(let i=0;i<N;i++) if(known[i]) wet(i);   // basins the flood can no longer reach past higher ground
 while(head<tail) neighbours(queue[head++],wet);
 if(!tail) throw Error('Ocean seed blocked');
 head=tail=0;

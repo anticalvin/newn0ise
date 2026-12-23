@@ -1,5 +1,6 @@
 // The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
 // Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
+import { SAFE } from './map.js';
 import * as THREE from 'three';
 import { Stalls, h1 } from './stalls.js';
 import { Fauna } from './fauna.js';
@@ -193,7 +194,7 @@ export class Life {
   }
   /* what the minimap adds: spaza shops as dots, jewellers as diamonds, people with work as three dots, the cash van and anyone after you */
   marks(c, scale) {
-    const w = this.w, p = w.walker, k = 1 / scale, R = 330 * k, at = (x, z, f) => { if (Math.abs(x - p.x) > R || Math.abs(z - p.z) > R) return; c.save(); c.translate(x, z); c.rotate(-w.a.cam.yaw); c.scale(k, k); f(); c.restore(); }; c.fillStyle = '#c9cdd0';
+    const w = this.w, p = w.walker, k = 1 / scale, R = 330 * k, at = (x, z, f) => { if (Math.abs(x - p.x) > R || Math.abs(z - p.z) > R) return; c.save(); c.translate(x, z); c.rotate(-w.a.cam.yaw); c.scale(k, k); f(); c.restore(); }; if (w.bree && w.frame) { const q = this.breeAt?.f === w.frame ? this.breeAt : this.breeAt = { f: w.frame, ...w.frame.toLocal(w.bree.lat, w.bree.lon) }; at(q.x, q.z, () => { c.fillStyle = SAFE; c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-7.5, 0); c.lineTo(0, -7.5); c.lineTo(7.5, 0); c.lineTo(5, 0); c.lineTo(5, 6.5); c.lineTo(-5, 6.5); c.lineTo(-5, 0); c.closePath(); c.fill(); }); } c.fillStyle = '#c9cdd0';
     for (const s of this.stalls.all()) at(s.x, s.z, () => { c.globalAlpha = this.shut(s) ? 0.3 : 1; if (s.kind === 'jeweller') { c.rotate(Math.PI / 4); c.fillRect(-7, -7, 14, 14); } else { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); } }); c.fillStyle = '#fff';
     for (const o of this.folk?.values() || []) if (this.offer(o)) at(o.x, o.z, () => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-16, -11, 32, 22, 11); c.fill(); c.fillStyle = '#121314'; for (const i of [-1, 0, 1]) { c.beginPath(); c.arc(i * 8, 0, 2.8, 0, 7); c.fill(); } });
     c.fillStyle = '#fff'; if (this.van?.x) at(this.van.x, this.van.z, () => { c.fillRect(-11, -8, 22, 16); c.fillStyle = '#121314'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText('R', 0, 5); });
