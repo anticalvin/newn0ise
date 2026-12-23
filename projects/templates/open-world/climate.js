@@ -31,13 +31,16 @@ export class Climate {
       // someone set the sky by hand (a command, a level): leave it alone until told otherwise
       if (this.last != null && (Math.abs(E.p.cloud - this.last) > .02 || Math.abs(a.weather.target - this.lastRain) > .02)) this.held = true;
       this.state = this.forced || (this.on ? forecast(this.biome(), this.days, hour) : 'fine'); const S = STATES[this.state], N = this.now, k = 1 - Math.exp(-dt * (this.quick > 0 ? 1.2 : w.dayRate ? .035 : .06)); if (this.quick > 0) this.quick -= dt; for (const q in N) N[q] += (S[q] - N[q]) * k;
-      if ((this.t += dt) > .5 && !this.held) { this.t = 0; const rain = N.rain > .06 ? Math.round(N.rain * 50) / 50 : 0; if (Math.abs(E.p.cloud - N.cloud) > .012 || Math.abs(E.p.wind - N.wind) > .03 || this.last == null) E.set({ cloud: N.cloud, wind: N.wind }); a.weather.set(rain); this.last = E.p.cloud; this.lastRain = rain; }
+      if ((this.t += dt) > .5 && !this.held) { this.t = 0; const rain = N.rain > .06 ? Math.round(N.rain * 50) / 50 : 0; if (Math.abs(E.p.cloud - N.cloud) > .012 || Math.abs(E.p.wind - N.wind) > .03 || this.last == null) E.set({ cloud: N.cloud, wind: N.wind }); a.weather.set(rain); this.last = E.p.cloud; this.lastRain = rain; this.darken(clamp((N.rain - .6) / .35, 0, 1)); }
     }
+    if ((own || this.held) && E.gloom) this.darken(0);
     if (!w.a.camera) return; a.weather.update(dt, a.camera);   // Core's own loop does not step the weather while this world runs
     const wet = this.wet = a.weather.wet; w.gripMul = 1 - .26 * wet; if (this.quick > 0 && a.weather.target > .3) a.weather.wet = Math.min(1, a.weather.wet + dt * .25);
     WET.uWet.value = wet; WET.uRain.value = a.weather.rain; WET.uClock.value = (WET.uClock.value + dt) % 1000;
     this.lightning(dt); this.spray(dt); (this.dust ||= new Dust(w)).update(dt); this.umbrellas(dt);
   }
+  /* a storm takes the light out of the day, and the town answers by switching its lamps on */
+  darken(g) { const E = this.w.a.env; if (Math.abs(g - (E.gloom || 0)) < .03 && (g || !E.gloom)) return; E.gloom = g; E.set({}); this.w.nightfall(); }
   fog() { return this.held || this.w.summit.ownsSky || this.w.ranger.ownsSky ? 1 : this.now.haze; }
   // ---------- lightning: a bolt a few kilometres off, a soft flash, and thunder when the sound gets here ----------
   lightning(dt) {

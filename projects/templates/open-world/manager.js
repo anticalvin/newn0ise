@@ -258,7 +258,7 @@ export class GeoWorld {
     A.sun.copy(e.shared.uSun.value).normalize(); const gold = Math.exp(-((up / .24) ** 2)) * smooth01((up + .1) / .12), dawn = t > 4.5 && t < 9.5 ? Math.sin((t - 4.5) / 5 * Math.PI) : 0, clear = clamp(1.6 - wet * .6, 0, 1);
     const g = this.groundAt(f.x, f.z); if (Number.isFinite(g)) { const want = Math.max(0, g - 12); A.floor += Math.abs(want - A.floor) > 400 ? want - A.floor : (want - A.floor) * Math.min(1, dt * .25); }
     A.density = (.00007 + .00024 * gold + .00034 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
-    const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .34 * k + .26 * gold, .028 + .42 * k + .15 * gold, .05 + .52 * k + .1 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i]; }
+    const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .34 * k + .26 * gold, .028 + .42 * k + .15 * gold, .05 + .52 * k + .1 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
     A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = A;
   }
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.2, threshold: 1.15, radius: 0.55, vignette: 0.16, grain: 0.008, grade: this.look.grade, ao: 0.85 }); }
@@ -566,7 +566,7 @@ export class GeoWorld {
     for(const b of icons)landmark(t,b);
     // The stadium's arch spans the field. Its polygon must not block the street.
     this.bi.addTile(t.key, icons.length ? {...data,buildings:data.buildings.filter(b=>b.id!==172893308)} : data, t.ox, t.oz);
-    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, org: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld]; for (const m of t.mats) m.userData.u.uNight.value = 1 - this.a.env.day;
+    t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, org: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld]; for (const m of t.mats) m.userData.u.uNight.value = this.dark;
     for (const m of t.mats) m.userData.u.uFade.value = 0;
     { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
     t.jobs = this.tileJobs(t); if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); this.sim.populate(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker);
@@ -647,7 +647,8 @@ export class GeoWorld {
     if (this.surfaceOn && this.clutterOn !== false) (this.clutter ||= new Clutter(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
-  nightfall() { const n = 1 - this.a.env.day; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
+  get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
+  nightfall() { const n = this.dark; for (const t of this.tiles.values()) for (const m of t.mats || []) m.userData.u.uNight.value = n; }
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
@@ -718,7 +719,7 @@ export class GeoWorld {
       const gold=Math.exp(-((elevation/.26)**2))*a.env.day;
       a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000112 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
       const air=this.look?.air, haze=this.climate.fog(), grey=clamp((haze-1)/2,0,1)*a.env.day; a.scene.fog.density*=(air?.density??1)*haze;
-      a.scene.fog.color.setRGB((.012+.48*a.env.day+.56*gold)*(air?.color[0]??1),(.018+.58*a.env.day-.12*gold)*(air?.color[1]??1),(.04+.72*a.env.day-.52*gold)*(air?.color[2]??1)); if(grey)a.scene.fog.color.lerp(new THREE.Color(.27,.31,.35),grey*.85);
+      a.scene.fog.color.setRGB((.012+.48*a.env.day+.56*gold)*(air?.color[0]??1),(.018+.58*a.env.day-.12*gold)*(air?.color[1]??1),(.04+.72*a.env.day-.52*gold)*(air?.color[2]??1)); if(grey)a.scene.fog.color.lerp(new THREE.Color(.27,.31,.35),grey*.85).multiplyScalar(1-.42*(a.env.gloom||0)*a.env.day);
     }
     this.breathe(dt);
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
@@ -776,7 +777,7 @@ export class GeoWorld {
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
-      { const n = clamp((0.5 - a.env.day) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
+      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.grassKind(x, z) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();
 
     }
