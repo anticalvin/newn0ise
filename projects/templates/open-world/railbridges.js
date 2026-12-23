@@ -8,11 +8,13 @@ export const DECK = 4.4, HALF = 2.4, RISE = 6.6;
 /* A whole bridge in tile metres: p its line, ya and yb the ground at its ends, low the greatest drop under it. null when the ground hardly dips: then it is track on an embankment. */
 export function span(id, p, road) {
   const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const len = s.at(-1); if (len < 8) return null;
-  const S = { id, p, s, len, ya: road(...p[0]), yb: road(...p.at(-1)) }, n = clamp(Math.ceil(len / 12), 4, 60); let drop = 0; for (let i = 1; i < n; i++) { const [x, z] = at(S, len * i / n); drop = Math.max(drop, level(S, len * i / n) - road(x, z)); } if (!(drop > 1.4)) return null;
+  const S = { id, p, s, len, ya: road(...p[0]), yb: road(...p.at(-1)) }, n = clamp(Math.ceil(len / 12), 4, 60); let drop = 0; for (let i = 1; i < n; i++) { const [x, z] = at(S, len * i / n); drop = Math.max(drop, level(S, len * i / n) - road(x, z)); } 
+  // the surveyed heights often show the bridge itself, or a full dam, where the valley should be: a long bridge then climbs a little at each end to stand clear
+  if (len >= 120 && drop < 4) { S.crest = Math.min(7, len * .022); S.ramp = Math.min(len * .3, 260); drop += S.crest; } if (!(drop > 1.4)) return null;
   S.drop = drop; S.kind = len >= 700 ? 'viaduct' : len >= 34 && drop >= 2.6 && id % 5 ? 'truss' : 'girder'; S.bay = S.kind === 'truss' ? 46 : S.kind === 'viaduct' ? 44 : 17; S.bays = Math.max(1, Math.round(len / S.bay)); return S;
 }
 export function at(S, d) { let i = 1; while (i < S.s.length - 1 && S.s[i] < d) i++; const a = S.p[i - 1], b = S.p[i], L = S.s[i] - S.s[i - 1] || 1, u = (d - S.s[i - 1]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz]; }
-export const level = (S, d) => S.ya + (S.yb - S.ya) * clamp(d / S.len, 0, 1);
+export const level = (S, d) => { const y = S.ya + (S.yb - S.ya) * clamp(d / S.len, 0, 1); if (!S.crest) return y; const u = clamp(Math.min(d, S.len - d) / S.ramp, 0, 1); return y + S.crest * u * u * (3 - 2 * u); };
 /* rail height over a point of the bridge's line */
 export function levelAt(S, x, z) { let best = 1e9, d = 0; for (let i = 1; i < S.p.length; i++) { const [ax, az] = S.p[i - 1], L = S.s[i] - S.s[i - 1] || 1, dx = (S.p[i][0] - ax) / L, dz = (S.p[i][1] - az) / L, u = clamp((x - ax) * dx + (z - az) * dz, 0, L), q = Math.hypot(x - ax - dx * u, z - az - dz * u); if (q < best) { best = q; d = S.s[i - 1] + u; } } return level(S, d); }
 
