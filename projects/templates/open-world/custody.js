@@ -32,13 +32,19 @@ export class Custody {
   }
   clear() { const P = this.w.police; P.heat = 0; P.stars = 0; for (const o of [...P.officers]) P.dismiss(o); for (const u of P.units) { u.state = 'leave'; u.path = []; } this.asked = this.refused = false; }
   /* the pavement in front of a station: the kerb of the nearest street, on the station's side */
-  front(s) { const w = this.w, n = w.graph.nearest(s.x, s.z, 160, true); if (!n) return { x: s.x, z: s.z }; const dx = s.x - n.x, dz = s.z - n.z, L = Math.hypot(dx, dz) || 1, o = Math.min(L, (n.edge.cls.w || 7) / 2 + 2); return { x: n.x + dx / L * o, z: n.z + dz / L * o, yaw: Math.atan2(n.x - s.x, n.z - s.z) }; }
+  front(s) { const w = this.w, n = w.graph.nearest(s.x, s.z, 160, true); if (!n) return { x: s.x, z: s.z }; const dx = s.x - n.x, dz = s.z - n.z, L = Math.hypot(dx, dz) || 1, o = Math.min(L, (n.edge.cls.w || 7) / 2 + 2); let x = n.x + dx / L * o, z = n.z + dz / L * o; if (w.bi.inside(x, z)) { x = n.x + dx / L * (n.edge.cls.w || 7) / 2; z = n.z + dz / L * (n.edge.cls.w || 7) / 2; } const r = w.bi.resolve(x, z, .4); return { x: r.x, z: r.z, yaw: Math.atan2(n.x - s.x, n.z - s.z) }; }
+  /* put you outside the station, and again while its streets and walls are still arriving (at most 40 looks, 10 s) */
+  release(s, looks = 40) {
+    const w = this.w, me = w.walker, f = this.front(s); Object.assign(me, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), vx: 0, vz: 0, vy: 0, yaw: f.yaw || 0 }); w.a.cam.yaw = (f.yaw || 0) + Math.PI;
+    const look = () => { if (looks-- <= 0 || !w.active || w.driving || Math.hypot(me.x - f.x, me.z - f.z) > 12) return; if (w.bi.inside(me.x, me.z) || (f.yaw === undefined && w.graph.nearest(s.x, s.z, 160, true))) return this.release(s, looks); setTimeout(look, 250); };
+    setTimeout(look, 250);
+  }
   station(r = 1e9) { const w = this.w, me = w.walker; let b = null, bd = r; for (const s of w.police?.stations || []) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < bd) { bd = d; b = s; } } return b; }
   arrest() {
     const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.();
     w.shell.fade(() => {
       const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
-      a.env.set({ time: (a.env.p.time + HOURS[Math.min(4, stars)]) % 24 }); w.nightfall?.(); if (s) { const f = this.front(s); Object.assign(w.walker, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), vx: 0, vz: 0, vy: 0, yaw: f.yaw || 0 }); a.cam.yaw = (f.yaw || 0) + Math.PI; } a.player.hp = Math.max(a.player.hp, 60);
+      a.env.set({ time: (a.env.p.time + HOURS[Math.min(4, stars)]) % 24 }); w.nightfall?.(); if (s) this.release(s); a.player.hp = Math.max(a.player.hp, 60);
       this.busy = false; this.d.l.save(); w.save(); w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : ''), true);
     });
   }

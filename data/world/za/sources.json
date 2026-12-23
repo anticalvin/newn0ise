@@ -18,7 +18,8 @@
     "import.py",
     "metro.py",
     "country.py",
-    "venues.py"
+    "venues.py",
+    "power.py"
    ],
    "makes": [
     "capetown",
@@ -27,7 +28,8 @@
     "country",
     "venues",
     "coast.json",
-    "national.json"
+    "national.json",
+    "power.json"
    ]
   },
   {

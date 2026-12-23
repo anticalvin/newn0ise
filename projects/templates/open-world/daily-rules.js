@@ -31,7 +31,7 @@ export function menu(kind, prov) { const s = SELL.find(([r]) => r.test(kind)); r
 export const spaza = prov => [...new Set([...localFood(prov).slice(0, 2), 'Loaf of bread', 'Magwinya', 'Cold drink', 'Biltong', 'First aid kit'])].map(n => [n, FOOD[n][0], FOOD[n][1]]);
 
 /* ---- petrol ---- */
-export const TANK = { sedan: 45, coupe: 45, hatch: 40, bakkie: 75, taxi: 70, van: 70, cashvan: 90, bus: 220, truck: 200 }, PETROL = 21.6, KM_PER_TANK = 60;
+export const TANK = { sedan: 45, coupe: 45, hatch: 40, metro: 50, suv: 62, bakkie: 75, taxi: 70, van: 70, cashvan: 90, bus: 220, truck: 200 }, PETROL = 21.6, KM_PER_TANK = 60;
 export const tank = id => TANK[id] || 50;
 /* litres used for a stretch of road: a real tank would last 500 km, here it lasts about an hour of play */
 export const burn = (id, metres, throttle = 1) => tank(id) * metres / 1000 / KM_PER_TANK * (0.7 + 0.5 * Math.abs(throttle));

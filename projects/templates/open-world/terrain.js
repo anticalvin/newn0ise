@@ -84,10 +84,6 @@ export function landColor(h, slope, kind, out = tmp, wx = NaN, wz = NaN) {
   if (kind === 'park') out.lerp(PARK, 0.8); else if (kind === 'wood') out.lerp(WOOD, 0.85); else if (kind === 'beach') out.copy(SAND); else if (kind === 'dry') out.lerp(DRYB, 0.75); else if (kind === 'lush') out.lerp(LUSH, 0.6);
   else if (CROP[kind]) out.lerp(CROP[kind], 0.72);
   else if (kind === 'residential' || kind === 'commercial' || kind === 'industrial') out.lerp(CITY, 0.5);
-  if (kind === 'beach' || (h<2 && !kind)) {
-    const wet = 1-THREE.MathUtils.smoothstep(h,0.1,1.65);
-    out.multiplyScalar(1-.48*wet);
-  }
   const alt = Math.min(1, Math.max(0, (h - 250) / 500));
   out.lerp(HIGH, alt * 0.7);
   if (slope > 0.5) out.lerp(ROCK, Math.min(1, (slope - 0.5) * 2.2));

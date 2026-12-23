@@ -151,7 +151,15 @@ export class Wilds {
   }
   smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0); }
   riverY(x, z) { return Math.max(-0.3, this.smooth(x, z) - 1.6); }
-  waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; w.y = Math.max(0.1, this.smooth(w.x, w.z) - 0.6); } return w.y; }
+  waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; const p = w.p, n = p.length / 2, step = Math.max(1, Math.floor(n / 48)), Y = [this.smooth(w.x, w.z)]; if (n > 5) { Y.length = 0; for (let i = 0; i < n; i += step) Y.push(this.smooth(p[i * 2], p[i * 2 + 1])); } Y.sort((a, b) => a - b); w.y = Math.max(0.1, Y[Math.floor(Y.length * .3)] - 0.6); }   // the shoreline is at the water by definition; the middle of a crooked dam can be a hill
+    return w.y; }
+  /* the top of the river or dam over a point, or null on dry land; same shapes and levels countryside.js draws */
+  freshAt(x, z) {
+    const land = this.w.land; if (!land?.on) return null; let top = null;
+    for (const p of land.water(x - 1, z - 1, x + 1, z + 1)) { const q = p.p; let c = false; for (let a = 0, b = q.length - 2; a < q.length; b = a, a += 2) if ((q[a + 1] > z) !== (q[b + 1] > z) && x < (q[b] - q[a]) * (z - q[a + 1]) / (q[b + 1] - q[a + 1]) + q[a]) c = !c; if (c) top = Math.max(top ?? -1e9, this.waterY(p)); }
+    for (const r of land.lines(x - 10, z - 10, x + 10, z + 10, k => k === 15)) { if (r.tunnel) continue; const q = r.p; for (let i = 0; i + 3 < q.length; i += 2) { const ex = q[i + 2] - q[i], ez = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * ex + (z - q[i + 1]) * ez) / (ex * ex + ez * ez || 1))), px = q[i] + ex * t, pz = q[i + 1] + ez * t; if (Math.hypot(x - px, z - pz) < 10) top = Math.max(top ?? -1e9, this.w.heightAt(px, pz) + .75); } }
+    return top;
+  }
   /* ground of one country tile on an n x n grid: the same land as the wild chunks, sampled finer so streets and river banks are crisp */
   field(ox, oz, n = 80) {
     const b = new Float32Array((G + 1) ** 2), hz = this.w.horizon; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const x = ox + i * STEP, z = oz + j * STEP, p = this.w.frame.toLatLon(x, z); b[j * (G + 1) + i] = hz?.height(x, z) ?? this.border(x, z, this.height(p.lat, p.lon)); }

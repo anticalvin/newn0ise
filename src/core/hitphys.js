@@ -95,6 +95,7 @@ export class HitPhysics {
   /** Decal on the bone that was hit (world point and direction in; the decal faces back along the blow). */
   mark(actor, zone, point, dir, kind, r) {
     const node = this.node(actor, zone); if (!node) return null;
+    if (actor.character.model) { if (kind === 'bruise') return null; r = Math.min(r, .03); }   // a flat disc is wider than a modelled body is round: a bruise is under the clothes there, and blood stays a spot
     const m = new THREE.Mesh(this.geo, this.mats[kind]); m.scale.setScalar(r * (0.8 + Math.random() * 0.5) * (kind === 'blood' ? 1 : 1.3)); m.renderOrder = 3; m.frustumCulled = false; m.name = 'mark:' + kind;
     m.position.copy(point).addScaledVector(dir, -0.02); Q.setFromUnitVectors(Z, W.copy(dir).negate()); m.quaternion.copy(Q);
     this.a.scene.add(m); m.updateMatrixWorld(true); node.attach(m); m.userData.born = performance.now(); m.userData.actor = actor;

@@ -55,8 +55,12 @@ export class Flora {
       const r1 = h2(gx + seedX, gz + seedZ), r2 = h2(gx * 3 + seedX + 17, gz * 5 + seedZ + 29), r3 = h2(gx + seedX + 101, gz + seedZ + 211);
       const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step; if (x >= T || z >= T) continue;
       const kind = L.g[Math.min(L.n - 1, Math.floor(z / CELL)) * L.n + Math.min(L.n - 1, Math.floor(x / CELL))];
-      if (kind === KIND.built || kind === KIND.pitch || kind === KIND.water || kind === KIND.crop) continue;
-      const h = H(x, z); if (h < 0.6) continue;
+      if (kind === KIND.built || kind === KIND.pitch) continue; const h = H(x, z);
+      if (h < 0.6) {   // boulders standing in the shallows, in outcrops with open sand between them
+        if (h > -2.4 && dense >= 1 && !wild && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
+        continue;
+      }
+      if (kind === KIND.water || kind === KIND.crop) continue;
       const sl = Math.hypot(H(x + 4, z) - H(x - 4, z), H(x, z + 4) - H(x, z - 4)) / 8;
       const coast = h < 14 && (H(x + 60, z) < 0.3 || H(x - 60, z) < 0.3 || H(x, z + 60) < 0.3 || H(x, z - 60) < 0.3);
       const mountain = (t.data.country ? sl > 0.3 : h > 110) && kind !== KIND.residential && kind !== KIND.park, yaw = r3 * 6.283, s = 0.7 + r2 * 0.6;
@@ -67,17 +71,18 @@ export class Flora {
       else if (wild && kind !== KIND.wood && kind !== KIND.park && kind !== KIND.residential && kind !== KIND.rock) { pick = veld(bare, h, sl, r3, h2(gx + seedX + 5, gz + seedZ + 71), this.grove(ox + x, oz + z)); rad = 1.8; }
       else if (coast && kind === KIND.open) { if (r3 < 0.26) pick = tuft; else if (r3 < 0.4) pick = low(); else if (r3 < 0.47) { pick = tree(P.coast); rad = 1.6; } }
       else if (kind === KIND.rock || sl > 1.1) { if (r3 < 0.32) pick = 'rock'; else if (r3 < 0.44) pick = 'shrub'; else if (r3 < 0.5) pick = 'tuft'; }
-      else if (kind === KIND.wood) { if (r3 < 0.4) pick = tree(P.wood); else if (r3 < 0.42) pick = 'snag'; else if (r3 < 0.62) pick = low(); rad = 2.4; }
+      else if (kind === KIND.wood) { if (r3 < 0.4) pick = tree(P.wood); else if (r3 < 0.42) pick = 'snag'; else if (r3 < 0.56) pick = low(); else if (r3 < .575) pick = 'log'; else if (r3 < .86) { pick = this.style === 'cape' || this.style === 'coast' ? (r2 < .62 ? 'fern' : tuft) : tuft; } rad = pick === 'log' ? 3 : this.S[pick]?.small ? .6 : 2.4; }
       else if (kind === KIND.scrub || mountain) { const f = mountain ? Math.min(1, (h - 110) / 200) : 1, g = this.style === 'cape' ? 1 : 0.6; if (r3 < (0.4 * f + 0.12) * g) pick = low(); else if (r3 < (0.56 * f + 0.17) * g) pick = tuft; else if (r3 < (0.62 * f + 0.18) * g) pick = 'rock'; else if (r3 < (0.635 * f + 0.2) * g) { pick = h < 450 && sl < 0.6 ? tree(P.open) : 'snag'; rad = 1.8; } }
       else if (kind === KIND.park) { if (r3 < 0.075) { pick = tree(P.garden); rad = 2.3; } else if (r3 < 0.12) pick = low(); }
       else if (kind === KIND.residential) { if (r3 < 0.06) { pick = tree(P.garden); rad = 1.8; } else if (r3 < 0.13) pick = low(); }
       else { if (r3 < 0.035) { pick = tree(P.open); rad = 1.8; } else if (r3 < 0.1) pick = low(); else if (r3 < 0.15) pick = tuft; else if (r3 < 0.162 && sl > 0.25) pick = 'rock'; }
-      if(!pick && dense>=1 && !coast && sl<.48 && h>3 && (kind===KIND.park || kind===KIND.open || kind===KIND.scrub) && r1<.26){
+      if(!pick && dense>=1 && !coast && sl<.48 && h>3 && (kind===KIND.park || kind===KIND.open || kind===KIND.scrub || kind===KIND.wood) && r1<(kind===KIND.wood ? .9 : .26)){
         for(let j=0;j<3;j++){
           const u=x+j*.48,v=z+j*(r2-.5);
           if(u<T && v>=0 && v<T && (!ok||ok(u,v,.55)))push(tuft,u,H(u,v)-.035,v,.5+r3*.46,yaw+j,.77+r1*.55);
         }
       }
+      if (mountain && this.style === 'cape' && (pick === 'cactus' || pick === 'euphorbia' || pick === 'spekboom' || pick === 'aloe')) pick = r2 < .4 ? 'protea' : 'shrub';   // Table Mountain is fynbos
       if (!pick) continue;
       const small = this.S[pick].small; if (dense < 1 && small) continue;
       if (pick === 'rock' || pick === 'granite') rad = 1.4;

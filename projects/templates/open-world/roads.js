@@ -245,7 +245,7 @@ export function roadGeometries(tile, height, closed, decks) {
           const l=base+j,b=bottom+j;
           a.i.push(b-2,b,b-1,b-1,b,b+1,l-2,l,b-2,b-2,l,b,l-1,b-1,l+1,b-1,b+1,l+1);
         }
-        if (cls.car && strips === 1) piers(a, sub, ys, width, height, ix);
+        if (cls.car && strips === 1) piers(a, sub, ys, width, height, ix, decks);
       } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height);
     }
     if (cls.car && cls.w >= 4) {
@@ -350,11 +350,11 @@ export function post(a, x, y, z, dx, dz, along, across, h, col) {
   quad(a, [3, 2, 1, 0].map(i => [c[i][0], y + h, c[i][1]]), col); for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; quad(a, [[p[0], y, p[1]], [p[0], y + h, p[1]], [q[0], y + h, q[1]], [q[0], y, q[1]]], i & 1 ? col : dark); }
 }
 // Bridge supports: a crosshead and two columns every 24 m, wherever the deck is high enough and no road runs through the spot.
-function piers(a, sub, ys, width, height, ix) {
+function piers(a, sub, ys, width, height, ix, decks) {
   let run = 12; for (let i = 1; i < sub.length - 1; i++) {
     const dx0 = sub[i][0] - sub[i - 1][0], dz0 = sub[i][1] - sub[i - 1][1], L = Math.hypot(dx0, dz0) || 1; run += L; if (run < 24) continue; const [x, z] = sub[i], g = height(x, z); if (ys[i] - g < 3.4 || g < -3) continue; const dx = dx0 / L, dz = dz0 / L, half = Math.max(0.1, width * 0.27);
     const feet = (width > 7 ? [-half, half] : [0]).map(o => [x - dz * o, z + dx * o]); if (feet.some(f => ix.cover(f[0], f[1], 0.9))) continue; run = 0;
-    post(a, x, ys[i] - 1.55, z, dx, dz, 1.1, width * 0.86, 0.85, [0.42, 0.41, 0.38]); for (const f of feet) { const y = height(f[0], f[1]) - 0.4; post(a, f[0], y, f[1], dx, dz, 0.95, 0.95, ys[i] - 1.5 - y, [0.46, 0.45, 0.42]); }
+    post(a, x, ys[i] - 1.55, z, dx, dz, 1.1, width * 0.86, 0.85, [0.42, 0.41, 0.38]); for (const f of feet) { const y = height(f[0], f[1]) - 0.4; post(a, f[0], y, f[1], dx, dz, 0.95, 0.95, ys[i] - 1.5 - y, [0.46, 0.45, 0.42]); if (decks) (decks.columns ||= []).push([f[0], y + 0.4, f[1], Math.atan2(dx, dz), ys[i] - 1.9 - y, i]); }
   }
 }
 // The sides of a raised approach: a concrete wall from the road edge down into the land, so nothing floats.
