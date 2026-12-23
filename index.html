@@ -98,8 +98,8 @@ document.addEventListener('keydown',e=>{
 const $=i=>document.getElementById(i),sp=$('splash'),B=window.__n0boot={enter:false,p:null};
 const clock=()=>{const t=$('sTime');if(t&&document.body.contains(sp))t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};clock();const clk=setInterval(()=>{if(!document.body.contains(sp))clearInterval(clk);else clock()},30000);
 let pref=null;try{pref=localStorage.getItem('n0ise-entry')}catch(e){}
-const direct=/[?&](room|skip)/.test(location.search);
-if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct)location.replace('hub.html');
+const direct=/[?&](room|skip)/.test(location.search), explicitHome=new URLSearchParams(location.search).get('home')==='1';
+if(self!==top)location.replace('hub.html');else if(pref==='apps'&&!direct&&!explicitHome)location.replace('hub.html');
 else{
  const door=sp.querySelector('.room-frame'), motion=matchMedia('(prefers-reduced-motion:reduce)');
  door.onclick=()=>$('sEnter').click();
@@ -135,6 +135,7 @@ else{
   $('sEnter').textContent='Reload room';$('sEnter').onclick=()=>{const u=new URL(location.href);u.searchParams.set('room','');location.replace(u.href)};
  }));
  $('load').textContent='';
+ $('sRemember').checked=pref==='apps';
  $('sApps').onclick=()=>{try{$('sRemember').checked?localStorage.setItem('n0ise-entry','apps'):localStorage.removeItem('n0ise-entry')}catch(e){}location.href='hub.html'};
  $('sEnter').onclick=()=>{if(B.enter)return;B.enter=true;$('sEnter').textContent='Entering…';$('load').textContent='loading the room…';load()};
  $('sEnter').disabled=false;sp.classList.add('ready');
@@ -147,7 +148,15 @@ else{
  if(direct||pref==='room'&&direct){B.enter=true;load()}
 }
 </script>
-<script type="module" src="ui/launch.js"></script>
+<script type="module">
+// Tool prefetch and the launcher spring helper are enhancements, not entrance
+// dependencies. Load after the first paint (or first sign of interaction).
+if (!n0Device.mobile) {
+ let helper;const warm=()=>helper||(helper=import('./ui/launch.js').catch(()=>{}));
+ if(document.readyState==='complete')warm();else addEventListener('load',warm,{once:true});
+ for(const ev of ['pointerover','focusin','touchstart'])document.getElementById('splash').addEventListener(ev,warm,{once:true,passive:true});
+}
+</script>
 <script type="module">if (!n0Device.mobile) (window.requestIdleCallback || window.setTimeout)(() => import("./ui/sound.js"))</script>
 <script type="module" src="ui/kit.js"></script>
 </body>

@@ -79,3 +79,22 @@
 @media(pointer:coarse){.nst-animate :is(button,input,select){min-height:44px}}
 .nst-actions [data-nst=live-export],.nst-actions [data-nst=silent-export]{border-radius:18px;padding:0 10px;white-space:nowrap;font-size:12px}
 .nst-actions [data-nst=live-export]:disabled,.nst-actions [data-nst=silent-export]:disabled{opacity:.5}
+
+/* Split + Motion shares one working area. A full-size graph and a full-height
+   timeline previously squeezed the artwork to a tiny strip. Budget the two
+   supporting panes against the stage, not the entire window. The individual
+   Canvas and Graph views retain their larger timeline. */
+.stage.nst-open:not(.viewcanvas):not(.viewgraph) #graph {
+  height:clamp(110px, 20%, 180px); min-height:110px; flex:none;
+}
+.stage.nst-open:not(.viewcanvas):not(.viewgraph) .nst-timeline {
+  height:clamp(150px, 25%, 210px); max-height:38%;
+}
+
+/* A short touch landscape cannot show the drawing dock, graph and timeline
+   together without pushing controls off-screen. Timeline becomes a reversible
+   focused panel here; opening/closing it does not change the selected view. */
+@media (pointer:coarse) and (min-width:681px) and (max-width:959px) and (max-height:520px) and (orientation:landscape) {
+  .app .stage.nst-open > :is(.stagebody,.graph,.stagefoot,.xhud) { display:none!important; }
+  .stage.nst-open > .nst-timeline, .stage.nst-open:not(.viewcanvas):not(.viewgraph) > .nst-timeline { flex:1; height:auto; min-height:0; max-height:none; resize:none; }
+}

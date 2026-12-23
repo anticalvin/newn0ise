@@ -59,7 +59,10 @@ export function idle() {
 }
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.n0Prefetch = f => intent(String(f).split(/[?#]/)[0]);   // the room's monitor icons use this
-wire(); addEventListener('load', () => setTimeout(idle, 800), {once: true});
+wire();
+// The entrance can import this enhancement after document load; preserve idle prefetch.
+if(document.readyState==='complete')setTimeout(idle,800);
+else addEventListener('load',()=>setTimeout(idle,800),{once:true});
 
 /* Door and icon motion: spring-smoothed parallax. `n0Door(el, x, y)` sets a door's target offset in px; with the engine it eases there
    (critically damped, frame-rate independent), without it, or with reduced motion, the offset applies at once. */
