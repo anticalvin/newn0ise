@@ -53,7 +53,7 @@ export class Daily {
     if (this.biteT > 0) {
       this.biteT -= dt;
       if (!this.bitten && this.biteT < 0.62) { this.bitten = true; h.left--; const bits = h.mesh.userData.bits; if (bits.length) { const gone = Math.round(bits.length * (1 - h.left / FOOD[h.name][3])); bits.forEach((b, i) => { b.visible = i >= gone; }); } const max = P.maxHp || 120; P.hp = Math.min(max, (P.hp ?? max) + FOOD[h.name][1] / FOOD[h.name][3]); }
-      if (this.biteT <= 0) { if (h.left <= 0) { const n = h.name; this.away(false); this.me.eaten = (this.me.eaten || 0) + 1; this.l.save(); w.say(this.me.eaten % 5 === 1 ? n + '. That is better' : n + ' finished', 1800); } }
+      if (this.biteT <= 0) { if (h.left <= 0) { const n = h.name; this.l.gyms.ate(n, FOOD[n][1], DRINK.test(n)); this.away(false); this.me.eaten = (this.me.eaten || 0) + 1; this.l.save(); w.say(this.me.eaten % 5 === 1 ? n + '. That is better' : n + ' finished', 1800); } }
     }
   }
 
@@ -102,7 +102,7 @@ export class Daily {
   }
   stay(p) { this.w.shell.talk(p.n, 'Reception', 'One room left, breakfast is at seven and the geyser needs ten minutes.', [['life:stay:7', 'Sleep until morning', 'R ' + STAY], ['life:stay:18', 'Nap until evening', 'R ' + STAY], ['close', 'Just looking']], kindName(p.k)); this.bill = STAY; }
   sleep(hour, free) {
-    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
+    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); this.l.gyms.rested(8); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
   }
 
   // ---------- home ----------
@@ -129,6 +129,8 @@ export class Daily {
   async wear(i, quiet) {
     const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); return this.style(o[0], [o[1], ['female_casualsuit01', 'female_elegantsuit01', 'female_elegantsuit01', 'female_sportsuit01', 'female_casualsuit02', 'female_casualsuit02'][i]], o[2], quiet);
   }
+  /* the same clothes on a changed body (gym.js) */
+  async shape(s) { const bc = this.w.a.bchars, P = this.w.a.player; if (!bc?.h || bc.busy || bc.building || !bc.userT?.look) return; const look = { ...structuredClone(bc.userT.look), ...s }; bc.building = true; try { const T = await bc.makeTemplate(look, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); } catch (e) { console.warn('shape', e.message); } finally { bc.building = false; } }
   async style(name, pair, color, quiet) {
     const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; const f = base.base === 'female', style = pair[f ? 1 : 0]; Object.assign(base, { suit: { ...base.suit, style, color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' } });
     if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }

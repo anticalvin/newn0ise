@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SPAZAS } from './quests.js';
 import { carriageWidth } from './roads.js';
 import { loose } from './armed.js';
+import { HALF, NAMES, SOLID, gymMesh } from './gym.js';
 
 export const h1 = (a, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1440662683); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const paintOn = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count, c = new THREE.Color(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -60,10 +61,11 @@ export const sign = (text, bg, fg, w = 512, h = 96, font = '700 58px') => { cons
 
 export class Stalls {
   constructor(world) {
-    this.w = world; this.tiles = new Map(); this.group = new THREE.Group(); this.group.name = 'stalls'; this.geo = []; this.signs = new Map();
+    this.w = world; this.tiles = new Map(); this.group = new THREE.Group(); this.group.name = 'stalls'; this.geo = []; this.signs = new Map(); this.boards = new Set();
     this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 })); this.night = { value: 0 }; this.signG = { spaza: new THREE.PlaneGeometry(4.1, 0.46), jeweller: new THREE.PlaneGeometry(4.6, 0.56) };
   }
   meshFor(s) {
+    if (s.kind === 'gym') { const m = gymMesh(s, this.mat); this.boards.add(s.board.material); return m; }
     const g = new THREE.Group(), gun = s.kind === 'guns', key = s.kind === 'jeweller' ? 9 : gun ? 10 : s.variant, geo = this.geo[key] ||= key === 9 ? jeweller() : gun ? gunshop() : spaza(s.variant), body = new THREE.Mesh(geo, this.mat); body.castShadow = body.receiveShadow = true;
     const sk = s.name; let m = this.signs.get(sk); if (!m) { const map = gun ? sign(s.name.toUpperCase(), '#202326', '#e0c48f', 512, 58, '600 34px') : s.kind === 'jeweller' ? sign(s.name.toUpperCase(), '#1b1d20', '#e5c98d', 512, 64, '500 34px') : sign(s.name, ['#f3efe2', '#1f3d36', '#7e2420', '#23355a'][s.variant % 4], ['#7e2420', '#f3e7b8', '#f7ecd0', '#f3efe2'][s.variant % 4]); m = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12, roughness: 0.7 }); this.signs.set(sk, m); }
     const board = new THREE.Mesh(this.signG[gun ? 'spaza' : s.kind], m); if (s.kind === 'jeweller') board.position.set(0, 3.4, 0.715); else { board.position.set(0, 2.5, gun ? 1.795 : 1.7); const lamp = new THREE.Mesh(this.tube ||= new THREE.BoxGeometry(.06, .05, 1.2), this.tubeM ||= new THREE.MeshBasicMaterial({ color: 0xfff1d2 })); lamp.position.set(.9, 2.6, 0); g.add(lamp); } g.add(body, board); g.rotation.y = s.yaw; return g;
@@ -81,6 +83,9 @@ export class Stalls {
     // in about two of five squares with houses, a gun shop on the first good spot no spaza took
     if (out.length && h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), 77) < .42) seekGun: for (const [r, e] of order) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = .3 + r * .4, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 40)) continue;
       const seed = h1(Math.round(x), Math.round(z), 6); out.push({ id: 'g' + Math.round(x) + '_' + Math.round(z), kind: 'guns', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: 0, name: ARMS[Math.floor(seed * 997) % ARMS.length], road: e.r.name || '' }); break seekGun; } }
+    // in about two of five squares, a fight gym where a level 14 by 10 m plot is free beside a street
+    const lvl = [-7, -3.5, 0, 3.5, 7].flatMap(a => [-5, -1.6, 1.8, 5.2].map(b => [a, b])); if (h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), 91) < .42) seekGym: for (const [r, e] of order.slice(0, 90)) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) for (const f of [.5, .25, .75]) { const off = carriageWidth(e.r) / 2 + 8.4, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side, yaw = Math.atan2(dz * side, -dx * side), c = Math.cos(yaw), q = Math.sin(yaw); if (x < t.ox + 9 || z < t.oz + 9 || x > t.ox + w.T - 9 || z > t.oz + w.T - 9 || out.some(o => Math.hypot(o.x - x, o.z - z) < 17)) continue; let lo = 1e9, hi = -1e9;
+      if (lvl.some(([a, b]) => { const X = x + c * a + q * b, Z = z - q * a + c * b; if (!ok(X, Z, 1.3)) return true; const h = w.heightAt(X, Z); lo = Math.min(lo, h); hi = Math.max(hi, h); return hi - lo > .5; })) continue; const seed = h1(Math.round(x), Math.round(z), 12); out.push({ id: 'f' + Math.round(x) + '_' + Math.round(z), kind: 'gym', x, z, y: hi + .04, yaw, seed, r: 6, variant: 0, name: NAMES[Math.floor(seed * 997) % NAMES.length], road: e.r.name || '', stand: [1.0, 3.3] }); break seekGym; } }
     // jewellers: at the real ones, on the pavement side of the nearest street
     let j = 0; for (const p of t.data.pois || []) {
       if (p.k !== 'shop:jewelry' || j >= 3) continue; const px = t.ox + p.x / 10, pz = t.oz + p.z / 10, r = w.graph.nearest(px, pz, 90, true); if (!r) continue; const e = r.edge, dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
@@ -93,12 +98,12 @@ export class Stalls {
     const w = this.w;
     for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; this.tiles.set(t, this.plan(t)); break; }   // one tile per pass
     for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; if (!gone && list.length && (t.flora !== list.flora || t.props !== list.props)) { list.flora = t.flora; list.props = t.props; this.weed(t, list); } for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
-    const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n;
+    const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n; for (const m of this.boards) m.emissiveIntensity = n;
   }
   /* no tree or bush grows through a shop or across its door. Run again whenever the square's plants were rebuilt. */
   weed(t, list) {
     const M = new THREE.Matrix4(), e = M.elements; let cut = 0; for (const root of [t.flora, t.props]) root?.traverse(m => { if (!m.isInstancedMesh || (root === t.props && !m.userData.species)) return; let hit = false;
-      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const x = e[12] + t.ox, z = e[14] + t.oz; for (const s of list) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 49) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (a < 4.2 && b > -3 && b < 5.5) { e.fill(0, 0, 12); m.setMatrixAt(i, M); hit = true; cut++; break; } } } if (hit) m.instanceMatrix.needsUpdate = true; });
+      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const x = e[12] + t.ox, z = e[14] + t.oz; for (const s of list) { const dx = x - s.x, dz = z - s.z, G = s.kind === 'gym'; if (dx * dx + dz * dz > (G ? 180 : 49)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (G ? a < 8.6 && b > -6.6 && b < 9 : a < 4.2 && b > -3 && b < 5.5) { e.fill(0, 0, 12); m.setMatrixAt(i, M); hit = true; cut++; break; } } } if (hit) m.instanceMatrix.needsUpdate = true; });
     if (cut) this.w.flora.at = null; return cut;
   }
   /* the guns on the wall are Core's models, hung only while you are near enough to see them */
@@ -107,13 +112,13 @@ export class Stalls {
     else if (!on && s.rack) { for (const m of s.rack.children) { m.userData.gone = true; m.traverse(o => o.geometry?.dispose()); } s.rack.removeFromParent(); s.rack = null; }
   }
   *all() { for (const l of this.tiles.values()) yield* l; for (const c of this.w.wilds.chunks.values()) if (c.town) yield* c.town.stalls; }   // town shops stand in the generated country (dorp.js)
-  near(x, z, r, kind) { let best = null; for (const s of this.all()) { if (kind && s.kind !== kind) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < r) { r = d; best = s; } } return best; }
+  near(x, z, r, kind) { let best = null; for (const s of this.all()) { if (kind && s.kind !== kind) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - (s.r || 0)); if (d < r) { r = d; best = s; } } return best; }
   /* where the customer stands */
   front(s, d = s.kind === 'jeweller' ? 1.7 : 2.7) { return { x: s.x + Math.sin(s.yaw) * d, z: s.z + Math.cos(s.yaw) * d }; }
   /* the spaza whose floor this point is on: its slab, or with `room` only between its walls */
-  inside(x, z, room = false) { for (const l of this.tiles.values()) for (const s of l) { if (!s.mesh || !walkIn(s)) continue; const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 12) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = dx * c - dz * q, b = dx * q + dz * c; if (room ? Math.abs(a) < 2.14 && Math.abs(b) < 1.62 : Math.abs(a) < 2.5 && b > -2 && b < 2.6) return s; } return null; }
+  inside(x, z, room = false) { for (const l of this.tiles.values()) for (const s of l) { if (s.kind === 'gym' && s.mesh && !room && Math.abs(x - s.x) < 9 && Math.abs(z - s.z) < 9) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = (x - s.x) * c - (z - s.z) * q, b = (x - s.x) * q + (z - s.z) * c; if (Math.abs(a) < HALF[0] && b > -HALF[1] && b < HALF[1] + .5) return s; } if (!s.mesh || !walkIn(s)) continue; const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 12) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = dx * c - dz * q, b = dx * q + dz * c; if (room ? Math.abs(a) < 2.14 && Math.abs(b) < 1.62 : Math.abs(a) < 2.5 && b > -2 && b < 2.6) return s; } return null; }
   /* solid boxes near a point, for the walker and the car */
   boxes(x, z) { const out = []; for (const c of this.w.wilds.chunks.values()) if (c.town) for (const b of c.town.solids) if (Math.abs(b.c[0] - x) < 28 && Math.abs(b.c[2] - z) < 28) out.push(b);
-    for (const s of this.all()) if (!s.built && Math.abs(s.x - x) < 9 && Math.abs(s.z - z) < 9) if (walkIn(s)) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), Q = [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)]; for (const [a, b, hw, hd, hh, y] of s.kind === 'guns' ? SPAZA.slice(0, 7) : SPAZA) out.push({ c: [s.x + c * a + q * b, s.y + y, s.z - q * a + c * b], h: [hw, hh, hd], q: Q }); } else out.push({ c: [s.x, s.y + 1.4, s.z], h: [3.2, 1.9, 0.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
+    for (const s of this.all()) if (!s.built && Math.abs(s.x - x) < 9 + (s.r || 0) && Math.abs(s.z - z) < 9 + (s.r || 0)) if (walkIn(s) || s.kind === 'gym') { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), Q = [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)]; for (const [a, b, hw, hd, hh, y] of s.kind === 'gym' ? SOLID : s.kind === 'guns' ? SPAZA.slice(0, 7) : SPAZA) out.push({ c: [s.x + c * a + q * b, s.y + y, s.z - q * a + c * b], h: [hw, hh, hd], q: Q }); } else out.push({ c: [s.x, s.y + 1.4, s.z], h: [3.2, 1.9, 0.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
   clear() { for (const l of this.tiles.values()) for (const s of l) s.mesh?.removeFromParent(); this.tiles.clear(); }
 }
