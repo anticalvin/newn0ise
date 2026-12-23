@@ -94,11 +94,18 @@ export class Radio {
     if (this.bus) this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .015);
     const frame = host.ownerDocument.createElement('iframe');
     frame.title = s.name + ' · official iono.fm player';
-    frame.width = '100%'; frame.height = '115';
-    frame.setAttribute('allow', 'autoplay'); frame.setAttribute('referrerpolicy', 'no-referrer');
-    frame.style.cssText = 'display:block;width:100%;height:115px;border:0;border-radius:8px';
+    frame.width = '100%'; frame.height = '100';
+    frame.setAttribute('allow', 'autoplay'); frame.setAttribute('referrerpolicy', 'origin');
+    // The Core service worker serves COOP/COEP credentialless for WASM threads.
+    // Preserve isolation while allowing the provider's official, cross-origin iframe.
+    // Browsers without credentialless iframe support cannot embed in an isolated page.
+    if (globalThis.crossOriginIsolated) {
+      if (!('credentialless' in frame)) { this.liveFallback = true; return true; }
+      frame.credentialless = true;
+    }
+    frame.style.cssText = 'display:block;width:100%;height:100px;border:0;border-radius:8px';
     frame.addEventListener?.('error', () => { if (this.liveFrame === frame) { this.disconnectLive(); this.liveFallback = true; } }, { once: true });
-    frame.src = s.url; host.append(frame); this.liveFrame = frame;
+    frame.src = s.url + '?layout=mini'; host.append(frame); this.liveFrame = frame;
     this._onOffline = () => { this.disconnectLive(); this.liveFallback = true; };
     globalThis.window?.addEventListener('offline', this._onOffline, { once: true });
     return true;
