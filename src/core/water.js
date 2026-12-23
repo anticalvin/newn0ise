@@ -49,7 +49,7 @@ void main(){
   #include <fog_vertex>
 }`;
 const FRAG = /* glsl */`
-uniform vec3 uLightDir, uLightCol; uniform float uDay, uCape;
+uniform vec3 uLightDir, uLightCol, uDeep, uClear; uniform float uDay, uCape;
 varying vec3 vW; varying vec2 vP; varying float vH;
 #include <fog_pars_fragment>
 ${NOISE_GLSL}${SKY_GLSL}${TERR}${WAVES}
@@ -69,6 +69,7 @@ void main(){
   bool under = cameraPosition.y < vW.y;
   if (under) N = -N;
   float ndv = max(dot(N, V), 0.0);
+  if (uCape > 0.0) ndv = max(ndv, 0.24 * (1.0 - fadeD));   // from far off you see the faces of the waves, not a flat sheet edge-on
   float F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.005;
   vec3 refl;
@@ -78,6 +79,13 @@ void main(){
   } else refl = n0Sky(normalize(R), 0.0, 1.0);
   float kk = 1.0 - exp(-depth * 0.26);
   vec3 body = mix(vec3(0.05, 0.30, 0.29), vec3(0.006, 0.055, 0.105), kk);
+  if (uCape > 0.0) {   // sunlight goes down, off pale sand or dark weed, and back up; the water keeps the red and gives back turquoise
+    float weed = smoothstep(0.52, 0.66, n0fbm(vP * 0.021 + 7.0)) * smoothstep(0.7, 2.2, depth);
+    vec2 cq = vP * 0.55 + N.xz * 2.0; float ca = 1.0 - abs(2.0 * n0noise(cq + uTime * 0.21) - 1.0), cb = 1.0 - abs(2.0 * n0noise(cq * 1.7 - uTime * 0.17) - 1.0);
+    float caustic = pow(ca * cb, 3.0) * exp(-depth * 0.45) * fadeD * smoothstep(0.2, 0.8, depth);
+    vec3 bed = mix(vec3(0.66, 0.60, 0.46), vec3(0.055, 0.075, 0.04), weed * 0.85) * (0.82 + 1.5 * caustic);
+    body = bed * exp(-depth * 1.5 * uClear) * exp(-depth * 0.10) + uDeep * (1.0 - exp(-depth * 0.30)) + vec3(0.0, 0.10, 0.105) * exp(-depth * 0.17) * (1.0 - exp(-depth * 0.8));
+  }
   vec3 tint = mix(vec3(1.0), uLightCol / max(max(uLightCol.r, uLightCol.g), max(uLightCol.b, 0.001)), 0.55);
   body *= (0.10 + 0.90 * uDay) * tint;
   float crestN = clamp(vH / (0.9 * uSea + 0.05), 0.0, 1.0);
@@ -93,6 +101,11 @@ void main(){
   float lines = smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(depth * 7.0 - uTime * 1.7 + fn * 5.0)) * smoothstep(2.4, 0.3, depth) * (0.35 + 0.65 * fn2);
   float crest = smoothstep(0.62, 1.0, crestN) * smoothstep(0.30, 0.70, fn2) * clamp(uSea * 1.2, 0.0, 1.0);
   float foam = clamp(shore * smoothstep(0.30, 0.72, fn + 0.6 * shore) + lines * 0.55 + crest * 0.8, 0.0, 1.0);
+  if (uCape > 0.0) {   // a bright lip at the very edge, then lace that thins out and drifts back
+    vec2 lq = vP * 1.15 + vec2(fn, fn2) * 0.9 + uTime * 0.03; float l1 = 1.0 - abs(2.0 * n0noise(lq) - 1.0), l2 = 1.0 - abs(2.0 * n0noise(lq * 2.3 + 4.0) - 1.0);
+    float lace = smoothstep(0.62, 0.95, max(l1, l2 * 0.92)), lip = smoothstep(0.16, 0.03, depth), near = mix(0.45, lace, fadeD * fadeD);
+    foam = clamp(lip * 0.85 + shore * near * 0.8 + lines * (0.25 + 0.6 * near) + crest * 0.8, 0.0, 1.0);
+  }
   vec3 foamCol = vec3(0.86, 0.90, 0.92) * (0.16 + 0.84 * uDay) * tint;
   col = mix(col, foamCol, foam);
   float alpha = (1.0 - exp(-depth * 2.0)) * smoothstep(0.0, 0.10, depth);
@@ -117,7 +130,7 @@ export class Water {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     this.u = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uTime: shared.uTime, uSea: { value: 0.5 }, uWindAng: { value: 0 }, uLevel: { value: 0 }, uSwash: shared.uSwash, uTC: { value: new THREE.Vector2() }, uCenter: { value: new THREE.Vector2() },
-      uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 }, uCape: { value: 0 },
+      uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 }, uCape: { value: 0 }, uDeep: { value: new THREE.Vector3(0.004, 0.062, 0.115) }, uClear: { value: new THREE.Vector3(0.52, 0.075, 0.055) },
       uSun: shared.uSun, uCloud: shared.uCloud, uCloudOff: shared.uCloudOff }]);
     Object.assign(this.u, terrain.uniforms);
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });

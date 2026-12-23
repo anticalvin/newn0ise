@@ -270,12 +270,16 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       '#include <color_fragment>\n'+(org ? '' : windows ? facadeFinish : groundFinish));
     if (windows) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,glz);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,glzMetal);');
     if (org) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec2 gp = vWP.xz + uOrg; float n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
+      { vec2 gp = vWP.xz + uOrg; vec3 raw = diffuseColor.rgb; float low = 1. - smoothstep(1.6, 2.8, vWP.y), sandy = smoothstep(mix(.45, .24, low), mix(.6, .36, low), raw.r) * smoothstep(mix(.12, .06, low), mix(.24, .14, low), raw.r - raw.b), n = gn(gp * 1.7) * 0.45 + gn(gp * 0.43) * 0.35 + gn(gp * 0.11) * 0.45; diffuseColor.rgb *= 0.84 + 0.3 * n;
         // Bare earth breaks through the grass in patches, with pebbles and dead stalks up close.
         float greenish = smoothstep(-.02, .05, diffuseColor.g - diffuseColor.r * .93), far = length(cameraPosition - vWP), near = 1. - smoothstep(14., 70., far);
         float patchy = smoothstep(.54, .74, gn(gp * .071) * .55 + gn(gp * .31 + 9.) * .45); vec3 soil = uSoil * uSoil * (.55 + .7 * gn(gp * 2.3));
         diffuseColor.rgb = mix(diffuseColor.rgb, soil, patchy * greenish * .62);
         float peb = gn(gp * 9.7) * gn(gp * 23.); diffuseColor.rgb *= 1. + near * (peb * 1.5 - .38); diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * .8, near * greenish * .3 * step(.62, gn(gp * vec2(31., 13.)) * gn(gp * 5.) * 1.6));
+        // Beach: fine grain, wind ripples and trodden hollows above the tide, dark firm sand below it.
+        if (sandy > 0.) { float fine = 1. - smoothstep(3., 22., far), dent = gn(gp * 2.1 + gn(gp * .7) * 2.), rip = sin((gp.x * .8 + gp.y * .6) * 21. + gn(gp * .9) * 9.), tide = 1. - smoothstep(.55, 1.35, vWP.y + (gn(gp * .13) - .5) * .7);
+          vec3 sd = raw * (.86 + .16 * gn(gp * .19) + .08 * gn(gp * 1.1)) * (1. + fine * (.16 * (gh(floor(gp * 150.)) - .5) + .05 * rip * (1. - tide)) - near * .12 * smoothstep(.55, .85, dent) * (1. - tide)); sd *= mix(vec3(1.), vec3(.60, .55, .50), tide);
+          diffuseColor.rgb = mix(diffuseColor.rgb, sd, sandy); rockUp = sandy * near * (1. - tide) * (dent * .05 + rip * .004 * fine); }
         // City ground: concrete pavers and tar where the map is built up solid, worn earth along the edges. The surface raster (surface.js) says where.
         vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float hard = smoothstep(.42, .58, gr.r), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
         if (hard > 0.) { vec2 pv = gp * vec2(1.65, 1.65); float block = step(.52, gn(gp * .021)); pv.x += .5 * mod(floor(pv.y), 2.) * block; vec2 pe = abs(fract(pv) - .5); float joint = smoothstep(.455, .49, max(pe.x, pe.y)) * (1. - smoothstep(14., 46., far)), tone = gh(floor(pv));
@@ -292,7 +296,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           float streak = smoothstep(.45, .8, gn(vec2(s * .23, y * .018)) * .65 + gn(vec2(s * .9, y * .05)) * .35);
           vec3 c = diffuseColor.rgb; c *= mix(1., .74 + .5 * big, kb) * mix(1., .76 + .42 * one, k); c = mix(c, c * vec3(1.16, .93, .74), kb * step(.62, big) * .8); c *= mix(1., 1. - deep * .42 * (1. - ledge), k) * mix(1., .62 + .38 * joint, k * deep * (1. - smoothstep(40., 160., far)));
           c *= 1. - .3 * streak; c *= .9 + .22 * gn(vec2(s, y) * 2.7); diffuseColor.rgb = mix(diffuseColor.rgb, c, steep);
-          rockUp = steep * (1. - smoothstep(.03, .16, px)) * (ledge * deep * .55 + joint * deep * .2 + gn(vec2(s, y) * 1.3) * .3 + gn(vec2(s, y) * 4.1) * .08); }
+          rockUp += steep * (1. - smoothstep(.03, .16, px)) * (ledge * deep * .55 + joint * deep * .2 + gn(vec2(s, y) * 1.3) * .3 + gn(vec2(s, y) * 4.1) * .08); }
       }`);
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';

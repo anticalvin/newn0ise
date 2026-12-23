@@ -1,7 +1,7 @@
 // Leafed trees, succulents and grass for the streamed world. One procedural leaf atlas and one material: a trunk and a canopy are a single mesh, so a species is still one draw call per tile.
 // Canopies are leaf cards around a dark core with outward normals, so they light like a volume; everything sways in the wind in the vertex shader. Nothing here is a downloaded asset.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /* atlas, 2 x 2 cells: 0 solid, 1 broad leaves, 2 fine leaves / needles, 3 grass blades. Grey-white, so vertex colour does the colouring. */
@@ -21,16 +21,17 @@ export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value:
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
 export function foliageMaterial({ field = false, far = false } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage-3' + (field ? '-field' : far ? '-far' : '');
+  m.customProgramCacheKey = () => 'geo-foliage-4' + (field ? '-field' : far ? '-far' : '');
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU);
-    sh.vertexShader = 'attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = aSway * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
-        transformed.x += sw * .16; transformed.z += sw * .09;
+    sh.vertexShader = 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = max(aSway, 0.) * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
+        vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., step(aSway, -.5)); transformed.x += sw * .16; transformed.z += sw * .09;
         ${far ? 'vec2 rootAt = (modelMatrix * vec4(at0, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;' : ''}
         ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; ' + (field ? '' : 'float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;') + ' }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;\n  if (vStone.w > .5) { float up = (stoneN(vStone.xyz * 1.7) * .16 + stoneN(vStone.xyz * 6.) * .05 + stoneN(vStone.xyz * 21.) * .012) * (1. - smoothstep(12., 60., length(vViewPosition))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(up) * r1 + dFdy(up) * r2)); }')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vStone; float stoneH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float stoneN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(stoneH(i), stoneH(i + e.yxx), f.x), mix(stoneH(i + e.xyx), stoneH(i + e.yyx), f.x), f.y), mix(mix(stoneH(i + e.xxy), stoneH(i + e.yxy), f.x), mix(stoneH(i + e.xyy), stoneH(i + e.yyy), f.x), f.y), f.z); }')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * .42; ' + (field ? '' : 'if (vStone.w > .5) { vec3 st = vStone.xyz; float nearS = 1. - smoothstep(6., 40., length(vViewPosition)); diffuseColor.a = 1.; diffuseColor.rgb *= .74 + .34 * stoneN(st * .9) + .2 * stoneN(st * 3.7); diffuseColor.rgb *= 1. + nearS * .42 * (stoneN(st * 38.) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .60, .56), smoothstep(.56, .74, stoneN(st * vec3(1.6, .35, 1.6) + 11.)) * .8); } else {float nearLeaf = smoothstep(5.4, 4.5, length(vViewPosition)); if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;}') + ' }')
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
   return m;
 }
@@ -64,7 +65,13 @@ function rosette(x, y, z, count, len, wid, rise, droop, hexes, seed, fold = 0.35
     for (let j = 0; j < p.count; j++) { const t = 0.5 - p.getY(j), s = p.getX(j), w = Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.07)) * wid; p.setXYZ(j, t * L, t * lift - droop * t * t - Math.abs(s) * w * fold, s * w); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j < n.count; j++) { const t = p.getX(j) / L; n.setXYZ(j, t * 0.5, 0.86, 0); } g.rotateY(a).translate(x, y, z); g.deleteAttribute('uv'); parts.push(finish(g, hexes[i % hexes.length], 0, 0.7)); } return parts;
 }
 const M = (...p) => { const g = mergeGeometries(p.flat()); g.computeBoundingSphere(); return g; };
-const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, 0); };
+const blob = (r, sy, x, y, z, hex, seed, det = 1) => { const g = new THREE.IcosahedronGeometry(r, det), p = g.attributes.position; g.deleteAttribute('uv'); for (let i = 0; i < p.count; i++) { const f = 1 + (h2(Math.round(p.getX(i) * 97) + seed, Math.round(p.getY(i) * 89 + p.getZ(i) * 71)) - 0.5) * 0.4; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * sy, p.getZ(i) * f); } g.computeVertexNormals(); return finish(g.translate(x, y, z), hex, 0, -1); };
+/* Cape granite: rounded by weather, split by a joint or two, pale on top and dark where the water and lichen sit */
+const boulder = (r, sy, x, y, z, hex, seed) => {
+  const g = mergeVertices(new THREE.IcosahedronGeometry(r, 4).deleteAttribute('uv').deleteAttribute('normal'), 1e-4), p = g.attributes.position, v = new THREE.Vector3(), cut = new THREE.Vector3(Math.cos(seed), .18, Math.sin(seed)).normalize();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).multiplyScalar(1 / r); const n = Math.sin(v.x * 2.3 + seed) * Math.cos(v.z * 2.1 - seed) * .13 + Math.sin(v.y * 3.7 + v.x * 3.1 + seed * 2) * .06 + Math.sin(v.z * 7 + v.y * 5 + seed) * .018, d = v.dot(cut); v.multiplyScalar(1 + n - Math.max(0, d - .72) * .8 - .07 * Math.exp(-((d - .15) ** 2) * 900)); p.setXYZ(i, v.x * r, v.y * r * sy, v.z * r); }
+  g.computeVertexNormals(); const q = finish(g.toNonIndexed().translate(x, y, z), hex, 0, -1), c = q.attributes.color, w = q.attributes.position; if (c) for (let i = 0; i < c.count; i++) { const k = .5 + .5 * Math.min(1, Math.max(0, (w.getY(i) - y + r * sy * .55) / (r * sy))) + .1 * Math.sin(w.getX(i) * 5 + w.getZ(i) * 4); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } return q;
+};
 const paddle = (w, h, d, x, y, z, yaw, tilt, hex) => { const g = new THREE.SphereGeometry(0.5, LITE ? 4 : 7, LITE ? 3 : 5).scale(w, h, d).translate(0, h / 2, 0).rotateZ(tilt).rotateY(yaw).translate(x, y, z); g.deleteAttribute('uv'); return finish(g, hex, 0, 0); };
 
 let SPECIES = null;
@@ -99,7 +106,7 @@ function species() {
   add('protea', M(crown(0, 0.7, 0, 0.9, 0.75, 0.9, 12, 0.8, [0x5b7048, 0x6a8054, 0x4d613d], 1, 53, 0.78), ...[[0.2, 1.4, 0.1], [-0.4, 1.2, -0.2], [0.45, 1.1, -0.35]].map(([x, y, z], i) => paddle(0.24, 0.3, 0.24, x, y, z, 0, 0, i ? 0xe5a2ab : 0xd77889))), false, true);
   const tuft = (hexes, h, w, seed) => M(...[0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(i * 1.047 + seed), f = finish(g, hexes[i % hexes.length], 3, y => y / h), n = f.attributes.normal, c = f.attributes.color, p = f.attributes.position; for (let v = 0; v < n.count; v++) { n.setXYZ(v, 0, 1, 0); const k = 0.5 + 0.5 * p.getY(v) / h; c.setXYZ(v, c.getX(v) * k, c.getY(v) * k, c.getZ(v) * k); } return f; }));
   add('tuft', tuft([0xb0a566, 0xa09a5a], 0.95, 1.1, 0), false, true); add('goldgrass', tuft([0xd2b468, 0xc2a357], 1.05, 1.15, 0.3), false, true); add('cane', tuft([0x7fae4a, 0x92bd57], 2.1, 1.5, 0.6), false, true); add('fern', M(rosette(0, 0.05, 0, 9, 0.95, 0.3, 0.9, 0.8, [0x4c8a3a, 0x5d9c45], 7, 0.3, 4)), false, true);
-  add('rock', M(blob(1, 0.62, 0, 0.3, 0, 0x968d80, 17), blob(0.55, 0.6, 1, 0.12, 0.4, 0x878073, 23, 0))); add('granite', M(blob(1.3, 0.72, 0, 0.45, 0, 0xb0aaa0, 19)));
+  add('rock', M(blob(1, 0.62, 0, 0.3, 0, 0x968d80, 17), blob(0.55, 0.6, 1, 0.12, 0.4, 0x878073, 23, 0))); add('granite', M(boulder(1.3, 0.78, 0, 0.45, 0, 0xb3a898, 19)));
   add('snag', M(trunk(0.24, 0.1, 6, 0x4a433c, 0.4), limb(0.09, 2.4, 0x4a433c, 3.8, 0.4, 0.9), limb(0.08, 2, 0x4a433c, 3.1, 3.3, 0.9)));
   return S;
 }
