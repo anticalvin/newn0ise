@@ -96,7 +96,7 @@ export class Particles {
     for (let i = 0; i < this.N; i++) {
       if (this.life[i] <= 0) continue; this.life[i] -= dt; const o = i * 3, k = this.kind[i], f = Math.max(0, this.life[i] / this.max[i]); live = true;
       if (this.life[i] <= 0) { this.pos[o + 1] = -999; this.alpha[i] = 0; continue; }
-      if (k === 1) { this.vel[o + 1] += 0.9 * dt; this.vel[o] *= 1 - 1.2 * dt; this.vel[o + 2] *= 1 - 1.2 * dt; this.size[i] = this.s0[i] * (1 + (1 - f) * 2.6); this.alpha[i] = Math.min(1, f * 1.6) * 0.5 * (this.a0?.[i] ?? 1); }
+      if (k === 1) { this.vel[o + 1] += 0.9 * dt; this.vel[o] *= 1 - 1.2 * dt; this.vel[o + 2] *= 1 - 1.2 * dt; this.size[i] = this.s0[i] * (1 + (1 - f) * 2.6); this.alpha[i] = Math.min(1, f * 1.6) * 0.5; }
       else { this.vel[o + 1] -= 9.81 * dt; this.alpha[i] = k === 0 ? Math.min(1, f * 2.2) : Math.min(1, f * 3); }
       this.pos[o] += this.vel[o] * dt; this.pos[o + 1] += this.vel[o + 1] * dt; this.pos[o + 2] += this.vel[o + 2] * dt;
       if (k !== 1) { const gy = A.terrain ? A.terrain.hAt(this.pos[o], this.pos[o + 2]) : 0; if (this.pos[o + 1] < gy + 0.02) { this.pos[o + 1] = gy + 0.02; this.vel[o + 1] *= -0.35; this.vel[o] *= 0.6; this.vel[o + 2] *= 0.6; } }
