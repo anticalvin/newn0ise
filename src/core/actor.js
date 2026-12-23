@@ -211,7 +211,8 @@ export class Actor {
     // deep water / world edge limits
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt, gN = T.hAt(nx, nz), g = T.hAt(this.pos.x, this.pos.z);
     if (!this.swimming && this.pos.y < level + 0.4 && level - gN > 1.9 && level - gN > level - g || this.swimming && level - gN > 9 && level - gN > level - g) { this.vel.x *= 0.05; this.vel.z *= 0.05; }
-    const edge = A.level ? 496 : 124; if (Math.abs(nx) > edge || Math.abs(nz) > edge) { this.vel.x = this.vel.z = 0; }
+    const edge = A.geo && A.geo.active ? Infinity : A.level ? 496 : 124;   // the streamed world has no edge
+    if (Math.abs(nx) > edge || Math.abs(nz) > edge) { this.vel.x = this.vel.z = 0; }
     // jump: coyote + buffer + variable height
     this.coyote = this.onGround ? TUNE.coyote : this.coyote - dt; this.jumpBuf -= dt;
     if (this.jumpBuf > 0 && st === 'slide' && this.onGround && this.cm.canStand()) { this.cm.endSlide(); this.vel.x *= 1.06; this.vel.z *= 1.06; this.vel.y = this.cm.jumpSpeed(TUNE.jump * 0.96); this.onGround = false; this.coyote = 0; this.jumpBuf = 0; A.fx.play('jump', 0.7); }   // slide into a jump keeps the speed

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { BREE } from './penthouse.js';
 import { awake } from './streetlife.js';
+import { Custody } from './custody.js';
 import { Belongings } from './belongings.js';
 import { GOODS, stock } from './goods.js';
 const stockCloth = i => GOODS[i.def]?.[6];
@@ -26,7 +27,7 @@ export function foodMesh(name) {
 }
 
 export class Daily {
-  constructor(life) { this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); }
+  constructor(life) { this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); this.law = new Custody(this); }
   get me() { const m = this.l.data.me ||= {}; if (!m.goods && !m.fridge) m.fridge = ['Milk tart', 'Naartjie', 'Cold drink']; if (m.fuel == null || !m.seen) { m.fuel ??= 0.62; m.outfit ??= -1; m.seen ||= {}; m.nights ??= 0; } return m; }
   get goods() { return this.own.g; }
   prov() { const p = this.w.latLon(); return provinceOf(p.lat, p.lon); }
@@ -68,7 +69,7 @@ export class Daily {
   get litres() { return this.me.fuel * tank(this.w.car.clsId); }
   get dry() { return this.w.driving && this.me.fuel <= 0; }
   stepFuel(dt) {
-    const w = this.w, c = w.car; if (!w.driving) { this.last = null; this.pump = null; return; } const sig = c.clsId + '|' + Math.round((c.hue || 0) * 500); if (this.sig && this.sig !== sig) { this.me.fuel = 0.25 + (Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2)) * 0.6); this.warned = false; } this.sig = sig;
+    const w = this.w, c = w.car; if (!w.driving || this.l.rides.on) { this.last = null; this.pump = null; return; } const sig = c.clsId + '|' + Math.round((c.hue || 0) * 500); if (this.sig && this.sig !== sig) { this.me.fuel = 0.25 + (Math.abs(Math.sin(c.x * 12.9 + c.z * 78.2)) * 0.6); this.warned = false; } this.sig = sig;
     if (this.last) { const d = Math.hypot(c.x - this.last.x, c.z - this.last.z); if (d < 12) this.me.fuel = Math.max(0, this.me.fuel - burn(c.clsId, d, c.aLong / 7) / tank(c.clsId)); } this.last = { x: c.x, z: c.z };
     if (this.me.fuel < 0.14 && !this.warned) { this.warned = true; const s = this.station(); w.say(s ? `Low on petrol · ${s.name}, ${s.d < 950 ? Math.round(s.d / 10) * 10 + ' m' : (s.d / 1000).toFixed(1) + ' km'}` : 'Low on petrol', 5000); } if (this.me.fuel > 0.2) this.warned = false;
     const p = this.pump; if (!p) return; if (Math.abs(c.speed) > 0.6 || Math.hypot(p.x - c.x, p.z - c.z) > 13) { this.pump = null; w.say(p.litres.toFixed(1) + ' litres · R ' + Math.round(p.paid), 2600); this.l.save(); return; }
@@ -127,29 +128,29 @@ export class Daily {
     if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
   }
   act(a) {
-    const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if (k === 'fridge') { const n = this.fridge()[+v], it = this.goods.food('fridge').find(i => i.def === n); w.play.close(); if (it && this.fits(n)) { this.goods.use(it.id); this.give(n); } } else if (k === 'stock') { for (const it of [...this.goods.food()]) while (it.q > 0 && this.fridge().length < 24) { this.goods.add(it.def, { at: 'fridge', by: it.by }); this.goods.use(it.id); } this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
+    const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'law') this.law.act(v); else if (k === 'ride') this.l.rides.go(+v); else if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if (k === 'fridge') { const n = this.fridge()[+v], it = this.goods.food('fridge').find(i => i.def === n); w.play.close(); if (it && this.fits(n)) { this.goods.use(it.id); this.give(n); } } else if (k === 'stock') { for (const it of [...this.goods.food()]) while (it.q > 0 && this.fridge().length < 24) { this.goods.add(it.def, { at: 'fridge', by: it.by }); this.goods.use(it.id); } this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
   }
 
   // ---------- what E does ----------
   /* the flat's street door: the kerb point nearest the building, once its streets are in */
   door() { const w = this.w; if (w.regionKey !== 'capetown') return null; if (this.dk === w.frame) return this.dp; const q = w.frame.toLocal(BREE.lat, BREE.lon); if (!w.tileAt(q.x, q.z) || w.tilePending(q.x, q.z)) return null; const n = w.graph.nearest(q.x, q.z, 120, true); if (!n) return null; const dx = q.x - n.x, dz = q.z - n.z, L = Math.hypot(dx, dz) || 1, off = Math.min(L, (n.edge.cls.w || 7) / 2 + 1.6); this.dk = w.frame; return this.dp = { x: n.x + dx / L * off, z: n.z + dz / L * off }; }
   aim() {
-    const w = this.w; if (w.home) return !w.play.panel && !w.a.ui.modalOpen() ? this.homeAim() : null; if (!this.l.ready() || w.tour.mode || w.walker.swimming) return null; const me = w.walker;
+    const w = this.w; if (this.l.rides.on) return this.l.rides.label(); const arm = this.law.aim(); if (arm) return arm; if (w.home) return !w.play.panel && !w.a.ui.modalOpen() ? this.homeAim() : null; if (!this.l.ready() || w.tour.mode || w.walker.swimming) return null; const me = w.walker;
     if (w.driving) { if (this.pump) return { kind: 'pumping', text: this.pump.litres.toFixed(1) + ' L · R ' + Math.round(this.pump.paid), hold: this.pump.litres / this.pump.want }; if (Math.abs(w.car.speed) > 1.5) return null; const p = this.at(11); if (p) return { kind: 'pump', p, text: 'Petrol at ' + p.name }; if (this.dry) return { kind: 'dry', text: 'Wave someone down for petrol' }; return null; }
     return null;
   }
   /* on foot, after people and stalls: a shopfront, a sight, your own front door, or the food in your hand */
   aimFoot() {
     const w = this.w, me = w.walker, h = this.door(); if (this.held) return { kind: 'eat', text: (DRINK.test(this.held.name) ? 'Drink' : 'Eat') + ' · ' + this.held.name, hold: this.biteT > 0 ? 1 - this.biteT / 1.15 : undefined }; if (h && Math.hypot(h.x - me.x, h.z - me.z) < 3.2) return { kind: 'flat', text: 'Go up to your flat' }; const lost = this.own.near(); if (lost) return { kind: 'lost', o: lost, text: 'Pick up ' + GOODS[lost.def][0].toLowerCase() };
-    let best = null, bd = 2.6; const t = w.tileAt(me.x, me.z); for (const d of [...(t?.doors || []), ...(t?.vendors || []).filter(v => awake(v.from, v.to, w.a.env.p.time))]) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (menu(d.k, 'GP') || stock(d.k) || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } if (best) return { kind: 'door', d: best, text: menu(best.k, 'GP') || stock(best.k) ? 'Buy at ' + best.n : 'Stay at ' + best.n };
-    const p = this.at(6.5); if (p) return { kind: 'pump', p, text: 'Shop at ' + p.name }; if (this.near) return { kind: 'sight', p: this.near, text: this.me.seen[this.near.id] ? this.near.n : 'Look at ' + this.near.n }; const who = w.streetlife.near(); return who ? { kind: 'greet', a: who, text: 'Say hello' } : null;
+    const desk = this.law.desk(); if (desk) return desk; let best = null, bd = 2.6; const t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) if (/taxi|bus_station/.test(d.k) && Math.hypot(d.x - me.x, d.z - me.z) < 5) return { kind: 'hail', a: null, text: 'Take a taxi from ' + d.n }; for (const d of [...(t?.doors || []), ...(t?.vendors || []).filter(v => awake(v.from, v.to, w.a.env.p.time))]) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (menu(d.k, 'GP') || stock(d.k) || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } if (best) return { kind: 'door', d: best, text: menu(best.k, 'GP') || stock(best.k) ? 'Buy at ' + best.n : 'Stay at ' + best.n };
+    const p = this.at(6.5); if (p) return { kind: 'pump', p, text: 'Shop at ' + p.name }; if (this.near) return { kind: 'sight', p: this.near, text: this.me.seen[this.near.id] ? this.near.n : 'Look at ' + this.near.n }; const bus = this.l.rides.near(); if (bus) return { kind: 'hail', a: bus, text: 'Wave down the taxi' }; const who = w.streetlife.near(); return who ? { kind: 'greet', a: who, text: 'Say hello' } : null;
   }
-  use(t) { const w = this.w; if (t.kind === 'home') this.homeUse(t.id); else if (t.kind === 'flat') w.upstairs(); else if (t.kind === 'lost') this.own.take(t.o); else if (t.kind === 'greet') w.streetlife.greet(t.a); else if (t.kind === 'pump') this.forecourt(t.p); else if (t.kind === 'dry') { this.here = null; w.shell.talk('A bakkie pulls over', '', 'Out of petrol? I have a can in the back. Always have a can in the back.', [['life:fuel:call', 'Take ten litres', 'R 180'], ['close', 'I will walk']], 'Passing driver'); } else if (t.kind === 'door') { if (stock(t.d.k) && !menu(t.d.k, 'GP')) this.own.shop(t.d); else if (menu(t.d.k, 'GP')) this.menuAt(t.d.n, t.d.k, kindName(t.d.k)); else this.stay(t.d); } else if (t.kind === 'sight') this.sight(t.p); else if (t.kind === 'eat') this.eat(); else return false; return true; }
+  use(t) { const w = this.w; if (t.kind === 'home') this.homeUse(t.id); else if (t.kind === 'flat') w.upstairs(); else if (t.kind === 'lost') this.own.take(t.o); else if (t.kind === 'ride') this.l.rides.skip(); else if (t.kind === 'surrender') this.law.arrest(); else if (t.kind === 'desk') this.law.talk(t.s); else if (t.kind === 'hail') this.l.rides.ask(t.a); else if (t.kind === 'greet') w.streetlife.greet(t.a); else if (t.kind === 'pump') this.forecourt(t.p); else if (t.kind === 'dry') { this.here = null; w.shell.talk('A bakkie pulls over', '', 'Out of petrol? I have a can in the back. Always have a can in the back.', [['life:fuel:call', 'Take ten litres', 'R 180'], ['close', 'I will walk']], 'Passing driver'); } else if (t.kind === 'door') { if (stock(t.d.k) && !menu(t.d.k, 'GP')) this.own.shop(t.d); else if (menu(t.d.k, 'GP')) this.menuAt(t.d.n, t.d.k, kindName(t.d.k)); else this.stay(t.d); } else if (t.kind === 'sight') this.sight(t.p); else if (t.kind === 'eat') this.eat(); else return false; return true; }
   key(k) { const w = this.w; if (w.driving || w.home && k === 'x') return false; if (k === 'h') { this.swap(); return true; } if (k === 'x' && this.held) { this.away(false); w.say('Dropped it', 1200); return true; } return false; }
   /* attendants at the pumps, as people for life.js to stand there */
   *staff() { for (const p of this.pumps()) yield { id: 'pump' + p.id, x: p.sx, z: p.sz, yaw: p.yaw, where: 'pump', name: p.attendant, p }; }
   update(dt) {
-    const w = this.w; this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
+    const w = this.w; this.law.update(); this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
     const me = w.focus(); this.near = null; let bd = w.driving ? 0 : 26; for (const p of w.land.pois(me.x, me.z, 26, q => q.n && SIGHT.test(q.k))) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; this.near = p; } }
     if (this.me.outfit >= 0 && !this.dressed && !this.goods.in('worn').length && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }
   }

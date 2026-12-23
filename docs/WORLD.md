@@ -247,6 +247,11 @@ Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a 
 `places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
 **Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.
 
+## Being stopped, and being driven (December 2026)
+`custody.js`: at one star an officer walks over and writes a fine: pay it, owe it, or walk away (two stars). At two stars and up, E near an officer puts your hands up. Arrest costs a fine and some hours; you come out at the nearest real station, and a car parked near you goes to its yard for R 450. Earlier fines and arrests raise the next fine, up to double. Nothing you own is taken.
+`rides.js`: wave down a minibus with E, or use a mapped taxi rank or bus station, pick from nearby landmarks or towns further off, and it drives there on the route the map draws. E sleeps through the rest, F gets out when it is slow. Your own car waits where it was. The minibus follows its line exactly (it is not a physics car), slows for bends and for cars in front, but does not stop at red lights.
+Close-up people used to be unable to walk under their own power more than 124 m from the region's origin, a limit from Core's island. The streamed world no longer has it, so officers, angry drivers and crews can chase you.
+
 ## Ground fill, real places, fighting (December 2026)
 
 | Thing | Status | Where |

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Stalls, h1 } from './stalls.js';
 import { Fauna } from './fauna.js';
+import { Rides } from './rides.js';
 import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, till, RESTOCK, VAN_CASH } from './quests.js';
 import { carriageWidth } from './roads.js';
 import { Daily } from './daily.js';
@@ -24,7 +25,7 @@ export class Life {
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(vec3(1.),.55*(1.-vY)*(1.-vY));}' }));
     beam.scale.set(1, 46, 1); this.ring = ring; this.beacon = new THREE.Group(); this.beacon.add(ring, beam); this.beacon.visible = false; this.group.add(this.beacon);
-    this.load(); this.daily = new Daily(this);
+    this.load(); this.rides = new Rides(this); this.daily = new Daily(this);
   }
   load() { this.data = { done: {}, towns: {}, cities: {}, me: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
@@ -34,7 +35,7 @@ export class Life {
     addEventListener('keyup', e => { if (e.key.toLowerCase() === 'e') this.holding = false; }, true); addEventListener('blur', () => { this.holding = false; });
   }
   ready() { const w = this.w; return w.active && w.ready && !w.god && !w.home && !w.prompting && w.mode === 'play' && !w.profile && !w.play.panel && !w.play.job?.cases && !w.a.ui.modalOpen() && !w.a.map?.el?.classList.contains('on'); }
-  leave() { this.daily.leave(); this.drop(); this.clear(); this.save(); }
+  leave() { this.rides.cancel(); this.daily.leave(); this.drop(); this.clear(); this.save(); }
   /* everything tied to the current frame; the running quest survives a move because its places are kept in degrees */
   clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
