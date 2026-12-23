@@ -1,11 +1,11 @@
 // Vehicle classes: one table that says what each kind of vehicle IS (body, wheelbase, mass, which axle is driven, handling profile). The handling numbers themselves live in handling.js
 // (versioned shared profiles), so a class is a name for a body plus a profile, and every route that reads profiles (the streamed world car, traffic, the level car) sees the same values.
-// Bodies are the procedural models in carmodel.js: every road vehicle except the sports car shares one curved skin (carmodern.js).
+// Bodies are the procedural models in carmodel.js: every road vehicle shares one curved skin (carmodern.js).
 export const VEHICLE_CLASSES = {
   metro: { name: 'Metro sedan', model: 'metro', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.72, mass: 1380, drive: 'fwd', color: '#d8dadb', len: 4.62 },
   hatch: { name: 'Mshini hatch', model: 'hatch', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.56, mass: 1120, drive: 'fwd', color: '#b8352a', len: 4.02 },
   suv: { name: 'Kloof SUV', model: 'suv', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 2.7, mass: 1780, drive: 'awd', color: '#d8dadb', len: 4.56 },
-  sports: { name: 'Vela sports coupe', model: 'coupe', scale: [1, 1, 1], profile: 'drive.sports', wb: 2.74, mass: 1480, drive: 'rwd', color: '#344b62', len: 4.4 },
+  sports: { name: 'Vela sports coupe', model: 'sports', scale: [1, 1, 1], profile: 'drive.sports', wb: 2.66, mass: 1480, drive: 'rwd', color: '#344b62', len: 4.4 },
   sedan: { name: 'Gusheshe saloon', model: 'saloon', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.57, mass: 1210, drive: 'rwd', color: '#b8322a', len: 4.33 },
   taxi: { name: 'Quantum minibus taxi', model: 'minibus', scale: [1, 1, 1], profile: 'drive.taxi', wb: 3.1, mass: 2600, drive: 'rwd', color: '#efede4', len: 5.36 },
   bakkie: { name: 'Bakkie', model: 'bakkie', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.0, mass: 1850, drive: 'rwd', color: '#d8d5c8', len: 5.02 },
