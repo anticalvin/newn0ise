@@ -7,25 +7,26 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { AmbientPass } from './ambient.js';
+import { AirPass } from './airpass.js';
 // Film grade: vignette and animated grain, one cheap full-screen pass between bloom and tone mapping.
 const GRADE = { uniforms: { tDiffuse: { value: null }, vig: { value: 0 }, grain: { value: 0 }, time: { value: 0 }, gain: { value: new THREE.Vector3(1, 1, 1) }, shade: { value: new THREE.Vector3(1, 1, 1) }, sc: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform sampler2D tDiffuse;uniform float vig,grain,time;uniform vec3 gain,shade;uniform vec2 sc;varying vec2 vUv;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 d=vUv-.5;float v=1.-vig*smoothstep(.25,.85,length(d)*1.25);c.rgb*=v;float l=dot(c.rgb,vec3(.2126,.7152,.0722));float k=smoothstep(0.,.55,l);c.rgb*=mix(shade,gain,k);c.rgb=max(vec3(0.),mix(vec3(l),c.rgb,sc.x));c.rgb=pow(c.rgb/.18+1e-5,vec3(sc.y))*.18;c.rgb+=(h(vUv*1000.)-.5)*grain;gl_FragColor=c;}' };
 
 export function createPost(app) {
-  const { renderer, scene, camera } = app; const P = { on: false, strength: 0.55, threshold: 0.92, radius: 0.5, overlay: null, scene: null, camera: null, overlayCamera: null, vignette: 0, grain: 0, grade: null, ao: 0 }; let comp = null, bloom = null, ovPass = null, mainPass = null, aoPass = null, gradePass = null, w = 0, h = 0, hdr = null;
+  const { renderer, scene, camera } = app; const P = { on: false, strength: 0.55, threshold: 0.92, radius: 0.5, overlay: null, scene: null, camera: null, overlayCamera: null, vignette: 0, grain: 0, grade: null, ao: 0, air: null }; let comp = null, bloom = null, ovPass = null, mainPass = null, aoPass = null, airPass = null, gradePass = null, w = 0, h = 0, hdr = null;
   function build() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2()); w = size.x; h = size.y;
     hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.FloatType) }); comp = new EffectComposer(renderer, hdr); comp.setPixelRatio(1); comp.setSize(w, h);
-    mainPass = new RenderPass(scene, camera); comp.addPass(mainPass); aoPass = new AmbientPass(); aoPass.enabled = false; comp.addPass(aoPass); ovPass = new RenderPass(new THREE.Scene(), camera); ovPass.clear = false; ovPass.clearDepth = true; ovPass.enabled = false; comp.addPass(ovPass);
+    mainPass = new RenderPass(scene, camera); comp.addPass(mainPass); aoPass = new AmbientPass(); aoPass.enabled = false; comp.addPass(aoPass); airPass = new AirPass(); airPass.enabled = false; comp.addPass(airPass); ovPass = new RenderPass(new THREE.Scene(), camera); ovPass.clear = false; ovPass.clearDepth = true; ovPass.enabled = false; comp.addPass(ovPass);
     bloom = new UnrealBloomPass(new THREE.Vector2(w, h), P.strength, P.radius, P.threshold); comp.addPass(bloom); gradePass = new ShaderPass(GRADE); gradePass.enabled = false; comp.addPass(gradePass); comp.addPass(new OutputPass());
   }
   // Retarget the composer at another scene and camera (a game that owns its own scene); P.scene = null returns to the editor's.
   P.set = o => { Object.assign(P, o); if (bloom) { bloom.strength = P.strength; bloom.radius = P.radius; bloom.threshold = P.threshold; } };
   P.render = () => {
     if (!comp) build(); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); if (s.x !== w || s.y !== h) { w = s.x; h = s.y; comp.setSize(w, h); bloom.resolution.set(w, h); }
-    mainPass.scene = P.scene || scene; mainPass.camera = aoPass.camera = P.camera || camera; aoPass.enabled = P.ao > 0; aoPass.amount = P.ao; ovPass.scene = P.overlay || ovPass.scene; ovPass.camera = P.overlayCamera || P.camera || camera; ovPass.enabled = !!P.overlay;
+    mainPass.scene = P.scene || scene; mainPass.camera = aoPass.camera = P.camera || camera; aoPass.enabled = P.ao > 0; aoPass.amount = P.ao; airPass.camera = mainPass.camera; airPass.air = P.air; airPass.enabled = !!P.air && P.air.density > 0; ovPass.scene = P.overlay || ovPass.scene; ovPass.camera = P.overlayCamera || P.camera || camera; ovPass.enabled = !!P.overlay;
     gradePass.enabled = P.vignette > 0 || P.grain > 0 || !!P.grade; { const g = P.grade, u = gradePass.uniforms; u.gain.value.fromArray(g?.gain || [1, 1, 1]); u.shade.value.fromArray(g?.shade || [1, 1, 1]); u.sc.value.set(g?.sat ?? 1, g?.contrast ?? 1); } gradePass.uniforms.vig.value = P.vignette; gradePass.uniforms.grain.value = P.grain; gradePass.uniforms.time.value = (gradePass.uniforms.time.value + 0.37) % 100; comp.render();
   };
-  P.dispose = () => { if (comp) { comp.dispose(); aoPass.dispose(); hdr.dispose(); comp = null; } };
+  P.dispose = () => { if (comp) { comp.dispose(); aoPass.dispose(); airPass.dispose(); hdr.dispose(); comp = null; } };
   return P;
 }

@@ -214,6 +214,7 @@ Outside the three detailed cities, every tile is now built from OpenStreetMap: 1
 | What | Status | Where |
 |---|---|---|
 | Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height, and the 1.92 million that are not plain rectangles also keep their mapped corners; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
+| Air (`src/core/airpass.js`) | **Working.** Haze that lies low, warms toward the sun, thickens at dawn and in rain, and shafts of light behind trees and buildings. The haze is one layer over the ground you stand on, so it does not fill each valley separately. | `manager.js` (`breathe`) |
 | Mountains and rocky coasts | **Real relief, coarse.** 756 quarter-degree cells (30 MB) hold ground heights every 55 or 110 m, from SRTM through AWS Terrain Tiles. Roads are graded into it. Rock beds, ribs, boulders and ledges are drawn, not surveyed. Tunnels under 700 m are open cuttings; longer ones are not drawn. | `relief.js`, `tools/world/relief.py` |
 | Flatter ground outside the cities | **Approximated.** Heights come from a grid of about 1.3 km with invented small-scale relief on top. | `wilds.js`, `terrain.js` |
 | Wild plants | **Approximated.** Each climate has its own mix: fynbos, Highveld and Drakensberg grass, bushveld, coastal bush, Karoo. The mix follows region and height, not a vegetation map. | `foliage.js` (`veld`), `flora.js` |
