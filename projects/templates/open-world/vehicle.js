@@ -80,7 +80,7 @@ export class Car {
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
-    const road = w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
+    const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
     const sand = loose ? road.edge.r?.surface === 'sand' : !onRoad && w.surface?.nameAt(this.x, this.z) === 'beach';
     this.terrain = sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';

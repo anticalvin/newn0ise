@@ -88,11 +88,11 @@ export class Life {
     w.shell.shop(s, this.daily.local(), w.play.record.credits);
   }
   /* bought food goes in your hand; anything more goes in the bag (daily.js) */
-  buy(i) { const w = this.w, l = this.daily.local(), g = l[i]; if (!g || !this.daily.spend(g[1])) return; this.event = 'buy'; this.daily.give(g[0]); w.shell.shop(this.at, l, w.play.record.credits, g[0]); }
+  buy(i) { const w = this.w, l = this.daily.local(), g = l[i]; if (!g) return; if (!this.daily.fits(g[0])) return w.shell.note('Your bag is full'); if (!this.daily.spend(g[1])) return; this.event = 'buy'; this.daily.give(g[0]); w.shell.shop(this.at, l, w.play.record.credits, g[0]); }
   pay(n) { const w = this.w; w.play.record.credits += n; w.play.refresh(); w.play.save(); }
   rob() {
     const s = this.at, w = this.w; w.play.close(); if (!s || this.shut(s)) return; const j = s.kind === 'jeweller', cash = j ? 1800 + Math.round(s.seed * 18) * 100 : till(s.seed, w.a.env.p.time), p = this.stalls.front(s, 3.6);
-    this.robbed.set(s.id, w.sim.time + RESTOCK); this.pay(cash); this.event = 'rob:' + s.kind; w.brawl.report('theft', w.walker.x, w.walker.z, j ? 1.6 : 0.9, 60, 25); w.brawl.panic(w.walker.x, w.walker.z, 60);
+    this.robbed.set(s.id, w.sim.time + RESTOCK); this.pay(cash); if (j) for (const d of ['watch', 'ring', 'chain']) this.daily.goods.add(d, { by: 'took', cond: 3, place: s.name }); this.event = 'rob:' + s.kind; w.brawl.report('theft', w.walker.x, w.walker.z, j ? 1.6 : 0.9, 60, 25); w.brawl.panic(w.walker.x, w.walker.z, 60);
     if (j) this.foesAt(p, 2, 'Guards', 'guard', true); else if (s.seed > 0.62) this.foesAt(p, 1, 'Keeper', 'guard', true); w.say(j ? 'The cases are empty · R ' + cash : say(KEEPER) + ' · R ' + cash, 4200);
   }
 
@@ -134,7 +134,7 @@ export class Life {
     const Q = this.quest, w = this.w; Q.i++; const st = Q.step = Q.q.steps[Q.i]; this.route = null; this.routeT = 0; if (!st) return this.win(); Q.s = { t: 0, at: st.at ? this.resolve(st.at) : null }; this.event = null;
     if (st.do === 'heat') { w.police && (w.police.heat = Math.max(w.police.heat, STARS[st.stars - 1] + 0.3)); w.say(st.text, 3200); }
   }
-  win() { const Q = this.quest, w = this.w, story = Object.values(STORY).some(l => l.includes(Q.q)); this.data.done[story ? Q.q.id : Q.giver] = 1; this.pay(Q.q.pay); w.play.record.completed++; w.play.save(); this.end(); this.save(); w.shell.card('Mission passed', Q.q.name + ' · R ' + Q.q.pay, true); }
+  win() { const Q = this.quest, w = this.w, story = Object.values(STORY).some(l => l.includes(Q.q)); this.data.done[story ? Q.q.id : Q.giver] = 1; this.pay(Q.q.pay); w.play.record.completed++; w.play.save(); this.end(); this.save(); if (!story && h1(Object.keys(this.data.done).length, 5) > .45) this.daily.own.gift(w.shell.place(), Object.keys(this.data.done).length); w.shell.card('Mission passed', Q.q.name + ' · R ' + Q.q.pay, true); }
   fail(why) { const n = this.quest.q.name; this.end(); this.w.shell.card('Mission failed', why + ' · ' + n, true); }
   drop() { if (this.quest) this.end(); }
   end() { for (const f of [...this.foes]) if (f.owner === 'quest') { this.w.a.combat.remove(f.ac); this.foes.splice(this.foes.indexOf(f), 1); } const p = this.quest?.s.parkedAs; if (p) this.w.sim.actors.delete(p); this.quest = null; this.route = null; this.beacon.visible = false; }

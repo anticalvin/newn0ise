@@ -68,6 +68,7 @@ export class Environment {
     }
     this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);
     const gr = this.grade; if (gr) { this.hemi.intensity *= gr.hemi; this.scene.environmentIntensity *= gr.env; this.sun.intensity *= gr.sun; }   // per-world grade: a city is lit with a little less fill so façades and ground keep their shadows
+    if (this.glow) this.hemi.intensity += this.glow * (1 - this.day);   // town light bounced off the sky and the streets: nights you can still see in
     this.envDirty = true; this.envAt = performance.now() + 200;
   }
   update(dt, cam, focus) {

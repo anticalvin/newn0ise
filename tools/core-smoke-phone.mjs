@@ -9,7 +9,7 @@ const H = "const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(700);const
 t('phone: raises locked, unlocks with a swipe, and the home screen has every app', '/core.html?start=blank', `async()=>{${H}
 const {D,os}=await boot();if(!os.locked)return 'a fresh phone should raise on the lock screen';os.ensure();if(!os.k.items.some(i=>i.id==='lock-cam'))return 'lock screen has no camera shortcut';
 os.pointer('down',180,600);for(let i=1;i<=8;i++)os.pointer('move',180,600-i*30);os.pointer('up',180,360);for(let i=0;i<40;i++)D.update(0.02);if(os.locked)return 'swipe up should unlock';os.ensure();
-const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,map,messages,music,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
+const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,map,market,messages,music,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
 const st=ex({cmd:'phone.state'});if(st.locked!==false||st.battery<1)return 'phone.state '+JSON.stringify(st);D.close();return true}`);
 
 t('phone: every app and settings page draws and offers touch targets, and the status bar follows the world clock', '/core.html?start=blank', `async()=>{${H}

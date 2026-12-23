@@ -151,7 +151,7 @@ export function meetDecks(hf, tile) {
    half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
 export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
 /** Height of a way at each of its own vertices when it runs on a deck, else null. */
-function deckVerts(r) {
+export function deckVerts(r) {
   if (!r.deck) return null; const out = [r.deck[0] / 100]; let n = 0;
   for (let i = 2; i < r.p.length; i += 2) { n += Math.max(1, Math.ceil(Math.hypot(r.p[i] / 10 - r.p[i - 2] / 10, r.p[i + 1] / 10 - r.p[i - 1] / 10) / 5)); out.push((r.deck[n] ?? r.deck.at(-1)) / 100); }
   return out;

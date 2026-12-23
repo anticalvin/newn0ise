@@ -2,6 +2,9 @@
 // wardrobe; and real places worth stopping at. Rules and words are in daily-rules.js; life.js owns the save, the people and what E does.
 import * as THREE from 'three';
 import { BREE } from './penthouse.js';
+import { Belongings } from './belongings.js';
+import { GOODS, stock } from './goods.js';
+const stockCloth = i => GOODS[i.def]?.[6];
 import { FOOD, DRINK, OUTFITS, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
 
 /* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
@@ -22,21 +25,25 @@ export function foodMesh(name) {
 }
 
 export class Daily {
-  constructor(life) { this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; }
-  get me() { const m = this.l.data.me ||= {}; if (!m.bag) { m.bag = {}; m.fuel ??= 0.62; m.fridge ||= ['Milk tart', 'Naartjie', 'Cold drink']; m.outfit ??= -1; m.seen ||= {}; m.nights ??= 0; } return m; }
+  constructor(life) { this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); }
+  get me() { const m = this.l.data.me ||= {}; if (!m.goods && !m.fridge) m.fridge = ['Milk tart', 'Naartjie', 'Cold drink']; if (m.fuel == null || !m.seen) { m.fuel ??= 0.62; m.outfit ??= -1; m.seen ||= {}; m.nights ??= 0; } return m; }
+  get goods() { return this.own.g; }
   prov() { const p = this.w.latLon(); return provinceOf(p.lat, p.lon); }
   local() { return spaza(this.prov()); }
   get cash() { return this.w.play.record.credits; }
   spend(n) { if (this.cash < n) { this.w.shell.note('Not enough money'); return false; } this.l.pay(-n); return true; }
 
   // ---------- food ----------
-  give(name) { if (!FOOD[name]) return; if (this.held || this.w.driving) this.me.bag[name] = (this.me.bag[name] || 0) + 1; else this.hold(name); this.l.save(); }
-  hold(name) { this.away(true); this.held = { name, left: FOOD[name][3], mesh: foodMesh(name), root: new THREE.Group() }; this.held.root.add(this.held.mesh); this.held.root.rotation.order = 'YXZ'; this.l.group.add(this.held.root); this.w.brawl.holster(); }
+  give(name) { if (!FOOD[name]) return; if (this.held || this.w.driving) this.goods.add(name, { by: 'bought' }); else { this.goods.add(name, { by: 'bought' }); this.hold(name); } this.l.save(); }
+  fits(name) { return !(this.held || this.w.driving) || this.goods.room > 0 || this.goods.food().some(i => i.def === name); }
+  /* out of the bag and into the hand: the record moves with it, so a closed page never eats your lunch */
+  hold(name) { this.away(true); const it = this.goods.food().find(i => i.def === name); if (it) { this.goods.use(it.id); this.goods.add(name, { at: 'hand', by: it.by }); } this.held = { name, left: FOOD[name][3], mesh: foodMesh(name), root: new THREE.Group() }; this.held.root.add(this.held.mesh); this.held.root.rotation.order = 'YXZ'; this.l.group.add(this.held.root); this.w.brawl.holster(); }
   /* put back in the bag (keep) or gone */
-  away(keep) { const h = this.held; if (!h) return; h.root.removeFromParent(); h.root.traverse(o => o.geometry?.dispose()); this.held = null; this.biteT = 0; if (keep && h.left === FOOD[h.name][3]) this.me.bag[h.name] = (this.me.bag[h.name] || 0) + 1; }
-  bag() { return Object.entries(this.me.bag).filter(([, n]) => n > 0); }
+  away(keep) { const h = this.held; if (!h) return; h.root.removeFromParent(); h.root.traverse(o => o.geometry?.dispose()); this.held = null; this.biteT = 0; const it = this.goods.in('hand')[0]; if (it) this.goods.use(it.id); if (keep && h.left === FOOD[h.name][3]) this.goods.add(h.name, { by: 'bought' }) || this.goods.add(h.name, { by: 'bought', at: 'fridge' }); }
+  bag() { return this.goods.food().map(i => [i.def, i.q]); }
+  fridge() { return this.goods.food('fridge').flatMap(i => Array(i.q).fill(i.def)); }
   /* H: food away, or the next thing out of the bag */
-  swap() { if (this.held) { if (this.held.left < FOOD[this.held.name][3]) return this.w.say('Finish it, or drop it with X', 2400); this.away(true); return this.w.say('Put away', 1500); } const [n] = this.bag()[0] || []; if (!n) return this.w.say('Nothing to eat on you. Spazas, cafés and garages sell food', 3200); if (--this.me.bag[n] <= 0) delete this.me.bag[n]; this.hold(n); this.w.say(n, 1500); }
+  swap() { if (this.held) { if (this.held.left < FOOD[this.held.name][3]) return this.w.say('Finish it, or drop it with X', 2400); this.away(true); return this.w.say('Put away', 1500); } const [n] = this.bag()[0] || []; if (!n) return this.w.say('Nothing to eat on you. Spazas, cafés and garages sell food', 3200); this.hold(n); this.w.say(n, 1500); }
   eat() { const h = this.held; if (!h || this.biteT > 0) return; this.biteT = 1.15; this.bitten = false; this.w.a.hap?.(); }
   stepFood(dt) {
     const h = this.held, w = this.w, P = w.a.player; if (!h) return; if (w.driving || w.tour.mode || w.walker.swimming || w.brawl.weapon !== 'fists') { this.away(true); return; }
@@ -86,36 +93,40 @@ export class Daily {
   menuAt(name, k, role, got) {
     const prov = this.prov(), list = menu(k, prov); this.shopAt = { name, k, role }; if (!list) return; this.w.shell.menu(name, role, list, this.cash, got, 'life:take:');
   }
-  take(i) { const s = this.shopAt, g = s && menu(s.k, this.prov())[i]; if (!g || !this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
+  take(i) { const s = this.shopAt, g = s && menu(s.k, this.prov())[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
   sight(p) {
     const w = this.w, m = this.me, first = !m.seen[p.id], ll = w.frame.toLatLon(p.x, p.z), pr = provinceOf(ll.lat, ll.lon); if (first) { m.seen[p.id] = [p.n, p.k, pr]; this.l.pay(famous(p.n) ? 200 : 60); this.l.save(); w.a.hap?.(); }
     w.shell.talk(p.n, '', sightNote(p.n, p.k), [['close', first ? 'Take a photo' : 'Walk on', first ? '+ R ' + (famous(p.n) ? 200 : 60) : '']], kindName(p.k) + ' · ' + PROVINCE[pr]);
   }
   stay(p) { this.w.shell.talk(p.n, 'Reception', 'One room left, breakfast is at seven and the geyser needs ten minutes.', [['life:stay:7', 'Sleep until morning', 'R ' + STAY], ['life:stay:18', 'Nap until evening', 'R ' + STAY], ['close', 'Just looking']], kindName(p.k)); this.bill = STAY; }
   sleep(hour, free) {
-    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); for (const t of w.tiles.values()) if (t.mBld) t.mBld.userData.u.uNight.value = 1 - w.a.env.day; P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.me.fridge.length < 6) this.me.fridge.push('Loaf of bread', 'Cold drink'); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
+    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
   }
 
   // ---------- home ----------
   /* the flat in its own coordinates: where to stand, how close, what E does */
-  spots() { return [[5.27, -3.3, 1.7, 'Sleep', 'bed'], [-5, -6.2, 1.6, 'Open the fridge', 'fridge'], [2.9, -6.6, 1.1, 'Change clothes', 'wardrobe'], [5.45, 2.2, 1.5, 'Sit at the desk', 'desk'], [0.4, 2.2, 1.2, 'Put a record on', 'music'], [0, 7, 1.6, 'Look at the city', 'view'], [0, -6.9, 1.3, 'Take the lift down', 'lift']]; }
+  spots() { return [[5.27, -3.3, 1.7, 'Sleep', 'bed'], [-5, -6.2, 1.6, 'Open the fridge', 'fridge'], [2.9, -6.6, 1.1, 'Change clothes', 'wardrobe'], [3.05, 1.25, 1.35, 'Look at your shelf', 'shelf'], [5.45, 2.2, 1.5, 'Sit at the desk', 'desk'], [0.4, 2.2, 1.2, 'Put a record on', 'music'], [0, 7, 1.6, 'Look at the city', 'view'], [0, -6.9, 1.3, 'Take the lift down', 'lift']]; }
   homeAim() {
     const w = this.w, h = w.home, dx = w.walker.x - h.x, dz = w.walker.z - h.z, c = Math.cos(h.angle), s = Math.sin(h.angle), u = dx * c - dz * s, v = dx * s + dz * c; let best = null, bd = 9; for (const [x, z, r, text, id] of this.spots()) { const d = Math.hypot(u - x, v - z); if (d < r && d < bd) { bd = d; best = { kind: 'home', id, text }; } } return best;
   }
   homeUse(id) {
     const w = this.w, sh = w.shell, m = this.me; if (id === 'lift') return w.street(); if (id === 'bed') return sh.talk('Your bed', '16 on Bree', 'The city hums, but not loudly.', [['life:sleep:7', 'Sleep until morning'], ['life:sleep:18', 'Nap until evening'], ['close', 'Not tired']], 'Saves the game');
-    if (id === 'fridge') return sh.talk('Fridge', '16 on Bree', m.fridge.length ? 'What is left:' : 'A light bulb and half a lemon. Bring something home.', [...m.fridge.slice(0, 6).map((n, i) => ['life:fridge:' + i, n]), ...(this.bag().length ? [['life:stock', 'Put my shopping in']] : []), ['close', 'Close it']], m.fridge.length + ' things');
-    if (id === 'wardrobe') return sh.talk('Wardrobe', '16 on Bree', 'What sort of day is it?', [...OUTFITS.map((o, i) => ['life:wear:' + i, o[0], m.outfit === i ? 'On' : '']), ['close', 'Stay as I am']], 'Clothes');
+    if (id === 'fridge') return sh.talk('Fridge', '16 on Bree', this.fridge().length ? 'What is left:' : 'A light bulb and half a lemon. Bring something home.', [...this.fridge().slice(0, 6).map((n, i) => ['life:fridge:' + i, n]), ...(this.bag().length ? [['life:stock', 'Put my shopping in']] : []), ['close', 'Close it']], this.fridge().length + ' things');
+    if (id === 'wardrobe') return sh.talk('Wardrobe', '16 on Bree', 'What sort of day is it?', [...OUTFITS.map((o, i) => ['life:wear:' + i, o[0], m.outfit === i && !this.goods.in('worn').length ? 'On' : '']), ...(this.goods.items.some(i => stockCloth(i)) ? [['own:kind:Clothes', 'Clothes I bought']] : []), ['close', 'Stay as I am']], 'Clothes');
+    if (id === 'shelf') { this.own.pick = 0; sh.pause(true); return sh.page('things'); }
     if (id === 'desk') { sh.pause(true); return sh.page('missions'); } if (id === 'music') { return this.music(!this.beat); } if (id === 'view') { const T = w.a.env.p.time; return w.say(T > 19 || T < 5.5 ? 'Table Bay in the dark, every ship a small street' : T > 16.8 ? 'Signal Hill is about to eat the sun' : 'The mountain has its cloth on, or it does not. Look left', 3800); }
   }
   /* a slow two-chord vamp for the record player: sine keys and a soft bass, quiet, stops when you leave */
   music(on) { clearInterval(this.beat); this.beat = 0; if (this.gain) { this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.2); this.gain = null; } if (!on) return this.w.say('Needle up', 1400); const C = this.ctx ||= new AudioContext(), g = this.gain = C.createGain(); C.resume?.(); g.gain.value = 0.06; g.connect(C.destination); let i = 0; const note = (f, t, l, v, type) => { const o = C.createOscillator(), e = C.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + l); o.connect(e).connect(g); o.start(t); o.stop(t + l + 0.05); }, CH = [[349.2, 440, 523.3, 659.3], [392, 466.2, 587.3, 698.5], [261.6, 329.6, 392, 493.9], [293.7, 349.2, 440, 523.3]], B = [87.3, 98, 130.8, 73.4]; const bar = () => { const t = C.currentTime + 0.05, k = i++ % 4; for (const [n, f] of CH[k].entries()) { note(f, t + n * 0.02, 1.5, 0.3, 'sine'); note(f, t + 1.05 + n * 0.015, 0.7, 0.2, 'sine'); } note(B[k], t, 0.9, 0.7, 'triangle'); note(B[k] * 1.5, t + 1.4, 0.5, 0.45, 'triangle'); }; bar(); this.beat = setInterval(bar, 2100); this.w.say('Side A', 1600); }
   async wear(i, quiet) {
-    const w = this.w, o = OUTFITS[i], bc = w.a.bchars; w.play.close(); if (!o) return; this.me.outfit = i; this.l.save(); const P = w.a.player; P.character.mats[0].color.set(o[2]); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; const f = base.base === 'female', style = f ? ['female_casualsuit01', 'female_elegantsuit01', 'female_elegantsuit01', 'female_sportsuit01', 'female_casualsuit02', 'female_casualsuit02'][i] : o[1]; Object.assign(base, { suit: { ...base.suit, style, color: o[2] }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' } });
-    if (bc.building) { setTimeout(() => this.wear(i, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); if (!quiet) w.say(o[0], 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
+    const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); return this.style(o[0], [o[1], ['female_casualsuit01', 'female_elegantsuit01', 'female_elegantsuit01', 'female_sportsuit01', 'female_casualsuit02', 'female_casualsuit02'][i]], o[2], quiet);
+  }
+  async style(name, pair, color, quiet) {
+    const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; const f = base.base === 'female', style = pair[f ? 1 : 0]; Object.assign(base, { suit: { ...base.suit, style, color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' } });
+    if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.detach(P); bc.userT = T; bc.attach(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
   }
   act(a) {
-    const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if (k === 'fridge') { const n = m.fridge.splice(+v, 1)[0]; w.play.close(); if (n) this.give(n); } else if (k === 'stock') { for (const [n, c] of this.bag()) for (let i = 0; i < c && m.fridge.length < 12; i++) m.fridge.push(n); m.bag = {}; this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
+    const m = this.me, w = this.w, [k, v] = a.split(':'); if (k === 'fuel') this.fuel(v); else if (k === 'take') this.take(+v); else if (k === 'stay') this.sleep(+v, false); else if (k === 'sleep') this.sleep(+v, true); else if (k === 'wear') this.wear(+v); else if (k === 'fridge') { const n = this.fridge()[+v], it = this.goods.food('fridge').find(i => i.def === n); w.play.close(); if (it && this.fits(n)) { this.goods.use(it.id); this.give(n); } } else if (k === 'stock') { for (const it of [...this.goods.food()]) while (it.q > 0 && this.fridge().length < 24) { this.goods.add(it.def, { at: 'fridge', by: it.by }); this.goods.use(it.id); } this.l.save(); w.play.close(); w.say('Fridge full', 1500); } else return false; return true;
   }
 
   // ---------- what E does ----------
@@ -128,18 +139,18 @@ export class Daily {
   }
   /* on foot, after people and stalls: a shopfront, a sight, your own front door, or the food in your hand */
   aimFoot() {
-    const w = this.w, me = w.walker, h = this.door(); if (this.held) return { kind: 'eat', text: (DRINK.test(this.held.name) ? 'Drink' : 'Eat') + ' · ' + this.held.name, hold: this.biteT > 0 ? 1 - this.biteT / 1.15 : undefined }; if (h && Math.hypot(h.x - me.x, h.z - me.z) < 3.2) return { kind: 'flat', text: 'Go up to your flat' };
-    let best = null, bd = 2.6; const t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (menu(d.k, 'GP') || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } if (best) return { kind: 'door', d: best, text: menu(best.k, 'GP') ? 'Buy at ' + best.n : 'Stay at ' + best.n };
+    const w = this.w, me = w.walker, h = this.door(); if (this.held) return { kind: 'eat', text: (DRINK.test(this.held.name) ? 'Drink' : 'Eat') + ' · ' + this.held.name, hold: this.biteT > 0 ? 1 - this.biteT / 1.15 : undefined }; if (h && Math.hypot(h.x - me.x, h.z - me.z) < 3.2) return { kind: 'flat', text: 'Go up to your flat' }; const lost = this.own.near(); if (lost) return { kind: 'lost', o: lost, text: 'Pick up ' + GOODS[lost.def][0].toLowerCase() };
+    let best = null, bd = 2.6; const t = w.tileAt(me.x, me.z); for (const d of t?.doors || []) { const q = Math.hypot(d.x - me.x, d.z - me.z); if (q < bd && (menu(d.k, 'GP') || stock(d.k) || /hotel|guest_house|hostel|motel/.test(d.k))) { bd = q; best = d; } } if (best) return { kind: 'door', d: best, text: menu(best.k, 'GP') || stock(best.k) ? 'Buy at ' + best.n : 'Stay at ' + best.n };
     const p = this.at(6.5); if (p) return { kind: 'pump', p, text: 'Shop at ' + p.name }; if (this.near) return { kind: 'sight', p: this.near, text: this.me.seen[this.near.id] ? this.near.n : 'Look at ' + this.near.n }; return null;
   }
-  use(t) { const w = this.w; if (t.kind === 'home') this.homeUse(t.id); else if (t.kind === 'flat') w.upstairs(); else if (t.kind === 'pump') this.forecourt(t.p); else if (t.kind === 'dry') { this.here = null; w.shell.talk('A bakkie pulls over', '', 'Out of petrol? I have a can in the back. Always have a can in the back.', [['life:fuel:call', 'Take ten litres', 'R 180'], ['close', 'I will walk']], 'Passing driver'); } else if (t.kind === 'door') { if (menu(t.d.k, 'GP')) this.menuAt(t.d.n, t.d.k, kindName(t.d.k)); else this.stay(t.d); } else if (t.kind === 'sight') this.sight(t.p); else if (t.kind === 'eat') this.eat(); else return false; return true; }
+  use(t) { const w = this.w; if (t.kind === 'home') this.homeUse(t.id); else if (t.kind === 'flat') w.upstairs(); else if (t.kind === 'lost') this.own.take(t.o); else if (t.kind === 'pump') this.forecourt(t.p); else if (t.kind === 'dry') { this.here = null; w.shell.talk('A bakkie pulls over', '', 'Out of petrol? I have a can in the back. Always have a can in the back.', [['life:fuel:call', 'Take ten litres', 'R 180'], ['close', 'I will walk']], 'Passing driver'); } else if (t.kind === 'door') { if (stock(t.d.k) && !menu(t.d.k, 'GP')) this.own.shop(t.d); else if (menu(t.d.k, 'GP')) this.menuAt(t.d.n, t.d.k, kindName(t.d.k)); else this.stay(t.d); } else if (t.kind === 'sight') this.sight(t.p); else if (t.kind === 'eat') this.eat(); else return false; return true; }
   key(k) { const w = this.w; if (w.driving || w.home && k === 'x') return false; if (k === 'h') { this.swap(); return true; } if (k === 'x' && this.held) { this.away(false); w.say('Dropped it', 1200); return true; } return false; }
   /* attendants at the pumps, as people for life.js to stand there */
   *staff() { for (const p of this.pumps()) yield { id: 'pump' + p.id, x: p.sx, z: p.sz, yaw: p.yaw, where: 'pump', name: p.attendant, p }; }
   update(dt) {
-    const w = this.w; this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
+    const w = this.w; this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
     const me = w.focus(); this.near = null; let bd = w.driving ? 0 : 26; for (const p of w.land.pois(me.x, me.z, 26, q => q.n && SIGHT.test(q.k))) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; this.near = p; } }
-    if (this.me.outfit >= 0 && !this.dressed && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }
+    if (this.me.outfit >= 0 && !this.dressed && !this.goods.in('worn').length && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }
   }
-  leave() { this.away(true); if (this.beat) this.music(false); this.pump = null; }
+  leave() { this.away(true); this.own.dispose(); if (this.beat) this.music(false); this.pump = null; }
 }

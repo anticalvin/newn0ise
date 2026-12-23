@@ -149,38 +149,8 @@ function rail(g,tick,w,data){
     });
   }
 }
-function jet(parent,x,y,z,yaw){
-  const plane=add(parent,new T.Group(),x,y,z);plane.rotation.y=yaw;
-  const body=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshStandardMaterial({color:cream}));
-  body.scale.set(2.25,2.25,21);plane.add(body);
-  batch(plane,b=>{
-    for(const s of [-1,1]){
-      b(9*s,0,1,19,.6,5,0xcad3d7,-s*.32, s*.06);
-      b(5*s,.9,16,11,.42,3,cream,-s*.26);
-      b(6*s,-1.3,-1,2.6,2.5,5,blue);
-      for(let j=-12;j<=12;j++)b(s*2.23*Math.sqrt(1-j*j/441),.4,j,.15,.43,.56,glass);
-    }
-    b(0,3,16,.52,7,5,blue,0,0,.29);b(0,1,-17,2.3,.5,1,glass);
-  });
-  return plane;
-}
-function air(g,tick,w,data,islandOnly=false){
-  for(const r of data.lines){
-    if((r.p[0][0]<0)!==islandOnly)continue;
-    const [x,z]=r.p[0],[X,Z]=r.p.at(-1),length=Math.hypot(X-x,Z-z),angle=Math.atan2(X-x,Z-z);
-    const island=x<0,width=island?19:48;
-    batch(g,b=>{
-      const n=Math.ceil(length/18);
-      for(let i=0;i<n;i++){
-        const u=(i+.5)/n,a=x+(X-x)*u,c=z+(Z-z)*u;
-        const y=w.heightAt(a,c);
-        b(a,y-.45,c,width,1.28,length/n+1,0x454b4f,angle);
-        b(a,y+.22,c,.9,.05,10,cream,angle);
-        for(const s of [-1,1])b(a+s*width*.47*Math.cos(angle),y+.21,c-s*width*.47*Math.sin(angle),.48,.08,length/n,cream,angle);
-      }
-    });
-  }
-  if(islandOnly){jet(g,-7060,w.heightAt(-7060,-8848)+3,-8848,.25);return;}
+// The terminal only: runways, aprons and aircraft come from the mapped venues (venues.js), here and at every other airport.
+function air(g,tick,w){
   const terminal=add(g,new T.Group(),14990,w.heightAt(14990,9460),9460);terminal.rotation.y=.26;
   batch(terminal,b=>{
     b(0,6,0,90,21,312,glass);
@@ -188,17 +158,12 @@ function air(g,tick,w,data,islandOnly=false){
       b(0,10,i*10,93,23,1,cream);
       for(let j=-4;j<=4;j++)b(j*12,24-j*j*.29,i*10,12.25,1.2,10,0xb4bfc2,0,-j*.048);
     }
-    b(149,-.6,0,210,1.2,354,0x87847b);
     for(let i=-3;i<=3;i++){
       b(63,7,i*41,42,5,6,cream);
-      b(160,.15,i*41,130,.06,.48,yellow);
     }
     b(123,21,189,11,48,11,cream);b(123,46,189,24,8,24,glass);b(123,51,189,26,2,26,cream);
   });
   sign(terminal,'CAPE TOWN INTERNATIONAL',-47,15,0,78,-Math.PI/2);
-  for(let i=-3;i<=3;i++)jet(terminal,100,4,i*41,1.58);
-  const flying=jet(g,0,0,0,.28);
-  tick.push(t=>{const d=(t*74)%7900-3950;flying.position.set(15680+d*.278,53+Math.max(0,d)*.19+Math.max(0,-d-1000)*.06,9840+.96*d);});
 }
 function beach(g,tick,w){
   // Balcony bands follow the axes of the three mapped beachfront blocks.
@@ -229,7 +194,7 @@ function beach(g,tick,w){
 }
 const districts=[
   [0,4670,1950,rail],[1240,3420,3300,(g,t)=>port(add(g,new T.Group(),1240,0,3420),t)],
-  [14980,9450,3400,air],[-7060,-8848,1250,(...args)=>air(...args,true)],[1800,-8750,2800,beach],[3000,1700,5200,durbanPort,'durban']
+  [14980,9450,3400,air],[1800,-8750,2800,beach],[3000,1700,5200,durbanPort,'durban']
 ];
 export class CapeLife{
   constructor(w){this.w=w;this.live=new Map();}

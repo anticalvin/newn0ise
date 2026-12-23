@@ -58,6 +58,7 @@ export function createPhone(app) {
       const race = rt && rt.race; let route = null; if (race && race.gates.length) { route = race.gates.map(q => [q.x, q.z]); route.push(route[0]); const g = race.gates[race.player ? race.player.p % race.N : 0]; dots.push({ x: g.x, z: g.z, c: '#f0b86a', r: 6 }); }
       return { roads, dots, route };
     },
+    market: () => app.geo && app.geo.active && app.geo.life && app.geo.life.daily.own.phone() || null,
     vehicles: () => VEHICLES,
     buy(id) { const owned = S.get('vehicles.owned') || [], price = PRICES[id]; if (!VEHICLES[id] || owned.includes(id)) return false; if (S.get('wallet') < price) { os && os.toast('Not enough money'); return false; } S.add('wallet', -price); S.push('vehicles.owned', id, 20); tx(VEHICLES[id].name, -price); st.say('Dealer', 'Your ' + VEHICLES[id].name + ' is registered to you.'); ev.emit('vehicle.bought', { model: id, price }); host.hap([10, 40, 18]); host.cue('ding'); return true; },
     volume: () => S.get('phone.volume') ?? 0.6, setVolume(v) { music.vol(v); os && os.invalidate(); },

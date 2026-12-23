@@ -1,0 +1,73 @@
+// Things you own. Every thing is one record with one `at`, so it can never be in two places: bag, hand, home, worn, shelf:N, market. Food stacks; everything else is a single thing with
+// its own condition and history. Stoep Market sells what you list after some game hours, pays once, and hands the same thing back if you change your mind.
+// Pure: node tests it. belongings.js puts it in the world and life.js keeps the save. The market is fiction inside the game: no network, no real money.
+import { h1 } from './stalls.js';
+import { FOOD } from './daily-rules.js';
+
+/* id: [name, kind, value in rand, shape, colour, what it is, clothing style] */
+export const GOODS = {
+  seaglass: ['Sea glass', 'Found', 25, 'pebble', 0x7fb8a4, 'A bottle, once. The Atlantic did the rest.'], driftwood: ['Driftwood', 'Found', 40, 'stick', 0xa08a6c, 'Smooth as a banister.'], shell: ['Perlemoen shell', 'Found', 60, 'shell', 0x8fa7b5, 'Empty, washed up, and all the colours of petrol.'], coin: ['Old half-cent', 'Found', 90, 'coin', 0x8a5a32, 'Two sparrows on the back.'],
+  marble: ['Glass ghoen', 'Found', 20, 'pebble', 0x3f6fb0, 'The big marble. Somebody lost this and cried.'], bottle: ['Stone ginger beer bottle', 'Found', 160, 'bottle', 0xb08d5c, 'Dug out of a verge. Not a chip on it.'], plate: ['Enamel plate', 'Found', 45, 'disc', 0xe9ecee, 'Blue rim. Every ouma had six.'], key: ['Brass key', 'Found', 35, 'stick', 0xb8923e, 'It opens something. Not here.'],
+  wirecar: ['Wire car', 'Craft', 180, 'car', 0x9aa2a8, 'Steers from the top, with a long handle.'], beads: ['Beaded guinea fowl', 'Craft', 240, 'bird', 0x25282c, 'Wire and glass beads. Judging you.'], basket: ['Woven basket', 'Craft', 420, 'pot', 0xb98a4a, 'Tight enough to hold water.'], mask: ['Carved bowl', 'Craft', 350, 'pot', 0x5b3821, 'One piece of wood, two days.'], pot: ['Clay pot', 'Craft', 300, 'pot', 0x8d4a2c, 'Fired in the ground.'],
+  vuvuzela: ['Vuvuzela', 'Sport', 60, 'horn', 0xd4a21f, 'A musical instrument, legally speaking.'], ball: ['Match ball', 'Sport', 320, 'ball', 0xf0f0ee, 'Scuffed on tar, still round.'], bat: ['Cricket bat', 'Sport', 650, 'bat', 0xd9bd8a, 'Oiled and knocked in.'], board: ['Skate deck', 'Sport', 700, 'plank', 0x2f3b45, 'Seven plies, one crack.'],
+  kwaito: ['Kwaito LP', 'Music', 220, 'disc', 0x17181a, 'Pressed in 1997 and played every weekend since.'], jazz: ['Cape jazz LP', 'Music', 380, 'disc', 0x1d2230, 'Side B is the good one.'], radio: ['Transistor radio', 'Music', 260, 'box', 0xa63a2c, 'One station and a lot of opinion.'], guitar: ['Oil-can guitar', 'Music', 900, 'guitar', 0xc69a2f, 'Five litres of engine oil, six strings.'],
+  novel: ['Second-hand novel', 'Books', 50, 'book', 0x5f7d6e, 'Somebody underlined the sad parts.'], atlas: ['Road atlas', 'Books', 95, 'book', 0xb5442f, 'The N1 has worn through the page.'], photo: ['Framed street photo', 'Books', 480, 'frame', 0x222325, 'Hanover Street, before.'],
+  lamp: ['Desk lamp', 'Home', 340, 'lamp', 0x2f3b45, 'Leans like it is listening.'], cat: ['Ceramic dog', 'Home', 150, 'bird', 0xf0ede6, 'Guards the television.'], kettle: ['Enamel kettle', 'Home', 210, 'pot', 0xb23a30, 'Whistles flat.'], clock: ['Wall clock', 'Home', 280, 'disc', 0xf2efe6, 'Seven minutes fast, on purpose.'], windpump: ['Tin windpump', 'Home', 390, 'pump', 0xb7bcc0, 'Turns if you blow on it.'],
+  phone: ['Old brick phone', 'Tech', 130, 'box', 0x2c3440, 'Battery at 94 percent. Always.'], camera: ['Film camera', 'Tech', 1200, 'camera', 0x1c1d1f, 'Three frames left on the roll.'], speaker: ['Bluetooth speaker', 'Tech', 650, 'box', 0x24272b, 'Loud, mostly.'], torch: ['Load-shedding torch', 'Tech', 120, 'stick', 0xe0a020, 'Stage six certified.'],
+  jacketblue: ['Blue work jacket', 'Clothes', 380, 'cloth', 0x2b4f7a, 'Worn by everyone who has ever fixed anything.', ['male_worksuit01', 'female_casualsuit01']], linen: ['Sand linen set', 'Clothes', 720, 'cloth', 0xcdbb95, 'Creases before you leave the shop.', ['male_elegantsuit01', 'female_elegantsuit01']], greentrack: ['Bottle-green tracksuit', 'Clothes', 540, 'cloth', 0x1f4d3a, 'Two stripes. Not three.', ['male_casualsuit04', 'female_sportsuit01']], ochre: ['Ochre street set', 'Clothes', 610, 'cloth', 0xb5742a, 'Louder than the taxi.', ['male_casualsuit02', 'female_casualsuit02']], charcoal: ['Charcoal suit', 'Clothes', 1450, 'cloth', 0x2a2c30, 'Weddings, funerals, court.', ['male_elegantsuit01', 'female_elegantsuit01']],
+  watch: ['Wind-up watch', 'Jewellery', 1600, 'coin', 0xc7c9cc, 'Loses a minute a day. So do you.'], ring: ['Silver ring', 'Jewellery', 850, 'coin', 0xd5d8da, 'Fits nobody you know.'], chain: ['Gold chain', 'Jewellery', 2400, 'coin', 0xcfa03a, 'Heavier than it looks.']
+};
+/* which mapped shops carry them */
+const SHELF = [[/clothes|boutique|fashion|shoes|tailor/, ['jacketblue', 'linen', 'greentrack', 'ochre', 'charcoal']], [/books|stationery|newsagent/, ['novel', 'atlas', 'photo']], [/music|video/, ['kwaito', 'jazz', 'radio', 'guitar']], [/second_hand|charity|antiques|pawn|variety/, ['radio', 'clock', 'kettle', 'plate', 'phone', 'camera', 'novel']], [/gift|art|craft|souvenir|marketplace/, ['wirecar', 'beads', 'basket', 'mask', 'pot', 'windpump']], [/sports|outdoor|bicycle/, ['ball', 'bat', 'board', 'vuvuzela']], [/furniture|interior|houseware|hardware|doityourself|electrical|department/, ['lamp', 'clock', 'kettle', 'cat', 'torch']], [/electronics|mobile_phone|computer|hifi/, ['speaker', 'phone', 'camera', 'torch']], [/jewelry|watches/, ['watch', 'ring', 'chain']]];
+export const stock = kind => { const s = /^(shop|amenity):/.test(kind) && SHELF.find(([r]) => r.test(kind)); return s ? s[1] : null; };
+export const COND = ['Worn', 'Fair', 'Good', 'Mint'], WORTH = [.55, .8, 1, 1.25];
+export const BAG = 24, SHELVES = 8, LISTINGS = 8;
+export const worth = it => Math.round(GOODS[it.def][2] * WORTH[it.cond ?? 2]);
+export const title = it => (GOODS[it.def] || [it.def])[0];
+const BUYERS = ['thabo_on_the_stoep', 'ouma.collects', 'JoziJunk', 'kaapse_kris', 'durbs4life', 'vintage_vusi', 'padstal_pete', 'lerato.finds', 'boksburg_barry', 'naledi_n', 'uncle_salie', 'karoo.koos'];
+/* hours until a listing sells: a fair price goes in an afternoon, a cheeky one takes days, and every one sells */
+export const wait = (it, price) => { const r = Math.max(.2, price / Math.max(1, worth(it))); return Math.min(96, (1.5 + 5 * r ** 2.4) * (.75 + .5 * h1(it.id, Math.round(price), 5))); };
+export const limits = it => [1, Math.max(5, worth(it) * 3)];
+
+export class Goods {
+  /* data is a plain object inside the save; anything unreadable in it is dropped, never guessed at */
+  constructor(data = {}) { this.d = data; data.n ??= 1; data.clock ??= 0; data.items = (Array.isArray(data.items) ? data.items : []).filter(i => i && (GOODS[i.def] || FOOD[i.def]) && typeof i.at === 'string' && i.id); data.list = (Array.isArray(data.list) ? data.list : []).filter(l => l && l.id); data.took ||= {}; for (const it of data.items) if (it.at === 'hand' || it.at === 'market' && !data.list.some(l => l.item === it.id && l.state === 'active')) it.at = 'bag'; for (const l of data.list) if (l.state === 'active' && !this.get(l.item)) l.state = 'cancelled'; const top = Math.max(0, ...data.items.map(i => i.id), ...data.list.map(l => l.id)); if (data.n <= top) data.n = top + 1; }
+  get items() { return this.d.items; }
+  get(id) { return this.d.items.find(i => i.id === +id) || null; }
+  in(at) { return this.d.items.filter(i => i.at === at); }
+  get room() { return BAG - this.in('bag').length; }
+  /* a new thing. Food joins its stack. Null when the bag is full, and then nothing has changed. */
+  add(def, o = {}) {
+    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1) return null;
+    const it = { id: this.d.n++, def, at, q: food ? o.q || 1 : 1, by: o.by || 'found', t: +this.d.clock.toFixed(2) }; if (!food) { it.cond = o.cond ?? 2; if (o.place) it.place = o.place; } this.d.items.push(it); return it;
+  }
+  /* one of a stack, or the thing itself, is used up */
+  use(id) { const it = this.get(id); if (!it || it.at === 'market') return false; if (--it.q <= 0) this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
+  food(at = 'bag') { return this.d.items.filter(i => FOOD[i.def] && i.at === at); }
+  /* why it cannot be done, in words, or '' when it can */
+  why(it, what, v) {
+    if (!it) return 'You no longer have it'; const food = !!FOOD[it.def]; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
+    if (what === 'sell') return food ? 'Stoep Market does not take food' : it.at === 'worn' ? 'You are wearing it' : this.active().length >= LISTINGS ? `${LISTINGS} things are listed already` : ''; if (what === 'show') return food ? 'Food goes in the fridge' : it.at === 'worn' ? 'You are wearing it' : this.freeShelf() < 0 ? 'The shelf is full' : '';
+    if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
+  }
+  freeShelf() { for (let i = 0; i < SHELVES; i++) if (!this.in('shelf:' + i).length) return i; return -1; }
+  move(id, to) { const it = this.get(id); if (!it) return false; if (to === 'shelf') { if (this.why(it, 'show')) return false; it.at = 'shelf:' + this.freeShelf(); return true; } if (to === 'worn') { if (this.why(it, 'wear')) return false; const on = this.in('worn')[0]; if (on === it) return true; if (on) on.at = it.at === 'bag' ? 'bag' : 'home'; it.at = 'worn'; return true; } if (this.why(it, to)) return false; it.at = to; return true; }
+  takeOff() { const on = this.in('worn')[0]; if (on) on.at = this.room > 0 ? 'bag' : 'home'; return on || null; }
+  drop(id) { const it = this.get(id); if (!it || this.why(it, 'drop')) return false; this.d.items.splice(this.d.items.indexOf(it), 1); return true; }
+
+  // ---------- Stoep Market ----------
+  active() { return this.d.list.filter(l => l.state === 'active'); }
+  list(id, price) {
+    const it = this.get(id); if (!it || this.why(it, 'sell')) return null; const [lo, hi] = limits(it), p = Math.round(Math.max(lo, Math.min(hi, +price || worth(it)))), l = { id: this.d.n++, item: it.id, def: it.def, cond: it.cond, price: p, from: it.at === 'bag' ? 'bag' : 'home', at: +this.d.clock.toFixed(3), due: +(this.d.clock + wait(it, p)).toFixed(3), state: 'active', buyer: BUYERS[Math.floor(h1(it.id, p, 9) * BUYERS.length)] }; it.at = 'market'; this.d.list.push(l); return l;
+  }
+  /* change your mind: the very same thing comes back */
+  cancel(lid) { const l = this.d.list.find(q => q.id === +lid); if (!l || l.state !== 'active') return null; const it = this.get(l.item); l.state = 'cancelled'; l.done = this.d.clock; if (it) it.at = l.from === 'bag' && this.room > 0 ? 'bag' : 'home'; return it; }
+  /* game hours pass. Returns what sold in them; each sale is returned, and so paid, once. */
+  tick(hours) { if (hours > 0) this.d.clock += hours; const sold = []; for (const l of this.d.list) if (l.state === 'active' && l.due <= this.d.clock) { l.state = 'sold'; l.done = l.due; const i = this.d.items.findIndex(q => q.id === l.item); if (i >= 0) this.d.items.splice(i, 1); sold.push(l); } if (this.d.list.length > 60) this.d.list = this.d.list.filter((l, i, a) => l.state === 'active' || i > a.length - 40); return sold; }
+  left(l) { return Math.max(0, l.due - this.d.clock); }
+}
+/* the food bag and fridge of older saves become things, once, with nothing lost */
+export function migrate(me) { const g = new Goods(me.goods ||= {}); if (me.bag) { for (const [n, q] of Object.entries(me.bag)) if (FOOD[n] && q > 0) g.add(n, { q, by: 'bought' }) || g.add(n, { q, by: 'bought', at: 'fridge' }); delete me.bag; } if (me.fridge) { for (const n of me.fridge) if (FOOD[n]) g.add(n, { at: 'fridge', by: 'bought' }); delete me.fridge; } return g; }
+/* what lies about: up to two things in a square of streets, the same ones every time until you take them. where: 'beach', 'town' or 'veld' */
+const LOOSE = { beach: ['seaglass', 'driftwood', 'shell', 'seaglass', 'bottle'], town: ['coin', 'marble', 'key', 'plate', 'novel', 'vuvuzela', 'wirecar', 'kwaito', 'bottle'], veld: ['bottle', 'coin', 'plate', 'driftwood', 'windpump'] };
+export const loose = (tx, tz, i, where) => { const r = h1(tx * 3 + i, tz, 131); if (r > (i ? .4 : .75)) return null; const l = LOOSE[where]; return { id: `f${tx}_${tz}_${i}`, def: l[Math.floor(h1(tx, tz, 137 + i) * l.length)], cond: Math.floor(h1(tx, tz, 149 + i) * 4) }; };

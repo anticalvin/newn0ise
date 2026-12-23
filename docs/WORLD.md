@@ -222,6 +222,25 @@ Outside the three detailed cities, every tile is now built from OpenStreetMap: 1
 
 Tests: `node --test tools/country-test.mjs tools/daily-test.mjs`, `node tools/core-smoke.mjs "day:" --city-gpu`. Rebuild the data: `python3 -B tools/world/country.py south-africa-261121.osm.pbf` (about six minutes).
 
+## Airfields, harbours, circuits, night and radio (December 2026)
+
+| Area | Status | Where |
+| --- | --- | --- |
+| Venues | **Working.** Runways, taxiways, aprons, piers, pontoons and motor circuits across the country at their mapped shapes, from `tools/world/venues.py`. Widths, markings, kerbs, jumps and which craft stand there are designed. | `venues.js`, `data/world/za/venues/` |
+| Craft | **Working, simplified handling.** Fourteen kinds with their own numbers: three propeller planes, an airliner, a helicopter, speedboat, jet ski, kayak, sloop, motor yacht, trawler, motocross bike, quad and superbike. Not simulators: no stall model, no gears, no damage. Models are built from code and are not real makes. | `crafts.js`, `craftmodels.js`, `touring.js`, `coast.js` |
+| Lap times | **Working.** A full lap of a closed circuit is timed and the best is saved. No opponents. | `venues.js` |
+| Harbour basins | **Working, approximated.** Water is cut to the mapped coastline by `tools/world/harbours.mjs`. The ground grid is 10.4 m, so the shore between quay and water can still look sloped. | `data/world/za/coast.json` |
+| Street lighting | **Working.** Lamps by road class: 5.6 m on streets, 8.4 m on main roads, 12.6 m and brighter on highways. Each tile has one light map that ground, roads and walls read. Lamp places are generated, not surveyed. A pool of six real lights follows you. | `lighting.js`, `manager.js` |
+| Ambient shading | **Working.** Half-resolution depth shading with a depth-aware blur, on in the world only. | `src/core/ambient.js` |
+| Radio | **Working.** Five music stations and one talk station, composed in code. Comma and full stop change station. News lines only report things that are true in your save. Speech uses the computer's own offline English voice when there is one, otherwise words on screen. | `radio.js` |
+| Map | **Working.** Filters for airports, harbours and race tracks. | `map.js` |
+
+| Things you own | **Working.** Every thing is one record with one place (bag, hand, home, worn, shelf or market), so it cannot be copied or lost. Found in the street, bought at real clothes, book, music, craft, sport, furniture, electronics and second-hand shops, given by people you help, or taken. Older food bags move over once. | `goods.js`, `belongings.js` |
+| Stoep Market | **Working, fiction.** On the phone and in the pause menu. A listed thing is reserved, can be taken back, and always sells after 1 to 96 game hours depending on price. Paid once. No network and no real money. | `goods.js`, `src/core/phone/apps-world.js` |
+| Shelf at 16 on Bree | **Working.** Eight places for things you want to see. One home only so far. | `belongings.js` |
+
+Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs`, `node tools/core-smoke.mjs "things:" --city-gpu`, `node tools/core-smoke.mjs "venues:" --city-gpu`, `node tools/core-smoke.mjs "lights:" --city-gpu`.
+
 ## Ground fill, real places, fighting (December 2026)
 
 | Thing | Status | Where |
