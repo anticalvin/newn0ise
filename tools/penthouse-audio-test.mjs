@@ -18,7 +18,7 @@ test('shelter uses the surveyed player coordinates and re-opens on all balconies
 test('CityAudio actual update fades wind, insects and street voices on entry; outdoor return and mute still work',()=>{
   const g=geo(), fx={sound:true,audio:{state:'running',currentTime:10,listener:{setPosition(){},setOrientation(){}}},engine(){},out:{gain:{value:.9}}}, app={fx,camera:{position:new THREE.Vector3(),quaternion:new THREE.Quaternion()},env:{p:{time:23,wind:.8}}};
   const a=new CityAudio(app,g);a.built=true;a.out={gain:param()};a.lp={frequency:param()};a.bed={wind:{g:{gain:param()}},traffic:{g:{gain:param()}}};a.crickets={gain:param()};a.squeal={g:{gain:param()}};
-  g.home=null;a.update(1);const outdoor=a.bed.wind.g.gain.value;assert(outdoor>.07);assert(a.crickets.gain.value>0);
+  g.home=null;a.update(1);const outdoor=a.bed.wind.g.gain.value;assert(outdoor>0 && outdoor<=.003);assert(a.crickets.gain.value>0);
   g.home=home;a.update(2);assert(a.bed.wind.g.gain.value<1e-8);assert(a.crickets.gain.value<1e-8);assert(a.stats.indoor>.99);assert.equal(fx.out.gain.value,.9);
   g.walker=place(-7.5,0);a.update(2);assert(a.bed.wind.g.gain.value>outdoor*.99);assert.equal(a.stats.indoor,0);
   g.walker=place(0,0);a.update(1);g.home=null;a.update(2);assert(a.bed.wind.g.gain.value>outdoor*.99);

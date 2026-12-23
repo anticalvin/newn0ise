@@ -12,13 +12,13 @@ export class CityAudio {
   layer(c, type, f, q) { const s = c.createBufferSource(); s.buffer = this.noise(c); s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return { s, fl, g }; }
   build(c) {
     this.out = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp); this.lp.connect(this.a.fx.out);
-    this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'bandpass', 650, 0.6) };
+    this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'lowpass', 260, 0.5) };
     this.squeal = this.layer(c, 'bandpass', 1800, 6); this.squeal.g.disconnect(); this.squeal.g.connect(this.a.fx.out);
     // Insects are a soft, band-limited rustle, not a sustained 4.3 kHz whistle.
     // The low-frequency pulse MUST modulate an intermediate gain: Web Audio adds
     // connected signals to AudioParam automation, so modulating the final gain
     // would leak a loud sound even when the day/night envelope is zero.
-    const cr = this.layer(c, 'bandpass', 2400, 1.1), pulse = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    const cr = this.layer(c, 'bandpass', 1150, 0.6), pulse = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     cr.fl.disconnect(); cr.fl.connect(pulse); pulse.connect(cr.g);
     pulse.gain.value = 0.6; lfo.frequency.value = 17; lg.gain.value = 0.4;
     lfo.connect(lg); lg.connect(pulse.gain); lfo.start(); this.crickets = cr.g;
@@ -37,7 +37,7 @@ export class CityAudio {
       this.a.fx.play(e.kind === 'shot' ? 'rock' : e.strength > 0.55 ? 'rock' : 'thud', Math.min(1, 0.4 + e.strength), pos); this.stats.crashes++; });
   }
   honk(c, pos, t) { const g = this.a.fx.dest(pos, 0.12); if (!g) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), gn = c.createGain(); o1.type = o2.type = 'square'; o1.frequency.value = 410; o2.frequency.value = 515; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g.vol, t + 0.02); gn.gain.setValueAtTime(g.vol, t + 0.32); gn.gain.linearRampToValueAtTime(0, t + 0.4); o1.connect(gn); o2.connect(gn); gn.connect(g.node); o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45); this.stats.honks++; }
-  chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 2200 + Math.random() * 1500; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.018, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
+  chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 950 + Math.random() * 450; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.004, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
   update(dt) {
     const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { this.pause(); return; }
     if (!this.built) this.build(c); this.bind(); const t = c.currentTime, cam = this.a.camera, ox = geo.origin.x, oz = geo.origin.z;
@@ -69,8 +69,8 @@ export class CityAudio {
     this.stats.active = active;
     // bed
     const S = geo.sim.stats, hour = this.a.env.p.time, wind = this.a.env.p.wind != null ? this.a.env.p.wind : 0.3, am = suiteBed(ambience(hour, S.cars, wind), this.shelter); this.stats.bed = am;
-    this.bed.traffic.g.gain.setTargetAtTime(am.traffic, t, 0.5); this.bed.wind.g.gain.setTargetAtTime(am.wind, t, 0.5); this.crickets.gain.setTargetAtTime(am.crickets * 0.012, t, geo.home ? 0.2 : 1);
-    this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 0.4 + Math.random() * 2.2 / am.birds; }
+    this.bed.traffic.g.gain.setTargetAtTime(am.traffic, t, 0.5); this.bed.wind.g.gain.setTargetAtTime(am.wind, t, 0.5); this.crickets.gain.setTargetAtTime(am.crickets * 0.006, t, geo.home ? 0.2 : 1);
+    this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 2.5 + Math.random() * 4 / am.birds; }
     // the player's own engine and tyres
     const car = geo.car, fx = this.a.fx;
     if (geo.driving) {

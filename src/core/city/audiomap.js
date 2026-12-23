@@ -26,7 +26,7 @@ export function assignVoices(cars, held, n = 8, max = 95) {
 export function ambience(hour, cars, wind) {
   const day = Math.max(0, Math.min(1, Math.sin((hour - 6) / 12 * Math.PI)));            // 0 at night, 1 at midday
   const rush = Math.exp(-((hour - 8) ** 2) / 4) + Math.exp(-((hour - 17.5) ** 2) / 5), traffic = Math.min(1, cars / 120) * (0.45 + 0.35 * day + 0.2 * Math.min(1, rush));
-  return { traffic: 0.07 * traffic, wind: 0.02 + 0.07 * wind, birds: 0.5 * day * (1 - Math.min(1, cars / 160) * 0.6), crickets: 0.4 * Math.max(0, 1 - day * 4) };
+  return { traffic: 0.07 * traffic, wind: 0.001 + 0.002 * Math.max(0, Math.min(1, wind)), birds: 0.5 * day * (1 - Math.min(1, cars / 160) * 0.6), crickets: 0.4 * Math.max(0, 1 - day * 4) };
 }
 /* acoustic transition: 0 = outdoors, 1 = fully inside a building. Cutoff of the master low-pass (Hz) and reverb send. */
 export function indoorFilter(indoor) { return { cutoff: 900 + 19100 * (1 - indoor) ** 3, gain: 1 - 0.35 * indoor }; }

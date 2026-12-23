@@ -17,6 +17,7 @@ import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
 import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, setRock, rockOf } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
+import { canonicalNeighbors, stitchCountryField, terrainReport } from './terrain-seam.js';
 import { waters, rails, vines } from './countryside.js';
 import { bridges, surface } from './railbridges.js';
 const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
@@ -73,6 +74,7 @@ export const COMMANDS = {
   'world.region.describe': '{} → region, coverage, loaded tiles, counts, data sources and attribution.',
   'world.region.load': '{tiles?:[[tx,tz]...], radius?:100..3000} → prefetch tile data (no meshes). Max 40 tiles.',
   'world.region.generate': '{region, bbox:[s,w,n,e]} → regions are generated offline (tools/world/import.py); returns the exact command.',
+  'world.terrain.inspect': '{x?,z?,lat?,lon?} → exact ground position, active height source, tile min/max, rendered mesh bounds and neighbor grades.',
   'world.surface.inspect': '{x,z} (region metres, default the player) → what is on the ground there: road, pavement, path, building, green, water, beach or none; and whether a plant may grow.',
   'world.road.inspect': '{x,z} or {id} → class, name, lanes (mapped or inferred), speed, oneway, surface, bridge, edits.',
   'world.road.edit': '{id, patch:{closed?, speed?:2..45 m/s, name?}, dryRun?} → player-authored override stored apart from the OSM data. One undo step.',
@@ -549,7 +551,12 @@ export class GeoWorld {
   startLoad(t) {
     const rec = { key: t.key, tx: t.tx, tz: t.tz, ox: t.tx * this.T, oz: t.tz * this.T, state: 'loading', abort: new AbortController(), t0: performance.now(), lod: '', mats: [], meshes: [], terr: {}, jobs: null };
     this.tiles.set(t.key, rec);
-    const source = this.region.tiles[t.key] ? this.provider.tile(this.regionKey, t.key, rec.abort.signal) : this.reliefFor(t).then(() => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => this.wilds.field(x, z, n), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
+    const source = this.region.tiles[t.key] ? this.provider.tile(this.regionKey, t.key, rec.abort.signal) : Promise.all([
+      this.reliefFor(t),
+      canonicalNeighbors(t.tx,t.tz,this.region.tiles,async (key,signal)=>{
+        const data=await this.provider.tile(this.regionKey,key,signal);return data?new HeightField(data):null;
+      },rec.abort.signal)
+    ]).then(([,neighbors]) => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => stitchCountryField(this.wilds.field(x, z, n),this.T,neighbors), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
     source.then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
   /* a country tile is shaped from the relief, so that has to be here first */
@@ -1330,6 +1337,7 @@ export class GeoWorld {
         list = list.filter(k => this.region.tiles[k]).slice(0, 40); list.forEach(k => this.provider.tile(this.regionKey, k)); return { ok: true, msg: list.length + ' tiles queued', tiles: list };
       }
       case 'world.region.generate': return bad('world.generate.offline', 'Regions are built offline from the OSM extract. Add the bbox to REGIONS in tools/world/import.py, then run: python3 tools/world/import.py --pbf south-africa-latest.osm.pbf --out data/world/za --region <key>', 'bbox');
+      case 'world.terrain.inspect': { const p=Object.keys(c).some(k=>['x','z','lat','lon'].includes(k))?find():this.focus(); return {ok:true,...terrainReport(this,p.x,p.z)}; }
       case 'world.surface.inspect': { const p = find(), cls = this.surface.nameAt(p.x, p.z); return { ok: true, x: +p.x.toFixed(1), z: +p.z.toFixed(1), surface: cls, loaded: !!this.surface.tileFor(p.x, p.z), vegetationAllowed: this.surface.vegetationOk(p.x, p.z, 0.5), around: Object.fromEntries([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [dx + ',' + dz, this.surface.nameAt(p.x + dx * 4, p.z + dz * 4)])), note: 'Derived from the same road, building and area records as the meshes (2 m cells). Not saved.' }; }
       case 'world.road.inspect': {
         let e, r; if (c.id != null) { for (const list of this.graph.byTile.values()) { e = list.find(q => q.way === +c.id); if (e) break; } if (!e) return bad('world.road.unknown', `Road ${c.id} is not loaded. Go near it first.`, 'id'); r = { edge: e, d: 0 }; }
