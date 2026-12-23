@@ -2,7 +2,7 @@
 // a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, honks from cars stuck in a queue, crash sounds from
 // world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Everything is synthesised (no files), pooled, and prioritised by distance.
 // What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
-import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ } from './city/audiomap.js';
+import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix } from './city/audiomap.js';
 import { HANDLING } from './handling.js';
 
 export class CityAudio {
@@ -14,10 +14,17 @@ export class CityAudio {
     this.out = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp); this.lp.connect(this.a.fx.out);
     this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'bandpass', 650, 0.6) };
     this.squeal = this.layer(c, 'bandpass', 1800, 6); this.squeal.g.disconnect(); this.squeal.g.connect(this.a.fx.out);
-    const cr = c.createOscillator(), cg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); cr.frequency.value = 4300; lfo.frequency.value = 17; lg.gain.value = 0.5; lfo.connect(lg); cg.gain.value = 0; lg.connect(cg.gain); cr.connect(cg); cg.connect(this.out); cr.start(); lfo.start(); this.crickets = cg; this.crickLfo = lg;
+    // Insects are a soft, band-limited rustle, not a sustained 4.3 kHz whistle.
+    // The low-frequency pulse MUST modulate an intermediate gain: Web Audio adds
+    // connected signals to AudioParam automation, so modulating the final gain
+    // would leak a loud sound even when the day/night envelope is zero.
+    const cr = this.layer(c, 'bandpass', 2400, 1.1), pulse = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    cr.fl.disconnect(); cr.fl.connect(pulse); pulse.connect(cr.g);
+    pulse.gain.value = 0.6; lfo.frequency.value = 17; lg.gain.value = 0.4;
+    lfo.connect(lg); lg.connect(pulse.gain); lfo.start(); this.crickets = cr.g;
     for (let i = 0; i < 8; i++) {
       const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createPanner();
-      o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; p.panningModel = 'equalpower'; p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0;   // distance handled by voiceGain, so the numbers stay testable
+      o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; try { p.panningModel = 'HRTF'; } catch { p.panningModel = 'equalpower'; } p.distanceModel = 'linear'; p.refDistance = 1; p.maxDistance = 1e4; p.rolloffFactor = 0;   // distance handled by voiceGain, so the numbers stay testable
       o1.connect(f); o2.connect(f); f.connect(g); g.connect(p); p.connect(this.out); o1.start(); o2.start(); this.v.push({ o1, o2, f, g, p, id: null });
     }
     this.stats.voices = this.v.length; this.built = true;
@@ -32,7 +39,7 @@ export class CityAudio {
   honk(c, pos, t) { const g = this.a.fx.dest(pos, 0.12); if (!g) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), gn = c.createGain(); o1.type = o2.type = 'square'; o1.frequency.value = 410; o2.frequency.value = 515; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g.vol, t + 0.02); gn.gain.setValueAtTime(g.vol, t + 0.32); gn.gain.linearRampToValueAtTime(0, t + 0.4); o1.connect(gn); o2.connect(gn); gn.connect(g.node); o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45); this.stats.honks++; }
   chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 2200 + Math.random() * 1500; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.018, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
   update(dt) {
-    const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { if (this.a.fx && this.a.fx.eng && !geo.driving) this.a.fx.engine(false); return; }
+    const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { this.pause(); return; }
     if (!this.built) this.build(c); this.bind(); const t = c.currentTime, cam = this.a.camera, ox = geo.origin.x, oz = geo.origin.z;
     // listener at the camera
     const L = c.listener, f = this._f || (this._f = new cam.position.constructor()), u = this._u || (this._u = new cam.position.constructor()); f.set(0, 0, -1).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
@@ -41,7 +48,7 @@ export class CityAudio {
     // inside the streamed shop's footprint: muffle the street (the same frame the store collision uses)
     { const F = geo.storeFrame; let inside = 0; if (geo.storeActive && F && !geo.driving) { const dx = geo.walker.x - F.cx, dz = geo.walker.z - F.cz, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; inside = Math.abs(lx) < F.w / 2 && Math.abs(lz) < F.d / 2 ? 1 : 0; } this.indoorTarget = inside; }
     // indoor filter
-    this.indoor += (this.indoorTarget - this.indoor) * (1 - Math.exp(-dt * 6)); const inf = indoorFilter(this.indoor); this.lp.frequency.setTargetAtTime(inf.cutoff, t, 0.05); this.out.gain.setTargetAtTime(inf.gain, t, 0.05); this.stats.indoor = +this.indoor.toFixed(2);
+    this.indoor += (this.indoorTarget - this.indoor) * (1 - Math.exp(-dt * 6)); const inf = indoorFilter(this.indoor), mix = cabinMix(geo.radio?.priority?.()); this.lp.frequency.setTargetAtTime(inf.cutoff, t, 0.05); this.out.gain.setTargetAtTime(inf.gain * mix.street, t, 0.12); this.stats.indoor = +this.indoor.toFixed(2);
     // voices on the nearest cars
     const cars = [], cx = cam.position.x + ox, cz = cam.position.z + oz;
     for (const a of geo.sim.actors.values()) { if (a.kind !== 'car' || (a.tier !== 'near' && a.tier !== 'medium')) continue; const d = Math.hypot(a.x - cx, a.z - cz); if (d < 95) cars.push({ a, id: a.id, d }); }
@@ -66,9 +73,12 @@ export class CityAudio {
     const car = geo.car, fx = this.a.fx;
     if (geo.driving) {
       const hv = car.handling(), top = 36 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
-      fx.engine(true, gr.rpm, Math.max(0, Math.min(1, car.aLong / 6)), (IDLE_HZ[cls] || 26) / 26);
-      const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
+      fx.engine(true, gr.rpm, Math.max(0, Math.min(1, car.aLong / 6)), (IDLE_HZ[cls] || 26) / 26, mix.engine);
+      const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16 * mix.tyres, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
     } else { fx.engine(false); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }
   }
-  stop() { if (this.off) this.off(); this.off = null; this.bound = null; const c = this.ctx; if (c && this.built) { const t = c.currentTime; this.out.gain.setTargetAtTime(0, t, 0.1); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); this.a.fx.engine(false); } }
+  // Called even while simulation is paused/muted. Do not require fx.sound to
+  // be true: otherwise a previously created looping graph would never fade.
+  pause() { const fx = this.a.fx, c = fx?.audio; if (!c) return; const t = c.currentTime; if (this.built) { this.out.gain.setTargetAtTime(0, t, 0.08); this.squeal.g.gain.setTargetAtTime(0, t, 0.08); } if (fx.eng) fx.engine(false); }
+  stop() { if (this.off) this.off(); this.off = null; this.bound = null; this.pause(); }
 }

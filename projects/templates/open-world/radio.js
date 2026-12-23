@@ -59,6 +59,9 @@ export class Radio {
   /* a radio needs a dashboard: cars, aeroplanes and motor boats, not bikes, kayaks or sails */
   has() { const w = this.w; return w.driving || (w.tour.item && w.tour.item.c.kind !== 'bike') || (w.launch.root.visible && !w.launch.c.paddle && !w.launch.c.sail && !w.launch.c.hop); }
   now() { return this.t0 + performance.now() / 1000; }
+  activeStation() { const w = this.w; return this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null; }
+  quiet() { const w = this.w; return !!(w.play.panel || w.shell.paused || w.a.map?.el?.classList.contains('on')); }
+  priority() { const fx = this.w.a.fx; return !!(fx?.sound && fx.audio?.state === 'running' && this.activeStation() && !this.quiet()); }
   tune(d) { if (!this.has()) return false; const n = STATIONS.length + 1; this.me.radio = (((this.me.radio ?? 0) + 1 + d + n) % n) - 1; this.next = -1; this.hush(); const s = this.station; this.w.say(s ? `${s.name} · ${s.kind}` : 'Radio off', 2200); this.w.life.save(); this.static_(); return true; }
   static_() { const fx = this.w.a.fx; if (fx?.sound && fx.audio?.state === 'running') fx.noise(.22, 1800, 3400, .7, .07); }
   label() { if (!this.has()) return ''; const s = this.station; if (!s) return 'Radio off · press .'; const a = onAir(s, this.now()); return s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist); }
@@ -66,11 +69,11 @@ export class Radio {
   hush() { if (this.spoke) { try { speechSynthesis.cancel(); } catch { /* no voices */ } this.spoke = false; } }
   speak(text) { this.line = text; this.lineT = 9; this.w.say('“' + text + '”', 6500); try { const v = speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang)), pick = v.find(q => /en.ZA/i.test(q.lang)) || v.find(q => /en.GB/i.test(q.lang)) || v[0]; if (!pick || !this.w.a.fx.sound) return; const u = new SpeechSynthesisUtterance(text); u.voice = pick; u.rate = 1.02; u.volume = .75; speechSynthesis.speak(u); this.spoke = true; } catch { /* no voices: the words are on screen */ } }
   update(dt) {
-    const w = this.w, fx = w.a.fx, s = this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null, C = fx?.sound && fx.audio?.state === 'running' ? fx.audio : null;
-    if (this.lineT > 0) this.lineT -= dt; if (!s || !C) { if (this.bus) { this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .08); } if (this.next >= 0) this.hush(); this.next = -1; this.said = null; return; }
+    const w = this.w, fx = w.a.fx, s = this.activeStation(), C = fx?.sound && fx.audio?.state === 'running' ? fx.audio : null;
+    if (this.lineT > 0) this.lineT -= dt; if (!s || !C || this.quiet()) { if (this.bus) { this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .08); } this.hush(); this.next = -1; this.said = null; return; }
     if (!this.bus) { this.bus = C.createGain(); this.bus.gain.value = 0; const lo = C.createBiquadFilter(), hi = C.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 160; lo.gain.value = 3; hi.type = 'lowpass'; hi.frequency.value = 9000; this.bus.connect(lo); lo.connect(hi); hi.connect(fx.out); }
-    const quiet = w.play.panel || w.shell.paused, t = this.now(), a = onAir(s, t), L = barLen(s); this.bus.gain.setTargetAtTime(quiet ? .05 : a.talk && !s.talk ? .16 : s.talk ? .13 : .36, C.currentTime, .15);
-    if (this.next < 0) this.next = Math.ceil(t / L * 16) ; const mark = s.id + (s.talk ? Math.floor(a.bar / 6) : a.talk ? a.song : ''); if (a.talk && this.said !== mark && !quiet) { this.said = mark; this.speak(say(s, s.talk ? Math.floor(a.bar / 6) : a.song, this.facts())); }
+    const t = this.now(), a = onAir(s, t), L = barLen(s); this.bus.gain.setTargetAtTime(a.talk && !s.talk ? .23 : s.talk ? .20 : .72, C.currentTime, .15);
+    if (this.next < 0) this.next = Math.ceil(t / L * 16) ; const mark = s.id + (s.talk ? Math.floor(a.bar / 6) : a.talk ? a.song : ''); if (a.talk && this.said !== mark ) { this.said = mark; this.speak(say(s, s.talk ? Math.floor(a.bar / 6) : a.song, this.facts())); }
     // hand the next quarter of a second to the audio clock
     while (this.next * L / 16 < t + .25) { const bar = Math.floor(this.next / 16), st = this.next % 16; if (this.cb !== s.id + bar) { this.cb = s.id + bar; this.cur = score(s, bar); } const at = C.currentTime + this.next * L / 16 - t + (st % 2 ? s.swing * L / 16 : 0); if (at > C.currentTime - .02) for (const [k, v, n, vel, len] of this.cur) if (k === st) this.voice(C, v, n, vel, Math.max(C.currentTime, at), len * L / 16); this.next++; }
   }
