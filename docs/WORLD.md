@@ -308,6 +308,8 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 
 ## Street life, spray paint and things that break (December 2026)
 
+**Spaza shops are rooms.** Every spaza (`stalls.js`) has a doorway, a counter, shelves and a keeper; walls and counter are separate solids (`SPAZA`), and the camera goes to first person inside because the room is 4.4 x 3.2 m. The barred hatch still works from outside. **Clothes can be tried on** in a clothing shop: *Try* dresses your character, one fitting at a time, and leaving without buying puts your own clothes back. Other shops still trade from a panel at the door.
+
 | Thing | Status | Where |
 | --- | --- | --- |
 | Graffiti | **Working, invented.** Tags, throw-ups and pieces are drawn stroke by stroke as spray (soft edge, overspray, drips) and put on alley and shop walls by rule. Places of worship, schools, hospitals, museums and memorials are left clean. The writers' names are fiction. | `graffiti.js` |

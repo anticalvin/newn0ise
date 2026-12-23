@@ -80,6 +80,7 @@ button.z-row{cursor:pointer;transition:padding .35s var(--e)}#za-shell button.z-
 #za-shell .z-keys kbd{font:600 13px/1 var(--f-ui,system-ui);border:1px solid #ffffff4d;border-radius:8px;padding:6px 9px;background:#ffffff14}
 #za-shell :is(button):focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:8px}
 #za-shell .z-talk{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,92vw);pointer-events:auto;border-radius:26px;padding:24px 26px;animation:z-in .5s var(--e)}
+#za-shell .z-talk.side{left:auto;right:calc(28px + env(safe-area-inset-right));bottom:auto;top:50%;transform:translateY(-50%);width:min(460px,46vw);max-height:84vh;overflow:auto;animation:none}
 #za-shell .z-talk header{display:flex;justify-content:space-between;gap:16px;align-items:baseline}#za-shell .z-talk header b{font:700 24px/1.1 var(--f-ui,system-ui);letter-spacing:-.03em}#za-shell .z-talk header span{opacity:.66}
 #za-shell .z-talk p{font-size:17px;line-height:1.45;margin:10px 0 18px}
 #za-shell .z-talk footer{display:flex;flex-wrap:wrap;gap:10px}
@@ -214,7 +215,7 @@ export class Shell {
     const same = this.drawn === t + l.daily.own.pick, top = this.$.page.scrollTop; this.drawn = t + l.daily.own.pick; this.$.page.innerHTML = h; this.$.page.scrollTop = same ? top : 0;
   }
   // ---------- conversations and shops: they share streetplay's one panel slot, so only one thing is ever open ----------
-  open(html, label) { const w = this.w, t = this.$.talk; if (w.play.panel) w.play.close(); w.play.panel = 'talk'; w.a.input.keys.clear(); w.brawl.held = w.brawl.aiming = false; t.innerHTML = html; t.setAttribute('aria-label', label); t.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); if (document.pointerLockElement) document.exitPointerLock(); }
+  open(html, label, side = false) { const w = this.w, t = this.$.talk; if (w.play.panel) w.play.close(); w.play.panel = 'talk'; w.a.input.keys.clear(); w.brawl.held = w.brawl.aiming = false; t.innerHTML = html; t.classList.toggle('side', side); t.setAttribute('aria-label', label); t.hidden = false; t.querySelector('button')?.focus({ preventScroll: true }); if (document.pointerLockElement) document.exitPointerLock(); }
   shut() { if (this.$?.talk) { this.$.talk.hidden = true; this.$.talk.replaceChildren(); } }
   talk(name, role, text, acts, title) { this.open(`<header><b>${esc(name)}</b><span>${esc(title || role)}</span></header><p>${esc(text)}</p><footer>${acts.map(([z, t, n]) => `<button class="z-btn" data-z="${z}">${esc(t)}${n ? `<i>${esc(n)}</i>` : ''}</button>`).join('')}</footer>`, name); }
   shop(s, list, cash, got) { this.menu(s.name, s.road || 'Spaza', list, cash, got, 'life:buy:', true); }
