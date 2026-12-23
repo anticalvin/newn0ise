@@ -1,5 +1,6 @@
 // An ordinary day in South Africa: food you buy at a real shop, hold and eat; a tank that runs down and real petrol stations with an attendant; your flat, with a bed, a fridge and a
 // wardrobe; and real places worth stopping at. Rules and words are in daily-rules.js; life.js owns the save, the people and what E does.
+import { BRAAI } from './suite-rooms.js';
 import * as THREE from 'three';
 import { BREE } from './penthouse.js';
 import { awake } from './streetlife.js';
@@ -48,7 +49,7 @@ export class Daily {
   eat() { const h = this.held; if (!h || this.biteT > 0) return; this.biteT = 1.15; this.bitten = false; this.w.a.hap?.(); }
   stepFood(dt) {
     const h = this.held, w = this.w, P = w.a.player; if (!h) return; if (w.driving || w.tour.mode || w.walker.swimming || w.brawl.weapon !== 'fists') { this.away(true); return; }
-    h.root.visible = !w.a.phone?.open && !w.home;
+    h.root.visible = !w.a.phone?.open;
     if (this.biteT > 0) {
       this.biteT -= dt;
       if (!this.bitten && this.biteT < 0.62) { this.bitten = true; h.left--; const bits = h.mesh.userData.bits; if (bits.length) { const gone = Math.round(bits.length * (1 - h.left / FOOD[h.name][3])); bits.forEach((b, i) => { b.visible = i >= gone; }); } const max = P.maxHp || 120; P.hp = Math.min(max, (P.hp ?? max) + FOOD[h.name][1] / FOOD[h.name][3]); }
@@ -106,7 +107,7 @@ export class Daily {
 
   // ---------- home ----------
   /* the flat in its own coordinates: where to stand, how close, what E does */
-  spots() { return [[5.27, -3.3, 1.7, 'Sleep', 'bed'], [-5, -6.2, 1.6, 'Open the fridge', 'fridge'], [2.9, -6.6, 1.1, 'Change clothes', 'wardrobe'], [3.05, 1.25, 1.35, 'Look at your shelf', 'shelf'], [5.45, 2.2, 1.5, 'Use the computer', 'desk'], [-2.9,1.0,1.45,'Sit on the couch','couch'], [0.4, 2.2, 1.2, 'Put a record on', 'music'], [0, 7, 1.6, 'Look at the city', 'view'], [0, -6.9, 1.3, 'Take the lift down', 'lift']]; }
+  spots() { return [[5.27, -3.3, 1.7, 'Sleep', 'bed'], [-5, -6.2, 1.6, 'Open the fridge', 'fridge'], [2.9, -6.6, 1.1, 'Change clothes', 'wardrobe'], [3.05, 1.25, 1.35, 'Look at your shelf', 'shelf'], [5.45, 2.2, 1.5, 'Use the computer', 'desk'], [-2.85,1.0,1.45,'Sit on the couch','couch'], [4.5,-.2,1.05,'Wash your face','basin'], [5.0,-1.2,.9,'Take a shower','shower'], [BRAAI.x,BRAAI.z-.95,1.35,'Braai','braai'], [0.4, 2.2, 1.2, 'Put a record on', 'music'], [0, 7, 1.6, 'Look at the city', 'view'], [0, -6.9, 1.3, 'Take the lift down', 'lift']]; }
   homeAim() {
     const w = this.w, h = w.home; if(w.shell.tv.seated)return {kind:'home',id:'tv',text:'Watch TV · F stand'}; const dx = w.walker.x - h.x, dz = w.walker.z - h.z, c = Math.cos(h.angle), s = Math.sin(h.angle), u = dx * c - dz * s, v = dx * s + dz * c; let best = null, bd = 9; for (const [x, z, r, text, id] of this.spots()) { const d = Math.hypot(u - x, v - z); if (d < r && d < bd) { bd = d; best = { kind: 'home', id, text }; } } return best;
   }
@@ -115,7 +116,13 @@ export class Daily {
     if (id === 'fridge') return sh.talk('Fridge', '16 on Bree', this.fridge().length ? 'What is left:' : 'A light bulb and half a lemon. Bring something home.', [...this.fridge().slice(0, 6).map((n, i) => ['life:fridge:' + i, n]), ...(this.bag().length ? [['life:stock', 'Put my shopping in']] : []), ['close', 'Close it']], this.fridge().length + ' things');
     if (id === 'wardrobe') return sh.talk('Wardrobe', '16 on Bree', 'What sort of day is it?', [...OUTFITS.map((o, i) => ['life:wear:' + i, o[0], m.outfit === i && !this.goods.in('worn').length ? 'On' : '']), ...(this.goods.items.some(i => stockCloth(i)) ? [['own:kind:Clothes', 'Clothes I bought']] : []), ['close', 'Stay as I am']], 'Clothes');
     if (id === 'shelf') { this.own.pick = 0; sh.pause(true); return sh.page('things'); }
-    if (id === 'desk') return sh.computer.open(); if(id==='couch')return sh.tv.sit(); if(id==='tv')return sh.tv.watch(); if (id === 'music') { return this.music(!this.beat); } if (id === 'view') { const T = w.a.env.p.time; return w.say(T > 19 || T < 5.5 ? 'Table Bay in the dark, every ship a small street' : T > 16.8 ? 'Signal Hill is about to eat the sun' : 'The mountain has its cloth on, or it does not. Look left', 3800); }
+    if (id === 'desk') return sh.computer.open(); if(id==='couch')return sh.tv.sit(); if(id==='tv')return sh.tv.watch(); if (id === 'basin') { w.say('Cold water. Better', 1800); return w.a.hap?.(); } if (id === 'shower') { return sh.fade(() => { m.clean = w.a.env.p.time; const P = w.a.player; P.hp = Math.min(P.maxHp || 120, (P.hp ?? 120) + 15); this.l.save(); w.say('Clean, and the geyser held out', 2600); }); } if (id === 'braai') return this.braai(); if (id === 'music') { return this.music(!this.beat); } if (id === 'view') { const T = w.a.env.p.time; return w.say(T > 19 || T < 5.5 ? 'Table Bay in the dark, every ship a small street' : T > 16.8 ? 'Signal Hill is about to eat the sun' : 'The mountain has its cloth on, or it does not. Look left', 3800); }
+  }
+  /* the fire on the terrace: put the wors on, wait for it, take it off */
+  braai() {
+    const w = this.w, T = performance.now(); if (!this.coals) { this.coals = T; w.a.hap?.(); return w.say('Wors on. Give it a few seconds', 2600); }
+    const t = (T - this.coals) / 1000; if (t < 7) return w.say('Not yet. Leave it alone', 1800); this.coals = 0; if (!this.fits('Boerewors roll')) return w.say('Your hands and your bag are full', 2400);
+    if (!this.held) { this.goods.add('Boerewors roll', { by: 'bought' }); this.hold('Boerewors roll'); } else this.goods.add('Boerewors roll', { by: 'bought' }); this.l.save(); w.say(t > 40 ? 'A bit black on one side' : 'Off the fire at the right moment', 2600);
   }
   /* a slow two-chord vamp for the record player: sine keys and a soft bass, quiet, stops when you leave */
   music(on) { clearInterval(this.beat); this.beat = 0; if (this.gain) { this.gain.gain.setTargetAtTime(0, this.gain.context.currentTime, 0.2); this.gain = null; } if (!on) return this.w.say('Needle up', 1400); const C = this.ctx ||= new AudioContext(), g = this.gain = C.createGain(); C.resume?.(); g.gain.value = 0.06; g.connect(C.destination); let i = 0; const note = (f, t, l, v, type) => { const o = C.createOscillator(), e = C.createGain(); o.type = type; o.frequency.value = f; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + 0.02); e.gain.exponentialRampToValueAtTime(0.001, t + l); o.connect(e).connect(g); o.start(t); o.stop(t + l + 0.05); }, CH = [[349.2, 440, 523.3, 659.3], [392, 466.2, 587.3, 698.5], [261.6, 329.6, 392, 493.9], [293.7, 349.2, 440, 523.3]], B = [87.3, 98, 130.8, 73.4]; const bar = () => { const t = C.currentTime + 0.05, k = i++ % 4; for (const [n, f] of CH[k].entries()) { note(f, t + n * 0.02, 1.5, 0.3, 'sine'); note(f, t + 1.05 + n * 0.015, 0.7, 0.2, 'sine'); } note(B[k], t, 0.9, 0.7, 'triangle'); note(B[k] * 1.5, t + 1.4, 0.5, 0.45, 'triangle'); }; bar(); this.beat = setInterval(bar, 2100); this.w.say('Side A', 1600); }

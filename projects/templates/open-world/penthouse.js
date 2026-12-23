@@ -1,6 +1,7 @@
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
 import {dressSuite} from './suite-props.js';
+import {rooms} from './suite-rooms.js';
 import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,11 +17,13 @@ export function suite(world) {
   let ground=-Infinity;
   for(let i=0;i<part.p.length;i+=2) ground=Math.max(ground,t.hf.at(part.p[i]/10,part.p[i+1]/10));
   const y=ground+part.h+.4;
-  const group=new THREE.Group(), solid=[], batches=[[],[],[]];
+  const group=new THREE.Group(), solid=[], batches=[[],[],[],[],[]], METAL=new Set([0xcd9553,0x858b8d,0xb6b8b5,0x464b4e,0xaaaead,0xabb0af,0x7f8c8f,0x9ea7a8,0x888d8d,0x333b3f]);   // matte, glass, glowing, metal, glazed
   group.name='16 on Bree'; group.rotation.y=angle;
   group.position.set(x-world.origin.x,y,z-world.origin.z);
   const oak=0x925a38, plaster=0xefe0ca, black=0x282529, stone=0xd3bf9d, sage=0x586658, brass=0xcd9553;
   function add(geo,col,X,Y,Z,batch=0){
+    if(!batch && METAL.has(col))batch=3;
+    if(!geo.index)geo.setIndex([...Array(geo.attributes.position.count).keys()]);
     geo.translate(X,Y,Z);
     const rgb=new THREE.Color(col), colors=new Float32Array(geo.attributes.position.count*3);
     for(let i=0;i<colors.length;i+=3) rgb.toArray(colors,i);
@@ -81,12 +84,7 @@ export function suite(world) {
   // Linen seating, rug, stone coffee table, books.
   box(-2,.005,1.35,5.1,.025,4.9,0xb25337);
   for(let i=0;i<14;i++) box(-4.38+i*.36,.031,1.35,.055,.009,4.7,0xecbb77);
-  box(-3.9,.04,1.3,1.3,.38,4.2,sage,true);
-  box(-4.44,.36,1.3,.24,.66,4.2,sage);
-  for(let i=0;i<4;i++){
-    box(-3.81,.42,-.245+i*1.03,1.06,.21,1,sage);
-    box(-4.18,.64,-.245+i*1.03,.24,.45,.93,i%2?stone:0xdd9254);
-  }
+  solid.push([-4.0,1.3,.98,1.62],[-2.2,-1.45,1.52,.86]);   // the sofas are models, placed by suite-props.js
   pot(-1.47,.04,1.4,.59,.36,oak);pot(-1.47,.4,1.4,.94,.09,plaster);
   solid.push([-1.47,1.4,1.23,1.23]);
   for(let i=0;i<3;i++)box(-1.42,.49+.052*i,1.48,.54,.05,.37,[black,brass,sage][i]);
@@ -133,12 +131,8 @@ export function suite(world) {
     add(new THREE.SphereGeometry(.19,12,8),0xffcc87,X,2.36,-4.79,2);
   }
   // Suite, artwork, bedside lamps and music desk.
-  box(4.88,0,-5.72,3.0,.44,3.94,oak,true);
-  box(4.88,.44,-5.72,2.95,.34,3.86,plaster);
-  box(4.88,.78,-5.04,3.03,.14,2.53,sage);
-  box(4.88,.92,-4.33,3.04,.04,.68,0xba6943);
+  solid.push([4.88,-5.72,1.88,2.35]); rooms({box,pot,add,solid});
   for(const side of [-1,1]){
-    box(4.88+side*.8,.78,-6.94,1.41,.22,.74,0xfff4dd);
     if(side<0){pot(3.02,0,-7,.28,.65,oak);pot(3.02,.65,-7,.16,.43,0xffbc70);}
     else {box(6.37,1.57,-7,.12,.25,.20,brass);box(6.29,1.6,-7,.14,.2,.19,0xffbc70,false,2);}
   }
@@ -162,12 +156,6 @@ export function suite(world) {
   }
   box(4.35,.945,3.167,.35,.018,.044,0xd1cfca);
   add(new THREE.SphereGeometry(.085,12,8).scale(.72,.39,1.22),black,5.07,.947,3.12);
-  // Terrace planters are decorative at the front corners; keep the center and
-  // both side passages free for a continuous promenade.
-  for(const X of [-5.4,5.4]){
-    pot(X,0,7.10,.42,.65,stone);
-    for(let i=0;i<8;i++) add(new THREE.SphereGeometry(.16,6,6).scale(1,4,1).rotateZ(.57).rotateY(i*2.4),i%2?0x46652c:0x849458,X,.94,7.10);
-  }
   // Low media console and a stack of records under the screen.
   box(1.54,.16,1.34,.58,.42,3.64,oak,true);
   for(let i=0;i<17;i++) box(1.49,.58,.04+i*.037,.35,.32,.03,[black,brass,stone,sage][i%4]);
@@ -190,10 +178,12 @@ export function suite(world) {
     add(new THREE.CylinderGeometry(.31,.31,.02,32).rotateZ(Math.PI/2),plaster,-6.35,2.42-i*.23,z);
   }
   box(-6.07,.745,1.48,.06,.04,2.53,0xffae56,false,2);
-  solid.push([4.4,2.34,.57,.57],[5.86,-3.25,.61,.61],[-5.55,3.88,.52,.52],[-5.4,7.10,.75,.75],[5.4,7.10,.75,.75]);
+  solid.push([4.4,2.34,.57,.57],[-5.55,3.88,.52,.52]);
   const materials=[new THREE.MeshStandardMaterial({vertexColors:true,roughness:.76}),
     new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.105,depthWrite:false}),
-    new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})];
+    new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.9}),
+    new THREE.MeshStandardMaterial({vertexColors:true,roughness:.16,metalness:0})];
   materials[0].onBeforeCompile=shader=>{
     shader.uniforms.uSuiteGrain={value:grain()};
     shader.vertexShader='varying vec3 suitePos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsuitePos=position;');
@@ -211,15 +201,15 @@ export function suite(world) {
   batches.forEach((items,i)=>{
     const mesh=new THREE.Mesh(mergeGeometries(items),materials[i]);
     for(const geo of items)geo.dispose();
-    mesh.receiveShadow=i===0;
+    mesh.receiveShadow=i===0||i>2;mesh.castShadow=i===0||i>2;
     group.add(mesh);
   });
-  for(const [X,Z] of [[-3,2],[-4.8,-4.5],[5,-3]]){
+  for(const [X,Z] of [[-3,2],[-4.8,-4.5],[4.9,-5],[5,-1]]){
     const light=new THREE.PointLight(0xffca89,10,8);
     light.position.set(X,2.8,Z);group.add(light);
   }
   const undress=dressSuite(group);
-  return { group,y,x,z,angle,tvScreen,tvMaterial,couchSeat:{x:-3.81,z:1.30,y:.63,yaw:Math.PI/2},groundAt:()=>y,
+  return { group,y,x,z,angle,tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},groundAt:()=>y,
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
       for(const [a,b,w,d] of solid){
