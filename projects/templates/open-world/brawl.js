@@ -9,6 +9,9 @@ import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
 import { STRIKES, choose, vary, MAX_CHAIN } from '../../../src/core/moves.js';
 import { mulberry } from '../../../src/core/charmotion.js';
 import { poseWeapon } from '../../../src/core/weaponpose.js';
+import { SPECS } from '../../../src/core/gunmodels.js';
+import { sample as reloadSample } from '../../../src/core/weaponanim.js';
+import { hold, loose } from './armed.js';
 
 const W_ = b => b.w.graffiti;
 const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
@@ -50,25 +53,29 @@ export class Brawl {
   }
   equip(id) {
     if (id === this.weapon) return; this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
-    const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(id === 'fists' ? null : id);
+    const ch = this.w.a?.character; hold(ch, id === 'fists' || id === 'spray' ? null : id); if (id === 'spray') ch?.setGun?.(id);
     this.arsenal.equip(id === 'fists' || id === 'spray' ? null : id);
     if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · stand at a wall, hold click or J to paint · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
     const d = id === 'fists' ? null : def(id);
     this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
   }
   equipGun(id) { if (!this.arsenal.has(id)) { this.w.say('No ' + def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
+  /* a gun lying at x, z, turning slowly over a ring; `ammo` limits what is in it (one dropped by somebody is never full) */
+  lay(id, x, z, yaw = 0, ammo = null) {
+    const g = new THREE.Group(), model = loose(id); model.rotation.z = .5; g.add(model);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.015, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; g.add(ring);
+    this.fx.add(g); if (this.pickups.length > 11) this.lift(this.pickups[0]); this.pickups.push({ id, g, model, ring, x, z, t: 0, spin: yaw, ammo });
+  }
+  /* take it off the ground. Every copy has its own geometry and shares its materials. */
+  lift(k) { const i = this.pickups.indexOf(k); if (i < 0) return false; this.pickups.splice(i, 1); this.fx.remove(k.g); k.model.userData.gone = true; k.model.traverse(o => o.geometry?.dispose()); k.ring.geometry.dispose(); k.ring.material.dispose(); return true; }
   /* B: drop the next gun on the ground two and a half metres ahead (the way the camera faces). Walk onto it to pick it up. */
   spawnGun(want, dist = 2.5) {
     const W = this.w, id = want && def(want) ? want : GUNS[this.spawnN++ % GUNS.length], yaw = this.camYaw(), p = W.walker, x = p.x + Math.sin(yaw) * dist, z = p.z + Math.cos(yaw) * dist;
-    const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.45, metalness: 0.6 }), L = id === 'pistol' || id === 'revolver' ? 0.26 : id === 'shotgun' ? 0.8 : 0.6;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, L), m), grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.07), m); grip.position.set(0, -0.1, -L * 0.3); grip.rotation.x = 0.2; g.add(body, grip);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.015, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; g.add(ring);
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.fx.add(g);
-    this.pickups.push({ id, g, x, z, t: 0, spin: yaw }); this.w.say(def(id).name + ' ahead · walk onto it · B for the next gun', 2200); try { this.w.a.hap && this.w.a.hap(); } catch (e) { void e; }
+    this.lay(id, x, z, yaw); this.w.say(def(id).name + ' ahead · walk onto it · B for the next gun', 2200); try { this.w.a.hap && this.w.a.hap(); } catch (e) { void e; }
   }
   pickUp(k) {
-    const i = this.pickups.indexOf(k); if (i < 0) return; this.pickups.splice(i, 1); this.fx.remove(k.g); k.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    const had = this.arsenal.has(k.id); this.arsenal.give(k.id); this.equip(k.id); this.w.say((had ? 'Ammo · ' : 'Picked up · ') + def(k.id).name, 1600);
+    if (!this.lift(k)) return;
+    const had = this.arsenal.has(k.id), A = this.arsenal; if (k.ammo == null) A.give(k.id); else if (had) A.ammo[k.id].reserve += k.ammo; else { A.give(k.id); Object.assign(A.ammo[k.id], { mag: Math.min(k.ammo, def(k.id).mag), reserve: Math.max(0, k.ammo - def(k.id).mag) }); } if (!had || this.weapon === 'fists') this.equip(k.id); this.w.a.fx?.play?.('pickup', .8); this.w.say((had ? 'Ammo · ' : 'Picked up · ') + def(k.id).name, 1600);
   }
   trigger() { if (this.weapon === 'spray') return; if (this.weapon !== 'fists') this.fire(); else this.punch(); }
   /* nearest pedestrian (sim actor) within r metres, inside a cone of `cos` around yaw */
@@ -243,8 +250,9 @@ export class Brawl {
   /* a gun in the hand is always held: up along the sights while you aim or have just fired, low and ready across the body the rest of the time (src/core/weaponpose.js) */
   weaponPose(w) {
     if (this.weapon === 'fists' || this.weapon === 'spray' || this.act || w.swimming) return null; const re = this.arsenal.reloading;
+    const rs = re ? reloadSample(SPECS[this.weapon]?.style || 'mag', this.arsenal.reloadProgress, { need: Math.max(1, Math.min(def(this.weapon).mag - this.arsenal.state.mag, this.arsenal.state.reserve)) }) : null;
     if (!re && !this.aiming && !(this.stance > 0)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
-    return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: re ? Math.sin(this.arsenal.reloadProgress * Math.PI) : 0 };
+    return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
   facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.weapon !== 'spray' && this.aiming) return this.camYaw(); const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
@@ -252,5 +260,5 @@ export class Brawl {
   hands(w, up) { const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
   poseAfter(dt, st) { const ch = this.w.a.character; if (ch && ch.gun && typeof st === 'object') poseWeapon(ch, dt, st); }
   hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); const s = this.arsenal.state, n = def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }
-  holster() { if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of this.pickups.splice(0)) this.fx.remove(k.g); }
+  holster() { if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of [...this.pickups]) this.lift(k); }
 }

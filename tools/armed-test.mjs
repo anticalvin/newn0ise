@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { hitChance } from '../projects/templates/open-world/armed.js';
+test('distance, movement and a roll all make you harder to hit', () => { assert.ok(hitChance(5, 0, false) > hitChance(20, 0, false)); assert.ok(hitChance(10, 6, false) < hitChance(10, 0, false) * .5); assert.equal(hitChance(3, 0, true), 0); assert.equal(hitChance(60, 0, false), 0); });
+test('nobody is certain to hit, and standing still in the open is never safe', () => { for (let d = 1; d < 40; d += 3) for (const s of [0, .5, 1]) { const c = hitChance(d, 0, false, s); assert.ok(c <= .85 && c >= .04); } });
