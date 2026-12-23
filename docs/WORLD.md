@@ -186,6 +186,23 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 - **Not done:** admin boundaries, MapLibre (the 2D map is a plain canvas), KTX2/meshoptimizer/BatchedMesh evaluation, Recast/Yuka evaluation, nationwide street detail, regions generated on demand.
 
 
+## Street life and the pause screen (December 2026)
+
+| What | Status | Where |
+|---|---|---|
+| City identity | **Working.** Cape Town, Johannesburg and Durban each have their own film grade, air, soil, planting and grass. | `identity.js`, `foliage.js`, `flora.js` |
+| Roads | **Working, still approximated.** Decks clear the street below, carry barriers, meet the land at the same height, and pieces that meet at a bend share one cut. A few steps over 0.12 m remain (13 in the shipped cities when last measured). | `decks.js`, `roads.js` |
+| Spaza shops | **Working, designed.** Up to four per tile on residential streets, always in the same place. Buy food that heals, or rob the till: the shop then stays shut for ten minutes. Positions and names are invented. | `stalls.js`, `life.js` |
+| Blackwater Jewellers | **Working.** Beside streets where OpenStreetMap has a jeweller, when there is room. The brand is fiction. | `stalls.js` |
+| Cash vans | **Working, simple.** One at a time. Ram it and it stops, two guards get out, then take the cash or the van. | `life.js` |
+| Missions | **Working.** Four per city at real coordinates, given by one person at the hub, plus side jobs from people on corners, trails and farm roads. Rules are data in `quests.js`. | `quests.js`, `life.js` |
+| Traffic contact | **Working, simple.** Cars give way when two would reach a crossing together, and push each other apart when they meet. Panicking drivers crash more easily. No overtaking. | `sim.js` |
+| Animals | **Working, simple shapes.** Eighteen species by rough habitat; they graze, wander and flee. Ranges are simplified, not a survey. | `fauna.js` |
+| Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon. No maker's names or badges. | `src/core/carmodel.js` |
+| Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
+
+Tests: `node --test tools/quests-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
+
 ## Ground fill, real places, fighting (December 2026)
 
 | Thing | Status | Where |
