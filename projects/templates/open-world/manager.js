@@ -59,7 +59,7 @@ import { CityAudio } from '../../../src/core/cityaudio.js';
 import { LeviathanUI } from '../../../src/core/leviathanui.js';
 import { WorldRig } from './rig.js';
 import { Police } from './police.js';
-import { Law } from './law.js';
+import { Law, nearestCar } from './law.js';
 import { Walker, Car } from './vehicle.js';
 import { Wilds } from './wilds.js';
 import { Summit } from './summit.js';
@@ -804,7 +804,7 @@ export class GeoWorld {
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
         if (k.has('t') && !this.tDown) { this.tDown = true; this.spawnItem('ramp', 12); } else if (!k.has('t')) this.tDown = false;
         w.x = this.car.x; w.z = this.car.z; w.y = this.car.y; w.yaw = this.car.yaw; w.vx = w.vz = 0;
-      } else if (this.shell.tv.seated) { this.shell.tv.holdSeat(); inp.jump = false; } else if (this.life.gyms.holds()) { w.vx = w.vz = w.vy = 0; w.speed = 0; w.onGround = true; inp.jump = false; } else if (this.knocked || this.boarding) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul() * this.life.gyms.pace(); if (!this.god && this.tilePending(w.x + mvx * 2, w.z + mvz * 2)) { w.vx = w.vz = 0; w.speed = 0; this.holding = 1; } else { this.nearN = (this.nearN || 0) + 1; w.face = this.brawl.facing(); w.mul *= this.brawl.hold(); if (inp.jump && this.brawl.tryRoll(mvx, mvz)) inp.jump = false; w.update(dtc, this.brawl.roll ? 0 : mvx, this.brawl.roll ? 0 : mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); this.bumps.update(dtc); } inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
+      } else if (this.shell.tv.seated) { this.shell.tv.holdSeat(); inp.jump = false; } else if (this.life.gyms.holds() || this.law?.theft.holds()) { w.vx = w.vz = w.vy = 0; w.speed = 0; w.onGround = true; inp.jump = false; } else if (this.knocked || this.boarding) { w.vx = w.vz = 0; w.speed = 0; } else if (!this.ui_blocked) { w.mul = this.summit.active ? this.summit.walkMul() : this.ranger.walkMul() * this.life.gyms.pace(); if (!this.god && this.tilePending(w.x + mvx * 2, w.z + mvz * 2)) { w.vx = w.vz = 0; w.speed = 0; this.holding = 1; } else { this.nearN = (this.nearN || 0) + 1; w.face = this.brawl.facing(); w.mul *= this.brawl.hold(); if (inp.jump && this.brawl.tryRoll(mvx, mvz)) inp.jump = false; w.update(dtc, this.brawl.roll ? 0 : mvx, this.brawl.roll ? 0 : mvz, inp.run && (this.summit.active ? this.summit.canRun() : this.ranger.canRun()), inp.jump, this.home || this); this.bumps.update(dtc); } inp.jump = false; this.car.update(dtc, 0, 0, true, this); }
       if (!this.god && !this.tour.mode && !this.launch.root.visible && !w.swimming && !w.m) { const fl = this.groundAt(w.x, w.z, w.y); if (w.y < fl - 0.4) { w.y = fl; w.vy = 0; if (this.driving) this.car.y = fl; } }   // never end a frame below the surface you stand on
       if (!this.driving) this.car.speed *= Math.exp(-3 * dtc);
       // origin rebasing keeps every GPU coordinate small, no matter how far the player has travelled
@@ -1017,6 +1017,7 @@ export class GeoWorld {
       return {ok:true,msg:this.launch.root.visible?'Speedboat · steer as usual · F to swim':'Swimming'};
     }
     if(this.boarding)return {ok:false,msg:'Wait for the door'};
+    if(this.law?.theft.holds())return this.law.theft.use();
     if(this.driving&&this.life.rides.on){ if(this.car.speed>9)return {ok:false,msg:'Too fast to get out here'}; this.life.rides.end(false); return {ok:true,msg:'Out of the taxi'}; }
     if(this.driving){
       if(Math.abs(this.car.speed)>3.5)return {ok:false,msg:'Slow down to get out'};
@@ -1027,6 +1028,7 @@ export class GeoWorld {
     if(this.car.root.visible && Math.hypot(this.walker.x-this.car.x,this.walker.z-this.car.z)<5){
       if(!board(this,true))return {ok:false,msg:'Both doors are blocked'};
       this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
+    if (!this.driving && this.law) { const t = this.law.theft.find(); if (t && !nearestCar(this.sim.actors.values(), this.walker.x, this.walker.z, 2.2)) { const j = this.law.theft.use(); if (j) return j; } }
     if (this.kick()) return { ok: true, msg: 'Kick' };
     if (!this.driving && !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }
     if (this.storeActive) return this.a.core.exec({ cmd: 'interact.use' });
