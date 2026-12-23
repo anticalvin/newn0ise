@@ -1,9 +1,10 @@
 // WorldDataProvider + WorldStorage. Provider: manifest, national index, coarse DEM, region tiles (abortable, LRU of parsed tiles).
 // Storage: player-authored world state (position, vehicle, actors, edits) kept apart from the packaged source data, so re-importing OSM never erases user work.
+import { Relief } from './relief.js';
 export const BASE = new URL('data/world/za/', document.baseURI).href;
 
 export class DataProvider {
-  constructor(base = BASE) { this.base = base; this.manifest = null; this.national = null; this.dem = null; this.lru = new Map(); this.inflight = new Map(); this.stats = { fetches: 0, bytes: 0, cancelled: 0, ms: [] }; }
+  constructor(base = BASE) { this.base = base; this.manifest = null; this.national = null; this.dem = null; this.relief = new Relief(base); this.lru = new Map(); this.inflight = new Map(); this.stats = { fetches: 0, bytes: 0, cancelled: 0, ms: [] }; }
   async getManifest() {
     if (!this.manifest) { const r = await fetch(this.base + 'manifest.json?v=n3-1'); if (!r.ok) throw new Error('World data not found at ' + this.base + ' (run tools/world/import.py).'); this.manifest = await r.json(); }
     return this.manifest;
@@ -16,7 +17,7 @@ export class DataProvider {
       fetch(this.base + 'n3.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
       fetch(this.base + 'destinations.json?v=n3-1').then(r => r.json()).catch(() => null),
-      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file).then(r => r.arrayBuffer())]);
+      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file + '?v=' + d.sha256.slice(0, 10)).then(r => r.arrayBuffer()), this.relief.open()]);
     if(n3?.roads){
       this.n3=n3;
       j.roads=j.roads.filter(r=>!r.n?.split(';').includes('N3')).concat(n3.roads,n3.local||[]);
@@ -28,19 +29,21 @@ export class DataProvider {
     this.national = j; this.dem = { ...d, data: new Int16Array(buf) };
     return j;
   }
-  /* coarse relief, bilinear. Returns metres (negative at sea). */
-  demAt(lat, lon) {
+  /* metres above the sea, negative in it: the fine relief where it is loaded, the national grid elsewhere */
+  demAt(lat, lon) { return this.relief.at(lat, lon, this.coarseAt(lat, lon)); }
+  coarseAt(lat, lon) {
     const d = this.dem; if (!d) return 0;
     const fx = (lon - d.west) / d.step, fy = (d.north - lat) / d.step;
     if (fx < 0 || fy < 0 || fx >= d.cols - 1 || fy >= d.rows - 1) return -50;
     const x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y, D = d.data, c = d.cols;
     return (D[y * c + x] * (1 - tx) + D[y * c + x + 1] * tx) * (1 - ty) + (D[(y + 1) * c + x] * (1 - tx) + D[(y + 1) * c + x + 1] * tx) * ty;
   }
-  /* the same relief, interpolated with a Catmull-Rom cubic so slopes are continuous across the 2.7 km cells */
-  demCubic(lat, lon) {
+  /* the same relief, interpolated with a Catmull-Rom cubic so slopes are continuous across the national cells */
+  demCubic(lat, lon) { return this.relief.at(lat, lon, this.coarseCubic(lat, lon)); }
+  coarseCubic(lat, lon) {
     const d = this.dem; if (!d) return 0;
     const fx = (lon - d.west) / d.step, fy = (d.north - lat) / d.step;
-    if (fx < 1 || fy < 1 || fx >= d.cols - 2 || fy >= d.rows - 2) return this.demAt(lat, lon);
+    if (fx < 1 || fy < 1 || fx >= d.cols - 2 || fy >= d.rows - 2) return this.coarseAt(lat, lon);
     const x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y, D = d.data, c = d.cols;
     const cr = (a, b, q, r, t) => b + 0.5 * t * (q - a + t * (2 * a - 5 * b + 4 * q - r + t * (3 * (b - q) + r - a)));
     const row = j => cr(D[j * c + x - 1], D[j * c + x], D[j * c + x + 1], D[j * c + x + 2], tx);

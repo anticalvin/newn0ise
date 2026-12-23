@@ -127,7 +127,7 @@ node tools/world/road_quality.mjs --check   # the gate: grade, sideways tilt, se
 
 The raw PBF and the DEM downloads are **not** in git (`*.pbf`, `tmp/world-cache/` are ignored). The importer reads the PBF once (about 3.5 minutes for the whole country), keeps roads, buildings, land use, water, POIs for each configured region, and a national index (simplified coastline, motorway/trunk/primary roads, cities and towns). Elevation comes from AWS Terrain Tiles (Terrarium), not OSM. Output: `data/world/za/manifest.json` (counts, sha256 of every file, source versions), `national.json`, `national_dem.bin` (0.025° grid), and 1 km tiles `capetown/t_<x>_<z>.json` (40×40 height grid, roads cut exactly at tile edges, buildings, areas, POIs). Cape Town pilot: about 8 km × 10 km, 16,225 road ways, 22,540 buildings, 6.8 MB.
 
-Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped), `levels` (levels × 3.2 m) or `inferred` (deterministic guess from building type and id). Inferred heights, roofs and lane counts are labelled as such by `world.building.inspect` and `world.road.inspect` and are never presented as survey data.
+Every building carries its OSM id; heights have a source (`hs`): `tag` (mapped), `levels` (levels × 3.2 m), `estimate` (satellite estimate, see `tools/world/heights.py`) or `inferred` (deterministic guess from building type and id). Inferred heights, roofs and lane counts are labelled as such by `world.building.inspect` and `world.road.inspect` and are never presented as survey data.
 
 ## Roads on real ground (`tools/world/bake_roads.mjs`)
 
@@ -166,7 +166,7 @@ OpenStreetMap data is ODbL 1.0: © OpenStreetMap contributors. The HUD and the m
 - **God view** flies a free camera from street level up to 4,200 km. Above 45 km the streamed ground is hidden and a full-size relief mesh of South Africa (about 1,750 x 1,550 km at true scale, hillshaded, height exaggerated 6x, 30 city labels, a marker where you stand) takes over. Enter or "Drop here" puts you at that spot anywhere in the country.
 
 ## The rest of the country (`wilds.js`)
-Outside a detailed region the ground is generated, not surveyed: national DEM (about 2.7 km grid) plus deterministic fractal detail keyed to lat/lon, OSM trunk, primary and motorway centrelines (41k polylines) as drivable roads, sparse trees by rough climate, and towns and cities as clusters of simple buildings sized by population. 1 km chunks stream within 6.5 km, share edge samples (no seams), and the frame re-projects (new UTM zone) when you are more than 3.3 degrees from its central meridian. Real streets, buildings, traffic and the shop interior exist only in Cape Town until more regions are imported.
+Outside a detailed region the ground is generated, not surveyed: national DEM (about 1.3 km grid, finer in the mountains) plus deterministic fractal detail keyed to lat/lon, OSM trunk, primary and motorway centrelines (41k polylines) as drivable roads, sparse trees by rough climate, and towns and cities as clusters of simple buildings sized by population. 1 km chunks stream within 6.5 km, share edge samples (no seams), and the frame re-projects (new UTM zone) when you are more than 3.3 degrees from its central meridian. Real streets, buildings, traffic and the shop interior exist only in Cape Town until more regions are imported.
 
 ## Roads and ground
 Roads sit on the highest ground across their width plus pavements, are smoothed along their length, and have a 1.2 m bank on both sides so they never float on a slope or let land poke through. Bridges follow a straight line between their ends but never below the ground. Coarse terrain LODs use the lowest nearby sample so they stay under roads and buildings.
@@ -187,6 +187,8 @@ Roads sit on the highest ground across their width plus pavements, are smoothed 
 
 
 ## Street life and the pause screen (December 2026)
+
+Every outside dataset, its terms and what it made is listed in `data/world/za/sources.json`, along with the ones left out because their terms are not confirmed.
 
 | What | Status | Where |
 |---|---|---|
@@ -212,7 +214,10 @@ Outside the three detailed cities, every tile is now built from OpenStreetMap: 1
 | What | Status | Where |
 |---|---|---|
 | Streets, buildings, places | **Real positions and names.** Buildings are stored as a rotated box with a height, and the 1.92 million that are not plain rectangles also keep their mapped corners; most heights are inferred. Wall and roof colours follow the climate and are invented. Where OpenStreetMap has streets but no houses, plain houses fill the plots: those are invented. | `country.js` |
-| Ground outside the cities | **Approximated.** Heights still come from a grid of about 2.7 km, so mountain towns are much smoother than in life. | `wilds.js`, `terrain.js` |
+| Mountains and rocky coasts | **Real relief, coarse.** 756 quarter-degree cells (30 MB) hold ground heights every 55 or 110 m, from SRTM through AWS Terrain Tiles. Roads are graded into it. Rock beds, ribs, boulders and ledges are drawn, not surveyed. Tunnels under 700 m are open cuttings; longer ones are not drawn. | `relief.js`, `tools/world/relief.py` |
+| Flatter ground outside the cities | **Approximated.** Heights come from a grid of about 1.3 km with invented small-scale relief on top. | `wilds.js`, `terrain.js` |
+| Wild plants | **Approximated.** Each climate has its own mix: fynbos, Highveld and Drakensberg grass, bushveld, coastal bush, Karoo. The mix follows region and height, not a vegetation map. | `foliage.js` (`veld`), `flora.js` |
+| Building heights in the three cities | **Estimated for 318,166 buildings** that had only a guess, from Google Open Buildings 2.5D Temporal (2023), calibrated per city on mapped heights (`hs: "estimate"`). On mapped buildings held out of the fit, the mean error is 1.5 m in Cape Town, 4.3 m in Johannesburg and 4.1 m in Durban; the old guess was out by 3.4, 9.1 and 7.9 m. | `tools/world/heights.py` |
 | Farmland, vineyards, dams | **Real outlines, invented planting.** | `countryside.js` |
 | Food | **Working.** Shops, cafes and takeaways at their mapped places. What you buy is held in the hand and eaten bite by bite; H puts it away or takes it out, X drops it. Menus follow the province; menus and prices are invented. | `daily.js`, `daily-rules.js` |
 | Petrol | **Working.** The tank runs down, a dry tank stops the car, and an attendant at a mapped station fills it. A tank lasts about 60 km of game driving. Forecourt layouts are invented, and each station takes its band colour from its name. | `daily.js`, `places.js` |

@@ -241,6 +241,8 @@ const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(
 export const uSoil = { value: new THREE.Vector3(0.6, 0.5, 0.38) };   // shared: the earth colour of the region (identity.js)
 let _noLamps; const noLamps = () => { if (!_noLamps) { _noLamps = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); _noLamps.needsUpdate = true; } return _noLamps; };
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
+/* lean the shading by the slope of rockUp (metres), from screen derivatives */
+const rockNormal = `if (rockUp > 0.) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = dFdx(rockUp), hy = dFdy(rockUp); vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 g = sign(dt) * (hx * r1 + hy * r2); normal = normalize(abs(dt) * normal - g * .8); }\n`;
 export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 0.92, polygonOffset = 0, pit = null, org = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0.02, side });
   if (polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = -polygonOffset; m.polygonOffsetUnits = -polygonOffset; }
@@ -249,7 +251,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...WET }; m.userData.u = u;
   if (pit) Object.assign(u, pit);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-3' : road ? 'geo-road-2' : 'geo-tile-2') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-3' : road ? 'geo-road-2' : 'geo-tile-3') + (pit ? '-pit' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
@@ -257,7 +259,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (org ? GRAIN_GLSL : '') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec2 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rg : vec2(0.); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g) * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '1.') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
     const attr = windows ? 'attribute vec4 aFacade; attribute vec2 aStyle;' : road ? 'attribute vec3 aRoad;' : '';
@@ -281,10 +283,20 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
           diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));
-        float steep = 1.0 - smoothstep(0.55, 0.95, vWN.y); float band = 0.5 + 0.5 * sin(vWP.y * 0.967 + gn(gp * 0.2) * 3.0); diffuseColor.rgb *= 1.0 - 0.2 * steep * band * (0.5 + 0.5 * gn(gp * 0.9)); }`);
+        // Rock: beds of uneven thickness that follow gentle folds, each its own tone, broken by joints and streaked by water. Drawn, not surveyed.
+        float steep = 1. - smoothstep(.56, .78, vWN.y + (gn(gp * .06) - .5) * .16);
+        if (steep > 0.) {
+          float s0 = gp.x + gp.y, y = vWP.y + gn(gp * .011) * 26. + gn(gp * .07) * 5. + gn(gp * .31) * .9, side = smoothstep(.35, .65, vWN.x * vWN.x / (vWN.x * vWN.x + vWN.z * vWN.z + 1e-5)), s = mix(gp.x, gp.y, side), px = fwidth(y);
+          float B = y / 14.5, big = gh(vec2(floor(B), 5.)), b = y / (1.7 + 2.6 * big), id = floor(b), f = fract(b), one = gh(vec2(id, floor(B) + 3.)), deep = smoothstep(.35, .95, gh(vec2(id, 17.)) * .75 + gn(vec2(s0 * .05, id)) * .45), k = 1. - smoothstep(.12, .6, px), kb = 1. - smoothstep(4., 14., px);
+          float ledge = smoothstep(0., .16, f) * (1. - smoothstep(.8, 1., f)), wide = 2.2 + 5. * one, jx = abs(fract(s / wide + one * 7. + gn(vec2(s * .4, y * .5)) * .12) - .5), joint = smoothstep(.5, .455, jx);
+          float streak = smoothstep(.45, .8, gn(vec2(s * .23, y * .018)) * .65 + gn(vec2(s * .9, y * .05)) * .35);
+          vec3 c = diffuseColor.rgb; c *= mix(1., .74 + .5 * big, kb) * mix(1., .76 + .42 * one, k); c = mix(c, c * vec3(1.16, .93, .74), kb * step(.62, big) * .8); c *= mix(1., 1. - deep * .42 * (1. - ledge), k) * mix(1., .62 + .38 * joint, k * deep * (1. - smoothstep(40., 160., far)));
+          c *= 1. - .3 * streak; c *= .9 + .22 * gn(vec2(s, y) * 2.7); diffuseColor.rgb = mix(diffuseColor.rgb, c, steep);
+          rockUp = steep * (1. - smoothstep(.03, .16, px)) * (ledge * deep * .55 + joint * deep * .2 + gn(vec2(s, y) * 1.3) * .3 + gn(vec2(s, y) * 4.1) * .08); }
+      }`);
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
   };
   return m;
 }

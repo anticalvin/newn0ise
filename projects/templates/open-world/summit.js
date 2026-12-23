@@ -310,7 +310,7 @@ export class Summit {
   }
   hudTick(dt) {
     if (this.tAcc.hud < 0.12) return; this.tAcc.hud = 0; this.ensureHud(); const h = this.hud, wk = this.w.walker, n = this.near || this.trail.nearest(wk.x, wk.z), near = this.nearMountain(wk.x, wk.z);
-    h.hidden = !near || !!this.w.god || this.w.mode === 'edit' || !!this.w.tour?.mode || this.w.driving || this.w.launch.root.visible; if (h.hidden) return;
+    h.hidden = !near || this.run.phase === 'idle' && n.d > 700 || !!this.w.god || this.w.mode === 'edit' || !!this.w.tour?.mode || this.w.driving || this.w.launch.root.visible; if (h.hidden) return;
     const r = this.run, $ = s => h.querySelector(s), prog = clamp(Math.max(r.maxS, 0) / this.trail.length, 0, 1), here = clamp(n.s / this.trail.length, 0, 1);
     $('#smt-fil').style.width = (prog * 100) + '%'; $('#smt-me').style.left = (here * 100) + '%';
     $('#smt-time').textContent = r.phase === 'idle' ? '--:--' : fmtTime(r.t); const e = this.env;

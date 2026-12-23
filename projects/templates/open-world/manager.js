@@ -14,7 +14,7 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 import * as THREE from 'three';
 import { DataProvider, Storage } from './data.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
-import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand } from './terrain.js';
+import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, setRock, rockOf } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
 import { waters, rails, vines } from './countryside.js';
@@ -328,11 +328,11 @@ export class GeoWorld {
       if(data && new HeightField(data).at(x-i*T,z-j*T)>.1) land={lat,lon};
     }
     land ??= this.switching ? {lat,lon} : this.landPoint(lat,lon); if (land.moved) { lat = land.lat; lon = land.lon; this.spawnMoved = land.moved; this.say('That spot is at sea · moved to the nearest land', 4000); } else this.spawnMoved = 0;
-    const man = this.manifest; if (this.storeActive) this.deactivateStore(); this.unloadAll(); this.wilds.reset(); this.disposeCountry(); this.coarse.clear();
+    const man = this.manifest; if (this.storeActive) this.deactivateStore(); this.shell.cards.length = 0; this.shell.cardT = 0; this.unloadAll(); this.wilds.reset(); this.disposeCountry(); this.coarse.clear();
     let key = regionKey && man.regions[regionKey] ? regionKey : Object.keys(man.regions).find(k => { const [s, w, n, e] = man.regions[k].bbox; return lat >= s && lat <= n && lon >= w && lon <= e; });
     if (key && regionKey === undefined) { /* inside a detailed region */ }
     this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
-    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.grass.key = ''; if (this.saved) this.applyGrade();
+    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = ''; if (this.saved) this.applyGrade();
     this.summit.clear(); this.summit.active = false; this.summit.trail = null; this.summit.cells = null;
     if (key) { this.frame = new RegionFrame(this.region.zone, this.region.e0, this.region.n0); this.T = this.region.tile; this.tileList = Object.keys(this.region.tiles).map(k => { const [tx, tz] = k.split('_').map(Number); return { key: k, tx, tz }; }); }
     else { const z = zoneOf(lon), p = fromLatLon(lat, lon, z); this.frame = new RegionFrame(z, Math.round(p.e / 1000) * 1000, Math.round(p.n / 1000) * 1000); this.T = 1000; this.tileList = []; }
@@ -359,7 +359,7 @@ export class GeoWorld {
     }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
-    const p = this.frame.toLocal(lat, lon); await this.land.load(p.x, p.z); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
+    const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
     this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
     const city=key&&!this.profile; this.sim.maxActors=capeCrowd?7600:city?6800:2600; this.sim.caps={car:city?95:44,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
@@ -480,7 +480,7 @@ export class GeoWorld {
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = j * n1 + i, x = i * step - half, z = j * step - half, h = hs[k];
       const gx = (hs[j * n1 + Math.min(N, i + 1)] - hs[j * n1 + Math.max(0, i - 1)]) / (step * (Math.min(N, i + 1) - Math.max(0, i - 1))), gz = (hs[Math.min(N, j + 1) * n1 + i] - hs[Math.max(0, j - 1) * n1 + i]) / (step * (Math.min(N, j + 1) - Math.max(0, j - 1)));
-      landColor(h, Math.min(1.2, Math.hypot(gx, gz) * 1.6), '', c); pos.push(x, Math.max(h, -80), z); col.push(c.r, c.g, c.b);
+      { const sl = Math.min(1.2, Math.hypot(gx, gz) * 1.6), rocky = sl > .16; landColor(h, sl, '', c, rocky ? x + fx : NaN, z + fz); } pos.push(x, Math.max(h, -80), z); col.push(c.r, c.g, c.b);
     }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; idx.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
@@ -511,7 +511,7 @@ export class GeoWorld {
     const fill = () => { this.horizon?.update(this); this.wilds.update(f.x, f.z, first ? 60 : 3); if (this.farHole) this.farHole.set(f.x - 4400 - this.origin.x, f.z - 4400 - this.origin.z, f.x + 4400 - this.origin.x, f.z + 4400 - this.origin.z); };
     if (!this.region) { fill(); return; }
     const ahead = this.tour.mode ? clamp(this.tour.speed * 9,-600,750) : this.driving && !this.god ? clamp(this.car.speed * 10,-600,600) : 0, fx = f.x + Math.sin(f.yaw) * ahead, fz = f.z + Math.cos(f.yaw) * ahead;
-    if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); }
+    if (this.land.on && Math.hypot(f.x - (this.landAt?.x ?? 1e9), f.z - (this.landAt?.z ?? 1e9)) > 900) { this.landAt = { x: f.x, z: f.z }; this.land.load(f.x, f.z); const q = this.frame.toLatLon(f.x, f.z); this.provider.relief.load(q.lat, q.lon).then(n => { if (n) { this.coarse.clear(); this.heightGen++; if (this.far) this.buildFar(); } }); }
     const want = (this.land.on ? this.tileList.concat(this.land.near(f.x, f.z, BUDGET.loadRadius)) : this.tileList).map(t => ({ ...t, d: Math.min(this.rectDist(t, f.x, f.z), this.rectDist(t, fx, fz)) })).filter(t => t.d < BUDGET.loadRadius).sort((a, b) => a.d - b.d);
     want.length=Math.min(want.length,BUDGET.maxTiles); const wantKeys = new Set(want.map(t => t.key)); let fetching = 0; for (const t of this.tiles.values()) if (t.state === 'loading') fetching++;
     for (const t of want) { if (this.tiles.has(t.key)) continue; if (fetching >= BUDGET.maxFetch) break; this.startLoad(t); fetching++; }
@@ -527,12 +527,14 @@ export class GeoWorld {
   startLoad(t) {
     const rec = { key: t.key, tx: t.tx, tz: t.tz, ox: t.tx * this.T, oz: t.tz * this.T, state: 'loading', abort: new AbortController(), t0: performance.now(), lod: '', mats: [], meshes: [], terr: {}, jobs: null };
     this.tiles.set(t.key, rec);
-    const source = this.region.tiles[t.key] ? this.provider.tile(this.regionKey, t.key, rec.abort.signal) : new Promise(r => setTimeout(r)).then(() => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => this.wilds.field(x, z, n), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
+    const source = this.region.tiles[t.key] ? this.provider.tile(this.regionKey, t.key, rec.abort.signal) : this.reliefFor(t).then(() => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => this.wilds.field(x, z, n), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
     source.then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
+  /* a country tile is shaped from the relief, so that has to be here first */
+  reliefFor(t) { const q = this.frame.toLatLon((t.tx + .5) * this.T, (t.tz + .5) * this.T); return this.provider.relief.load(q.lat, q.lon, 1.5).then(() => new Promise(r => setTimeout(r))); }
   initTile(t, data) {
     t.data = data; t.hf = new HeightField(data); if (t.hf.baked) meetDecks(t.hf, data); else carveRoads(t.hf, data); t.hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban';
-    if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: this.venues.hard(t.ox, t.oz, this.T) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(t.hf, data.heights, t.ox, t.oz)) t.hf.metro = false; this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: this.venues.hard(t.ox, t.oz, this.T) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;
