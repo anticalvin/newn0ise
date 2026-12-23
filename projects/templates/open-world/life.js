@@ -102,10 +102,10 @@ export class Life {
   // ---------- trouble ----------
   foesAt(at, n, crew, owner, angry = false) {
     const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; const o = w.bi.resolve(x, z, 0.5); x = o.x; z = o.z; const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
-      ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0 }); }
+      ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); }
   }
   stepFoes(dt) {
-    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out) f.t += dt; else if (ac.brain && d < 17) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
+    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out) f.t += dt; else if (ac.brain && d < 17) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
   }
 
   // ---------- cash vans ----------
