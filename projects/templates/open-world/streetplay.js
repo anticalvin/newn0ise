@@ -2,7 +2,7 @@ import {itinerary,locate} from './navigation.js';
 import {Contracts} from './contracts.js';
 import {INK,paintGround,roadRank} from './mapink.js';
 import * as THREE from 'three';
-import {renderWheel} from '../first-light/menu.js';
+import {Wheel,RING} from './wheel.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
 
 const SAVE='n0ise.za.dispatch.v1';
@@ -28,14 +28,6 @@ const style=`
 #za-play .za-goal{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));width:232px;text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
 #za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}#za-play .za-hp{height:5px;margin-top:8px;border-radius:9px;background:#ffffff38;overflow:hidden}#za-play .za-hp i{display:block;height:100%;background:#fff;border-radius:9px;transform-origin:left;transition:transform .3s}
 #za-play canvas{display:block;width:232px;height:166px;border-radius:22px;border:1px solid #ffffff33;box-shadow:0 12px 40px #0007}
-#za-play .fl-modal{background:#060708b8;backdrop-filter:blur(8px)}
-#za-play .fl-slot{background:#0e0f10d9;border-color:#ffffff30;border-radius:8px;gap:5px}
-#za-play .fl-slot.on,#za-play .fl-slot:hover{background:#ffffff;color:#0c0d0e;border-color:#ffffff}
-#za-play .fl-centre b{font-size:24px}
-#za-play .fl-centre span{font-size:12px;color:#ffffff}
-#za-play .fl-tabs{display:flex;gap:14px;align-items:center}
-#za-play .fl-tabs button{padding:8px 14px}
-#za-play .fl-tabs button.on{color:#0c0d0e;background:#ffffff}
 #za-play .za-view{position:absolute;left:50%;transform:translateX(-50%);top:92px;padding:10px 22px;background:#0c0d0e94;text-align:center;border-bottom:2px solid #ffffff}
 #za-play .za-view b{display:block;font:750 22px system-ui}
 #za-play .za-view span{font-size:11px;letter-spacing:1px;text-transform:uppercase}
@@ -44,8 +36,6 @@ const style=`
 #za-play .za-board .za-places button{padding:9px 12px}
 #za-play .za-board button b{color:#ffffff}
 @media(max-width:700px){#za-play .za-cols{display:block}}
-#za-play .fl-slot svg{height:40%}
-#za-play .fl-slot .za-name{font-size:12px;font-weight:650}
 @media(max-width:840px){#za-play .za-goal{width:150px;left:14px}#za-play canvas{width:150px;height:107px}#za-play .za-strip em{display:none}}
 `;
 
@@ -73,7 +63,6 @@ export class StreetPlay {
         else if(act==='wheel'||act==='jobs')this.show(act);
         else if(act==='map')this.w.a.map.toggle(true);
         else if(act==='pause')this.w.shell.pause(true);
-        else if(act?.startsWith('wheel:'))this.wheel(act.slice(6));
         else if(act?.startsWith('equip:'))this.select(act.slice(6));
         else if(act==='cancel'){this.cancel();this.close();}
         else if(act==='n3-stop'){this.route=null;this.goal.hidden=true;this.close();}
@@ -85,9 +74,8 @@ export class StreetPlay {
         else this.close();
       });
       addEventListener('keydown',e=>this.key(e),true);
-      addEventListener('keyup',e=>{if(e.key.toLowerCase()==='e')this.contracts.held=false;},true);
+      addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='e')this.contracts.held=false;if(k==='q')this.ring?.release();},true);
       addEventListener('blur',()=>{this.contracts.held=false;});
-      addEventListener('resize',()=>{if(this.panel==='wheel')this.wheel(this.tab);});
     }
     this.el.hidden=false;
     const record=this.record={credits:250,completed:0,best:{}};
@@ -139,8 +127,10 @@ export class StreetPlay {
       const next=k==='q'?'wheel':'jobs';
       if(this.panel===next)this.close();else this.show(next);
     }else if(this.panel==='wheel'){
-      if(k==='e')this.wheel(this.tab==='tools'?'items':'tools');
-      else if(this.tab==='tools' && /^[1-9]$/.test(k))this.select(this.gear[+k-1][0]);
+      if(/^[1-9]$/.test(k)){if(RING[+k-1])this.ring.take(+k-1);}
+      else if(k==='arrowright'||k==='arrowdown')this.ring.step(1);
+      else if(k==='arrowleft'||k==='arrowup')this.ring.step(-1);
+      else if(k==='enter'||k===' ')this.ring.take();
     }
   }
   close(){
@@ -153,7 +143,7 @@ export class StreetPlay {
     if(!w.ready||w.god||w.mode!=='play')return;
     this.contracts.held=false;w.a.input.keys.clear();w.brawl.held=w.brawl.aiming=false;w.brawl.mdown=null;
     this.scenic=null;this.view.hidden=true;this.panel=panel;this.modal.hidden=false;
-    if(panel==='wheel')return this.wheel('tools');
+    if(panel==='wheel')return this.wheel();
     const r=this.record, a=w.brawl.arsenal;
     const job=this.job;
     const options=job?`<button data-do="close"><b>Continue ${labels[job.kind]}</b>Gate ${job.gate+1} of ${job.gates.length}</button><button data-do="cancel">Abandon job</button>`
@@ -186,19 +176,7 @@ export class StreetPlay {
     this.w.exec({cmd:'world.goto',lat:p.lat,lon:p.lon},this.w.a.core);
     this.destination=p;
   }
-  wheel(tab){
-    this.tab=tab;
-    const w=this.w,a=w.brawl.arsenal;
-    this.gear=WEAPONS.map((id,i)=>[i?id:'hands',names[i],!i?'J · punch':a.has(id)?a.ammo[id].mag+' loaded · '+a.ammo[id].reserve+' spare':'Dispatch · R'+PRICES[i]]);
-    this.gear.push(['spray','Spray can','Hold click at a wall'],['map','Map','South Africa'],['jobs','Dispatch','Contracts and equipment']);
-    this.modal.innerHTML='<div class="fl-hud"><div class="fl-modal fl-dim"></div></div>';
-    const modalEl=this.modal.querySelector('.fl-modal');
-    const inventory=['R '+this.record.credits,...a.list().map(id=>names[WEAPONS.indexOf(id)]+' '+a.ammo[id].mag+'/'+a.ammo[id].reserve)];
-    renderWheel({modalEl,gear:this.gear,session:{inventory,equipment:w.brawl.weapon==='fists'?'hands':w.brawl.weapon}},tab);
-    for(const b of modalEl.querySelectorAll('[data-act^="equip:"]')){
-      const span=document.createElement('span');span.className='za-name';span.textContent=b.dataset.name;b.append(span);
-    }
-  }
+  wheel(){(this.ring||=new Wheel(this)).open();}
   select(id){
     if(id==='jobs')return this.show('jobs');
     this.close();
