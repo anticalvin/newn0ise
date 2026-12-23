@@ -123,11 +123,11 @@ else{
    {duration:900,easing:'cubic-bezier(.3,.1,.22,1)',fill:'forwards'}).onfinish=()=>cover.remove();
  });
  entrance.observe(sp,{attributes:true,attributeFilter:['class']});
- const ROOM='./assets/room.js?v=84cc6f53';
+ const ROOM='./assets/room.js?v=eed2cb22';
  const hint=()=>{if(B.hinted)return;B.hinted=true;const l=document.createElement('link');l.rel='modulepreload';l.href=ROOM;document.head.appendChild(l)};
  /* the room's stylesheet comes with the room, placed before the entrance's so the cascade stays the same */
  const dress=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='ui/room.css';l.onload=()=>{document.documentElement.dataset.room='';ok()};l.onerror=no;document.querySelector('link[href^="ui/entrance.css"]').before(l)});
- const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=84cc6f53')).catch(()=>{
+ const load=()=>B.p||(B.p=dress().then(()=>import('./assets/room.js?v=eed2cb22')).catch(()=>{
   B.p=null;B.enter=false;sp.classList.add('ready');
   // A renderer failure already supplies a useful explanation and a working hub link.
   // Failed ES module evaluation is cached: retry by reloading, not by importing the same URL.
