@@ -43,6 +43,7 @@ import { Clutter } from './clutter.js';
 import { Fences } from './fences.js';
 import { Steeples } from './steeples.js';
 import { Pylons } from './pylons.js';
+import { Trains } from './trains.js';
 import { Climate, STATES as SKIES, LABEL as SKYNAME } from './climate.js';
 import { Life } from './life.js';
 import { Shell } from './shell.js';
@@ -66,6 +67,7 @@ const ASSETS = { tree: [0x4d6b3a, 3.2], lamp: [0x3a3a3c, 4.6], bench: [0x8a6a4a,
 const COUNTRY = { name: 'South Africa', country: true, tiles: {}, tile: 1000, bbox: [-35.2, 16.3, -21.9, 33.1] };
 export const COMMANDS = {
   'world.job.start': '{kind:"sprint"|"courier"} → timed job from a connected street in a loaded city.',
+  'world.train.call': '{} → send a train along the mapped railway line nearest you (outside the three city regions).',
   'world.job.status': '{} → active job, time, next gate, credits and completion count.',
   'world.job.cancel': '{} → abandon the active job.',
   'world.open': '{lat?, lon?, region?:"capetown", resume?:true} → enter the streamed South Africa world. Asynchronous: poll world.region.describe until ready is true.',
@@ -196,6 +198,9 @@ export class GeoWorld {
   }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   resolve(x, z, rad, skip) {
+    const tr = this.trains?.push(x, z, rad, this.driving ? this.car.y : this.walker.y); if (tr) { const q = this.walls(tr.x, tr.z, rad, skip); q.moved = true; return q; } return this.walls(x, z, rad, skip);
+  }
+  walls(x, z, rad, skip) {
     const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip, this.driving ? this.car.y : this.walker.y); if (leg) r.moved = true;
     const wt=this.tileAt(r.x,r.z),wall=wt?.decks?.push(r.x-wt.ox,r.z-wt.oz,this.driving?this.car.y:this.walker.y,rad);
     if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}
@@ -423,7 +428,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.trains?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -704,12 +709,12 @@ export class GeoWorld {
     if (this.driving || this.god || this.tour.mode || this.launch.root.visible) { this.sim.trafficHits(null, this.brawl); return; }
     const hit = this.sim.trafficHits({ x: this.walker.x, z: this.walker.z, y:this.walker.y }, this.brawl); if (hit) this.hitPlayer(hit.car, hit.sp);
   }
-  hitPlayer(car, sp) {
+  hitPlayer(car, sp, by = 'a car') {
     const a = this.a, P = a.player, T = this.sim.time; if ((this.hurtT || 0) > T || this.knocked) return; this.hurtT = T + 2;
     const nx = Math.sin(car.yaw), nz = Math.cos(car.yaw), imp = 70 * Math.min(10, 2.5 + sp * 0.75);
     a.hitphys.hit(P, { from: { x: P.pos.x - nx * 2, z: P.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: imp, kind: 'prop', knock: true });
     P.hp = Math.max(1, (P.hp || 120) - Math.round(sp * 3.2)); this.sim.events.emit('crash', this.walker.x, this.walker.z, { strength: Math.min(1, 0.4 + sp / 18), radius: 45, ttl: 25, by: 'traffic' });
-    this.say('Hit by a car · ' + Math.round(P.hp) + ' HP left', 2600); try { a.hap && a.hap(); } catch (e) { void e; }
+    this.say('Hit by ' + by + ' · ' + Math.round(P.hp) + ' HP left', 2600); try { a.hap && a.hap(); } catch (e) { void e; }
   }
   // ---------- per frame ----------
   update(dt, inp, now) {
@@ -733,7 +738,7 @@ export class GeoWorld {
     }
     this.breathe(dt);
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
-    this.clutter?.update(dt); this.fences?.update(); this.pylons.update(this.focus());
+    this.clutter?.update(dt); this.fences?.update(); this.pylons.update(this.focus()); (this.trains ||= new Trains(this)).update(Math.min(dt, .1));
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.runJobs();
@@ -1330,6 +1335,7 @@ export class GeoWorld {
         list = list.filter(k => this.region.tiles[k]).slice(0, 40); list.forEach(k => this.provider.tile(this.regionKey, k)); return { ok: true, msg: list.length + ' tiles queued', tiles: list };
       }
       case 'world.region.generate': return bad('world.generate.offline', 'Regions are built offline from the OSM extract. Add the bbox to REGIONS in tools/world/import.py, then run: python3 tools/world/import.py --pbf south-africa-latest.osm.pbf --out data/world/za --region <key>', 'bbox');
+      case 'world.train.call': { if (!this.ready) return bad('world.busy', 'Wait for travel to finish.'); if (!this.land.on) return bad('world.train.none', 'The country map is not loaded.'); const T = this.trains; if (T.train) return { ok: true, msg: 'A train is already running', cars: T.train.cars.length }; return T.call() ? { ok: true, msg: 'Train on its way', cars: T.train.cars.length, metres: Math.round(T.train.me - T.train.d) } : bad('world.train.none', 'No clear run of railway line near here. Stand within 1.5 km of a line outside the three city regions.'); }
       case 'world.surface.inspect': { const p = find(), cls = this.surface.nameAt(p.x, p.z); return { ok: true, x: +p.x.toFixed(1), z: +p.z.toFixed(1), surface: cls, loaded: !!this.surface.tileFor(p.x, p.z), vegetationAllowed: this.surface.vegetationOk(p.x, p.z, 0.5), around: Object.fromEntries([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [dx + ',' + dz, this.surface.nameAt(p.x + dx * 4, p.z + dz * 4)])), note: 'Derived from the same road, building and area records as the meshes (2 m cells). Not saved.' }; }
       case 'world.road.inspect': {
         let e, r; if (c.id != null) { for (const list of this.graph.byTile.values()) { e = list.find(q => q.way === +c.id); if (e) break; } if (!e) return bad('world.road.unknown', `Road ${c.id} is not loaded. Go near it first.`, 'id'); r = { edge: e, d: 0 }; }
