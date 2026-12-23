@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { clamp } from './util.js';
 import { stream } from './rng.js';
+import { suiteShelter, rainBed } from './city/audiomap.js';
 const RND = stream('core/weather');
 
 const N = 3400;
@@ -39,9 +40,11 @@ export class Weather {
   }
   // a looped, filtered noise bed whose level follows the rain
   bed() {
-    const fx = this.a.fx, c = fx && fx.audio; if (!c || c.state !== 'running') return;
+    const fx = this.a.fx, c = fx && fx.audio; if (!c) return;
+    const volume = rainBed(this.rain, suiteShelter(this.a.geo?.active ? this.a.geo : null), fx.sound !== false);
+    if (c.state !== 'running' || fx.sound === false) { this.noise?.g.gain.setTargetAtTime(0, c.currentTime, 0.12); return; }
     if (!this.noise) { const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = RND() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.5; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(fx.out); s.start(); this.noise = { g }; }
-    this.noise.g.gain.setTargetAtTime(this.rain * this.rain * 0.09, c.currentTime, 0.4);
+    this.noise.g.gain.setTargetAtTime(volume, c.currentTime, 0.2);
   }
   dispose() { this.a.scene.remove(this.lines); this.lines.geometry.dispose(); this.lines.material.dispose(); }
 }

@@ -39,3 +39,28 @@ export function gearRpm(speed, top, gears = 5) {
 /* Cabin music has foreground priority, without muting road awareness. All values
    are independent of the master volume and restore to unity when radio is off. */
 export function cabinMix(priority) { return priority ? { street: 0.46, engine: 0.34, tyres: 0.6 } : { street: 1, engine: 1, tyres: 1 }; }
+
+/* Acoustic envelope for 16 on Bree. Classify the player, not the chase camera,
+   in the same surveyed coordinates as the suite collision. The glass walls
+   enclose local u ±6.6, v -7.95..4.87. A short fade at the open doors
+   gives the uncovered U-shaped terrace its outdoor sound back. */
+export function suiteShelter(geo) {
+  const h = geo?.home, p = geo?.walker;
+  if (!h || !p) return 0;
+  const dx = p.x - h.x, dz = p.z - h.z, c = Math.cos(h.angle), s = Math.sin(h.angle);
+  const u = dx * c - dz * s, v = dx * s + dz * c;
+  const edge = Math.min(6.6 - Math.abs(u), v + 7.95, 4.87 - v);
+  return Math.max(0, Math.min(1, edge / 0.65));
+}
+
+/* Sheltered weather/wildlife are not an indoor sound source. Keep a faint
+   low-pass traffic bed, but fade wind and insects to zero deeper in the room.
+   The TV, record player, dialogue and other foreground audio are separate. */
+export function suiteBed(mix, shelter) {
+  const open = 1 - shelter;
+  return { traffic: mix.traffic * (0.15 + 0.85 * open), wind: mix.wind * open * open,
+    birds: mix.birds * open * open, crickets: mix.crickets * open * open };
+}
+export function rainBed(rain, shelter, sound = true) {
+  return sound ? rain * rain * 0.09 * (1 - shelter) ** 2 : 0;
+}

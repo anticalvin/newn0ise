@@ -849,7 +849,10 @@ export class GeoWorld {
     if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
     if(w.swimming || this.launch.root.visible)cam.position.y=Math.max(cam.position.y,this.ocean.heightAt(w.x,w.z)+.45);
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + 0.9; if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
-    if(this.home&&this.shell.tv.seated){
+    if(this.home&&this.shell.tv.focusCamera(cam)){
+      // Television-only camera: same world mesh/video, no avatar obstruction.
+      a.character.root.visible=false;
+    }else if(this.home&&this.shell.tv.seated){
       // The flat normally forces first person. A seated player gets a safe
       // over-the-shoulder view of avatar and television, inside the roof room.
       const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-7.6,Math.min(7.6,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
@@ -862,7 +865,7 @@ export class GeoWorld {
       cam.lookAt(c.target);
     }
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
-    this.play.camera(cam,dt,inp);
+    if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.ocean.update(dt, cam);
     if (this.ready && !this.god) this.brawl.update(dt);
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
