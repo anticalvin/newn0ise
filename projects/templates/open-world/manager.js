@@ -41,6 +41,7 @@ import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Fences } from './fences.js';
+import { Steeples } from './steeples.js';
 import { Pylons } from './pylons.js';
 import { Climate, STATES as SKIES, LABEL as SKYNAME } from './climate.js';
 import { Life } from './life.js';
@@ -647,6 +648,7 @@ export class GeoWorld {
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
         (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); if (t.places) g.add(t.places); }
+    (this.steeples ||= new Steeples(this)).build(t, H);
     if (this.surfaceOn && this.clutterOn !== false) (this.clutter ||= new Clutter(this)).build(t, H); if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */

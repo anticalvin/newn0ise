@@ -52,6 +52,7 @@ const parseCol = (c, fallback) => { if (c) { try { return new THREE.Color(c); } 
 function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
   let shape = b.rs; if (shape === 'gable') shape = 'gabled'; if (shape === 'pyramid') shape = 'pyramidal';
   if (!shape) shape = PITCHED.has(b.k) && area < 260 && n <= 10 && hTotal < 11 ? 'pyramidal' : 'flat';   // the old inferred rule, kept as the explicit fallback
+  if (!b.rs && /^(church|chapel)$/.test(b.k) && area < 900 && n === 4) shape = 'gabled';
   if (shape === 'flat') return { shape };
   const rh = b.rh != null ? b.rh : Math.min(3.2, 0.32 * Math.max(3, Math.sqrt(area)));
   return { shape, rh: Math.max(0.5, rh) };
