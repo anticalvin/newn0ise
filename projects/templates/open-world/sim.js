@@ -17,8 +17,11 @@ import { awake } from './streetlife.js';
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
-const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x8d5a3c, 0x6a4129, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
+const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
+const SHIRTS = [0xe8e4da, 0x1e2024, 0x23324a, 0x5d6b78, 0x7e2a25, 0x34503d, 0xb98a34, 0x8b8f92, 0x3f5f80, 0x2a2c30, 0xc9bda4, 0x9c4a2c, 0x54406a, 0xd4d9dc, 0x1f4f55, 0xa83a34];
+/* several shapes as one, each a shade of the colour the person gives it */
+const shade = (...list) => mergeGeometries(list.map(([g, v]) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(v), 3)); return g; }));
+const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x9a6544, 0x8d5a3c, 0x7a4c32, 0x6a4129, 0x6a4129, 0x5a3624, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
 export class Sim {
@@ -30,11 +33,13 @@ export class Sim {
     }));
     this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
-    const limbGeo = (r, l) => new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), shinGeo = () => mergeTwo(new THREE.CapsuleGeometry(0.06, 0.34, 2, 7).translate(0, -0.2, 0), new THREE.BoxGeometry(0.095, 0.07, 0.25).translate(0, -0.39, 0.05)), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78 });
+    const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true }), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
     const P = this.parts = {
-      head: mk(new THREE.SphereGeometry(0.118, 10, 8).translate(0, 1.6, 0), std(), 640), hair: mk(new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.63, -0.005), std(), 640),
-      torso: mk(new THREE.LatheGeometry([[0, 0.84], [0.15, 0.86], [0.165, 0.95], [0.15, 1.1], [0.185, 1.3], [0.205, 1.42], [0.15, 1.5], [0.06, 1.53], [0.055, 1.58], [0, 1.58]].map(p => new THREE.Vector2(...p)), 10).scale(1, 1, 0.64), std(), 640), armL: mk(limbGeo(0.052, 0.58), std(), 640), armR: mk(limbGeo(0.052, 0.58), std(), 640),
-      legL: mk(limbGeo(0.082, 0.46), std(), 640), legR: mk(limbGeo(0.082, 0.46), std(), 640), shinL: mk(shinGeo(), std(), 640), shinR: mk(shinGeo(), std(), 640)
+      head: mk(shade([new THREE.SphereGeometry(0.1, 12, 10).scale(.84, 1.2, .98).translate(0, 1.63, 0.004), 1], [new THREE.SphereGeometry(0.055, 8, 6).scale(1, .8, 1).translate(0, 1.55, .035), 1], [new THREE.ConeGeometry(.016, .045, 5).rotateX(-.35).translate(0, 1.622, .103), .95], [new THREE.CylinderGeometry(.05, .062, .13, 9).translate(0, 1.5, -.008), .9], [new THREE.BoxGeometry(.105, .014, .012).translate(0, 1.655, .092), .22], [new THREE.BoxGeometry(.05, .009, .01).translate(0, 1.575, .088), .55]), std(), 640),
+      hair: mk(new THREE.SphereGeometry(0.108, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(.88, 1.2, 1.02).rotateX(-.36).translate(0, 1.642, -0.012), std(), 640),
+      torso: mk(shade([new THREE.LatheGeometry([[0, .84], [.165, .85], [.172, .92], [.158, 1.06], [.178, 1.24], [.205, 1.36], [.2, 1.42], [.13, 1.475], [.07, 1.5], [0, 1.5]].map(p => new THREE.Vector2(...p)), 14).scale(1, 1, .62), 1], [new THREE.CapsuleGeometry(.062, .3, 3, 8).rotateZ(Math.PI / 2).translate(0, 1.4, -.005), 1]), std(), 640),
+      armL: mk(limbGeo(0.055, 0.3), std(), 640), armR: mk(limbGeo(0.055, 0.3), std(), 640), foreL: mk(fore(), std(), 640), foreR: mk(fore(), std(), 640),
+      legL: mk(limbGeo(0.086, 0.48), std(), 640), legR: mk(limbGeo(0.086, 0.48), std(), 640), shinL: mk(shinGeo(), std(), 640), shinR: mk(shinGeo(), std(), 640)
     };
     for (const m of Object.values(P)) m.castShadow = false; P.torso.castShadow = true;
     this.peds = P.torso;
@@ -308,27 +313,22 @@ export class Sim {
   }
   person(i, x, y, z, a, M, q, p, s, up, c) {
     const P = this.parts, ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => hash(a.id + n);
-    const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.set(1, 1, 1)), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
+    const base = new THREE.Matrix4().compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = new THREE.Matrix4(), rot = new THREE.Matrix4();
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const sit = a.still?.pose === 'sit' && !(a.down > this.time), hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; if (sit) base.multiply(rot.makeTranslation(0, -0.4, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
-    for (const k of ['head', 'hair', 'torso']) P[k].setMatrixAt(i, base);
+    P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
+    const arm = (up, lo, ox, ang, bend) => { limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     const leg = (th, sh, ox, ang, bend) => { limb(th, ox, 0.88, ang); tmp.makeTranslation(ox, 0.88 - Math.cos(ang) * 0.43, -Math.sin(ang) * 0.43); rot.makeRotationX(ang + bend); sh.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }, still = sw === 0, st = a.still ? Math.sin(this.time * 0.7 + a.seed % 7) * 0.03 : 0;
-    if (sit) { leg(P.legL, P.shinL, -0.12, -1.5, 1.5); leg(P.legR, P.shinR, 0.12, -1.5, 1.5); limb(P.armL, -0.24, 1.42, -0.75 + st); limb(P.armR, 0.24, 1.42, -0.75 - st); }
-    else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); limb(P.armL, -0.245, 1.44, -sw * 0.8 + st); limb(P.armR, 0.245, 1.44, hold ? -1.25 : sw * 0.8 - st); }
+    if (sit) { leg(P.legL, P.shinL, -0.12, -1.5, 1.5); leg(P.legR, P.shinR, 0.12, -1.5, 1.5); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
+    else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
-    P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
-    P.torso.setColorAt(i, c.setHSL(a.hue, 0.15 + h('s') * 0.5, 0.28 + h('v') * 0.34)); P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
+    P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.foreL.setColorAt(i, c); P.foreR.setColorAt(i, c); P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
+    P.torso.setColorAt(i, c.setHex(SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
     const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c);
   }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
   dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts)]) { m.geometry.dispose(); m.material.dispose(); } }
-}
-function mergeTwo(a, b) {
-  const g = new THREE.BufferGeometry(), pa = a.attributes.position, pb = b.attributes.position, na = a.attributes.normal, nb = b.attributes.normal;
-  const pos = new Float32Array((pa.count + pb.count) * 3), nor = new Float32Array((pa.count + pb.count) * 3); pos.set(pa.array); pos.set(pb.array, pa.count * 3); nor.set(na.array); nor.set(nb.array, pa.count * 3);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  const ia = a.index.array, ib = b.index.array, idx = new Uint32Array(ia.length + ib.length); idx.set(ia); for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + pa.count; g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }

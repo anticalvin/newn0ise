@@ -236,6 +236,7 @@ export class GeoWorld {
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
     this.entHidden = []; a.entities.rt.forEach((rt, id) => { this.entHidden.push([rt.object, rt.object.visible]); rt.object.visible = false; });
+    if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.want = Math.max(a.bchars.want, a.bchars.max + 2); }   // roughly who lives here
     this.saved = { far: a.camera.far, near: a.camera.near, fog: a.scene.fog && a.scene.fog.density, fogColor:a.scene.fog?.color.clone(), shadow: a.env.sun.shadow.camera.right, time: a.env.p.time, mode: a.mode, post: a.post && { on: a.post.on, strength: a.post.strength, threshold: a.post.threshold, radius: a.post.radius, vignette: a.post.vignette, grain: a.post.grain, grade: a.post.grade, ao: a.post.ao } };
     if (this.look) this.applyGrade();
     this.prevName = a.name; a.name = 'SOUTH AFRICA'; a.ui.brand();
@@ -840,6 +841,7 @@ export class GeoWorld {
       c.target.set(px-Math.sin(c.yaw)*cp,cam.position.y-Math.sin(c.pitch),pz-Math.cos(c.yaw)*cp);
       cam.lookAt(c.target);
     }
+    else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
     this.play.camera(cam,dt,inp);
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.ocean.update(dt, cam);
     if (this.ready && !this.god) this.brawl.update(dt);
