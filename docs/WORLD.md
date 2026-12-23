@@ -317,6 +317,7 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 | Beaches | **Invented people on mapped sand.** Sunbathers, paddlers, swimmers, ball games, an ice cream cart, surfboards and sandcastles, from 07:00 to 18:00. Swimmers stand in the water; they do not swim strokes. Close up they are the simple figures, not the full characters. | `leisure.js` |
 | Park braais | **Invented.** About half the picnic tables have people, a drum braai and smoke in the afternoon. | `leisure.js` |
 | Your engine | **Working, synthesised.** Built from single firings of 4, 6 or 8 cylinders at three speeds, cross-faded by revs and opened up by load. No recordings. | `src/core/city/engine-voice.js` |
+| Buildings in streets | **Corrected in the three cities.** Mapped footprints that crossed a street are cut open, roofs under flyovers are lowered, and walls that leaned into a lane stand behind the kerb. About 7,000 outlines moved and about 1,200 very small ones were dropped, so these outlines no longer match OpenStreetMap exactly (they carry `cut: 1`). Run after `bake_decks.mjs`. | `tools/world/clear_roads.mjs` |
 | Distance flicker | **Changed.** The depth buffer runs reversed where the browser has `EXT_clip_control`, so far surfaces keep their order from 0.06 m to 140 km. Other browsers keep ordinary depth. | `src/core/depth.js` |
 
 ## WorldTruth (buildings)
