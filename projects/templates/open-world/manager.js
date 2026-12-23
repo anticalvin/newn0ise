@@ -183,6 +183,7 @@ export class GeoWorld {
     return y;
   }
   actorFloor(x,z,actor){
+    const sf=this.life?.stalls.inside(x,z);if(sf)return sf.y+.03;
     const h=this.heightAt(x,z);
     if(!actor)return h;
     const e=this.sim.edgeOf(actor);
@@ -198,6 +199,7 @@ export class GeoWorld {
     let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
+    const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y;
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
     const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk; return vd != null && vd > top ? vd : top;
   }
@@ -393,7 +395,7 @@ export class GeoWorld {
     }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
-    const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
+    const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
     this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
     const city=key&&!this.profile; this.sim.maxActors=capeCrowd?7600:city?6800:2600; this.sim.caps={car:city?95:44,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
@@ -458,7 +460,7 @@ export class GeoWorld {
       for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
-        const obb=orientedBox(pts);
+        const obb=roomIn(pts,orientedBox(pts));
         if(kind && (Math.min(obb.w,obb.d)<8 || Math.max(obb.w,obb.d)<11 || hi-lo>1.3))continue;
         cx = obb.x + ox; cz = obb.z + oz; const st = b.station && t?.stations?.find(s => s.id === b.station);
         out.set(b.id,{id:b.id,kind,face:st?{x:st.x+ox,z:st.z+oz}:null,livery:st?liveryOf(st.name)?.[0]:undefined,height:b.h,name:name||kind||'Store',cx,cz,ox,oz,obb,area,shop:b.shop||'shop'});
@@ -873,6 +875,7 @@ export class GeoWorld {
     }
     if (this.driving && c.dist < 8) c.dist = 8; if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
     const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
+    const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
     if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
     if(w.swimming || this.launch.root.visible)cam.position.y=Math.max(cam.position.y,this.ocean.heightAt(w.x,w.z)+.45);
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + 0.9; if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
@@ -885,7 +888,7 @@ export class GeoWorld {
       const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-5.15,Math.min(1.1,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
       cam.position.set(H.x-this.origin.x+lx*ca+lz*sa,Math.max(w.y+1.35,Math.min(H.y+3.1,w.y+1.55+Math.sin(c.pitch)*D)),H.z-this.origin.z-lx*sa+lz*ca);
       c.target.set(px-Math.sin(c.yaw)*2.2,w.y+1.12,pz-Math.cos(c.yaw)*2.2);cam.lookAt(c.target);a.character.root.visible=true;
-    }else if(this.home){
+    }else if(this.home||this.inShop){
       a.character.root.visible=false;
       cam.position.set(px,w.y+1.61,pz);
       c.target.set(px-Math.sin(c.yaw)*cp,cam.position.y-Math.sin(c.pitch),pz-Math.cos(c.yaw)*cp);
@@ -1422,6 +1425,12 @@ const join = (a, b) => b ? { bands: [...(a?.bands || []), ...b.bands], polys: [.
 function pointIn(x, z, p) { let ins = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i] / 10, zi = p[i + 1] / 10, xj = p[j] / 10, zj = p[j + 1] / 10; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; } return ins; }
 function polyArea(p) { let A = 0; const n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } return Math.abs(A) / 2; }
 /* smallest oriented box around a footprint: brute force over edge directions */
+/* an L or U shaped building has open ground inside its box: the shop floor goes in the largest upright rectangle that is all building */
+export function roomIn(p, o) {
+  if (polyArea(p) > .8 * o.w * o.d) return o; const c = Math.cos(o.a), s = Math.sin(o.a), nx = Math.max(4, Math.min(48, Math.round(o.w))), nz = Math.max(4, Math.min(48, Math.round(o.d))), ux = o.w / nx, uz = o.d / nz, H = new Array(nx).fill(0); let best = null;
+  for (let j = 0; j < nz; j++) for (let i = 0; i <= nx; i++) { if (i < nx) { const a = (i + .5) * ux - o.w / 2, b = (j + .5) * uz - o.d / 2; H[i] = pointIn((o.x + a * c - b * s) / 10, (o.z + a * s + b * c) / 10, p) ? H[i] + 1 : 0; let h = H[i]; for (let k = i; k >= 0 && (h = Math.min(h, H[k])); k--) { const A = (i - k + 1) * ux * h * uz; if (!best || A > best.A) best = { A, x: ((i + k + 1) / 2) * ux - o.w / 2, z: (j + 1 - h / 2) * uz - o.d / 2, w: (i - k + 1) * ux, d: h * uz }; } } }
+  return best ? { ...o, area: best.A, w: best.w, d: best.d, x: o.x + best.x * c - best.z * s, z: o.z + best.x * s + best.z * c } : o;
+}
 function orientedBox(p) {
   const n = p.length / 2; let best = null;
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.atan2(p[j * 2 + 1] - p[i * 2 + 1], p[j * 2] - p[i * 2]), c = Math.cos(a), s = Math.sin(a); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;

@@ -92,6 +92,12 @@ function tri(S, a, b, c, col, gmin, sign) {   // one roof triangle, normal flipp
   if (flip) S.idx.push(q, q + 2, q + 1); else S.idx.push(q, q + 1, q + 2);
   void sign;
 }
+/* the underside of anything that stands clear of the ground, seen from the street */
+function under(S, xs, zs, y, wc, gmin) {
+  let t; try { t = THREE.ShapeUtils.triangulateShape(xs.map((x, i) => new THREE.Vector2(x, zs[i])), []); } catch { return; } const q = S.pos.length / 3;
+  for (let i = 0; i < xs.length; i++) { S.pos.push(xs[i], y, zs[i]); S.nor.push(0, -1, 0); S.col.push(wc.r * .8, wc.g * .8, wc.b * .8); S.base.push(gmin); }
+  for (const [a, b, c] of t) { const cr = (xs[b] - xs[a]) * (zs[c] - zs[a]) - (zs[b] - zs[a]) * (xs[c] - xs[a]); if (cr > 0) S.idx.push(q + a, q + b, q + c); else S.idx.push(q + a, q + c, q + b); }
+}
 function pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz) {
   const n = xs.length;
   if (form.shape === 'flat' || n < 3) {
@@ -203,8 +209,9 @@ export function buildGeometry(tile, height, filter, opt = {}) {
       const j=(i+1)%n, steps=Math.ceil(Math.hypot(xs[j]-xs[i],zs[j]-zs[i])/4);
       for(let k=0;k<steps;k++) gmin=Math.max(gmin,height(xs[i]+(xs[j]-xs[i])*k/steps,zs[i]+(zs[j]-zs[i])*k/steps));
     }
+    if (b.gy != null) gmin = b.gy;   // a canopy and its posts share one level
     const mh = b.mh || 0, bottom = mh > 0 ? gmin + mh : gdense - 0.6, top = gmin + b.h, sign = A > 0 ? 1 : -1;
-    if (top - bottom < 0.8) return;
+    if (top - bottom < (mh > 0 ? .25 : .8)) return;
     const wc = parseCol(owner.col, wallColor(owner)), rc = parseCol(owner.rc, new THREE.Color(ROOF[Math.floor(hash(owner.id * 13) * ROOF.length)]));
     const east = tile.tx*tile.size+cx, south = tile.tz*tile.size+cz;
     const palette=CITY_PAINT[tile.region];
@@ -224,6 +231,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);
       if (Math.abs(A) > .68 * Math.abs(BA)) pushRoof(S, bx, bz, top, form, b, rc, gmin, BA > 0 ? 1 : -1, (bx[0] + bx[2]) / 2, (bz[0] + bz[2]) / 2); else { form.shape = 'flat'; pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz); }
     } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
+    if (mh > 0) under(S, xs, zs, bottom, wc, gmin);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
     while (S.style.length < S.base.length*2) S.style.push(style, sd);

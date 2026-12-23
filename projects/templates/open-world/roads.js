@@ -227,7 +227,7 @@ export function roadGeometries(tile, height, closed, decks) {
         if (r.crossing === 'unmarked' || pts.length < 2) continue;
         const [x0, z0] = pts[0], [x1, z1] = pts.at(-1), Lc = Math.hypot(x1 - x0, z1 - z0); if (Lc < 3 || Lc > 40) continue;
         const dx = (x1 - x0) / Lc, dz = (z1 - z0) / Lc, white = new THREE.Color(0xe9e6da);
-        for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height); }
+        for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height); }
         continue;
       }
       const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));

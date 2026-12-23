@@ -3,7 +3,7 @@
 // gather() and chat() are pure, so node can test them. sim.js moves and draws the people, rig.js gives the nearest ones a full body.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { h1 } from './stalls.js';
+import { h1, KEEPER } from './stalls.js';
 import { laneInfo } from './roads.js';
 import { Leisure } from './leisure.js';
 /* Foot traffic uses only genuinely walkable roads. Pedestrian-only
@@ -47,6 +47,7 @@ export function form(kind, n, seed) {
 }
 const NAMES = ['Ma Thembi', 'Bra Sizwe', 'Aunty Farida', 'Tannie Rina', 'Mr Naidoo', 'Mama Joyce', 'Oom Hennie', 'Sis Nandi', 'Uncle Achmat', 'Gogo Beauty', 'Ntate Pule', 'Miss Daniels'];
 const LINES = {
+  keeper: ['Bread is fresh. The change is not.', 'Airtime, bread, cold drink. In that order.', 'No credit. My mother asked, and I said the same.'],
   any: ['Sharp. All good this side.', 'You look like someone who is going somewhere.', 'I am waiting for my cousin. He said five minutes, so I have an hour.', 'If you see a green lunchbox, it is mine.', 'My phone is on two percent and I am living dangerously.', 'I came out for bread. That was this morning.'], morning: ['Morning. Coffee first, then opinions.', 'You are early. Or you are very late.'], night: ['Evening. Watch the kerbs, that light has been off since winter.', 'Late, hey. Go well.'], lie: ['Ten more minutes. I said that an hour ago.', 'Mind the towel. Sand gets everywhere.'], bench: ['Sit, sit. There is always one more plate.'], braai: ['The wors is nearly there. Nearly is a long time.', 'Rule one: one person at the fire. Rule two: that is me.'], swim: ['Cold? No, no. It is refreshing.'], sit: ['Pull up a crate if you like. I mean it. That one is a crate.', 'I sit here every day. The street does not miss a thing, and neither do I.', 'My knees have retired. The rest of me is in negotiations.'], queue: ['The next one is full, the one after that is broken, the one after that is ours.', 'Do not stand on that side, that is the queue for the other queue.'], wind: ['This wind took my washing to another suburb.'], WC: ['If the mountain has its cloth on, take a jersey.', 'Is it far? In this town everything is twenty minutes or two hours.'], GP: ['Everybody here is on their way to a meeting about another meeting.', 'It will rain at four. It always rains at four.'], KZN: ['Eish, this humidity. I am mostly soup.', 'The sea is warm. That is the whole argument.'], again: ['You again. Good.', 'Still here. Both of us.', 'We must stop meeting like this. Or start paying rent.']
 };
 /* what someone says when you greet them. place: a real named spot nearby and which way it is, or null */
@@ -81,10 +82,16 @@ export class StreetLife {
     this.mat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }); const G = shapes(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color(); for (const k of Object.keys(G)) { const l = S.props[k]; if (!l.length) continue; const m = new THREE.InstancedMesh(G[k], this.mat, l.length); m.castShadow = m.receiveShadow = true; m.userData.shared = true; l.forEach(([x, z, yaw, col], i) => { m.setMatrixAt(i, M.compose(new THREE.Vector3(x - t.ox, w.groundAt(x, z), z - t.oz), q.setFromAxisAngle(up, yaw), one)); m.setColorAt(i, c.set(k === 'stall' ? 0xffffff : PLASTIC[col])); }); m.computeBoundingSphere(); S.group.add(m); }
     this.leisure.build(t, S); S.key = t.places; t.group.add(S.group); t.vendors = S.vendors; return S;
   }
+  /* somebody minds every spaza, behind the counter and facing the door side */
+  keepers() {
+    const w = this.w, f = w.focus(), K = this.kept ||= new Map(); for (const s of w.life.stalls.all()) if (s.kind === 'spaza' && !s.built && Math.hypot(s.x - f.x, s.z - f.z) < 220) { const t = w.tileAt(s.x, s.z); if (t?.state === 'ready') K.set(this.keeper(s, t), s); }
+    for (const [id, s] of K) if (Math.hypot(s.x - f.x, s.z - f.z) > 260) { const a = w.sim.actors.get(id); if (a && !a.rig) w.sim.actors.delete(id); K.delete(id); }
+  }
+  keeper(s, t) { const w = this.w, id = `${t.key}#k${s.id}`, c = Math.cos(s.yaw), q = Math.sin(s.yaw), [a, b] = KEEPER, x = s.x + c * a + q * b, z = s.z - q * a + c * b, k = s.seed; if (w.sim.actors.has(id)) return id; w.sim.actors.set(id, { id, kind: 'ped', still: { x, z, yaw: s.yaw + Math.PI / 2, pose: 'stand', kind: 'keeper', stay: true, from: 0, to: 24 }, t: .5, dir: 1, speed: 1.2, seed: Math.floor(k * 2 ** 31), x, z, px: x, pz: z, yaw: s.yaw + Math.PI / 2, tier: 'far', last: 0, acc: 0, hue: k, tile: t.key }); return id; }
   drop(S) { S.group.traverse(o => o.isInstancedMesh && o.dispose()); S.group.removeFromParent(); S.t.vendors = null; if (S.sim === this.w.sim) for (const id of S.ids) { const a = this.w.sim.actors.get(id); if (a && !a.rig) this.w.sim.actors.delete(id); } }
-  clear() { for (const S of this.sets.values()) this.drop(S); this.sets.clear(); this.leisure.clear(); }
+  clear() { for (const S of this.sets.values()) this.drop(S); this.sets.clear(); this.kept?.clear(); this.leisure.clear(); }
   update(dt) {
-    this.leisure.update(dt, this.sets.values()); if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .4; const w = this.w, f = w.focus(); if (w.home || w.profile) return; for (const [k, S] of this.sets) if (w.tiles.get(k) !== S.t || S.sim !== w.sim || S.key !== S.t.places) { this.drop(S); this.sets.delete(k); }
+    this.leisure.update(dt, this.sets.values()); if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .4; const w = this.w, f = w.focus(); if (w.home || w.profile) return; this.keepers(); for (const [k, S] of this.sets) if (w.tiles.get(k) !== S.t || S.sim !== w.sim || S.key !== S.t.places) { this.drop(S); this.sets.delete(k); }
     let best = null, bd = 900; for (const t of w.tiles.values()) { if (this.sets.has(t.key) || t.state !== 'ready' || !t.places || w.tilePending(t.ox + 500, t.oz + 500)) continue; const d = Math.hypot(t.ox + 500 - f.x, t.oz + 500 - f.z); if (d < bd) { bd = d; best = t; } } if (best) this.sets.set(best.key, this.build(best)); this.stats.people = [...this.sets.values()].reduce((n, S) => n + S.ids.length, 0);
   }
   /* someone standing or sitting within reach, to greet */
