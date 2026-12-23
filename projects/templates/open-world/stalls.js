@@ -10,18 +10,26 @@ const paintOn = (g, hex) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttrib
 export const kit = () => { const parts = []; return { parts, add: (g, c) => { parts.push(paintOn(g, c)); }, box: (x, y, z, w, h, d, c, rx = 0, ry = 0) => { parts.push(paintOn(new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).translate(x, y, z), c)); }, cyl: (x, y, z, r, h, c, rz = 0, n = 10) => { parts.push(paintOn(new THREE.CylinderGeometry(r, r, h, n).rotateZ(rz).translate(x, y, z), c)); }, ball: (x, y, z, r, c) => { parts.push(paintOn(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), c)); }, done: () => mergeGeometries(parts) }; };
 
 const WALLS = [0xd8a54a, 0x4f8f86, 0xc5614a, 0x5d7fae, 0xe4ddc8, 0x8a9a52], GOODS = [0xb8342c, 0xe0b23a, 0x2f6d9c, 0x3f7d4a, 0xe8e2d2, 0xd2762e, 0x7a4a86];
-/* A spaza, front (the hatch) facing +z, 4.4 x 3.2 m: block walls, a tin roof on poles, burglar bars, full shelves, crates, a fridge, gas bottles and a plastic chair. */
+/* A spaza you can walk into, 4.4 x 3.2 m, front facing +z: a barred hatch on the left, a doorway on the right, a counter down the middle with the keeper behind it, shelves along the back, a tin roof on poles. */
+const INSIDE = 0xe9e2cc, DOOR = [1.05, 1.95];
+/* what is solid, in the shop's own metres: [middle x, middle z, half width, half depth, half height, middle height] */
+export const SPAZA = [[0, -1.6, 2.28, .08, 1.35, 1.35], [-2.2, 0, .08, 1.6, 1.35, 1.35], [2.2, 0, .08, 1.6, 1.35, 1.35], [-.615, 1.6, 1.665, .1, 1.35, 1.35], [2.115, 1.6, .165, .1, 1.35, 1.35], [.35, .33, .2, 1.18, .5, .5], [0, -1.28, 2.1, .2, 1.2, 1.2], [-2.7, 1.1, .35, .33, .9, .95], [2.74, -.5, .2, .75, .5, .5]];
+export const KEEPER = [-.75, .35];
 function spaza(v) {
-  const k = kit(), w = WALLS[v], dark = 0x2a2826, W = 2.2, D = 1.6;
-  k.box(0, 0.05, 0.3, 5, 0.12, 4.6, 0x8e8a82); k.box(0, 1.4, -D, W * 2, 2.6, 0.16, w); for (const s of [-1, 1]) k.box(s * W, 1.4, 0, 0.16, 2.6, D * 2, w);
-  k.box(0, 0.6, D, W * 2, 1.0, 0.16, w); k.box(0, 2.45, D, W * 2, 0.5, 0.16, w); k.box(-1.86, 1.6, D, 0.68, 1.4, 0.16, w); k.box(1.86, 1.6, D, 0.68, 1.4, 0.16, w); k.box(0, 0.42, D + 0.09, W * 2, 0.62, 0.02, 0x35302b);
-  k.box(0, 1.14, D + 0.12, 3.1, 0.07, 0.46, 0x9a7a52); for (let i = -7; i <= 7; i++) k.box(i * 0.2, 1.68, D + 0.03, 0.022, 1.06, 0.022, 0xd9d6cc); for (const y of [1.45, 1.95]) k.box(0, y, D + 0.03, 3, 0.022, 0.022, 0xd9d6cc);
-  k.box(0, 1.4, -D + 0.12, 4.1, 2.4, 0.02, dark); for (let r = 0; r < 4; r++) { k.box(0, 0.75 + r * 0.45, -D + 0.34, 3.9, 0.04, 0.4, 0x7d6748); for (let i = 0; i < 16; i++) { const q = h1(i, r, v); k.box(-1.82 + i * 0.243, 0.9 + r * 0.45, -D + 0.34, 0.15 + q * 0.06, 0.2 + q * 0.12, 0.2, GOODS[Math.floor(q * 97) % 7]); } }
+  const k = kit(), w = WALLS[v], W = 2.2, D = 1.6, [d0, d1] = DOOR;
+  k.box(0, -0.47, 0.3, 5, 1, 4.6, 0x8e8a82); k.box(0, 0.035, 0, 4.3, 0.012, 3.1, 0x9a5b42); for (let i = 0; i < 9; i++) k.box(-2 + i * .5, 0.0425, 0, 0.012, 0.004, 3.1, 0x6f4030);   // the slab goes down into sloping ground; a red polished floor
+  k.box(0, 1.37, -D, W * 2 + .16, 2.7, 0.12, w); k.box(0, 1.37, -D + .075, W * 2 - .1, 2.6, 0.03, INSIDE); for (const s of [-1, 1]) { k.box(s * W, 1.37, 0, 0.12, 2.7, D * 2, w); k.box(s * (W - .075), 1.37, 0, 0.03, 2.6, D * 2 - .1, INSIDE); }
+  for (const [a, b, y, h] of [[-W, -1.7, 1.37, 2.7], [-1.7, .55, .57, 1.1], [.55, d0, 1.37, 2.7], [d1, W, 1.37, 2.7], [-1.7, .55, 2.45, .54], [d0, d1, 2.45, .54]]) { k.box((a + b) / 2, y, D, b - a, h, 0.12, w); k.box((a + b) / 2, y, D - .075, b - a, h, 0.03, INSIDE); }
+  k.box(-.56, 0.4, D + 0.07, 3.2, 0.6, 0.02, 0x35302b); for (const x of [d0, d1]) k.box(x, 1.1, D, .05, 2.2, .17, 0x5b4430); k.box((d0 + d1) / 2, 2.2, D, .95, .05, .17, 0x5b4430); k.box(d1 + .02, 1.1, D + .48, .04, 2.1, .86, 0x6f5238);   // the door stands open against the wall
+  k.box(-.57, 1.14, D + 0.12, 2.4, 0.07, 0.46, 0x9a7a52); for (let i = -5; i <= 5; i++) k.box(-.57 + i * 0.2, 1.66, D + 0.03, 0.022, 1.04, 0.022, 0xd9d6cc); for (const y of [1.45, 1.92]) k.box(-.57, y, D + 0.03, 2.25, 0.022, 0.022, 0xd9d6cc);
+  for (let r = 0; r < 5; r++) { k.box(0, 0.42 + r * 0.42, -D + 0.3, 4.1, 0.035, 0.36, 0x7d6748); for (let i = 0; i < 26; i++) { const q = h1(i, r, v), z = -D + 0.36 + (h1(i, r, v + 9) - .5) * .06, h = 0.16 + q * 0.13, c = GOODS[Math.floor(q * 97) % 7], x = -1.94 + i * 0.155; if (q > .93) continue; if (Math.floor(i / 4 + r) % 3 === 0) { k.cyl(x, 0.44 + r * 0.42 + h / 2, z, .045 + q * .015, h, c, 0, 9); k.cyl(x, 0.44 + r * 0.42 + h / 2, z, .047 + q * .015, h * .4, 0xf4f0e4, 0, 9); } else { k.box(x, 0.44 + r * 0.42 + h / 2, z, 0.1 + q * 0.04, h, 0.12, c); k.box(x, 0.44 + r * 0.42 + h * .55, z + .061, 0.07, h * .3, 0.004, 0xf4f0e4); } } }
+  k.box(.35, .48, .33, .4, .92, 2.36, 0x8a6a48); k.box(.35, .97, .33, .5, .05, 2.42, 0xc9b48c); k.box(.36, 1.1, 1.1, .3, .2, .3, 0x2c2f33); k.box(.3, 1.24, 1.1, .16, .1, .26, 0x3f7d4a, 0, 0); for (let i = 0; i < 4; i++) { k.cyl(.36, 1.1, .1 + i * .19, .065, .2, 0xdfe8ea, 0, 12); k.cyl(.36, 1.08, .1 + i * .19, .058, .14, GOODS[(i * 2 + v) % 7], 0, 12); k.cyl(.36, 1.215, .1 + i * .19, .068, .03, 0xb8342c, 0, 12); } for (let i = 0; i < 3; i++) k.box(.36, 1.03 + i * .001, -.35 - i * .2, .3, .09, .17, 0xd8a55c);   // the till, sweets in jars, bread
+  k.box(2.0, 1.3, -.2, .16, .03, 1.7, 0x7d6748); k.box(2.0, 1.75, -.2, .16, .03, 1.7, 0x7d6748); for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) k.box(2.0, 1.4 + r * .45, -.92 + i * .18, .1, .17, .12, GOODS[(i + r * 3 + v) % 7]); for (let i = 0; i < 7; i++) k.box(-1.4 + i * .3, 2.42, -.75, .16, .24, .03, GOODS[(i * 3 + v) % 7]); k.box(-.5, 2.56, -.75, 2.2, .015, .015, 0x555555);
   for (let i = 0; i < 13; i++) k.box(-2.7 + i * 0.45, 2.86 + (i % 2) * 0.025, 0.55, 0.46, 0.05, 5, i % 2 ? 0x8f9391 : 0x7c807e, 0.07); for (const s of [-1, 1]) k.cyl(s * 2.45, 1.35, 2.85, 0.045, 2.7, 0x6d5a42);
   k.box(-2.7, 0.95, 1.1, 0.7, 1.75, 0.66, 0xe9ecec); k.box(-2.7, 1.05, 1.44, 0.56, 1.35, 0.02, 0x3e6070);   // the fridge
-  for (let i = 0; i < 3; i++) { k.cyl(2.72, 0.42, -0.9 + i * 0.42, 0.17, 0.66, i % 2 ? 0x4b7fa8 : 0xc7cac6); } k.box(2.74, 0.5, -0.5, 0.05, 0.9, 1.5, 0x5a5d5a);
-  for (const [x, y, z, c] of [[1.55, 0.27, 2.3, 0xb23a2e], [1.55, 0.57, 2.3, 0x2f6d9c], [2.02, 0.27, 2.34, 0xe0b23a]]) k.box(x, y, z, 0.42, 0.28, 0.32, c);
-  k.box(-1.9, 0.48, 2.5, 0.46, 0.05, 0.46, 0xeeeeea); k.box(-1.9, 0.78, 2.28, 0.46, 0.55, 0.04, 0xeeeeea); for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) k.box(-1.9 + a, 0.28, 2.5 + b, 0.04, 0.4, 0.04, 0xeeeeea);
+  for (let i = 0; i < 3; i++) { k.cyl(2.72, 0.42, -0.9 + i * 0.42, 0.17, 0.66, i % 2 ? 0x4b7fa8 : 0xc7cac6); } k.box(2.92, 0.5, -0.5, 0.03, 0.9, 1.5, 0x5a5d5a);
+  for (const [x, y, z, c] of [[.72, 0.18, 1.98, 0xb23a2e], [.72, 0.48, 1.98, 0x2f6d9c], [.26, 0.18, 2.0, 0xe0b23a]]) k.box(x, y, z, 0.42, 0.28, 0.32, c);
+  k.box(-1.9, 0.48, 2.5, 0.46, 0.05, 0.46, 0xeeeeea); k.box(-1.9, 0.78, 2.28, 0.46, 0.55, 0.04, 0xeeeeea); for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) k.box(-1.9 + a, 0.26, 2.5 + b, 0.04, 0.44, 0.04, 0xeeeeea);
   return k.done();
 }
 /* A jeweller's front, 6.4 m wide, facing +z: dark stone, two barred windows with lit trays, a steel door. */
@@ -42,7 +50,7 @@ export class Stalls {
   meshFor(s) {
     const g = new THREE.Group(), key = s.kind === 'jeweller' ? 9 : s.variant, geo = this.geo[key] ||= key === 9 ? jeweller() : spaza(s.variant), body = new THREE.Mesh(geo, this.mat); body.castShadow = body.receiveShadow = true;
     const sk = s.name; let m = this.signs.get(sk); if (!m) { const map = s.kind === 'jeweller' ? sign(s.name.toUpperCase(), '#1b1d20', '#e5c98d', 512, 64, '500 34px') : sign(s.name, ['#f3efe2', '#1f3d36', '#7e2420', '#23355a'][s.variant % 4], ['#7e2420', '#f3e7b8', '#f7ecd0', '#f3efe2'][s.variant % 4]); m = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.12, roughness: 0.7 }); this.signs.set(sk, m); }
-    const board = new THREE.Mesh(this.signG[s.kind], m); if (s.kind === 'jeweller') board.position.set(0, 3.4, 0.715); else board.position.set(0, 2.45, 1.7); g.add(body, board); g.rotation.y = s.yaw; return g;
+    const board = new THREE.Mesh(this.signG[s.kind], m); if (s.kind === 'jeweller') board.position.set(0, 3.4, 0.715); else { board.position.set(0, 2.45, 1.7); const lamp = new THREE.Mesh(this.tube ||= new THREE.BoxGeometry(.06, .05, 1.2), this.tubeM ||= new THREE.MeshBasicMaterial({ color: 0xfff1d2 })); lamp.position.set(.9, 2.6, 0); g.add(lamp); } g.add(body, board); g.rotation.y = s.yaw; return g;
   }
   /* the shops of one tile, found once when it is near */
   plan(t) {
@@ -52,7 +60,7 @@ export class Stalls {
     for (const [r, e] of order) {
       if (out.length >= n) break; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
       for (const side of r > 0.5 ? [1, -1] : [-1, 1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = 0.35 + r * 0.3, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 130)) continue;
-        const seed = h1(Math.round(x), Math.round(z), 5); out.push({ id: 's' + Math.round(x) + '_' + Math.round(z), kind: 'spaza', x, z, y: w.heightAt(x, z), yaw: Math.atan2(dz * side, -dx * side), seed, variant: Math.floor(seed * 6), name: SPAZAS[Math.floor(seed * 997) % SPAZAS.length], road: e.r.name || '' }); break; }
+        const seed = h1(Math.round(x), Math.round(z), 5); out.push({ id: 's' + Math.round(x) + '_' + Math.round(z), kind: 'spaza', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: Math.floor(seed * 6), name: SPAZAS[Math.floor(seed * 997) % SPAZAS.length], road: e.r.name || '' }); break; }
     }
     // jewellers: at the real ones, on the pavement side of the nearest street
     let j = 0; for (const p of t.data.pois || []) {
@@ -72,8 +80,10 @@ export class Stalls {
   near(x, z, r, kind) { let best = null; for (const s of this.all()) { if (kind && s.kind !== kind) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < r) { r = d; best = s; } } return best; }
   /* where the customer stands */
   front(s, d = s.kind === 'jeweller' ? 1.7 : 2.7) { return { x: s.x + Math.sin(s.yaw) * d, z: s.z + Math.cos(s.yaw) * d }; }
+  /* the spaza whose floor this point is on: its slab, or with `room` only between its walls */
+  inside(x, z, room = false) { for (const l of this.tiles.values()) for (const s of l) { if (!s.mesh || s.kind !== 'spaza') continue; const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 12) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = dx * c - dz * q, b = dx * q + dz * c; if (room ? Math.abs(a) < 2.14 && Math.abs(b) < 1.62 : Math.abs(a) < 2.5 && b > -2 && b < 2.6) return s; } return null; }
   /* solid boxes near a point, for the walker and the car */
   boxes(x, z) { const out = []; for (const c of this.w.wilds.chunks.values()) if (c.town) for (const b of c.town.solids) if (Math.abs(b.c[0] - x) < 28 && Math.abs(b.c[2] - z) < 28) out.push(b);
-    for (const s of this.all()) if (!s.built && Math.abs(s.x - x) < 9 && Math.abs(s.z - z) < 9) out.push({ c: [s.x, s.y + 1.4, s.z], h: s.kind === 'jeweller' ? [3.2, 1.9, 0.75] : [2.4, 1.6, 1.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
+    for (const s of this.all()) if (!s.built && Math.abs(s.x - x) < 9 && Math.abs(s.z - z) < 9) if (s.kind === 'spaza') { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), Q = [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)]; for (const [a, b, hw, hd, hh, y] of SPAZA) out.push({ c: [s.x + c * a + q * b, s.y + y, s.z - q * a + c * b], h: [hw, hh, hd], q: Q }); } else out.push({ c: [s.x, s.y + 1.4, s.z], h: [3.2, 1.9, 0.75], q: [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)] }); return out; }
   clear() { for (const l of this.tiles.values()) for (const s of l) s.mesh?.removeFromParent(); this.tiles.clear(); }
 }

@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import { SPAZA, KEEPER } from '../projects/templates/open-world/stalls.js';
+const free = (x, z, r) => SPAZA.every(([a, b, w, d]) => Math.hypot(Math.max(0, Math.abs(x - a) - w), Math.max(0, Math.abs(z - b) - d)) >= r);
+test('you can walk from the street through the door to the counter and no further', () => { const seen = new Set(), q = [[1.5, 2.8]]; while (q.length) { const [x, z] = q.pop(), k = Math.round(x * 20) + ',' + Math.round(z * 20); if (seen.has(k) || Math.abs(x) > 4 || Math.abs(z) > 4 || !free(x, z, .32)) continue; seen.add(k); for (const [a, b] of [[.05, 0], [-.05, 0], [0, .05], [0, -.05]]) q.push([x + a, z + b]); } const at = (x, z) => seen.has(Math.round(x * 20) + ',' + Math.round(z * 20)); assert.ok(at(1.3, .5)); assert.ok(at(1.4, -.6)); assert.ok(!at(...KEEPER)); });
