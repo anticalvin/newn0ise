@@ -258,6 +258,8 @@ Pylons are the real ones: `tools/world/power.py` takes every mapped transmission
 
 Grass within 13 m is thin bent blades with seed heads; further out it is painted cards. Dams take their level from the ground along their shoreline, not from their middle, which used to flood part of Bergville.
 
+Where a street or flyover crosses a mapped building (`crossings.js`), the building stops below the deck, or the street gets a gap or an archway through it. Mapped roofs in the three cities stand on posts instead of being solid blocks. This is worked out at load; the map data and ids do not change. The shape of each gap is ours, not surveyed.
+
 Roadside bulb signs (`marquee.js`) name eight places that do not exist; they light up after dark. Woods have ferns or tall grass, brush and fallen logs under the trees. The delivery van is a panel van with the same skin in traffic and when you drive it; the truck is still a simple model. Table Mountain's trail plants are the same species as everywhere else, and its slopes grow proteas and shrubs, not cactus.
 `places.js` gives every named shop, café, bank and bar its own front: painted frame, glass with a room of that trade behind it (eight painted rooms, not enterable), a door, a fascia and sometimes a hanging sign. `shopWall` picks a wall that faces a road and keeps shops from overlapping. Up to 320 a tile; a shop with no free street wall gets none.
 **Limits:** people do not yet walk to and from these spots; they appear and leave at a distance. There are no households. Most shops cannot be entered.

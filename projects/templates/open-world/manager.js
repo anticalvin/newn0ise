@@ -19,6 +19,7 @@ import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
 import { waters, rails, vines } from './countryside.js';
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
+import { clearRoads } from './crossings.js';
 import { RoadGraph, carveRoads, meetDecks, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
@@ -191,7 +192,7 @@ export class GeoWorld {
   }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   resolve(x, z, rad, skip) {
-    const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip); if (leg) r.moved = true;
+    const leg = this.pylons.push(x, z, rad), r = this.bi.resolve(leg ? leg.x : x, leg ? leg.z : z, rad, this.storeActive && this.store ? this.store.id : skip, this.driving ? this.car.y : this.walker.y); if (leg) r.moved = true;
     const wt=this.tileAt(r.x,r.z),wall=wt?.decks?.push(r.x-wt.ox,r.z-wt.oz,this.driving?this.car.y:this.walker.y,rad);
     if(wall){r.x=wall[0]+wt.ox;r.z=wall[1]+wt.oz;r.moved=true;}
     const kiosk=this.play.contracts.collider;
@@ -551,6 +552,7 @@ export class GeoWorld {
   reliefFor(t) { const q = this.frame.toLatLon((t.tx + .5) * this.T, (t.tz + .5) * this.T); return this.provider.relief.load(q.lat, q.lon, 1.5).then(() => new Promise(r => setTimeout(r))); }
   initTile(t, data) {
     t.data = data; t.hf = new HeightField(data); if (t.hf.baked) meetDecks(t.hf, data); else carveRoads(t.hf, data); t.hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban';
+    if (!data.country) t.data = data = clearRoads(data, (x, z) => t.hf.at(x, z), b => this.landmarks.has(b.id) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758);
     if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(t.hf, data.heights, t.ox, t.oz)) t.hf.metro = false; this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: this.venues.hard(t.ox, t.oz, this.T) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);

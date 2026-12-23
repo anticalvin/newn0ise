@@ -189,7 +189,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3) return;
     const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
-    const A = ringArea(xs, zs); if (Math.abs(A) < (isPart ? 1.5 : 4)) return;
+    const A = ringArea(xs, zs); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
     const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
     // Occupied floors sit uphill. Retaining walls reach the downhill edge.
@@ -312,10 +312,12 @@ export class BuildingIndex {
   addTile(tk, tile, ox, oz) {
     const list = [];
     for (const b of tile.buildings) {
-      const pts = b.p.map((v, i) => v / 10 + (i % 2 ? oz : ox)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+     for (const ring of b.solids || [b.p]) {
+      const pts = ring.map((v, i) => v / 10 + (i % 2 ? oz : ox)); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 1]); z1 = Math.max(z1, pts[i + 1]); }
-      const rec = { id: b.id, pts, b, x0, x1, z0, z1, tile: tk }; list.push(rec); this.byId.set(b.id, rec);
+      const rec = { id: b.id, pts, b, x0, x1, z0, z1, tile: tk, top: b.top ?? Infinity }; list.push(rec); if (!this.byId.has(b.id)) this.byId.set(b.id, rec);
       for (let cx = Math.floor(x0 / 64); cx <= Math.floor(x1 / 64); cx++) for (let cz = Math.floor(z0 / 64); cz <= Math.floor(z1 / 64); cz++) { const k = cx + ',' + cz; let c = this.cells.get(k); if (!c) this.cells.set(k, c = new Set()); c.add(rec); }
+     }
     }
     this.byTile.set(tk, list);
   }
@@ -325,10 +327,10 @@ export class BuildingIndex {
   }
   near(x, z, r = 0) { const out = new Set(); for (let cx = Math.floor((x - r) / 64); cx <= Math.floor((x + r) / 64); cx++) for (let cz = Math.floor((z - r) / 64); cz <= Math.floor((z + r) / 64); cz++) { const c = this.cells.get(cx + ',' + cz); if (c) for (const rec of c) out.add(rec); } return out; }
   /* Push a circle (x,z,rad) out of any footprint. Returns the corrected position and whether it moved. `skip` ignores one building (the one being entered). */
-  resolve(x, z, rad, skip) {
+  resolve(x, z, rad, skip, y = -Infinity) {   // `y`: how high you are; on a deck you are above the roof of what stands under it
     let moved = false;
     for (const rec of this.near(x, z, rad + 2)) {
-      if (rec.id === skip || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
+      if (rec.id === skip || y > rec.top || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
       const p = rec.pts; let inside = false, bestD = 1e9, bx = 0, bz = 0;
       for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
         const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];
