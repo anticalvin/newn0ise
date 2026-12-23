@@ -191,6 +191,7 @@ export class Summit {
     if (this.cable) this.rideCable(dt); else if (this.run.phase === 'ascent') this.runTick(dt, wk);
     this.photoKey(); this.markers(dt); this.hudTick(dt); this.envTick(dt);
   }
+  get ownsSky() { const k = this.w.walker; return this.active && !!(this.run?.phase === 'ascent' || this.cable || this.weather.forced || this.w.groundAt(k.x, k.z) > 220); }
   nearMountain(x, z) { const b = this.bbox; return !!b && x > b.x0 - 1400 && x < b.x1 + 1400 && z > b.z0 - 1600 && z < b.z1 + 900 || this.w.groundAt(x, z) > 140; }
   ownsWay(id) { return this.active && this.data.source.osmWays.includes(id); }
   climbAllowed(x, z) { if (!this.active) return false; const n = this.trail.nearest(x, z); return n.d < 3.2; }   // the mapped path is always walkable; off it, steep rock blocks
@@ -269,7 +270,7 @@ export class Summit {
     this.autoStart(wk);
   }
   envTick(dt) {
-    const A = this.tAcc; if (A.env < 0.5) return; A.env = 0; const e = this.env, a = this.a, wk = this.w.walker; if (!this.nearMountain(wk.x, wk.z)) { this.fogMul = 1; return; }
+    const A = this.tAcc; if (A.env < 0.5) return; A.env = 0; const e = this.env, a = this.a, wk = this.w.walker; if (!this.ownsSky) { this.fogMul = 1; this.rainSet = 0; return; }
     a.core.exec({ cmd: 'environment.set', cloud: clamp(0.15 + e.vis < 1 ? 0.8 : 0.2, 0, 1), wind: clamp(e.wind, 0, 1) }); const rain = e.rain; if (Math.abs((this.rainSet || 0) - rain) > 0.05) { this.rainSet = rain; a.core.exec({ cmd: 'weather.set', rain }); }
     this.fogMul = e.inCloud ? 1 + (1 - e.vis) * 26 : 1 + (1 - e.vis) * 1.5;
   }
@@ -338,7 +339,7 @@ export class Summit {
       case 'world.summit.goto': return c.station === 'beacon' ? this.gotoBeacon() : this.gotoStation(c.station);
       case 'world.summit.photo': return this.photo();
       case 'world.summit.cable': return this.startCable(c.up === false ? 1 : c.up === true ? 0 : undefined);
-      case 'world.summit.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'summit.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.blend = 1; return { ok: true, msg: 'Weather: ' + c.state }; }
+      case 'world.summit.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'summit.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.forced = true; this.weather.blend = 1; return { ok: true, msg: 'Weather: ' + c.state }; }
       case 'world.summit.reset': { this.progress = blankProgress(); this.saveProgress(); this.run = new Run(this.trail, STATIONS, this.progress); this.vp.forEach(v => { v.taken = false; }); return { ok: true, msg: 'Progress cleared' }; }
       case 'world.summit.stamina': { this.stamina.v = clamp(+c.value, 0, 100); if (this.stamina.v > 25) this.stamina.exhausted = false; else if (this.stamina.v <= 0) this.stamina.exhausted = true; return { ok: true, stamina: this.stamina.v }; }
     }

@@ -13,3 +13,13 @@ test('empty residential streets are filled with houses clear of the road', () =>
 test('heights are sane', () => { for (const k of ['yes', 'house', 'silo', 'church', 'apartments']) for (const a of [20, 200, 2000]) { const h = height(k, a, 0.5); assert.ok(h > 2 && h < 20); } });
 for (const [name, lat, lon, minB, minR, street] of [['Upington', -28.4541, 21.2417, 400, 60, /Schr/], ['Stellenbosch', -33.9367, 18.8602, 0, 0, null], ['Makhanda', -33.3103, 26.5265, 300, 40, /High Street/], ['Gqeberha', -33.9608, 25.6103, 200, 60, null], ['Polokwane', -23.9045, 29.4553, 200, 40, null], ['Clarens', -28.5137, 28.4194, 60, 10, /Main/]])
   test(name + ' is there', () => { const { c, q } = at(lat, lon), t0 = performance.now(); const tx = Math.floor(q.x / 1000), tz = Math.floor(q.z / 1000), T = c.tile(tx, tz, flat), ms = performance.now() - t0; console.log(name, T.roads.length, 'roads', T.buildings.length, 'buildings', T.buildings.filter(b => b.hs === 'infill').length, 'infill', T.pois.length, 'pois', T.areas.length, 'areas', T.ends.length / 7, 'ends', T.roads.filter(r => r.deck).length, 'decks', Math.round(ms) + ' ms'); if (minB) assert.ok(T.buildings.length > minB); if (minR) assert.ok(T.roads.length > minR); if (street) assert.ok(c.lines(q.x - 2500, q.z - 2500, q.x + 2500, q.z + 2500).some(r => street.test(r.n)), 'street name'); const ids = new Set(T.buildings.map(b => b.id)); assert.equal(ids.size, T.buildings.length); assert.ok([...ids].every(Number.isSafeInteger)); });
+
+test('buildings that are not rectangles keep their own outline, close to the box that stands in for them', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs'), { gunzipSync } = await import('node:zlib'), dir = new URL('../data/world/za/country/', import.meta.url); let shaped = 0, all = 0;
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.n0c')).filter((_, i) => i % 60 === 0)) {
+    const b = decode(new Uint8Array(gunzipSync(readFileSync(new URL(f, dir))))).blds; if (!b.n) continue; assert.equal(b.count.length, b.n); all += b.n; let q = 0;
+    for (let i = 0; i < b.n; i++) { assert.equal(b.at[i], q); if (!b.count[i]) continue; shaped++; assert(b.count[i] >= 3 && b.count[i] <= 60); let A = 0, r = Math.hypot(b.w[i], b.d[i]) / 4 + 1.5; for (let k = 0; k < b.count[i]; k++) { const a = q + k, c = q + (k + 1) % b.count[i]; A += b.sx[a] * b.sy[c] - b.sx[c] * b.sy[a]; assert(Math.hypot(b.sx[a], b.sy[a]) / 4 <= r, f + ' ' + i); } assert(Math.abs(A) / 32 > 3, f + ' area ' + i); q += b.count[i]; }
+    assert.equal(q, b.sx.length);
+  }
+  assert(shaped > all * .25, shaped + ' of ' + all);
+});

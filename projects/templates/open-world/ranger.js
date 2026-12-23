@@ -79,7 +79,10 @@ export class Ranger {
     const p = this.peak; if (Math.hypot(p.x - wk.x, p.z - wk.z) < 90 && ang(p.x, p.z) < 0.6) { if (this.photosTaken.has('top')) return { ok: true, msg: 'Already photographed' }; this.photosTaken.add('top'); this.progress.photos++; this.save(); this.toast('Photo: the summit · +40', 2500); return { ok: true, msg: 'summit' }; }
     this.toast('Nothing worth a photo. Face a dassie nearby, or the summit flag.', 2500); return { ok: false, msg: 'Nothing worth a photo' };
   }
+  /* the mountain only sets the sky while you are actually on a planned hike; otherwise climate.js does */
+  get ownsSky() { return this.active && !!(this.route && (this.asked || this.cityHike) || this.weather?.forced); }
   envApply() {
+    if (!this.ownsSky) { this.fogMul = 1; this.rainSet = 0; return; }
     const e = this.env, a = this.a; a.core.exec({ cmd: 'environment.set', cloud: e.state === 'clear' ? 0.2 : e.state === 'rain' ? 0.9 : 0.55, wind: clamp(e.wind, 0, 1) });
     if (Math.abs((this.rainSet || 0) - e.rain) > 0.05) { this.rainSet = e.rain; a.core.exec({ cmd: 'weather.set', rain: e.rain }); }
     this.fogMul = 1 + (1 - e.vis) * 1.2;
@@ -119,7 +122,7 @@ export class Ranger {
       case 'world.peak.start': return this.start();
       case 'world.peak.photo': return this.photo();
       case 'world.peak.goto': { if (!this.route) return { ok: false, code: 'peak.none', msg: 'No peak planned. Run world.peak.plan.' }; const id = c.checkpoint || 'top', st = this.route.stations.find(s => s.id === id); if (!st) return { ok: false, code: 'peak.checkpoint', msg: 'checkpoint must be one of ' + this.route.stations.map(s => s.id).join(', '), path: 'checkpoint' }; const q = this.trail.at(Math.max(0, st.s - 6)), wk = this.w.walker; wk.x = q.x; wk.z = q.z; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(wk.x, wk.z); return { ok: true, msg: 'At ' + st.name }; }
-      case 'world.peak.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'peak.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.blend = 1; this.env = this.weather.at(0); this.envApply(); return { ok: true, msg: 'Weather: ' + c.state }; }
+      case 'world.peak.weather': { if (!WEATHER[c.state]) return { ok: false, code: 'peak.weather', msg: 'state must be one of ' + Object.keys(WEATHER).join(', '), path: 'state' }; this.weather.force(c.state); this.weather.forced = true; this.weather.blend = 1; this.env = this.weather.at(0); this.envApply(); return { ok: true, msg: 'Weather: ' + c.state }; }
       case 'world.peak.stamina': this.stamina.v = clamp(+c.value, 0, 100); this.stamina.exhausted = this.stamina.v <= 0; return { ok: true, stamina: this.stamina.v };
     }
     return { ok: false, code: 'peak.unknown', msg: 'Unknown peak command' };

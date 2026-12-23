@@ -1,12 +1,13 @@
 """The rest of South Africa: every mapped street, farm road, building, dam, vineyard and place of interest, packed into quarter-degree cells.
 
-Usage (from the repository root): python3 -B tools/world/country.py south-africa-261121.osm.pbf
+Usage (from the repository root): python3 -B tools/world/country.py south-africa-261121.osm.pbf [output folder]
 Writes data/world/za/country/<row>_<col>.n0c and index.json. Source: OpenStreetMap contributors, ODbL 1.0.
 
 Cell file: gzip of  u32 length | JSON {names, pois, n: [lines, line points, areas, area points, buildings]} | columns. Every column is bytes; v = LEB128 varint, z = zigzag varint delta.
  lines      class, flags, lanes, name v, points v, then x z, y z over all points (each point relative to the one before it)
  areas      kind, points v, then x z, y z
  buildings  x z, y z (relative to the building before), width v, depth v, angle, height, kind      sizes and height in half metres, angle in 256ths of a half turn
+ outlines   corners per building (0 = the box is the outline), then east z, north z of every corner in quarter metres from the building's middle, one running delta
 Coordinates are fractions of the cell (0..65535, about 0.4 m), x east, y north. projects/templates/open-world/country.js reads this.
 """
 import array, collections, gzip, hashlib, json, math, pathlib, struct, sys, time
@@ -27,7 +28,7 @@ KINDS = {'yes': 0, 'house': 1, 'detached': 1, 'residential': 1, 'bungalow': 1, '
 POI = {'amenity': {'fuel', 'cafe', 'restaurant', 'fast_food', 'pub', 'bar', 'place_of_worship', 'police', 'hospital', 'clinic', 'pharmacy', 'bank', 'atm', 'post_office', 'library', 'townhall', 'theatre', 'cinema', 'marketplace', 'school', 'community_centre', 'ice_cream', 'taxi', 'bus_station'},
        'tourism': {'attraction', 'museum', 'viewpoint', 'hotel', 'guest_house', 'motel', 'hostel', 'camp_site', 'caravan_site', 'picnic_site', 'information', 'artwork', 'zoo', 'chalet'},
        'historic': None, 'shop': None, 'craft': {'winery', 'brewery'}, 'railway': {'station', 'halt'}, 'aeroway': {'aerodrome'}, 'natural': {'peak', 'waterfall', 'cave_entrance'}, 'waterway': {'waterfall'}, 'leisure': {'nature_reserve', 'stadium'}, 'man_made': {'lighthouse', 'windmill', 'windpump', 'silo', 'water_tower', 'communications_tower', 'mineshaft'}}
-root = pathlib.Path('data/world/za'); out = root / 'country'
+root = pathlib.Path('data/world/za'); out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else root / 'country'
 manifest = json.loads((root / 'manifest.json').read_text())
 BOXES = [r['bbox'] for r in manifest['regions'].values()]
 
@@ -38,10 +39,10 @@ def covered(lat, lon):
 
 
 class Cell:
-    __slots__ = ('names', 'ni', 'pois', 'roads', 'bl', 'areas')
+    __slots__ = ('names', 'ni', 'pois', 'roads', 'bl', 'sh', 'areas')
 
     def __init__(self):
-        self.names = ['']; self.ni = {'': 0}; self.pois = []; self.roads = []; self.bl = array.array('H'); self.areas = []
+        self.names = ['']; self.ni = {'': 0}; self.pois = []; self.roads = []; self.bl = array.array('H'); self.sh = []; self.areas = []
 
     def name(self, s):
         i = self.ni.get(s)
@@ -129,7 +130,12 @@ def building(tags, nodes):
     ca, sa = math.cos(ang), math.sin(ang); us = [x * ca + y * sa for x, y in xy]; vs = [-x * sa + y * ca for x, y in xy]; w, d = max(us) - min(us), max(vs) - min(vs)
     if w * d < 7 or w < 1.8 or d < 1.8: return
     # an L-shaped footprint keeps its true area: the box is shrunk to match
-    A = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1]))) / 2; f = min(1, max(0.55, A / (w * d))) ** 0.5; w *= f; d *= f
+    A = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1]))) / 2; full = A / (w * d); f = min(1, max(0.55, full)) ** 0.5; mu, mv = (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2; shape = None
+    # anything that is not nearly a rectangle keeps its own corners as well
+    if full < 0.93 or len(xy) > 5 and full < 0.965:
+        ring = [((b - lo) * c, (a - la) * 110570) for a, b in simplify(p, 0.45)[:-1]]; mx, my = mu * ca - mv * sa, mu * sa + mv * ca; q = [(round((x - mx) * 4), round((y - my) * 4)) for x, y in ring]; q = [a for i, a in enumerate(q) if a != q[i - 1]]
+        if 3 <= len(q) <= 60 and max(max(abs(a), abs(b)) for a, b in q) < 2000: shape = array.array('h', [v for a in q for v in a]); w /= 1; f = 1
+    w *= f; d *= f
     u, v = (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2; lat = la + (u * sa + v * ca) / 110570; lon = lo + (u * ca - v * sa) / c; b = tags.get('building'); kind = KINDS.get(b, 0)
     if kind == 0:
         t = tags.get('amenity') or ''
@@ -139,7 +145,7 @@ def building(tags, nodes):
         try: h = float(tags.get('building:levels', '')) * 3.1 + 0.6
         except Exception: h = 0
     k = key(lat, lon); x, y = quant(k, lat, lon)
-    cells[k].bl.extend((x, y, min(65000, max(1, round(w * 2))), min(65000, max(1, round(d * 2))), round((ang % math.pi) / math.pi * 256) % 256, min(255, max(0, round(h * 2))), kind)); count['building'] += 1
+    cells[k].bl.extend((x, y, min(65000, max(1, round(w * 2))), min(65000, max(1, round(d * 2))), round((ang % math.pi) / math.pi * 256) % 256, min(255, max(0, round(h * 2))), kind)); cells[k].sh.append(shape); count['building'] += 1; count['outline'] += shape is not None
 
 
 def poi(tags, lat, lon):
@@ -205,8 +211,11 @@ def encode(c):
     if c.areas:
         P = np.concatenate([np.frombuffer(a[1], np.uint16) for a in c.areas]); ap = len(P) // 2; o += [u8([a[0] for a in c.areas]), varint([len(a[1]) // 2 for a in c.areas]), zigzag(P[0::2]), zigzag(P[1::2])]
     B = np.frombuffer(c.bl, np.uint16).reshape(-1, 7)
-    if len(B): B = B[order(B[:, 0], B[:, 1])]; o += [zigzag(B[:, 0]), zigzag(B[:, 1]), varint(B[:, 2]), varint(B[:, 3]), u8(B[:, 4]), u8(B[:, 5]), u8(B[:, 6])]
-    j = json.dumps({'names': c.names, 'pois': c.pois, 'n': [len(c.roads), np_, len(c.areas), ap, len(B)]}, ensure_ascii=False, separators=(',', ':')).encode()
+    sp = 0
+    if len(B):
+        i = order(B[:, 0], B[:, 1]); B = B[i]; sh = [c.sh[k] for k in i]; some = [s for s in sh if s is not None]; P = np.concatenate([np.frombuffer(s, np.int16) for s in some]) if some else np.zeros(0, np.int16); sp = len(P) // 2
+        o += [zigzag(B[:, 0]), zigzag(B[:, 1]), varint(B[:, 2]), varint(B[:, 3]), u8(B[:, 4]), u8(B[:, 5]), u8(B[:, 6]), u8([0 if s is None else len(s) // 2 for s in sh]), zigzag(P[0::2]), zigzag(P[1::2])]
+    j = json.dumps({'names': c.names, 'pois': c.pois, 'n': [len(c.roads), np_, len(c.areas), ap, len(B), sp]}, ensure_ascii=False, separators=(',', ':')).encode()
     return struct.pack('<I', len(j)) + j + b''.join(o)
 
 
@@ -220,7 +229,7 @@ def write():
     pbf = pathlib.Path(sys.argv[1]); h = hashlib.sha256()
     with pbf.open('rb') as f:
         while b := f.read(1 << 20): h.update(b)
-    (out / 'index.json').write_text(json.dumps({'format': 'n0ise.world.country', 'version': 3, 'cell': CELL, 'classes': CLASSES, 'source': {'file': pbf.name, 'sha256': h.hexdigest(), 'license': '© OpenStreetMap contributors · ODbL 1.0'}, 'totals': dict(count), 'cells': index}, separators=(',', ':')))
+    (out / 'index.json').write_text(json.dumps({'format': 'n0ise.world.country', 'version': 4, 'cell': CELL, 'classes': CLASSES, 'source': {'file': pbf.name, 'sha256': h.hexdigest(), 'license': '© OpenStreetMap contributors · ODbL 1.0'}, 'totals': dict(count), 'cells': index}, separators=(',', ':')))
     print(len(index), 'cells', round(total / 1e6, 1), 'MB', dict(count), flush=True)
 
 
