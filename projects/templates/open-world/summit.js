@@ -2,6 +2,7 @@
 // the cableway, the tablecloth cloud, mountain plants and rocks, wildlife, the weather cycle and the hiking HUD. The rules live in summitlogic.js (tested in node).
 // Everything is built from the world's own height field, so it follows the terrain tiles as they stream in and out. Designed objects (stations, photo spots, ladders, cableway) are
 // placed on the surveyed route but are game design, not survey data; docs/SUMMIT.md lists what is surveyed, inferred and generated.
+import { cabin, dock, ropes, HANG, TRACK } from './cableway.js';
 import * as THREE from 'three';
 import { BASE } from './data.js';
 import { MOTION } from '../../../src/core/charmotion.js';
@@ -66,10 +67,12 @@ export class Summit {
     this.buildCableway(); this.buildWildlife(); this.buildClouds();
   }
   buildCableway() {
+    const w0 = p => p.y - p.dock.y;   // where you board, against the deck
     const c = this.data.cableway, G = this.group; this.cab = { pts: [c.lower, c.upper], cabins: [], t: 0, objs: [] };
-    for (const [i, p] of [c.lower, c.upper].entries()) { const g = new THREE.Group(); g.userData = { x: p.x, z: p.z, id: i ? 'cable-upper' : 'cable-lower' }; g.add(new THREE.Mesh(new THREE.BoxGeometry(9, 5, 6).translate(0, 2.5, 0), this.mat(i ? 0xcfd2d4 : 0xe9e6df))); const lab = label(p.name, 'Press F to ride'); lab.position.y = 8; g.add(lab); G.add(g); this.cab.objs.push(g); }
-    this.cab.line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x2a2d30 })); this.cab.line2 = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x2a2d30 })); G.add(this.cab.line, this.cab.line2);
-    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 3.4), this.mat(0xe9e6df, { metalness: 0.2 })); m.add(new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.2, 3.5).translate(0, -0.6, 0), this.mat(0x3a3f44))); G.add(m); this.cab.cabins.push(m); }
+    const [D0, D1] = this.cab.docks = [c.lower.dock, c.upper.dock], dx = D1.x - D0.x, dz = D1.z - D0.z, L = Math.hypot(dx, dz); Object.assign(this.cab, { nx: -dz / L, nz: dx / L, yaw: Math.atan2(dx, dz) });   // the two tracks lie either side of the line between the stations
+    for (const [i, p] of [c.lower, c.upper].entries()) { const g = new THREE.Group(); g.userData = { x: p.x, z: p.z, id: i ? 'cable-upper' : 'cable-lower' }; const d = dock(!!i); d.rotation.y = this.cab.yaw + (i ? Math.PI : 0); g.add(d); const lab = label(p.name, 'Press F to ride'); lab.position.set(p.x - p.dock.x, w0(p) + 3.2, p.z - p.dock.z); g.add(lab); G.add(g); this.cab.objs.push(g); }
+    const rope = this.mat(0x33373a, { roughness: .5, metalness: .6 }); this.cab.lines = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), rope); m.frustumCulled = false; G.add(m); return m; });
+    for (let i = 0; i < 2; i++) { const m = cabin(); m.rotation.y = this.cab.yaw; G.add(m); this.cab.cabins.push(m); }
     this.cab.live = false;
   }
   buildWildlife() {
@@ -132,12 +135,12 @@ export class Summit {
     this.scrambleGroup = g; this.group.add(g);
   }
   placeCable() {
-    const c = this.cab; if (!c) return; const w = this.w, [lo, up] = c.pts, yl = w.heightAt(lo.x, lo.z), yu = w.heightAt(up.x, up.z);
-    const okL = w.tileAt(lo.x, lo.z) && w.tileAt(lo.x, lo.z).hf, okU = w.tileAt(up.x, up.z) && w.tileAt(up.x, up.z).hf; c.live = !!(okL && okU); c.objs.forEach(o => o.visible = c.live); c.line.visible = c.line2.visible = c.cabins.forEach(m => m.visible = c.live) || c.live;
-    if (!c.live) return; c.yl = yl + 7; c.yu = yu + 7; c.objs[0].position.set(lo.x, yl, lo.z); c.objs[1].position.set(up.x, yu, up.z);
-    for (const [ln, off] of [[c.line, -1.2], [c.line2, 1.2]]) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, x = lo.x + (up.x - lo.x) * t + off, z = lo.z + (up.z - lo.z) * t, sag = Math.sin(t * Math.PI) * 14; pts.push(new THREE.Vector3(x, c.yl + (c.yu - c.yl) * t - sag, z)); } ln.geometry.setFromPoints(pts); }
+    const c = this.cab; if (!c) return; const w = this.w, [lo, up] = c.docks;
+    const okL = w.tileAt(lo.x, lo.z) && w.tileAt(lo.x, lo.z).hf, okU = w.tileAt(up.x, up.z) && w.tileAt(up.x, up.z).hf; c.live = !!(okL && okU); for (const o of [...c.objs, ...c.lines, ...c.cabins]) o.visible = c.live;
+    if (!c.live) return; c.yl = lo.y + HANG; c.yu = up.y + HANG; c.objs[0].position.set(lo.x, lo.y, lo.z); c.objs[1].position.set(up.x, up.y, up.z);
+    for (const [k, off] of [[0, -TRACK], [2, TRACK]]) { const pts = []; for (let i = 0; i <= 24; i++) { const p = this.cabPos(i / 24, off); p.y += HANG; pts.push(p); } ropes(pts, c.nx, c.nz).forEach((g, i) => { c.lines[k + i].geometry.dispose(); c.lines[k + i].geometry = g; }); }
   }
-  cabPos(t, off) { const c = this.cab, [lo, up] = c.pts, sag = Math.sin(t * Math.PI) * 14; return new THREE.Vector3(lo.x + (up.x - lo.x) * t + off, c.yl + (c.yu - c.yl) * t - sag - 2.6, lo.z + (up.z - lo.z) * t); }
+  cabPos(t, off) { const c = this.cab, [lo, up] = c.docks, sag = Math.sin(t * Math.PI) * 14; return new THREE.Vector3(lo.x + (up.x - lo.x) * t + off * c.nx, c.yl + (c.yu - c.yl) * t - sag - HANG, lo.z + (up.z - lo.z) * t + off * c.nz); }   // the middle of a car's floor
 
   /* ----- plants and rocks near the player (instanced, rebuilt as you walk) ----- */
   ensureVeg() {
@@ -242,10 +245,10 @@ export class Summit {
   gotoBeacon() { const d = this.data.summit, wk = this.w.walker; wk.x = d.x - 3; wk.z = d.z + 3; wk.vx = wk.vz = 0; wk.y = this.w.groundAt(wk.x, wk.z); return { ok: true, msg: "At Maclear's Beacon" }; }
   /* cableway: ride between the two stations. Disqualifies the foot medal. */
   nearCable() { const wk = this.w.walker, c = this.cab; if (!c || !c.live) return null; for (const [i, p] of c.pts.entries()) if (Math.hypot(wk.x - p.x, wk.z - p.z) < 14) return i; return null; }
-  startCable(dir) { const c = this.cab; if (!c || !c.live || this.cable) return { ok: false, msg: 'No cableway here' }; const d = dir == null ? this.nearCable() : dir; if (d == null) return { ok: false, code: 'summit.cable', msg: 'Walk to a cableway station first.' }; this.cable = { t: 0, up: d === 0, dur: 42 }; if (d === 0 && this.run.phase === 'ascent') this.run.useCable(); else if (d === 0) { this.run.useCable(); } this.toast('Cableway · the rotating floor is not modelled; enjoy the view.', 3000); return { ok: true, msg: this.cable.up ? 'Riding up' : 'Riding down' }; }
+  startCable(dir) { const c = this.cab; if (!c || !c.live || this.cable) return { ok: false, msg: 'No cableway here' }; const d = dir == null ? this.nearCable() : dir; if (d == null) return { ok: false, code: 'summit.cable', msg: 'Walk to a cableway station first.' }; this.cable = { t: 0, up: d === 0, dur: 42 }; if (d === 0 && this.run.phase === 'ascent') this.run.useCable(); else if (d === 0) { this.run.useCable(); } this.toast('The floor turns once on the way. Stand still and the whole city comes past.', 3600); return { ok: true, msg: this.cable.up ? 'Riding up' : 'Riding down' }; }
   rideCable(dt) {
-    const k = this.cable, c = this.cab, wk = this.w.walker; k.t += dt / k.dur; const t = clamp(k.up ? k.t : 1 - k.t, 0, 1), p = this.cabPos(t, -1.2);
-    wk.x = p.x; wk.z = p.z; wk.y = p.y + 2.6; wk.vx = wk.vz = 0; wk.vy = 0; wk.onGround = true; if (k.t >= 1) { this.cable = null; const end = k.up ? c.pts[1] : c.pts[0]; wk.x = end.x + (k.up ? 8 : 8); wk.z = end.z + 8; wk.y = this.w.groundAt(wk.x, wk.z); if (k.up && this.run.phase === 'ascent') this.toast('Top station. Now walk to Maclear\'s Beacon.', 4000); }
+    const k = this.cable, c = this.cab, wk = this.w.walker; k.t += dt / k.dur; const t = clamp(k.up ? k.t : 1 - k.t, 0, 1), p = this.cabPos(t, -TRACK), turn = c.yaw + 1.2 + t * Math.PI * 2; k.at = p; c.cabins[0].position.copy(p); c.cabins[0].userData.floor.rotation.y = t * Math.PI * 2; c.t = k.up ? t : 2 - t;
+    wk.x = p.x + Math.sin(turn) * 1.55; wk.z = p.z + Math.cos(turn) * 1.55; wk.y = p.y + .06; wk.vx = wk.vz = 0; wk.vy = 0; wk.onGround = true; if (k.t >= 1) { this.cable = null; const end = k.up ? c.pts[1] : c.pts[0]; wk.x = end.x + (k.up ? 8 : 8); wk.z = end.z + 8; wk.y = this.w.groundAt(wk.x, wk.z); if (k.up && this.run.phase === 'ascent') this.toast('Top station. Now walk to Maclear\'s Beacon.', 4000); }
   }
   photoKey() {
     const k = this.a.input.keys; const p = k.has('p'), f = k.has('f');
@@ -265,7 +268,7 @@ export class Summit {
     for (const g of this.stationObjs) { const x = g.userData.x, z = g.userData.z, ok = this.w.tileAt(x, z) && this.w.tileAt(x, z).hf; g.visible = !!ok; if (ok) { g.position.y = this.w.heightAt(x, z); g.userData.beacon.rotation.y = Math.sin(t * 0.6 + x) * 0.35; const hit = this.run.reached.has(g.userData.id); g.userData.beacon.material.emissiveIntensity = hit ? 0.1 : 0.8; g.userData.beacon.material.color.setHex(hit ? 0x7a8a5a : 0xe8873a); } }
     for (const v of this.vp) { const g = v.obj, ok = this.w.tileAt(v.x, v.z) && this.w.tileAt(v.x, v.z).hf; g.visible = !!ok; if (!ok) continue; g.position.set(v.x, this.w.heightAt(v.x, v.z) + 0.1, v.z); g.userData.cam.rotation.y = t; g.userData.ring.material.emissiveIntensity = v.taken ? 0.05 : 0.9; g.userData.ring.material.color.setHex(v.taken ? 0x7a8a5a : 0xffffff); g.userData.cam.visible = !v.taken; }
     const b = this.beaconObj, d = this.data.summit, ok = this.w.tileAt(d.x, d.z) && this.w.tileAt(d.x, d.z).hf; b.visible = !!ok; if (ok) b.position.set(d.x, this.w.heightAt(d.x, d.z), d.z);
-    const c = this.cab; if (c && c.live) { c.t = (c.t + dt / 90) % 2; const t = c.t < 1 ? c.t : 2 - c.t; c.cabins[0].position.copy(this.cabPos(t, -1.2)); c.cabins[1].position.copy(this.cabPos(1 - t, 1.2)); }
+    const c = this.cab; if (c && c.live) { c.t = (c.t + dt / 90) % 2; const t = c.t < 1 ? c.t : 2 - c.t; if (!this.cable) { c.cabins[0].position.copy(this.cabPos(t, -TRACK)); c.cabins[0].userData.floor.rotation.y = t * Math.PI * 2; } c.cabins[1].position.copy(this.cabPos(1 - t, TRACK)); c.cabins[1].userData.floor.rotation.y = -t * Math.PI * 2; }
     this.autoStart(wk);
   }
   envTick(dt) {

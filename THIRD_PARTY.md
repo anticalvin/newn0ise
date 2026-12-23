@@ -184,3 +184,7 @@ Cape rail and runway geometry and street-derived game sites in `cape-life.json`,
 `data/world/za/relief/` and `national_dem.bin` are ground heights resampled from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Terrarium; SRTM over South Africa, GEBCO at sea), attribution: https://github.com/tilezen/joerd/blob/master/docs/attribution.md. Made by `tools/world/relief.py`.
 
 Building heights marked `hs: "estimate"` in `data/world/za/{capetown,johannesburg,durban}` are derived from [Google Research Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) v1 (2023), offered under CC BY 4.0 or ODbL 1.0 and used here under ODbL 1.0. Contains modified Copernicus Sentinel data. Made by `tools/world/heights.py`.
+
+### South Africa production kits (supplied by the project owner)
+
+`assets/world/brands.webp` packs forty of the ninety-seven fictional brand cards in the owner's *SA Complete Production Kit*: original n0ise concept artwork, text outlined from typefaces under the SIL Open Font Licence (no font file is shipped). `tools/world/brands.py` builds it. The minibus taxi, the police double-cab, the pavement stalls and the cable car follow the look of the owner's *Refined Vehicles*, *Iconic Hero Assets* and *Production Kit* models, but are built again in code (`src/core/carlivery.js`, `projects/templates/open-world/market.js`, `cableway.js`); no kit mesh is shipped. No maker's, operator's or police service's real badge is used.

@@ -31,6 +31,8 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 function ahead(a, hx, hz) { const out = new Set(), cx = Math.floor(a.x / 14), cz = Math.floor(a.z / 14); for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) out.add((cx + dx) + ',' + (cz + dz)); for (let d = 21; d <= 70; d += 7) for (const o of [-3, 3]) out.add(Math.floor((a.x + hx * d + hz * o) / 14) + ',' + Math.floor((a.z + hz * d - hx * o) / 14)); return out; }
 /* metres from a car's bumper to a walker in its path, or null when they are behind it, on the pavement or too far off to matter */
 export function seesWalker(car, p, hx, hz) { const rx = p.x - car.x, rz = p.z - car.z, fwd = rx * hx + rz * hz; return fwd > 1.5 && fwd < 64 && Math.abs(rx * hz - rz * hx) < 1.55 ? Math.max(0, fwd - 2.9) : null; }
+/* Only so many people and cars can be drawn, so the nearest come first: how far out to draw each kind. bins: how many stand in each 20 m ring. */
+export function reach(bins, cap) { let n = 0; for (let i = 0; i < bins.length; i++) if ((n += bins[i]) > cap) return i * 20; return Infinity; }
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
@@ -277,8 +279,9 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0;
     for(const batch of Object.values(this.fleet))batch.count=0;
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && !a.rig) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
-      if (a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)) continue;
+      if (!drawn(a) || far(a) >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
       let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){

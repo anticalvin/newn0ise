@@ -196,7 +196,7 @@ export class Brawl {
   /* the character state: a plain speed number when idle (the old call), otherwise the action / stance / aim state */
   charState(w) {
     const world=this.w;
-    const ground=world.home?null:(x,z)=>{
+    const ground=world.home||world.summit?.cable?null:(x,z)=>{
       x+=world.origin.x;z+=world.origin.z;
       return world.pavement(x,z,world.groundAt(x,z,w.y));
     };

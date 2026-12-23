@@ -14,11 +14,11 @@ const out = {
   lengthM: +len.toFixed(1),
   // Placed by hand against the DEM (probe script in the PR notes): approximate, NOT surveyed. The summit is the highest DEM sample on the table (1084 m); the real beacon is 1086 m.
   summit: { x: -1020, z: 1930, name: "Maclear's Beacon", confidence: 'inferred from the DEM maximum, within about 30 m' },
-  cableway: { lower: { x: -2005, z: 396, name: 'Lower cableway station' }, upper: { x: -1980, z: 1490, name: 'Upper cableway station' }, confidence: 'inferred: approximate positions, not from survey data' }, pts: pts.map(p => [p[0], p[1]]),
+  cableway: { lower: { x: -1986, z: 455, y: 355.6, name: 'Lower cableway station', dock: { x: -1984, y: 363.6, z: 486 } }, upper: { x: -1982, z: 1493.5, y: 1068.5, name: 'Upper cableway station', dock: { x: -1982, y: 1067.4, z: 1475 } }, confidence: 'stations at their OpenStreetMap footprints (ways 28198399 and 28198401); deck heights fitted to the terrain, not surveyed' }, pts: pts.map(p => [p[0], p[1]]),
 };
 // Rebase the original preview's UTM origin into the current street grid.
 const {e0,n0} = JSON.parse(readFileSync('data/world/za/manifest.json')).regions.capetown;
-for (const p of [out.summit,out.cableway.lower,out.cableway.upper]) {
+for (const p of [out.summit,out.cableway.lower,out.cableway.upper,out.cableway.lower.dock,out.cableway.upper.dock]) {
   p.x += 262000-e0; p.z += n0-6241000;
 }
 out.pts = out.pts.map(([x,z]) => [+(x+(262000-e0)).toFixed(1),+(z+(n0-6241000)).toFixed(1)]);

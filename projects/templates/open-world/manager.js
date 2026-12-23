@@ -197,6 +197,7 @@ export class GeoWorld {
     return t?.decks?.at(x-t.ox,z-t.oz,h,last,way) ?? h;
   }
   groundAt(x, z, last) {
+    const cb = this.summit?.cable?.at; if (cb && Math.hypot(x - cb.x, z - cb.z) < 2.6) return cb.y + .06;   // the floor of the cable car you ride
     let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }

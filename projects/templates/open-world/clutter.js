@@ -1,6 +1,8 @@
 // What fills a street: cars parked along the kerb, power poles with their wires, trees in the pavement, bins, benches and bollards, billboards for brands that do not exist, and painted gables.
 // Where things may stand comes from the mapped roads (roads.js) and the surface raster (surface.js); which thing stands there is worked out from the OSM id, so a street is the same every visit.
 // plan() is pure and node can test it. Everything is drawn in 200 m cells: full models close by, simple ones further off, nothing beyond that.
+import { BRANDS } from './brands.js';
+import { stallShape } from './market.js';
 import * as THREE from 'three';
 import { h1, kit } from './stalls.js';
 import { CLASSES, carriageWidth, parkingOffset } from './roads.js';
@@ -64,19 +66,8 @@ export function plan(tile, region, H, near, ok) {
 }
 
 // ---------- brands that do not exist, and murals ----------
-export const ADS = [
-  ['Eish Energy', 'Wide awake. Mostly.', '#e8b21f', '#16150f', 'can'], ['Izzit Mobile', 'Can you hear me? Izzit?', '#173f5f', '#f6f2e7', 'phone'], ['Stage Six Candles', 'For when it goes', '#17130f', '#f3c36b', 'flame'], ['Now-Now Couriers', 'Not just now. Now-now.', '#b9382c', '#fbf3e2', 'arrow'],
-  ['Gogo Rooibos', 'Sit down first', '#8c3b1c', '#f8e6c4', 'cup'], ['Skedonk Motors', 'One careful owner, allegedly', '#e9e2d0', '#1f2a30', 'car'], ['Koek Air', 'Sweet, and slightly twisted', '#27788a', '#fdf6e3', 'plane'], ['Braai & Sons', 'Charcoal since breakfast', '#241c18', '#ef7d2e', 'flame'],
-  ['Taal Radio 94', 'Eleven languages, one hooter', '#efe7d6', '#a3281f', 'wave'], ['Padkos', 'Eat before the first toll gate', '#4f7a3c', '#fff7df', 'cup'], ['Vetplant Bank', 'Slow growth. Very slow.', '#dfe6d8', '#28513b', 'leaf'], ['Tackie World', 'Run like you left the iron on', '#1c1d22', '#f0eee6', 'arrow']
-];
-const COLS = 4, ROWS = 5;   // twelve posters, then eight murals
-function icon(x, k, w, h, c) {
-  x.fillStyle = x.strokeStyle = c; x.lineWidth = h * .06; x.lineCap = 'round'; const X = w * .79, Y = h * .5, r = h * .27; x.beginPath();
-  if (k === 'can') { x.roundRect(X - r * .55, Y - r, r * 1.1, r * 2, r * .2); x.fill(); } else if (k === 'phone') { x.roundRect(X - r * .5, Y - r, r, r * 2, r * .2); x.stroke(); } else if (k === 'flame') { x.moveTo(X, Y - r * 1.2); x.quadraticCurveTo(X + r * 1.2, Y + r * .2, X, Y + r); x.quadraticCurveTo(X - r * 1.2, Y + r * .2, X, Y - r * 1.2); x.fill(); }
-  else if (k === 'arrow') { x.moveTo(X - r, Y); x.lineTo(X + r, Y); x.lineTo(X + r * .3, Y - r * .7); x.moveTo(X + r, Y); x.lineTo(X + r * .3, Y + r * .7); x.stroke(); } else if (k === 'cup') { x.roundRect(X - r * .8, Y - r * .4, r * 1.4, r * 1.2, r * .25); x.fill(); x.beginPath(); x.arc(X + r * .75, Y + r * .15, r * .3, -1.5, 1.5); x.stroke(); }
-  else if (k === 'car') { x.roundRect(X - r * 1.2, Y - r * .1, r * 2.4, r * .6, r * .15); x.roundRect(X - r * .7, Y - r * .6, r * 1.3, r * .6, r * .2); x.fill(); x.beginPath(); x.arc(X - r * .7, Y + r * .55, r * .25, 0, 7); x.arc(X + r * .7, Y + r * .55, r * .25, 0, 7); x.fill(); } else if (k === 'plane') { x.moveTo(X - r * 1.1, Y + r * .3); x.lineTo(X + r * 1.2, Y - r * .9); x.lineTo(X + r * .2, Y + r); x.lineTo(X - r * .1, Y + r * .1); x.fill(); }
-  else if (k === 'wave') for (let i = 0; i < 5; i++) { const q = [.4, .9, 1.2, .7, .35][i] * r; x.moveTo(X - r + i * r * .5, Y - q); x.lineTo(X - r + i * r * .5, Y + q); x.stroke(); } else { x.moveTo(X, Y + r); x.quadraticCurveTo(X - r * 1.4, Y, X, Y - r * 1.2); x.quadraticCurveTo(X + r * 1.4, Y, X, Y + r); x.fill(); }
-}
+export const ADS = BRANDS;
+const COLS = 4, ROWS = ADS.length / 4 + 2;   // the posters, then eight murals
 const INKS = [['#d8572a', '#f0c04a', '#1f5f6b', '#f5ead2', '#20242a'], ['#2b6f8f', '#e9a23b', '#d9493a', '#f2e6cf', '#19313d'], ['#6b8f3c', '#f3d06a', '#b5402f', '#fbf3df', '#22301f'], ['#b8447a', '#f2b632', '#2a8c82', '#f8efdc', '#2a1f2b']];
 function mural(x, n, w, h) {
   const c = INKS[n % 4], R = k => h1(n, k, 83), f = i => { x.fillStyle = c[i % 5]; }; f(3 + (n > 3 ? 1 : 0)); x.fillRect(0, 0, w, h);
@@ -87,8 +78,10 @@ function mural(x, n, w, h) {
 }
 let _atlas; function atlas() {
   if (_atlas) return _atlas; const W = 512, Hh = 256, cv = document.createElement('canvas'); cv.width = W * COLS; cv.height = Hh * ROWS; const x = cv.getContext('2d');
-  for (let i = 0; i < COLS * ROWS; i++) { x.save(); x.translate(i % COLS * W, Math.floor(i / COLS) * Hh); x.beginPath(); x.rect(0, 0, W, Hh); x.clip(); if (i < ADS.length) { const [n, l, bg, fg, ic] = ADS[i]; x.fillStyle = bg; x.fillRect(0, 0, W, Hh); icon(x, ic, W, Hh, fg); x.fillStyle = fg; x.textBaseline = 'alphabetic'; x.font = '800 62px "Helvetica Neue", Arial, sans-serif'; const words = n.split(' '), two = words.length > 1 && n.length > 9; (two ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [n]).forEach((s, k) => x.fillText(s, 30, (two ? 92 : 122) + k * 62, 300)); x.font = '500 25px "Helvetica Neue", Arial, sans-serif'; x.fillText(l, 32, 212, 320); } else mural(x, i - ADS.length, W, Hh); x.restore(); }
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return _atlas = t;
+  for (let i = 0; i < COLS * ROWS; i++) { x.save(); x.translate(i % COLS * W, Math.floor(i / COLS) * Hh); x.beginPath(); x.rect(0, 0, W, Hh); x.clip(); if (i < ADS.length) { const [n, , bg, fg] = ADS[i]; x.fillStyle = bg; x.fillRect(0, 0, W, Hh); x.fillStyle = fg; x.textBaseline = 'middle'; x.font = '800 62px "Helvetica Neue", Arial, sans-serif'; x.fillText(n, 34, Hh / 2, W - 68); } else mural(x, i - ADS.length, W, Hh); x.restore(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const art = new Image(); art.onload = () => { x.drawImage(art, 0, 0); t.needsUpdate = true; }; art.src = new URL('assets/world/brands.webp', document.baseURI).href;   // the printed artwork goes over the plain names once it is here
+  return _atlas = t;
 }
 /* one mesh of textured rectangles: [x, y, z, yaw, w, h, cell]; y is the bottom edge */
 function posters(list, mat) {
@@ -118,14 +111,11 @@ export function alleys(tile, H, open, free, max = 130) {
   return out;
 }
 /* half extents of the bigger things people set out, for the walker and the car */
-const TALL = { fruit: [.85, .4], clothes: [1.1, .45], picnic: [.9, .75], guard: [1.2, 1.2] };
+const TALL = { fruit: [1.05, .42], clothes: [1.1, .45], picnic: [.9, .75], guard: [1.2, 1.2] };
 /* what people set out in a street, a park and on a beach. The working side faces +z. */
 function street(G) {
   const canopy = (k, y, r, a, b) => { for (let i = 0; i < 8; i++) { const t = i / 8 * 6.283; k.box(Math.sin(t) * r * .52, y - .12, Math.cos(t) * r * .52, r * .8, .03, r * 1.02, i & 1 ? a : b, .3, t); } };
-  const f = kit(); f.box(0, .72, 0, 1.6, .05, .75, 0x8d6b45); for (const x of [-.72, .72]) for (const z of [-.3, .3]) f.box(x, .36, z, .05, .7, .05, 0x6d5136); f.box(0, .3, 0, 1.5, .04, .65, 0x7a5a3a); const FRUIT = [0xe2862a, 0xc63a2b, 0xe8c63c, 0x7fae3f, 0xf0a93a, 0x8a3150];
-  for (let i = 0; i < 6; i++) { const x = -.64 + i * .256; f.box(x, .79, .02, .23, .09, .6, 0xb99663, .12); for (let j = 0; j < 9; j++) f.ball(x - .07 + (j % 3) * .07, .865 + (j % 2) * .02, -.2 + Math.floor(j / 3) * .2, .046, FRUIT[i]); } f.cyl(-.5, 1.3, -.25, .022, 2.6, 0xd7d4ca, 0, 6); canopy(f, 2.42, 1.15, 0xc8402f, 0xf0e8d6); f.box(1.05, .22, -.1, .4, .42, .32, 0x2f6d9c); f.box(1.05, .5, -.1, .36, .1, .3, 0x7fae3f); G.fruit = f.done();
-  const c = kit(); for (const x of [-1.1, 1.1]) for (const z of [-.5, .5]) c.cyl(x, 1.2, z, .024, 2.4, 0xb9bcbd, 0, 6); c.box(0, 2.42, -.3, 2.4, .03, .75, 0x2f6b8a, -.28); c.box(0, 2.42, .3, 2.4, .03, .75, 0x2f6b8a, .28); c.cyl(0, 1.75, -.3, .015, 2.2, 0x9a9d9e, Math.PI / 2, 6); const DYE = [0xd8572a, 0x1f5f6b, 0xf0c04a, 0xb8447a, 0x2c6f4a, 0x26356b, 0xe9e2d0];
-  for (let i = 0; i < 11; i++) c.box(-1 + i * .2, 1.38, -.3, .15, .68, .1, DYE[(i * 3) % 7]); c.box(0, .62, .3, 2, .05, .55, 0x7d6748); for (const x of [-.9, .9]) c.box(x, .3, .3, .05, .6, .4, 0x5b4a3a); for (let i = 0; i < 8; i++) c.box(-.84 + i * .24, .7, .3, .2, .1 + (i % 3) * .03, .34, DYE[(i * 5 + 1) % 7]); G.clothes = c.done();
+  G.fruit = stallShape('fruit'); G.clothes = stallShape('clothes');
   const p = kit(); for (let i = 0; i < 5; i++) p.box(0, .74, -.3 + i * .15, 1.8, .045, .13, 0x86643f); for (const s of [-1, 1]) { p.box(0, .44, s * .72, 1.8, .045, .26, 0x86643f); p.box(s * .62, .38, 0, .07, .07, 1.6, 0x6a4d30); for (const z of [-1, 1]) p.box(s * .62, .37, z * .34, .07, .82, .07, 0x6a4d30, z * .35); } G.picnic = p.done();
   for (const [n, a, b] of [['shade0', 0xd8452f, 0xf4ecda], ['shade1', 0x2a6f8f, 0xf4ecda], ['shade2', 0xe8b93a, 0xd8572a]]) { const u = kit(); u.cyl(0, 1.05, 0, .022, 2.1, 0xe5e2d8, 0, 6); canopy(u, 2.02, 1.1, a, b); u.box(.55, .025, .7, .75, .03, 1.7, b); u.box(.55, .045, .1, .75, .03, .22, a); u.box(-.6, .025, .7, .75, .03, 1.7, a); u.box(-.9, .17, -.3, .42, .3, .3, 0xe9ecec); u.box(-.9, .34, -.3, .44, .06, .32, 0xb8342c); G[n] = u.done(); }
   const g = kit(); for (const x of [-.95, .95]) for (const z of [-.95, .95]) g.box(x, .85, z, .12, 1.9, .12, 0xe9e4d6); g.box(0, 1.8, 0, 2.9, .1, 2.9, 0xcfc4a8); g.box(0, 2.3, -.95, 2.1, .95, .07, 0xd8452f); for (const s of [-1, 1]) g.box(s * 1, 2.3, 0, .07, .95, 1.9, 0xd8452f); g.box(0, 2.2, .95, 2.1, .7, .07, 0xf2ecdc); for (const x of [-1, 1]) for (const z of [-1, 1]) g.box(x, 3, z, .08, 1.3, .08, 0xf2ecdc); g.box(0, 3.72, 0, 2.8, .1, 2.8, 0xf2ecdc, .08); for (let i = 0; i < 6; i++) g.box(0, .28 + i * .27, 1.6 + (5 - i) * .16, .9, .05, .2, 0xcfc4a8); g.cyl(1.35, 3.9, 1.35, .025, 2.2, 0xe9e4d6, 0, 6); g.box(1.35, 4.75, 1.7, .02, .24, .66, 0xd8452f); g.box(1.35, 4.52, 1.7, .02, .24, .66, 0xe8b93a); G.guard = g.done();

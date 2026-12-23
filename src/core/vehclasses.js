@@ -14,7 +14,8 @@ export const VEHICLE_CLASSES = {
 };
 Object.assign(VEHICLE_CLASSES, {
   cashvan: { name: 'Cash van', model: 'cashvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.3, mass: 5200, drive: 'rwd', color: '#e9e6da', len: 5.4, special: true },
-  police: { name: 'Police saloon', model: 'police', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.63, mass: 1390, drive: 'rwd', color: '#f1f1ec', len: 4.45, special: true }
+  police: { name: 'Police saloon', model: 'police', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.63, mass: 1390, drive: 'rwd', color: '#f1f1ec', len: 4.45, special: true },
+  policevan: { name: 'Police double-cab', model: 'policevan', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.08, mass: 2050, drive: 'rwd', color: '#f3f3ee', len: 5.2, special: true }
 });   // `special`: never part of the ordinary traffic mix
 export const CLASS_ORDER = ['sedan', 'metro', 'hatch', 'suv', 'sports', 'taxi', 'bakkie', 'van', 'truck'];
 // South African street mix for traffic (shares sum to 1). Minibus taxis and bakkies are a large part of real SA traffic; this is a design choice, not a measured census.

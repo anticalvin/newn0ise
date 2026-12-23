@@ -205,7 +205,7 @@ Every outside dataset, its terms and what it made is listed in `data/world/za/so
 | Missions | **Working.** Four per city at real coordinates, given by one person at the hub, plus side jobs from people on corners, trails and farm roads. Rules are data in `quests.js`. | `quests.js`, `life.js` |
 | Traffic contact | **Working, simple.** Cars give way when two would reach a crossing together, and push each other apart when they meet. Panicking drivers crash more easily. No overtaking. | `sim.js` |
 | Animals | **Working, simple shapes.** Eighteen species by rough habitat; they graze, wander and flee. Ranges are simplified, not a survey. | `fauna.js` |
-| Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon. No maker's names or badges. | `src/core/carmodel.js` |
+| Cars | **Original lofted bodies** close in shape to an eighties saloon, a minibus taxi and a bakkie, plus a cash van and a marked police saloon and double-cab with a canopy. No maker's names or badges. | `src/core/carmodel.js` |
 | Pause screen and HUD | **Working on desktop.** Esc pauses the world. Missions, travel, map, controls and settings. | `shell.js`, `streetplay.js` |
 
 Tests: `node --test tools/quests-test.mjs tools/dorp-test.mjs`, `node tools/core-smoke.mjs "life: " --city-gpu`.
@@ -254,6 +254,8 @@ Tests: `node --test tools/crafts-test.mjs tools/goods-test.mjs tools/water-test.
 
 ## People at places, and shopfronts (December 2026)
 `streetlife.js` puts people where people gather: queues at taxi ranks, seats at spazas and cafés, groups outside shops, fruit tables on busy roads, neighbours on residential streets. Each has fixed hours, a stable id (`tile#s…`) and a place clear of walls and carriageways. E says hello. Fright (a hit, a shot) turns them into ordinary pedestrians who run. Schools, clinics, hospitals and places of worship get no group. Up to 120 a tile in the three cities, 70 elsewhere, all within the simulation's own cap.
+
+`market.js` holds the nine kinds of pavement stall (fruit, vegetables, clothing, shoes, a drum braai, vetkoek, coffee, a barber, shades and chargers). Each has its keeper and customer, sells what the shop rules know for its kind, is solid, and is drawn as instances, so a row at a rank costs one draw per kind. `brands.js` lists the forty invented brands on the billboards. `cableway.js` is the Table Mountain line: two round cars with a floor that turns once a trip, four ropes and open docks at both ends. The shapes are original and approximate the real ones; the barber does not cut hair yet. A car that hits a stall takes it down until the square kilometre is next loaded. When a street holds more than 640 people or 320 cars, the farthest are left out first.
 Walking crowds now favour streets with real shops and cafés (`Sim.draw`), so a high street is busier than a side road.
 The nearest twelve people wear one of fourteen Character Builder bodies: no two nearby share a body while one is spare, and clothes are dyed per person. Everyone further away is an instanced figure with a head, forearms, hands and shoes. Backed against a wall, the camera hides your own body instead of cutting through it. **Approximated:** bodies repeat across a city, and the two kinds of person differ visibly at the changeover.
 
