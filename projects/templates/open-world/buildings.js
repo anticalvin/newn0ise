@@ -368,15 +368,26 @@ export function gantries(tile, height) {
 
 /* Street furniture and trees for the near ring: lamp posts along roads with a pavement, trees in parks. Deterministic from OSM ids. */
 export function streetProps(tile, height, roadsOk, vegOk = null, postOk = null) {
-  const lamps = [], trees = [], ix = roadIndex(tile);
+  const lamps = [], trees = [], ix = roadIndex(tile, height);
   for (const r of tile.roads) {
     if (!roadsOk(r) || r.p.length < 4) continue;
-    if (r.tunnel === 'yes' || r.dirt || (tile.country && !tile.town && !/^(motorway|trunk)$/.test(r.c))) continue; const kind = lampKind(r.c), wide = kind === 1 && !/yes/.test(r.oneway || ''), deck = r.deck ? deckVerts(r) : null; let acc = hash(r.id) * 24, side = hash(r.id * 3) > 0.5 ? 1 : -1;
+    if (r.tunnel === 'yes' || r.tunnel === 'building_passage' || (r.bridge && r.bridge !== 'no' && !r.deck) || r.dirt || (tile.country && !tile.town && !/^(motorway|trunk)$/.test(r.c))) continue; const kind = lampKind(r.c), wide = kind === 1 && !/yes/.test(r.oneway || ''), deck = r.deck ? deckVerts(r) : null; let acc = hash(r.id) * 24, side = hash(r.id * 3) > 0.5 ? 1 : -1;
     for (let i = 0; i < r.p.length - 2; i += 2) {
       const ax = r.p[i] / 10, az = r.p[i + 1] / 10, bx = r.p[i + 2] / 10, bz = r.p[i + 3] / 10, L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
       const nx = -(bz - az) / L, nz = (bx - ax) / L, gap = LAMPS[kind].gap;
       const off = carriageWidth(r) / 2 + (deck ? .25 : kind === 2 ? 1.7 : 1.35);     // at the back of the kerb or on the parapet, never on the carriageway, whatever the road's width
-      let d = acc; for (; d < L; d += gap) { if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; if (x < 0 || z < 0 || x > 1000 || z > 1000 || (!deck && (ix.cover(x, z, .5) || (postOk && !postOk(x, z))))) continue; lamps.push([x, deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z), z, Math.atan2(-nx * side, -nz * side), kind, deck ? 1 : 0]); }
+      let d = acc; for (; d < L; d += gap) { if (wide) side = -side; const u = d / L, x = ax + (bx - ax) * u + nx * off * side, z = az + (bz - az) * u + nz * off * side; const y = deck ? deck[i / 2] * (1 - u) + deck[i / 2 + 1] * u : height(x, z);
+        // The whole pole footprint must be outside every occupied carriageway at
+        // its actual height (including its own road and nearby parallel decks).
+        // A seam halo is reserved for adjacent tile roads that are not yet indexed;
+        // keep the lamps back rather than placing a post through an unseen lane.
+        const seam = 12, size = tile.size || 1000, lyr = Number(r.layer) || (deck ? 1 : 0);
+        if (x < seam || z < seam || x > size - seam || z > size - seam ||
+            ix.coverSame(x,z,deck ? .15 : .50,null,lyr,y) || (!deck && ix.cover(x,z,.4)) ||
+            (!deck && postOk && !postOk(x, z))) continue;
+        // A ground pole must not pass vertically through an overhead motorway.
+        if (!deck && [3,6,9,12].some(dy => dy < LAMPS[kind].head && ix.coverSame(x,z,.22,null,lyr,y+dy))) continue;
+        lamps.push([x,y,z,Math.atan2(-nx * side, -nz * side),kind,deck ? 1 : 0]); }
       acc = d - L;
     }
   }

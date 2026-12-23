@@ -394,7 +394,7 @@ export function tangent(pts, i) {
   const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L];
 }
 /* points i..j of a line, keeping its end directions */
-export function cut(pts, i, j) { const o = pts.slice(i, j + 1); if (i === 0) o.t0 = pts.t0; if (j === pts.length - 1) o.t1 = pts.t1; return o; }
+export function cut(pts, i, j) { const o = pts.slice(i, j + 1); o.t0 = tangent(pts, i); o.t1 = tangent(pts, j); return o; }
 /* At every point where pieces of road end, pair the two that continue each other best and give both the bisecting direction. Map: road -> [start direction, end direction]. */
 export function endMitres(tile) {
   const at = new Map(), out = new Map();

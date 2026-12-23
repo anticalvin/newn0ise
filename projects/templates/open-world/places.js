@@ -3,6 +3,7 @@
 // café tables outside cafés and restaurants, and for fuel stations a forecourt canopy with pumps beside the road. Names are OSM data; signs carry the
 // name as plain text only (no brand logos). Geometry is small and per tile; textures are disposed with the tile.
 import { kit } from './stalls.js';
+import { CLASSES, roadIndex, laneInfo } from './roads.js';
 import * as THREE from 'three';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -27,23 +28,76 @@ function tableGeo() { if (_table) return _table; const parts = [[0, 0.72, 0, 0.8
   for (const [x, y, z, sx, sy, sz] of parts) { const b = new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), o = P.length / 3; P.push(...b.attributes.position.array); for (const i of b.index.array) I.push(i + o); }
   _table = new THREE.BufferGeometry(); _table.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); _table.setIndex(I); _table.computeVertexNormals(); return _table; }
 
+/* Ground-access roads for a real walk-in frontage, never controlled-access
+   carriageways, ramps, tunnels or elevated decks. Index in 40m cells. */
+export function frontageRoads(data) {
+  const cells = new Map(), C = 40;
+  for (const r of data.roads || []) {
+    if (!CLASSES[r.c] || /^(motorway|trunk_link|primary_link|secondary_link|tertiary_link|track|cycleway)/.test(r.c) || r.motorroad==='yes' || r.foot==='no' || (r.c==='trunk' && laneInfo(r).sidewalk!=='mapped') ||
+        r.deck || (r.bridge && r.bridge !== 'no') || (r.tunnel && r.tunnel !== 'no') || Number(r.layer) > 0) continue;
+    for (let i=0;i+3<r.p.length;i+=2) {
+      const ax=r.p[i]/10, az=r.p[i+1]/10, bx=r.p[i+2]/10, bz=r.p[i+3]/10, dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;
+      if(!L2)continue; const q={ax,az,dx,dz,L2};
+      for(let x=Math.floor((Math.min(ax,bx)-45)/C);x<=Math.floor((Math.max(ax,bx)+45)/C);x++)
+        for(let z=Math.floor((Math.min(az,bz)-45)/C);z<=Math.floor((Math.max(az,bz)+45)/C);z++){
+          const k=x+','+z;(cells.get(k)||cells.set(k,[]).get(k)).push(q);
+        }
+    }
+  }
+  return (x,z,nx,nz) => {
+    let b=null, best=45;
+    for(const q of cells.get(Math.floor(x/C)+','+Math.floor(z/C))||[]){
+      const t=Math.max(0,Math.min(1,((x-q.ax)*q.dx+(z-q.az)*q.dz)/q.L2)), X=q.ax+q.dx*t,Z=q.az+q.dz*t,d=Math.hypot(X-x,Z-z);
+      if(d>=best || (X-x)*nx+(Z-z)*nz<d*.15)continue;
+      b={x:X,z:Z,d};best=d;
+    }
+    return b;
+  };
+}
+
 /* where a shop goes: a wall that faces the street, near its point on the map, with `want` metres of it still free. taken: edge -> [[from, to]] in metres, so two shops never share a piece of wall */
 const HOLY = /^(church|cathedral|chapel|mosque|temple|synagogue)$/;   // no shopfronts on these
-export function shopWall(data, cent, x, z, maxD, free, roadNear, want, taken, holy = false) {
-  const C = []; for (let bi = 0; bi < data.buildings.length; bi++) {
-    const [cx, cz] = cent[bi]; if (Math.abs(cx - x) > 90 || Math.abs(cz - z) > 90 || (!holy && HOLY.test(data.buildings[bi].k))) continue; const p = data.buildings[bi].p, n = p.length / 2;
-    let turn = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; turn += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const sg = turn > 0 ? 1 : -1;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, ex = p[j * 2] / 10 - ax, ez = p[j * 2 + 1] / 10 - az, L = Math.hypot(ex, ez); if (L < 3.5) continue; const s = Math.max(0, Math.min(L, ((x - ax) * ex + (z - az) * ez) / L)), d = Math.hypot(x - ax - ex * s / L, z - az - ez * s / L); if (d <= maxD) C.push({ key: bi + ':' + i, ax, az, ux: ex / L, uz: ez / L, nx: sg * ez / L, nz: -sg * ex / L, L, s, d }); }
+export function shopWall(data, cent, x, z, maxD, free, roadNear, want, taken, access = frontageRoads(data), clear = null, holy = false) {
+  const C = [];
+  for (let bi = 0; bi < data.buildings.length; bi++) {
+    const parent=data.buildings[bi], [cx, cz] = cent[bi]; if (!parent.parts?.length && (Math.abs(cx - x) > 90 || Math.abs(cz - z) > 90)) continue; if (!holy && HOLY.test(parent.k)) continue;
+    // Building renderer emits parts instead of the parent outline. Ground floor
+    // tenants must attach to a visible ground-level part, not a phantom outline.
+    const actual=parent.parts?.length ? parent.parts : [parent];
+    for(let pi=0;pi<actual.length;pi++){
+      const b=actual[pi],p=b.p||[],n=p.length/2;if(n<3 || (b.mh||0)>.45 || b.h<3.9 || b.post)continue;
+      let turn=0;for(let i=0;i<n;i++){const j=(i+1)%n;turn+=p[i*2]*p[j*2+1]-p[j*2]*p[i*2+1];}
+      if(Math.abs(turn)<800)continue;
+      const sg=turn>0?1:-1;
+      for(let i=0;i<n;i++){
+        const j=(i+1)%n,ax=p[i*2]/10,az=p[i*2+1]/10,ex=p[j*2]/10-ax,ez=p[j*2+1]/10-az,L=Math.hypot(ex,ez);
+        if(L<3.5)continue;
+        const s=Math.max(0,Math.min(L,((x-ax)*ex+(z-az)*ez)/L)),d=Math.hypot(x-ax-ex*s/L,z-az-ez*s/L);
+        if(d<=maxD)C.push({key:bi+':'+pi+':'+i,ax,az,ux:ex/L,uz:ez/L,nx:sg*ez/L,nz:-sg*ex/L,L,s,d,building:b,owner:parent});
+      }
+    }
   }
-  C.sort((a, b) => a.d - b.d); let best = null, bs = 1e9;
-  for (const c of C.slice(0, 14)) {
-    if (c.d > bs) break; const w = Math.min(want, c.L - .5), hw = w / 2, T = taken.get(c.key) || [], fits = m => m >= hw + .2 && m <= c.L - hw - .2 && T.every(([a, b]) => m + hw < a - .15 || m - hw > b + .15); if (w < 2.6) continue;
-    let at = null; const s0 = Math.max(hw + .2, Math.min(c.L - hw - .2, c.s)); for (let k = 0; k < 40 && at === null; k++) for (const e of k ? [1, -1] : [1]) if (fits(s0 + e * k * .6)) { at = s0 + e * k * .6; break; } if (at === null) continue;
-    const px = c.ax + c.ux * at, pz = c.az + c.uz * at; if (free && (!free(px + c.nx * 1.6, pz + c.nz * 1.6) || !free(px + c.nx * 4.5, pz + c.nz * 4.5))) continue;
-    const r = roadNear?.(px + c.nx * 3, pz + c.nz * 3); let road = 30; if (r) { const dx = r.x - px, dz = r.z - pz, l = Math.hypot(dx, dz) || 1; road = l * (dx * c.nx + dz * c.nz > l * .35 ? 1 : 2.4); }
-    const score = c.d + Math.abs(at - s0) * .5 + Math.min(45, road) * .9; if (score < bs) { bs = score; best = { ...c, at, w, px, pz }; }
+  C.sort((a,b)=>a.d-b.d);let best=null,bs=1e9;
+  for(const c of C.slice(0,28)){
+    if(c.d>bs)break;
+    const w=Math.min(want,c.L-.5),hw=w/2,T=taken.get(c.key)||[],fits=m=>m>=hw+.2&&m<=c.L-hw-.2&&T.every(([a,b])=>m+hw<a-.15||m-hw>b+.15);
+    if(w<2.6)continue;
+    let at=null;const s0=Math.max(hw+.2,Math.min(c.L-hw-.2,c.s));
+    for(let k=0;k<40&&at===null;k++)for(const e of k?[1,-1]:[1])if(fits(s0+e*k*.6)){at=s0+e*k*.6;break;}
+    if(at===null)continue;
+    const px=c.ax+c.ux*at,pz=c.az+c.uz*at;
+    if(!access(px,pz,c.nx,c.nz))continue;
+    // Test the entire door, wall panel and projecting awning footprint. Use
+    // the real grade so a high flyover alone is not treated as the street.
+    const samples=[-.8,0,.8].flatMap(u=>[.35,1.4,2.5].map(v=>[px+c.ux*hw*u+c.nx*v,pz+c.uz*hw*u+c.nz*v]));
+    if(clear && !samples.every(([a,b])=>clear(a,b)))continue;
+    if(free && !samples.every(([a,b])=>free(a,b)))continue;
+    const r=access(px,pz,c.nx,c.nz),road=r.d;
+    const score=c.d+Math.abs(at-s0)*.5+road*.9;
+    if(score<bs){bs=score;best={...c,at,w,px,pz};}
   }
-  if (best) taken.set(best.key, [...(taken.get(best.key) || []), [best.at - best.w / 2, best.at + best.w / 2]]); return best;
+  if(best)taken.set(best.key,[...(taken.get(best.key)||[]),[best.at-best.w/2,best.at+best.w/2]]);
+  return best;
 }
 
 /* many painted boxes in one mesh, written straight into arrays: a busy street has thousands of them */
@@ -89,7 +143,7 @@ export class Places {
   build(t, H, roadNear, free = null, pavement = null) {
     t.doors = []; t.seats = []; t.pumps = []; const g = new THREE.Group(); g.name = 'places'; const disp = []; g.userData.disp = disp; let n = 0;
     const add = (geo, mat, x, y, z, sx, sy, sz, yaw = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
-    const data = t.data, cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
+    const data = t.data, access=frontageRoads(data), ix=roadIndex(data,H), clear=(x,z)=>!ix.coverSame(x,z,.28,null,0,H(x,z)), cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
     const pois = (data.pois || []).filter(p => p.k === 'amenity:fuel' || (p.n && (p.k.startsWith('shop:') || /^amenity:(restaurant|cafe|fast_food|bar|pub|bank|pharmacy|ice_cream|nightclub|cinema|theatre|library|post_office|taxi|bus_station|clinic|dentist|doctors|gym|car_wash|community_centre|police|hospital|school|kindergarten|university|college|fire_station|townhall|courthouse|place_of_worship)$/.test(p.k) || /^(tourism:(hotel|guest_house|hostel|motel|museum)|craft:(winery|brewery))$/.test(p.k)))).sort((a, b) => PRIORITY(a.k) - PRIORITY(b.k));
     const atlas = document.createElement('canvas'); atlas.width = AW * COLS; atlas.height = AH * Math.max(1, Math.ceil(Math.min(MAX_SIGNS, pois.length) / COLS)); const taken = new Map(), fr = boxes(), wp = [], wu = [], wi = []; const ctx = atlas.getContext('2d');
     const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = []; let slot = 0;
@@ -98,7 +152,7 @@ export class Places {
       const k = poi.k, x = poi.x / 10, z = poi.z / 10;
       if (k === 'amenity:fuel') { this.fuel(g, poi, x, z, H, roadNear, add, disp, t); n++; continue; }
       if (slot >= MAX_SIGNS) continue;
-      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, k === 'amenity:place_of_worship'); if (!f) continue;
+      const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
       t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship') { n++; continue; }   // a door you can be sent to, not a shopfront
       const st = STYLE[k] || generic(k), w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)

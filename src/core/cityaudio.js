@@ -2,23 +2,23 @@
 // a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, honks from cars stuck in a queue, crash sounds from
 // world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Everything is synthesised (no files), pooled, and prioritised by distance.
 // What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
-import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix } from './city/audiomap.js';
+import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix, suiteShelter, suiteBed } from './city/audiomap.js';
 import { HANDLING } from './handling.js';
 
 export class CityAudio {
-  constructor(app, geo) { this.a = app; this.geo = geo; this.v = []; this.held = new Map(); this.stats = { voices: 0, active: 0, honks: 0, crashes: 0, bed: null, indoor: 0 }; this.built = false; this.indoorTarget = 0; this.indoor = 0; this.hornT = 0; this.chirpT = 0; this.bound = null; this.off = null; }
+  constructor(app, geo) { this.a = app; this.geo = geo; this.v = []; this.held = new Map(); this.stats = { voices: 0, active: 0, honks: 0, crashes: 0, bed: null, indoor: 0 }; this.built = false; this.indoorTarget = 0; this.indoor = 0; this.shelter = 0; this.hornT = 0; this.chirpT = 0; this.bound = null; this.off = null; }
   get ctx() { const fx = this.a.fx; return fx && fx.sound && fx.audio && fx.audio.state === 'running' ? fx.audio : null; }
   noise(c) { if (this._nb) return this._nb; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = (Math.random() * 2 - 1) * 0.5 + l * 6; } return (this._nb = b); }
   layer(c, type, f, q) { const s = c.createBufferSource(); s.buffer = this.noise(c); s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return { s, fl, g }; }
   build(c) {
     this.out = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.out.connect(this.lp); this.lp.connect(this.a.fx.out);
-    this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'bandpass', 650, 0.6) };
+    this.bed = { traffic: this.layer(c, 'lowpass', 420, 0.5), wind: this.layer(c, 'lowpass', 260, 0.5) };
     this.squeal = this.layer(c, 'bandpass', 1800, 6); this.squeal.g.disconnect(); this.squeal.g.connect(this.a.fx.out);
     // Insects are a soft, band-limited rustle, not a sustained 4.3 kHz whistle.
     // The low-frequency pulse MUST modulate an intermediate gain: Web Audio adds
     // connected signals to AudioParam automation, so modulating the final gain
     // would leak a loud sound even when the day/night envelope is zero.
-    const cr = this.layer(c, 'bandpass', 2400, 1.1), pulse = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    const cr = this.layer(c, 'bandpass', 1150, 0.6), pulse = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
     cr.fl.disconnect(); cr.fl.connect(pulse); pulse.connect(cr.g);
     pulse.gain.value = 0.6; lfo.frequency.value = 17; lg.gain.value = 0.4;
     lfo.connect(lg); lg.connect(pulse.gain); lfo.start(); this.crickets = cr.g;
@@ -37,7 +37,7 @@ export class CityAudio {
       this.a.fx.play(e.kind === 'shot' ? 'rock' : e.strength > 0.55 ? 'rock' : 'thud', Math.min(1, 0.4 + e.strength), pos); this.stats.crashes++; });
   }
   honk(c, pos, t) { const g = this.a.fx.dest(pos, 0.12); if (!g) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), gn = c.createGain(); o1.type = o2.type = 'square'; o1.frequency.value = 410; o2.frequency.value = 515; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g.vol, t + 0.02); gn.gain.setValueAtTime(g.vol, t + 0.32); gn.gain.linearRampToValueAtTime(0, t + 0.4); o1.connect(gn); o2.connect(gn); gn.connect(g.node); o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45); this.stats.honks++; }
-  chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 2200 + Math.random() * 1500; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.018, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
+  chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 950 + Math.random() * 450; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.004, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
   update(dt) {
     const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { this.pause(); return; }
     if (!this.built) this.build(c); this.bind(); const t = c.currentTime, cam = this.a.camera, ox = geo.origin.x, oz = geo.origin.z;
@@ -46,12 +46,14 @@ export class CityAudio {
     if (L.positionX) { L.positionX.value = cam.position.x; L.positionY.value = cam.position.y; L.positionZ.value = cam.position.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
     else { L.setPosition(cam.position.x, cam.position.y, cam.position.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
     // inside the streamed shop's footprint: muffle the street (the same frame the store collision uses)
-    { const F = geo.storeFrame; let inside = 0; if (geo.storeActive && F && !geo.driving) { const dx = geo.walker.x - F.cx, dz = geo.walker.z - F.cz, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; inside = Math.abs(lx) < F.w / 2 && Math.abs(lz) < F.d / 2 ? 1 : 0; } this.indoorTarget = inside; }
+    { const F = geo.storeFrame; let inside = 0; if (geo.storeActive && F && !geo.driving) { const dx = geo.walker.x - F.cx, dz = geo.walker.z - F.cz, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), lx = dx * cy - dz * sy, lz = dx * sy + dz * cy; inside = Math.abs(lx) < F.w / 2 && Math.abs(lz) < F.d / 2 ? 1 : 0; } this.indoorTarget = Math.max(inside, suiteShelter(geo)); }
     // indoor filter
     this.indoor += (this.indoorTarget - this.indoor) * (1 - Math.exp(-dt * 6)); const inf = indoorFilter(this.indoor), mix = cabinMix(geo.radio?.priority?.()); this.lp.frequency.setTargetAtTime(inf.cutoff, t, 0.05); this.out.gain.setTargetAtTime(inf.gain * mix.street, t, 0.12); this.stats.indoor = +this.indoor.toFixed(2);
+    // Separate outdoor bed fade. Do not attenuate the shared FX bus or TV.
+    this.shelter += (suiteShelter(geo) - this.shelter) * (1 - Math.exp(-dt * 9));
     // voices on the nearest cars
     const cars = [], cx = cam.position.x + ox, cz = cam.position.z + oz;
-    for (const a of geo.sim.actors.values()) { if (a.kind !== 'car' || (a.tier !== 'near' && a.tier !== 'medium')) continue; const d = Math.hypot(a.x - cx, a.z - cz); if (d < 95) cars.push({ a, id: a.id, d }); }
+    for (const a of geo.sim.actors.values()) { if (a.kind !== 'car' || (a.tier !== 'near' && a.tier !== 'medium')) continue; let d = Math.hypot(a.x - cx, a.z - cz); if (geo.home && d < 95) d = Math.hypot(d, geo.walker.y - geo.heightAt(a.x, a.z)); if (d < 95) cars.push({ a, id: a.id, d }); }
     const pick = assignVoices(cars, this.held, this.v.length), picked = new Set(pick), free = this.v.filter(v => !picked.has(v.id));
     this.held = new Map(); let active = 0;
     for (const id of pick) {
@@ -66,9 +68,9 @@ export class CityAudio {
     for (const vo of this.v) if (!this.held.has(vo.id)) { vo.id = null; vo.g.gain.setTargetAtTime(0, t, 0.1); }
     this.stats.active = active;
     // bed
-    const S = geo.sim.stats, hour = this.a.env.p.time, wind = this.a.env.p.wind != null ? this.a.env.p.wind : 0.3, am = ambience(hour, S.cars, wind); this.stats.bed = am;
-    this.bed.traffic.g.gain.setTargetAtTime(am.traffic, t, 0.5); this.bed.wind.g.gain.setTargetAtTime(am.wind, t, 0.5); this.crickets.gain.setTargetAtTime(am.crickets * 0.012, t, 1);
-    this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 0.4 + Math.random() * 2.2 / am.birds; }
+    const S = geo.sim.stats, hour = this.a.env.p.time, wind = this.a.env.p.wind != null ? this.a.env.p.wind : 0.3, am = suiteBed(ambience(hour, S.cars, wind), this.shelter); this.stats.bed = am;
+    this.bed.traffic.g.gain.setTargetAtTime(am.traffic, t, 0.5); this.bed.wind.g.gain.setTargetAtTime(am.wind, t, 0.5); this.crickets.gain.setTargetAtTime(am.crickets * 0.006, t, geo.home ? 0.2 : 1);
+    this.chirpT -= dt; if (am.birds > 0.12 && this.chirpT <= 0) { this.chirp(c, t + 0.01); this.chirpT = 2.5 + Math.random() * 4 / am.birds; }
     // the player's own engine and tyres
     const car = geo.car, fx = this.a.fx;
     if (geo.driving) {
