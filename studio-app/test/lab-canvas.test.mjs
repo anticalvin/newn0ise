@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RATIOS,dimsFor,normalize,flipped,frameViewBox,fromLegacyAspect,labelFor,clampDim} from '../../src/lab-canvas.js';
+import {RATIOS,dimsFor,normalize,flipped,frameViewBox,fromLegacyAspect,labelFor,clampDim,setupAtSize} from '../../src/lab-canvas.js';
 import {createDefinition,exportVectorSVG,viewBox,generateGeometry} from '../../src/vector-generator.js';
 
 test('presets keep the long side at 700 and flip orientation', () => {
@@ -35,4 +35,24 @@ test('exported SVG width, height and viewBox agree with the chosen canvas', () =
   const m = /width="(\d+)" height="(\d+)" viewBox="([^"]+)"/.exec(framed); const [x,y,w,h] = m[3].split(' ').map(Number);
   assert.equal(+m[1],700); assert.equal(+m[2],394); assert.ok(Math.abs(w/h-700/394) < 1e-3);
   const base = viewBox(generateGeometry(def)); assert.equal(h,base[3]);
+});
+
+test('forced canvas setup sizes before paint, preserves renderer/options, restores p5 methods', () => {
+  const old=globalThis.window, calls=[];
+  const create=(...a)=>{calls.push(['create',...a]);return 'renderer';};
+  const resize=(...a)=>{calls.push(['resize',...a]);};
+  globalThis.window={width:100,height:100,createCanvas:create,resizeCanvas:resize};
+  try {
+    const result=setupAtSize(394,700,()=>{
+      assert.equal(window.createCanvas(600,360,'WEBGL','canvas'),'renderer');
+      window.resizeCanvas(20,20,true);
+      calls.push(['paint']);return 42;
+    });
+    assert.equal(result,42);
+    assert.deepEqual(calls,[['resize',394,700,true],['create',394,700,'WEBGL','canvas'],['resize',394,700,true],['paint']]);
+    assert.equal(window.createCanvas,create);assert.equal(window.resizeCanvas,resize);
+    assert.throws(()=>setupAtSize(1,2,()=>{throw Error('sketch error');}),/sketch error/);
+    assert.equal(window.createCanvas,create);assert.equal(window.resizeCanvas,resize);
+    setupAtSize(0,0,()=>assert.equal(window.createCanvas,create));
+  } finally {if(old===undefined)delete globalThis.window;else globalThis.window=old;}
 });
