@@ -9,6 +9,10 @@ export const VEHICLE_CLASSES = {
   van: { name: 'Delivery van', model: 'utility', scale: [1.0, 1.3, 1.1], profile: 'drive.van', wb: 3.3, mass: 2400, drive: 'rwd', color: '#d9d6cc', len: 5.4 },
   truck: { name: 'Heavy truck', model: 'utility', scale: [1.22, 1.75, 1.8], profile: 'drive.truck', wb: 4.8, mass: 7500, drive: 'rwd', color: '#c4452f', len: 8.5 },
 };
+Object.assign(VEHICLE_CLASSES, {
+  cashvan: { name: 'Cash van', model: 'cashvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.3, mass: 5200, drive: 'rwd', color: '#e9e6da', len: 5.4, special: true },
+  police: { name: 'Police saloon', model: 'police', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.63, mass: 1390, drive: 'rwd', color: '#f1f1ec', len: 4.45, special: true }
+});   // `special`: never part of the ordinary traffic mix
 export const CLASS_ORDER = ['sedan', 'sports', 'taxi', 'bakkie', 'van', 'truck'];
 // South African street mix for traffic (shares sum to 1). Minibus taxis and bakkies are a large part of real SA traffic; this is a design choice, not a measured census.
 export const TRAFFIC_MIX = [['sedan', 0.5], ['taxi', 0.2], ['bakkie', 0.14], ['van', 0.08], ['sports', 0.03], ['truck', 0.05]];
@@ -16,5 +20,5 @@ export function pickClass(r) { let s = 0; for (const [id, p] of TRAFFIC_MIX) { s
 // how each class looks and paces in AI traffic: instance scale relative to the 4.4 m traffic body (length, height, width), speed and acceleration multipliers, colour override
 export const TRAFFIC_LOOK = {
   sedan: { s: [1, 1, 1], speed: 1, acc: 1 }, sports: { s: [0.98, 0.86, 1.02], speed: 1.12, acc: 1.4, }, taxi: { s: [1.08, 1.32, 1.28], speed: 1.0, acc: 0.8, color: [0.13, 0.06, 0.86] },
-  bakkie: { s: [1.06, 1.08, 1.18], speed: 0.95, acc: 0.9 }, van: { s: [1.04, 1.36, 1.22], speed: 0.9, acc: 0.75, color: [0.08, 0.04, 0.82] }, truck: { s: [1.24, 1.95, 1.9], speed: 0.8, acc: 0.5 },
+  bakkie: { s: [1.06, 1.08, 1.18], speed: 0.95, acc: 0.9 }, van: { s: [1.04, 1.36, 1.22], speed: 0.9, acc: 0.75, color: [0.08, 0.04, 0.82] }, truck: { s: [1.24, 1.95, 1.9], speed: 0.8, acc: 0.5 }, cashvan: { s: [1.1, 1.5, 1.24], speed: 0.85, acc: 0.6, color: [0.12, 0.14, 0.88] }, police: { s: [1, 1, 1], speed: 1.1, acc: 1.3, color: [0.14, 0.1, 0.94] },
 };

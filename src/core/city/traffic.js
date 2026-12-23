@@ -50,6 +50,7 @@ export class Traffic {
         const sj = car.cum[i]; if (sj < car.s - R) continue; if (sj - car.s > 28) break; const key = cl.get(keyOf(car.pts[i])); if (!key) continue;
         let n = this.nodes.get(key); if (!n) this.nodes.set(key, n = { holder: null });
         if (n.holder === car && car.holds !== key) n.holder = null;
+        if (n.holder && n.holder !== car && car.wait > 40 && n.holder.wait > 20) { n.holder.holds = null; n.holder = car; car.holds = key; car.relS = sj + R * 0.8; }   // the token belongs to a car that cannot use it
         if (n.holder === car) break;
         if (n.holder && (n.holder.done || n.holder.holds !== key || !cars.includes(n.holder))) n.holder = null;
         car.jkey = key; car.jd = sj - car.s;
@@ -60,6 +61,8 @@ export class Traffic {
         const line = sj - car.s - R; if (line > 0.5 && line < gap) { gap = line; vl = 0; }   // a car already inside the zone is committed and keeps going (stopping there is how junctions gridlock)
         break;   // only the next junction ahead matters: holding two at once is how two cars deadlock each other
       }
+      if (car.wait > 40 && gap < 8 && !cars.some(o => o.id < car.id && o.wait > 40 && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 14)) {   // one at a time
+        gap = 8; vl = 3; }
       car.gap = gap; car.vl = vl;
       const dv = car.v - vl, sStar = IDM.s0 + Math.max(0, car.v * IDM.T + car.v * dv / (2 * Math.sqrt(IDM.a * IDM.b))), acc = IDM.a * (1 - (car.v / IDM.v0) ** 4 - (gap < 1e8 ? (sStar / Math.max(0.1, gap)) ** 2 : 0));
       car.v = Math.max(0, car.v + Math.max(-9, acc) * dt);
@@ -73,9 +76,10 @@ export class Traffic {
         const conflicts = p => Math.abs(dx*p.hx+dz*p.hz) < IDM.len && Math.abs(dx*p.hz-dz*p.hx) < 1.85;
         return conflicts(next) || conflicts(o.pos);
       });
-      if (blocked) car.v = 0;
+      if (blocked && car.wait < 40) car.v = 0;   // after 40 s of a standstill nobody can win, one car squeezes through and the knot unties
       else { car.s += car.v * dt; car.pos = next; }
-      car.wait = car.v < 0.1 ? car.wait + dt : 0;
+      if (car.v >= 0.1) car.free = (car.free || 0) + dt; else car.free = 0;
+      car.wait = car.v < 0.1 || (car.wait > 40 && car.free < 4) ? car.wait + (car.v < 0.1 ? dt : 0) : 0;   // keep squeezing for a few seconds once it starts moving
       if (car.s >= car.cum[car.cum.length - 1] - 1) car.done = true;
     }
     for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {   // safety accounting: same lane, same direction, closer than a car length is an overlap

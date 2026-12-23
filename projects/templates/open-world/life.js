@@ -1,0 +1,180 @@
+// The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
+// Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
+import * as THREE from 'three';
+import { Stalls, h1 } from './stalls.js';
+import { Fauna } from './fauna.js';
+import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, goods, till, RESTOCK, VAN_CASH } from './quests.js';
+import { carriageWidth } from './roads.js';
+import { palette } from './rig.js';
+import { boxPush } from './solid.js';
+import { STARS } from './police.js';
+
+const SAVE = 'n0ise.za.life.v1', CREW = { Nightjars: 0x4b3a5c, 'Glass Tide': 0x1f5a63, Kestrels: 0x8a3b2a, Guards: 0x23344c };
+const say = q => q[Math.floor(Math.random() * q.length)];
+const KEEPER = ['Eish. Not again.', 'Take it. Take it and go.', 'My cousin is a policeman, you know.'], THANKS = ['Sharp sharp.', 'You are a good one.', 'Next time I pay double. Maybe.'];
+
+export class Life {
+  constructor(world) {
+    this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
+    this.people = new Map(); this.foes = []; this.robbed = new Map(); this.quest = null; this.target = null; this.holding = false; this.event = null; this.van = null; this.t = 0; this.vanT = 6; this.route = null; this.routeT = 0; this.card = null;
+    const dot = document.createElement('canvas'); dot.width = dot.height = 64; const x = dot.getContext('2d'); x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(32, 32, 26, 0, 7); x.fill(); x.fillStyle = '#fff'; for (const i of [-1, 0, 1]) { x.beginPath(); x.arc(32 + i * 13, 32, 4.4, 0, 7); x.fill(); }
+    this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(vec3(1.),.55*(1.-vY)*(1.-vY));}' }));
+    beam.scale.set(1, 46, 1); this.ring = ring; this.beacon = new THREE.Group(); this.beacon.add(ring, beam); this.beacon.visible = false; this.group.add(this.beacon);
+    this.load();
+  }
+  load() { this.data = { done: {}, towns: {}, cities: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
+  enter() {
+    if (this.bound) return; this.bound = true;
+    addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'e' || !this.ready() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return; if (!this.target) return; e.preventDefault(); e.stopImmediatePropagation(); this.holding = true; if (!e.repeat) this.use(); }, true);
+    addEventListener('keyup', e => { if (e.key.toLowerCase() === 'e') this.holding = false; }, true); addEventListener('blur', () => { this.holding = false; });
+  }
+  ready() { const w = this.w; return w.active && w.ready && !w.god && !w.home && !w.prompting && w.mode === 'play' && !w.profile && !w.play.panel && !w.play.job?.cases && !w.a.ui.modalOpen() && !w.a.map?.el?.classList.contains('on'); }
+  leave() { this.drop(); this.clear(); this.save(); }
+  /* everything tied to the current frame; the running quest survives a move because its places are kept in degrees */
+  clear() { for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; }
+  setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
+  hub() { return HUBS[this.w.regionKey] || null; }
+  boxes(x, z) { return this.stalls.boxes(x, z); }
+  push(r, rad) { for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
+
+  // ---------- people ----------
+  spot(e, f, side, extra = 1.1) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.cls.car ? carriageWidth(e.r) / 2 + extra : 0.9; return { x: e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z: e.a.z + (e.b.z - e.a.z) * f + dx * off * side, yaw: Math.atan2(dz * side, -dx * side) }; }
+  plan() {
+    const w = this.w, f = w.focus(), want = new Map(), hub = this.hub();
+    if (hub) { const p = this.bossAt || (this.bossAt = { key: '', x: 0, z: 0 }); if (p.key !== w.regionKey) { const q = w.frame.toLocal(hub.lat, hub.lon); Object.assign(p, q, { key: w.regionKey, snapped: false }); } if (!p.snapped && !w.tilePending(p.x, p.z) && w.tileAt(p.x, p.z)) { const n = w.graph.nearest(p.x, p.z, 150); if (n) Object.assign(p, this.spot(n.edge, n.t, 1)); p.snapped = true; }
+      if (p.snapped) want.set('boss', { id: 'boss', x: p.x, z: p.z, yaw: p.yaw || 0, where: 'boss', name: hub.boss }); }
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data) continue; if (!t.folk) { const edges = (w.graph.byTile.get(t.key) || []).filter(e => e.len > 14 && !/^(motorway|trunk)/.test(e.c)); t.folk = []; const streets = edges.filter(e => e.cls.car && e.c !== 'service' && e.c !== 'track'), paths = edges.filter(e => /^(path|track|footway|steps)$/.test(e.c) && w.heightAt(e.a.x, e.a.z) > 115 && w.regionKey === 'capetown');
+        const put = (l, where, i) => { if (!l.length) return; const r = h1(t.tx, t.tz, 40 + i), e = l[Math.floor(r * l.length)], p = this.spot(e, 0.5, r > 0.5 ? 1 : -1), q = sideFor(where, h1(t.tx, t.tz, 60 + i)); if (!w.bi.inside(p.x, p.z)) t.folk.push({ id: t.key + '#' + where + i, ...p, where, q, name: q.who[Math.floor(h1(t.tx, t.tz, 80 + i) * q.who.length)] }); };
+        if (streets.length > 8) { put(streets, 'city', 0); if (streets.length > 60) put(streets, 'city', 1); } if (paths.length) { put(paths, 'trail', 2); if (paths.length > 12) put(paths, 'trail', 3); } }
+      for (const p of t.folk) want.set(p.id, p); }
+    for (const c of w.wilds.chunks.values()) { if (!c.segs?.length) continue; if (!c.folk) { c.folk = []; if (h1(c.tx, c.tz, 21) > 0.72) { const s = c.segs[Math.floor(h1(c.tx, c.tz, 22) * c.segs.length)], x = (s[0] + s[2]) / 2, z = (s[1] + s[3]) / 2, L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, q = sideFor('road', h1(c.tx, c.tz, 23)); c.folk.push({ id: 'w' + c.tx + '_' + c.tz, x: x - (s[3] - s[1]) / L * 9, z: z + (s[2] - s[0]) / L * 9, yaw: Math.atan2(s[3] - s[1], -(s[2] - s[0])), where: 'road', q, name: q.who[Math.floor(h1(c.tx, c.tz, 24) * q.who.length)] }); } } for (const p of c.folk) want.set(p.id, p); }
+    const near = [...want.values()].map(p => [Math.hypot(p.x - f.x, p.z - f.z), p]).filter(a => a[0] < 75).sort((a, b) => a[0] - b[0]).slice(0, 3), keep = new Set(near.map(a => a[1].id));
+    for (const [d, p] of near) { let o = this.people.get(p.id); if (!o) this.people.set(p.id, o = { ...p }); if (!o.ac && d < 62 && !w.tilePending(o.x, o.z)) this.person(o); }
+    for (const [id, o] of this.people) if (!keep.has(id) && Math.hypot(o.x - f.x, o.z - f.z) > 85) { this.unpeople(o); this.people.delete(id); }
+    this.folk = want;
+  }
+  floor(ac) { const w = this.w; ac.streetFloor = (x, z) => w.pavement(x + w.origin.x, z + w.origin.z, w.groundAt(x + w.origin.x, z + w.origin.z)); ac.groundFn = () => ac.streetFloor; }
+  person(o) {
+    const w = this.w, y = w.pavement(o.x, o.z, w.heightAt(o.x, o.z)), ac = w.a.combat.add('civilian', o.x - w.origin.x, o.z - w.origin.z, o.yaw, { y, palette: palette(o.id) }); ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.hp = ac.maxHp = 90; ac.name = o.name; this.floor(ac); o.ac = ac;
+    o.dot = new THREE.Sprite(this.dotMat); o.dot.scale.setScalar(o.where === 'boss' ? 0.42 : 0.3); this.group.add(o.dot);
+  }
+  unpeople(o) { if (o.ac) this.w.a.combat.remove(o.ac); o.dot?.removeFromParent(); o.ac = o.dot = null; }
+  offer(o) { return o.where === 'boss' ? nextStory(this.w.regionKey, this.data.done) : this.data.done[o.id] ? null : o.q; }
+  talk(o) {
+    const w = this.w, q = this.offer(o), sh = w.shell, role = o.where === 'boss' ? this.hub().role : { city: 'On the corner', trail: 'On the trail', road: 'At the roadside' }[o.where]; const face = Math.atan2(w.walker.x - o.x, w.walker.z - o.z); if (o.ac) o.ac.yaw = face; o.yaw = face;
+    if (this.quest?.giver === o.id) return sh.talk(o.name, role, this.quest.q.intro, [['close', 'On my way']]);
+    if (!q) return sh.talk(o.name, role, o.where === 'boss' ? 'You have done everything I had. Go and look at the sea for once.' : say(THANKS), [['close', 'Goodbye']]);
+    if (this.quest) return sh.talk(o.name, role, 'You look busy. Finish what you are doing and come back.', [['close', 'Later'], ['life:drop', 'Drop the current job']]);
+    this.asked = [q, o]; sh.talk(o.name, role, q.intro, [['life:accept', 'Take the job', 'R ' + q.pay], ['close', 'Not now']], q.name);
+  }
+
+  // ---------- shops ----------
+  shut(s) { return (this.robbed.get(s.id) || 0) > this.w.sim.time; }
+  shop(s) {
+    this.at = s; const w = this.w; if (s.kind === 'jeweller') return w.shell.talk(s.name, s.road || 'Jeweller', 'Gold in the window, bars on the glass, and a guard round the corner who has seen you now.', [['life:rob', 'Smash the cases', 'Two stars'], ['close', 'Just looking']]);
+    w.shell.shop(s, goods(w.regionKey), w.play.record.credits, Math.round(w.a.player.hp || 0));
+  }
+  buy(i) { const w = this.w, g = goods(w.regionKey)[i], r = w.play.record; if (!g) return; if (r.credits < g[1]) return w.shell.note('Not enough money'); r.credits -= g[1]; const P = w.a.player, max = P.maxHp || 120; P.hp = Math.min(max, (P.hp || max) + g[2]); this.event = 'buy'; w.play.refresh(); w.play.save(); w.shell.shop(this.at, goods(w.regionKey), r.credits, Math.round(P.hp), g[0]); }
+  pay(n) { const w = this.w; w.play.record.credits += n; w.play.refresh(); w.play.save(); }
+  rob() {
+    const s = this.at, w = this.w; w.play.close(); if (!s || this.shut(s)) return; const j = s.kind === 'jeweller', cash = j ? 1800 + Math.round(s.seed * 18) * 100 : till(s.seed, w.a.env.p.time), p = this.stalls.front(s, 3.6);
+    this.robbed.set(s.id, w.sim.time + RESTOCK); this.pay(cash); this.event = 'rob:' + s.kind; w.brawl.report('theft', w.walker.x, w.walker.z, j ? 1.6 : 0.9, 60, 25); w.brawl.panic(w.walker.x, w.walker.z, 60);
+    if (j) this.foesAt(p, 2, 'Guards', 'guard', true); else if (s.seed > 0.62) this.foesAt(p, 1, 'Keeper', 'guard', true); w.say(j ? 'The cases are empty · R ' + cash : say(KEEPER) + ' · R ' + cash, 4200);
+  }
+
+  // ---------- trouble ----------
+  foesAt(at, n, crew, owner, angry = false) {
+    const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; const o = w.bi.resolve(x, z, 0.5); x = o.x; z = o.z; const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
+      ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0 }); }
+  }
+  stepFoes(dt) {
+    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out) f.t += dt; else if (ac.brain && d < 17) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
+  }
+
+  // ---------- cash vans ----------
+  carRecord(id, vc, e, t, extra = {}) { return { id, kind: 'car', vc, ak: e.a.k, bk: e.b.k, t, dir: 1, speed: 0.9, seed: 7919 * (id.length + 3) >>> 0, hue: 0.1, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: 'edit#', ...extra }; }
+  stepVan(dt) {
+    const w = this.w, S = w.sim, f = w.focus(), v = this.van; if (!w.region) return; const hunt = this.quest && (this.quest.step.van || this.quest.step.do === 'loot');
+    if (v) { const d = Math.hypot(v.x - f.x, v.z - f.z); if (!S.actors.has(v.id) || v.gone || (v.x && d > 900)) { if (v.gone) { w.brawl.report('theft', f.x, f.z, 1.8, 70, 25); if (!v.open) this.foesAt({ x: v.x + Math.cos(v.yaw) * 3, z: v.z - Math.sin(v.yaw) * 3 }, 1, 'Guards', 'guard', true); } S.actors.delete(v.id); this.van = null; this.vanT = v.gone ? 240 : hunt ? 4 : 30; return; }
+      if (!v.open && v.wreck > S.time) { v.open = true; v.wreck = 0; v.stopT = 1e12; v.v = 0; this.foesAt({ x: v.x + Math.cos(v.yaw) * 2.6, z: v.z - Math.sin(v.yaw) * 2.6 }, 2, 'Guards', 'guard', true); w.say('The van is open. Take the cash, or take the van', 4000); }
+      return; }
+    this.vanT -= dt * (hunt ? 4 : 1); if (this.vanT > 0) return; this.vanT = 5; const list = []; for (const [, l] of w.graph.byTile) for (const e of l) if (/^(primary|secondary|tertiary)$/.test(e.c) && e.len > 20) { const d = Math.hypot(e.a.x - f.x, e.a.z - f.z); if (d > (hunt ? 110 : 170) && d < 420) list.push(e); }
+    if (!list.length) return; const e = list[Math.floor(Math.random() * list.length)], a = this.carRecord('cash#' + (this.vans = (this.vans || 0) + 1), 'cashvan', e, 0.3); if (e.r.oneway === '-1') a.dir = -1; S.actors.set(a.id, a); this.van = a;
+  }
+  back(v) { return { x: v.x - Math.sin(v.yaw) * 3.7, z: v.z - Math.cos(v.yaw) * 3.7 }; }
+  loot() { const w = this.w; const v = this.van; v.looted = true; this.pay(VAN_CASH); this.event = 'loot'; w.brawl.report('theft', v.x, v.z, 2.4, 80, 30); w.brawl.panic(v.x, v.z, 70); w.say('R ' + VAN_CASH + ' in the bag. Now disappear', 3600); }
+
+  // ---------- missions ----------
+  resolve(at) {
+    const w = this.w, q = this.quest; if (at === 'giver') return q.home; if (Array.isArray(at)) { const k = at.join(); return q.places[k] ||= { lat: at[0], lon: at[1], ...w.frame.toLocal(at[0], at[1]), snapped: false }; }
+    const k = at.near.join(); if (q.places[k]) return q.places[k]; const [a, b] = at.near, o = q.home, mid = (a + b) / 2, trail = q.q.where === 'trail'; let best = null, bs = 1e9; const turn = h1(Math.round(o.x), Math.round(o.z), a) * 6.28;
+    for (const n of w.graph.nodes.values()) { const d = Math.hypot(n.x - o.x, n.z - o.z); if (d < a || d > b) continue; if (![...n.edges].some(e => trail ? /^(path|track|footway)$/.test(e.c) : e.cls.car && e.c !== 'service' && !/^(motorway|trunk)/.test(e.c))) continue; if (w.bi.inside(n.x, n.z)) continue; const s = Math.abs(d - mid) + mid * (1 - Math.cos(Math.atan2(n.x - o.x, n.z - o.z) - turn)); if (s < bs) { bs = s; best = n; } }
+    let p = best && { x: best.x, z: best.z }; for (let i = 0; !p && i < 24; i++) { const g = turn + i * 0.26, x = o.x + Math.sin(g) * mid, z = o.z + Math.cos(g) * mid; if (this.fauna.free(x, z) || i === 23) p = { x, z }; } return q.places[k] = { ...p, ...w.frame.toLatLon(p.x, p.z), snapped: !best };
+  }
+  start(q, giver) {
+    const w = this.w; if (this.quest || !q) return false; w.play.cancel(); const at = giver || w.walker; this.quest = { q, i: -1, step: null, s: {}, places: {}, giver: giver?.id || null, person: giver, region: w.regionKey, home: { x: at.x, z: at.z, ...w.frame.toLatLon(at.x, at.z), snapped: true }, get points() { return [this.home, ...Object.values(this.places)]; } };
+    w.shell.card(q.name, STORY[w.regionKey]?.includes(q) ? w.region.name + ' · mission' : giver?.name || ''); this.next(); return true;
+  }
+  next() {
+    const Q = this.quest, w = this.w; Q.i++; const st = Q.step = Q.q.steps[Q.i]; this.route = null; this.routeT = 0; if (!st) return this.win(); Q.s = { t: 0, at: st.at ? this.resolve(st.at) : null }; this.event = null;
+    if (st.do === 'heat') { w.police && (w.police.heat = Math.max(w.police.heat, STARS[st.stars - 1] + 0.3)); w.say(st.text, 3200); }
+  }
+  win() { const Q = this.quest, w = this.w, story = Object.values(STORY).some(l => l.includes(Q.q)); this.data.done[story ? Q.q.id : Q.giver] = 1; this.pay(Q.q.pay); w.play.record.completed++; w.play.save(); this.end(); this.save(); w.shell.card('Mission passed', Q.q.name + ' · R ' + Q.q.pay, true); }
+  fail(why) { const n = this.quest.q.name; this.end(); this.w.shell.card('Mission failed', why + ' · ' + n, true); }
+  drop() { if (this.quest) this.end(); }
+  end() { for (const f of [...this.foes]) if (f.owner === 'quest') { this.w.a.combat.remove(f.ac); this.foes.splice(this.foes.indexOf(f), 1); } const p = this.quest?.s.parkedAs; if (p) this.w.sim.actors.delete(p); this.quest = null; this.route = null; this.beacon.visible = false; }
+  stepQuest(dt) {
+    const w = this.w, Q = this.quest; if (!Q) return; const st = Q.step, s = Q.s, me = w.driving ? w.car : w.walker, p = s.at; if (w.knocked && w.a.player.hp <= 1) return this.fail('You went down');
+    if (p && !p.snapped && Math.hypot(p.x - me.x, p.z - me.z) < 420 && w.tileAt(p.x, p.z) && !w.tilePending(p.x, p.z)) { const n = w.graph.nearest(p.x, p.z, 140, st.do !== 'hold' && st.do !== 'fight'); if (n) { const q = st.do === 'hold' || st.do === 'fight' ? this.spot(n.edge, n.t, 1) : n; p.x = q.x; p.z = q.z; } p.snapped = true; }
+    const d = p ? Math.hypot(p.x - me.x, p.z - me.z) : 0;
+    if (st.do === 'fight' && !s.spawned && p.snapped && d < 95) { s.spawned = true; this.foesAt(p, st.n, st.crew, 'quest'); }
+    if (st.park && !s.parked && p.snapped && d < 300) { const n = w.graph.nearest(p.x, p.z, 80, true); if (n) { const id = 'job#' + Q.q.id, _ = 0; w.sim.actors.set(id, this.carRecord(id, st.vc, n.edge, n.t, { stopT: 1e12, v: 0, kerb: 1.2 })); s.parked = true; s.parkedAs = id; void _; } }
+    if (s.parkedAs) { const a = w.sim.actors.get(s.parkedAs); if (a && a.x) { s.at.x = a.x; s.at.z = a.z; } if (!a || a.gone) s.parkedAs = null; }
+    if (st.van && this.van?.x) s.at = this.van; else if (st.do === 'loot' && this.van?.x) s.at = this.van; else if (st.do === 'rob') s.at = this.stalls.near(me.x, me.z, 1500, st.kind) || null; else if (st.do === 'buy') { const o = this.stalls.near(me.x, me.z, 900, 'spaza'); s.at = o ? this.stalls.front(o) : null; }
+    const r = tick(st, s, { x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out).length, event: this.event }, dt); this.event = null; s.word = r;
+    if (r === 'fail') return this.fail('Out of time'); if (r === 'done') { if (st.crime) w.brawl.report('theft', me.x, me.z, st.crime, 80, 25); s.parkedAs = null; w.a.hap?.(); this.next(); }
+  }
+  /* the line from you to the objective along real streets, refreshed every few seconds */
+  guide(dt) {
+    const Q = this.quest, w = this.w; if (!Q?.s.at) { this.route = null; return; } this.routeT -= dt; const p = Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 2600, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
+  }
+
+  // ---------- what E does here ----------
+  aim() {
+    const w = this.w, me = w.walker; this.target = null; if (!this.ready()) return; const Q = this.quest, st = Q?.step;
+    if (st?.do === 'hold' && !w.driving && Q.s.at && Math.hypot(Q.s.at.x - me.x, Q.s.at.z - me.z) < (st.r || 4.5)) { this.target = { kind: 'hold', text: st.text, hold: Math.min(1, (Q.s.h || 0) / st.secs) }; return; }
+    if (w.driving || w.tour.mode || w.walker.swimming) return; let bd = 2.7;
+    for (const o of this.people.values()) { if (!o.ac || o.ac.state === 'dead') continue; const d = Math.hypot(o.ac.pos.x + w.origin.x - me.x, o.ac.pos.z + w.origin.z - me.z); if (d < bd) { bd = d; this.target = { kind: 'person', o, text: 'Talk to ' + o.name }; } } if (this.target) return;
+    const v = this.van; if (v?.open && !v.looted && !v.gone) { const b = this.back(v); if (Math.hypot(b.x - me.x, b.z - me.z) < 3.4) { this.target = { kind: 'loot', text: 'Take the cash', hold: Math.min(1, (this.lootT || 0) / 2.4) }; return; } }
+    const s = this.stalls.near(me.x, me.z, 7); if (s) { const f = this.stalls.front(s); if (Math.hypot(f.x - me.x, f.z - me.z) < 2.1) this.target = this.shut(s) ? null : { kind: 'shop', s, text: s.kind === 'jeweller' ? s.name : 'Buy at ' + s.name }; }
+  }
+  use() { const t = this.target; if (t?.kind === 'person') { this.holding = false; this.talk(t.o); } else if (t?.kind === 'shop') { this.holding = false; this.shop(t.s); } }
+  act(a) { const w = this.w; if (a === 'accept') { const [q, o] = this.asked || []; w.play.close(); if (q) this.start(q, o); } else if (a === 'drop') { this.drop(); w.play.close(); } else if (a === 'rob') this.rob(); else if (a.startsWith('buy:')) this.buy(+a.slice(4)); else if (a.startsWith('go:')) this.travel(a.slice(3)); else if (a.startsWith('story:')) { w.play.close(); this.start(Object.values(STORY).flat().find(q => q.id === a.slice(6)), null); } }
+  travel(key) { const h = HUBS[key], w = this.w; if (!h) return; w.play.close(); const p = this.bossAt?.key === key && this.bossAt.snapped ? w.frame.toLatLon(this.bossAt.x + 4, this.bossAt.z + 4) : h; w.exec({ cmd: 'world.goto', lat: p.lat, lon: p.lon }, w.a.core); }
+  /* a title card the first time you reach a city or one of the small towns */
+  arrive() {
+    const w = this.w, ll = w.latLon(), h = this.hub(); if (h) { if (this.lastHub !== w.regionKey) { this.lastHub = w.regionKey; w.shell.card(h.name, h.line, true); this.data.cities[w.regionKey] = 1; } return; } this.lastHub = null;
+    if (!this.towns) this.towns = [...(w.provider.national?.places || []), ...(w.provider.localities || [])].filter(p => TOWNS[p.n]); for (const p of this.towns) if (!this.data.towns[p.n] && Math.hypot(p.lat - ll.lat, (p.lon - ll.lon) * 0.86) < 0.016) { this.data.towns[p.n] = 1; this.save(); w.shell.card(p.n, TOWNS[p.n]); this.pay(100); break; }
+  }
+  update(dt) {
+    const w = this.w; if (w.god || w.profile) { this.beacon.visible = false; return; } this.t += dt; const f = w.focus();
+    if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.fauna.update(dt); this.stepFoes(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
+    if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;
+    for (const o of this.people.values()) if (o.dot) { const a = o.ac.pos; o.dot.position.set(a.x, a.y + 2.15 + Math.sin(this.t * 2) * 0.03, a.z); o.dot.visible = !!this.offer(o) && o.ac.state !== 'dead'; if (o.ac.state === 'free' && !o.ac.fall) { o.ac.yaw = o.yaw; o.ac.intent.mx = o.ac.intent.mz = 0; } }
+    const at = this.quest?.s.at, b = this.beacon; b.visible = !!at; if (at) { const k = Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
+  }
+  /* what the minimap adds: spaza shops as dots, jewellers as diamonds, people with work as three dots, the cash van and anyone after you */
+  marks(c, scale) {
+    const w = this.w, p = w.walker, k = 1 / scale, R = 330 * k, at = (x, z, f) => { if (Math.abs(x - p.x) > R || Math.abs(z - p.z) > R) return; c.save(); c.translate(x, z); c.rotate(-w.a.cam.yaw); c.scale(k, k); f(); c.restore(); }; c.fillStyle = '#c9cdd0';
+    for (const s of this.stalls.all()) at(s.x, s.z, () => { c.globalAlpha = this.shut(s) ? 0.3 : 1; if (s.kind === 'jeweller') { c.rotate(Math.PI / 4); c.fillRect(-7, -7, 14, 14); } else { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); } }); c.fillStyle = '#fff';
+    for (const o of this.folk?.values() || []) if (this.offer(o)) at(o.x, o.z, () => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-16, -11, 32, 22, 11); c.fill(); c.fillStyle = '#121314'; for (const i of [-1, 0, 1]) { c.beginPath(); c.arc(i * 8, 0, 2.8, 0, 7); c.fill(); } });
+    c.fillStyle = '#fff'; if (this.van?.x) at(this.van.x, this.van.z, () => { c.fillRect(-11, -8, 22, 16); c.fillStyle = '#121314'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText('R', 0, 5); });
+    c.fillStyle = '#ff5a4d'; for (const f of this.foes) if (!f.out) at(f.ac.pos.x + w.origin.x, f.ac.pos.z + w.origin.z, () => { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); }); for (const u of w.police?.units || []) at(u.x, u.z, () => { c.fillStyle = '#5b8cff'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); });
+  }
+  /* for the objective panel */
+  brief() { const Q = this.quest; if (!Q || !Q.step) return null; const st = Q.step, s = Q.s, me = this.w.driving ? this.w.car : this.w.walker; return { name: Q.q.name, text: st.do !== 'ride' && WORD[s.word] && s.word !== 'ready' && s.word !== 'holding' ? st.text + ' · ' + WORD[s.word] : st.text, left: st.limit ? Math.max(0, Math.ceil(st.limit - s.t)) : null, d: s.at ? Math.hypot(s.at.x - me.x, s.at.z - me.z) : null }; }
+  state() { return { quest: this.quest && { id: this.quest.q.id, step: this.quest.i, word: this.quest.s.word, at: this.quest.s.at && [Math.round(this.quest.s.at.x), Math.round(this.quest.s.at.z)] }, people: [...this.people.values()].map(o => ({ id: o.id, name: o.name, x: Math.round(o.x), z: Math.round(o.z), on: !!o.ac })), shops: [...this.stalls.all()].length, van: this.van && { x: Math.round(this.van.x), z: Math.round(this.van.z), open: !!this.van.open }, animals: this.fauna.n, foes: this.foes.length, target: this.target?.text || null, done: Object.keys(this.data.done).length }; }
+}
+void SIDE;

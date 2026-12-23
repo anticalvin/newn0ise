@@ -26,6 +26,9 @@ import { Brawl } from './brawl.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, gantries, truthOf, lampMap, uSoil } from './buildings.js';
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
+import { boxPush } from './solid.js';
+import { Life } from './life.js';
+import { Shell } from './shell.js';
 import { CityAudio } from '../../../src/core/cityaudio.js';
 import { LeviathanUI } from '../../../src/core/leviathanui.js';
 import { WorldRig } from './rig.js';
@@ -105,7 +108,7 @@ export class GeoWorld {
     this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
-    this.ocean = new GeoOcean(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.cape=new CapeLife(this); this.landmarks = new Set(ICONS.keys());   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
+    this.ocean = new GeoOcean(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set(ICONS.keys());   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
   }
   // ---------- coordinates ----------
   get sx() { return this.walker.x - this.origin.x; } get sz() { return this.walker.z - this.origin.z; }
@@ -176,6 +179,7 @@ export class GeoWorld {
       const hit=boxPush(r.x,r.z,rad,kiosk,this.walker.y);
       if(hit)Object.assign(r,hit,{moved:true});
     }
+    this.life.push(r, rad);
     if (this.storeActive) { const ox = this.origin.x, oz = this.origin.z; for (const b of this.storeBoxes()) { const o = boxPush(r.x - ox, r.z - oz, rad, b, this.walker.y); if (o) { r.x = o.x + ox; r.z = o.z + oz; r.moved = true; } } }
     return r;
   }
@@ -222,13 +226,13 @@ export class GeoWorld {
     a.camera.far = 140000; a.camera.near = 0.4; a.camera.updateProjectionMatrix();
     const sc = a.env.sun.shadow.camera; sc.left = -76; sc.right = 76; sc.top = 76; sc.bottom = -76; sc.updateProjectionMatrix();
     a.env.set({ time: 16.25, cloud: 0.24, wind: 0.4 }); a.character.root.visible = true; a.cam.dist = 5.4; a.cam.pitch = 0.105;
-    this.rig.enter(); this.mode = 'play'; this.god = null; this.play.enter(); this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
+    this.rig.enter(); this.mode = 'play'; this.god = null; this.shell.enter(); this.life.enter(); this.play.enter(); this.buildHud(); document.getElementById('ui').dataset.geo = '1'; this.hud.hidden = false; this.setMode('play', true);
   }
   /* the region's film grade and air (identity.js), through the shared post pipeline */
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.2, threshold: 1.15, radius: 0.55, vignette: 0.16, grain: 0.008, grade: this.look.grade }); }
   /* how much grass belongs here: 0 none, under 0.5 a mown lawn, 1 veld */
   grassKind(x, z) {
-    const h = this.heightAt(x, z); if (h < 2.4 || this.storeActive) return 0; const t = this.tileAt(x, z);
+    const h = this.heightAt(x, z); if (h < 2.4 || this.storeActive || this.life.stalls.near(x, z, 3.6)) return 0; const t = this.tileAt(x, z);
     if (!t || !t.data) return this.region || this.wilds.surface(x, z) !== undefined ? 0 : 0.8;
     if (this.surfaceOn && !this.surface.vegetationOk(x, z, 0.35)) return 0; const L = t.land; if (!L) return 0; const k = L.g[Math.min(L.n - 1, Math.floor((z - t.oz) / LAND_CELL)) * L.n + Math.min(L.n - 1, Math.floor((x - t.ox) / LAND_CELL))];
     if (k === KIND.beach || k === KIND.water || k === KIND.rock) return 0; if (Math.abs(this.heightAt(x + 1.5, z) - h) + Math.abs(this.heightAt(x, z + 1.5) - h) > 1.7) return 0;
@@ -257,7 +261,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · F or Street to take the lift down',3500);
   }
-  leave() { finishDoor(this);this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { finishDoor(this); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; this.save(); this.street(); this.exitGod(true); this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -334,6 +338,7 @@ export class GeoWorld {
       } catch(e){console.warn('Using national relief',e);}
     }
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
+    this.life.setFrame();
     const p = this.frame.toLocal(lat, lon); this.walker.x = p.x; this.walker.z = p.z; this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
     this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
     this.sim.maxActors=capeCrowd?3400:1600; this.sim.caps={car:32,ped:capeCrowd?110:42};
@@ -649,7 +654,7 @@ export class GeoWorld {
     if (!this.frame) return; // The coastal spawn tile can still be loading.
     const a = this.a, c = a.cam, w = this.walker; this.sim.time += 0;
     if (!this.ready && !this.active) return;
-    if (this.ready && (this.play.panel || a.map?.el?.classList.contains('on'))) return;
+    if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) return;
     // sky time and night windows
     this.t.env += dt; if (this.t.env > 2) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); for (const t of this.tiles.values()) if (t.mBld) t.mBld.userData.u.uNight.value = 1 - a.env.day; }
     if (a.scene.fog) {
@@ -697,7 +702,7 @@ export class GeoWorld {
       this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.update(dt, w.x, w.z); this.rig.update(dt); this.trafficHits(); if (this.driving) { const h = this.sim.hitByVehicle(this.car, this.brawl); if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor));
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
-      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt);
+      (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt);
       if (this.profile) (this.lev || (this.lev = new LeviathanUI(this))).update(dt);
       if (w.swimming && w.speed > .5 && (this.strokeTimer = (this.strokeTimer || 0)-dtc) <= 0) {
         this.strokeTimer = .52 / Math.max(1,w.speed*.7);
@@ -785,6 +790,7 @@ export class GeoWorld {
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.ocean.update(dt, cam);
     if (this.ready && !this.god) this.brawl.update(dt);
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
+    this.shell.update(dt);
     this.t.hud += dt; if (this.t.hud > 0.3) { this.t.hud = 0; this.updateHud(); }
     this.t.save += dt; if (this.t.save > 12) { this.t.save = 0; this.save(); }
   }
@@ -1063,6 +1069,7 @@ export class GeoWorld {
   swapMode() {
     if (!this.active) return { ok: false, msg: 'The world is not open' };
     if (this.prompting) return this.answerPrompt(true);
+    if (this.mode === 'play' && this.life.target && this.life.ready()) { this.life.holding = true; this.life.use(); return { ok: true, msg: this.life.target?.text || 'Done' }; }   // E belongs to whatever is in front of you first
     if (this.mode === 'edit') { this.setMode('play'); return { ok: true, msg: 'Play mode' }; }
     this.ask('Switch to Edit?', 'Adds god view of the whole country, time of day, props, road tools and crowds.', 'Edit', () => this.setMode('edit'));
     return { ok: true, msg: 'Press E or Enter to confirm, Esc to stay' };
@@ -1307,15 +1314,6 @@ function orientedBox(p) {
     for (let k = 0; k < n; k++) { const u = p[k * 2] * c + p[k * 2 + 1] * s, v = -p[k * 2] * s + p[k * 2 + 1] * c; x0 = Math.min(x0, u); x1 = Math.max(x1, u); z0 = Math.min(z0, v); z1 = Math.max(z1, v); }
     const area = (x1 - x0) * (z1 - z0); if (!best || area < best.area) best = { area, w: x1 - x0, d: z1 - z0, a }; }
   return best;
-}
-/* circle (x,z,r) against an oriented box {c,h,q} from the entity registry; null if clear or at another height */
-function boxPush(x, z, r, b, y) {
-  if (y > b.c[1] + b.h[1] - 0.35 || y + 1.7 < b.c[1] - b.h[1]) return null;   // a floor slab under the feet is ground, not a wall
-  const [qx, qy, qz, qw] = b.q, yaw = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx)), c = Math.cos(yaw), s = Math.sin(yaw), dx = x - b.c[0], dz = z - b.c[2];
-  const lx = dx * c - dz * s, lz = dx * s + dz * c, px = clamp(lx, -b.h[0], b.h[0]), pz = clamp(lz, -b.h[2], b.h[2]); let ox = lx - px, oz = lz - pz, d = Math.hypot(ox, oz);
-  if (d >= r) return null;
-  if (d < 1e-6) { const ex = b.h[0] - Math.abs(lx), ez = b.h[2] - Math.abs(lz); if (ex < ez) { ox = Math.sign(lx || 1); oz = 0; d = -ex; } else { ox = 0; oz = Math.sign(lz || 1); d = -ez; } } else { ox /= d; oz /= d; }
-  const push = r - d, nlx = lx + ox * push, nlz = lz + oz * push; return { x: b.c[0] + nlx * c + nlz * s, z: b.c[2] - nlx * s + nlz * c };
 }
 /* street-lamp bulbs: soft round points that never shrink below a pixel or two, so a night skyline is real lamps in real streets */
 function bulbs() { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: { value: 0 }, uPx: { value: 900 } }, vertexShader: 'uniform float uPx; varying float vK; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; float s = uPx * 1.5 / max(1., -p.z); vK = min(1., s / 2.2) * exp(p.z * .00022); gl_PointSize = clamp(s, 2.2, 90.); }', fragmentShader: 'uniform float uNight; varying float vK; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., 0., d); gl_FragColor = vec4(vec3(1., .72, .4) * (a * a * .55 + pow(a, 9.) * 2.4) * uNight * vK, 1.); }' }); }

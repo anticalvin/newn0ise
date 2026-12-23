@@ -7,44 +7,44 @@ import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.
 const SAVE='n0ise.za.dispatch.v1';
 const labels={stash:'Stash house',jewels:'Jewellery shop',courier:'Courier',sprint:'Street sprint'};
 const style=`
-#za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 system-ui;color:#f6f5ee}
+#za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 var(--f-ui,system-ui);color:#ffffff}
 #za-play [hidden]{display:none!important}
 #za-play button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit}
-#za-play .za-modal{pointer-events:auto;position:absolute;inset:0;background:#071319db;backdrop-filter:blur(9px);display:grid;place-items:center}
-#za-play .za-board{width:min(650px,92vw);max-height:90vh;overflow:auto;padding:26px;background:#101c20;border-top:3px solid #ffb065;box-shadow:0 25px 90px #0007}
+#za-play .za-modal{pointer-events:auto;position:absolute;inset:0;background:#060708b8;backdrop-filter:blur(9px);display:grid;place-items:center}
+#za-play .za-board{width:min(650px,92vw);max-height:90vh;overflow:auto;padding:26px;background:#0e0f10e0;border:1px solid #ffffff29;border-radius:26px;box-shadow:0 25px 90px #0007,inset 0 1px 0 #ffffff26}
 #za-play header{display:flex;justify-content:space-between;align-items:center;gap:14px}
 #za-play h1{font:800 34px/1 system-ui;letter-spacing:-1.4px;margin:9px 0 20px}
-#za-play .za-board button{display:block;text-align:left;width:100%;background:#223137;border:1px solid #405157;padding:12px;margin-top:7px}
-#za-play .za-board button:hover,#za-play .za-board button:focus{background:#304750;border-color:#ffb065}
+#za-play .za-board button{display:block;text-align:left;width:100%;background:#ffffff12;border:1px solid #ffffff24;padding:12px 14px;margin-top:7px;border-radius:14px;min-height:46px}
+#za-play .za-board button:hover,#za-play .za-board button:focus{background:#ffffff26;border-color:#ffffff}
 #za-play .za-board button b{display:block;font-size:16px;margin-bottom:3px}
 #za-play .za-board header button{width:auto;padding:6px 12px;margin:0}
-#za-play .za-board small,#za-play .za-strip b{color:#ffb065;text-transform:uppercase;font-weight:750;letter-spacing:1.8px}
-#za-play .za-board p{color:#c0d2d2;margin:16px 0 0}
-#za-play .za-strip{position:absolute;bottom:62px;right:75px;display:flex;align-items:center;gap:14px;padding:9px 12px;background:#0b171cdb;border-bottom:2px solid #e6aa65}
-#za-play .za-strip button{background:none;border:0;padding:5px;font-weight:650}
-#za-play .za-strip em{color:#ffc17b;font-style:normal;padding-right:5px}
-#za-play .za-goal{position:absolute;top:78px;left:24px;padding:12px;background:#08171cec;border-left:3px solid #ffb065;font-variant-numeric:tabular-nums}
-#za-play .za-goal strong{font-size:18px;display:block}
-#za-play canvas{display:block;width:210px;height:150px;margin:8px 0}
-#za-play .fl-modal{background:#071319b8;backdrop-filter:blur(8px)}
-#za-play .fl-slot{background:#0d202ae8;border-color:#78909788;border-radius:8px;gap:5px}
-#za-play .fl-slot.on,#za-play .fl-slot:hover{background:#ffd091;color:#132127;border-color:#ffd091}
+#za-play .za-board small,#za-play .za-strip b{color:#ffffff;font-weight:650;opacity:.75}
+#za-play .za-board p{color:#ffffffb0;margin:16px 0 0}
+#za-play .za-strip{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:flex;align-items:center;gap:2px;text-shadow:0 1px 8px #000a}
+#za-play .za-strip button{background:none;border:0;padding:0 9px;min-height:44px;font-weight:600;opacity:.85}#za-play .za-strip button:hover{opacity:1}
+#za-play .za-strip em{font-style:normal;font-weight:700;padding:3px 7px;margin-right:6px;border:1px solid #ffffff59;border-radius:7px}
+#za-play .za-goal{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));width:232px;text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
+#za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}#za-play .za-hp{height:5px;margin-top:8px;border-radius:9px;background:#ffffff38;overflow:hidden}#za-play .za-hp i{display:block;height:100%;background:#fff;border-radius:9px;transform-origin:left;transition:transform .3s}
+#za-play canvas{display:block;width:232px;height:166px;border-radius:22px;border:1px solid #ffffff33;box-shadow:0 12px 40px #0007}
+#za-play .fl-modal{background:#060708b8;backdrop-filter:blur(8px)}
+#za-play .fl-slot{background:#0e0f10d9;border-color:#ffffff30;border-radius:8px;gap:5px}
+#za-play .fl-slot.on,#za-play .fl-slot:hover{background:#ffffff;color:#0c0d0e;border-color:#ffffff}
 #za-play .fl-centre b{font-size:24px}
-#za-play .fl-centre span{font-size:12px;color:#ffd091}
+#za-play .fl-centre span{font-size:12px;color:#ffffff}
 #za-play .fl-tabs{display:flex;gap:14px;align-items:center}
 #za-play .fl-tabs button{padding:8px 14px}
-#za-play .fl-tabs button.on{color:#121c20;background:#ffd091}
-#za-play .za-view{position:absolute;left:50%;transform:translateX(-50%);top:92px;padding:10px 22px;background:#10212be6;text-align:center;border-bottom:2px solid #ffb065}
+#za-play .fl-tabs button.on{color:#0c0d0e;background:#ffffff}
+#za-play .za-view{position:absolute;left:50%;transform:translateX(-50%);top:92px;padding:10px 22px;background:#0c0d0e94;text-align:center;border-bottom:2px solid #ffffff}
 #za-play .za-view b{display:block;font:750 22px system-ui}
 #za-play .za-view span{font-size:11px;letter-spacing:1px;text-transform:uppercase}
 #za-play .za-board{width:min(860px,92vw)}
 #za-play .za-cols{display:grid;grid-template-columns:1.12fr 1fr;gap:32px}
 #za-play .za-board .za-places button{padding:9px 12px}
-#za-play .za-board button b{color:#ffd091}
+#za-play .za-board button b{color:#ffffff}
 @media(max-width:700px){#za-play .za-cols{display:block}}
 #za-play .fl-slot svg{height:40%}
 #za-play .fl-slot .za-name{font-size:12px;font-weight:650}
-@media(max-width:840px){#za-play .za-strip{bottom:auto;top:65px;right:12px;font-size:11px;gap:6px}#za-play .za-goal{top:108px;left:10px}#za-play canvas{width:144px;height:98px}}
+@media(max-width:840px){#za-play .za-goal{width:150px;left:14px}#za-play canvas{width:150px;height:107px}#za-play .za-strip em{display:none}}
 `;
 
 export class StreetPlay {
@@ -55,8 +55,8 @@ export class StreetPlay {
       el.id='za-play';
       el.innerHTML=`<style>${style}</style>
       <div class="za-view" hidden><b></b><span>Move to return to street level</span></div>
-      <div class="za-strip"><b></b><button data-do="wheel"><em>Q</em>Gear</button><button data-do="jobs"><em>L</em>Dispatch</button></div>
-      <div class="za-goal" hidden><strong></strong><canvas width="420" height="300"></canvas><span></span></div>
+      <div class="za-strip"><button data-do="wheel"><em>Q</em>Gear</button><button data-do="jobs"><em>L</em>Dispatch</button><button data-do="map"><em>M</em>Map</button><button data-do="pause"><em>Esc</em>Menu</button></div>
+      <div class="za-goal" hidden><canvas width="464" height="332"></canvas><div class="za-hp"><i></i></div><strong></strong><span></span><small>© OpenStreetMap contributors</small></div>
       <div class="za-modal" hidden role="dialog" aria-label="Dispatch and equipment"></div>`;
       document.body.append(el);
       this.modal=el.querySelector('.za-modal');this.goal=el.querySelector('.za-goal');
@@ -69,6 +69,8 @@ export class StreetPlay {
         if(act==='contracts')this.contracts.board();
         else if(act?.startsWith('raid-'))this.contracts.start(Number(act.slice(5)));
         else if(act==='wheel'||act==='jobs')this.show(act);
+        else if(act==='map')this.w.a.map.toggle(true);
+        else if(act==='pause')this.w.shell.pause(true);
         else if(act?.startsWith('wheel:'))this.wheel(act.slice(6));
         else if(act?.startsWith('equip:'))this.select(act.slice(6));
         else if(act==='cancel'){this.cancel();this.close();}
@@ -99,9 +101,7 @@ export class StreetPlay {
     a.equip(null);
     this.refresh();
   }
-  refresh(){
-    this.strip.querySelector('b').textContent='R '+this.record.credits;
-  }
+  refresh(){}   // the shell reads the record
   save(){
     if(!this.record)return;
     try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));}catch{}
@@ -143,7 +143,7 @@ export class StreetPlay {
   }
   close(){
     if(!this.modal)return;
-    this.panel=null;this.modal.hidden=true;this.modal.replaceChildren();
+    this.panel=null;this.modal.hidden=true;this.modal.replaceChildren();this.w.shell?.shut();
     this.w.a.input.keys.clear();
   }
   show(panel){
@@ -269,9 +269,9 @@ export class StreetPlay {
   mount(job){
     const w=this.w;
     this.route=null;this.job=job;this.scenic=null;this.view.hidden=true;this.close();this.goal.hidden=false;
-    const ring=new THREE.Mesh(new THREE.RingGeometry(8,8.55,64),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(8,8.55,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
     ring.rotation.x=-Math.PI/2;
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,24,10),new THREE.MeshBasicMaterial({color:0xffb252,transparent:true,opacity:.52,depthWrite:false}));
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,24,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}));
     pole.rotation.x=Math.PI/2;pole.position.z=12;ring.add(pole);
     w.group.add(ring);this.marker=ring;
     this.draw('travel');
@@ -284,6 +284,7 @@ export class StreetPlay {
   }
   update(dt){
     const w=this.w,j=this.job;
+    if((this.hpT=(this.hpT||0)-dt)<0){this.hpT=.2;const P=w.a.player;this.goal.querySelector('.za-hp i').style.transform=`scaleX(${Math.max(0,Math.min(1,(P.hp??100)/(P.maxHp||120)))})`;}
     this.strip.hidden=!!w.profile||w.mode!=='play'||!!w.god||!!w.a.map?.el.classList.contains('on');
     if(this.destination && w.ready){
       const p=this.destination;this.destination=null;
@@ -305,14 +306,14 @@ export class StreetPlay {
     }
     if(!j){
       if(this.route)this.navigate(dt);
-      else if(w.driving && w.mode==='play'&&!w.god){
+      else if(w.mode==='play'&&!w.god&&!w.home&&!w.profile){
         this.nextDraw=(this.nextDraw||0)-dt;
         if(this.nextDraw<=0){
-          this.nextDraw=.15;this.goal.hidden=false;
-          const road=w.roadAt(w.car.x,w.car.z)?.edge.r;
-          this.goal.querySelector('strong').textContent=road?.name||road?.ref||w.region?.name||'South Africa';
-          this.goal.querySelector('span').textContent=Math.round(Math.abs(w.car.speed)*3.6)+' km/h  ·  M map  ·  L road trips';
-          this.paint([],null,.68);
+          this.nextDraw=.1;this.goal.hidden=false;
+          const road=w.roadAt(w.walker.x,w.walker.z)?.edge?.r,L=w.life,at=L.quest?.s.at,ll=w.latLon();
+          this.goal.querySelector('strong').textContent=road?.name||road?.ref||w.placeName(ll.lat,ll.lon);
+          this.goal.querySelector('span').textContent=road?.name||road?.ref?(w.region?.name||'South Africa'):w.region?'':'South Africa';
+          this.paint(L.route||[],at,at?Math.max(.34,Math.min(w.driving?.6:.95,120/Math.max(1,Math.hypot(at.x-w.walker.x,at.z-w.walker.z)))):w.driving?.6:.95);
         }
       }else this.goal.hidden=true;
       return;
@@ -354,9 +355,9 @@ export class StreetPlay {
   }
   paint(path,g,scale){
     const c=this.ctx,w=this.w,p=w.walker;
-    c.setTransform(1,0,0,1,0,0);c.fillStyle='#15272e';c.fillRect(0,0,420,300);
-    c.save();c.translate(210,150);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
-    const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(270/scale/128));
+    c.setTransform(1,0,0,1,0,0);c.fillStyle='#121314';c.fillRect(0,0,464,332);
+    c.save();c.translate(232,166);c.rotate(w.a.cam.yaw);c.scale(scale,scale);c.translate(-p.x,-p.z);
+    const centreX=Math.floor(p.x/128),centreZ=Math.floor(p.z/128),radius=Math.min(6,Math.ceil(300/scale/128));
     c.beginPath();
     for(let x=-radius;x<=radius;x++)for(let z=-radius;z<=radius;z++){
       for(const e of w.graph.cells.get((centreX+x)+','+(centreZ+z))||[]){
@@ -368,17 +369,18 @@ export class StreetPlay {
       if(Math.abs(chunk.ox+500-p.x)>1500||Math.abs(chunk.oz+500-p.z)>1500)continue;
       for(const [ax,az,bx,bz] of chunk.segs||[]){c.moveTo(ax,az);c.lineTo(bx,bz);}
     }
-    c.strokeStyle='#536468';c.lineWidth=4/scale;c.stroke();
+    c.lineCap='round';c.strokeStyle='#606468';c.lineWidth=5/scale;c.stroke();
     c.beginPath();
     for(const point of path)c.lineTo(point.x,point.z);
-    c.strokeStyle='#fbb459';c.lineWidth=6/scale;c.stroke();
-    if(g){c.fillStyle='#ffb354';c.beginPath();c.arc(g.x,g.z,10/scale,0,Math.PI*2);c.fill();}
+    c.strokeStyle='#fff';c.lineWidth=7/scale;c.stroke();
+    w.life?.marks(c,scale);
+    if(g){c.fillStyle='#fff';c.beginPath();c.arc(g.x,g.z,10/scale,0,Math.PI*2);c.fill();}
     for(const place of w.provider.destinations){
       if(place.k!=='landmark'||place.region!==w.regionKey)continue;
       const q=w.frame.toLocal(place.lat,place.lon);
       if(Math.hypot(q.x-p.x,q.z-p.z)*scale>180)continue;
       c.save();c.translate(q.x,q.z);c.rotate(-w.a.cam.yaw);c.scale(1/scale,1/scale);
-      c.fillStyle='#91e4d6';c.fillRect(-5,-5,10,10);c.font='bold 16px system-ui';
+      c.fillStyle='#ffffffc0';c.fillRect(-4,-4,8,8);c.font='600 17px system-ui';
       c.textAlign='center';c.fillText(place.n,0,-10);c.restore();
     }
     c.translate(p.x,p.z);c.rotate(-p.yaw);c.fillStyle='#fff';c.beginPath();

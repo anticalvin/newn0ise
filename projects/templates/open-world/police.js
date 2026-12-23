@@ -3,6 +3,7 @@
 // stars; at 1+ stars patrol cars leave the nearest station, drive the real road graph to you, and their officers (rigged Core fighters in navy) get out and chase you. Leave them behind and
 // the heat cools off. The pure parts (heat, stars, station choice, waypoint following) are exported and tested in node; the cars and officers are the thin three.js and Actor layer.
 import * as THREE from 'three';
+import { fleetModel } from './traffic-models.js';
 
 export const STARS = [0.5, 1.6, 3.2, 5.5];              // heat needed for 1, 2, 3, 4 stars
 export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
@@ -29,9 +30,10 @@ export class Police {
   }
   crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(8, this.heat + h); }
+  /* a marked saloon from the same lofted body as the traffic, with two lamps that flash */
   mesh() {
-    const g = new THREE.Group(), b = new THREE.Mesh(this.geo.body, this.mat.body), band = new THREE.Mesh(this.geo.band, this.mat.band), cab = new THREE.Mesh(this.geo.cab, this.mat.glass), r = new THREE.Mesh(this.geo.bar, this.mat.red.clone()), bl = new THREE.Mesh(this.geo.bar, this.mat.blue.clone());
-    b.position.y = 0.75; band.position.y = 0.52; band.scale.set(1, 0.6, 1); cab.position.set(0, 1.3, -0.2); r.position.set(-0.28, 1.68, -0.2); bl.position.set(0.28, 1.68, -0.2); g.add(b, band, cab, r, bl); g.userData = { r, bl }; g.traverse(o => { if (o.isMesh) o.castShadow = false; }); return g;
+    const { geometry, material } = Police.model ||= fleetModel('police'), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, 1.55, -0.2); g.add(l); return l; };
+    m.castShadow = true; m.userData.shared = true; g.add(m); g.userData = { r: lamp(-0.28, this.mat.red), bl: lamp(0.28, this.mat.blue) }; g.traverse(o => { if (o.isMesh) o.userData.shared = true; }); return g;
   }
   dispatch(st) {
     const w = this.w, u = { id: ++this.stats.dispatched, x: st.x, z: st.z, yaw: 0, v: 0, path: [], plan: -9, state: 'respond', st, m: this.mesh(), officers: [], arrived: 0 }; u.yaw = Math.atan2(w.walker.x - st.x, w.walker.z - st.z);
@@ -82,6 +84,7 @@ export class Police {
     return g;
   }
   hudStars() {
+    if (this.w.shell) return;   // the shell draws them
     const w = this.w; if (!w.hud) return;
     if (!this.el) { const e = this.el = document.createElement('div'); e.className = 'gstars'; e.setAttribute('aria-live', 'polite');
       Object.assign(e.style, { position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: '14px', font: '700 20px system-ui,sans-serif', letterSpacing: '3px', color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,.7)', pointerEvents: 'none', zIndex: 29 }); (document.getElementById('ui') || document.body).appendChild(e); }
