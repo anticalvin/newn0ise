@@ -56,12 +56,13 @@ export class Crashes {
   get puff() { const w = this.w; return this.pts ||= new Particles({ scene: w.a.scene, renderer: w.a.renderer, terrain: { hAt: (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z) } }, 420); }
   mine() { const c = this.w.car, d = c.mesh?.userData.model?.dims, sx = c.mesh?.scale.x || 1, sz = c.mesh?.scale.z || 1, s = Math.sin(c.yaw), k = Math.cos(c.yaw); return { car: c, x: c.x, z: c.z, yaw: c.yaw, W: d ? d.W * sx : 1.8, L: d ? d.L * sz : 4.2, m: c.cls?.mass || 1400, vx: s * c.speed + k * c.lat, vz: k * c.speed - s * c.lat, w: c.spin || 0 }; }
   give(b) { const c = b.car, s = Math.sin(c.yaw), k = Math.cos(c.yaw); c.speed = b.vx * s + b.vz * k; c.lat = b.vx * k - b.vz * s; c.spin = clamp(b.w, -4, 4); c.x = b.x; c.z = b.z; }
+  sizeOf(vc) { return size(vc); }
   body(a) { if (a.loose) return a.loose; const S = size(a.vc), v = a.v || 0; return { a, x: a.x, z: a.z, yaw: a.yaw, ...S, vx: Math.sin(a.yaw) * v, vz: Math.cos(a.yaw) * v, w: 0 }; }
   /* a car becomes a free body with its own bent shape; the oldest one that nobody looks at goes back first */
   free(b, colour) {
     if (b.free) return b; const w = this.w; if (this.loose.length >= MAX) { const old = this.loose.find(l => l.still > 6) || this.loose[0]; this.settle(old, true); }
     const F = w.sim.fleet[b.a?.vc || b.vc] || w.sim.fleet.sedan, mesh = new THREE.InstancedMesh(finer(F.geometry), F.material, 1); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; const c = new THREE.Color(); if (colour != null) c.setHex(colour); else { const a = b.a, K = w.sim.look(a); a.vc === 'taxi' ? c.setHex(0xf3eee1) : K.color ? c.setHSL(...K.color) : c.setHSL(a.hue, a.hue > .6 ? .05 : .45, a.hue > .6 ? .55 : .4); } mesh.setColorAt(0, c); this.group.add(mesh);
-    Object.assign(b, { free: true, mesh, y: this.floor(b, b.x, b.z), vy: 0, roll: 0, rollV: 0, hp: 100, still: 0, t: 0 }); if (b.a) { b.a.loose = b; b.a.v = 0; b.a.stopT = 0; b.a.vx = b.a.vz = 0; b.lane = [b.x, b.z, b.yaw]; } this.loose.push(b); return b;
+    if (colour != null) b.colour = colour; Object.assign(b, { free: true, mesh, y: this.floor(b, b.x, b.z), vy: 0, roll: 0, rollV: 0, hp: 100, still: 0, t: 0 }); if (b.a) { b.a.loose = b; b.a.v = 0; b.a.stopT = 0; b.a.vx = b.a.vz = 0; b.lane = [b.x, b.z, b.yaw]; } this.loose.push(b); return b;
   }
   floor(b, x, z) { return b.a ? this.w.actorFloor(x, z, b.a) : this.w.groundAt(x, z, b.y); }
   /* done with: a parked car or a wreck is cleared away, a car that can still drive finds its lane again */

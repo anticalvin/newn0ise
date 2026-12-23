@@ -1,6 +1,7 @@
 // Player on foot and one drivable car. Both are kinematic controllers on the streamed terrain: they sample the tile heightfields, collide with building footprints and
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
 import { finishOwnCar } from './carfinish.js';
+import { carry } from './style.js';
 import * as THREE from 'three';
 import { carMesh } from '../../../src/core/vehicle.js';
 import { HANDLING } from '../../../src/core/handling.js';
@@ -23,12 +24,13 @@ export class Car {
   setClass(id) {
     const C = VEHICLE_CLASSES[id]; if (!C) return false; this.cls = C; this.clsId = id; this.hRev = -1; this.mass = C.mass;
     const g = this.model; g.remove(this.mesh); this.mesh.traverse(n => { if (n.geometry) n.geometry.dispose(); });
-    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = this.rideY = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.harm = null; this.power = 1; this.toe = 0; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
+    const m = carMesh(C.color, C.model); m.scale.set(...C.scale); m.position.y = this.rideY = 0.8 * C.scale[1] + 0.06; g.add(m); finishOwnCar(m); this.mesh = m; this.style = null; this.parts = null; this.harm = null; this.off = false; this.power = 1; this.toe = 0; this.bodyMat = m.userData.paint; this.wheels = m.userData.wheels; this.root.userData.cls = id; return true;
   }
   /* The project's own handling (drive.default plus project and object overrides, so a braking change in mechanics.set still reaches this car) times the class profile's multipliers. */
   handling() { if (this.hRev !== HANDLING.rev) { this.hInfo = HANDLING.forObject('drive.default', 'open-world.car'); const cm = HANDLING.resolve(this.cls.profile).values, b = this.hInfo.values; this.hVals = Object.fromEntries(Object.keys(b).map(k => [k, b[k] * (cm[k] ?? 1)])); this.hRev = HANDLING.rev; } return this.hVals; }
   setHue(h) { this.hue = h; this.bodyMat.color.setHSL(h, 0.55, 0.38); }
   update(dt, throttle, steerIn, brake, w) {
+    if (this.off) throttle = 0;   // the engine is not running (theft.js)
     if (this.air) { throttle = 0; brake = false; }   // wheels off the ground: nothing to push against, and nothing to steer with
     const road = w.venues?.trackAt(this.x, this.z) || w.roadAt(this.x, this.z), onRoad = !!road && road.d < road.edge.cls.w / 2 + 2.5; this.onRoad = onRoad;
     const loose = onRoad && (road.edge.c === 'track' || /^(gravel|unpaved|dirt|ground|sand|fine_gravel)$/.test(road.edge.r?.surface));
@@ -119,7 +121,7 @@ export class Car {
   }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
-    this.model.rotation.set(this.pitch, 0, -this.roll, 'ZXY'); this.mesh.position.y = this.rideY + (this.sus || 0);
+    this.model.rotation.set(this.pitch, 0, -this.roll, 'ZXY'); this.mesh.position.y = this.rideY + (this.sus || 0); carry(this);
     if (this.sus) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - this.sus / (this.mesh.scale.y || 1); });
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }

@@ -244,6 +244,7 @@ export class Brawl {
       const y=world.pavement(x,z,world.groundAt(x,z,w.y)); return world.home?y:Math.max(y,world.topAt(x,z,w.y));
     }, up=w.climbing?.(), hands=this.hands(w,up), lean={leanR:w.leanR||0,leanF:w.leanF||0,landT:w.landT||0};
     if (up) return { speed:0, vf:0, vs:0, onGround:false, vy:0, depth:0, stance:0, act:up.act, actT:up.t, actHold:true, blocking:false, prof:'player', ...lean, hands };
+    const lk=world.law?.theft?.pose(); if (lk) return { depth:0, prof:'player', actHold:false, blocking:false, ...lean, ground, ...lk };
     const gy=world.life?.gyms?.pose(); if (gy) return { depth:0, prof:'player', actHold:false, blocking:false, ...lean, leanR:0, leanF:0, ground, ...gy };
     const own=this.roll?{act:'dodge',actT:this.roll.t}:this.reel>0?{act:this.reelAct,actT:this.reelT}:null; if (own) return { speed:w.speed, vf:0, vs:0, streetWalk:true, ground, onGround:w.onGround, vy:w.vy||0, depth:0, ...lean, prof:'player', stance:1, ...own, actHold:false, blocking:false };
     const yaw=w.yaw, vf=w.vx*Math.sin(yaw)+w.vz*Math.cos(yaw),vs=w.vx*Math.cos(yaw)-w.vz*Math.sin(yaw);

@@ -4,6 +4,8 @@
 //   - stealing a car pulls the driver out; they chase you on foot, shouting, for CHASE_S seconds or until you are CHASE_LOSE metres ahead, then give up and walk off
 //   - punching people, shooting, running people down, killing and stealing cars raise heat (police.js turns heat into stars and units)
 import * as THREE from 'three';
+import { board } from './boarding.js';
+import { Theft } from './theft.js';
 import { VEHICLE_CLASSES, pickClass } from '../../../src/core/vehclasses.js';
 
 export const WITNESS_R = 55, UNSEEN = 0.25, CHASE_S = 16, CHASE_LOSE = 34, GRAB_R = 3.8, FLEE_S = 7;
@@ -19,7 +21,7 @@ export function nearestCar(actors, x, z, r = GRAB_R) {
 }
 
 export class Law {
-  constructor(world) { this.w = world; this.drivers = []; this.stats = { jacked: 0, gaveUp: 0 }; this.el = null; this.last = -1; }
+  constructor(world) { this.w = world; this.drivers = []; this.stats = { jacked: 0, gaveUp: 0 }; this.el = null; this.last = -1; this.theft = new Theft(this); }
   /** people who could see a crime at (x,z): near pedestrians, near traffic cars (their drivers), officers */
   witnesses() {
     const w = this.w, out = [];
@@ -38,7 +40,7 @@ export class Law {
     a.gone = true; a.v = 0;                                      // the traffic car leaves the simulation (its id stays, so reloading the tile never brings it back)
     c.setClass(id); if (tint && tint.color) c.bodyMat.color.setHSL(...tint.color); else c.setHue(a.hue || 0.1);
     c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; c.steer = 0; c.y = w.groundAt(x, z); c.root.visible = true; w.stuck = 0;
-    w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.max(w.a.cam.dist, 8);
+    w.nearK = null; board(w, true); w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.max(w.a.cam.dist, 8);
     this.spawnDriver(x - Math.cos(yaw) * 2.0, z + Math.sin(yaw) * 2.0, yaw, a);
     const seen = this.seen(x, z); w.sim.events.emit('theft', x, z, { strength: seen ? 1 : UNSEEN, radius: 45, ttl: 20, by: 'player' });
     w.sim.events.emit('fight', x, z, { strength: 0.6, radius: 40, ttl: 12, by: null });   // bystanders panic, the player is not charged for it twice
@@ -53,6 +55,7 @@ export class Law {
     this.drivers.push({ ac, t: 0, state: 'chase' });
   }
   update(dt) {
+    this.theft.update(dt);
     const w = this.w, me = w.driving ? w.car : w.walker;
     for (const d of [...this.drivers]) {
       d.t += dt; const dx = d.ac.pos.x + w.origin.x - me.x, dz = d.ac.pos.z + w.origin.z - me.z, st = driverState(d.t, Math.hypot(dx, dz));
@@ -62,5 +65,5 @@ export class Law {
       if (st === 'gone' || d.ac.state === 'dead' && d.t > 8) { w.a.combat.remove(d.ac); this.drivers.splice(this.drivers.indexOf(d), 1); }
     }
   }
-  dispose() { for (const d of this.drivers) try { this.w.a.combat.remove(d.ac); } catch {} this.drivers.length = 0; }
+  dispose() { this.theft.dispose(); for (const d of this.drivers) try { this.w.a.combat.remove(d.ac); } catch {} this.drivers.length = 0; }
 }
