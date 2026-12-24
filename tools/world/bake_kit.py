@@ -15,9 +15,12 @@ PACKS = os.path.join(ROOT, 'asset-library', 'south-africa', 'packs')
 USE = {
   '01': None, '02': ['cape-fish-takeaway', 'fuel-shill-chill', 'kasi-container', 'tannie-bakery', 'warwick-market-pair', 'woodstock-spare', 'sa-hero-commuter-platform'],
   '04': ['bree-chaise', 'bree-parasol', 'bree-stool'], '05': ['bree-planter'], '07': ['durban-veranda-chair'], '09': ['koppie-sign'],
-  '10': ['swallow-table-set'], '12': None, '13': None, '14': None, '15': None, '17': None, '18': ['threshold'],
+  '10': ['swallow-table-set'], '12': None, '13': None, '14': None, '15': None, '16': ['street-gate'], '17': None, '18': ['threshold'],
+  '19': ['maize-meal-sack'], '21': ['SPAZA-CORNER-SHOP'], '22': None,
+  '23': ['brick-step-stoep', 'cedar-sage-backyard-room', 'household-service-basin', 'molded-water-tank', 'sheltered-cook-nook', 'two-line-laundry-rack', 'zinc-terracotta-backyard-room', 'BACKYARD-02-COHESIVE-PARCEL'],
 }
-SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot'}
+SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
+  'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -39,7 +42,10 @@ def matrix(n):
     M[:3, :3] = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * s
     M[:3, 3] = n.get('translation', [0, 0, 0]); return M
 
-def flat(j, B):
+ROOMS = {'05': None, '06': None, '07': None}   # lobby, Johannesburg flat, Durban flat: kept in the places their maker drew them
+
+def flat(j, B, glass=None):
+    """glass: None takes everything, False only what you cannot see through, True only what you can"""
     P, N, C, I = [], [], [], []; base = 0
     def go(k, M):
         nonlocal base; n = j['nodes'][k]; M = M @ matrix(n)
@@ -51,10 +57,12 @@ def flat(j, B):
                 if 'NORMAL' in A: nn = read(j, B, A['NORMAL']).astype('f8') @ np.linalg.inv(R)
                 else: q = q[ix]; ix = np.arange(len(q)); t = q.reshape(-1, 3, 3); f = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); nn = np.repeat(f, 3, 0)
                 nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); mat = j['materials'][p['material']] if 'material' in p else {}
+                if glass is not None and glass != (mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [0, 0, 0, 1])[3] < .9): continue
                 c = np.array(mat.get('pbrMetallicRoughness', {}).get('baseColorFactor', [.8, .8, .8, 1])[:3], 'f8'); e = np.array(mat.get('emissiveFactor', [0, 0, 0]), 'f8'); c = np.maximum(c, e * .8)
                 P.append(q); N.append(nn); C.append(np.tile(c, (len(q), 1))); I.append(ix + base); base += len(q)
         for c in n.get('children', []): go(c, M)
     for k in j['scenes'][j.get('scene', 0)]['nodes']: go(k, np.eye(4))
+    if not P: return None
     return np.concatenate(P), np.concatenate(N), np.concatenate(C), np.concatenate(I)
 
 def weld(P, N, C, I):
@@ -84,11 +92,25 @@ def main():
                     if len(g[3]) <= 21000: break
                     g = simple(*g, size / d) or g
                 models[m] = g
+    pack(models, 'kit')
+    rooms = {}
+    for z in sorted(os.listdir(PACKS)):
+        if not z.endswith('.zip') or z[:2] not in ROOMS: continue
+        with zipfile.ZipFile(os.path.join(PACKS, z)) as Z:
+            for n in sorted(Z.namelist()):
+                m = os.path.basename(n)[:-4]
+                if not n.endswith('.glb') or 'integrated' in m: continue
+                for tag, glass in (('', False), ('#glass', True)):
+                    g = flat(*glb(Z.read(n)), glass)
+                    if g: rooms[m + tag] = weld(*g)
+    pack(rooms, 'rooms', False)
+
+def pack(models, name, centre=True):
     pos, nor, col, idx, out = [], [], [], [], {}; nv = ni = 0; total = [0, 0]
     for m in sorted(models):
-        P, N, C, I = models[m]; lo, hi = P.min(0), P.max(0); mid = np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2]); P = P - mid; lo, hi = P.min(0), P.max(0); s = float(np.abs(P).max() / 32000); rec = {'s': round(s, 9), 'b': [round(float(v), 3) for v in (*lo, *hi)]}
+        P, N, C, I = models[m]; lo, hi = P.min(0), P.max(0); mid = np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2]) * centre; P = P - mid; lo, hi = P.min(0), P.max(0); s = float(np.abs(P).max() / 32000); rec = {'s': round(s, 9), 'b': [round(float(v), 3) for v in (*lo, *hi)]}
         far = None
-        if len(I) > 360:
+        if len(I) > 360 and centre:
             size = float((hi - lo).max())
             for d in (26, 18, 12, 8):
                 far = simple(P, N, C, I, size / d)
@@ -99,6 +121,6 @@ def main():
             rec[tag[0]] = [nv, len(p)]; rec[tag[1]] = [ni, len(i)]; nv += len(p); ni += len(i); total[tag == 'VI'] += len(i) // 3
         out[m] = rec
     p, n, c, i = (np.concatenate(a) for a in (pos, nor, col, idx)); blob = p.tobytes() + i.tobytes() + n.tobytes() + c.tobytes()
-    d = os.path.join(ROOT, 'data', 'world', 'za'); open(os.path.join(d, 'kit.bin'), 'wb').write(blob); json.dump({'v': 1, 'n': nv, 'i': ni, 'models': out}, open(os.path.join(d, 'kit.json'), 'w'), separators=(',', ':'))
+    d = os.path.join(ROOT, 'data', 'world', 'za'); open(os.path.join(d, name + '.bin'), 'wb').write(blob); json.dump({'v': 1, 'n': nv, 'i': ni, 'models': out}, open(os.path.join(d, name + '.json'), 'w'), separators=(',', ':'))
     print(len(out), 'models', nv, 'vertices', total, 'triangles near/far', len(blob) // 1024, 'kB'); print(' '.join(f"{k}:{r['i'][1] // 3}/{r.get('I', [0, 0])[1] // 3}" for k, r in out.items() if r['i'][1] > 2400))
 main()

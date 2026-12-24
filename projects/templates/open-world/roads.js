@@ -286,8 +286,9 @@ export function roadGeometries(tile, height, closed, decks) {
           clipped(off, (sb, yb) => paint(a,()=>dashed(a,sb,yb,.19,new THREE.Color(0xfffdf8),.095+up,H,off,floor))); }
       }
       // Barriers: both sides of every highway, and along any road once it stands more than 1.1 m above the land beside it. They open where another road joins.
-      { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.28);
-        for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; });
+      { const fast = r.c === 'motorway' || r.c === 'trunk' && (!tile.country || r.oneway === 'yes' && !tile.town), edge = width / 2 + (info.sidewalk !== 'none' ? 1.66 : 0.28); const passes = cls.car && /^(trunk|primary|secondary|tertiary|unclassified)$/.test(r.c) && !r.dirt;
+        for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck && !passes) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; if (deck) return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; return !fallsAway(d => height(q[0] + nx * (off + side * d), q[1] + nz * (off + side * d)), ys[i]); });
+          if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
             if (r.c === 'motorway' || bridge || r.c === 'motorway_link') barrier(a, s2, y2, off, H, floor); else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
@@ -487,6 +488,10 @@ function barrier(a,pts,ys,offset,H,floor){
   }
   for(const e of [0,pts.length-1]){const b=base+e*n;for(let k=1;k<n-1;k++)e?a.i.push(b,b+k,b+k+1):a.i.push(b,b+k+1,b+k);}
 }
+/* does the land drop off beside a road? `at(d)` is its height d metres past the edge. A bank you would roll down, or the sea. */
+export function fallsAway(at, y) { const a = at(3), b = at(7), c = at(13); return y - a > .55 && y - b > 1.5 || y - b > 1.9 || y - c > 3.6 && y - b > 1 || c < .1 && y - c > 1; }
+/* a rail is worth putting up for three stations or more; a gap of one or two is closed. `open` is changed in place. */
+export function steady(open) { const runs = v => { for (let i = 0; i < open.length;) { let j = i; while (j < open.length && open[j] === open[i]) j++; if (open[i] === v && j - i < 3 && (v ? i > 0 && j < open.length : true)) open.fill(!v, i, j); i = j; } }; runs(true); runs(false); return open; }
 /* steel guardrail: a ribbed beam on posts, for ordinary roads */
 const BEAM=[[-.05,.43,.42],[-.05,.75,.62],[.05,.75,.66],[.05,.43,.42]];
 function guardrail(a,pts,ys,offset,H,floor){

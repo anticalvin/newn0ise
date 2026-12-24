@@ -42,7 +42,7 @@ export class Belongings {
   update(dt) {
     this.tried();
     const w = this.w, T = w.a.env.p.time; let h = w.dayRate ? 0 : dt / 120; if (this.time != null) { const q = (T - this.time + 24) % 24; if (q < 23.5) h += q; } this.time = T; const sold = this.g.tick(h); for (const l of sold) this.pay(l); if (sold.length && w.shell.paused && w.shell.tab === 'things') w.shell.page('things');
-    if (w.home) this.shelf(); else this.built = null; if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .6; this.find(); const on = this.g.in('worn')[0]; if (on && !this.dressed && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.dress(on, true); }
+    if (w.home && !w.home.small && !w.home.lobby) this.shelf(); else this.built = null; if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .6; this.find(); const on = this.g.in('worn')[0]; if (on && !this.dressed && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.dress(on, true); }
   }
   /* the same few things lie beside the same streets until you pick them up */
   find() {

@@ -10,7 +10,8 @@ const empty = flat(); empty.needsUpdate = true; const dark = new THREE.DataTextu
 export const GROUND = {
   uSurfC: { value: array(new Uint8Array(MEAN.flatMap(c => [...c, 255])), 1, true) }, uSurfR: { value: array(new Uint8Array(MEAN.flatMap(() => [128, 128, 128, 255])), 1, false) },
   uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
-  uNight: { value: 0 },
+  uNight: { value: 0 }, uFlood: { value: 0 },   // uFlood: the lights at the foot of Table Mountain (Cape Town only)
+  uLampNear: { value: empty }, uLampBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // the street lamps' light round the player, for everything that is not the ground (LampWindow)
   uOrg: { value: new THREE.Vector2() }, uRock: { value: new THREE.Vector4(1, 1, 1, 1) }, uHigh: { value: new THREE.Vector2(110, 230) },   // rock tint and how much of the scrub is fynbos; height where mountain ground begins and is complete
 };
 let loading = null;
@@ -54,6 +55,21 @@ export class SunField {
   dispose() { this.field.dispose(); this.shade.dispose(); if (GROUND.uField.value === this.field) { GROUND.uField.value = empty; GROUND.uShade.value = dark; GROUND.uFieldBox.value.set(0, 0, 0, 0); } }
 }
 
+/* Every tile bakes its own lamp light (lighting.js). People, cars, stalls and trees do not know which tile they are on, so one window of those maps follows the player and lights them all. */
+export class LampWindow {
+  constructor(n = 320) { this.n = n; this.data = new Uint8Array(n * n * 4); this.row = new Uint32Array(this.data.buffer); this.tex = new THREE.DataTexture(this.data, n, n); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.needsUpdate = true; this.stamp = ''; }
+  update(w, x, z) {
+    const n = this.n, snap = 64, x0 = Math.round(x / snap) * snap - n, z0 = Math.round(z / snap) * snap - n; let stamp = x0 + ',' + z0; const near = [];   // 2 m to a texel, so the window is 2n metres wide
+    for (const t of w.tiles.values()) if (t.lampTex && t.ox < x0 + 2 * n && t.oz < z0 + 2 * n && t.ox + 1000 > x0 && t.oz + 1000 > z0) { near.push(t); stamp += '|' + t.key; }
+    if (stamp === this.stamp) return false; this.stamp = stamp; this.row.fill(0);
+    for (const t of near) { const src = new Uint32Array(t.lampTex.image.data.buffer), i0 = Math.max(0, (t.ox - x0) / 2), i1 = Math.min(n, (t.ox + 1000 - x0) / 2), j0 = Math.max(0, (t.oz - z0) / 2), j1 = Math.min(n, (t.oz + 1000 - z0) / 2); for (let j = j0; j < j1; j++) { const a = (j - (t.oz - z0) / 2) * 500 + i0 - (t.ox - x0) / 2; this.row.set(src.subarray(a, a + i1 - i0), j * n + i0); } }
+    this.tex.needsUpdate = true; GROUND.uLampNear.value = this.tex; GROUND.uLampBox.value.set(x0, z0, 1 / (2 * n), 1 / (2 * n)); return true;
+  }
+  /** warm + white light on a spot, 0..2, for tests */
+  at(x, z) { const b = GROUND.uLampBox.value, i = Math.floor((x - b.x) / 2), j = Math.floor((z - b.y) / 2); return i < 0 || j < 0 || i >= this.n || j >= this.n ? 0 : (this.data[(j * this.n + i) * 4] + this.data[(j * this.n + i) * 4 + 1]) / 255; }
+  dispose() { this.tex.dispose(); if (GROUND.uLampNear.value === this.tex) { GROUND.uLampNear.value = empty; GROUND.uLampBox.value.set(0, 0, 0, 0); } }
+}
+
 /* ---- shader pieces ---- */
 /** haze that lies low: a mountain or a tower stands out of it, its foot does not. Needs `vP` (region position). */
 export const AIR = `
@@ -69,13 +85,21 @@ bool inField(vec2 u){ return uFieldBox.z > 0. && u.x > .001 && u.y > .001 && u.x
 float mountainSun(vec3 p){ vec2 u = fieldUV(p.xz); if (!inField(u)) return 1.; return smoothstep(-5., 11., p.y - texture2D(uShade, u).r); }
 float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uField, u).g : 0.; }
 `;
+const DIR_TAIL = /RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);(?![\s\S]*RE_Direct\( directLight)/;
 /** multiply the sun (never lamps) by the mountains' shadow. `where` is a GLSL expression for the region position. */
 export function gateSun(fragment, where) {
-  return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + ');\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun;'));
+  /* the moon shows shapes; it does not polish them. Its highlight is taken off again, while lamps and headlights keep theirs */
+  if (!/uniform float uNight;/.test(fragment)) fragment = fragment.replace('#include <common>', '#include <common>\nuniform float uNight;');
+  return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + ');\n' + (THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun; vec3 shineWas = reflectedLight.directSpecular;').replace(DIR_TAIL, m => m + '\n reflectedLight.directSpecular = mix( reflectedLight.directSpecular, shineWas, .92 * uNight );')));
 }
 /** Where a lit fragment stands, in region metres, for any standard material: rebuilt from the view, so the vertex shader need not know. */
 const HERE = 'cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(uOrg.x, 0., uOrg.y)';
-export function shadeFragment(fragment) { return gateSun(fragment.replace('#include <common>', '#include <common>\n' + (/uniform vec2 uOrg/.test(fragment) ? '' : 'uniform vec2 uOrg;\n') + FIELD_GLSL), HERE); }
+export function shadeFragment(fragment) {
+  return gateSun(fragment.replace('#include <common>', '#include <common>\nuniform float uNight; uniform sampler2D uLampNear; uniform vec4 uLampBox;\n' + (/uniform vec2 uOrg/.test(fragment) ? '' : 'uniform vec2 uOrg;\n') + FIELD_GLSL)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uNight > .01 && uLampBox.z > 0.) { vec3 lp = ${HERE}; vec2 lu = (lp.xz - uLampBox.xy) * uLampBox.zw, le = abs(lu - .5); if (max(le.x, le.y) < .499) { vec3 ll = texture2D(uLampNear, lu).rgb; float over = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) * .5 + .5;
+        totalEmissiveRadiance += (diffuseColor.rgb + .006) * (vec3(1., .63, .3) * ll.r + vec3(.86, .93, 1.) * ll.g + vec3(1., .76, .48) * ll.b * .8) * (.28 + .9 * over) * 1.7 * uNight * (1. - smoothstep(.38, .499, max(le.x, le.y))); } }`), HERE);
+}
 /** People, trees, stalls and everything else that stands on the ground: the mountains take the sun from it too. Returns the material. */
 const shaded = new WeakSet();   // not a flag on the material: a clone would copy the flag but not the shader
 export function inShadow(m) {
@@ -90,7 +114,7 @@ uniform sampler2DArray uSurfC, uSurfR; vec3 bumpW = vec3(0.);
 `;
 export const SURFACE_GLSL = `
 precision highp sampler2DArray;
-uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh;
+uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh; uniform float uFlood;
 vec3 bumpW = vec3(0.), gX, gY; float hG = .5;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
 float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1., 0.)), f.x), mix(sh1(i + vec2(0., 1.)), sh1(i + 1.), f.x), f.y); }
@@ -123,6 +147,12 @@ vec3 dress(vec3 P, vec3 N, vec3 base, float k){
   }
   if (cliff > .005) { vec3 bw, r = wall(P, N, bw); float moss = smoothstep(.55, .75, n3 * .5 + n1 * .5 + shut * .25) * smoothstep(.42, .66, ny) * high; r = mix(r, vec3(.075, .085, .035) * (.6 + n3), moss * .75); float t = smoothstep(.15, .7, cliff + (lum(r) - .18) * .8); c = mix(c, r, t); b = mix(b, bw, t); }
   c *= 1. - .62 * smoothstep(.12, .85, shut); bumpW += b * k; return mix(base, c, k);
+}
+/* the floodlights under Table Mountain's front: blue-white pools climbing the cliffs, strongest low down */
+vec3 mountainLights(vec3 P, vec3 N, float night){
+  float on = uFlood * night; if (on < .01 || P.y < 300. || P.z < 6900. || P.z > 9400. || P.x < -5000. || P.x > -1100.) return vec3(0.);
+  float face = smoothstep(.10, .55, -N.z) * smoothstep(-5000., -4300., P.x) * (1. - smoothstep(-1700., -1100., P.x)) * smoothstep(6900., 7400., P.z) * (1. - smoothstep(9000., 9400., P.z));
+  return vec3(.13, .36, 1.) * on * face * smoothstep(320., 500., P.y) * mix(1., .22, smoothstep(500., 1080., P.y)) * (.45 + .8 * sn(vec2(P.x * .0055, 3.)));
 }
 `;
 export const BUMP = 'normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.)).xyz * .85);\n';
