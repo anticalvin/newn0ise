@@ -128,7 +128,7 @@ export function createEditMode({THREE, S, scene, camera, canvas, controls, toast
     obj = o; load(); sel = new Set(); hist = []; active = true; document.body.dataset.edit = '1';
     if (S.gizmo) S._edGizmo = S.gizmo; try { window.__setTool && window.__setTool(null); } catch (e) {}
     ui(); overlay(); controls.enabled = true; setTimeout(() => window.__frameEdit && window.__frameEdit(o), 700);
-    if (matchMedia('(max-width:899px)').matches) { try { document.getElementById('expand') && !document.getElementById('stage').classList.contains('expanded') && document.getElementById('expand').click(); } catch (e) {} }
+    if (matchMedia('(min-width:600px) and (max-width:899px) and (orientation:landscape)').matches) { try { document.getElementById('expand') && !document.getElementById('stage').classList.contains('expanded') && document.getElementById('expand').click(); } catch (e) {} }
     toast('Edit mode: tap faces, then Extrude, Inset or Bevel.', 3200); return true;
   }
   function exit() {

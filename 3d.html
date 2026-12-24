@@ -19,7 +19,7 @@
   "@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.min.js"
 }}
 </script>
-<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/ui.css"><link rel="stylesheet" href="ui/studio.css?v=pro5">
+<link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css"><link rel="stylesheet" href="ui/ui.css"><link rel="stylesheet" href="ui/studio.css?v=pro5"><link rel="stylesheet" href="ui/studio-touch.css">
 <script src="touch-guard.js"></script><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png"><meta name="theme-color" content="#050507"><script src="ui/update.js" defer></script><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -113,13 +113,13 @@
       <p class="saved-view-status" role="status" aria-live="polite"></p><ul data-view-list aria-label="Saved camera views"></ul>
     </div></section>
     <h3 id="viewh">View</h3><div class="segment" id="viewslot"></div>
-    <h3>Help</h3><div class="segment"><a class="pill" href="hub.html">Home</a></div>
+    <h3>Go to</h3><div class="segment"><button class="pill" type="button" onclick="document.getElementById('studio-link').click()">Send to Studio</button><a class="pill" href="nodes.html">Nodes</a><a class="pill" href="effects.html">Effects</a><a class="pill" href="lab.html">Lab</a><a class="pill" href="hub.html">Home</a></div>
   </div>
 </dialog>
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
-<script type="module" src="assets/studio.js?v=8728dcee"></script>
+<script type="module" src="assets/studio.js?v=9fd58e6e"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
@@ -132,11 +132,11 @@ document.getElementById('studio-link').addEventListener('click',async e=>{e.prev
   if(!o){say('Select the object to send to Studio.');return;}
   try{const r=await st.sendToStudio(o);say('Sending '+o.name+' to Studio…');location.href='studio-app.html#from=3d';}catch(err){say(String(err.message||err));}});
 const mq=matchMedia('(min-width:960px) and (min-height:550px)'),dg=document.getElementById('deskglobal'),slot=document.getElementById('globalslot'),vs=document.getElementById('viewslot');
-const wbActs=document.getElementById('widebarActs');
+const mqF=matchMedia('(max-width:599px),(max-width:899px) and (orientation:portrait)'),headEnd=document.querySelector('.header-end'),wbActs={appendChild:n=>{mqF.matches?headEnd.insertBefore(n,document.getElementById('render-btn')):document.getElementById('widebarActs').append(n);}};
 const place=()=>{
   ['bUndo','bRedo'].forEach(id=>{const o=document.getElementById(id);if(!o)return;if(mq.matches){o.classList.remove('ghost');o.classList.add('desk-btn','icon');dg.appendChild(o);}else{o.classList.remove('desk-btn','icon');o.classList.add('ghost');wbActs.appendChild(o);}});
   const sv=document.getElementById('bSave');if(sv)(mq.matches?dg:slot).appendChild(sv);};
-place();mq.addEventListener('change',place);
+place();mq.addEventListener('change',place);mqF.addEventListener('change',place);
 const hudBL=document.getElementById('hudBL');
 /* View controls: on phones one View menu owns them (shading modes, light, material, look, FX, frame, grid, walk, spin); from 900px they sit on the stage as before.
    The same elements move, so the 3D engine's handlers and state are untouched. */
