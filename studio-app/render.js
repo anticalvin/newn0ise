@@ -41,16 +41,24 @@ function createStudioRender(vector) {
   const transform = (x,y,a) => ({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)});
   const center = (l,w,h) => ({x:w/2+l.x,y:h/2+l.y});
 
+  let onDecode = null;
   function image(src) {
     if (!assets.has(src)) {
       const img = new Image();
       img.src = src;
       const ready = img.decode().then(() => img);
-      ready.catch(() => {});
+      ready.then(() => onDecode?.(),() => {});
       assets.set(src,{img,ready});
+      /* a long retouching session leaves many versions behind: drop the oldest, an undo decodes them again */
+      let heavy = 0; for (const key of [...assets.keys()].reverse()) if (key.length > 4e5 && ++heavy > 16) assets.delete(key);
     }
     return assets.get(src);
   }
+
+  /* a canvas shown in place of a layer's picture (or its mask, as 'mask:<id>') while it is being retouched; the document keeps its last saved picture */
+  const lives = new Map(); let liveCount = 0;
+  function setLive(id,canvas) { if (!canvas) { lives.delete(id); return; } canvas.naturalWidth = canvas.width; canvas.naturalHeight = canvas.height; lives.set(id,{canvas,v:++liveCount}); }
+  const pictureOf = l => lives.get(l.id)?.canvas || image(l.src).img;
 
   /* video: clips keep their file in memory (and in IndexedDB, via motion.js); each layer owns one <video> that the timeline seeks or plays */
   /* live camera: a video layer whose videoId starts with "live:" draws a MediaStream instead of a file; it never seeks, and each new
@@ -165,7 +173,7 @@ function createStudioRender(vector) {
   }
 
   function project(l) {
-    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks];
+    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks,lives.get(l.id)?.v];
     const cached = projections.get(l);
     if (cached && (cached.key === key || (Array.isArray(key) && key.every((v,i) => v === cached.key[i])))) return cached.value;
     const style = {originX:'center',originY:'center',objectCaching:false,fill:l.fill,
@@ -179,7 +187,7 @@ function createStudioRender(vector) {
     } else if (l.type === 'text') {
       object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,textAlign:l.align || 'left',lineHeight:l.lineHeight || 1.16,fontWeight:l.fontWeight || 400});
     } else if (l.type === 'image') {
-      const {img} = image(l.src);
+      const img = pictureOf(l);
       if (!img.naturalWidth) return null;
       const [cx,cy,cw,ch] = l.crop ?? [0,0,1,1];
       object = new FabricImage(img,{...style,cropX:cx*img.naturalWidth,cropY:cy*img.naturalHeight,
@@ -369,7 +377,7 @@ function createStudioRender(vector) {
     if (!l) return null;
     let src, sw, sh;
     if (type === 'video') { const v = media.video(l); if (v) v._drawn = performance.now(); if (!v || !v.videoWidth || v.readyState < 2) return null; src = v; sw = v.videoWidth; sh = v.videoHeight; }
-    else { const im = image(l.src).img; if (!im || !im.naturalWidth) return null; src = im; sw = im.naturalWidth; sh = im.naturalHeight; }
+    else { const im = pictureOf(l); if (!im || !im.naturalWidth) return null; src = im; sw = im.naturalWidth; sh = im.naturalHeight; }
     if (procScratch.width !== W) procScratch.width = W; if (procScratch.height !== H) procScratch.height = H;
     const g = procScratch.getContext('2d',{willReadFrequently:true}); g.clearRect(0,0,W,H);
     const k = fit === 'stretch' ? null : fit === 'contain' ? Math.min(W/sw,H/sh) : Math.max(W/sw,H/sh), dw = k ? sw*k : W, dh = k ? sh*k : H;
@@ -438,7 +446,7 @@ function createStudioRender(vector) {
       const lc = layerCanvas(src,W,H); g.drawImage(lc,0,0);
       if (m.channel === 'luma') { const px = g.getImageData(0,0,W,H), d = px.data; for (let i = 0; i < d.length; i += 4) { d[i+3] = d[i+3]*(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255; } g.putImageData(px,0,0); }
     } else if (m.kind === 'bitmap') {
-      const im = image(m.src).img; if (!im || !im.naturalWidth) return null;
+      const im = lives.get('mask:'+t.id)?.canvas || image(m.src).img; if (!im || !im.naturalWidth) return null;
       toPx(); g.drawImage(im,0,0,dw,dh);
     }
     if (m.invert) { const px = g.getImageData(0,0,W,H), d = px.data; for (let i = 3; i < d.length; i += 4) d[i] = 255-d[i]; g.putImageData(px,0,0); }
@@ -779,5 +787,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
+  return {set onDecode(f) { onDecode = f; },setLive,maskSurface,media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
 }

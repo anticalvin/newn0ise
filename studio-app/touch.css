@@ -51,6 +51,15 @@
 .app .xhud .hfont{flex:none;height:46px;min-height:46px;padding:0 14px;border-radius:13px;background:#ffffff12;font-size:17px;color:var(--n-ink)}
 .app .xhud .hfont[aria-pressed=true]{background:var(--n-ink);color:#0a0a0b}
 
+/* retouch: brushes on top, size and strength underneath */
+.app .stage .xhud.tworow{flex-direction:column;align-items:stretch;gap:2px;height:auto!important;width:min(620px,calc(100% - 16px));max-width:calc(100% - 16px);overflow:hidden;padding:4px 6px}
+.rtrow{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}.rtrow::-webkit-scrollbar{display:none}
+.rtctl{display:flex;align-items:center;gap:8px;min-width:0}
+.rtslide{flex:1;min-width:0;display:grid;font-size:11.5px;color:var(--n-mute);font-variant-numeric:tabular-nums}
+.app .xhud .rtslide input[type=range]{width:100%;min-width:0;height:34px;min-height:34px}
+.brushring{fill:none;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}.brushring.under{stroke:#000;stroke-width:3;stroke-opacity:.45}
+.stage[data-tool=retouch] .stagebody{cursor:crosshair}
+
 .typebar{display:none}
 
 @media(max-width:680px){
@@ -139,5 +148,6 @@
   body:has(.canvasbin.on) .app :is(.stagefoot,.mobilebar){opacity:0;transition:opacity .16s}
 
   .app.immersive .top{display:none!important}
+  body #n-toasts{top:calc(env(safe-area-inset-top,0px) + 62px)!important;bottom:auto!important;pointer-events:none}
   .context-menu{max-width:calc(100vw - 16px)}
 }
