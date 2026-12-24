@@ -2220,9 +2220,258 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "24-street-objects",
+      "file": "packs/24-street-objects.zip",
+      "source": "SA-STREET-OBJECTS-WAVE-03.zip",
+      "description": "Twelve Cape Town ordinary street and household visual props with original sources and context placement guide",
+      "validation": "All 12 valid; cosmetic thin decorative warnings; not runtime-tested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1541787,
+      "sha256": "7a1530acd28f21422cc289949bdc47f0664ff28134777d691eaa2c0d13a221d9",
+      "files": 77,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "sa-street-object-wave-03/models/cape-stock-brick.glb",
+          "sha256": "c2a524acd352c6568e79cdd08d63e608cc81db0ef032a32e99616f291a87b02d",
+          "bytes": 177660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/concrete-interlock-paving.glb",
+          "sha256": "e68c13796fa0327c629bc98a123d4047da95a2113768ffc27bcae1d932225295",
+          "bytes": 177660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/empty-return-crate.glb",
+          "sha256": "6edf82e24cd22bc737b081d638f9d2d94b1be1ed94ae228969857ae7d4e6fd45",
+          "bytes": 195912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/folded-dry-stock-carton.glb",
+          "sha256": "2626c9c065c3b90d205e30752270c01437e694f7a35887812a25bee62c3c81fa",
+          "bytes": 31176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/open-pantry-tin.glb",
+          "sha256": "a49e4d3a43e50e4dcc8054f63e35ec713e8adff48eb07477b346ea1b4e66a1c3",
+          "bytes": 212576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/pet-water-bottle.glb",
+          "sha256": "39df38bc5014beadec56ec41d9ea4753818b6a43a533f5de40e2ca11f956d4d2",
+          "bytes": 205824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/plain-paper-takeaway-cup.glb",
+          "sha256": "23a7098d89243393e074b0e69653a4100a07eab70312ff8a32cabbf68e73b6f9",
+          "bytes": 52924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/reflective-roadworks-cone.glb",
+          "sha256": "006e561f36de6663190b6363c810e2b9d251d1697100b0bcc86dbb6c1ca89d09",
+          "bytes": 43200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/returnable-amber-bottle.glb",
+          "sha256": "5c46ec6a302d9dcbb0e6f4168a6d9f2ff7947363b4ff19a6121ed5756e8db8bb",
+          "bytes": 195808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/salvaged-clay-brick.glb",
+          "sha256": "66d7d06cd68a801ca2d990714e9c4588b4e51038c0430abbb8111d40262f4970",
+          "bytes": 201416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/tied-collection-bag.glb",
+          "sha256": "38519cf9646f94f841f3c842b6a16dea1e7537876d27060fa62b396fccdb9adf",
+          "bytes": 89928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-street-object-wave-03/models/weathered-wood-offcut.glb",
+          "sha256": "33d15dc41debc26e9cbcaca2b2eed3c199eaf2ff3673e6c89ce0942a3a37e6fc",
+          "bytes": 24564,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "25-ringside",
+      "file": "packs/25-ringside.zip",
+      "source": "SA-RINGSIDE-03-KIT.zip",
+      "description": "Nine Cape Town sport gym visual assets, rounded gloves and pads, gear and bag",
+      "validation": "All nine valid, 1 strict-clean, 8 decorative advisories; hero meshes require LOD",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1937875,
+      "sha256": "b62e82dbd91595e821f5ecc879c7e95a6b71853947c47819b83184224c02ed00",
+      "files": 59,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/sport.speed-bag-display.glb",
+          "sha256": "1ed305e231faa9ede87fe46ec53c634088614d6e3e2c13d278ebcfb385771fe9",
+          "bytes": 196496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.heritage-lace-glove.glb",
+          "sha256": "4aab69a314bda4284a6d2dbabd3ff5740d060e3087fb7ec6e9d69ed46646c933",
+          "bytes": 801892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.curved-training-shield.glb",
+          "sha256": "8f1d89695dd1b1ea351a0fc4e60e74dff0fac379658d17cd0f3e964d67130f1a",
+          "bytes": 941476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.heavy-bag-display.glb",
+          "sha256": "6a5bcbb009e3cfb32dc0fac01298e9023a29b2b607bf0e478a7363def4b79c60",
+          "bytes": 185276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.corner-team-duffel.glb",
+          "sha256": "d08d2c24da59ed3e239b20b99e1e9642c26235dfeaf26225a08632a222bd8e14",
+          "bytes": 119896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.mma-open-finger-pair.glb",
+          "sha256": "95d499f2af5d6abb465361ca15598da6dafcc7ef4c0ce16a1c42a6f29c3414ca",
+          "bytes": 1638204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.personal-wrap-case.glb",
+          "sha256": "3f83d4eed1809042bafe09965e5743a90c882a9b08b7d61921a906ca1c9618e5",
+          "bytes": 70144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.focus-mitts-pair.glb",
+          "sha256": "a109a576116649139725980454554a96fdad9084ac710450c1a89fda05829d4c",
+          "bytes": 325720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport.wrapped-tape-rolls.glb",
+          "sha256": "8e97b79b927659aeaa3fda1c89747acb3f6c602259a6fee4c5a5eb23990a64f0",
+          "bytes": 120764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "26-cape-arcade",
+      "file": "packs/26-cape-arcade.zip",
+      "source": "SA-CAPE-ARCADE-VISUALS-WAVE-03-v3.zip",
+      "description": "Thirteen original sporting display and nonfunctional stylized arcade visual props",
+      "validation": "13 strict-clean CLI, visual art only; not runtime-tested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 879964,
+      "sha256": "88c68c2be8f757ac397f8f77973350495554436eeb41b7ffdd3e52f20842e983",
+      "files": 71,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "models/toy-foam-harbour-pop.glb",
+          "sha256": "1420b3f0026c1632867ba32a19d70cefe28a46efd4c524b6534c8786ae2009da",
+          "bytes": 34616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/badge-sea-point.glb",
+          "sha256": "dca92cbe1cebafbdf5694868067c8d4ffa36e7eef294403e1613d2fba47d3301",
+          "bytes": 17124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/toy-fantasy-dagger-ocean.glb",
+          "sha256": "75a14b6b2097f06caa3dc35299e19c2b15f080ca8e65f32f7f0fb6b1511fb5ee",
+          "bytes": 37016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/badge-table-mountain.glb",
+          "sha256": "3267dea34f390a61768a741d78b923259015367055e5db763da3ba9094d8dc91",
+          "bytes": 17124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/toy-foam-kloof-neon.glb",
+          "sha256": "b13545e199dc34d32c95685a726680d86d471ffcab2076416361765042290bd5",
+          "bytes": 34620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport-baseball-classic.glb",
+          "sha256": "773dc99f1a7c192d6c373220489ea2954f8fb9df8a3516735e11198ecd420a58",
+          "bytes": 57096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/token-foreshore.glb",
+          "sha256": "68b96a08ce7a43e7fe54d63236586072df3024246fbac5939b4649b9a95f2733",
+          "bytes": 35140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sport-baseball-foam.glb",
+          "sha256": "4fcc752423539961c2f80110c612f9771ce41f03050fbf6897148d4296115a49",
+          "bytes": 76896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/badge-salt-river.glb",
+          "sha256": "434630d7244be75b5d1f249c43839be9eb3c70e92fca014a7f08b8605b421073",
+          "bytes": 17128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/toy-fantasy-dagger-sunset.glb",
+          "sha256": "816b6143ded92b75fd9b460186143c8b2b790d309e5d455bea69cda3f77d6e97",
+          "bytes": 37020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/toy-foam-cape-sunset.glb",
+          "sha256": "e9f66380bffe1cd556d409f57ce71d4da15433870bf660cac7eb67ebe7dd18b3",
+          "bytes": 34624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/token-bo-kaap.glb",
+          "sha256": "56796137edc4ba51be460dde443e22e36f58519ec4d2b8ec949e410f55782cee",
+          "bytes": 35140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/token-obs.glb",
+          "sha256": "9250559fc7c5e15c537864b9955b45e8c0b4a649d542d7ad65f3245ad6193223",
+          "bytes": 35140,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 311,
+  "glbTotal": 345,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
