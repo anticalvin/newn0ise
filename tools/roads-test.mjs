@@ -31,3 +31,9 @@ assert.ok(uninterrupted.some(spansCrossing), 'without a crossing the pavement co
 assert.ok(clipped.some(t => t.every(p => p[0] <= -halfWidth)) && clipped.some(t => t.every(p => p[0] >= halfWidth)), 'pavements remain before and after the crossing');
 assert.equal(clipped.filter(spansCrossing).length, 0, 'no pavement triangle crosses the other carriageway');
 console.log({ tiles: files.length, lamps, lampsOnRoad: bad, junctionTrianglesBefore: uninterrupted.length, junctionTrianglesAfter: clipped.length });
+{ // rails where the land falls away beside a main road
+  const { fallsAway, steady } = await import('../projects/templates/open-world/roads.js'), assert = (await import('node:assert/strict')).default;
+  assert.equal(fallsAway(() => 10, 10), false); assert.equal(fallsAway(d => 10 - d * .1, 10), false, 'a gentle bank'); assert.equal(fallsAway(d => 10 - d * .5, 10), true, 'a mountain pass'); assert.equal(fallsAway(d => 1.2 - d * .2, 1.2), true, 'the sea'); assert.equal(fallsAway(d => 10 + d, 10), false, 'a cutting');
+  assert.deepEqual(steady([true, true, false, true, true]), [true, true, true, true, true], 'no rail one station long'); assert.deepEqual(steady([true, false, false, false, true, false, false, false, true]), [true, false, false, false, false, false, false, false, true], 'no gap one station long');
+  console.log('  ok  rails stand where the land falls away');
+}

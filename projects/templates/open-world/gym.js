@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { kit, sign } from './stalls.js';
 import { STRIKES } from '../../../src/core/moves.js';
-import { WORK, LADDER, card, clean, eat, health, judge, mark, pass, power, press, run, settle, shape, speed, stride, train, word } from './body.js';
+import { mend, hunger, WORK, LADDER, card, clean, eat, health, judge, mark, pass, power, press, run, settle, shape, speed, stride, train, word } from './body.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), clamp = THREE.MathUtils.clamp, num = n => Math.round(n).toLocaleString('en-ZA');
 export const HALF = [7, 5], RING = { x: -3.1, z: -.5, r: 2.9 }, NAMES = ['Ironside Boxing', 'Khaya Fight Club', 'Southpaw Shed', 'Tenth Round Gym'];
@@ -53,7 +53,7 @@ export class Gyms {
   rested(h) { pass(this.me, h, true); this.apply(); }
   /* your shape follows, a little at a time: a new body is only built when the change would show */
   reshape(force) { const s = shape(this.me), T = this.w.a.bchars?.userT, L = T?.look; if (!L || this.w.a.bchars.building || this.shaping) return false; const base = this.l.daily.me.shape0 ||= { muscle: L.muscle ?? .5, weight: L.weight ?? .5 }, c = shape(clean(null)), want = { muscle: clamp(base.muscle + s.muscle - c.muscle, 0, 1), weight: clamp(base.weight + s.weight - c.weight, 0, 1) }; if (!force && Math.abs(want.muscle - L.muscle) < .05 && Math.abs(want.weight - L.weight) < .05) return false; this.shaping = true; this.l.daily.shape(want).finally(() => { this.shaping = false; }); return true; }
-  page(row) { const b = this.me; return '<h4>Your body</h4>' + row(word(b), `${b.wins} won, ${b.losses} lost at the gym`, Math.round(speed(b) * 100) + '% pace') + row('Strength', 'Heavy bag and pull-ups', Math.round(b.muscle) + ' of 100') + row('Stamina', 'Treadmill, and running anywhere', Math.round(b.wind) + ' of 100') + row('Weight', 'Food you do not burn off stays on', Math.round(b.fat) + ' of 100') + row('Energy', 'Eating, time and sleep bring it back', Math.round(b.energy) + ' of 100') + row('Nearest gym', 'Show the way', '', 'life:gymway'); }
+  page(row) { const b = this.me; return '<h4>Your body</h4>' + row(word(b), `${b.wins} won, ${b.losses} lost at the gym`, Math.round(speed(b) * 100) + '% pace') + row('Strength', 'Heavy bag and pull-ups', Math.round(b.muscle) + ' of 100') + row('Stamina', 'Treadmill, and running anywhere', Math.round(b.wind) + ' of 100') + row('Weight', 'Food you do not burn off stays on', Math.round(b.fat) + ' of 100') + row('Food', 'It runs down all day. Fed, you heal by yourself', Math.round(b.food) + ' of 100') + row('Energy', 'Eating, time and sleep bring it back', Math.round(b.energy) + ' of 100') + row('Nearest gym', 'Show the way', '', 'life:gymway'); }
   /* ---- what is in reach ---- */
   aim() { const w = this.w, me = w.walker; if (this.job || this.bout) return { none: true }; const s = this.l.stalls.near(me.x, me.z, 3, 'gym'); if (!s?.mesh) return null; const [x, z] = local(s, me.x, me.z); if (Math.abs(x) > HALF[0] || Math.abs(z) > HALF[1] + .6) return null; let best = null, bd = 1.35; for (const [id, p] of Object.entries(SPOTS)) { const d = Math.hypot(p.x - x, p.z - z) - (id === 'trainer' ? .7 : 0); if (d < bd) { bd = d; best = id; } } if (!best) return null; return { kind: 'gym', id: best, s, text: best === 'trainer' ? 'Talk to the trainer' : WORK[best].name }; }
   use(t) { if (t.id === 'trainer') return this.talk(t.s); this.start(t.s, t.id); }
@@ -99,9 +99,14 @@ export class Gyms {
   drop() { const B = this.bout; if (!B) return; this.bout = null; this.top?.remove(); this.top = null; const i = this.l.foes.indexOf(B.who); if (i >= 0) { this.l.foes.splice(i, 1); this.w.a.combat.remove(B.ac); } }
   /* both of you stay inside the ropes */
   fence(B) { const w = this.w, me = w.walker, lim = RING.r - .3, keep = (x, z) => { const [a, b] = local(B.s, x, z), p = clamp(a, RING.x - lim, RING.x + lim), q = clamp(b, RING.z - lim, RING.z + lim); return p === a && q === b ? null : at(B.s, p, q); }; let o = keep(me.x, me.z); if (o) { me.x = o.x; me.z = o.z; } const p = B.ac.pos; o = keep(p.x + w.origin.x, p.z + w.origin.z); if (o) { p.x = o.x - w.origin.x; p.z = o.z - w.origin.z; w.a.phys?.teleport?.(B.ac); } }
+  /* hunger and healing: you mend when you are fed and left alone */
+  live(dt) {
+    const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt)); this.hpWas = P.hp;
+    const h = hunger(b); if (h > (this.told ?? h)) w.say(['', 'Getting hungry. Any spaza, stall or shop will sort you out', 'Very hungry. You are slowing down', 'You have not eaten. Your health is going'][h], 4200); this.told = h;
+  }
   update(dt) { if(this.job)this.hint();
     const w = this.w, b = this.me, me = w.walker; this.t += dt; if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 1.5; const h = w.a.env.p.time, d = this.h0 == null ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (d > 0 && d < 1) pass(b, d); this.apply(); if (!w.driving && !w.tour.mode && !me.swimming && !this.bout && !this.job) this.reshape(); }
-    if (!w.driving && !w.tour.mode && !me.swimming && me.onGround && me.speed > 4) run(b, dt);
+    if (!w.driving && !w.tour.mode && !me.swimming && me.onGround && me.speed > 4) run(b, dt); this.live(dt);
     const J = this.job; if (J) this.stepJob(J, dt); const s = J?.s || this.bagS; if (s?.bag && J?.id === 'bag') this.bagS = s; if (this.bagS?.bag) { const S = this.sw ||= { a: 0, v: 0 }; S.v += (-S.a * 11 - S.v * .9) * dt; S.a += S.v * dt; this.bagS.bag.rotation.x = S.a; }
     const B = this.bout; if (!B) return; if (!B.s.mesh || w.driving) { this.drop(); return; } const P = w.a.player, was = B.t; B.t += dt; this.fence(B);
     if (B.t < 0) { P.hp = P.maxHp; const n = Math.ceil(-B.t); if (n !== B.n && n <= 3) { B.n = n; w.a.fx?.play?.('click', 1); } B.ac.yaw = Math.atan2(me.x - w.origin.x - B.ac.pos.x, me.z - w.origin.z - B.ac.pos.z); } else if (was < 0) { B.ac.sentry = null; if (B.ac.brain) B.ac.brain.aggro = true; w.brawl.lock = B.who.who; w.brawl.stance = 3; w.a.fx?.play?.('parry', 1); }
