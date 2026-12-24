@@ -157,12 +157,14 @@ void main(){
     if(uWAx==1||uWAx==2)uv.y+=waveN(uv.x,t+1.7)*uWA;
   }
   if(uTear>.001){
-    float nb=mix(6.,18.,h11(ev+sd));float b=floor(uv.y*nb);
-    if(h21(vec2(b,ev+sd))<uAct*.5*uTear+.02*uTear)uv.x+=(h21(vec2(b+3.1,ev+sd))-.5)*.5*uTear;
+    for(int i=0;i<3;i++){
+      float q=float(i),e0=floor(uGT*(.7+uAct*3.)+q*.37),y0=h21(vec2(e0,sd+q*3.1)),d=y0-uv.y;
+      if(d>0.&&h21(vec2(e0+7.,sd+q))<.12+uAct*.8){float a=(h21(vec2(e0+3.,sd+q))-.5)*uTear;uv.x+=a*(.34*exp(-d*22.)+.05*exp(-d*7.)*sin(d*190.+uGT*30.));}
+    }
   }
   if(uSline>.001){
-    float row=floor(uv.y*uLines);
-    if(h21(vec2(row,floor(uGT*14.)+sd))<uAct*.35*uSline)uv.x+=(h21(vec2(row,ev+9.))-.5)*.25*uSline;
+    float row=uv.y*uLines,f=floor(uGT*30.);
+    uv.x+=uSline*(.022*(vnoise(vec2(row*.045,uGT*2.3+sd))-.5)+.014*(vnoise(vec2(row*.33,uGT*11.))-.5)+.006*uAct*(h21(vec2(floor(row),f+sd))-.5));
   }
   if(uBlock>.001){
     vec2 cell=floor(uv*vec2(14.,9.));
@@ -181,8 +183,7 @@ void main(){
     }
   }else c=samp(uv);
   if(uRgb>.001){
-    float a=h11(ev*1.7+sd)*6.2832;
-    vec2 d=vec2(cos(a),sin(a))*uRgb*.03*(.3+.7*h11(ev+sd+4.));
+    vec2 d=vec2(uRgb*.018*(.75+.5*vnoise(vec2(uv.y*5.+sd,uGT*.9))),uRgb*.0016);
     c.r=samp(uv+d).r;c.b=samp(uv-d).b;
   }
   if(uBand>.001){
@@ -243,10 +244,10 @@ void main(){
   float tb=fract(t*.09+h11(uSeed)+(h11(floor(t*6.)+uSeed)-.5)*uTJ*.12);
   float dty=abs(vUv.y-tb);dty=min(dty,1.-dty);
   float inTrk=smoothstep(.07,0.,dty)*uTrk;
-  off+=inTrk*((h21(vec2(ln,fr))-.5)*60.+sin(ln*.3+t*40.)*30.);
+  off+=inTrk*((vnoise(vec2(ln*.22,fr*1.7))-.5)*46.+(h21(vec2(ln,fr))-.5)*9.);
   off+=smoothstep(.12,0.,dty)*uTJ*(h21(vec2(ln*.1,fr))-.5)*50.;
   float hs=smoothstep(.045,0.,vUv.y)*uHsw;
-  off+=hs*(sin(ln*1.7+t*20.)*40.+(h21(vec2(ln,fr+5.))-.5)*40.);
+  off+=hs*(hs*34.+(vnoise(vec2(ln*.45,fr+5.))-.5)*30.);
   float fl=mod(float(uFrame),2.);
   float lp=(uStd==0)?PI*(mod(ln,2.)+fl):.5*PI*mod(float(uFrame),4.);
   float sg=(uStd==1)?((mod(ln,2.)<1.)?1.:-1.):1.;
@@ -283,12 +284,16 @@ void main(){
   float att=exp(-2.*PI*PI*sL*sL/(uPer*uPer));
   float Y=Yl-uYC*att*(Ci*cos(ph0)+Cq*sin(ph0));
   float I=Ci,Q=Cq*sg;
+  /* where the head is off the track it reads noise, and colour is the first thing to go */
+  float lost=max(inTrk,hs*.75);
+  if(lost>.001){float nz=vnoise(vec2(x0*.17,ln*2.3+fr*13.));Y=mix(Y,.28+.8*(nz-.3),lost*.75*step(.34,vnoise(vec2(x0*.011+fr,ln*.55))));I*=1.-.85*lost;Q*=1.-.85*lost;}
   if(uDrop>.001){
-    float ev=floor(t*24.);
-    float r=h21(vec2(ln,ev+uSeed*3.));
-    if(r<uDrop*.035){
-      float s=h21(vec2(ln,ev+11.))*W,len=20.+h21(vec2(ln,ev+13.))*180.;
-      if(x0>s&&x0<s+len){Y=mix(Y,1.,.92);I*=.2;Q*=.2;}
+    for(int i=0;i<2;i++){
+      float q=float(i),ev=floor(t*15.+q*.5),row=floor((ln+q)/2.),r=h21(vec2(row+q*91.,ev+uSeed*3.));
+      if(r<uDrop*.02){
+        float s=h21(vec2(row,ev+11.))*W,len=5.+70.*pow(h21(vec2(row,ev+13.)),3.),k=(x0-s)/len;
+        if(k>0.&&k<5.){float a=exp(-k*1.5)*(.6+.4*h21(vec2(floor(x0*.7),ln+ev)));Y=mix(Y,1.,a);I*=1.-a;Q*=1.-a;}
+      }
     }
   }
   o=vec4(Y,I*.8+.5,Q*.8+.5,1.);
@@ -365,13 +370,13 @@ vec3 maskAt(vec2 fc){
   if(uMask==1){
     m=subpx(fract(fc.x/pitch)*3.,uMSoft,thr);
   }else if(uMask==2){
-    float rh=pitch*1.1,row=floor(fc.y/rh);
+    float rh=floor(pitch*1.1+.5),row=floor(fc.y/rh);
     m=subpx(fract((fc.x+mod(row,2.)*pitch*.5)/pitch)*3.,uMSoft,thr);
     m*=1.-smoothstep(.28,.5,abs(fract(fc.y/rh)-.5))*(.5+.5*uMGap);
   }else{
     float col=floor(fc.x/pitch);
     m=subpx(fract(fc.x/pitch)*3.,uMSoft,thr);
-    float sy=fract(fc.y/(pitch*2.6)+mod(col,2.)*.5);
+    float sy=fract(fc.y/floor(pitch*2.6+.5)+mod(col,2.)*.5);
     m*=1.-smoothstep(.8,.9,sy)*.9;
   }
   return m;
@@ -392,9 +397,18 @@ void main(){
   vec3 c=mix(a,b,f)*mix(fa,fb,f);
   if(uScan>.001){
     float sa=uBeamMin+uBeamGrow*clamp(lum(a),0.,1.2),sb=uBeamMin+uBeamGrow*clamp(lum(b),0.,1.2);
-    float wa=exp(-f*f/(2.*sa*sa))/max(sa*2.5066,.4)*fa;
-    float wb=exp(-(1.-f)*(1.-f)/(2.*sb*sb))/max(sb*2.5066,.4)*fb;
-    c=mix(c,a*wa+b*wb,uScan);
+    /* average the beam over the height of one pixel, and where a small screen has too few pixels to draw every line, draw fewer, even lines
+       over the full picture. Otherwise the lines beat against the pixels and show as broad false bands. */
+    float ppl=uRes.y/uLines,wa=0.,wb=0.,h=.33/ppl;
+    for(int i=-1;i<=1;i++){float g=f+float(i)*h,j=1.-g;wa+=exp(-g*g/(2.*sa*sa));wb+=exp(-j*j/(2.*sb*sb));}
+    wa*=fa/(3.*max(sa*2.5066,.4));wb*=fb/(3.*max(sb*2.5066,.4));
+    vec3 ln=a*wa+b*wb;
+    if(ppl<3.2){
+      float q=fract(uvw.y*uRes.y/3.)-.5,s=uBeamMin+uBeamGrow*clamp(lum(c),0.,1.2),w=0.;
+      for(int i=-1;i<=1;i++){float g=q+float(i)*.11;w+=exp(-g*g/(2.*s*s))+exp(-(1.-abs(g))*(1.-abs(g))/(2.*s*s));}
+      ln=mix(c*w/(3.*max(s*2.5066,.4)),ln,smoothstep(2.6,3.2,ppl));
+    }
+    c=mix(c,ln,uScan);
   }
   c=max(c-uBlk,0.)/(1.-uBlk);
   c=pow(max(c,0.),vec3(uGam));
@@ -651,6 +665,7 @@ R('glass','Surface','tint','Glass tint',0,100,10);
 R('glass','Surface','dust','Dust',0,100,0);
 R('glass','Surface','scr','Scratches',0,100,0);
 R('glass','Surface','smud','Smudges',0,100,0);
+B('glass','Surface','flaws','Allow dust, scratches and blocks',true);
 R('glass','Surface','micro','Surface grain',0,100,10);
 R('glass','Cabinet','vig','Edge falloff',0,100,35);
 R('glass','Cabinet','bez','Bezel',0,12,0);
@@ -660,9 +675,9 @@ R('glass','Cabinet','bsh','Bezel shadow',0,100,50);
 R('glitch','Master','gamt','Intensity',0,100,100);
 R('glitch','Master','grate','Event rate',0,100,40);
 B('glitch','Master','gfreeze','Freeze glitch',false);
-R('glitch','Corruption','rgbs','RGB split',0,100,0);
-R('glitch','Corruption','tear','Tearing',0,100,0);
-R('glitch','Corruption','sline','Scanline shift',0,100,0);
+R('glitch','Corruption','rgbs','Colour delay',0,100,0);
+R('glitch','Corruption','tear','Sync slip',0,100,0);
+R('glitch','Corruption','sline','Line wobble',0,100,0);
 R('glitch','Corruption','gblock','Block corruption',0,100,0);
 R('glitch','Corruption','drag','Pixel drag',0,100,0);
 R('glitch','Corruption','band','Color bands',0,100,0);
@@ -746,10 +761,10 @@ const PROFILES=[
   ['radar','Radar sweep',{phos:'1',pal:'mono',method:'off',edge:50,lines:480,cbw:0,csat:0,mask:'0',mstr:0,scan:20,beam:15,bloom:85,brad:60,hal:35,after:96,dr:700,dg:700,db:700,fbg:72,fbz:0,fbr:4,fbh:0,scope:60,wspd:30,wfreq:5,curv:20,corner:100,vig:60,snr:3,bright:10,contrast:30}],
   ['teletext','Teletext',{pal:'cga',method:'thr',px:6,lines:240,lbw:0,cbw:0,ycs:100,mask:'0',mstr:0,curv:0,corner:10,scan:0,snr:0,bloom:15,aging:0,contrast:30,ton:true,txt:'P100  CEEFAX\nNEWS  WEATHER  SPORT\n101 102 103\n> ',tsz:11,ty:14,tcur:true}],
   ['dashcam','Dashcam',{lines:480,lbw:15,cbw:20,snr:12,coh:30,jit:8,hsw:12,gen:15,temp:-35,csat:85,ccon:115,blkl:8,mask:'0',mstr:0,scan:10,curv:0,corner:8,vig:45,glare:45,refl:35,room:50,ton:true,txt:'DASHCAM  {t}\n72 KM/H',tsz:5,ty:92,tcur:false}],
-  ['cursed','Cursed broadcast',{lines:240,cbw:65,snr:30,coh:55,jit:30,drift:20,trk:30,drop:25,rgbs:35,tear:20,gblock:12,band:30,wamp:28,wfreq:6,wfm:55,wfmr:3,wph:45,w2:35,fbg:38,fbz:2,fbr:3,fbh:35,hue:0,mask:'2',mstr:55,aging:60,bloom:50,gen:20,ghost:15,curv:35,corner:35}],
+  ['cursed','Cursed broadcast',{lines:240,cbw:65,snr:30,coh:55,jit:30,drift:20,trk:30,drop:25,rgbs:35,tear:20,band:30,wamp:28,wfreq:6,wfm:55,wfmr:3,wph:45,w2:35,fbg:38,fbz:2,fbr:3,fbh:35,hue:0,mask:'2',mstr:55,aging:60,bloom:50,gen:20,ghost:15,curv:35,corner:35}],
   ['limecomp','Lime composite',{pal:'gameboy',method:'b4',px:3,lines:200,lbw:25,cbw:55,ycs:20,cper:3,csat:220,pop:60,rgho:55,gspr:5,gdec:70,gdel:18,ring:35,mask:'2',mstr:45,mpitch:3,convs:30,curv:20,corner:25,scan:35,snr:10,coh:40,tjit:20,trk:8}],
-  ['damaged','Damaged CRT',{convs:70,conve:70,curv:45,corner:50,snr:30,coh:50,snow:10,jit:30,drift:25,trk:25,drop:25,vhold:15,rgbs:20,tear:15,gblock:10,burn:60,dust:50,scr:40,smud:50,sati:50,cdrift:60,aging:100,clip:25}],
-  ['aging','Unstable old TV',{cdrift:80,aging:90,jit:20,drift:30,vhold:20,sati:60,convs:40,conve:50,burn:50,snr:20,dust:40,smud:40,refl:30,temp:20,gen:10}]
+  ['damaged','Damaged CRT',{dust:34,scr:22,convs:70,conve:70,curv:45,corner:50,snr:30,coh:50,snow:10,jit:30,drift:25,trk:25,drop:25,vhold:15,tear:15,burn:60,sati:50,cdrift:60,aging:100,clip:25}],
+  ['aging','Unstable old TV',{cdrift:80,aging:90,jit:20,drift:30,vhold:20,sati:60,convs:40,conve:50,burn:50,snr:20,refl:30,temp:20,gen:10}]
 ];
 
 extendProfiles(PROFILES,CTL);
@@ -759,7 +774,7 @@ const BASE={pal:'src',custom:['#000000','#e8d1b6','#3df5ff','#ffffff'],txt:'n0is
 CT.forEach(c=>BASE[c.k]=c.d);
 BASE.stg=['clean','live','direct','studio'];
 const P=JSON.parse(JSON.stringify(BASE));
-const PROTECT=new Set(['aspect','quality','fcap','seed','method','px','dstr','tbias','anim','depth','cycle','bright','contrast','mid','high','sat','hue','blur','sharp','edge','invert','pal','custom','profile']);
+const PROTECT=new Set(['aspect','quality','fcap','seed','method','px','dstr','tbias','anim','depth','cycle','bright','contrast','mid','high','sat','hue','blur','sharp','edge','invert','pal','custom','profile','flaws']);
 const E={};
 
 const MODS=[0,1,2].map(()=>({target:'',shape:'sine',rate:.4,depth:40}));
@@ -1165,7 +1180,7 @@ const STAGES=[
     ['handy','Handycam',{hal:25,csat:105,clip:15,temp:-10}]]],
   ['med','Medium',[
     ['live','Live',{}],
-    ['film','Film print',{micro:45,dust:55,scr:40,jit:12,drift:6,gen:8,sati:25}],
+    ['film','Film print',{micro:45,jit:12,drift:6,gen:8,sati:25}],
     ['vhs','VHS tape',{gen:40,jit:35,drift:20,trk:30,hsw:60,drop:30,vhold:4,phs:6}],
     ['beta','Betacam',{gen:6,jit:4,drop:5}],
     ['cctv','Surveillance tape',{gen:50,jit:25,hsw:35,drop:45,trk:35,sline:10}],
@@ -1243,11 +1258,12 @@ function refreshChainUI(){
 }
 
 /* ---- life: macros, clustered events, weather states, slow drift ---- */
-const EVT=[['tear',60],['rgbs',70],['drop',80],['snr',35],['trk',70],['hsw',70],['gblock',50],['sline',50]];
+/* what an unsteady set really does: loses tracking, slips its sync, drops out, drifts in phase */
+const EVT=[['tear',45],['drop',80],['snr',35],['trk',70],['tjit',60],['hsw',70],['jit',55],['drift',60],['phs',28],['ghost',40]];
 function lifeStep(t,dt,add){
   const cu=v=>Math.pow(clamp(v/100,0,1),1.5);
   const wr=cu(P.mWear),ag=cu(P.mAge),bd=cu(P.mBand),ins=cu(P.mInst);
-  if(wr){add('dust',60*wr);add('scr',45*wr);add('smud',50*wr);add('burn',40*wr);add('micro',25*wr);add('aging',50*wr);}
+  if(wr){add('burn',45*wr);add('aging',60*wr);add('spot',30*wr);add('efoc',35*wr);add('convs',30*wr);add('conve',40*wr);add('sati',40*wr);add('drop',25*wr);}
   if(bd){add('lbw',60*bd);add('cbw',70*bd);add('efoc',40*bd);add('spot',30*bd);E.lines=Math.max(60,E.lines*(1-.6*bd));}
   if(ins){add('jit',50*ins);add('drift',40*ins);add('trk',30*ins);add('hsw',30*ins);add('vhold',8*ins);}
   if(ag){
@@ -1469,7 +1485,7 @@ function renderFrame(t,dt,OUT){
   gp.f('uCyc',E.cycle*t);gp.f('uLines',lines);gp.f('uTime',t);gp.f('uGT',E.glitchT);gp.f('uSeed',E.seed);
   gp.f('uAct',.05+.95*E.grate/100);gp.f('uAsp',asp);
   const gOn=E.lay_g?E.gamt/100:0;
-  gp.f('uRgb',E.rgbs/100*gOn);gp.f('uTear',E.tear/100*gOn);gp.f('uSline',E.sline/100*gOn);gp.f('uBlock',E.gblock/100*gOn);
+  gp.f('uRgb',E.rgbs/100*gOn);gp.f('uTear',E.tear/100*gOn);gp.f('uSline',E.sline/100*gOn);gp.f('uBlock',P.flaws===false?0:E.gblock/100*gOn);
   gp.f('uDrag',E.drag/100*gOn);gp.f('uBand',E.band/100*gOn);gp.f('uInvc',E.ginv/100*gOn);gp.f('uBurst',E.burst/100*gOn);gp.f('uCrush',E.crush/100*gOn);
   const wOn=E.lay_g?1:0;
   gp.f('uWA',E.wamp/100*.06*wOn);gp.f('uWF',E.wfreq);gp.f('uWS',E.wspd/100*6);gp.f('uWFM',E.wfm/100);gp.f('uWFMR',E.wfmr);
@@ -1522,7 +1538,7 @@ function renderFrame(t,dt,OUT){
   cp.f('uDegT',Math.min(99,t-ST.degT0));cp.f('uRoll',E.roll);cp.f('uRollAmt',E.rollAmt);
   cp.f('uScan',E.scan/100*lb);cp.f('uBeamMin',.1+.35*E.beam/100);cp.f('uBeamGrow',.28*E.bloomb/100*lb);
   cp.f('uSpot',E.spot/100*lb);cp.f('uEfoc',E.efoc/100*lb);
-  cp.f('uMStr',E.mstr/100);cp.f('uMPitch',Math.max(3,E.mpitch*DW/900));cp.f('uMSoft',E.msoft/100);cp.f('uMGap',E.mgap/100);
+  cp.f('uMStr',E.mstr/100);{const mp=Math.max(3,E.mpitch*DW/900);cp.f('uMPitch',mp<8?Math.round(mp):mp);};cp.f('uMSoft',E.msoft/100);cp.f('uMGap',E.mgap/100);
   cp.f('uBlk',E.blkl/400);cp.f('uGam',E.gam/100);cp.f('uCon',E.ccon/100);cp.f('uBri',E.cbri/200);cp.f('uSati',E.sati/100);
   draw();
 
@@ -1568,7 +1584,7 @@ function renderFrame(t,dt,OUT){
   fp.v2('uRes',DW,DH);fp.v2('uPointer',POINTER.x,POINTER.y);fp.f('uSeed',E.seed);fp.f('uTime',t);
   fp.f('uBloom',E.bloom/100);fp.f('uBrad',E.brad/100);fp.f('uHal',E.hal/100);fp.f('uDiff',E.diff/100);
   fp.f('uRefl',E.refl/100);fp.f('uAR',E.ar/100);fp.f('uGlare',E.glare/100);fp.f('uTint',E.tint/100);
-  fp.f('uDust',E.dust/100);fp.f('uScr',E.scr/100);fp.f('uSmud',E.smud/100);fp.f('uMicro',E.micro/100);
+  const fl=P.flaws===false?0:.01;fp.f('uDust',E.dust*fl);fp.f('uScr',E.scr*fl);fp.f('uSmud',E.smud*fl);fp.f('uMicro',E.micro/100);
   fp.f('uVig',E.vig/100);fp.f('uBez',E.bez/100);fp.f('uBsh',E.bsh/100);fp.f('uRoom',E.room/100);fp.f('uPara',E.para/100);
   fp.f('uBurnAmt',E.burn/100);fp.f('uLayL',E.lay_l?1:0);fp.f('uLayG',E.lay_gl?1:0);
   draw();

@@ -277,13 +277,19 @@ vec4 fx(vec2 uv){vec2 p=uv*uRes/S;vec2 m=vec2(1.,-.6)*u_mis/100.*3.*S/uRes;float
   return vec4(texture(uSrc,q).rgb,1.);}`});
 
   /* ---------------- signal and display ---------------- */
-  M({id:'blockglitch',family:'Glitch',name:'Block Glitch',description:'Corrupted video blocks: displaced slices, channel drift and stuck macroblocks',
-    params:[{k:'amt',label:'Corruption',min:0,max:100,def:45,sec:'Glitch',hero:true},{k:'size',label:'Block size',min:4,max:120,def:32,sec:'Glitch',hero:true},{k:'rgb',label:'Channel drift',min:0,max:100,def:40,sec:'Glitch',hero:true},
+  M({id:'blockglitch',family:'Glitch',name:'Block Glitch',description:'A digital tape with a bad patch: runs of blocks keep an old, coarse piece of the picture until the next clean frame',
+    params:[{k:'amt',label:'Corruption',min:0,max:100,def:45,sec:'Glitch',hero:true},{k:'size',label:'Block size',min:4,max:120,def:32,sec:'Glitch',hero:true},{k:'rgb',label:'Wrong colour',min:0,max:100,def:35,sec:'Glitch',hero:true},
       {k:'spd',label:'Speed',min:0,max:100,def:40,sec:'Advanced'}],
-    frag:`vec4 fx(vec2 uv){float fr=floor(uTime*(1.+u_spd/100.*14.));vec2 bs=vec2(u_size*2.,u_size)*S/uRes;vec2 b=floor(uv/bs);float r=h21(b+fr*1.3+uSeed);
-  float on=step(1.-u_amt/100.*.35,r);float row=h21(vec2(floor(uv.y/bs.y),fr));float sl=step(1.-u_amt/100.*.25,row);
-  vec2 q=uv;q.x+=on*(h21(b+7.+fr)-.5)*.2+sl*(row-.5)*.08*u_amt/100.;q=mix(q,(b+.5)*bs,on*step(.7,h21(b+3.)));
-  float d=u_rgb/100.*.012*(on+sl+.15);vec3 c=vec3(texture(uSrc,q+vec2(d,0.)).r,texture(uSrc,q).g,texture(uSrc,q-vec2(d,0.)).b);return vec4(c,1.);}`});
+    frag:`vec4 fx(vec2 uv){vec2 bs=vec2(u_size)*S/uRes,b=floor(uv/bs);float t=uTime*(.25+u_spd/40.),vx=0.;vec3 c=texture(uSrc,uv).rgb;
+  /* errors come in runs along a row, start at a random block and stay until the picture refreshes */
+  for(int i=0;i<3;i++){float q=float(i),e=floor(t+q*.37+h21(vec2(b.y,q))),r=h21(vec2(b.y*1.7+q*13.,e+uSeed)),a=u_amt/100.;if(r>a*.42)continue;
+    float n=1./bs.x,s=floor(h21(vec2(e,b.y+q))*n),l=2.+floor(pow(h21(vec2(b.y,e+4.)),2.)*n*.7*(.4+a));if(b.x<s||b.x>s+l)continue;
+    vec2 mv=(vec2(h21(vec2(b.y,e+7.)),h21(vec2(b.y+3.,e+8.)))-.5)*vec2(7.,3.)*bs;float det=h21(b+e*3.1);
+    vec2 g=det>.55?vec2(8.):det>.2?vec2(3.):vec2(1.),f=fract(uv/bs),fq=(floor(f*g)+.5)/g;vec2 p=(b+fq)*bs+mv;vec3 o=vec3(0.);for(int k=0;k<4;k++)o+=texture(uSrc,clamp(p+bs/g*vec2(k%2==0?-.25:.25,k<2?-.25:.25),0.,1.)).rgb;o*=.25;
+    /* the leftover fine detail of the block shows as a faint cosine pattern, the way real codecs fail */
+    o+=.05*cos(3.14159*(f.x+.06)*floor(1.+h21(b+e)*6.))*cos(3.14159*(f.y+.06)*floor(1.+h21(b.yx+e)*5.));
+    float y=dot(o,vec3(.299,.587,.114));vec2 cr=(vec2(h21(vec2(b.y,e+21.)),h21(vec2(b.y,e+22.)))-.5)*u_rgb/100.*.5;c=mix(o,vec3(y),.25*u_rgb/100.)+vec3(cr.x,-.3*cr.x-.3*cr.y,cr.y);}
+  return vec4(clamp(c,0.,1.),1.);}`});
 
   M({id:'lcd',family:'Hardware',name:'LCD Subpixels',description:'Seen up close: red, green and blue stripes, the pixel grid and screen glare',
     params:[{k:'size',label:'Pixel size',min:3,max:40,def:9,sec:'Screen',hero:true},{k:'grid',label:'Pixel grid',min:0,max:100,def:55,sec:'Screen',hero:true},{k:'glow',label:'Brightness',min:0,max:100,def:55,sec:'Screen',hero:true},
