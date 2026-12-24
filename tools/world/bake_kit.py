@@ -21,6 +21,7 @@ USE = {
   '27': ['cape-pti-ribbed-shelter', 'cape-pti-queue-panel', 'cape-pti-robust-seating', 'cape-pti-bay-totem', 'cape-pti-route-notice', 'cape-pti-rain-service',
     'jeppe-linear-boarding-island', 'jozi-rank-dispatch-station', 'jeppe-hawker-storage-bank', 'bara-mosaic-terrace-divider', 'jozi-route-diagram-stand',
     'warwick-rank-truss-shelter', 'warwick-covered-deck-bay', 'warwick-transfer-wayfinding', 'warwick-public-washpoint', 'warwick-produce-lockup', 'warwick-mealie-display'],
+  '29': ['cape-pay-and-display', 'cape-stainless-service-hoop', 'durban-commuter-perch', 'durban-covered-pavement-bay', 'durban-delivery-cage', 'jozi-gabion-seat', 'jozi-loading-dolly', 'jozi-recessed-loading-stop', 'jozi-tree-grate'],
 }
 SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
@@ -81,6 +82,39 @@ def simple(P, N, C, I, cell):
     s = np.sort(T, 1); _, f = np.unique(s, axis=0, return_index=True); T = T[np.sort(f)]; t = Q[T]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); L = np.linalg.norm(g, axis=1); ok = L > 1e-5; T, g, L = T[ok], g[ok], L[ok]
     return weld(Q[T].reshape(-1, 3), np.repeat(g / L[:, None], 3, 0), D[T].reshape(-1, 3), np.arange(len(T) * 3))
 
+def box(x, y, z, w, h, d, c):
+    """a plain box, middle at x y z"""
+    P, N, I = [], [], []
+    for a in range(3):
+        for s in (-1, 1):
+            u, v = (a + 1) % 3, (a + 2) % 3; n = [0, 0, 0]; n[a] = s; b = len(P)
+            for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1)): q = [0, 0, 0]; q[a] = s; q[u] = i; q[v] = k; P.append([x + q[0] * w / 2, y + q[1] * h / 2, z + q[2] * d / 2]); N.append(n)
+            I += [b, b + 1, b + 2, b, b + 2, b + 3] if s > 0 else [b, b + 2, b + 1, b, b + 3, b + 2]
+    return np.array(P, 'f8'), np.array(N, 'f8'), np.tile(np.array(c, 'f8'), (24, 1)), np.array(I, 'i8')
+
+def join(L):
+    P, N, C, I = [], [], [], []; b = 0
+    for p, n, c, i in L: P.append(p); N.append(n); C.append(c); I.append(i + b); b += len(p)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(C), np.concatenate(I)
+
+def spaza(Z):
+    """The Short Left spaza as its maker furnished it (SHOP-N0-FILM.json): shell, shelves, fridges and counter in one model. Goods are thinned, the two painted posters become plain boards."""
+    names = {os.path.basename(n): n for n in Z.namelist() if n.endswith('.glb')}; got = {}; out = []; film = json.loads(Z.read('SHOP-N0-FILM.json'))
+    for t in film['things']:
+        if 'glb' not in t or t['id'].startswith('strip_'): continue
+        f = os.path.basename(t['glb'])
+        if f not in got:
+            g = weld(*flat(*glb(Z.read(names[f])))); size = float((g[0].max(0) - g[0].min(0)).max()); most = 9e9 if 'spaza-hero' in f else 2400
+            for d in (70, 52, 38, 28, 20):
+                if len(g[3]) <= most: break
+                g = simple(*g, size / d) or g
+            got[f] = g
+        p, n, c, i = got[f]; a = math.radians(t.get('turn', 0)); R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); out.append((p @ R.T + np.array(t['at']), n @ R.T, c, i))
+    cream, red, green = (.82, .78, .6), (.55, .03, .025), (.03, .2, .09)
+    out += [box(1.1, 2.33, 2.85, .88, .54, .02, cream), box(1.1, 2.12, 2.864, .88, .12, .01, green), box(1.1, 2.52, 2.864, .6, .05, .01, green)] + [box(1.1, 2.42 - k * .07, 2.864, .5 - k * .06, .022, .01, green) for k in range(3)]
+    out += [box(-2.62, .785, 2.88, .82, .97, .02, green), box(-2.62, 1.1, 2.894, .6, .14, .01, cream), box(-2.62, .7, 2.894, .2, .44, .01, red), box(-2.62, .95, 2.894, .1, .07, .01, cream)]
+    return weld(*join(out))
+
 def main():
     models = {}
     for z in sorted(os.listdir(PACKS)):
@@ -95,6 +129,9 @@ def main():
                     if len(g[3]) <= 21000: break
                     g = simple(*g, size / d) or g
                 models[m] = g
+    with zipfile.ZipFile(os.path.join(PACKS, '28-short-left-spaza.zip')) as Z:
+        models['short-left-spaza'] = spaza(Z)
+        for m in ('hero-spaza-return-crate',): models[m] = weld(*flat(*glb(Z.read(next(n for n in Z.namelist() if n.endswith('/' + m + '.glb'))))))
     pack(models, 'kit')
     rooms = {}
     for z in sorted(os.listdir(PACKS)):
