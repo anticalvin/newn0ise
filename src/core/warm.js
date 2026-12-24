@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 // BUDGET: ms a frame for first use of finished programs and for pictures. Pictures under SMALL pixels are not worth waiting for.
-const LIMIT = 2500, BUDGET = 3, SMALL = 128 * 128, MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'], listeners = new Set(), drawable = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+const LIMIT = 900, QUEUE = 200, BUDGET = 3, FLIGHT = 4, SMALL = 128 * 128, MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap'], listeners = new Set(), drawable = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 let hooked = false;
 function hook() { if (hooked) return; hooked = true; const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { const r = add.apply(this, a); for (const l of listeners) for (const o of a) if (o?.isObject3D) l.add(o); return r; }; }
 /* everything about an object that gives the same material another program */
@@ -23,27 +23,36 @@ function casters() {
   return g;
 }
 export class Warm {
-  constructor(app) { this.a = app; this.q = new Set(); this.known = new WeakMap(); this.used = new WeakSet(); this.wait = []; this.on = false; this.stats = { built: 0, waited: 0, late: 0, longest: 0 }; }
-  start() { const c = this.a.renderer.getContext?.(); if (this.on || !this.a.renderer.isWebGLRenderer || !c?.getExtension('KHR_parallel_shader_compile')) return false; hook(); listeners.add(this.q); this.a.scene.add(this.kinds = casters()); this.kindsT = 90; return this.on = true; }
-  stop() { this.kinds?.userData.end(); this.kinds = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait) this.show(w); this.wait.length = 0; this.on = false; }
-  show(w) { if (w.o.layers.mask === 0) w.o.layers.mask = w.mask; }
+  constructor(app) { this.a = app; this.q = new Set(); this.known = new WeakMap(); this.used = new WeakSet(); this.wait = []; this.todo = []; this.building = new Set(); this.on = false; this.stats = { built: 0, waited: 0, late: 0, longest: 0 }; }
+  start() { if (this.on || this.no) return this.on; const c = this.a.renderer.getContext?.(); if (this.no = !this.a.renderer.isWebGLRenderer || !c?.getExtension('KHR_parallel_shader_compile'))  return false; hook(); listeners.add(this.q); this.a.scene.add(this.kinds = casters()); this.kindsT = 90; return this.on = true; }
+  stop() { this.kinds?.userData.end(); this.kinds = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait.concat(this.todo)) this.show(w); this.wait.length = this.todo.length = 0; this.on = false; }
+  show(w) { if (w.o.layers.mask === 0) w.o.layers.mask = w.mask; w.done?.(); }
+  /* something not in the scene yet (a person's look): resolves when it can be worn without a stall */
+  prepare(root) {
+    if (!this.on) return Promise.resolve(); const all = [], now = performance.now();
+    root.traverse(o => { if (drawable(o) && o.material) all.push(new Promise(done => { this.todo.push({ o, mats: [].concat(o.material), mask: o.layers.mask, t: now, done }); })); });
+    return Promise.all(all);
+  }
   fresh(o, mats) { const v = variant(o); let n = false; for (const m of mats) { let k = this.known.get(m); if (!k) this.known.set(m, k = new Set()); const id = v + m.version * 1024; if (!k.has(id)) { k.add(id); n = true; } } return n; }
   /* call once a frame, just before the picture is drawn; target is what the scene is drawn into */
   update(target = null) {
     if (!this.on) return; if (this.kinds && --this.kindsT < 0) { this.kinds.userData.end(); this.kinds = null; } const { renderer: R, scene, camera } = this.a, now = performance.now();
     if (this.q.size) {
-      const list = []; for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false) return; const mats = [].concat(o.material); if (this.fresh(o, mats)) list.push([o, mats]); }); } this.q.clear();
-      if (list.length) {
-        const keep = R.getRenderTarget(), progs = new Map(), fake = { traverseVisible() {}, traverse(fn) { for (const [o, mats] of list) { fn(o); progs.set(o, mats.map(m => R.properties.get(m).currentProgram).filter(Boolean)); } } };
-        try { R.setRenderTarget(target); R.compile(fake, camera, scene); } catch (e) { console.warn('warm: ' + e.message); } finally { R.setRenderTarget(keep); }
-        const has = t => { const p = R.properties.get(t); return p.__version === t.version; };
-        for (const [o, mats] of list) { this.stats.built++; const l = (progs.get(o) || []).filter(p => !this.used.has(p)), pics = pictures(mats, has); if ((l.length || pics.length) && o.layers.mask) { this.wait.push({ o, l, pics, has, mask: o.layers.mask, t: now }); o.layers.mask = 0; this.stats.waited++; } }
-      }
+      for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material); if (this.fresh(o, mats)) { this.todo.push({ o, mats, mask: o.layers.mask, t: now }); o.layers.mask = 0; } }); } this.q.clear();
+    }
+    // a few at a time: the driver answers every other question late while it is building many
+    let busy = 0; for (const p of this.building) if (this.used.has(p) || p.isReady()) this.building.delete(p); else busy++;
+    if (this.todo.length && (busy < FLIGHT || now - this.todo[0].t > QUEUE)) {
+      const list = [], kinds = new Set(); while (this.todo.length && (!this.a.geo?.ready || kinds.size < FLIGHT)) { const w = this.todo.shift(); w.mats.forEach(m => kinds.add(m)); w.o.layers.mask = w.mask; list.push(w); }
+      const keep = R.getRenderTarget(), fake = { traverseVisible() {}, traverse(fn) { for (const w of list) { fn(w.o); w.l = w.mats.map(m => R.properties.get(m).currentProgram).filter(p => p && !this.used.has(p)); } } }; fake.traverse = fake.traverse.bind(this);
+      try { R.setRenderTarget(target); R.compile(fake, camera, scene); } catch (e) { console.warn('warm: ' + e.message); } finally { R.setRenderTarget(keep); }
+      const has = t => R.properties.get(t).__version === t.version;
+      for (const w of list) { this.stats.built++; w.l ||= []; w.pics = pictures(w.mats, has); w.has = has; for (const p of w.l) this.building.add(p); if (w.l.length || w.pics.length) { this.wait.push(w); w.o.layers.mask = 0; this.stats.waited++; } else this.show(w); }
     }
     // finished work is taken over a little at a time: reading a new program's inputs and sending a picture both hold up the frame
     const left = () => performance.now() - now < BUDGET; let sent = false;
     for (let i = 0; i < this.wait.length; i++) {
-      const w = this.wait[i], late = now - w.t > LIMIT;
+      const w = this.wait[i], late = now - w.t > (this.a.geo?.ready ? LIMIT : LIMIT * 3);
       if (!late) {
         while (w.l.length && left() && (this.used.has(w.l[0]) || w.l[0].isReady())) { const p = w.l.shift(); if (!this.used.has(p)) { p.getUniforms(); p.getAttributes(); this.used.add(p); } }
         while (w.pics.length && (w.has(w.pics[0]) || !sent && left())) { const t = w.pics.shift(); if (!w.has(t)) { R.initTexture(t); sent = true; } }
