@@ -2,12 +2,13 @@
    the first one then holds the whole picture and develops it again whenever the finish changes.
    in:  {type:'start', id, w, h, passes, seconds, bounces, stop, clamp, rows:[y0,y1,...], bundle, moving, cam, camMove, time, key, tone}
         {type:'exposure', ev}    brightness for the live view
+        {type:'finish', grade}   the finish for the live view, so the colours do not change when the picture is done
         {type:'develop', parts:[{y0, data}], passes, w, h, grade, cut}   (first worker only; parts may be left out to change only the finish)
    out: {type:'meter', id, ev}  {type:'progress', id, pass, calm, parts:[{y0, rgba}]}  {type:'raw', id, passes, parts}  {type:'done', rgba, w, h, ms}  {type:'error', message} */
 import init, {Tracer} from './trace/n0trace.js';
 
 const NONE = new Float32Array(0);
-let t = null, whole = null, W = 0, H = 0, run = 0, ev = null;
+let t = null, whole = null, W = 0, H = 0, run = 0, ev = null, look = null;
 const yieldNow = () => new Promise(r => setTimeout(r, 0));
 
 /* the same steps as src/film/load.js */
@@ -16,16 +17,17 @@ function load(t, b, f) {
   for (const m of b.meshes) t.add_mesh(m.pos, m.nrm, m.uv, m.col, m.mat);
   for (const c of b.copies) t.add_instances(c.mesh, c.m, c.look, NONE);
   t.set_lights(b.lights); if (f) { for (const c of f.copies) t.add_instances(c.mesh, c.m, c.look, c.vel); t.set_lights(f.lights); }
-  t.commit(); if (b.env) t.set_env(b.env); else t.set_atmosphere(b.sky); t.set_fog(b.fog || NONE);
+  t.commit(); if (b.env) t.set_env(b.env); else t.set_atmosphere(b.sky); if (b.envMap) t.set_env_map(b.envMap.w, b.envMap.h, b.envMap.sharp, b.envMap.sw, b.envMap.sh, b.envMap.soft); t.set_fog(b.fog || NONE);
 }
 
 self.onmessage = async ({data}) => {
   try {
     if (data.type === 'stop') run++;
     else if (data.type === 'exposure') ev = data.ev;
+    else if (data.type === 'finish') look = new Float32Array(data.grade);
     else if (data.type === 'start') {
       const me = ++run, {w, h, passes, rows, bundle: b, id} = data, end = performance.now() + (data.seconds || 1e6) * 1000;
-      await init(); ev = null; whole?.free(); whole = null; t?.free(); t = new Tracer(w, h);
+      await init(); ev = null; look = data.grade ? new Float32Array(data.grade) : null; whole?.free(); whole = null; t?.free(); t = new Tracer(w, h);
       load(t, b, data.moving); data.bundle = null;
       t.set_weather(b.wet || 0, b.lit ?? .3, data.time || 0, data.clamp || 0); t.set_max_bounces(data.bounces || 6);
       t.set_camera(data.cam); if (data.camMove) t.set_camera_motion(data.camMove); t.set_stop(data.stop || 0); t.set_rows(rows);
@@ -42,7 +44,7 @@ self.onmessage = async ({data}) => {
         const now = performance.now(), over = now > end || t.calm_share() >= 1;
         if (now - last > 400 || pass === passes || over) {
           last = now; await yieldNow(); if (run !== me) return;
-          const out = ev === null ? [] : parts((y0, y1) => ({y0, rgba: t.preview_rows(y0, y1, ev, data.tone ?? 0)}));
+          const out = ev === null ? [] : parts((y0, y1) => ({y0, rgba: look ? t.preview_graded(y0, y1, ev + look[0], look) : t.preview_rows(y0, y1, ev, data.tone ?? 0)}));
           self.postMessage({type: 'progress', id, pass, calm: t.calm_share(), parts: out}, out.map(p => p.rgba.buffer));
         }
         if (over) break;
