@@ -401,6 +401,8 @@ Working: 23 new street scenes from asset packs 39 to 44 (skips, wheelie bins, a 
 
 The phone's home screen shows the time, weather, place, what matters now and your money, every app by name, and four apps on a shelf. New apps: Nearby (work, shops and finds around you, one tap sets the route), Lift (a minibus to well-known places at the usual fares, or your own car brought to the kerb for R 120) and Logbook. A pin dropped in Maps now also sets the route on the road. Place names and key prompts stay off the screen while you read it.
 
+Every room of a roadside motel can be knocked at, forced and searched, and four in ten or so have a safe behind the picture (`rooms` in `motels.js`); you and your car stand on the motel's paving, and grass no longer grows through it. Your own car's body leans out of bends on its springs, dips under the brakes and sits back under power, with the wheels flat on the road (`sway` and `squat` in `vehicle.js`).
+
 Fixed: walls that shared one place flickered against each other (`stepsBack` in `buildings.js` moves the lower one back 7 cm; 106 of 837 buildings in the square at the middle of Cape Town). A body was shown before the pictures on its clothes had arrived, so people stood bare for a few seconds (`dressed` in `builderchars.js`). The phone was held by the stand-in hand if your body loaded after you opened it.
 
 Approximated: people who go into a shop are simply not drawn until they come out; nobody follows a full day from home to work and back. Not measured: the effect of any of this on frame rate.

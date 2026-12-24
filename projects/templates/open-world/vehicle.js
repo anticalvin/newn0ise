@@ -109,6 +109,9 @@ export class Car {
       this.roll += (Math.atan2(hl - hr, 1.9) - this.roll) * sk;   // positive: up on the left
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
     this.wheelSpin += this.speed * dt / 0.34;
+    if (!this.bike) {   // the body leans on its springs: out of a bend, back when it is let go of, and once past the middle; nose down under the brakes, tail down under power. The wheels stay flat on the road
+      const heavy = clamp((C.mass / 1500) ** .5, .8, 1.5), g = this.air ? 0 : clamp(this.speed * yawRate, -9, 9), s = Math.min(dt, .033); this.swayV = ((this.swayV || 0) + (g * .0095 * heavy - (this.sway || 0)) * 95 * s) * Math.exp(-9 * s); this.sway = clamp((this.sway || 0) + this.swayV * s, -.11, .11);
+      this.squatV = ((this.squatV || 0) + ((this.air ? 0 : -clamp(this.aLong, -9, 6) * .0052) - (this.squat || 0)) * 110 * s) * Math.exp(-10 * s); this.squat = clamp((this.squat || 0) + this.squatV * s, -.05, .05); } else this.sway = this.squat = 0;
     this.susV = ((this.susV || 0) - (this.sus || 0) * 130 * dt) * Math.exp(-7.5 * dt); this.sus = clamp((this.sus || 0) + this.susV * dt, -.15, .13);   // the body rides on its springs: it sinks on landing and settles
   }
   /* Meet something solid whose face points along (nx, nz). Only the speed INTO it is lost: a square hit stops the car and bounces it a little, a scrape costs some speed and turns the nose along the wall. */
@@ -124,7 +127,7 @@ export class Car {
   lean() { return [this.pitch, 0, -this.roll]; }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
-    this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.position.y = this.rideY + (this.sus || 0); carry(this);
+    this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; this.mesh.position.y = this.rideY + (this.sus || 0); carry(this);
     if (this.sus) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - this.sus / (this.mesh.scale.y || 1); });
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }

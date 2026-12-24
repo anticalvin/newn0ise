@@ -12,6 +12,15 @@ export const WALLS = [[.4, B, 14.2, 1.6, D], [-8.2, 8.9, .5, .5, .34], ...[-13.6
 /* where the sign stands: x, z, which boards of marquee.js say motel or rooms */
 export const SIGN = [12.4, 8.6, [0, 1, 5]];
 const room = i => X0 + i * BAY;
+/* the motel's own floor at a point of its plot: the walkway is a step up, the tar slopes off at its edges. Null outside */
+export function floorOf([x, y, z, yaw], X, Z) {
+  const dx = X - x, dz = Z - z, c = Math.cos(yaw), s = Math.sin(yaw), u = dx * c - dz * s, v = dx * s + dz * c, out = Math.max(Math.abs(u) - 15.4, Math.abs(v) - 10.6, 0); if (out > 1.5) return null; return v > B + D - .15 && v < B + D + 2.15 && Math.abs(u - .4) < 14.5 ? y + .2 : y + .03 - out * .7;
+}
+/* the seven rooms of a motel standing at [x, y, z, yaw], as places indoors.js can let you into: the same shape as a small house with its door off to one side */
+export function rooms([x, y, z, yaw], key = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => ({ x: x + u * c + v * s, z: z - u * s + v * c }), f = B + D, w = 3.4, d = 5.6;
+  return Array.from({ length: N }, (_, i) => { const seed = Math.abs(Math.round(x * 7.3) * 31 + Math.round(z * 5.9) * 17 + key + i * 7919) % 1000003, m = at(room(i), f - .1 - d / 2), p = at(room(i) - .95, f); return { id: -(1e6 + seed), room: i + 1, number: i + 1, kind: 'house', seed, h: 3.2, floors: 1, y: y + .22, f: { ...p, nx: s, nz: c, yaw, i: 0, len: w }, F: { ...m, yaw, w, d, door: -.95, motel: true } }; });
+}
 
 function house([wall, trim, door]) {
   const k = kit(), tin = 0x8f9a9c, tar = 0x55524e, W = 14.2;

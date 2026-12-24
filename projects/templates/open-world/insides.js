@@ -83,6 +83,7 @@ function furnish(P, r, o = {}) {
     case 'study': add('desk'); add('books'); add('files'); if (P.r() > .4) add('chair'); break;
     case 'bath': add('loo'); add('basin'); add(big > 4.6 && P.r() > .35 ? 'bath' : 'shower') || add('shower'); break;
     case 'one': add('single'); add('counter') || add('fridge'); add('side'); add('wardrobe'); if (big > 13) add('chair'); break;
+    case 'motel': add('bed') || add('single'); add('night'); add('tv') || add('side'); add('wardrobe') || add('dresser'); add('basin'); break;
     case 'landing': add('books'); add('chair'); if (P.r() > .5) add('desk'); add('plant'); break;
     case 'games': add('pool') || add('sofa'); add('tv'); add('side'); break;
     case 'back': add('desk'); add('files'); add('crate'); break;
@@ -95,11 +96,11 @@ const cut = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / 
 const lights = (P, see, ax, az, bx, bz, out, skip = []) => { const along = Math.abs(bx - ax) > Math.abs(bz - az), L = along ? bx - ax : bz - az, n = Math.max(1, Math.round(L / 2.9)), l = []; for (let i = 0; i < n; i++) { const at = L * (i + .5) / n, x = along ? ax + at : ax, z = along ? az : az + at; if (skip.some(q => Math.abs(q - at) < 1.25) || L / n < 1.5) continue; if (!see(x + out[0] * .9, z + out[1] * .9)) continue; l.push([at, Math.min(1.5, L / n - .7), 'window']); } return l; };
 
 /* a house. level 0 has the front door; two: is there an upstairs? */
-function house(W, D, door, seed, level, two, see) {
+function house(W, D, door, seed, level, two, see, motel = false) {
   const P = new Plan(W, D, seed + level * 977), x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2, S = (a, b) => h1(seed % 1000003, a, b); P.high = HIGH;
   const outer = (list, skip) => { for (const [ax, az, bx, bz, o] of list) P.wall(ax, az, bx, bz, [...lights(P, see, ax, az, bx, bz, o, o[1] === 1 && level === 0 ? [door - ax] : skip || []), ...(o[1] === 1 && level === 0 ? [[door - ax, DOOR, 'front']] : [])], { outer: true }); };
   const shell = [[x0, z1, x1, z1, [0, 1]], [x0, z0, x1, z0, [0, -1]], [x0, z0, x0, z1, [-1, 0]], [x1, z0, x1, z1, [1, 0]]];
-  if (W * D < 21 || D < 5.1) { outer(shell); if (W >= 6.4 && D >= 3) { const m = door > 0 ? x0 + W * .42 : x1 - W * .42; const at = Math.max(.7, Math.min(D - .7, D * .35)); P.wall(m, z0, m, z1, [[at, DOOR, 'in']]); const a = P.room(door > m ? 'bed' : 'one', x0, m, z0, z1), b = P.room(door > m ? 'one' : 'bed', m, x1, z0, z1); furnish(P, a); furnish(P, b); } else furnish(P, P.room('one', x0, x1, z0, z1)); P.picture(P.rooms[0], false); return P; }
+  if (W * D < 21 || D < 5.1) { outer(shell); if (W >= 6.4 && D >= 3) { const m = door > 0 ? x0 + W * .42 : x1 - W * .42; const at = Math.max(.7, Math.min(D - .7, D * .35)); P.wall(m, z0, m, z1, [[at, DOOR, 'in']]); const a = P.room(door > m ? 'bed' : 'one', x0, m, z0, z1), b = P.room(door > m ? 'one' : 'bed', m, x1, z0, z1); furnish(P, a); furnish(P, b); } else furnish(P, P.room(motel ? 'motel' : 'one', x0, x1, z0, z1)); if (motel && S(3, 613) > .62 && P.picture(P.rooms[0], true)) P.has = 1; else P.picture(P.rooms[0], false); return P; }
   const F = two ? Math.max(4.95, Math.min(5.8, D * .5)) : Math.max(2.9, Math.min(5.4, D * .46)), zm = z1 - F, wide = W >= 7.4, H = 1.2, mid = wide ? x0 + W * (.42 + .16 * S(1, 611)) : door > 0 ? x1 - H / 2 : x0 + H / 2, hall = [Math.max(x0, mid - H / 2), Math.min(x1, mid + H / 2)], up = two ? (door < 0 ? 1 : -1) : 0;
   outer(shell); const stair = two ? { x0: up > 0 ? x1 - .98 : x0, x1: up > 0 ? x1 : x0 + .98, lo: zm + .98, hi: z1 - .98 } : null; if (stair) P.stair = stair;
   /* the front of the house: living room, and a kitchen beside it when there is width for one */
@@ -177,7 +178,7 @@ function tidy(P, W, D, from) {
 export const storeys = (kind, h, W, D) => kind === 'house' ? h >= 5.2 && W >= 6.6 && D >= 8.4 ? 2 : 1 : kind === 'flats' || kind === 'office' ? (W >= 5.6 && D >= 6.4 ? Math.max(1, Math.floor((h - .4) / 3.1)) : 1) : 1;
 /* one floor of a building. see(u, v): is there daylight outside at this point? */
 export function floorPlan(kind, R, seed, level = 0, h = 4, see = () => true) {
-  const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, see); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : shop)(R.w, R.d, R.door, seed, see);
+  const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, R.motel ? () => false : see, !!R.motel); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : shop)(R.w, R.d, R.door, seed, see);
   P.kind = kind; P.level = level; P.floors = n; const C = P.lift && core(R.w, R.d); return tidy(P, R.w, R.d, P.stair && level ? [(P.stair.x0 + P.stair.x1) / 2, P.stair.hi + .45] : P.lift && level ? [C.x, C.back + .6] : [R.door, R.d / 2 - .5]);
 }
 export const flatPlan = (U, see = () => true) => { const P = unit(U.w, U.d, U.seed, (x, z) => see(U.cx + x * U.s, U.cz + z * U.s), U.sides); return tidy(P, U.w, U.d, [P.door, U.d / 2 - .5]); };
