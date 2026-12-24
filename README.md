@@ -41,7 +41,7 @@ node tools/n0.mjs film render world.json --out world.mp4
 
 - **By hand:** [3D](https://n0ise.art/3d) → **World**. Pick a place, tap things into it, set the shots, then render or save a movie. It works on phones.
 - **By an agent:** `n0 film guide` prints the whole format on one page. Over MCP it is `n0_film_guide` and `n0_film`.
-- **In a game:** in Core, `{"cmd":"film.world","spec":{"place":"street","time":"night"}}` builds the same scene live, with ground and walls you can bump into. `film.still` path-traces what the camera sees.
+- **In a game:** in Core, `{"cmd":"film.world","spec":{"place":"street","time":"night"}}` builds the same scene live, with ground and walls you can bump into. `film.still` path-traces what the camera sees. Ten finished places (forest, mountains, coast, harbour, moon base and more) are under **Create** in Core, or `{"cmd":"film.place","name":"forest"}`.
 
 The pictures, scene files and 3D models are in [render-files](render-files/README.md), free to use in other projects.
 

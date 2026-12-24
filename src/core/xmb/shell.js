@@ -251,6 +251,7 @@ export function mountXmb(n0) {
 
         { id: 'restart', label: 'Restart scene', icon: 'restart', desc: 'Start this scene again from the beginning.', open: async () => { close(); const r = a.projects.current && a.projects.current.id ? await a.projects.open(a.projects.current.id) : null; if (!r) ui.toast('Open it again from Projects to restart it.'); } },
         { id: 'quit', label: 'Quit to menu', icon: 'home', desc: 'Back to the main menu. Unsaved changes stay in autosave.', open: () => { close(true); ui.showStart(a.core.hasSave()); } }] });
+      if (a.level && !window.__N0_PLAYER__) cats.push({ id: 'places', label: 'Places', icon: 'island', items: a.film.places.map(([id, n, d]) => ({ id: 'pl:' + id, pic: pic('place-' + id), label: n, icon: 'island', desc: d + '. Goes around what you have built. Undo takes it away.', open: () => { close(); a.film.place(id, true); } })) });
       cats.push({ id: 'edit', label: 'Edit', icon: 'edit', items: [
         { id: 'mode', label: editing ? 'Play the scene' : 'Edit the scene', icon: editing ? 'play' : 'edit', desc: editing ? 'Run the scene as a player.' : 'Sculpt, place and build.', open: () => { close(); a.toggleMode(); } },
         { id: 'undo', label: 'Undo', icon: 'undo', desc: 'Step back one change.', open: () => { a.undo(); ui.updHist(); refreshSoon(); } },
@@ -285,6 +286,7 @@ export function mountXmb(n0) {
         { id: 'drive', pic: pic('drive'), label:'Driving', icon:'car', desc:'Start with a car, a ramp and a block. Press F beside the car to drive.', open:launch('project:vehicle-yard') },
         { id: 'platform', pic: pic('platform'), label:'Platformer', icon:'game', desc:'Build on a playable coin course with a finish flag.', open:launch('project:coin-run') },
         ...GAMES.map(([id, n, d]) => ({ id: 'g:' + id, label: n, icon: { racer: 'car', stunts: 'car', brawler: 'person', shooter: 'target', open: 'city' }[id] || 'game', desc: d + '. Plays at once; every piece can be changed.', open: async () => { await ws.launch('project:blank-level'); for (let i = 0; i < 60 && !a.level; i++) await new Promise(r => setTimeout(r, 100)); a.editor.startGame(id, n); } })),
+        ...a.film.places.map(([id, n, d]) => ({ id: 'pl:' + id, pic: pic('place-' + id), label: n, icon: 'island', desc: d + '. A finished place to walk in and build on.', open: launch('place:' + id) })),
         ...BIOMES.map(([id, n, ic, d]) => ({ id: 'b:' + id, pic: pic(id), label: n, icon: ic, desc: d, open: launch('biome:' + id) })),
         ...(scene ? [{ id: 'edit', label: 'Edit this scene', icon: 'edit', desc: 'Sculpt, place and build in ' + esc(a.name || 'the scene') + '.', open: () => { close(true); if (a.mode !== 'edit') a.setMode('edit'); } }] : []),
         { id: 'import', label: 'Import a world', icon: 'upload', desc: 'Open a .n0world or .n0scene file.', open: () => a.files.openFile() }] });

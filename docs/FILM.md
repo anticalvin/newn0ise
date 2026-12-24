@@ -54,6 +54,7 @@ The live view is approximate: the strongest lamps light the scene, far plants ha
 | --- | --- |
 | `film.guide` | This format, or one piece with `about` |
 | `film.world` `{spec}` | Builds the scene as a level: ground, solid walls, rocks and trunks, sky, sun, fog, lamps. Saved with the project |
+| `film.place` `{name, keep?}` | Opens a ready-made place: forest, mountains, coast, desert, meadow, harbour, downtown, rain-chase, moonbase or room. `keep:true` puts it around the pieces already in the level. By hand: Core → **Create**, or **Places** in the menu of a blank level |
 | `film.edit` `{things, set, remove}` | Changes the running world |
 | `film.play`, `film.look`, `film.stop` | Runs the shots as a cutscene, holds one moment, gives the camera back |
 | `film.still` `{shot?, width, quality}` | A path-traced picture of the scene, the player and cars included. Works in every Core scene |
