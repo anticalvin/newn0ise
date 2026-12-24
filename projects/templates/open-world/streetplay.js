@@ -2,12 +2,13 @@ import {itinerary,locate} from './navigation.js';
 import {Contracts} from './contracts.js';
 import {INK,paintGround,roadRank} from './mapink.js';
 import * as THREE from 'three';
+import {Hud,HTML as HUD_HTML,CSS as HUD_CSS} from './hud.js';
 import {Wheel,RING} from './wheel.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
 
 const SAVE='n0ise.za.dispatch.v1';
 const labels={stash:'Stash house',jewels:'Jewellery shop',courier:'Courier',sprint:'Street sprint'};
-const style=`
+const style=HUD_CSS+`
 #za-play{position:fixed;inset:0;pointer-events:none;z-index:31;font:500 13px/1.35 var(--f-ui,system-ui);color:#ffffff}
 #za-play [hidden]{display:none!important}
 #za-play button{cursor:pointer;pointer-events:auto;color:inherit;font:inherit}
@@ -24,9 +25,9 @@ const style=`
 #za-play .za-strip{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:flex;align-items:center;gap:2px;text-shadow:0 1px 8px #000a}
 #za-play .za-strip button{background:none;border:0;padding:0 9px;min-height:44px;font-weight:600;opacity:.85}#za-play .za-strip button:hover{opacity:1}
 #za-play .za-strip,#za-play .za-goal small{transition:opacity .6s}#za-play.settled .za-strip:not(:hover):not(:focus-within),#za-play.settled .za-goal small{opacity:0}
-#za-play .za-strip em{font-style:normal;font-weight:700;padding:3px 7px;margin-right:6px;border:1px solid #ffffff59;border-radius:7px}
-#za-play .za-goal{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));width:232px;text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
-#za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}#za-play .za-hp{height:5px;margin-top:8px;border-radius:9px;background:#ffffff38;overflow:hidden}#za-play .za-hp i{display:block;height:100%;background:#fff;border-radius:9px;transform-origin:left;transition:transform .3s}
+#za-play .za-strip button{display:flex;align-items:center;gap:8px}#za-play .za-strip em{order:2;display:grid;place-items:center;min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;font-style:normal;font-weight:700;font-size:12px;border-radius:99px;background:rgba(12,13,14,.62);box-shadow:inset 0 0 0 1px #ffffff40;text-shadow:none}
+#za-play .za-goal{text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
+#za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{display:block;opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}
 #za-play canvas{display:block;width:232px;height:166px;border-radius:22px;border:1px solid #ffffff33;box-shadow:0 12px 40px #0007}
 #za-play .za-view{position:absolute;left:50%;transform:translateX(-50%);top:92px;padding:10px 22px;background:#0c0d0e94;text-align:center;border-bottom:2px solid #ffffff}
 #za-play .za-view b{display:block;font:750 22px system-ui}
@@ -36,7 +37,7 @@ const style=`
 #za-play .za-board .za-places button{padding:9px 12px}
 #za-play .za-board button b{color:#ffffff}
 @media(max-width:700px){#za-play .za-cols{display:block}}
-@media(max-width:840px){#za-play .za-goal{width:150px;left:14px}#za-play canvas{width:150px;height:107px}#za-play .za-strip em{display:none}}
+@media(max-width:840px){#za-play canvas{width:170px;height:121px}#za-play .za-strip em{display:none}}
 `;
 
 export class StreetPlay {
@@ -48,11 +49,12 @@ export class StreetPlay {
       el.innerHTML=`<style>${style}</style>
       <div class="za-view" hidden><b></b><span>Move to return to street level</span></div>
       <div class="za-strip"><button data-do="wheel"><em>Q</em>Weapons</button><button data-do="jobs"><em>L</em>Dispatch</button><button data-do="map"><em>M</em>Map</button><button data-do="pause"><em>Esc</em>Menu</button></div>
-      <div class="za-goal" hidden><canvas width="464" height="332"></canvas><div class="za-hp"><i></i></div><strong></strong><span></span><small>© OpenStreetMap contributors</small></div>
+      <div class="za-left">${HUD_HTML}<div class="za-goal" hidden><canvas width="464" height="332"></canvas><strong></strong><span></span><small>© OpenStreetMap contributors</small></div></div>
       <div class="za-modal" hidden role="dialog" aria-label="Dispatch and equipment"></div>`;
       document.body.append(el);
       this.modal=el.querySelector('.za-modal');this.goal=el.querySelector('.za-goal');
       this.ctx=el.querySelector('canvas').getContext('2d');
+      this.corner=new Hud(this.w,el);this.w.shell.dress?.();
       this.strip=el.querySelector('.za-strip');this.view=el.querySelector('.za-view');
       el.addEventListener('click',e=>{
         const b=e.target.closest('button');
@@ -265,7 +267,7 @@ export class StreetPlay {
   }
   update(dt){
     const w=this.w,j=this.job;
-    if((this.hpT=(this.hpT||0)-dt)<0){this.hpT=.2;const P=w.a.player;this.goal.querySelector('.za-hp i').style.transform=`scaleX(${Math.max(0,Math.min(1,(P.hp??100)/(P.maxHp||120)))})`;}
+    this.corner?.update(dt);
     // the keys and the map credit show for 14 s after you arrive, then leave the view clear; the full map keeps its credit, and Esc lists every key
     if(this.keysFor!==w.regionKey){this.keysFor=w.regionKey;this.keysT=14;}if(w.ready&&this.keysT>0)this.keysT-=dt;this.el.classList.toggle('settled',this.keysT<=0);
     this.strip.hidden=!!w.profile||w.mode!=='play'||!!w.god||!!w.a.map?.el.classList.contains('on');
@@ -295,7 +297,7 @@ export class StreetPlay {
           this.nextDraw=.1;this.goal.hidden=false;
           const road=w.roadAt(w.walker.x,w.walker.z)?.edge?.r,L=w.life,at=L.quest?.s.at||L.nav,ll=w.latLon();
           this.goal.querySelector('strong').textContent=road?.name||road?.ref||w.placeName(ll.lat,ll.lon);
-          this.goal.querySelector('span').textContent=L.turn||(road?.name||road?.ref?(w.regionKey?w.region.name:w.placeName(ll.lat,ll.lon)):'');
+          this.goal.querySelector('span').textContent=(road?.name||road?.ref?(w.regionKey?w.region.name:w.placeName(ll.lat,ll.lon)):'');
           this.paint(L.route||[],at,at?Math.max(.34,Math.min(w.driving?.6:.95,120/Math.max(1,Math.hypot(at.x-w.walker.x,at.z-w.walker.z)))):w.driving?.6:.95);
         }
       }else this.goal.hidden=true;

@@ -40,7 +40,7 @@ export class Law {
     a.gone = true; a.v = 0;                                      // the traffic car leaves the simulation (its id stays, so reloading the tile never brings it back)
     c.setClass(id); if (tint && tint.color) c.bodyMat.color.setHSL(...tint.color); else c.setHue(a.hue || 0.1);
     c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; c.steer = 0; c.y = w.groundAt(x, z); c.root.visible = true; w.stuck = 0;
-    w.nearK = null; board(w, true); w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.max(w.a.cam.dist, 8);
+    w.nearK = null; board(w, true); w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4));
     this.spawnDriver(x - Math.cos(yaw) * 2.0, z + Math.sin(yaw) * 2.0, yaw, a);
     const seen = this.seen(x, z); w.sim.events.emit('theft', x, z, { strength: seen ? 1 : UNSEEN, radius: 45, ttl: 20, by: 'player' });
     w.sim.events.emit('fight', x, z, { strength: 0.6, radius: 40, ttl: 12, by: null });   // bystanders panic, the player is not charged for it twice

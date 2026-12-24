@@ -60,38 +60,39 @@ export function say(s, n, facts = {}) {
 }
 
 export class Radio {
-  constructor(w) { this.w = w; this.on = false; this.t0 = 7919; this.next = -1; this.line = ''; this.liveChoice = null; this.liveFrame = null; this.liveMode = 'auto'; this.preferredLive = null; this.cabinSeen = false; this.liveFallback = false; }
+  constructor(w) { this.w = w; this.on = false; this.t0 = 7919; this.next = -1; this.line = ''; this.liveChoice = null; this.liveFrame = null; this.liveMode = 'auto'; this.preferredLive = null; this.cabinSeen = false; this.liveFallback = false; this.heard = false; }
   get me() { return this.w.life.daily.me; }
   get station() { return STATIONS[this.me.radio ?? 0] || null; }
   /* a radio needs a dashboard: cars, aeroplanes and motor boats, not bikes, kayaks or sails */
   has() { const w = this.w; return w.driving || (w.tour.item && w.tour.item.c.kind !== 'bike') || (w.launch.root.visible && !w.launch.c.paddle && !w.launch.c.sail && !w.launch.c.hop); }
   now() { return this.t0 + performance.now() / 1000; }
-  activeStation() { const w = this.w; return this.liveMode !== 'off' && (!this.liveChoice || this.liveFallback) && this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null; }
+  activeStation() { const w = this.w; return this.liveMode !== 'off' && (!this.liveChoice || this.liveFallback || !this.heard) && this.has() && !w.home && !w.a.ui.modalOpen?.() ? this.station : null; }
   quiet() { const w = this.w; return !!(w.play.panel || w.shell.paused || w.a.map?.el?.classList.contains('on')); }
   liveEligible() {
     const w = this.w, fx = w.a.fx;
     return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.home && !w.a.ui.modalOpen?.() && !this.quiet() && fx?.sound && fx.audio?.state === 'running' && globalThis.navigator?.onLine !== false);
   }
-  // The driver can opt out of online radio for this session. Each actual cabin
+  /* The official player cannot start by itself, so nobody gets silence on getting in: game radio plays until you press Play in it. */
+  listenIn() { if (this.liveFrame && !this.heard && document.activeElement === this.liveFrame) { this.heard = true; this.hush(); return true; } return false; }
+  // A station you chose online comes back with the next car you enter. Each cabin
   // entry tries once; a pause/map/mute/disconnect never triggers an auto-retry.
   maybeAutoLive(host) {
     const w = this.w, cabin = !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.home);
     if (!cabin) { this.cabinSeen = false; return false; }
     if (this.cabinSeen) return false;
-    if (!w.a.fx.sound || this.liveMode !== 'auto' || this.me.radio === -1 && !this.preferredLive) { this.cabinSeen = true; return false; }
+    if (!w.a.fx.sound || this.liveMode !== 'auto' || !this.preferredLive) { this.cabinSeen = true; return false; }
     // Game sound unlock is from user input. Do not load an external player
     // before the game is activated by its player.
     if (w.a.fx.audio?.state !== 'running') return false;
     this.cabinSeen = true;
     if (!this.liveEligible()) { this.liveFallback = true; return false; }
-    return this.connectLive(this.preferredLive || ({capetown:'uct',johannesburg:'kaya',durban:'ecr'}[w.regionKey] || 'jacaranda'), host, true);
+    return this.connectLive(this.preferredLive, host, true);
   }
   connectLive(id, host, automatic = false) {
     const s = LIVE_STATIONS.find(x => x.id === id);
     if (!s || !host?.ownerDocument || !this.liveEligible()) return false;
     if (this.liveFrame && this.liveChoice === s) return true;
-    this.disconnectLive(); this.liveChoice = s; this.liveMode = 'auto'; this.liveFallback = false; if (!automatic) this.preferredLive = s.id; this.hush(); this.next = -1; this.said = null;
-    if (this.bus) this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .015);
+    this.disconnectLive(); this.liveChoice = s; this.liveMode = 'auto'; this.liveFallback = false; if (!automatic) this.preferredLive = s.id; this.heard = false; if (this.me.radio === -1) this.me.radio = 0;
     const frame = host.ownerDocument.createElement('iframe');
     frame.title = s.name + ' · official iono.fm player';
     frame.width = '100%'; frame.height = '100';
@@ -122,7 +123,7 @@ export class Radio {
   selectGame(i) { if (!this.has() || !Number.isInteger(i) || i < -1 || i >= STATIONS.length) return false; this.offlineRadio(); this.me.radio = i; this.hush(); const s = this.station; this.w.say(s ? `${s.name} · ${s.kind}` : 'Radio off', 2200); this.w.life.save(); this.static_(); return true; }
   tune(d) { const n = STATIONS.length + 1; return this.selectGame((((this.me.radio ?? 0) + 1 + d + n) % n) - 1); }
   static_() { const fx = this.w.a.fx; if (fx?.sound && fx.audio?.state === 'running') fx.noise(.22, 1800, 3400, .7, .07); }
-  label() { if (!this.has()) return ''; if (this.liveMode === 'off') return 'Radio off · press .'; if (this.liveChoice && !this.liveFallback) return this.liveChoice.name + (this.liveFrame ? ' · online player' : ' · disconnected'); const s = this.station; if (!s) return 'Radio off · press .'; const a = onAir(s, this.now()); return (this.liveFallback ? 'Game fallback · ' : '') + s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist); }
+  label() { if (!this.has()) return ''; if (this.liveMode === 'off') return 'Radio off · press .'; if (this.liveChoice && !this.liveFallback && this.heard) return this.liveChoice.name + (this.liveFrame ? ' · online player' : ' · disconnected'); const s = this.station; if (!s) return 'Radio off · press .'; const a = onAir(s, this.now()); return (this.liveFallback ? 'Game fallback · ' : '') + s.name + ' · ' + (a.talk ? s.host : a.title + ', ' + a.artist); }
   facts() { const w = this.w, me = this.me, L = Object.values(me.laps || {}); return { hour: w.a.env.p.time, place: w.region?.name || '', wanted: w.police?.stars || 0, laps: L.length ? Math.floor(Math.min(...L) / 60) + ':' + String(Math.round(Math.min(...L) % 60)).padStart(2, '0') : 0, helped: Object.keys(w.life.D?.done || {}).length, towns: Object.keys(w.life.D?.towns || {}).length, wind: w.a.env.p.wind }; }
   hush() { if (this.spoke) { try { speechSynthesis.cancel(); } catch { /* no voices */ } this.spoke = false; } }
   speak(text) { this.line = text; this.lineT = 9; this.w.say('“' + text + '”', 6500); try { const v = speechSynthesis.getVoices().filter(v => v.localService && /^en/i.test(v.lang)), pick = v.find(q => /en.ZA/i.test(q.lang)) || v.find(q => /en.GB/i.test(q.lang)) || v[0]; if (!pick || !this.w.a.fx.sound) return; const u = new SpeechSynthesisUtterance(text); u.voice = pick; u.rate = 1.02; u.volume = .75; speechSynthesis.speak(u); this.spoke = true; } catch { /* no voices: the words are on screen */ } }
@@ -131,7 +132,7 @@ export class Radio {
     const w = this.w, fx = w.a.fx, s = this.activeStation(), C = fx?.sound && fx.audio?.state === 'running' ? fx.audio : null;
     if (this.lineT > 0) this.lineT -= dt; if (!s || !C || this.quiet()) { if (this.bus) { this.bus.gain.setTargetAtTime(0, this.bus.context.currentTime, .08); } this.hush(); this.next = -1; this.said = null; return; }
     if (!this.bus) { this.bus = C.createGain(); this.bus.gain.value = 0; const lo = C.createBiquadFilter(), hi = C.createBiquadFilter(); lo.type = 'lowshelf'; lo.frequency.value = 160; lo.gain.value = 3; hi.type = 'lowpass'; hi.frequency.value = 9000; this.bus.connect(lo); lo.connect(hi); hi.connect(fx.out); }
-    const t = this.now(), a = onAir(s, t), L = barLen(s); this.bus.gain.setTargetAtTime(a.talk && !s.talk ? .23 : s.talk ? .20 : .72, C.currentTime, .15);
+    const t = this.now(), a = onAir(s, t), L = barLen(s); this.bus.gain.setTargetAtTime((a.talk && !s.talk ? .23 : s.talk ? .20 : .72) * (w.shell?.score?.vol.radio ?? 1), C.currentTime, .15);
     if (this.next < 0) this.next = Math.ceil(t / L * 16) ; const mark = s.id + (s.talk ? Math.floor(a.bar / 6) : a.talk ? a.song : ''); if (a.talk && this.said !== mark ) { this.said = mark; this.speak(say(s, s.talk ? Math.floor(a.bar / 6) : a.song, this.facts())); }
     // hand the next quarter of a second to the audio clock
     while (this.next * L / 16 < t + .25) { const bar = Math.floor(this.next / 16), st = this.next % 16; if (this.cb !== s.id + bar) { this.cb = s.id + bar; this.cur = score(s, bar); } const at = C.currentTime + this.next * L / 16 - t + (st % 2 ? s.swing * L / 16 : 0); if (at > C.currentTime - .02) for (const [k, v, n, vel, len] of this.cur) if (k === st) this.voice(C, v, n, vel, Math.max(C.currentTime, at), len * L / 16); this.next++; }

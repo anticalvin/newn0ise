@@ -1,3 +1,5 @@
+import { provinceOf } from './daily-rules.js';
+import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
 import { Contact } from './contact.js';
 import { lightCars } from './carfinish.js';
@@ -387,7 +389,7 @@ export class GeoWorld {
     let key = regionKey && man.regions[regionKey] ? regionKey : this.regionAtLL(lat, lon, EDGE);   // the same edge frameCheck uses, or a place just outside it (Cape Town airport) loads twice
     if (key && regionKey === undefined) { /* inside a detailed region */ }
     this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
-    this.look = identityOf(this.regionKey, lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); this.dressRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
+    this.look = identityOf(this.regionKey, lat, lon); plates.region = key || provinceOf(lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); this.dressRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
     this.summit.clear(); this.summit.active = false; this.summit.trail = null; this.summit.cells = null;
     if (key) { this.frame = new RegionFrame(this.region.zone, this.region.e0, this.region.n0); this.T = this.region.tile; this.tileList = Object.keys(this.region.tiles).map(k => { const [tx, tz] = k.split('_').map(Number); return { key: k, tx, tz }; }); }
     else { const z = zoneOf(lon), p = fromLatLon(lat, lon, z); this.frame = new RegionFrame(z, Math.round(p.e / 1000) * 1000, Math.round(p.n / 1000) * 1000); this.T = 1000; this.tileList = []; }
@@ -901,9 +903,11 @@ export class GeoWorld {
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     }
     poseDoor(this,dt);
-    const target = this.driving ? new THREE.Vector3(px, w.y + 1.3, pz) : new THREE.Vector3(px, w.y + 1.45, pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z);
+    const target = this.driving ? new THREE.Vector3(px, w.y + Math.max(1.05, this.car.H ? this.car.H * .72 : 1.12), pz) : new THREE.Vector3(px, w.y + 1.45, pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z);
     const vehicle=this.tour.mode?this.tour:this.launch.root.visible?this.launch:this.driving?this.car:null;
     if (vehicle && !this.god && Math.abs(c.yaw - this.lastYaw) < 1e-4 && Math.abs(vehicle.speed) > 2) { const want = vehicle.yaw + Math.PI; let d = ((want - c.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.yaw += d * (1 - Math.exp(-2.2 * dt)); }
+    /* the driving view settles low behind the car, and leaves you alone for a moment after you move it yourself */
+    if (this.driving && !this.god) { if (this.lastPitch !== undefined && Math.abs(c.pitch - this.lastPitch) > 1e-4) this.pitchT = 2.5; else this.pitchT = Math.max(0, (this.pitchT || 0) - dt); if (!this.pitchT && Math.abs(this.car.speed) > 2) c.pitch += ((this.camLow ?? .15) - c.pitch) * (1 - Math.exp(-2.4 * dt)); this.lastPitch = c.pitch; } else this.lastPitch = undefined;
     this.lastYaw = c.yaw;
     if(this.reticle){
       const gun=this.brawl;
@@ -919,13 +923,13 @@ export class GeoWorld {
     this.shoulder = (this.shoulder || 0) + (Number(aiming) - (this.shoulder || 0)) * (1 - Math.exp(-12 * dt));
     const pullback = this.driving ? Math.min(2.2,Math.abs(this.car.speed)*.077) : 0;
     this.chase = (this.chase || 0) + (pullback - (this.chase || 0)) * (1 - Math.exp(-3*dt));
-    const dist = this.driving ? Math.max(c.dist, 8) + this.chase : c.dist + (Math.min(2.8,c.dist) - c.dist) * this.shoulder;
+    const dist = this.driving ? Math.max(c.dist, 6.4) + this.chase : c.dist + (Math.min(2.8,c.dist) - c.dist) * this.shoulder;
     if (!this.god) {
       target.x += .62 * this.shoulder * Math.cos(c.yaw);
       target.z -= .62 * this.shoulder * Math.sin(c.yaw);
       c.target.lerp(target, 1 - Math.exp(-14 * dt));
     }
-    if (this.driving && c.dist < 8) c.dist = 8; if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
+    if (this.driving) c.dist = Math.min(11, Math.max(6.4, c.dist)); if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
     const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
     if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
@@ -1061,7 +1065,7 @@ export class GeoWorld {
     }
     if(this.car.root.visible && Math.hypot(this.walker.x-this.car.x,this.walker.z-this.car.z)<5){
       if(!board(this,true))return {ok:false,msg:'Both doors are blocked'};
-      this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.max(this.a.cam.dist, 8); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
+      this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.min(8, Math.max(this.a.cam.dist, 6.4)); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
     if (!this.driving && this.law) { const t = this.law.theft.find(); if (t && !nearestCar(this.sim.actors.values(), this.walker.x, this.walker.z, 2.2)) { const j = this.law.theft.use(); if (j) return j; } }
     if (this.kick()) return { ok: true, msg: 'Kick' };
     if (!this.driving && !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }
