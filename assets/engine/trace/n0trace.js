@@ -155,7 +155,7 @@ export class Tracer {
     }
     /**
      * The finished picture as RGBA. `g`: exposure in stops, automatic exposure key (0 is off, then exposure is on top of it),
-     * bloom, streak, vignette, grain, contrast, saturation, warmth -1..1, green -1..1, tone (0 ACES, 1 AgX, 2 none), fringe,
+     * bloom, streak, vignette, grain, contrast, saturation, warmth -1..1, green -1..1, tone (0 ACES, 1 AgX, 2 none, 3 neutral), fringe,
      * bars (a ratio such as 2.39, 0 is none), shadow rgb, highlight rgb, sharpen, grain seed, fade 0..1, dither. Missing ones are neutral.
      * @param {boolean} denoise
      * @param {Float32Array | number[]} g
@@ -215,6 +215,26 @@ export class Tracer {
         this.__wbg_ptr = ret;
         TracerFinalization.register(this, this.__wbg_ptr, this);
         return this;
+    }
+    /**
+     * The same quick look with the finish of `grade` (its first two numbers are ignored: `exposure` is final), without glow, grain or
+     * sharpening, so a picture keeps its colours when it is done.
+     * @param {number} y0
+     * @param {number} y1
+     * @param {number} exposure
+     * @param {Float32Array | number[]} g
+     * @returns {Uint8Array}
+     */
+    preview_graded(y0, y1, exposure, g) {
+        const val2 = +y0;
+        const val3 = +y1;
+        const val4 = +exposure;
+        const ptr0 = passArrayF32ToWasm0(g, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.tracer_preview_graded(this.__wbg_ptr, val2, val3, val4, ptr0, len0);
+        var v5 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v5;
     }
     /**
      * Quick look (no denoise) at rows `y0..y1`, as RGBA, for the live view while a render runs.
@@ -296,13 +316,41 @@ export class Tracer {
         wasm.tracer_set_camera_motion(this.__wbg_ptr, ptr0, len0);
     }
     /**
-     * horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees.
+     * horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees,
+     * and optionally a plain background rgb that only the camera sees.
      * @param {Float32Array | number[]} e
      */
     set_env(e) {
         const ptr0 = passArrayF32ToWasm0(e, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         wasm.tracer_set_env(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * Surroundings as pictures, rgb floats, rows from up to down. Call after `set_env`, which still gives the sun and the background.
+     * @param {number} w
+     * @param {number} h
+     * @param {Float32Array | number[]} sharp
+     * @param {number} sw
+     * @param {number} sh
+     * @param {Float32Array | number[]} soft
+     */
+    set_env_map(w, h, sharp, sw, sh, soft) {
+        const val3 = +w;
+        const val4 = +h;
+        const val5 = +sw;
+        const val6 = +sh;
+        let ptr0, len0, ptr1, len1;
+        try {
+            ptr0 = passArrayF32ToWasm0(sharp, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF32ToWasm0(soft, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        wasm.tracer_set_env_map(this.__wbg_ptr, val3, val4, ptr0, len0, val5, val6, ptr1, len1);
     }
     /**
      * density per metre (0 turns fog off), how fast it thins with height, base height, forward scattering 0..0.95, tint rgb, reach in metres.

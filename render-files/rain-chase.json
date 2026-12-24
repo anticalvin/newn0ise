@@ -1,0 +1,10 @@
+{"name": "Rain chase", "size": "2.39:1", "place": {"is": "street", "style": "brick", "people": 60}, "time": "night", "weather": "rain", "look": "blockbuster",
+ "things": [
+  {"id": "hero", "kit": "car", "model": "sports", "color": "#b3121d", "at": [1.8, 14], "turn": 180, "lights": "on", "move": {"to": [1.8, -50], "speed": 13}},
+  {"id": "law", "kit": "car", "model": "police", "at": [-1.7, 34], "turn": 180, "lights": "on", "move": {"to": [-1.7, -30], "speed": 14}},
+  {"id": "witness", "kit": "person", "pose": "phone", "at": [6.4, 6], "turn": -90}],
+ "shots": [
+  {"name": "opening", "at": [-3, 6, 34], "look": [1, 1.5, -10], "lens": 28, "move": "crane down", "seconds": 4},
+  {"name": "hero", "on": "hero", "frame": "full", "from": 28, "height": 0.7, "lens": 40, "move": "follow", "seconds": 3},
+  {"name": "witness", "on": "witness", "frame": "full", "from": 55, "lens": 50, "fstop": 2, "move": "push", "seconds": 3},
+  {"name": "law", "on": "law", "frame": "full", "from": -32, "height": 0.8, "lens": 45, "move": "follow", "seconds": 3}]}

@@ -39,7 +39,7 @@ export function readTexture(tex, {max = 2048, green = false, rough = null} = {})
   } catch (e) { return null; }
 }
 
-export function gatherScene({THREE, S, camera}, {floor = false, matte = false, maxTexture = 2048, textureBytes = 160e6, maxSplit = 400000} = {}) {
+export function gatherScene({THREE, S, camera}, {floor = false, matte = false, floorColor = null, maxTexture = 2048, textureBytes = 160e6, maxSplit = 400000} = {}) {
   const rows = [], matIx = new Map(), textures = [], texIx = new Map(), meshes = [], copies = [], shared = new Map(), box = new THREE.Box3();
   let bytes = 0;
   const texture = (tex, key, opt, colour) => {
@@ -146,7 +146,7 @@ export function gatherScene({THREE, S, camera}, {floor = false, matte = false, m
   /* a floor so things stand on something and cast soft shadows */
   if (floor) {
     const y = Math.abs(box.min.y) < 0.08 ? 0 : box.min.y, r = Math.max(30, box.getSize(new THREE.Vector3()).length() * 8), row = new Array(MAT).fill(0), id = rows.length / MAT;
-    [0.3, 0.3, 0.3, 0, matte ? 0.85 : 0.5, 0, 0, 0, 0, matte ? 0 : 0.35, 1.5].forEach((x, k) => { row[k] = x; }); row[15] = row[22] = 1; row[18] = row[19] = row[20] = row[21] = -1; rows.push(...row);
+    [...(floorColor || [0.3, 0.3, 0.3]), 0, floorColor ? 1 : matte ? 0.85 : 0.5, 0, 0, 0, 0, matte || floorColor ? 0 : 0.35, floorColor ? 1.15 : 1.5].forEach((x, k) => { row[k] = x; }); row[15] = row[22] = 1; row[18] = row[19] = row[20] = row[21] = -1; rows.push(...row);
     meshes.push({pos: new Float32Array([-r, y, -r, r, y, r, r, y, -r, -r, y, -r, -r, y, r, r, y, r]), nrm: new Float32Array(18).map((_, k) => (k % 3 === 1 ? 1 : 0)), uv: new Float32Array(0), col: new Float32Array(0), mat: new Uint32Array([id, id])}); copies.push({mesh: meshes.length - 1, list: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]});
   }
   return {mats: new Float32Array(rows), textures, meshes, copies: copies.map(c => ({mesh: c.mesh, m: new Float32Array(c.list), look: new Float32Array(0)})), box, triangles: copies.reduce((a, c) => a + meshes[c.mesh].mat.length * c.list.length / 12, 0)};
