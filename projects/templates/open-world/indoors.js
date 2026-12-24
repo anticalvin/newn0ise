@@ -64,6 +64,8 @@ export class Indoors {
   /* what has been done in this building today; it is put right again by the next day */
   log(id) { const b = this.book; let l = b[id]; if (!l || l.day !== this.day) { l = b[id] = { day: this.day, took: {} }; const k = Object.keys(b); if (k.length > 160) for (const q of k.slice(0, 40)) if (+q !== id) delete b[q]; } return l; }
   /* everything known about a building before you go in, or null when it has no inside */
+  /* what sort of building this is from its map tags and size alone: cheap, for looking through many */
+  kind(rec) { const p = rec.b.p; return rec.b.deck ? null : kindOf(rec.b, Math.abs(areaOf(p.map(v => v / 10)))); }
   info(rec) {
     const b = rec.b, had = this.cache.get(b.id); if (had && had.tile === rec.tile && had.frame === this.w.frame) return had.no ? null : had; const t = this.w.tiles.get(rec.tile), I = { id: b.id, tile: rec.tile, frame: this.w.frame, no: true }; if (this.cache.size > 90) this.cache.delete(this.cache.keys().next().value); this.cache.set(b.id, I); if (!t || b.deck || this.w.landmarks?.has?.(b.id) || Object.values(HOMES).some(h => h.id === b.id)) return null;
     const pts = b.p.map((v, i) => v / 10 + (i % 2 ? t.oz : t.ox)), kind = kindOf(b, Math.abs(areaOf(pts))); if (!kind || this.real(b, kind, pts, t)) return null; const f = front(pts, t.lots?.fronts?.get(b.id)?.front?.i ?? null), F = f && fit(pts, f, kind); if (!F) return null; const seed = Math.abs(b.id) % 1000003, h = b.h || 4; return Object.assign(I, { no: false, b, pts, kind, f, F, seed, h, floors: storeys(kind, h, F.w, F.d), number: 1 + Math.floor(h1(seed, 9, 631) * 180) });
@@ -76,10 +78,10 @@ export class Indoors {
   name(I) { return I.kind === 'house' ? 'Number ' + I.number : I.kind === 'flats' ? pick(['Seaview', 'Protea', 'Jacaranda', 'Karee', 'Monte Rosa', 'Blouvlei', 'Highfield', 'Marula', 'Sunnyside', 'Kingfisher'], h1(I.seed, 1, 633)) + ' ' + pick(['Court', 'Mansions', 'Heights', 'Place', 'Flats'], h1(I.seed, 2, 633)) : I.kind === 'office' ? pick(['Keystone', 'Umoja', 'Harbour', 'Meridian', 'Baobab', 'Tidewater', 'Kopano', 'Granite'], h1(I.seed, 3, 633)) + ' ' + pick(['House', 'Centre', 'Chambers', 'Exchange'], h1(I.seed, 4, 633)) : I.kind === 'shed' ? 'Unit ' + I.number : 'The shop'; }
 
   // ---------- at the wall ----------
-  /* the building within reach and how you stand to it; looked for a few times a second */
+  /* the building within reach and how you stand to it; looked for a few times a second. A door you stand at beats a wall that happens to be closer */
   near() {
     const w = this.w, me = w.walker; if (this.w.sim.time < (this.look || 0) && this.at !== undefined) return this.at; this.look = w.sim.time + .15; this.at = null; if (w.storeActive || w.profile) return null; let best = null, bd = 1.45;
-    for (const rec of w.bi.near(me.x, me.z, 2)) { if (me.x < rec.x0 - 2 || me.x > rec.x1 + 2 || me.z < rec.z0 - 2 || me.z > rec.z1 + 2) continue; const d = -depth(rec.pts, me.x, me.z); if (d < bd && d > -.6) { const I = this.info(rec); if (I) { bd = d; best = I; } } } if (!best) return null; this.warm();
+    for (const rec of w.bi.near(me.x, me.z, 2)) { if (me.x < rec.x0 - 2 || me.x > rec.x1 + 2 || me.z < rec.z0 - 2 || me.z > rec.z1 + 2) continue; const d = -depth(rec.pts, me.x, me.z); if (d < 1.45 && d > -.6) { const I = this.info(rec); if (!I) continue; const at = Math.hypot(I.f.x + I.f.nx * .7 - me.x, I.f.z + I.f.nz * .7 - me.z) < 1.5, q = d - (at ? 9 : 0); if (q < bd) { bd = q; best = I; } } } if (!best) return null; this.warm();
     const I = best, f = I.f, door = Math.hypot(f.x + f.nx * .7 - me.x, f.z + f.nz * .7 - me.z) < 1.5; if (door) return this.at = { I, door: true }; if (I.kind === 'house' && Math.abs(me.y - w.groundAt(f.x + f.nx * .8, f.z + f.nz * .8)) < 1.3) { const [u, v] = toHome({ x: I.F.x, z: I.F.z, yaw: I.F.yaw }, me.x, me.z); if (Math.abs(u) < I.F.w / 2 + 2 && Math.abs(v) < I.F.d / 2 + 2) return this.at = { I, door: false, u, v }; } return null;
   }
   /* the first building you come close to: have the graphics card ready for a room before you open a door */
