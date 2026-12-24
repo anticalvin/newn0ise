@@ -7566,9 +7566,1737 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "51-distressed-boundaries",
+      "file": "packs/51-distressed-boundaries.zip",
+      "source": "SA-DISTRESSED-BOUNDARIES-WAVE10.zip",
+      "description": "Broken mesh, palisades, rails, masonry, patched gates and screens",
+      "validation": "44 GLBs; 22 strict clean, 22 thin; native exact, 56 static silhouette controls; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2271554,
+      "sha256": "fe42da229257c047b9078db2475dbe6f4f708c50ead86375ace62b3d0eb6d720",
+      "files": 240,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "distressed-boundaries-wave10/models/B01-sagging-chain-mesh-panel.glb",
+          "sha256": "fc0e8737079a839f9d5f867b6e4010b4fc13dfccba213b5e24defee966a54e19",
+          "bytes": 334348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B02-weather-torn-chain-mesh.glb",
+          "sha256": "352ebda190b5d94bca1273af76b4687fa07835025eb56e72e9ae64589af6aed0",
+          "bytes": 193932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B03-collapsed-curled-wire-panel.glb",
+          "sha256": "5d1a1c84929d02d59b1f7e81ef40f9b18d74501c5da9d903009574633b574a78",
+          "bytes": 273220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B04-patched-mesh-and-wire-panel.glb",
+          "sha256": "e7fb048b7876e0973dd360543d32e97b8a401f5db8ac6fc2274b5f03cfd23fac",
+          "bytes": 204828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B05-low-buckled-wire-remnant.glb",
+          "sha256": "e404d4110f265b381bf8251d4e1ab0871ed462d90563920bd4bcac07c41d1d9d",
+          "bytes": 95096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B06-folded-welded-grid-boundary.glb",
+          "sha256": "3118a1a78ba09ab08cf11ce9ea33767fc1edac03bf5fc5a540b16db5ad8edd3c",
+          "bytes": 131016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B07-broken-grid-top-rail.glb",
+          "sha256": "f609201a025df9226fe96d15400f295f8a2f3376f3b58e940bbf82833f83a4f1",
+          "bytes": 123764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B08-empty-corroded-fence-frame.glb",
+          "sha256": "d87ab8d800e4ee080b8c04bf4f99fc4d48b994a6216821fb841f67e91f0c420b",
+          "bytes": 13696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B09-ragged-shadecloth-grid-screen.glb",
+          "sha256": "ac258fcbfed6aece2fc43d1315c8c815ba8e285f82db7f76e04c656ca31d0063",
+          "bytes": 131084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B10-folded-offcut-mesh-section.glb",
+          "sha256": "affa10e2c8a5d5f186c0a3c99a2d41e7b111e84086a655f607df9c2263453863",
+          "bytes": 53516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B11-bowed-steel-palisade-panel.glb",
+          "sha256": "4f56280fe64442b3839b1e467387449d27e436256f8aec25a6298ee4b740b10f",
+          "bytes": 37836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B12-missing-palisade-slats-section.glb",
+          "sha256": "e3b5ced5830de82d0ce5e3d89dc969ce2f84d4ca41b5445e38f2f1853a66850f",
+          "bytes": 31356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B13-short-palisade-stub-panel.glb",
+          "sha256": "72fe7db8aea3da679680ec3303ec3716d171cc251097d9ccf4f70576a30a8757",
+          "bytes": 36396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B14-fallen-steel-boundary-panel.glb",
+          "sha256": "e684aefbbefa79b3d2e18b93af40cea96b1a7849d18cac0f65932a63f1f9eef2",
+          "bytes": 19824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B15-bent-isolated-steel-slat.glb",
+          "sha256": "716508bf852b8eb533d61173bb3ca7db95abcb56651c087c78c8f889d20baf14",
+          "bytes": 5840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B16-buckled-pedestrian-hand-rail.glb",
+          "sha256": "d88723d22ef2e9be6e8a6a23d4b66b003fd39b89eecb16b8992aeea9c8960ca3",
+          "bytes": 14364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B17-collapsed-rail-on-ground.glb",
+          "sha256": "dd4989a2cc649d64f9378ded053507847541973b555869de35bc8d9c98a2de2e",
+          "bytes": 12180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B18-bowed-detached-tube-rail.glb",
+          "sha256": "0debdbff281f32affbaba004a38085d238bf4fc28e5324dfc0fd8d86cca25a42",
+          "bytes": 9976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B19-cracked-concrete-fence-post.glb",
+          "sha256": "1473061e6e050a9bfe33fcc717e76abef67d010ee4be2b92c24f15dae39212ad",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B20-spalled-concrete-post-foot.glb",
+          "sha256": "b8c3f5a6c4bda6837b7d9e1a1616a08a186f6645b407655ef705ffee41b927ea",
+          "bytes": 8952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B21-fallen-precast-concrete-post.glb",
+          "sha256": "089b57e3d6260546b747335f253236e37d88fd5edf20758ac7ebc3a909e2ce25",
+          "bytes": 5752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B22-leaning-steel-boundary-post.glb",
+          "sha256": "cc81d1e54c654fedf275edbf1c7df399169cbeceee599f33268ec49971de1097",
+          "bytes": 7132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B23-split-weathered-timber-post.glb",
+          "sha256": "af9d04219aead03b83925a749d637562b92b7e38648f7671ab1be61f800601a0",
+          "bytes": 9816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B24-paired-short-rail-supports.glb",
+          "sha256": "4323dd087519299ab166e6cf14e5432be72ea107677e94a923d6a25da9f91173",
+          "bytes": 8804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B25-stepped-collapsed-brick-wall.glb",
+          "sha256": "fa96fe1ebfd17d00a60416f6315348d991670597b34f37e3be9662db11e8a68a",
+          "bytes": 92208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B26-broken-brick-wall-low-middle.glb",
+          "sha256": "c6a7506034d039d8acd1131831f4904c8e375495248c2a8be9d53ec4354aa2c6",
+          "bytes": 74928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B27-descending-brick-wall-end.glb",
+          "sha256": "41463c048401b23605a31a5ad61c7d0c56abadd59db957e9e93b09b1c240df62",
+          "bytes": 71328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B28-part-plastered-aged-brick-wall.glb",
+          "sha256": "ebbe558010e844892dc2689ff545387d8cc8527cce01258ce89ebf87596aa6f4",
+          "bytes": 98544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B29-detached-brickwork-fragment.glb",
+          "sha256": "c7ebc8effbe67930666255c1df62be593d7448040b7b18c25dc030d48dbeb54c",
+          "bytes": 38928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B30-broken-precast-slab-fence.glb",
+          "sha256": "23e97b5e979546c11d11fd00f6dc280b7509509be7fe51e27e1eccd5f39a1575",
+          "bytes": 9500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B31-fallen-broken-precast-slab.glb",
+          "sha256": "61a75987bbaa1eada5734c87f7fb49b6746ed12b2c11dbf3a65d1f4e134cee2a",
+          "bytes": 10344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B32-stacked-old-precast-panels.glb",
+          "sha256": "ef30d7aec6ad979d4d9b21922378a12e99b4c4a4fd1c5950c23375815ec9cad6",
+          "bytes": 9000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B33-broken-mortar-and-stone-base.glb",
+          "sha256": "50bf053cbb7df149511d24d6bf046c71e0d613cd9b305b4fc82443adcd91e486",
+          "bytes": 9436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B34-broken-board-timber-fence.glb",
+          "sha256": "d2af44a95cf92420293b16cffe64bf483f0e9f60e287cd0782812ad16a4ac240",
+          "bytes": 18912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B35-uneven-repaired-timber-fence.glb",
+          "sha256": "05610a8a584776e214eb9ac6512561cf4a59e4d4ae0a6489b47eb8a006f0e6be",
+          "bytes": 13344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B36-mixed-board-patch-gate.glb",
+          "sha256": "d5e1d7a3c9d06d7ddc9dbf2d2d70d904d079df3c1af47d8539e4c407147836df",
+          "bytes": 13752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B37-warped-steel-gate-leaf.glb",
+          "sha256": "3ad54bf7f9eeb6db74848091c278cb2d354d99b7885638d2dbf9c67d02992aca",
+          "bytes": 17312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B38-torn-corrugated-boundary-sheet.glb",
+          "sha256": "b46254149b91ea6ea833f20b44a6705c4b6b780b032d6a5412094cfcdb894f3f",
+          "bytes": 45184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B39-patchworked-corrugated-fence.glb",
+          "sha256": "c83ce87a0c4fd54bd51aa43b5cddb56d816b2298420c6452a6a5c2eed8820537",
+          "bytes": 51396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B40-aged-closed-corrugated-yard-gate.glb",
+          "sha256": "b996428ebf80528f89b8775074744150947f28952555ea47f7e40800805f4bd6",
+          "bytes": 48084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B41-old-boarded-pedestrian-opening.glb",
+          "sha256": "a701218c366148eeeeaf460dc5a11e52d56c092255c521f5fe28650800f7c7c0",
+          "bytes": 23368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B42-rough-plywood-boarded-opening.glb",
+          "sha256": "37611edfaeebbf7315793c8febc1dbbf076e0135253cddf50a59068ae9ae986d",
+          "bytes": 23508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B43-corrugated-boarded-opening.glb",
+          "sha256": "6686f10aeae65e574fc805a951ce3db48f0d2e3666e8bc3220fcf3cfc88aa840",
+          "bytes": 40720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "distressed-boundaries-wave10/models/B44-torn-patched-boundary-screen.glb",
+          "sha256": "9e0587ee6dc7f0597d8053450ca1ba364ac51d1d28c33f3d8b4817671a804057",
+          "bytes": 15332,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "52-transit-after-hours",
+      "file": "packs/52-transit-after-hours.zip",
+      "source": "SA-TRANSIT-AFTER-HOURS-WAVE10.zip",
+      "description": "Closed/damaged transit shelters, glazing, seating, signs and repair states",
+      "validation": "52 GLBs; 40 strict clean, 12 decorative thin; native exact; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1267279,
+      "sha256": "9068d826f42f97e8abbb6c0f06626fe7b8084a40eb3866197d7ea512b2a727c1",
+      "files": 277,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T01-chained-disused-shelter.glb",
+          "sha256": "6e34c060ae27e40b76666abfea2208cae863dc0822dc28b0bbd352ceaf51a5f1",
+          "bytes": 210008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T02-missing-roof-bays-shelter.glb",
+          "sha256": "683a8929e728f2e66fc9b4b0617a72f84b4ff2c8b6c648d25293734005a38aed",
+          "bytes": 34600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T03-patched-cantilever-stop.glb",
+          "sha256": "d7856bf86a2b90c5b11cadb3f3ce030806d1646d9f5bc88002541899e47fafa9",
+          "bytes": 54568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T04-boarded-rear-stop.glb",
+          "sha256": "18e79f40c9202bc7fec1cf82267cbd21ec69e3baf0bf57349cda4d6590ae5b72",
+          "bytes": 86844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T05-bare-roof-skeleton.glb",
+          "sha256": "f0327eeeb78d3dc0dca6e0f7114ca22c6d6f6f74a3f511f291d536f0448d14bf",
+          "bytes": 25612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T06-weathered-closed-ticket-kiosk.glb",
+          "sha256": "52cfcba70ca362d78d5359bbbf93690a501e883866deadb6ffecef7f2d7ddf1f",
+          "bytes": 50444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T07-double-closed-panel.glb",
+          "sha256": "d844b2381a57b32c8acd53a5e156c26d2039a637bfebf153782eebd5cfea7ef6",
+          "bytes": 118528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T08-spider-cracked-pane.glb",
+          "sha256": "155563b0b77fc3bea0359b2520cc8d7efbd28227ada911ec9d74a4a5a4fe4227",
+          "bytes": 18696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T09-pane-remnant-shard.glb",
+          "sha256": "20b413f34e983063b336426edcc04beb5c4416b6007bd77e357ce3621ce54a03",
+          "bytes": 6292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T10-plywood-board-insert.glb",
+          "sha256": "e659799478449669bfc8b06638b09a500569cd1a3a163c220eaeb24f93b229fe",
+          "bytes": 19708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T11-bent-queue-closure-panel.glb",
+          "sha256": "7f6a13cd8540d54d74cb07ad6a4e9ba96f93865e19dfff1eb217e91bf658a710",
+          "bytes": 38552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T12-dented-service-shutter.glb",
+          "sha256": "b9d8c5b663dd12a4f58bc655ccec332bb5c5886979fc8ffd65d61d514bd4ef94",
+          "bytes": 16228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T13-missing-slat-seat.glb",
+          "sha256": "1697414f57aee7390a78908f84ff650666764a977a3e3d2b705c18da8c36afbe",
+          "bytes": 11644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T14-fractured-seat-boards.glb",
+          "sha256": "f3a6358c6d93f8b0ede1bea7230a66012a1fcb8e0a46c1a82e531dca6b716352",
+          "bytes": 14528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T15-chipped-concrete-bench.glb",
+          "sha256": "d3a1f6ab9f90519369ab3999ec2c01a703634b95df97e094cd09bab1c7ed7888",
+          "bytes": 9680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T16-missing-moulded-seat.glb",
+          "sha256": "2f6c84985f879392612200b320bce137e09ef29acc7dd48c50ebbd4f97c76fbd",
+          "bytes": 14296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T17-patched-steel-rod-seat.glb",
+          "sha256": "8516eb2380d5f50caed97899564da59b0c760e330c87560c5b6a905d6d5b85b3",
+          "bytes": 31876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T18-upended-seat-assembly.glb",
+          "sha256": "cc6c3a003902135b11348435cc31b083fd3d0902a0b812d944e328803b1c276d",
+          "bytes": 8072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T19-bent-stop-post.glb",
+          "sha256": "1c010a0dde54e20d05c8db23ab4a038beb9d96cdbf9cd205c02704e504a62b06",
+          "bytes": 12368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T20-bare-stop-pole.glb",
+          "sha256": "19b0d8c4bb85a0373257d51313cc3cc933cc29307ab1f2825ada2d8d1e31a9bd",
+          "bytes": 6992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T21-fallen-route-plate.glb",
+          "sha256": "89bd1f31948ea4aa89a9c09c5d1358fef8f48f58f77ab66a5baed90ae0951a4a",
+          "bytes": 4380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T22-cracked-timetable-case.glb",
+          "sha256": "cffe5e4f3275b8c586330f9d74853f83c30a5168fc2f5fc48ba297112834675c",
+          "bytes": 25432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T23-peeled-map-case.glb",
+          "sha256": "d94718533908c77f21a4c7fc761065d58290e2be72580a34521eeaf9ddfa2a38",
+          "bytes": 10568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T24-torn-poster-case-wall.glb",
+          "sha256": "bd63b732e63ab3051829bfea0864e77a2fac15c4e9004b1b0848eb316b191d46",
+          "bytes": 11140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T25-faded-service-stanchion.glb",
+          "sha256": "d43a44fc5858e66b30b0d1cd7d24086a20682b4c36ef9f979a576386451ff694",
+          "bytes": 54168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T26-portable-closure-a-sign.glb",
+          "sha256": "32d21db2d06cfe7bbc7c57523f8f9da12e14267732bf45a2aa84d6a98940dcd0",
+          "bytes": 43676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T27-failed-validator-head.glb",
+          "sha256": "b5fcdc4258e173bf0b1571ecc8ca315f074b2f0f84a19a2ebb570bbbb512aea3",
+          "bytes": 20884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T28-blank-validator-pedestal.glb",
+          "sha256": "f02f41c2459f4070753ac89bb7d3a67708d36367a8aac3166e93f253b7bcab66",
+          "bytes": 26344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T29-scarred-help-column.glb",
+          "sha256": "ff54b3681463a54e8a2d0f7e4cb8c3ca54a301c6321c59574cb3bbee00ca0f15",
+          "bytes": 14456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T30-scorched-kiosk-service-box.glb",
+          "sha256": "2c016decdb45244e31bcf85d3512fec6a93bcbc439b603c63e18fb163e631073",
+          "bytes": 30912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T31-closed-ticket-cabinet.glb",
+          "sha256": "c06795db9b7e845279621fb44f15b3c05c8ab9e2b81ba505423aa8d852218ecc",
+          "bytes": 34928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T32-broken-shelter-lamp.glb",
+          "sha256": "8ee477bdd3d2c3b1932c957e1360ebc78fd7e6bfbdf81de95a81b58a6576fe7c",
+          "bytes": 8616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T33-splayed-platform-handrail.glb",
+          "sha256": "2f9c29fab1c588b7442a184423b609c01d02a9c36e0c9737b7c4ca9df29ade79",
+          "bytes": 11444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T34-interrupted-platform-rail.glb",
+          "sha256": "38201e8742b231bdc1af3df5fb3976a2414a84e22e8c7ff78733aee737e992de",
+          "bytes": 12572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T35-drooping-queue-link.glb",
+          "sha256": "15d0b0e75f8a51f50f9632d9463799da9cf65ababa2c91195ca6341ec480de2a",
+          "bytes": 48348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T36-short-incomplete-rail-socket.glb",
+          "sha256": "7c4fc6c4494cbb6425f0859105645169ad53276cda2c279ad992b97f23a9fd8f",
+          "bytes": 10720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T37-damaged-open-bin.glb",
+          "sha256": "1c6c20a148ae40408f386dbc199c32aba4c299a703f6b6fe71bc701565553fcc",
+          "bytes": 29796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T38-cracked-concrete-litter-perch.glb",
+          "sha256": "1a3d22dad0bff2aec8b59934e45f8a6eb937e344530148ec2f702cdad3302caa",
+          "bytes": 11396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T39-empty-pole-bin-bracket.glb",
+          "sha256": "9882fcf1ac5a94f75f8e126be89eefcdd994ea3d5ce9af7921673622ab24bdcf",
+          "bytes": 7524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T40-discarded-bin-lid.glb",
+          "sha256": "b3367191c806c767fccf1f1c50e77a7b7816ff7df39bf810ca54ee2bd666c280",
+          "bytes": 5072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T41-worn-tactile-edge.glb",
+          "sha256": "326272d139209e1e4295411dab5cbb048806e36a70e57a0db28a426005256386",
+          "bytes": 18716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T42-chipped-platform-edge.glb",
+          "sha256": "1ae313aacfb68848eef62fcfdcee31309c494fcaf8939a7087d3fd4ba088c487",
+          "bytes": 5328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T43-missing-cobble-patch.glb",
+          "sha256": "5b8bf20ee5cac535706e4ac616f8be05a46b19a307c3a8a82307050adaeadfe2",
+          "bytes": 18888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T44-damaged-grate-inset.glb",
+          "sha256": "123126a722097360784a11a48068204a051cd5987973da59a754269bec01b947",
+          "bytes": 8640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T45-gritty-edge-repair.glb",
+          "sha256": "703c0baff3b4a67842846698e5f9dbc5018c6cd7bb4814b6808fb33b6999ebc0",
+          "bytes": 26988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T46-scraped-stop-footstrip.glb",
+          "sha256": "a128b20f0a60edc41c00707490ecd2c23ebd76749b1d74550c46b3bfafa65bf5",
+          "bytes": 8828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T47-displaced-kerb-fragments.glb",
+          "sha256": "2016f483580dda9d55f8344297c753fb3863ce976e479aa0889f0d7ade70e821",
+          "bytes": 7376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T48-maintenance-stand-barrier.glb",
+          "sha256": "3c3e27bc18a32cb50d435bd164ce26c606a12f5c732a6c2c6717ede76a89b39b",
+          "bytes": 13468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T49-glazing-repair-offcuts.glb",
+          "sha256": "2f970c3f966ada79f28e454de34c1389e0870b7ff429addb5befbc34fe243fdf",
+          "bytes": 6156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T50-temporary-repair-notice.glb",
+          "sha256": "d8fee1a6f19c82af29f6c4b361e3c22062eb80a9439f4970b0bb5e7f291d95cd",
+          "bytes": 56324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T51-stacked-replacement-panels.glb",
+          "sha256": "d633ed6a5760e397ce23bf3b185364e4a4ed7c07bfde659c4cea02cdd7de9482",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-TRANSIT-AFTER-HOURS-WAVE10/models/T52-temporary-repair-material-case.glb",
+          "sha256": "7495068730c1c9be53ea80e54ce5a6bd34f398292e70122188b70226ac5f1254",
+          "bytes": 13860,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "53-left-behind-restored",
+      "file": "packs/53-left-behind-restored.zip",
+      "source": "SA-LEFT-BEHIND-RESTORED-WAVE10.zip",
+      "description": "Distressed refuse, tipped or damaged hoppers, matching fragments, static fictional VFX visuals",
+      "validation": "44 GLBs; 32 strict clean, 12 thin; native exact, 72 static cavity rays; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1678742,
+      "sha256": "decad311ab2ad294c178a470bb926834b0a083bbf5882608af5d90d48787d585",
+      "files": 243,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "models/R01-tip-side-refuse-bin.glb",
+          "sha256": "d355a9a40ea04f0a9d947e27588e22ff41bd1fa66ea20d17c367ebaff15cb37a",
+          "bytes": 47520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R02-bowed-broken-dumpster.glb",
+          "sha256": "7accbae5b8bbd936c676105a3851ad5ceb8b76b08df0e8f6da82f87c33d32192",
+          "bytes": 48912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R03-split-long-side-skip.glb",
+          "sha256": "c11b0285c51dfdcf2319e38b949a3b17e4b4dcbd7fef5dfe5b395bddca6b4dc2",
+          "bytes": 9912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R04-dumpster-glow-sculpt.glb",
+          "sha256": "5cb98bffa2091bd526f09247bd2217f54509cf1e9a29b45646cdf606cf640eee",
+          "bytes": 68592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R05-cold-charred-hopper.glb",
+          "sha256": "e5e810c2ee9395ac5387ffbe16d69440d3b9e6914b400a334f96d6dc67441e31",
+          "bytes": 49856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R06-overturned-rubbish-cage.glb",
+          "sha256": "374a21f79f238ffe088060f6b51ad2c020636104fb72d0a8afc71941248512c8",
+          "bytes": 49136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R07-smashed-slatted-bin.glb",
+          "sha256": "7313591891eb278957a60c769262e14ae70ede6f16db75223ad5d2f6721060c2",
+          "bytes": 32244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R08-cracked-wheelie-bin.glb",
+          "sha256": "a4a01cfe1a2fdfff85dce018b94dae311c51e521ffdb6212edbf591ab0cabc82",
+          "bytes": 33144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R09-overturned-scraped-wheelie.glb",
+          "sha256": "7192aebd7ce88d1120a8f8b417c44f7a116df9de56bbdfdd7db0ff5fe91a7e2c",
+          "bytes": 39748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R10-wheel-missing-refuse-bin.glb",
+          "sha256": "25c0003e848fabb1330dc4881ba9829a50b2f948087d23e1197fca47c9bfac25",
+          "bytes": 33856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R11-detached-bent-bin-lid.glb",
+          "sha256": "b1f96d2fcbfbfbf80df89e1f0e153adba36f33af4911e8068a3ff4dd6a2055dc",
+          "bytes": 8016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R12-broken-caster-assembly.glb",
+          "sha256": "2755f58a9ccc85edf1fa9ff31f25905a63877404bb5d69b96db390df1eb09a4f",
+          "bytes": 8432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R13-crumpled-bin-side-plate.glb",
+          "sha256": "8a95c1bbdb93402f7ac869f765099e8e43c01419363382e8992fc36f5667060d",
+          "bytes": 5080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R14-torn-bin-cage-door.glb",
+          "sha256": "23174ff6e5dc60bcdada3ad057e96dd10b1f787633f009791f24da18359d72fa",
+          "bytes": 10808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R15-deformed-bin-insert.glb",
+          "sha256": "a107c93fc225e7832aa96a9e592a9256e020729a77ed271e94a0645d435aa54c",
+          "bytes": 21416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R16-split-plastic-barrel.glb",
+          "sha256": "7218d975454a10ef712c6e2bcc974fab48241746e6664cbfda34dcd994122ee8",
+          "bytes": 28696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R17-flattened-torn-blue-bag.glb",
+          "sha256": "ff516fb841186c77a92f9660b98bb094856e6c08cf1d2ec29f999a6172a26f6e",
+          "bytes": 15412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R18-torn-refuse-sack-spill.glb",
+          "sha256": "d1be79a248fb799289cd8fcb64e2a522d953f8aec5195c7585f24ce17af889e8",
+          "bytes": 21288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R19-soggy-cardboard-folds.glb",
+          "sha256": "a02a6bd7e013b7b49dc0911d2de01569e39206522a1a08b04ccca873b7635663",
+          "bytes": 7184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R20-shattered-produce-crate.glb",
+          "sha256": "31bfa8e10f7f84ca57f658168335bd39199a3b1fb19113f76d75819723d6ac23",
+          "bytes": 8272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R21-collapsed-cartons.glb",
+          "sha256": "ccf31566b5f09a629d8f9d2d22da04d4af5fa828dc187c8b94cb102c346fbd67",
+          "bytes": 10028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R22-brick-and-mortar-rubble.glb",
+          "sha256": "2319e75be7e40ce8e2b2773aa39de58eaf0c75c7ebc489c53a2c270d4791106c",
+          "bytes": 27888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R23-fractured-concrete-offcut.glb",
+          "sha256": "46e6b43f00812ca04c998d7780b5fc568576b42b18e2c7879fdb8f7bf89010a5",
+          "bytes": 7864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R24-loose-asphalt-edge-chips.glb",
+          "sha256": "5f3382da265461b5edc62f53daeff579452adb19d31a2ccbc47adca8facb367c",
+          "bytes": 21452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R25-broken-floor-tile-cluster.glb",
+          "sha256": "e45bfee225c817b6594bcd6c1fead60ba5ca6490aaed3f964b79a489e9a12373",
+          "bytes": 10936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R26-ruptured-builder-sack.glb",
+          "sha256": "b7f3517f0906428763e39047ac8b245337cf8ff67b784d28d5e22a020fff0f87",
+          "bytes": 28828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R27-discarded-sofa-section.glb",
+          "sha256": "09bc162c0078569b36b76694e1064269303ac17955e624b7ea9444f4101c810b",
+          "bytes": 22576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R28-broken-chair-carcass.glb",
+          "sha256": "750c96f5b430ea1ef647872a3cfb8bb99d03795daaa5f971e1b884e9b0cce688",
+          "bytes": 9496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R29-sunken-mattress-offcut.glb",
+          "sha256": "17ed4e02ac92e7be0de5b1d08484eb0df5d6489b1339f5d667ed32184cc02285",
+          "bytes": 16008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R30-folded-shopping-basket.glb",
+          "sha256": "61f707803a55080e17c0fccc84f6e5118d6218cd1a39450dfdb7ba1c5ac3fedf",
+          "bytes": 23460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R31-broken-freight-pallet.glb",
+          "sha256": "f8408963bf405f8a0bfdadda17dec9843cbb8ef8d895fba7114287b801796567",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R32-damaged-shopping-trolley.glb",
+          "sha256": "634ff5cc56650fbe7a2fcb6f9251063ecc40f1d340b1e7b0187522b1eb0c84c7",
+          "bytes": 44320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R33-discarded-cabinet-carcass.glb",
+          "sha256": "8d58b97d38c7ee0f7cb43242d77a9af322bbe4a1246061e7cbb03fd9233468bf",
+          "bytes": 8056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R34-discarded-monitor-casing.glb",
+          "sha256": "ba73030bf2d210351218626aa9b3d8ba4099a62800aeac3b174c0e6941497351",
+          "bytes": 16556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R35-broken-terracotta-planter.glb",
+          "sha256": "287518f42d7d83599a10f15dd0dea6bd3c3fa8bbdf970d3baabf417c9021a22b",
+          "bytes": 12760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R36-cracked-utility-bucket.glb",
+          "sha256": "50b835383dd7d06cafe88df2d8c3b86fd496da6e0c63c8b4a9c7b12c22d26856",
+          "bytes": 12376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R37-torn-vinyl-sheet.glb",
+          "sha256": "aa531d546a5798e22fe82a61ddd5af22f3e8242423e53e43a99e82798c148fab",
+          "bytes": 6420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R38-torn-blank-display-board.glb",
+          "sha256": "bfc7af3db5450ed6f21820d0fdb2caa0e18b327ab821e57fc67e19637c4cf201",
+          "bytes": 7288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R39-cold-charred-sheet-fragments.glb",
+          "sha256": "c2c309b94e78a6e9601265bbff18f1dfec39eed1c06923a13d896f02c1e85c11",
+          "bytes": 7132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R40-singed-metal-panel.glb",
+          "sha256": "b200ff7bb4c15e7b9ce91ccd876c5d22f52850a6f30a317f0206df9223721890",
+          "bytes": 4932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R41-irregular-cold-soot-patch.glb",
+          "sha256": "8c3d1b10b0ac40ff779a25725158622d9baf80881fc90d8a48fa8e524e3b064d",
+          "bytes": 7132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R42-static-ember-colour-sculpt.glb",
+          "sha256": "156725dcde4671b71be073ffe75dce66efc3feebd12ff940ea3a525f50f54296",
+          "bytes": 16632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R43-abstract-orange-flame-mesh.glb",
+          "sha256": "b95bf75f9b42cc8efb6c407b8deb85cb3e35b7493faec82d6fa3279f4e318ba7",
+          "bytes": 16580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/R44-layered-static-glow-mesh.glb",
+          "sha256": "ca404d865b33d86caff8df1460a26ae5b41ef7540aab98567229aeb50153993f",
+          "bytes": 25552,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "54-weathered-frontages",
+      "file": "packs/54-weathered-frontages.zip",
+      "source": "SA-WEATHERED-FRONTAGES-WAVE10.zip",
+      "description": "Distressed shopfronts, broken glazing, masonry, signage and corrugated exterior pieces",
+      "validation": "44 GLBs; 28 strict clean, 16 thin; native exact, mesh-ray controls; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1990730,
+      "sha256": "6a36c40c62141d8ae6a3f3e738204eccd888d90a35af0d00ed13b563775cc427",
+      "files": 206,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD01-lime-render-brick-spall.glb",
+          "sha256": "5d6829e1c2744e9784a4b206468b084494250747fdc49e6650c4df374cf6872b",
+          "bytes": 76508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD02-cement-patch.glb",
+          "sha256": "9b1be41900e5b41f16fc282fe7f563fe9b24b7e3f15a2bc893cafe649487ae93",
+          "bytes": 22876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD03-damp-plinth.glb",
+          "sha256": "e3293bdc1598e48fe38205fdd6fadc5ad3bd330512dd69aa9deb0b0f405906d4",
+          "bytes": 26736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD04-chipped-quoin-corner.glb",
+          "sha256": "4b8915045c9a0e56e1d7e9afccc1fad68daee212b9c18ab6883731510ae9a56d",
+          "bytes": 11620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD05-scraped-block-infill.glb",
+          "sha256": "55d87c820b188e77fb541cff172b706622c5dbe02efd9ae2c877b1a79cb04061",
+          "bytes": 29236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD06-scraped-painted-brick.glb",
+          "sha256": "4ebce2821d8fdaa6405cd456db7b7a5cbc8f2b81e08ef07fba1ca06434b812fa",
+          "bytes": 95360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD07-damaged-plinth-trim.glb",
+          "sha256": "89796285b475a858a5a1f5ce3bd00cd3fd6afcd16642e53ef7f6e96ab62291aa",
+          "bytes": 7788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD08-split-render-seam.glb",
+          "sha256": "93d0b313403c86852747a79359e276253e6d008c79754fae7c0b848878bc1241",
+          "bytes": 8764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD09-crumbled-cornice.glb",
+          "sha256": "d12a7796305fdcc9edf32da360b635f483302a95da8fabb701e608ac10277f05",
+          "bytes": 11636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD10-weathered-lintel.glb",
+          "sha256": "3309fb861b2f3eeba9d3580ec36cb8431aa00a1cb6602b6a5ca1c7133dc2454c",
+          "bytes": 8064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD11-six-light-sash-broken.glb",
+          "sha256": "1a1e53412dde816cbc3832906b1563b5e8615869043bcfc086170716ad725806",
+          "bytes": 28560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD12-steel-casement-broken.glb",
+          "sha256": "1eef01be7e8aabc71a96faa2742ee0e3b56fd9f50e0f77848fa7a21ec0c24198",
+          "bytes": 21572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD13-large-shop-display-broken.glb",
+          "sha256": "1f07f57a960b9039d6dcb5cae8fa3666e2d828d58e685510f28bd85106ed908c",
+          "bytes": 9744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD14-taped-cracked-window.glb",
+          "sha256": "f8981e191fd9feae4e594129edd65ed69cee6e1c08f87a8ee287df96d7c96942",
+          "bytes": 11560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD15-boarded-display-planks.glb",
+          "sha256": "e5fc03297a667d6d45179287e6413c73a55231edd196285293a75321253d8482",
+          "bytes": 32028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD16-plywood-small-window.glb",
+          "sha256": "9ebf18ecee2f8beb327b22b61a91505dcdbf7138fc86eccc61e341f2b4138cad",
+          "bytes": 54756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD17-missing-louvre-slats.glb",
+          "sha256": "e0f73fc5c6d19af1e2ba0bdb888105149afb34c8d8b882ba7eec1a948bdb4583",
+          "bytes": 17140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD18-lower-panel-split-door.glb",
+          "sha256": "66bf2dcc2b5b01cdc19c581c014ce52b2acd7b6a093b50a8932eb4821cff176d",
+          "bytes": 25364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD19-dented-service-door.glb",
+          "sha256": "fcd8325c13a0143894f919649bd144fc7f82861267992817fded64d1cbc52e78",
+          "bytes": 24280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD20-boarded-door-transom-light.glb",
+          "sha256": "2680cd89893223c36ae83bf3f587c3532a0d8c0380b20eb018b293ad10f3a202",
+          "bytes": 27260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD21-damaged-fanlight.glb",
+          "sha256": "4832f60849bb18c7c25fdcc648e5378f355851074e56f3722f818344e71175ae",
+          "bytes": 19232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD22-flaking-sash-leaf.glb",
+          "sha256": "9d54a57b608d1175dd5a88abf23d6987276d5b5f8dcf349c74947c61eb18b20e",
+          "bytes": 31856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD23-rusted-roller-curtain.glb",
+          "sha256": "20d59c5465907a0a4468b9924aa7be81d8d38673e8a3ebb7efcf89f6f17bd046",
+          "bytes": 54544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD24-buckled-lower-shutter.glb",
+          "sha256": "97f229605c2d1c535fc881017451d5bad1211b4bfae5ed929d30e23a9a14f8a3",
+          "bytes": 38140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD25-faded-bakery-fascia.glb",
+          "sha256": "9cf60adcb3e78d05d4634218ece8addaa3f3b4b39719726806bdb6e672e2e70b",
+          "bytes": 70968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD26-rusted-repairs-fascia.glb",
+          "sha256": "a71200fbad5d8e25308c23e75fc7f52373200e4aa1300e4557ce6c45116be054",
+          "bytes": 73820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD27-torn-striped-awning.glb",
+          "sha256": "2f9828375b513c27ea6352083be965be7c0126238883f2167ba0cb9ad9f36cf7",
+          "bytes": 22432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD28-buckled-metal-canopy.glb",
+          "sha256": "a9bd6ebae4f6e3fa304c37c1a5530c15ab89685c5b6e0be687b7862dcfa9551e",
+          "bytes": 35872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD29-loose-closed-sign.glb",
+          "sha256": "b85eb3b999ffd9c3e0d928aa4dd68be7cd3723e5f37fafab36659a75ba288f5e",
+          "bytes": 44112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD30-torn-notice-case.glb",
+          "sha256": "2acadb41368d15ae3993b3ab3233586a1ebd2aef30d2300ea90f651e00c1201b",
+          "bytes": 28772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD31-skewed-hanging-alterations.glb",
+          "sha256": "efc3a81c909591e6a94c3c230811e40297b135e829efa33b028eeafaa3a055e4",
+          "bytes": 42172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD32-chipped-sill-tiles.glb",
+          "sha256": "ec365f6951d08d7ff1b993b3479ea5adc19c206be14b37e75db33b45a235008f",
+          "bytes": 7820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD33-cracked-tile-kick-plate.glb",
+          "sha256": "6a40da6914236fea4d929766c884f4af259fdd544eb80906f9e08a88f2b0629e",
+          "bytes": 16768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD34-worn-display-plinth.glb",
+          "sha256": "e6cec22909e3aec5ef8535a29057c3d1d7446c573797d2858b2f6158cc0c8348",
+          "bytes": 7736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD35-patched-corrugated-sheet.glb",
+          "sha256": "e7b2a0e35e4692e837fa27c3f86c9ac7485afc41f19b72df66b31261a479e088",
+          "bytes": 30120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD36-loose-ribbed-patch-panel.glb",
+          "sha256": "09e83015b7b1b49bb0b0973a5fbd00d82713f684ba84c35ffef183d6a2dc4867",
+          "bytes": 22552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD37-gutter-broken-end.glb",
+          "sha256": "586d853cad9260f597d5d007ba74cff4a97143ed54728829d0f8f786d2723eff",
+          "bytes": 10932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD38-damaged-downpipe.glb",
+          "sha256": "c58d34f893404a736700d7ccf199447ae4f718c4029b535e7391ae9a492eaa6f",
+          "bytes": 24276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD39-broken-wall-vent.glb",
+          "sha256": "9b6ef3ec65dfdbfefc2e581317bd72b9eafccb612b9f6eb4b3f5aae75f6791cf",
+          "bytes": 15720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD40-dented-ac-outer-casing.glb",
+          "sha256": "89ab5c2603c501812a41b1d019ae1ef288521f4ebff1cec2808d4bece5b67dbb",
+          "bytes": 23584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD41-worn-service-conduit-cover.glb",
+          "sha256": "dffa78f309b701766c89dc3c9e6ff35cc5c32fea94bcc283a50e2d1978f463e5",
+          "bytes": 13724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD42-stained-splash-block.glb",
+          "sha256": "a412cab1433711d6694885ecba2f1783788bbb10015b6ecd8be84801497cd91d",
+          "bytes": 7296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD43-broken-parapet-coping.glb",
+          "sha256": "69cbe72892d79b17cdff6df816bf09c86821faf99c346ecc434b7c5c351302f4",
+          "bytes": 6876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WEATHERED-FRONTAGES-WAVE10/models/FD44-buckled-fascia-strip.glb",
+          "sha256": "be5144f87c3a8d09d9c5d9ba80a4810b19b6118b9019226423cc443321cec2eb",
+          "bytes": 24412,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "55-road-scars",
+      "file": "packs/55-road-scars.zip",
+      "source": "SA-ROAD-SCARS-WAVE10.zip",
+      "description": "Cracked asphalt, footways, kerbs, sealed visual plates and damaged marker shells",
+      "validation": "45 GLBs; 20 strict clean, 25 decorative thin; native exact, 475 static controls; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1960464,
+      "sha256": "2750e8f481990e059c20438ed98f8c80609051b46a318378d30c6a6a04613dda",
+      "files": 242,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "models/rd01-ragged-asphalt-pothole.glb",
+          "sha256": "f84d027bb6e12e2da0225a7e4fdb6cbcffabf0c848cbfec0796c117308185d91",
+          "bytes": 116460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd02-paired-pothole-pocket.glb",
+          "sha256": "d96bde05004e0c61bcd901e5545a74033388a5babd96f069a647d53a9b62dbae",
+          "bytes": 53268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd03-asphalt-shoulder-crumble.glb",
+          "sha256": "6e9d860b29fcd2df0e892c8c28ae5456893ba8a8291af41aea3e6613aa572db5",
+          "bytes": 35372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd04-settled-square-patch.glb",
+          "sha256": "ac15e08f7c9d39926dfc013f490aaac3d966326648ba0252229adefd951af0fb",
+          "bytes": 16728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd05-irregular-coldmix-visual.glb",
+          "sha256": "9cce2e2dc820030d1539170a4656f3cc8aabf719d1c0feba3b4ad18ee48cb269",
+          "bytes": 28152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd06-branching-crack-overlay.glb",
+          "sha256": "891498c0bb4cd63fc6e784d954baa7c0ac7302aadea7004d05daa63964b5a240",
+          "bytes": 10796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd07-crazed-asphalt-panel.glb",
+          "sha256": "f2e155dae49b2397f7b82a4b85f2ea01e51f69ede0c27d33c030a103ed1844ce",
+          "bytes": 16940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd08-rain-wet-shallow-rut.glb",
+          "sha256": "5186135df59daf006b7eafdce0161104d3bbcdf981159bb9e973a727ea032021",
+          "bytes": 30244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd09-faded-zebra-marking.glb",
+          "sha256": "3843478ca4ace333ab77517533c1293a2ab720dc5bacbcdbab7971759648204a",
+          "bytes": 31744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd10-rubbed-road-twin-scar.glb",
+          "sha256": "891daf0a185cfd95d7d9676b057d0796ebad56cee4d0a5207a44b7d7c23de87e",
+          "bytes": 89680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd11-washed-gravel-road-edge.glb",
+          "sha256": "0b82313fbd05292d71e45994e81615b72ebbdd77d135f19369c50f57d48eba60",
+          "bytes": 45300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd12-reinstated-utility-scar.glb",
+          "sha256": "ae4ffb751c2cebeebd68059898789dde70bc4a41aa2a4d089483b4b224d473c9",
+          "bytes": 8148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd13-heaved-paving-flags.glb",
+          "sha256": "82c30625b4d893acd9d7dd15fd2ba7f5b4a23816c619ef5093d886dce13d10c9",
+          "bytes": 21060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd14-corner-broken-concrete-flag.glb",
+          "sha256": "89cd5c662da2aaaca91675251ccd9c533d4b34af07933016c371a6c3bc09e724",
+          "bytes": 15252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd15-inlaid-brick-repair-patch.glb",
+          "sha256": "ac8f47dc709dba4183b48193ca50f0326107be72e9a7e9e4e6496a51a48bc544",
+          "bytes": 136704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd16-worn-tactile-edge-panel.glb",
+          "sha256": "5857084149d66acf3768186f29931e8d3abc1b513c0f1567b5fe50569464b3bb",
+          "bytes": 63608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd17-loose-paver-spill.glb",
+          "sha256": "0ac013df4268b00ac6bd4a0225a3e215924f3f361d1f03a79a49496dd4e6ef9e",
+          "bytes": 31156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd18-root-heaved-paving-detail.glb",
+          "sha256": "41681d02c50b2e967b655fe9df6503e4c723b601580c22a2f3be683cd78c9190",
+          "bytes": 23780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd19-offset-footway-joint.glb",
+          "sha256": "e401e8fd02d335cd64ddbbc21cc9d086274c4b74124736f63209aa8229628a92",
+          "bytes": 27436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd20-chipped-stair-nosings.glb",
+          "sha256": "79f8a30a569ecf5d87a53c7fead22990b6a0782fc1eb3af336b96f4ff7acafa5",
+          "bytes": 59416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd21-spalled-kerbstone.glb",
+          "sha256": "ed3da3f2044f68ea30b2404e538955f247a99d3ca6a23d52e31dd345c0a97ac4",
+          "bytes": 14020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd22-edge-chipped-narrow-kerb.glb",
+          "sha256": "045759df606bfda1c89023cc98c3123a6820c0c5bbd901626f7be51984542f27",
+          "bytes": 4656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd23-channel-lip-break.glb",
+          "sha256": "f3afb53476d4346a52c1a34058e03deb0d09708d2913e008aca6d62dda05e971",
+          "bytes": 18388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd24-split-kerb-and-backfill.glb",
+          "sha256": "57dc2e145ae324eec434df1f228eebc25ff0aa8fdb55b9ab3cf21982fd969849",
+          "bytes": 23728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd25-worn-painted-kerb.glb",
+          "sha256": "eea6b1192d725d7613365013605a9f4dcb98605bf20b586e01942ff6d305590c",
+          "bytes": 24436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd26-radius-kerb-chip-module.glb",
+          "sha256": "acc2be5385138180f226b6c72588fdf1c178554ae670b14d15318c93a7ac8190",
+          "bytes": 21164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd27-scuffed-kerb-nose.glb",
+          "sha256": "3579923ab83df4ffa4848d6e67747b425fa07471d180d45b7ea3b7966c62870a",
+          "bytes": 15368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd28-silted-gutter-seam.glb",
+          "sha256": "2406c8064dda59cffd7ad30d7784d01b75bc522a8a7ae434df13268e19bf6378",
+          "bytes": 40936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd29-weathered-grate-closed.glb",
+          "sha256": "12c7fb28c971274e9a474966dca369e28d2936df1adf9b01a48cdd2c8a9e4a86",
+          "bytes": 70664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd30-square-grille-cracked-frame.glb",
+          "sha256": "8b56454905d90d94df9c0fa28e99f45d9423ffd3bf4e0913c14baf0976f8d56b",
+          "bytes": 20436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd31-grille-with-silt-detail.glb",
+          "sha256": "355729f6f135213e65407984d7c6c72a05490c71e8b24e1c54ea3af295ee7a7d",
+          "bytes": 43948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd32-sealed-inlet-appearance.glb",
+          "sha256": "53fdf07664a295ac09978de6603358070385d9671f65d3250dc3ed1c5e6a3dc8",
+          "bytes": 23248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd33-scarred-closed-repair-plate.glb",
+          "sha256": "a7060f59cd28a890eefc4c5b0b7b5d6be84aa3ac59ba805d7995da8aff08e45c",
+          "bytes": 25724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd34-round-lid-surface-patch.glb",
+          "sha256": "3d7f0d5ae6084b42bb3b4c5bf702f31b30e06a0535a48beade56f1f40e217577",
+          "bytes": 48268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd35-chipped-utility-plinth.glb",
+          "sha256": "4dabb6fa1e840dbb13a7e5984fbb84ca9912a43826d6f9449c0333b67d82b7ee",
+          "bytes": 17444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd36-bent-faded-signboard.glb",
+          "sha256": "eb95837ad32c0350358ba523eb5555b8dace1a782ce518f441e10bc7c3744105",
+          "bytes": 46792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd37-twisted-road-marker-board.glb",
+          "sha256": "db49da4e4cacac76fce5aff1ec31ffaeb3b63a3179e21178fd8875aae5f8a596",
+          "bytes": 12148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd38-disused-kinked-signal-shell.glb",
+          "sha256": "f326c82918abd966361cb243ffa3fa0a570f10e6efa091738be79a38add1db19",
+          "bytes": 46212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd39-detached-signal-exterior.glb",
+          "sha256": "b592a50a6bc4f941fe0a73161db8a345a618f30564132b2e7aa84d3c0dc68d44",
+          "bytes": 20776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd40-detached-luminaire-shell.glb",
+          "sha256": "426f188cc410f322433fca648890231f51ea9351a6e6d82b2dd5d36228a2c2be",
+          "bytes": 17056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd41-weathered-sealed-cabinet.glb",
+          "sha256": "4009411ed86d46f2d6ac573ba38c43d59c19d5e93f10b3c198affe1d8b640daa",
+          "bytes": 40864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd42-dented-closed-service-pedestal.glb",
+          "sha256": "11583ed2c52d2891ff7c57d486e47045033bccd789e7ef793356531d1be6751e",
+          "bytes": 13416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd43-fractured-disused-plinth.glb",
+          "sha256": "561d819072d148b85d06957d12300346303544a5055a7d1c0fa0230243d52aa0",
+          "bytes": 14336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd44-retired-leaned-marker-rail.glb",
+          "sha256": "7967e185187e855330ec1ff0924eeb5896a371c8954a6af355eff3447efdecf5",
+          "bytes": 21764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rd45-bent-disused-reflector-post.glb",
+          "sha256": "3c0c223417416fda2667399e9a57183494746ec479dadd22c77fab99314ca48d",
+          "bytes": 15104,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "56-reclaimed-living",
+      "file": "packs/56-reclaimed-living.zip",
+      "source": "SA-RECLAIMED-LIVING-WAVE10.zip",
+      "description": "Weather-beaten roofing, fabric, reclaimed furniture and retired appliance details",
+      "validation": "44 GLBs; documented multipart, thin and zero-gap badge info; native exact, 27 static controls; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1912009,
+      "sha256": "7121626c14ff5d4fd9695672736c71740990278afafb031ae0b6bcd35a69d48b",
+      "files": 207,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "wave10-reclaimed/models/RL01-buckled-roofing-sheet.glb",
+          "sha256": "33711ef8726bdcf252f5be868c728d9fd26566bcf59e4fb00b2fc59d3f385515",
+          "bytes": 83996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL02-mismatched-roof-stack.glb",
+          "sha256": "5f2f8397d9415c55a10ecb8872c3f51632874aa600b541f5a993c58d16dc6523",
+          "bytes": 121860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL03-weathered-roof-overlap.glb",
+          "sha256": "9f3788924ea3a6ee79c585eeebb18d2aa993962f1ddfd28a8752e827d08c4b45",
+          "bytes": 41276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL04-rough-siding-board-stack.glb",
+          "sha256": "a343af03a235c6ef5e2d48f75366eccced74f1448842d404be692af1c5e89118",
+          "bytes": 28116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL05-recovered-pallet-platform.glb",
+          "sha256": "1f6867604e96a15f80b5434d496dc8cc7ae48ba183b271a5970dd2925ef57839",
+          "bytes": 104628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL06-pallet-service-table.glb",
+          "sha256": "128d29985dd069a5e4b2e163be4b1edad224ac3f38118f94970dae4f8b34685d",
+          "bytes": 65584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL07-patched-pallet-bench.glb",
+          "sha256": "716d88a660173a7e835c6ba6477bb55de51428cd2bdf6094f1e5091be2765cb3",
+          "bytes": 64592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL08-wooden-offcut-trug.glb",
+          "sha256": "1aac5bc4bf27c04839bd6a765aec7341693ea3635f2a8be861ee0745060b1360",
+          "bytes": 45228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL09-slack-repaired-shade.glb",
+          "sha256": "f8413de683b180e9aa3ab671c87fda1ab1c764a77e7e492973fdb980f6d522cf",
+          "bytes": 53972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL10-rolled-patch-cover.glb",
+          "sha256": "51d4c425e8361b58de1e176ef6e2817e086f75fd08977ce90de92b8adae727a7",
+          "bytes": 68784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL11-covered-stored-crate.glb",
+          "sha256": "ac917256fd501bd7c3e0ee20a4e390c54ea4560ca6ad62b5e2a6ef9b1b8295fe",
+          "bytes": 145652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL12-patched-cloth-screen.glb",
+          "sha256": "1fd5ad989bf4eabef908d947ca43423a403fe8af5c8befc5903d8ad9ef8d0c64",
+          "bytes": 101436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL13-stitched-door-rag.glb",
+          "sha256": "438638ae36b6dd2ab99486839b20f38d61a8eb7e93a169cf837d6368b7e02ec1",
+          "bytes": 466440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL14-rolled-reed-screen.glb",
+          "sha256": "4df093e739ce27e53b3f52558abf162f6142ae9340fcdbf632769b3dc3fea5f8",
+          "bytes": 94932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL15-split-plywood-cover.glb",
+          "sha256": "1ef556381ba5314629539817f84cfb924f5c35e8eff585951034f0b561b43935",
+          "bytes": 21368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL16-patched-vinyl-armchair.glb",
+          "sha256": "4ec51c83b0ccae0153843fad4f34347d5416b82ec2b90cce35ce3ffa7ab0ac26",
+          "bytes": 127032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL17-worn-kitchen-chair.glb",
+          "sha256": "8b2761f70b9f4c55e59afb485c9225991cbc0eca58acd285258f43119c37a4ac",
+          "bytes": 67412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL18-repainted-steel-chair.glb",
+          "sha256": "a045c6c26990dd56579f5ccb3ae7c547758d394cb83951095ebc0e70d5a4a636",
+          "bytes": 42260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL19-cracked-garden-chair.glb",
+          "sha256": "d8437dd98532b407955c8e8ecae5afa7ed4effcc919274944396f45505b3bea6",
+          "bytes": 50964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL20-weathered-side-table.glb",
+          "sha256": "d46b07a80ba00eeb72c762b704de5330cd7140e1bc21401a4045eea7e026ff60",
+          "bytes": 38716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL21-mismatched-drawers.glb",
+          "sha256": "6a12f6262aeec870bfbcb6da0f7c23715f27a84109e371be8075e70ff13c652e",
+          "bytes": 57080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL22-warped-book-crate-shelf.glb",
+          "sha256": "4f2a4c91caa938ff9f04c527b333e6805b9bc7b9cc94467a9d716375e52a3488",
+          "bytes": 28688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL23-missing-service-cabinet-door.glb",
+          "sha256": "ad23d14fc8d2f88db749676274d6f0e26f7061635b8b0f38d53bf2b836649878",
+          "bytes": 33572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL24-patched-stoep-settee.glb",
+          "sha256": "466bf888ef0fb49c5a6bae6ead4bfcb97ef22bea0fea054abb303a59668ecc05",
+          "bytes": 123272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL25-exposed-foam-mattress.glb",
+          "sha256": "eb821b3f1f23cd15bb01f0ebd8aef8fe37b0ba2dd271a441c62e0bf1db01208a",
+          "bytes": 61016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL26-sagging-quilted-mattress.glb",
+          "sha256": "18c950e6eae33735c8bb929c4eeead47e101470428bf9bca5c309acf5f3e1af9",
+          "bytes": 138108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL27-rolled-sleeping-pad.glb",
+          "sha256": "69cefdb2c2d7fa28fc43c2b90c3177bb26bd15f9f95d0c2b2f445e44bd8c2950",
+          "bytes": 106140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL28-folded-patch-blanket.glb",
+          "sha256": "645ebd8c7f3524b25d09b277d0051d04aac6227258ba6ae26d551bfb0fd93f65",
+          "bytes": 153104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL29-frayed-mat-offcut.glb",
+          "sha256": "6e78cc4ad87af7022dc4abc0c60c8ff774c2d41541b13b4ac267b06a9dbc2572",
+          "bytes": 217492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL30-discarded-cushions.glb",
+          "sha256": "28acb973e3aad2bc7c06f6ae68b289dd36f2e16999fc0a187e5d17a428cd1abe",
+          "bytes": 97424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL31-retired-fridge-shell.glb",
+          "sha256": "6b9c5c945114b4bceadd333f391f7c1610fb5a95df7a1a057725e6bbd6c60edb",
+          "bytes": 45888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL32-dented-chest-freezer.glb",
+          "sha256": "d4e440cb5a7493a6556664715c9bda13c9fbe9bcfeb6262844faaba28fb5a79b",
+          "bytes": 47464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL33-obsolete-washer-shell.glb",
+          "sha256": "dcf179466814340c6d08445c7e7e58112524ae1feacbb88ada3d38f1905b40e7",
+          "bytes": 44440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL34-retired-crt-tv.glb",
+          "sha256": "842bd999d2bda0fdd42fecbb2cfc6d0698b01d26c84bb0fd5fecf88c3a0e9e8e",
+          "bytes": 43000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL35-cracked-monitor-leaning.glb",
+          "sha256": "9ca51edad75b1ef1ecb6f0c0306563afe47d4a8071c8b1fa642a6f8a50473174",
+          "bytes": 23136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL36-retired-desk-fan.glb",
+          "sha256": "58c60e0ac6493adf84117a4f571f6fd22c098967d69161ad1464b034b0e38cc3",
+          "bytes": 81236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL37-worn-clothes-iron.glb",
+          "sha256": "d4c7521670dd1d56555e3aab75240cbb8318a8319b715f1d04990e380c6e6916",
+          "bytes": 25348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL38-old-floor-heater-shell.glb",
+          "sha256": "939a54ce15df4ca7dee546f5edcf806275286d966ab39a7b9b74f9f253c0b3d9",
+          "bytes": 78236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL39-cracked-laundry-basket.glb",
+          "sha256": "b7174dd5d8fdbd3462ebb03734ff7cca90214f7ae53e704454cf2de505a89e5f",
+          "bytes": 171732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL40-dented-enamel-bowl.glb",
+          "sha256": "e2302bc673e8ab27f3f0002dd53da3571209a25eeec2225d588f32ae2e6c614b",
+          "bytes": 68244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL41-patched-utility-tub.glb",
+          "sha256": "5aa4c88a40a18a43b7270ed065d465e29069d91f7af5fd9c780d708e650ddccc",
+          "bytes": 34644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL42-worn-travel-case.glb",
+          "sha256": "f95cc2e0e05c42491e1cf47cdc1f5e935fb1dc81899c913b93e5fbb2fd90467b",
+          "bytes": 114844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL43-old-shopping-cart-frame.glb",
+          "sha256": "c979442ad724996be6b056592e4dea8a85d91737f084e56b90c1562eef2b48ab",
+          "bytes": 148080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave10-reclaimed/models/RL44-rain-worn-woven-sack.glb",
+          "sha256": "afb6c0e03a23aef23aaa8dc9584232a13341f6be0e400d1e254bf93b1a5e06bd",
+          "bytes": 97104,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 1122,
+  "glbTotal": 1395,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

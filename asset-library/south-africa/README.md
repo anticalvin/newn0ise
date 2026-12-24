@@ -61,8 +61,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [49-living-ground-part05](packs/49-living-ground-part05.zip) | Living Ground flora, multipart archive 05 of 06; extract all parts to same folder | 6 |
 | [49-living-ground-part06](packs/49-living-ground-part06.zip) | Living Ground flora, multipart archive 06 of 06; extract all parts to same folder | 13 |
 | [50-fields-watersides](packs/50-fields-watersides.zip) | Outdoor leisure, accessible beach, trails, picnic, camping and waterside props | 44 |
+| [51-distressed-boundaries](packs/51-distressed-boundaries.zip) | Broken mesh, palisades, rails, masonry, patched gates and screens | 44 |
+| [52-transit-after-hours](packs/52-transit-after-hours.zip) | Closed/damaged transit shelters, glazing, seating, signs and repair states | 52 |
+| [53-left-behind-restored](packs/53-left-behind-restored.zip) | Distressed refuse, tipped or damaged hoppers, matching fragments, static fictional VFX visuals | 44 |
+| [54-weathered-frontages](packs/54-weathered-frontages.zip) | Distressed shopfronts, broken glazing, masonry, signage and corrugated exterior pieces | 44 |
+| [55-road-scars](packs/55-road-scars.zip) | Cracked asphalt, footways, kerbs, sealed visual plates and damaged marker shells | 45 |
+| [56-reclaimed-living](packs/56-reclaimed-living.zip) | Weather-beaten roofing, fabric, reclaimed furniture and retired appliance details | 44 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 1122 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 1395 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -101,3 +107,5 @@ Read [Wave 08 street detail systems](references/SA-STREET-DETAIL-SYSTEMS-WAVE08.
 [Next hyperlocal wave research](references/SA-NEXT-HYPERLOCAL-WAVE.md) provides source-linked Woodstock, Soweto and Johannesburg object priorities.
 
 Living Ground is split for transport into six ZIPs (49-living-ground-part01 through part06). Extract all six into the same local folder, then use the full manifest, editable sketches, generator, and previews in part 01. No duplicate GLBs or omitted files.
+
+[Distressed Streets Wave 10](references/SA-DISTRESSED-STREETS-RESEARCH.md) describes condition-driven optional wear, damage and repair states for existing settings, with source links. [Wave 10 model index](references/SA-WAVE10-MODEL-INDEX.csv) maps every original asset.
