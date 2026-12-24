@@ -174,3 +174,57 @@ export function toBuffers(m, crease = 32) {
   });
   return { pos, nor, groups, order };
 }
+
+/* ---- points, cuts and joins ---- */
+const cap = (m, loop, mat, out) => { /* one hole, closed with triangles that do not cross: ear clipping in the loop's own plane */
+  let n = [0, 0, 0]; loop.forEach((v, i) => { const a = m.P[v], b = m.P[loop[(i + 1) % loop.length]]; n = add(n, cross(a, b)); }); n = norm(n); if (!len(n)) n = [0, 1, 0];
+  const u = norm(cross(Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], n)), w = cross(n, u), Q = new Map(loop.map(v => [v, [dot(m.P[v], u), dot(m.P[v], w)]])), area = (a, b, c) => (Q.get(b)[0] - Q.get(a)[0]) * (Q.get(c)[1] - Q.get(a)[1]) - (Q.get(b)[1] - Q.get(a)[1]) * (Q.get(c)[0] - Q.get(a)[0]);
+  const r = loop.slice(); let guard = r.length * r.length + 8;
+  while (r.length > 3 && guard-- > 0) { let cut = -1, soft = -1; for (let i = 0; i < r.length; i++) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], s = area(a, b, c); if (s < -1e-14) continue; if (r.some(v => v !== a && v !== b && v !== c && area(a, b, v) > 0 && area(b, c, v) > 0 && area(c, a, v) > 0)) continue; if (s > 1e-14) { cut = i; break; } if (soft < 0) soft = i; } if (cut < 0) cut = soft < 0 ? 0 : soft; const l = r.length; m.T.push([r[(cut + l - 1) % l], r[cut], r[(cut + 1) % l]]); m.M.push(mat); out?.add(m.T.length - 1); r.splice(cut, 1); }
+  m.T.push(r); m.M.push(mat); out?.add(m.T.length - 1);
+};
+/* open rims as ordered loops of points, running the way a filling face has to run */
+export function holes(m) {
+  const dir = new Set(), next = new Map(); m.T.forEach(t => { for (let k = 0; k < 3; k++) dir.add(t[k] + '_' + t[(k + 1) % 3]); });
+  m.T.forEach((t, i) => { for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3]; if (!dir.has(b + '_' + a)) { const l = next.get(b) || []; l.push([a, m.M[i]]); next.set(b, l); } } });
+  const out = []; for (const s of [...next.keys()]) while (next.get(s)?.length) { const loop = [], mat = next.get(s)[0][1]; let v = s; while (next.get(v)?.length) { loop.push(v); v = next.get(v).shift()[0]; if (v === s) break; } if (v === s && loop.length > 2) out.push({ loop, mat }); } return out;
+}
+/* Fill: close every open rim (or only those that touch the selection). */
+export function fill(m0, sel) { const m = clone(m0), S = new Set(), near = sel?.size ? new Set([...sel].flatMap(t => m.T[t])) : null; let n = 0; for (const h of holes(m)) if (!near || h.loop.some(v => near.has(v))) { cap(m, h.loop, h.mat, S); n++; } if (!n) throw Error('there is no open edge to close here'); return { mesh: m, sel: S }; }
+/* Slice: a flat cut all the way round. New points sit on the plane and the surface stays joined. keep 1 or -1 drops one side and closes it. Only the selection is cut when there is one. */
+export function slice(m0, at, dir, { keep = 0, sel } = {}) {
+  const m = clone(m0), n = norm(dir), D = m.P.map(p => dot(sub(p, at), n)), span = D.reduce((a, d) => Math.max(a, Math.abs(d)), 0), eps = span * 1e-6 + 1e-9, cut = new Map(), T = [], M = [], S = new Set(), key = (a, b) => a < b ? a + '_' + b : b + '_' + a;
+  for (let i = 0; i < D.length; i++) if (Math.abs(D[i]) < eps) D[i] = 0;
+  const only = sel?.size ? sel : null, wants = new Set(); m.T.forEach((t, i) => { if (!only || only.has(i)) for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3]; if (D[a] * D[b] < 0) wants.add(key(a, b)); } });
+  if (!wants.size && !keep) throw Error('the cut misses the shape');
+  const mid = (a, b) => { const k = key(a, b); if (!cut.has(k)) { cut.set(k, m.P.length); m.P.push(add(m.P[a], mul(sub(m.P[b], m.P[a]), D[a] / (D[a] - D[b])))); D.push(0); } return cut.get(k); };
+  m.T.forEach((t, i) => { const h = [0, 1, 2].map(k => wants.has(key(t[k], t[(k + 1) % 3])) ? mid(t[k], t[(k + 1) % 3]) : null), n2 = h.filter(v => v != null).length, out = (...l) => { for (const x of l) { if (!only || only.has(i)) S.add(T.length); T.push(x); M.push(m.M[i]); } };
+    if (!n2) return out(t.slice()); if (n2 === 1) { const k = h.findIndex(v => v != null), a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3]; return out([a, h[k], c], [h[k], b, c]); }
+    const k = h.findIndex(v => v == null), a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], x = h[(k + 1) % 3], y = h[(k + 2) % 3]; out([a, b, x], [a, x, y], [y, x, c]); });
+  if (!keep) { const side = new Set([...S].filter(i => T[i].reduce((a, v) => a + D[v], 0) > 0)); return { mesh: { P: m.P, T, M }, sel: side }; }
+  const T2 = [], M2 = []; T.forEach((t, i) => { const s = t.reduce((a, v) => a + D[v], 0); if (s * keep > 0) { T2.push(t); M2.push(M[i]); } }); const q = { P: m.P, T: T2, M: M2 }; if (!T2.length) throw Error('nothing is left on that side'); const top = new Set(); for (const h of holes(q)) if (h.loop.every(v => D[v] === 0)) cap(q, h.loop, h.mat, top); return { mesh: q, sel: top };
+}
+const ring = (m, sel) => { const nx = new Map(boundary(m, sel).map(([a, b]) => [a, b])); const s = nx.keys().next().value, l = []; let v = s; while (nx.has(v)) { l.push(v); const w = nx.get(v); nx.delete(v); v = w; } return v === s && !nx.size ? l : null; };
+/* Everything joined to the selection. */
+export function linked(m, sel) { const at = new Map(); m.T.forEach((t, i) => { for (const v of t) { const l = at.get(v); l ? l.push(i) : at.set(v, [i]); } }); const out = new Set(sel), st = [...sel]; while (st.length) for (const v of m.T[st.pop()]) for (const u of at.get(v)) if (!out.has(u)) { out.add(u); st.push(u); } return out; }
+function islands(m, sel) { const left = new Set(sel), out = [], at = new Map(); for (const t of sel) for (const v of m.T[t]) { const l = at.get(v); l ? l.push(t) : at.set(v, [t]); } while (left.size) { const s = left.values().next().value, isle = new Set([s]), st = [s]; left.delete(s); while (st.length) for (const v of m.T[st.pop()]) for (const u of at.get(v)) if (left.has(u)) { left.delete(u); isle.add(u); st.push(u); } out.push(isle); } return out; }
+/* Bridge: two selected faces are opened and joined by a tunnel. Rims may have different numbers of points. */
+export function bridge(m0, sel) {
+  const isles = islands(m0, sel); if (isles.length !== 2) throw Error('select two faces that do not touch'); const A = ring(m0, isles[0]), B0 = ring(m0, isles[1]); if (!A || !B0) throw Error('each side needs one plain rim');
+  const m = clone(m0), mat = m.M[[...sel][0]], B = B0.slice().reverse(), mid = l => mul(l.reduce((a, v) => add(a, m.P[v]), [0, 0, 0]), 1 / l.length), ca = mid(A), cb = mid(B), d = l => { const s = [0]; l.forEach((v, i) => s.push(s[i] + len(sub(m.P[l[(i + 1) % l.length]], m.P[v])))); return s.map(x => x / s[l.length]); };
+  let best = 0, score = Infinity; for (let o = 0; o < B.length; o++) { let s = 0; for (let i = 0; i < A.length; i++) s += len(sub(sub(m.P[A[i]], ca), sub(m.P[B[(o + Math.round(i * B.length / A.length)) % B.length]], cb))); if (s < score) { score = s; best = o; } }
+  const C = [...B.slice(best), ...B.slice(0, best)], da = d(A), dc = d(C), T = [], S = new Set(); let i = 0, j = 0; while (i < A.length || j < C.length) { const a = A[i % A.length], c = C[j % C.length]; if (j >= C.length || i < A.length && da[i + 1] <= dc[j + 1]) { T.push([a, A[(i + 1) % A.length], c]); i++; } else { T.push([a, C[(j + 1) % C.length], c]); j++; } }
+  const r = remove(m, sel).mesh; for (const t of T) { S.add(r.T.length); r.T.push(t); r.M.push(mat); } return { mesh: r, sel: S };
+}
+/* Points: move, turn or scale any set of points with a 4x4 matrix (column order, as three.js keeps it). */
+export function movePoints(m0, points, e) { const m = clone(m0); for (const v of points) { const [x, y, z] = m.P[v]; m.P[v] = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; } return { mesh: m, sel: new Set() }; }
+/* Join points: all into their middle, or (with a distance) only those that are close together. */
+export function weld(m0, points, dist = Infinity) {
+  const m = clone(m0), l = [...points], to = new Map(); if (dist === Infinity) { const c = mul(l.reduce((a, v) => add(a, m.P[v]), [0, 0, 0]), 1 / l.length); for (const v of l) to.set(v, l[0]); m.P[l[0]] = c; }
+  else { const grid = new Map(), cell = p => p.map(x => Math.floor(x / dist)); for (const v of l) { const c = cell(m.P[v]); let hit = -1; for (let x = -1; x < 2 && hit < 0; x++) for (let y = -1; y < 2 && hit < 0; y++) for (let z = -1; z < 2 && hit < 0; z++) for (const u of grid.get([c[0] + x, c[1] + y, c[2] + z].join()) || []) if (len(sub(m.P[u], m.P[v])) <= dist) { hit = u; break; } if (hit >= 0) to.set(v, hit); else { const k = c.join(), g = grid.get(k); g ? g.push(v) : grid.set(k, [v]); } } }
+  const T = [], M = []; m.T.forEach((t, i) => { const q = t.map(v => to.get(v) ?? v); if (q[0] !== q[1] && q[1] !== q[2] && q[0] !== q[2]) { T.push(q); M.push(m.M[i]); } }); return { mesh: { P: m.P, T, M }, sel: new Set(), points: new Set(l.map(v => to.get(v) ?? v)), joined: [...to].filter(([a, b]) => a !== b).length };
+}
+/* Turn faces inside out. */
+export function flip(m0, sel) { const m = clone(m0); for (const t of sel) m.T[t].reverse(); return { mesh: m, sel: new Set(sel) }; }
+/* Smooth: selected points move toward the middle of their neighbours. */
+export function relax(m0, points, k = .5) { const m = clone(m0), near = new Map([...points].map(v => [v, new Set()])); for (const t of m.T) for (const v of t) if (near.has(v)) for (const u of t) if (u !== v) near.get(v).add(u); for (const [v, l] of near) if (l.size) { const c = mul([...l].reduce((a, u) => add(a, m0.P[u]), [0, 0, 0]), 1 / l.size); m.P[v] = add(mul(m0.P[v], 1 - k), mul(c, k)); } return { mesh: m, sel: new Set() }; }

@@ -106,7 +106,7 @@
     <h3>Project</h3><div class="segment" id="globalslot"><button class="pill" id="bImport" type="button">Import</button><button class="pill" id="bExport" type="button">Export</button></div>
     <h3 id="objh" hidden>Selected object</h3><div class="segment" id="objslot"></div>
     <section class="camera-angles"><h3>Camera</h3>
-    <div class="segment"><button class="pill" data-angle="0,0,1">Front</button><button class="pill" data-angle="1,0,0">Right</button><button class="pill" data-angle="0,1,0.0001">Top</button><button class="pill" data-angle="1,1,1">Diagonal</button></div>
+    <div class="segment"><button class="pill" data-angle="0,0,1">Front</button><button class="pill" data-angle="1,0,0">Right</button><button class="pill" data-angle="0,1,0.0001">Top</button><button class="pill" data-angle="0,0,-1">Back</button><button class="pill" data-angle="-1,0,0">Left</button><button class="pill" data-angle="0,-1,0.0001">Bottom</button><button class="pill" data-angle="1,1,1">Diagonal</button><button class="pill" id="flatView" aria-pressed="false" title="Parallel lines stay parallel (5)">Flat view</button></div>
     <p id="cameraHelp">Tap to select. Drag to orbit or pan. Pinch to zoom and slide two fingers to pan. Fit centers the selection or the whole scene.</p>
     <div class="saved-views" id="savedViews" data-camera-views>
       <h3>Saved views</h3>
@@ -120,7 +120,7 @@
 <template id="globalbtns"><button class="desk-btn icon" id="bUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn icon" id="bRedo" type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="m8 4-5 5 5 5M3 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="desk-btn" id="bSave" type="button" title="Save the project to a file">Save</button></template>
 <script>document.getElementById('globalslot').append(document.getElementById('globalbtns').content);</script>
 <script src="ui/library.js"></script><script src="ui/library-panel.js"></script>
-<script type="module" src="assets/studio.js?v=1e5a1b03"></script>
+<script type="module" src="assets/studio.js?v=49da6d63"></script>
 <script type="module">
 const dlg=document.getElementById('dialog');
 document.getElementById('menubtn').addEventListener('click',()=>dlg.showModal());
