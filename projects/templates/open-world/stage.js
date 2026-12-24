@@ -137,6 +137,7 @@ export class Stage {
     /* what they stand on: concrete under a rank or a car park, bare earth where people gather and work */
     let laid = false; for (const s of L.spots) { const c = PAVED.test(s.q.name) ? SURF.APRON : WORN.test(s.q.name) ? SURF.YARD : 0; if (c && w.surface.pave(t.key, s.x, s.z, s.yaw, s.q.size[0] + 1, s.q.size[1] + 1, c)) laid = true; }
     if (laid && t.groundTex) { t.groundTex.image.data.set(w.surface.groundPixels(t.key).data); t.groundTex.needsUpdate = true; }
+    if (laid && t.flora && t.plant) (t.later ||= []).push(function* () { t.plant(); }());   // the plants were here first: set them out again round the new ground
     this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) this.solid(S); }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
     this.count();
   }
