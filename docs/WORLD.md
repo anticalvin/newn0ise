@@ -388,5 +388,6 @@ Junction patches (slice 2, `roads.js: junctionNodes`): a vertex shared by 3+ dri
 
 Scenes in `scenes.js` can name a `city` (they appear nowhere else) and a `most` (how many a square kilometre may have). Cape Town has parking terminals and bicycle hoops, Johannesburg stone-filled benches round a street tree and hand deliveries, Durban covered pavement bays with fruit sellers and delivery cages. Models are from asset pack 29.
 
-`shortleft` is the furnished shop of asset pack 28, baked into one model by `spaza()` in `tools/world/bake_kit.py` from the maker's own layout, with the goods simplified. Its walls and fittings are listed in `ROOM` in `stage.js`, so the doorway is open and the aisle can be walked. You buy at the hatch; there is no separate till inside, the fridges do not open, and every one carries the same name board.
+`shortleft` is the furnished shop of asset pack 28, baked into one model by `spaza()` in `tools/world/bake_kit.py` from the maker's own layout, with the goods simplified. Its walls and fittings are listed in `ROOM` in `stage.js`, so the doorway is open and the aisle can be walked. You buy at the hatch or at the counter inside; the fridges do not open, and every one carries the same name board.
 
+Street trees are planted before the scenes. Once a square's scenes stand, any tree that would grow through a stall or a wall is taken out (`Stage.fell`); the others stay as shade.

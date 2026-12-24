@@ -126,6 +126,8 @@ export function weld(kit, list, far, cx, cz) {
 }
 
 const PAVED = /^(shortleft|rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation)/, WORN = /^(scrapyard|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir)/;
+/* is there something solid within a trunk's reach of this spot? */
+function inThings(stage, x, z, y, r = .4) { for (const o of stage.boxes(x, z, 9)) { if (o.c[1] - o.h[1] > y + 6) continue; const a = 2 * Math.atan2(o.q[1], o.q[3]), dx = x - o.c[0], dz = z - o.c[2]; if (Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < o.h[0] + r && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < o.h[2] + r) return true; } return false; }
 export class Stage {
   constructor(world, base) { this.w = world; this.kit = new Kit(base); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })); }
   /* plan one tile; clutter.js asks taken() before it puts anything down */
@@ -140,7 +142,7 @@ export class Stage {
     let laid = false; for (const s of L.spots) { const c = PAVED.test(s.q.name) ? SURF.APRON : WORN.test(s.q.name) ? SURF.YARD : 0; if (c && w.surface.pave(t.key, s.x, s.z, s.yaw, s.q.size[0] + 1, s.q.size[1] + 1, c)) laid = true; }
     if (laid && t.groundTex) { t.groundTex.image.data.set(w.surface.groundPixels(t.key).data); t.groundTex.needsUpdate = true; }
     if (laid && t.flora && t.plant) (t.later ||= []).push(t.plant());   // the plants were here first: set them out again round the new ground
-    this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) this.solid(S); }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
+    this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) { this.solid(S); this.fell(S); } }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
     this.count();
   }
   count() { let s = 0, n = 0, v = 0; for (const S of this.sets.values()) { s += S.L.spots.length; for (const q of S.L.items) q[7] ? v++ : n++; } Object.assign(this.stats, { scenes: s, things: n, walls: v }); }
@@ -152,6 +154,11 @@ export class Stage {
       if (SHOP.test(q[0])) { mk(0, -hz * .45, hx * .94, hz * .5); continue; } if (/dwelling/.test(q[0])) { mk(0, -.3, hx * .9, hz * .72); continue; } mk((b[0] + b[3]) / 2, (b[2] + b[5]) / 2, hx * .95, Math.max(.06, hz * .92)); }
   }
   boxes(x, z, r = 9) { const out = []; for (const S of this.sets.values()) { if (x < S.t.ox - r || z < S.t.oz - r || x > S.t.ox + 1000 + r || z > S.t.oz + 1000 + r) continue; for (let a = Math.floor((x - r) / 16); a <= Math.floor((x + r) / 16); a++) for (let b = Math.floor((z - r) / 16); b <= Math.floor((z + r) / 16); b++) for (const o of S.boxes.get(a + ',' + b) || []) if (!o.gone && Math.abs(o.c[0] - x) < r && Math.abs(o.c[2] - z) < r) out.push(o); } return out; }
+  /* street trees were set out before the scenes: one that would grow through a stall or a wall goes, the rest give shade */
+  fell(S) {
+    const t = S.t; if (!t.propTrees?.length) return; const gone = new Set(); for (const p of t.propTrees) if (inThings(this, t.ox + p[0], t.oz + p[2], p[1])) gone.add(p); if (!gone.size) return;
+    t.propTrees = t.propTrees.filter(p => !gone.has(p)); const none = new THREE.Matrix4().makeScale(0, 0, 0); t.props?.traverse(m => { if (m.isInstancedMesh && m.userData.trees) m.userData.trees.forEach((p, i) => { if (gone.has(p)) { m.setMatrixAt(i, none); m.instanceMatrix.needsUpdate = true; } }); }); this.stats.felled = (this.stats.felled || 0) + gone.size;
+  }
   /* does a scene stand on this spot? tile metres */
   taken(t, x, z, pad = .3) { const S = this.sets.get(t.key); if (!S) return false; for (const s of S.grid.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)) || []) { const dx = x - s.x, dz = z - s.z, a = dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw), b = dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw); if (Math.abs(a) < s.q.size[0] + pad && Math.abs(b) < s.q.size[1] + pad) return true; } return false; }
   /* what a moving body reaches and can knock over: [{ S, q, weight }], weight 0..2 by size */
@@ -160,7 +167,7 @@ export class Stage {
   people(t) {
     const S = this.sets.get(t.key), out = { people: [], vendors: [], fires: [] }; if (!S) return out; S.L.spots.forEach((s, i) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), P = (a, b) => [s.x + a * c + b * n + t.ox, s.z - a * n + b * c + t.oz], q = s.q;
       q.people.forEach(([a, b, yaw, pose, kind], k) => { if (h1(s.seed, k, 461) > (kind ? .94 : .8)) return; const [x, z] = P(a, b); out.people.push({ id: `${t.key}#w${i}_${k}`, x, z, yaw: s.yaw + yaw, pose, kind: kind || q.name, from: q.from, to: q.to, seed: s.seed + k * 7, scene: i }); });
-      if (q.buy) { const [x, z] = P(0, q.at || 1); out.vendors.push({ id: `${t.key}w${i}`, k: q.buy[0], n: q.buy[1], x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
+      if (q.buy) for (const [k, p] of [[0, q.at || 1], ...(q.also || [])].entries()) { const [x, z] = P(...p); out.vendors.push({ id: `${t.key}w${i}` + (k || ''), k: q.buy[0], n: q.buy[1], x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
   }
   /* the scene you are standing at, or null: { q, x, z, yaw, i, t } in region metres */
   near(x, z, pad = 1) { const t = this.w.tileAt(x, z), S = t && this.sets.get(t.key); if (!S) return null; const X = x - t.ox, Z = z - t.oz; let best = null, bd = 1e9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const s of S.grid.get((Math.floor(X / 16) + a) + ',' + (Math.floor(Z / 16) + b)) || []) { const dx = X - s.x, dz = Z - s.z, u = Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) - s.q.size[0], v = Math.abs(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)) - s.q.size[1], d = Math.max(u, v); if (d < pad && d < bd) { bd = d; best = s; } } return best && { q: best.q, x: best.x + t.ox, z: best.z + t.oz, yaw: best.yaw, s: best, i: S.L.spots.indexOf(best), key: t.key, d: bd }; }
