@@ -135,6 +135,30 @@ export function remove(m0, sel) {
   return { mesh: m, sel: new Set() };
 }
 
+/* Split the selected triangles in four. Neighbours are split just enough to stay joined. */
+export function subdivide(m0, sel) {
+  const m = clone(m0), mid = new Map(), key = (a, b) => a < b ? a + '_' + b : b + '_' + a, T = [], M = [], S = new Set();
+  for (const t of sel) for (let k = 0; k < 3; k++) { const a = m.T[t][k], b = m.T[t][(k + 1) % 3], e = key(a, b); if (!mid.has(e)) { mid.set(e, m.P.length); m.P.push(mul(add(m.P[a], m.P[b]), .5)); } }
+  m.T.forEach((tr, t) => {
+    const h = [0, 1, 2].map(k => mid.get(key(tr[k], tr[(k + 1) % 3]))), n = h.filter(v => v != null).length, out = (...l) => { for (const x of l) { if (sel.has(t)) S.add(T.length); T.push(x); M.push(m.M[t]); } };
+    if (!n) return out(tr); if (n === 3) return out([tr[0], h[0], h[2]], [h[0], tr[1], h[1]], [h[2], h[1], tr[2]], [h[0], h[1], h[2]]);
+    if (n === 1) { const k = h.findIndex(v => v != null), a = tr[k], b = tr[(k + 1) % 3], c = tr[(k + 2) % 3]; return out([a, h[k], c], [h[k], b, c]); }
+    const k = h.findIndex(v => v == null), a = tr[k], b = tr[(k + 1) % 3], c = tr[(k + 2) % 3], x = h[(k + 1) % 3], y = h[(k + 2) % 3]; out([a, b, x], [a, x, y], [y, x, c]);
+  });
+  return { mesh: { P: m.P, T, M }, sel: S };
+}
+/* Press the selected points onto one plane: the average of the faces they belong to. */
+export function flatten(m0, sel) {
+  const m = clone(m0), vs = new Set(); let n = [0, 0, 0], c = [0, 0, 0];
+  for (const t of sel) { const [a, b, d] = m.T[t]; n = add(n, cross(sub(m.P[b], m.P[a]), sub(m.P[d], m.P[a]))); for (const v of m.T[t]) vs.add(v); }
+  n = norm(n); for (const v of vs) c = add(c, m.P[v]); c = mul(c, 1 / vs.size); for (const v of vs) m.P[v] = sub(m.P[v], mul(n, dot(sub(m.P[v], c), n)));
+  return { mesh: m, sel: new Set(sel) };
+}
+/* Every triangle that touches the selection joins it. */
+export function grow(m, sel) { const vs = new Set(), out = new Set(sel); for (const t of sel) for (const v of m.T[t]) vs.add(v); m.T.forEach((tr, t) => { if (tr.some(v => vs.has(v))) out.add(t); }); return out; }
+/* Triangles facing a direction, within `deg`. */
+export function facing(m, dir, deg = 30) { const d = norm(dir), cs = Math.cos(deg * Math.PI / 180), out = new Set(); m.T.forEach((_, t) => { if (dot(triNormal(m, t), d) >= cs) out.add(t); }); return out; }
+
 /* Flat or smooth normals from the mesh: smooth across gentle edges only. Returns non-indexed arrays grouped by material. */
 export function toBuffers(m, crease = 32) {
   const cs = Math.cos(crease * Math.PI / 180), N = [], A = [], around = m.P.map(() => []);

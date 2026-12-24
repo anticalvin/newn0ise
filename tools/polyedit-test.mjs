@@ -17,3 +17,12 @@ assert.ok(closed(push(box,top,.3).mesh));assert.equal(remove(box,top).mesh.T.len
 const chain=extrude(inset(box,top,.5).mesh,top,1.2);assert.ok(closed(chain.mesh)&&Math.abs(vol(chain.mesh)-(8+1.2))<0.9*1.2*1.2+1e-6+4*1.2*0.0+3.3,'inset then extrude');
 const b=toBuffers(ex.mesh);assert.equal(b.pos.length,ex.mesh.T.length*9);
 console.log('polyedit ok');
+{ /* divide keeps the surface joined, flatten makes one plane, facing picks a side */
+  const { subdivide, flatten, facing, grow, fromBuffers: fb, triNormal } = await import('../src/polyedit.js');
+  const P = [], I = [], q = [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]; for (let i = 0; i < 8; i++) P.push(i & 4 ? 1 : 0, i & 2 ? 1 : 0, i & 1 ? 1 : 0); for (const [a,b,c,d] of q) I.push(a,b,c,a,c,d);
+  const m = fb(P, I), up = facing(m, [0,1,0]); if (up.size !== 2) throw new Error('facing found ' + up.size + ' triangles on top');
+  const r = subdivide(m, up), E = new Set(); for (const t of r.mesh.T) for (let k = 0; k < 3; k++) E.add(t[k] + '_' + t[(k + 1) % 3]); for (const e of E) if (!E.has(e.split('_').reverse().join('_'))) throw new Error('divide left a gap at ' + e);
+  if (r.sel.size !== 8) throw new Error('divide selected ' + r.sel.size); if (grow(m, up).size <= 2) throw new Error('grow did not grow');
+  const b = { ...r.mesh, P: r.mesh.P.map((p, i) => p[1] === 1 ? [p[0], 1 + (i % 3) * .1, p[2]] : p) }, f = flatten(b, r.sel).mesh, n = [...r.sel].map(t => triNormal(f, t)); for (const x of n) if (Math.abs(x[0]*n[0][0] + x[1]*n[0][1] + x[2]*n[0][2] - 1) > 1e-6) throw new Error('flatten is not flat');
+  console.log('divide, flatten, facing ok');
+}
