@@ -2622,9 +2622,144 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "28-short-left-spaza",
+      "file": "packs/28-short-left-spaza.zip",
+      "source": "SHORT-LEFT-SPAZA-REPO-KIT.zip",
+      "description": "Reference-led hero South African spaza: walk-in hatch shop, nineteen native modules and assembled textured Film GLB",
+      "validation": "19 CLI reports valid, 5 strict clean, 14 detail/contact findings; 122 portal rays and 225 static path samples clear; 4 actual Film renders, runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 10810766,
+      "sha256": "b166fca09010c969f3f70cc32c501f59d13ca02ebea44ad1d0268ae873808648",
+      "files": 144,
+      "glbCount": 20,
+      "glbs": [
+        {
+          "member": "detail/models/hero-spaza-overstock.glb",
+          "sha256": "5517df149c6590f77892f560044f405d11f6b9ede983ccb701d7c0a2531f8061",
+          "bytes": 87804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "detail/models/hero-spaza-return-crate.glb",
+          "sha256": "dd076d7a091200a1ccfe492c4c318ce86202371e470b36f81185cbb3dd685376",
+          "bytes": 221036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "detail/models/hero-spaza-strip-light.glb",
+          "sha256": "42268e5f552ddf040596d98c5270b593617153d009bc028da8759d07282cf755",
+          "bytes": 30672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "detail/models/hero-spaza-tile-floor.glb",
+          "sha256": "6933818bbae847f57e29202fb1bff68a75222ec0ef520b7b4a1902bc247758db",
+          "bytes": 125856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-blue-drinks-cooler.glb",
+          "sha256": "35cfe5916669af1ab92efa5a90a3e3a3e50b38cdb5d606906cafb903dbafc7b7",
+          "bytes": 789656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-chest-freezer.glb",
+          "sha256": "9f553740e3148ddb8947274ac6fece6f58be28638f82d0262fc079eb3e7b549f",
+          "bytes": 273844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-hatch-counter.glb",
+          "sha256": "156a7e8816076c013e70b6ae359f344d5fe846a63f95aa3ef94175484c1ee64f",
+          "bytes": 235172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-hung-snack-rack.glb",
+          "sha256": "1a0dab877304ad5f732d9a62340436a306ae420b37a3bffcbc67194450aec639",
+          "bytes": 309360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-red-drinks-cooler.glb",
+          "sha256": "bbbdb59381dad94257bab29830085a78e3f3c6b601bf604e02462e37b45549e7",
+          "bytes": 789656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "fixtures/models/hero-spaza-sweet-jars.glb",
+          "sha256": "c89543734e72cf800aab16cd33b39e4718e8b5c59938dc68243740602d16351e",
+          "bytes": 385840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "shell/spaza-hero-exterior.glb",
+          "sha256": "781bc29fc244fa6f4d9939bf41497795381938ffec8e511b730cff1f78166844",
+          "bytes": 507600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "shell/spaza-hero-roof.glb",
+          "sha256": "afae71b74cbd9b2c8839620c3d905b2b1cf23c61f1f2b51b553afb7851261415",
+          "bytes": 159560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "shell/spaza-hero-shell.glb",
+          "sha256": "2b2deac22eba82fb8f945938faaa9bb22f518d971e1a1fbac588f6e88654aaaa",
+          "bytes": 348756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "short-left-spaza-assembled.glb",
+          "sha256": "01e57239772c62429867d2b99999c8c84497c14a1c473a1c75f3aeb902ab3221",
+          "bytes": 8577124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-bulk-replenish.glb",
+          "sha256": "5afcfce30eb6101f699d91d04024976aae462db624ec40bb2cad266f6adbb6e6",
+          "bytes": 134020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-counter-sweets.glb",
+          "sha256": "8ec4e6983dcb5ae296ff1e59aac717add6497167fb2205f1c602cdf4eafcd5e8",
+          "bytes": 267768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-drinks-snacks.glb",
+          "sha256": "859801226a0bc4c0b5bf53d37055638f0ebdee1fc87b356fcb8c32eb1d98abdd",
+          "bytes": 1409788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-hanging-strips.glb",
+          "sha256": "793a98a3839ddb8294269c9cdb6feaab7b34b2832774c20646b6618648708fe6",
+          "bytes": 326360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-household.glb",
+          "sha256": "42a2ac0d2624af4323e2ea57691ddb311476427e76a627895d2366b399805194",
+          "bytes": 877980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "stock/models/hero-stock-pantry.glb",
+          "sha256": "28c5124988c79fe6f5000aaebb562c7975e671746515c76a091d9ce95b5b89f9",
+          "bytes": 808744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 368,
+  "glbTotal": 388,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

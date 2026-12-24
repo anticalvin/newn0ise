@@ -33,8 +33,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [25-ringside](packs/25-ringside.zip) | Nine Cape Town sport gym visual assets, rounded gloves and pads, gear and bag | 9 |
 | [26-cape-arcade](packs/26-cape-arcade.zip) | Thirteen original sporting display and nonfunctional stylized arcade visual props | 13 |
 | [27-three-city-ranks](packs/27-three-city-ranks.zip) | Cape Town covered boarding, Jozi modular islands and Durban Warwick rank/market connections; 20 modules and three assemblies | 23 |
+| [28-short-left-spaza](packs/28-short-left-spaza.zip) | Reference-led hero South African spaza: walk-in hatch shop, nineteen native modules and assembled textured Film GLB | 20 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 368 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 388 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
