@@ -21,6 +21,10 @@ const ok = (v, m) => { assert(v, m); console.log('PASS', m); };
   await idle(); await p.click('.worlds [data-tab=File]'); d = p.waitForEvent('download', {timeout: 40000}); await press('Save GLB'); bytes = fs.readFileSync(await (await d).path());
   ok(bytes.subarray(0, 4).toString() === 'glTF', `the GLB is real (${bytes.length} bytes)`);
   await idle(); await press('Add to 3D scene'); await p.waitForFunction(n => window.__studio.S.objs.length > n, before, {timeout: 40000}); ok(!await p.evaluate(() => document.querySelector('.worlds')?.offsetParent), 'the world lands in the 3D scene and the editor closes');
+  /* one piece on its own */
+  const had = await p.evaluate(() => window.__studio.S.objs.length); await p.evaluate(() => window.__openWorlds({name: 'One', size: [320, 180], ground: 'grass', things: [{kit: 'crate', at: [0, 0]}]})); await idle(); await p.click('.worlds [data-tab=Things]');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('.worlds button')].find(x => x.offsetParent && /^crate/i.test(x.textContent.trim())); if (!b) throw Error('the crate is not listed'); b.click(); }); await p.waitForTimeout(400); await press('Edit in 3D');
+  await p.waitForFunction(n => window.__studio.S.objs.length === n + 1, had, {timeout: 40000}); ok(true, 'Edit in 3D sends one piece to the scene');
   ok(!errors.length, 'no page errors ' + errors.join(' | ').slice(0, 400));
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });

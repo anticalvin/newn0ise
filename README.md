@@ -43,6 +43,14 @@ node tools/n0.mjs film render world.json --out world.mp4
 - **By an agent:** `n0 film guide` prints the whole format on one page. Over MCP it is `n0_film_guide` and `n0_film`.
 - **In a game:** in Core, `{"cmd":"film.world","spec":{"place":"street","time":"night"}}` builds the same scene live, with ground and walls you can bump into. `film.still` path-traces what the camera sees.
 
+**In 3D:** faces, edges and points with move, turn and size handles; slice, bridge, join, smooth and fill; flat front, side and top views; line up, space, stack, measure; and
+**Draw a shape**, where an outline drawn with a finger is spun into a vase or pushed out into a sign. See [docs/3D_EDIT_MODE.md](docs/3D_EDIT_MODE.md).
+
+![Eight Lab sketches: a night city flight, mountains, clockwork, a kaleidoscope garden, a growing maze pattern, a flock drawn as ribbons, bubbles and a flag.](docs/media/film/lab-sketches.jpg)
+
+**In Lab and Effects:** 41 new simulations and worlds as editable p5 code, eight vector families with sixteen logo marks, sixteen effects from snowfall to a neon sign, and 32 more
+screens and cameras in Hardware.
+
 The full guide is [docs/FILM.md](docs/FILM.md); the cutscene is [examples/film/rain-chase.json](examples/film/rain-chase.json).
 
 ## How the work travels
