@@ -176,9 +176,12 @@ export function instantiate(T, ch) {
   scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
   wrapper.rotation.set(0, 0, 0);
   fit.rotation.y = T.facing; fit.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(fit, true), h = box.max.y - box.min.y, s = T.height / Math.max(1e-4, h);
-  fit.scale.setScalar(s); fit.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(fit, true), c = b2.getCenter(new V());
-  fit.position.set(-c.x, -b2.min.y, -c.z);
+  // measuring every skinned point of a body takes 10 to 25 ms, and it comes out the same for everybody who wears this template
+  const fk = T.facing + '|' + T.height; if (T.fit?.k !== fk) {
+    const box = new THREE.Box3().setFromObject(fit, true), h = box.max.y - box.min.y, s = T.height / Math.max(1e-4, h);
+    fit.scale.setScalar(s); fit.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(fit, true), c = b2.getCenter(new V()); T.fit = { k: fk, s, x: -c.x, y: -b2.min.y, z: -c.z };
+  }
+  const s = T.fit.s; fit.scale.setScalar(s); fit.position.set(T.fit.x, T.fit.y, T.fit.z);
   // measured on its own (detached), now hang it on the character: the character root carries the block figure's VIS scale, which the model does not want
   wrapper.scale.setScalar(1 / VIS); ch.root.add(wrapper); ch.root.updateMatrixWorld(true);
   const drv = { group: wrapper, rigged: T.rigged, how: T.how, scale: s, height: T.height, warnings: T.warnings, clip: T.clip, name: T.name, bones: {} };

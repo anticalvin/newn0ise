@@ -66,6 +66,7 @@ import { Assets } from './assets.js';
 import { retailPrefab } from './prefabs/retail.js';
 import { createTelemetry } from './debug.js';
 import { Weather } from './weather.js';
+import { Warm } from './warm.js';
 import { LightPool } from './lightpool.js';
 import { Seats } from './vehicleseat.js';
 import { createVehicleLab } from './vlab.js';
@@ -532,7 +533,7 @@ function frame(now) {
   if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => { app.phone.cameraApply(camera); renderer.render(scene, camera); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  const layer = { inp, now, input, render: () => { app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); renderer.render(scene, camera); app.phone.afterRender(); }, after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys

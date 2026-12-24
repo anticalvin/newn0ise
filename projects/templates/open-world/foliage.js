@@ -163,16 +163,19 @@ export class GrassField {
     this.mesh = new THREE.InstancedMesh(blades ? clump() : M(parts), foliageMaterial({ field: true, blades, eye: this.eye }), n * n); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.name = 'grass'; this.count = 0;
   }
   /* w: { height(x,z), kind(x,z) -> 0 none .. 1 full }, look: identity.grass */
+  /* A new look or new ground under it (key) is written a few rows a frame, nearest first. After a jump nothing standing is right, so it is cleared and grows back the same way. */
   update(x, z, ox, oz, w, look, key) {
-    const n = this.n, s = this.cell, cx = Math.floor(x / s), cz = Math.floor(z / s), all = key !== this.key || !(Math.abs(cx - this.cx) < n && Math.abs(cz - this.cz) < n); if (all) { this.ax = ox; this.az = oz; }   // written relative to an anchor, so a floating-origin rebase only moves the mesh
-    this.mesh.position.set(this.ax - ox, 0, this.az - oz); this.eye.value.set(x - this.ax, z - this.az, n * s * 0.5, 0); if (!all && cx === this.cx && cz === this.cz) return; const px = this.cx, pz = this.cz, half = n >> 1;
+    const n = this.n, s = this.cell, cx = Math.floor(x / s), cz = Math.floor(z / s), half = n >> 1, all = !(Math.abs(cx - this.cx) < n && Math.abs(cz - this.cz) < n); if (all) { this.ax = ox; this.az = oz; }   // written relative to an anchor, so a floating-origin rebase only moves the mesh
+    this.mesh.position.set(this.ax - ox, 0, this.az - oz); this.eye.value.set(x - this.ax, z - this.az, n * s * 0.5, 0);
+    if (all) { this.mesh.instanceMatrix.array.fill(0); if (!this.mesh.instanceColor) this.mesh.setColorAt(0, new THREE.Color(1, 1, 1)); } if (all || key !== this.key) this.todo = { from: cz, i: 0 }; this.key = key; if (!all && cx === this.cx && cz === this.cz && !this.todo) return; const px = this.cx, pz = this.cz;
     const tip = col(look.tip), root = col(look.root), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sv = new THREE.Vector3(), c = new THREE.Color(), im = this.mesh;
     const put = (gx, gz) => { const slot = ((gz % n + n) % n) * n + (gx % n + n) % n, r1 = h2(gx, gz), r2 = h2(gx + 911, gz - 377), X = (gx + r1) * s, Z = (gz + r2) * s, patch = h2(Math.floor(gx / 9), Math.floor(gz / 9)) * 0.5 + h2(Math.floor(gx / 3) + 7, Math.floor(gz / 3)) * 0.5, k = w.kind(X, Z); let hgt = 0;
       if (k > 0 && r1 < look.cover * (0.45 + patch * 0.9) * Math.min(1, k + 0.2)) hgt = look.h * (k < 0.5 ? 0.3 : 0.6 + patch * 0.9) * (0.7 + r2 * 0.6);
       if (this.blades) { const soft = Math.min(1, Math.max(0, (this.lump(X, Z) - .3) * 3.2)), full = Math.min(1, look.cover * 1.15) * (k < .5 ? .92 : .35 + .65 * soft); hgt = k > .1 && r1 < full ? look.h * (k < .5 ? .26 : .55 + .75 * soft) * (.65 + r2 * .7) : 0; }
       const wide = hgt ? (.75 + r2 * .5) * (this.blades ? 1 : Math.min(1, .42 + hgt * 1.1)) : 0, y = hgt ? w.height(X, Z) : 0; im.setMatrixAt(slot, M4.compose(p.set(X - this.ax, y - 0.03, Z - this.az), q.setFromAxisAngle(up, r1 * 6.283), sv.set(wide, hgt, wide))); c.copy(root).lerp(tip, 0.35 + patch * 0.4 + r2 * 0.25); im.setColorAt(slot, c); };
-    for (let gz = cz - half; gz < cz + half; gz++) for (let gx = cx - half; gx < cx + half; gx++) if (all || gx < px - half || gx >= px + half || gz < pz - half || gz >= pz + half) put(gx, gz);
-    this.cx = cx; this.cz = cz; this.key = key; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+    if (!all && (cx !== px || cz !== pz)) for (let gz = cz - half; gz < cz + half; gz++) for (let gx = cx - half; gx < cx + half; gx++) if (gx < px - half || gx >= px + half || gz < pz - half || gz >= pz + half) put(gx, gz);
+    if (this.todo) { const T = this.todo, t0 = performance.now(); do { const k = T.i++, gz = T.from + (k & 1 ? -1 - (k >> 1) : k >> 1); if (gz >= cz - half && gz < cz + half) for (let gx = cx - half; gx < cx + half; gx++) put(gx, gz); } while (T.i < n * 2 && performance.now() - t0 < 1.2); if (T.i >= n * 2) this.todo = null; }
+    this.cx = cx; this.cz = cz; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
   }
   /* smooth thick and thin places, 0 to 1 */
   lump(x, z) { const u = x / 2.7, v = z / 2.7, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); return (h2(i, j) * (1 - s) + h2(i + 1, j) * s) * (1 - t) + (h2(i, j + 1) * (1 - s) + h2(i + 1, j + 1) * s) * t; }

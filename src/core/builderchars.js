@@ -80,7 +80,7 @@ export class BuilderChars {
     if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
-    if (this.templates.length < this.want && !this.building && this.t > 3) { this.building = true; const n = this.templates.length + 1; this.makeTemplate(makeLook(n, 11, this.skins), 'npc' + n).then(T => { this.templates.push(T); this.stats.built++; }).catch(e => { this.templates.push(null); this.failed = String(e.message || e); }).finally(() => { this.building = false; }); }
+    if (this.templates.length < this.want && !this.building && this.t > 3) { this.building = true; const n = this.templates.length + 1; this.makeTemplate(makeLook(n, 11, this.skins), 'npc' + n).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates.push(T); this.stats.built++; }).catch(e => { this.templates.push(null); this.failed = String(e.message || e); }).finally(() => { this.building = false; }); }
     if (this.userT && P.modelAsset !== 'builder') this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }

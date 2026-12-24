@@ -43,6 +43,7 @@ import { StreetLife } from './streetlife.js';
 import { LAMPS, lampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } from './lighting.js';
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
+import { materialsFor } from '../../../src/core/boxbatch.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Graffiti } from './graffiti.js';
@@ -256,6 +257,7 @@ export class GeoWorld {
       if (saved && saved.yaw != null) this.walker.yaw = saved.yaw;
       this.driving = !!(saved && saved.car && saved.car.driving && this.region);
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
+      materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
       if(resumeHome) this.upstairs();
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
@@ -324,7 +326,7 @@ export class GeoWorld {
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
   leave() { finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
-    const a = this.a; this.save(); this.street(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
+    const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (a.post) a.post.air = null;
     if (this.saved) { a.env.sky.material.uniforms.uCape.value=0; a.env.glow = 0; if (this.saved.post) a.post.set(this.saved.post); if (this.saved.fogColor) a.scene.fog.color.copy(this.saved.fogColor); a.camera.far = this.saved.far; a.camera.near = this.saved.near; a.camera.updateProjectionMatrix(); const sc = a.env.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.updateProjectionMatrix(); a.env.set({ time: this.saved.time }); }
@@ -420,7 +422,7 @@ export class GeoWorld {
       this.say('Streaming ' + this.region.name + '…');
       await this.pickStore(p.x, p.z);
       this.stream(true); const t0 = performance.now();
-      while (performance.now() - t0 < 25000) { const t = this.tileAt(p.x, p.z); if (!this.hasTile(Math.floor(p.x/this.T)+'_'+Math.floor(p.z/this.T)) || (t && t.hf && !t.jobs)) break; await new Promise(r => setTimeout(r, 50)); this.runJobs(30); this.stream(false); if (!this.tileAt(p.x, p.z) && performance.now() - t0 > 8000) break; }
+      while (performance.now() - t0 < 25000) { const t = this.tileAt(p.x, p.z); if (!this.hasTile(Math.floor(p.x/this.T)+'_'+Math.floor(p.z/this.T)) || (t && t.hf && !t.jobs && !t.later)) break; await new Promise(r => setTimeout(r, 50)); this.runJobs(30); this.stream(false); if (!this.tileAt(p.x, p.z) && performance.now() - t0 > 8000) break; }
       if(this.switching)this.wilds.update(p.x,p.z,8);
       // stand on the nearest street, with the car parked beside
       const sp = this.profile ? this.streetSpawn(p) : null, r = sp || this.graph.nearest(p.x, p.z, 400, true);
@@ -573,10 +575,10 @@ export class GeoWorld {
     for (const t of want) { if (this.tiles.has(t.key)) continue; if (fetching >= BUDGET.maxFetch) break; this.startLoad(t); fetching++; }
     for (const [k, t] of [...this.tiles]) {
       const d = this.rectDist(t, f.x, f.z);
-      if (t.state === 'loading' && !wantKeys.has(k)) { t.abort.abort(); this.tiles.delete(k); this.stats.cancelled++; continue; }
+      if (t.state === 'loading' && !wantKeys.has(k)) { t.abort.abort(); this.tiles.delete(k); this.surface.removeTile(k); this.stats.cancelled++; continue; }
       if (t.state !== 'loading' && d > BUDGET.unloadRadius) this.unloadTile(k);
     }
-    while (this.tiles.size > BUDGET.maxTiles) { let far = null, fd = -1; for (const t of this.tiles.values()) { const d = this.rectDist(t, f.x, f.z); if (!wantKeys.has(t.key) && d > fd) { fd = d; far = t; } } if (!far) break; if (far.state === 'loading') { far.abort.abort(); this.tiles.delete(far.key); } else this.unloadTile(far.key); }
+    while (this.tiles.size > BUDGET.maxTiles) { let far = null, fd = -1; for (const t of this.tiles.values()) { const d = this.rectDist(t, f.x, f.z); if (!wantKeys.has(t.key) && d > fd) { fd = d; far = t; } } if (!far) break; if (far.state === 'loading') { far.abort.abort(); this.tiles.delete(far.key); this.surface.removeTile(far.key); } else this.unloadTile(far.key); }
     for (const t of this.tiles.values()) if (t.state === 'ready' || t.state === 'building') this.applyLod(t, this.rectDist(t, f.x, f.z));
     fill();
   }
@@ -589,15 +591,20 @@ export class GeoWorld {
         const data=await this.provider.tile(this.regionKey,key,signal);return data?new HeightField(data):null;
       },rec.abort.signal)
     ]).then(([,neighbors]) => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => stitchCountryField(this.wilds.field(x, z, n),this.T,neighbors), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
-    source.then(data => { if (!data || this.tiles.get(t.key) !== rec) return; this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
+    source.then(data => { if (!data || this.tiles.get(t.key) !== rec) return; rec.prep = this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
   /* a country tile is shaped from the relief, so that has to be here first */
   reliefFor(t) { const q = this.frame.toLatLon((t.tx + .5) * this.T, (t.tz + .5) * this.T); return this.provider.relief.load(q.lat, q.lon, 1.5).then(() => new Promise(r => setTimeout(r))); }
-  initTile(t, data) {
-    t.data = data; t.hf = new HeightField(data); if (t.hf.baked) meetDecks(t.hf, data); else carveRoads(t.hf, data); t.hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban';
-    if (!data.country) t.data = data = clearRoads(data, (x, z) => t.hf.at(x, z), b => this.landmarks.has(b.id) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758);
-    { const s = assembleStations(data, (x, z) => t.hf.at(x, z), b => this.landmarks.has(b.id)); t.stations = s.sites; t.data = data = s.data; }
-    if(!t.hf.metro) t.hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(t.hf, data.heights, t.ox, t.oz)) t.hf.metro = false; this.heightGen++; t.mask = landMask(data); this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+  /* Getting a new square ready, a step a frame (runJobs). Until the last step the coarse land stands there; nothing is registered before that but the surface, so a square you turned away from can simply be dropped. */
+  *initTile(t, data) {
+    const icon = b => this.landmarks.has(b.id), hf = new HeightField(data), at = (x, z) => hf.at(x, z); yield;
+    if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
+    if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; }
+    { const s = assembleStations(data, at, icon); t.stations = s.sites; data = s.data; }
+    if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
+    t.mask = landMask(data); yield;
+    this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
+    t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;
@@ -612,11 +619,13 @@ export class GeoWorld {
     this.bi.addTile(t.key, icons.length ? {...data,buildings:data.buildings.filter(b=>b.id!==172893308)} : data, t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, org: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85 }); t.mats = [t.mTerrain, t.mRoad, t.mBld]; for (const m of t.mats) m.userData.u.uNight.value = this.dark;
     for (const m of t.mats) m.userData.u.uFade.value = 0;
-    { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
-    t.jobs = this.tileJobs(t); if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); this.sim.populate(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker);
+    t.jobs = this.tileJobs(t);
   }
   *tileJobs(t) {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
+    { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
+    yield;
+    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); this.sim.populate(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker); yield;
     const roads = roadGeometries(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
@@ -636,8 +645,13 @@ export class GeoWorld {
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(); const f = this.focus();
-    const pending = [...this.tiles.values()].filter(t => t.jobs).sort((a, b) => this.rectDist(a, f.x, f.z) - this.rectDist(b, f.x, f.z));
-    for (const t of pending) { while (performance.now() - t0 < ms) { const r = t.jobs.next(); if (r.done) break; } if (performance.now() - t0 >= ms) break; }
+    const pending = [...this.tiles.values()].filter(t => t.prep || t.jobs || t.later).sort((a, b) => this.rectDist(a, f.x, f.z) - this.rectDist(b, f.x, f.z)), left = () => performance.now() - t0 < ms;
+    for (const t of pending) {
+      while (t.prep && left()) try { if (t.prep.next().done) break; } catch (e) { this.tiles.delete(t.key); this.surface.removeTile(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); break; }
+      while (t.jobs && left()) if (t.jobs.next().done) break;
+      while (t.later && !t.jobs && left()) if (t.later[0].next().done) { t.later.shift(); if (!t.later.length) t.later = null; }
+      if (!left()) break;
+    }
   }
   /* LOD 0 far skyline, 1 district, 2 street (facades + props); hysteresis so tiles do not flicker at the thresholds */
   applyLod(t, dr, force) {
@@ -662,20 +676,24 @@ export class GeoWorld {
     else if (next !== 'near' && t.props) this.dropProps(t);
     // ground clutter (flora.js): full density near, trees and rocks only in the mid ring, nothing far away
     const fd = next === 'near' ? 1 : next === 'mid' ? 0.5 : 0;
-    if (fd !== (t.floraD || 0)) { this.flora.drop(t.flora); t.flora = null; t.floraD = fd;
-      if (fd && t.data && this.floraOn !== false) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); t.flora = this.flora.build(t, H, this.surfaceOn ? (() => { const open = this.venues.open(t.ox, t.oz, T); return (x, z, r) => !(open && open(t.ox + x, t.oz + z)) && this.surface.vegetationOk(t.ox + x, t.oz + z, r); })() : null, fd); if (t.flora) t.group.add(t.flora); } }
+    if (fd !== (t.floraD || 0)) { if (!fd) { this.flora.drop(t.flora); t.flora = null; } t.floraD = fd;   // the old plants stand until the new ones are ready
+      if (fd && t.data && this.floraOn !== false) { const plant = () => { if (t.floraD !== fd || !this.tiles.has(t.key)) return; this.flora.drop(t.flora); const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); t.flora = this.flora.build(t, H, this.surfaceOn ? (() => { const open = this.venues.open(t.ox, t.oz, T); return (x, z, r) => !(open && open(t.ox + x, t.oz + z)) && this.surface.vegetationOk(t.ox + x, t.oz + z, r); })() : null, fd); if (t.flora) t.group.add(t.flora); }; (t.later ||= []).push(function* () { plant(); }()); } }
   }
   streetOf(t) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); return streetProps(t.data, H, r => !!CLASSES[r.c] && CLASSES[r.c].car && r.c !== 'service' && r.c !== 'track', this.surfaceOn ? (x, z, rad) => this.surface.vegetationOk(t.ox + x, t.oz + z, rad) : null, this.surfaceOn ? (x, z) => { const c = this.surface.classAt(t.ox + x, t.oz + z); return c !== SURF.BUILDING && c !== SURF.WATER; } : null, t.decks ? (x, z, y, h) => { for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) for (let d = 2.5; d <= h; d += 2) if (t.decks.at(x + a, z + b, y, y + d) > y + 1.6) return true; return false; } : null); }
-  addProps(t) {
+  /* the first part stands at once, the rest follows a step a frame */
+  addProps(t) { const g = this.propSteps(t); if (!g.next().done) (t.later ||= []).push(g); }
+  *propSteps(t) {
     if (t.data.country && !t.vines) { t.vines = vines(t.data, (x, z) => t.hf.at(x, z)) || true; if (t.vines.isObject3D) { t.group.add(t.vines); t.meshes.push(t.vines); } }
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = t.street ||= this.streetOf(t);
     t.lampPoints=p.lamps; t.propTrees = p.trees; this.lightTile(t, p.lamps);
     const g = new THREE.Group(); t.props = g; t.group.add(g);
     if(t.lots)yards(t,H,this.bi);
     LAMPS.forEach((L, k) => { const list = p.lamps.filter(l => l[4] === k); if (!list.length) return; const m = new THREE.InstancedMesh(lampGeometry(k), lampMaterial, list.length), M = new THREE.Matrix4(); m.userData.shared = true; list.forEach(([x, y, z, yaw], i) => m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(x, y, z))); m.castShadow = true; m.userData.lamp = L.head; g.add(m); });
+    yield; if (t.props !== g) return;
     if (p.trees.length) { const street = PLANTING[this.look?.trees || 'cape'].street, by = {}, M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), white = new THREE.Color(); p.trees.forEach((v, i) => (by[street[i % street.length]] ||= []).push(v));
       for (const [sp, list] of Object.entries(by)) { const m = new THREE.InstancedMesh(this.flora.S[sp].geo, this.flora.mat, list.length); m.userData.shared = true; list.forEach(([x, y, z, k], i) => { const f = 0.62 * k; m.setMatrixAt(i, M.compose(pp.set(x, y, z), q.setFromAxisAngle(up, x * 7.3 + z), s.set(f, f, f))); const v = 0.86 + (i * 0.37 % 1) * 0.28; m.setColorAt(i, white.setRGB(v, v, v)); }); m.castShadow = true; this.flora.light(m, sp); g.add(m); } }
     t.propCount = p.lamps.length + p.trees.length;
+    yield; if (t.props !== g) return;
     // overhead gantries on one-way motorways: two legs, a beam and a green panel facing oncoming traffic
     for (const [x, y, z, yaw, hw, label] of gantries(t.data, H)) {
       const gr = new THREE.Group(), span = hw + 1.3, steel = this.gantryMat ||= new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.55, metalness: 0.5 });
@@ -685,12 +703,14 @@ export class GeoWorld {
       const back = new THREE.Mesh(new THREE.BoxGeometry(Math.min(7, hw * 1.5), 1.9, 0.08), steel); back.position.set(0, 7.45, -0.22); gr.add(back);
       gr.position.set(x, y, z); gr.rotation.y = yaw; gr.traverse(o => { o.castShadow = true; }); g.add(gr);
     }
+    yield; if (t.props !== g) return;
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
       t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
         (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); if (t.places) g.add(t.places); }
-    (this.steeples ||= new Steeples(this)).build(t, H);
-    if (this.surfaceOn && this.clutterOn !== false) { (this.clutter ||= new Clutter(this)).build(t, H); this.graffiti.build(t, H); } if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
+    yield; if (t.props !== g) return;
+    (this.steeples ||= new Steeples(this)).build(t, H); yield; if (t.props !== g) return;
+    if (this.surfaceOn && this.clutterOn !== false) { (this.clutter ||= new Clutter(this)).build(t, H); yield; if (t.props !== g) return; this.graffiti.build(t, H); } yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
@@ -703,7 +723,7 @@ export class GeoWorld {
   dropProps(t) { if (!t.props) return; this.clutter?.drop(t); this.graffiti?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
     const t = this.tiles.get(k); if (!t) return; this.tiles.delete(k); if (t.hf) this.heightGen++;
-    if (t.abort && t.state === 'loading') { t.abort.abort(); return; }
+    if (t.abort && t.state === 'loading') { t.abort.abort(); this.surface.removeTile(k); return; }
     // Reclaim only dormant procedural actors. Edited actors and live travellers survive.
     for(const [id,a] of this.sim.actors)if(a.tile===k && a.tier==='far' && !id.startsWith('edit#'))this.sim.actors.delete(id);
     this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.flora.drop(t.flora); t.flora = null;
@@ -713,7 +733,7 @@ export class GeoWorld {
   }
 
   /* true while the ground around you is still being fetched and built, and for a moment after */
-  get settling() { const now = performance.now(); if (!this.ready) return (this.settleAt = now, true); for (const t of this.tiles.values()) if (t.state !== 'ready' && t.state !== 'error') { this.settleAt = now; break; } return now - (this.settleAt || 0) < 900; }
+  get settling() { const now = performance.now(); if (!this.ready) return (this.settleAt = now, true); for (const t of this.tiles.values()) if (t.state !== 'ready' && t.state !== 'error' || t.later) { this.settleAt = now; break; } return now - (this.settleAt || 0) < 900; }
   /* the chase camera never ends up inside a building: walk the boom from the player outwards and stop short of the first wall (the height test lets it go over low roofs) */
   boom(target, pos) {
     const ox = this.origin.x, oz = this.origin.z, N = 14, near = this.clutter?.boxes(target.x + ox, target.z + oz, 9).filter(b => b.h[0] > .3) || [];

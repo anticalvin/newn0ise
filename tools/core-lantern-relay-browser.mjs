@@ -112,7 +112,7 @@ try {
     await frames(editor,2);await click(editor,'[data-pub=save]');
     await until(editor,'/Download requested|Saved |Could not save|Save canceled/.test(document.querySelector("#ws-pub-status").textContent)','Save HTML finished');
     console.log('save result:',await editor.eval('document.querySelector("#ws-pub-status").textContent'));
-    let file;for(let i=0;i<400&&!file;i++){file=(await readdir(dir)).find(p=>p.endsWith('.html'));if(!file)await editor.sleep(100);}
+    let file;for(let i=0;i<400&&!file;i++){const f=(await readdir(dir)).find(p=>p.endsWith('.html'));if(f&&(await readFile(join(dir,f),'utf8')).trimEnd().endsWith('</html>'))file=f;else await editor.sleep(100);}   // the name shows up before the last byte does
     assert(file,'No completed player download: '+JSON.stringify(await readdir(dir)));await click(editor,'[data-pub=close]');
     await until(editor,'!document.querySelector(".ws-publish").open','return to Projects');
     assert.equal(await editor.eval('document.querySelector("[data-pub=save]").hasAttribute("href") || document.querySelector("[data-pub=save]").hasAttribute("download")'),false,'closed dialog retained a stale download');
