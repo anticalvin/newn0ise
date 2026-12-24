@@ -12,7 +12,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {repoRoot} from './studio.mjs';
 import {createService} from './core.mjs';
-import {createRenderer} from './render.mjs';
+import {createRenderer,chromeRenderer,hasPlaywright} from './render.mjs';
+import {createMaker} from './make.mjs';
 import {createImageGen} from './imagegen.mjs';
 import {handleRpc} from './mcp.mjs';
 import {createAgent} from './agent.mjs';
@@ -24,10 +25,11 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
   if (!port) port = await new Promise(ok => { const t = net.createServer().listen(0,'127.0.0.1',() => { const p = t.address().port; t.close(() => ok(p)); }); });
   const base = publicBase || env.PUBLIC_BASE_URL || `http://127.0.0.1:${port}`;
   imagegen ||= createImageGen({dir,env});
-  render ||= createRenderer({studioUrl:`http://127.0.0.1:${port}`,env});
+  const maker = createMaker();
+  render ||= !await hasPlaywright(env) ? chromeRenderer(maker) : createRenderer({studioUrl:`http://127.0.0.1:${port}`,env});
   const service = await createService({dir,publicBase:base.replace(/\/$/,''),render,imagegen,ttlMs,now}).init();
   const siteUrl = env.N0_SITE_URL || `${base.replace(/\/$/,'')}/studio-app.html`;
-  const agent = createAgent({render,publicBase:base.replace(/\/$/,''),siteUrl});
+  const agent = createAgent({render,maker,publicBase:base.replace(/\/$/,''),siteUrl});
   const hits = new Map(), LIMIT = Number(env.N0_RATE_PER_MIN || 40), ipOf = req => (env.N0_TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
   const limited = req => { const k = ipOf(req), t = Date.now(), a = (hits.get(k) || []).filter(x => x > t-60e3); a.push(t); hits.set(k,a); if (hits.size > 5000) hits.clear(); return a.length > LIMIT; };
   const CORS = {'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,mcp-protocol-version,mcp-session-id,accept','access-control-allow-methods':'GET,POST,OPTIONS','access-control-expose-headers':'mcp-session-id'};
@@ -90,7 +92,7 @@ export async function startServer({port = Number(process.env.PORT || 8800),dir =
     } catch (e) { try { json(res,e.status || 500,errBody(e)); } catch {} }
   });
   await new Promise(ok => server.listen(port,env.HOST || '127.0.0.1',ok));
-  return {server,service,agent,render,port:server.address().port,base,close:async () => { await new Promise(ok => server.close(ok)); await render.close?.(); }};
+  return {server,service,agent,render,port:server.address().port,base,close:async () => { await new Promise(ok => server.close(ok)); await render.close?.(); maker.close(); }};
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const s = await startServer();

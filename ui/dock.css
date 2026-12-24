@@ -1,0 +1,76 @@
+/* The one-thumb dock: one control, a filmstrip and collections. Shared by Effects (src/fx-phone.js) and Lab (src/lab-dock.js). */
+.fxp{display:grid;gap:4px;padding:8px 0 0;touch-action:pan-y}
+.fxp-ctl{min-height:92px;display:grid;align-content:start}
+.fxp-params,.fxp-fams,.fxp-strip,.fxp-opts{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.fxp-params::-webkit-scrollbar,.fxp-fams::-webkit-scrollbar,.fxp-strip::-webkit-scrollbar,.fxp-opts::-webkit-scrollbar{display:none}
+.fxp-params{padding:0 12px;gap:0}
+.fxp button{font:500 13px/1 var(--f-ui,system-ui);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.fxp-param,.fxp-fam{flex:none;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;white-space:nowrap}
+:is(#fxview,#lab) .fxp-param,:is(#fxview,#lab) .fxp-fam{color:var(--mute)}
+:is(#fxview,#lab) .fxp-param[aria-pressed=true],:is(#fxview,#lab) .fxp-fam[aria-pressed=true]{color:var(--ink);font-weight:650}
+.fxp-param[aria-pressed=true]{box-shadow:inset 0 -2px 0 -0px var(--ink);border-radius:0}
+.fxp-val{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px}
+.fxp-val input[type=range]{flex:1;min-width:0;height:48px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none!important}
+.fxp-val input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,50%),#ffffff2e var(--p,50%))}
+:is(#fxview,#lab) .fxp-dock .fxp-val input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0008}
+.fxp-val input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#ffffff2e}.fxp-val input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--ink)}.fxp-val input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.fxp-val output{width:42px;text-align:right;font:600 14px/1 var(--f-ui,system-ui);font-variant-numeric:tabular-nums}
+.fxp-reset{width:44px;height:44px;margin-right:-12px;border:0;background:none;display:grid;place-items:center}
+:is(#fxview,#lab) .fxp-reset{color:var(--mute)}
+.fxp-opts{gap:6px;margin:0 -16px;padding:0 16px;flex:1}
+.fxp-opts button{flex:none;min-height:44px;padding:0 15px;border:1px solid var(--line);border-radius:99px;background:none;white-space:nowrap}
+:is(#fxview,#lab) .fxp-opts button[aria-pressed=true],:is(#fxview,#lab) .fxp-switch[aria-checked=true]{background:var(--n-sel,#fff);color:var(--n-on-sel,#111);border-color:transparent}
+.fxp-switch{min-height:44px;min-width:88px;border:1px solid var(--line);border-radius:99px;background:none}
+.fxp-val input[type=color]{width:64px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:none}
+.fxp-hex{font:500 13px var(--f-mono,monospace);color:var(--mute)}
+.fxp-none{margin:0;padding:14px 16px;color:var(--mute);font:500 14px/1.4 var(--f-ui,system-ui)}
+.fxp-strip{gap:8px;padding:2px 12px;scroll-padding:0 12px}
+.fxt{position:relative;flex:none;width:74px;padding:0;border:0;background:none;text-align:center;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.fxt canvas{display:block;width:100%;aspect-ratio:4/5;border-radius:14px;background:#1e1f1c;opacity:.55;transition:opacity .2s,scale .32s cubic-bezier(.2,1.5,.4,1),border-radius .32s}
+.fxt canvas[data-on]{opacity:1}
+.fxt span{display:block;padding:6px 1px 2px;font:500 11px/1.2 var(--f-ui,system-ui);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxt[aria-pressed=true] span{color:var(--ink);font-weight:650}
+.fxt[aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--n-bg,#111210),0 0 0 4px var(--ink,#fff);scale:.93}
+.fxt:active canvas{scale:.95}
+.fxp-fams{padding:0 6px;align-items:center}
+.fxp-all{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;position:sticky;left:0;z-index:1}
+:is(#fxview,#lab) .fxp-all{background:linear-gradient(90deg,#111210 70%,#11121000)}
+.fxall{position:fixed;inset:0;z-index:90;background:#0007;display:flex;align-items:flex-end;animation:fxall-in .2s}
+.fxall.out{opacity:0;transition:opacity .22s}.fxall.out .fxall-card{transform:translateY(100%)}
+.fxall-card{width:100%;height:calc(92dvh - env(safe-area-inset-top,0px));display:flex;flex-direction:column;border-radius:26px 26px 0 0;background:#161715f2;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-top:1px solid #ffffff38;color:var(--ink,#f4f1ea);transition:transform .34s cubic-bezier(.2,.9,.25,1);animation:fxall-up .36s cubic-bezier(.2,.9,.25,1)}
+@keyframes fxall-in{from{opacity:0}}@keyframes fxall-up{from{transform:translateY(60%)}}
+.fxall-grab{width:38px;height:5px;margin:9px auto 3px;border-radius:9px;background:#ffffff45;flex:none}
+.fxall-top{display:flex;gap:6px;padding:6px 8px 8px 14px;flex:none}
+.fxall-top input{flex:1;min-width:0;height:46px;padding:0 16px;border:1px solid #ffffff1f;border-radius:99px;background:#ffffff12;color:inherit;font:500 16px var(--f-ui,system-ui)}
+.fxall-x{min-width:64px;min-height:46px;border:0;background:none;color:inherit;font:600 15px var(--f-ui,system-ui)}
+.fxall-list{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+.fxall-list h3{margin:16px 0 10px;font:650 17px/1.2 var(--f-ui,system-ui);letter-spacing:-.01em;text-transform:none}
+.fxall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px 10px}
+.fxall-grid .fxt{width:auto}.fxall-grid .fxt span{font-size:12.5px;color:inherit}
+.fxall-more{min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:var(--mute,#aaa);font:550 14px var(--f-ui,system-ui)}
+.fxall button:focus-visible,.fxp button:focus-visible{outline:2px solid var(--ink,#fff);outline-offset:-2px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.fxall,.fxall-card,.fxt canvas{animation:none;transition:none}}
+/* Lab on a phone (src/lab-dock.js) */
+.labdock{display:none}
+@media(max-width:959px) and (min-height:550px){
+ #lab[data-mode=sketch][data-lm=play] .labdock,#lab:not([data-mode])[data-lm=play] .labdock{display:grid}
+ #lab.has-dock[data-lm=play]:not([data-mode=vector]) :is(.lab-meta,#lab-actions,.status-line:not(#pathbar):not(#meshbar)){display:none}
+ #lab.has-dock[data-lm=play].dock-panel .labdock .fxp-ctl,#lab.has-dock[data-lm=play].dock-panel .labdock .fxp-strip,#lab.has-dock[data-lm=play].dock-panel .labdock .fxp-fams{display:none}
+ #lab.has-dock[data-lm=play]:not([data-mode=vector]) .lab-drawers{order:1}
+ #lab.has-dock .labdock{order:2;margin-inline:-6px}
+ #lab.has-dock:not([data-mode=vector]) .lab-preview{position:relative;padding:0}
+ #lab.has-dock .lab-workbench{display:contents}
+}
+.labnav{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:2px 4px max(2px,env(safe-area-inset-bottom,0px))}
+.labnav button{display:grid;justify-items:center;gap:4px;min-height:48px;padding:5px 0;border:0;background:none;color:var(--n-mute,#a3a59b);font:500 11px/1 var(--f-ui,system-ui)}
+.labnav button[aria-pressed=true]{color:var(--n-ink,#fff)}
+.labnav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.labdice{position:absolute;right:12px;bottom:12px;z-index:3;width:48px;height:48px;border-radius:50%;border:1px solid #ffffff30;background:#111210a6;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;display:none;place-items:center}
+.labdice svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.labdice:active svg{rotate:90deg;transition:rotate .2s}
+@media(max-width:959px) and (min-height:550px){#lab.has-dock:not([data-mode=vector]) .labdice{display:grid}}
+.fxt i.th{display:block;width:100%;aspect-ratio:1;border-radius:14px;background-color:#1e1f1c;background-repeat:no-repeat;transition:scale .32s cubic-bezier(.2,1.5,.4,1)}
+.fxt[aria-pressed=true] i.th{box-shadow:0 0 0 2px #111210,0 0 0 4px #fff;scale:.93}
+.labdock .fxt{color:inherit}.fxt span{color:#a3a59b}
+.labcam{right:auto;left:12px}.labcam[aria-pressed=true]{background:#fff;color:#111210}
+#lab .labdock .fxp-fams>.fxp-all{background:linear-gradient(90deg,#1a1a1d 75%,#1a1a1d00)}

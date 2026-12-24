@@ -18,7 +18,7 @@ const img = r => r.content.find(c => c.type === 'image');
 try {
   await client.connect(new Transport(new URL(s.base+'/mcp')));
   const tools = (await client.listTools()).tools; const names = tools.map(t => t.name);
-  for (const n of ['n0ise_list_tools','n0ise_studio_apply','n0ise_lab_sketch','n0ise_model_3d']) assert.ok(names.includes(n),n);
+  for (const n of ['n0ise_list_tools','n0ise_studio_apply','n0ise_make','n0ise_lab_sketch','n0ise_model_3d']) assert.ok(names.includes(n),n);
   for (const t of tools) assert.ok(t.description.length > 40 && t.inputSchema.type === 'object',t.name);
   console.log('tools:',names.join(', '));
   const list = await client.callTool({name:'n0ise_list_tools',arguments:{names:['text.add','style.set']}});
