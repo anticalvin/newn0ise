@@ -50,7 +50,7 @@ async function run(browser,options,label) {
   const orbit=page.getByLabel('Camera orbit',{exact:false}).first();
   await orbit.fill('61'); await orbit.press('Enter');
   assert.equal((await byName(page,'Cut gemstone')).asset.camera.azimuth,61);
-  if(options.hasTouch) await tap(page.locator('[data-mobile=canvas]'));
+  if(options.hasTouch) await tap(page.locator('[data-mobile].active'));
   await delayPaint(page);
   await tap(page.locator('#export'));
   const event=page.waitForEvent('download');

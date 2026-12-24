@@ -12,6 +12,12 @@ const StudioViewport = (() => {
     const zoom = flush ? Math.max(.01,Math.min(sw/w,sh/h)) : clamp(Math.min((sw-pad)/w,(sh-pad-below)/h),.01,4);
     return {zoom,pan:{x:0,y:flush || phone ? 0 : -below/2},flush};
   }
+  /* Phones: the stage is the whole screen and the bars float over it. The artwork is as large as the screen allows, then centred in the part between the
+     bars (top..bottom, in stage pixels) as far as it can move without leaving the screen. */
+  function fitPhone(w,h,sw,sh,top = 0,bottom = sh) {
+    const zoom = clamp(Math.min(sw/w,sh/h),.01,4), room = Math.max(0,(sh-h*zoom)/2);
+    return {zoom,pan:{x:0,y:clamp((top+bottom)/2-sh/2,-room,room)},flush:Math.abs((w/h)/(sw/sh)-1) < .03};
+  }
   /* A blank "Fill workspace" canvas follows the stage while it is still empty. The first layer fixes its size, because resizing then would move artwork. */
   const followsStage = (auto,doc,view) => !!auto && view === 'canvas' && !doc.layers.length && (doc.artboards?.length || 1) < 2;
   const create = (locked = false) => ({zoom:1,pan:{x:0,y:0},fitted:true,locked:!!locked,blocked:0});
@@ -24,5 +30,5 @@ const StudioViewport = (() => {
     const zoom = clamp(value,Math.min(.05,v.zoom),4);
     return {...v,zoom,fitted:false,pan:{x:x-r.left-r.width/2-(px-w/2)*zoom,y:y-r.top-r.height/2-(py-h/2)*zoom}};
   }
-  return {clamp,fitTransform,followsStage,create,allow,zoomAbout};
+  return {clamp,fitTransform,fitPhone,followsStage,create,allow,zoomAbout};
 })();

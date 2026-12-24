@@ -35,7 +35,7 @@ const paint = page => page.evaluate(() => new Promise(r => requestAnimationFrame
   await page.locator('input.slider[aria-label=Amount]').first().evaluate(el => { el.value = 70; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); });
   await page.locator('input.slider[aria-label=Size]').first().evaluate(el => { el.value = 4; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }); await paint(page);
   await page.screenshot({path:path.join(out,'4-grain-inspector.png')});
-  await page.locator('.mobilebar [data-mobile=canvas]').click(); await paint(page); await page.evaluate(() => window.n0iseStudio.select([])); await paint(page);
+  await page.locator('.mobilebar [data-mobile].active').click(); await paint(page); await page.evaluate(() => window.n0iseStudio.select([])); await paint(page);
   await page.screenshot({path:path.join(out,'5-grain-clipped-to-photo.png')});
   const png = await page.evaluate(() => window.n0iseStudio.png()); fs.writeFileSync(path.join(out,'6-export.png'),Buffer.from(png.split(',')[1],'base64'));
   await b.close(); console.log('shots written to',out);

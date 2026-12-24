@@ -203,7 +203,7 @@ async function drag(page,from,to,{release = true,steps = 12} = {}) {
     assert.ok((await box(ph,pane)).shown,'phone sheet '+s+' opens even with a tabbed desktop arrangement');
   }
   const wb = await box(ph,'#wsBtn'); assert.ok(wb.shown && wb.w >= 44 && wb.h >= 44,'phone workspace button is a 44px target');
-  await ph.locator('.mobilebar [data-mobile=canvas]').click(); await ph.waitForTimeout(300);
+  await ph.locator('.mobilebar [data-mobile].active').click(); await ph.waitForTimeout(300);
   await ph.screenshot({path:join(out,'phone-after.png')});
   await ph.locator('#wsBtn').tap(); await ph.waitForTimeout(200);
   assert.ok(await modal(ph).getByRole('button',{name:'Save as'}).isVisible(),'workspace menu reachable on phone'); await ph.screenshot({path:join(out,'phone-workspace-menu.png')});

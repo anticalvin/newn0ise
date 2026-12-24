@@ -323,7 +323,7 @@ export class GeoWorld {
     c.yaw=h.angle+Math.PI-.38; c.pitch=.08;
     Object.assign(this.walker,{x:h.x-3*Math.sin(h.angle),z:h.z-3*Math.cos(h.angle),y:h.y,vx:0,vy:0,vz:0});
     this.hud.querySelector('#ghome').textContent='Street';
-    this.say('16 on Bree · F or Street to take the lift down',3500);
+    this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
   leave() { finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
@@ -820,7 +820,7 @@ export class GeoWorld {
       else if (this.driving) {
         const k = a.input.keys; const car = this.car, ahead = Math.max(2, Math.abs(car.speed) * 0.35);
         if (!this.god && (this.tilePending(car.x, car.z) || this.tilePending(car.x + Math.sin(car.yaw) * ahead, car.z + Math.cos(car.yaw) * ahead))) { car.speed = 0; car.lat = 0; car.vy = 0; this.holding = 1; }   // wait for the road ahead to arrive
-        else { this.holding = 0; if (!this.life.rides.on) (this.sim.crash = this.crash ||= new Crashes(this)).before(dtc); if(!this.boarding || this.boarding.time>.97)car.update(dtc, this.life.daily.dry && (inp.mz > 0 || car.speed < 0.5) ? 0 : clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), k.has(' '), this); }
+        else { this.holding = 0; if (!this.life.rides.on) (this.sim.crash = this.crash ||= new Crashes(this)).before(dtc); if(!this.boarding || this.boarding.time>.97)car.update(dtc, this.life.daily.dry && (inp.mz > 0 || car.speed < 0.5) ? 0 : clamp(inp.mz, -1, 1), -clamp(inp.mx, -1, 1), (k.has(' ') || inp.handbrake), this); }
         this.stuck = (Math.abs(this.car.speed) < 0.6 && Math.abs(inp.mz) > 0.5) ? (this.stuck || 0) + dtc : 0;
         if (this.stuck > 2 && !this.hinted) { this.hinted = true; this.say('Stuck? Press R to put the car back on the road.', 4000); } else if (this.stuck === 0) this.hinted = false;
         if (k.has('r') && !this.rDown) { this.rDown = true; this.recoverCar(); } else if (!k.has('r')) this.rDown = false;
@@ -1001,7 +1001,7 @@ export class GeoWorld {
   }
   showPrompt() {
     if (!this.hud) return; let b = this.kickBtn;
-    if (!b) { b = this.kickBtn = document.createElement('button'); b.className = 'gkick'; b.textContent = 'Locked · kick the door in (F)';
+    if (!b) { b = this.kickBtn = document.createElement('button'); b.className = 'gkick'; b.textContent = 'Locked · kick the door in (' + this.a.input.geoLabels().secondary + ')';
       Object.assign(b.style, { position: 'fixed', left: '50%', bottom: 'calc(150px + env(safe-area-inset-bottom))', transform: 'translateX(-50%)', minHeight: '44px', padding: '0 20px', borderRadius: '22px', border: '1px solid rgba(255,255,255,.35)', background: 'rgba(20,20,20,.62)', color: '#fff', font: '600 15px system-ui,sans-serif', backdropFilter: 'blur(14px)', webkitBackdropFilter: 'blur(14px)', zIndex: 30, touchAction: 'manipulation' });
       b.onclick = () => this.kick(); (document.getElementById('ui') || document.body).appendChild(b); }
     b.style.display = '';
@@ -1326,14 +1326,15 @@ export class GeoWorld {
     this.hud.querySelector('#gloc').textContent = (inReg && this.regionKey ? this.region.name : this.placeName(where.lat, where.lon)) + (!this.god && r && r.edge.r.name ? ' · ' + r.edge.r.name : '');
     this.hud.querySelector('#gstat').textContent = this.god ? `${where.lat.toFixed(3)}, ${where.lon.toFixed(3)} · view from ${this.god.dist >= 10000 ? Math.round(this.god.dist / 1000) + ' km' : Math.round(this.god.dist) + ' m'} · ${this.god.high ? 'whole country' : 'streaming ground'}`
       : this.mode === 'play' ? (this.driving ? `${kmh} km/h · ${this.car.terrain || 'Road'}` : this.brawl.hud() + ' · ' + Math.round(w.y) + ' m') : `${ll.lat.toFixed(4)}, ${ll.lon.toFixed(4)} · ${Math.round(w.y)} m · ${kmh} km/h${this.driving ? ' · driving' : ''} · ${inReg ? this.tiles.size + ' tiles · ' + (S.near + S.medium) + ' actors' : 'generated ground'}`;
-    this.hud.querySelector('#ghint').textContent = this.god ? 'WASD fly · Shift faster · Space up · C down · wheel zoom · Enter drops you in · G leaves'
+    const gp=this.a.input.pad.active, L=this.a.input.geoLabels();
+    this.hud.querySelector('#ghint').textContent = gp && !this.god ? (this.mode==='edit' ? 'Edit · '+L.mode+' back to Play' : this.driving ? 'R2 throttle · L2 brake · L stick steer · '+L.handbrake+' handbrake · '+L.secondary+' get out · '+L.mode+' edit' : 'L stick move · R stick look · '+L.use+' interact · '+L.secondary+' enter/exit · '+L.mode+' edit') : this.god ? 'WASD fly · Shift faster · Space up · C down · wheel zoom · Enter drops you in · G leaves'
       : this.mode === 'edit' ? 'Edit · G god view · F car · M map · Tab back to Play' : (this.driving ? 'W throttle · S brake · A D steer · Space handbrake · F get out · Tab edit' : this.brawl.hud() + ' · click/J ' + (this.brawl.weapon !== 'fists' ? 'fire · right-drag aim · R reload' : 'punch') + ' · B spawn a gun · 1 fists 2-6 guns · F car · M map · Tab edit');
     const tour = this.tour, boat = this.launch.root.visible;
     if (tour.mode || boat || w.swimming) {
       const ride = tour.mode ? tour : boat ? this.launch : w;
       const label = boat ? this.launch.c.name : tour.item ? tour.item.c.name : w.swimming ? 'Swimming' : tour.mode === 'bike' ? 'Trail bike' : 'Floatplane';
       const action = boat ? 'Swim' : w.swimming ? 'Board' : tour.mode === 'plane' && !tour.landed && !tour.item ? 'Return' : 'Exit';
-      button('stat').textContent = label + ' · ' + Math.round(Math.abs(ride.speed)*3.6) + ' km/h · ' + Math.round(w.y) + ' m · F ' + action;
+      button('stat').textContent = label + ' · ' + Math.round(Math.abs(ride.speed)*3.6) + ' km/h · ' + Math.round(w.y) + ' m · ' + L.secondary + ' ' + action;
       button('use').textContent = action;
     }
     const t = this.hud.querySelector('#gtime'); if (t && document.activeElement !== t) t.value = this.a.env.p.time;

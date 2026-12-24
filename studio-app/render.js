@@ -165,7 +165,7 @@ function createStudioRender(vector) {
   }
 
   function project(l) {
-    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks];
+    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks];
     const cached = projections.get(l);
     if (cached && (cached.key === key || (Array.isArray(key) && key.every((v,i) => v === cached.key[i])))) return cached.value;
     const style = {originX:'center',originY:'center',objectCaching:false,fill:l.fill,
@@ -177,7 +177,7 @@ function createStudioRender(vector) {
       else if (l.shape === 'triangle') object = new Triangle({...style,width,height});
       else object = new Rect({...style,width,height});
     } else if (l.type === 'text') {
-      object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,fontWeight:l.fontWeight || 400});
+      object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,textAlign:l.align || 'left',lineHeight:l.lineHeight || 1.16,fontWeight:l.fontWeight || 400});
     } else if (l.type === 'image') {
       const {img} = image(l.src);
       if (!img.naturalWidth) return null;
@@ -326,7 +326,7 @@ function createStudioRender(vector) {
   /* what a node that reads layer `l` must watch: its geometry and paint, plus (for graph layers) its own graph, time and inputs */
   function layerSig(l,depth = 0) {
     if (!l) return 0;
-    const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.letterSpacing,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
+    const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
     if (l.type === 'procgraph' && depth < 6) { const layers = liveDoc?.layers || []; base.push(liveDoc?.time ?? 0,JSON.stringify(l.graph),StudioProc.refsOf(l.graph).map(r => layerSig(layers.find(x => x.id === r.layer),depth+1))); }
     return JSON.stringify(base);
   }
@@ -413,7 +413,7 @@ function createStudioRender(vector) {
     ctx.drawImage(source,0,0); ctx.restore();
   }
   /* ---- layer styles and masks (data model: layerfx.js). Applied to the layer's own surface before it is blended into the picture. ---- */
-  const fxPost = l => (typeof StudioLayerFx !== 'undefined') && (!!l.mask || StudioLayerFx.hasStyle(l));
+  const fxPost = l => (typeof StudioLayerFx !== 'undefined') && (!!l.mask || StudioLayerFx.hasStyle(l) || l.fillOpacity < 100);
   const fxSurf = {a:null,b:null,m:null};
   const fxCanvas = (key,W,H) => { const c = fxSurf[key] ||= document.createElement('canvas'); if (c.width !== W) c.width = W; if (c.height !== H) c.height = H; return c; };
   const rgba = (hex,opacity) => { const n = parseInt(hex.slice(1),16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${opacity/100})`; };
@@ -473,7 +473,12 @@ function createStudioRender(vector) {
       }
       if (s.glow) halo(0,0,s.glow.blur*k,s.glow.color,s.glow.opacity,2);
       if (s.shadow) halo(s.shadow.x*k,s.shadow.y*k,s.shadow.blur*k,s.shadow.color,s.shadow.opacity,1);
-    }
+      /* fill opacity: knock the picture out of its own styles, then put it back at the fill strength */
+      if (l.fillOpacity < 100) {
+        g.globalCompositeOperation = 'destination-out'; g.drawImage(body,0,0);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = l.fillOpacity/100; g.drawImage(body,0,0);
+      }
+    } else if (l.fillOpacity < 100) { g.globalCompositeOperation = 'destination-in'; g.fillStyle = `rgba(0,0,0,${l.fillOpacity/100})`; g.fillRect(0,0,W,H); }
     g.restore();
   }
   function blendLayer(ctx,l,drawSource,opacity = l.opacity) {
