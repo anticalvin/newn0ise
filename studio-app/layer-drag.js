@@ -49,7 +49,7 @@ function studioLayerDrag(list,move,bin) {
     const begin = () => { drag = {el,id,pointer:e.pointerId,origin:e.clientY,y:e.clientY,x:e.clientX,fromRow:!grip,touch:e.pointerType === 'touch',ready:true}; };
     if (!grip && e.pointerType === 'touch') {
       startedBy = {x:e.clientX,y:e.clientY,pointer:e.pointerId};
-      hold = setTimeout(() => { hold = 0; begin(); drag.active = true; try { el.setPointerCapture(e.pointerId); } catch {} navigator.vibrate?.(8); e.target.closest('[data-layer-id]')?.classList.add('drag-layer'); bin?.classList.add('dragging'); update(); },260);
+      hold = setTimeout(() => { hold = 0; begin(); drag.active = true; bin?.classList.add('dragging'); update(); try { el.setPointerCapture(e.pointerId); } catch {} navigator.vibrate?.(8); e.target.closest('[data-layer-id]')?.classList.add('drag-layer'); bin?.classList.add('dragging'); update(); },260);
     } else begin();
   });
   addEventListener('pointermove',e => { if (hold && startedBy && e.pointerId === startedBy.pointer && Math.hypot(e.clientX-startedBy.x,e.clientY-startedBy.y) > 8) { clearTimeout(hold); hold = 0; } },true);
@@ -66,6 +66,9 @@ function studioLayerDrag(list,move,bin) {
     e.target.closest('[data-layer-id]')?.classList.add('drag-layer');
     update();
   });
+  /* once a row is picked up the finger moves the row, never the list: without this the browser scrolls and cancels the drag */
+  list.addEventListener('touchmove',e => { if (drag?.active || drag?.ready) e.preventDefault(); },{passive:false});
+  list.addEventListener('contextmenu',e => { if (drag?.active) { e.preventDefault(); e.stopPropagation(); } },true);
   list.addEventListener('pointerup',e => {
     if (drag?.active) {
       drag.y = e.clientY; drag.x = e.clientX;

@@ -240,7 +240,7 @@ async function pixelsEqual(page,first,second) {
     await mobileText.press('Control+Enter');
     await mobile.locator('[data-mobile=left]').tap();
     await mobile.locator('#layerlist .layertext').filter({hasText:/^Mobile type/}).waitFor();
-    await mobile.locator('[data-mobile=canvas]').tap();
+    await mobile.locator('[data-mobile].active').tap();
     await mobile.locator('.tool[data-tool=brush]').tap();
     const cdp = await mobile.context().newCDPSession(mobile);
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:textPoint.x-40,y:textPoint.y+70}]});
@@ -253,7 +253,7 @@ async function pixelsEqual(page,first,second) {
     await mobile.locator('#fit').tap();
     await mobile.locator('[data-mobile=right]').tap();
     assert(await mobile.locator('#right').evaluate(node => node.classList.contains('mobileopen')),'Inspector must open on mobile.');
-    await mobile.locator('[data-mobile=canvas]').tap();
+    await mobile.locator('[data-mobile].active').tap();
     await mobile.locator('#menu').tap();
     await menu(mobile).waitFor();
     await menu(mobile).getByRole('button',{name:'Keyboard and gestures'}).tap();

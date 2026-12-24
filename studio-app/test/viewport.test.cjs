@@ -42,3 +42,12 @@ test('zoom is clamped between a small floor and 400 percent', () => {
   assert.equal(V.zoomAbout(v,{x:0,y:0,stage,w:500,h:500,value:99}).zoom,4);
   assert.equal(V.zoomAbout(v,{x:0,y:0,stage,w:500,h:500,value:.0001}).zoom,.05);
 });
+
+test('phone fit is as large as the screen allows and centres between the bars', () => {
+  const tall = V.fitPhone(1080,2340,390,845,60,740);
+  assert.ok(Math.abs(tall.zoom-Math.min(390/1080,845/2340)) < 1e-9); assert.ok(Math.abs(tall.pan.y) < 1);
+  const square = V.fitPhone(1440,1440,390,844,60,740);
+  assert.equal(square.zoom,390/1440); assert.equal(square.pan.y,(60+740)/2-422);
+  const story = V.fitPhone(1080,1920,390,844,200,844);   /* may not be pushed off the screen */
+  assert.ok(Math.abs(story.pan.y) <= (844-1920*story.zoom)/2+1e-9);
+});
