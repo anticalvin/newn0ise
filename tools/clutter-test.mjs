@@ -1,7 +1,7 @@
 // What stands on a street: node tools/clutter-test.mjs
 import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) };
-const { plan, modelFor, ADS, Clutter } = await import('../projects/templates/open-world/clutter.js');
+const { plan, roadGap, modelFor, ADS, Clutter } = await import('../projects/templates/open-world/clutter.js');
 const { parkingOffset, carriageWidth, laneInfo, CLASSES } = await import('../projects/templates/open-world/roads.js');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
 const road = (c, o = {}) => ({ id: 41, c, p: [1000, 5000, 9000, 5000], ...o }), tile = roads => ({ size: 1000, roads }), H = () => 0, far = () => 99, yes = () => true;
@@ -23,5 +23,10 @@ ok('railings line the kerb near a junction, off the road, and leave the corner i
 ok('a house wire runs from the pole top to a low house nearby, never to a tower or across the suburb', () => {
   const house = (x, h) => ({ h, p: [x, 1000, x + 100, 1000, x + 100, 1100, x, 1100] }), run = b => Clutter.prototype.drops.call({}, { data: { buildings: b }, hf: { at: () => 0 } }, [[100, 0, 90, 0]]);
   const l = run([house(1000, 4)]); assert(l.length > 0 && l.length % 6 === 0); assert(Math.abs(l[1] - 7.4) < 1e-9); assert(Math.abs(l.at(-2) - 3.2) < 1e-9); assert.equal(run([house(1000, 30)]).length, 0); assert.equal(run([house(2000, 4)]).length, 0);
+});
+ok('the distance to the nearest other road is right however many roads are skipped on the way', () => {
+  let q = 7; const R = () => (q = q * 16807 % 2147483647) / 2147483647, cells = new Map(), all = [];
+  for (let n = 0; n < 700; n++) { const a = { x: R() * 600, z: R() * 600 }, g = R() * 6.28, len = 4 + R() * 40, b = { x: a.x + Math.cos(g) * len, z: a.z + Math.sin(g) * len }, e = { a, b, len, way: n % 200, cls: { car: R() > .2 }, r: { c: ['primary', 'residential', 'service', 'motorway'][n % 4], lanes: 1 + n % 4 } }, k = Math.floor(a.x / 128) + ',' + Math.floor(a.z / 128); all.push([k, e]); (cells.get(k) || cells.set(k, []).get(k)).push(e); }
+  for (let i = 0; i < 1500; i++) { const x = R() * 600, z = R() * 600, id = Math.floor(R() * 200), cx = Math.floor(x / 128), cz = Math.floor(z / 128); let d = 99; for (const [k, e] of all) { const [kx, kz] = k.split(',').map(Number); if (Math.abs(kx - cx) > 1 || Math.abs(kz - cz) > 1 || !e.cls.car || e.way === id) continue; const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (e.len * e.len))); d = Math.min(d, Math.hypot(x - e.a.x - dx * t, z - e.a.z - dz * t) - carriageWidth(e.r) / 2); } assert.ok(Math.abs(d - roadGap(cells, x, z, id)) < 1e-9, x + ',' + z); }
 });
 console.log(`${n} passed`);
