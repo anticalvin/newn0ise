@@ -41,7 +41,7 @@ function lampPoints() {
     }` });
 }
 function material() {
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'geo-blocks-1';
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'geo-blocks-2';
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, { uRoof: { value: ROOFS.map(c => new THREE.Color(c)) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iPos, iSize, iTint; varying vec3 vP, vT; varying vec2 vWall; varying float vUp, vTop, vRoof, vKind, vSeed;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
@@ -57,8 +57,12 @@ function material() {
           if (up > .5) { col = uRoof[int(vRoof + .5)] * (.8 + .3 * vSeed); }
           else { vec2 t = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(vP.xz, t), y = vWall.y; vec2 q = vec2(u / 3.1, y / 3.3), fw = fwidth(q), id = floor(q), f = abs(fract(q) - .5); float fade = smoothstep(.35, 1.1, max(fw.x, fw.y));
             float w = (1. - smoothstep(.27, .27 + fw.x, f.x)) * (1. - smoothstep(.24, .24 + fw.y, f.y)), share = vKind > 2.5 ? .05 : vKind < .5 ? .16 : .34; w *= step(vKind > 2.5 ? .85 : .06, bh(id + vSeed * 91.));
-            col *= mix(1. - .62 * w, 1. - .62 * share, fade); col *= .84 + .16 * smoothstep(0., 9., y);
-            float on = step(vKind < .5 ? .72 : .6, bh(id * 1.7 + vSeed * 37.)); lit = mix(w * on * 1.5, share * .34, fade) * (vKind > 2.5 ? .3 : 1.); }
+            /* past the distance where one window is a pixel, groups of windows, floor bands, bays and roof edges carry the building instead of a flat face */
+            vec2 qb = vec2(u / 9.3 + vSeed * 3., y / 9.9), fb = fwidth(qb), ib = floor(qb), gb = abs(fract(qb) - .5); float gone = smoothstep(.3, .95, max(fb.x, fb.y)), tall = vKind < .5 || vKind > 2.5 ? 0. : smoothstep(9., 20., vTop), pick = bh(ib + vSeed * 53.), side = bh(vec2(floor(atan(n.x, n.z) * 1.3), vSeed * 71.));
+            float band = (1. - smoothstep(.3, .3 + fb.y, gb.y)) * mix(1. - smoothstep(.4, .4 + fb.x, gb.x), 1., step(.5, side)), coarse = tall * mix(band * (.75 + .5 * pick), .72, gone);
+            col *= mix(1. - .62 * w, 1. - mix(.62 * share, .5 * coarse, tall), fade); col *= .86 + .2 * side; col = mix(col, vec3(dot(col, vec3(.3, .59, .11))), .22 * fade);
+            col *= mix(1., .7, smoothstep(vTop - 1.6, vTop - .9, y) * step(y, vTop) * (1. - gone)); col *= .74 + .26 * smoothstep(0., 11., y);
+            float on = step(vKind < .5 ? .72 : .6, bh(id * 1.7 + vSeed * 37.)), onb = step(.42, bh(ib * 2.3 + vSeed * 19.)) * (.5 + pick); lit = mix(w * on * 1.5, mix(share, mix(band * onb * .8, share, gone), tall) * mix(.34, .62, tall), fade) * (vKind > 2.5 ? .3 : 1.); }
           diffuseColor.rgb = col; }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * fogColor * .3 + lit * uNight * mix(vec3(1., .72, .4), vec3(.86, .92, 1.), step(.66, vSeed));').replace('#include <fog_fragment>', AIR), 'vP'); };
   return m;

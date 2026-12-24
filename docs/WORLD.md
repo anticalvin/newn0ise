@@ -360,6 +360,13 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 | Nights | **Working, approximated.** Street lamps light the ground, walls and people near them through one lamp texture, far windows are lit by rule, and Table Mountain is floodlit. The moon has no highlight on wet or shiny ground. Each region has its own mild colour grade. | `lighting.js`, `ground.js`, `src/core/env.js`, `identity.js` |
 | Yards, open lots, guard rails | **Invented, by rule.** Back yards and empty plots get scenes that suit the area. Rails stand where a fast road has a drop beside it. | `scenes.js`, `stage.js`, `roads.js` |
 | Health and hunger | **Working.** Health mends slowly up to a share while you are fed; with no food it falls slowly. Food fills it again. | `body.js`, `gym.js` |
+| Screen while you play | **Working.** Health and food sit over the small map, petrol joins them in a car, with a card for the next turn and one naming the vehicle. Wanted stars say whether anyone sees you. Settings, Screen turns each part off. | `hud.js`, `shell.js` |
+| Pause music and sounds | **Working, synthesised.** An original slow score plays while the game is paused, and buttons, money, stars and vehicles have short sounds. No recordings. Settings, Sound has four volumes. | `score.js` |
+| Radio | **Working, with a limit.** Game stations start by themselves in every car. Online stations open the official player, which has no way for a page to start it, so you press Play in it once; game radio goes on until then. | `radio.js` |
+| Mechanics | **Working, approximated.** Drive in to repair, respray, or leave a car (at most six) and take another. Kept cars are listed at every mechanic, wherever you left them, and dents show as condition, not as bent panels, when a car comes back. Placed by rule in about four of five squares with a level plot. | `garage.js`, `stalls.js` |
+| Map filters | **Working.** 15 kinds of place, the closest useful ones, and all three homes. Mapped places come from OpenStreetMap; mechanics, gyms, gun shops and spazas with the white pin are the game's own. | `map.js` |
+| Number plates | **Invented numbers in each province's format.** No crests. | `src/core/plates.js` |
+| Distant buildings | **Approximated.** One box per building. Windows fade into floor bands, bays and roof edges as they shrink, and some of those are lit at night. | `skyline.js` |
 | Distance flicker | **Changed.** The depth buffer runs reversed where the browser has `EXT_clip_control`, so far surfaces keep their order from 0.06 m to 140 km. Other browsers keep ordinary depth. | `src/core/depth.js` |
 
 ## WorldTruth (buildings)
