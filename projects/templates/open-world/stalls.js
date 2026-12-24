@@ -75,11 +75,11 @@ export class Stalls {
   /* the shops of one tile, found once when it is near */
   plan(t) {
     const w = this.w, out = [], ok = (x, z, r) => w.surface.vegetationOk(x, z, r) && !w.bi.inside(x, z) && w.heightAt(x, z) > 1, flat = (x, z) => { const h = w.heightAt(x, z); return [[3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => Math.abs(w.heightAt(x + a, z + b) - h) < 0.55); };
-    const edges = (w.graph.byTile.get(t.key) || []).filter(e => /^(residential|living_street|unclassified|tertiary)$/.test(e.c) && e.len > 26), n = Math.min(4, Math.ceil(edges.length / 26));
+    const edges = (w.graph.byTile.get(t.key) || []).filter(e => /^(residential|living_street|unclassified|tertiary)$/.test(e.c) && e.len > 26), n = Math.min(9, Math.ceil(edges.length / 12));
     const order = edges.map(e => [h1(Math.round(e.a.x * 3), Math.round(e.a.z * 3), Math.round(e.b.x)), e]).sort((a, b) => a[0] - b[0]);
     for (const [r, e] of order) {
       if (out.length >= n) break; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
-      for (const side of r > 0.5 ? [1, -1] : [-1, 1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = 0.35 + r * 0.3, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 130)) continue;
+      for (const side of r > 0.5 ? [1, -1] : [-1, 1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = 0.35 + r * 0.3, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 78)) continue;
         const seed = h1(Math.round(x), Math.round(z), 5); out.push({ id: 's' + Math.round(x) + '_' + Math.round(z), kind: 'spaza', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: Math.floor(seed * 6), name: SPAZAS[Math.floor(seed * 997) % SPAZAS.length], road: e.r.name || '' }); break; }
     }
     // in about two of five squares with houses, a gun shop on the first good spot no spaza took

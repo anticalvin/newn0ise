@@ -55,6 +55,7 @@ import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
 import { Graffiti } from './graffiti.js';
+import { fillSteps, joinEdge } from './infill.js';
 import { Smash } from './smash.js';
 import { Crashes } from './crash.js';
 import { Afloat } from './afloat.js';
@@ -428,7 +429,7 @@ export class GeoWorld {
     this.life.setFrame();
     const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
     this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
-    const city=key&&!this.profile; this.sim.maxActors=capeCrowd?7600:city?6800:2600; this.sim.caps={car:city?95:44,ped:capeCrowd?240:city?220:60};
+    const city=key&&!this.profile; this.sim.maxActors=capeCrowd?8200:city?7400:3000; this.sim.caps={car:city?130:64,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
     for (const id of Object.keys(this.edits.roads)) if (this.edits.roads[id].closed) this.graph.closed.add(+id);
     if (this.region) {
@@ -606,13 +607,21 @@ export class GeoWorld {
     ]).then(([,neighbors]) => rec.abort.signal.aborted ? null : this.land.tile(t.tx, t.tz, { field: (x, z, n) => stitchCountryField(this.wilds.field(x, z, n),this.T,neighbors), road: (x, z) => this.wilds.roadY(x, z), level: w => this.wilds.waterY(w) }));
     source.then(data => { if (!data || this.tiles.get(t.key) !== rec) return; rec.prep = this.initTile(rec, data); }).catch(e => { if (this.tiles.get(t.key) === rec) { this.tiles.delete(t.key); this.say('Tile ' + t.key + ' failed: ' + e.message, 4000); } });
   }
+  /* a square the detailed data only half covers: the country's own record of it, and which side of the line a spot is on (a flat map of the corners is good to a few centimetres over a kilometre) */
+  edgeOf(t, at) {
+    const [s, w, n, e] = this.region.bbox, T = this.T, L = (x, z) => this.frame.toLatLon(t.ox + x, t.oz + z), a = L(0, 0), b = L(T, 0), c = L(0, T), d = L(T, T); if ([a, b, c, d].every(p => p.lat > s && p.lat < n && p.lon > w && p.lon < e) || !this.land.on || !this.land.ready(t.ox + T / 2, t.oz + T / 2, T)) return null;
+    const land = this.land.tile(t.tx, t.tz, { field: (x, z, n) => { const g = new Float32Array((n + 1) ** 2); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) g[j * (n + 1) + i] = at(i / n * T, j / n * T); return g; }, road: (x, z) => at(clamp(x - t.ox, 0, T), clamp(z - t.oz, 0, T)), level: q => this.wilds.waterY(q) });
+    return { land, inside: (x, z) => { const u = x / T, v = z / T, la = a.lat + (b.lat - a.lat) * u + (c.lat - a.lat) * v, lo = a.lon + (b.lon - a.lon) * u + (c.lon - a.lon) * v; return la > s && la < n && lo > w && lo < e; } };
+  }
   /* a country tile is shaped from the relief, so that has to be here first */
   reliefFor(t) { const q = this.frame.toLatLon((t.tx + .5) * this.T, (t.tz + .5) * this.T); return this.provider.relief.load(q.lat, q.lon, 1.5).then(() => new Promise(r => setTimeout(r))); }
   /* Getting a new square ready, a step a frame (runJobs). Until the last step the coarse land stands there; nothing is registered before that but the surface, so a square you turned away from can simply be dropped. */
   *initTile(t, data) {
     const icon = b => this.landmarks.has(b.id), hf = new HeightField(data), at = (x, z) => hf.at(x, z); if (!data.country) this.provider.airfields?.grade(hf.h, hf.n - 1, t.ox, t.oz, this.T, this.frame); yield;
+    if (!data.country && this.region.bbox && !this.profile) { const J = this.edgeOf(t, at); if (J) data = joinEdge(data, J.land, J.inside); yield; }
+    if (data.country && data.town && !this.profile) data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), most: 900 });
     if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
-    if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; }
+    if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; if (!this.profile && this.regionKey !== 'robben') data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T) }); yield; }
     { const s = assembleStations(data, at, icon); t.stations = s.sites; data = s.data; }
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
@@ -641,7 +650,7 @@ export class GeoWorld {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
     { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
     yield;
-    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker); yield;
+    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
     const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }

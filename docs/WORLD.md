@@ -383,6 +383,16 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 - **Full bodies.** The 20 nearest people wear one (18 dressed), whatever they are doing, and the nearest take them over from the furthest. Beach-goers still use the simple figure.
 - **Hooting** by stuck cars is gone, and a stuck car now finds its way out after 7 seconds. **Stars**: about a third as many.
 
+## No empty blocks (24 December 2026)
+- **Houses on bare city streets.** `infill.js: fillStreets()`. OpenStreetMap has the streets of Cape Town and Johannesburg, but on many of them nobody has drawn the buildings. Free plots beside such streets now get a house the size of its neighbours, or a shed in an industrial area. **These buildings are invented by rule, not mapped** (`hs: 'infill'`). Parks, woods, rock, water, pitches, airfields and steep ground stay empty. Not in the national land cover or the far horizon, so they appear when a square loads.
+- **Edges of the detailed cities.** 129 squares that lay outside a city's data were blank and hid the country's own map. They are out of the manifest, so the national data shows there; squares the edge runs through are joined (`joinEdge()`).
+- **Open ground and country roads** have their own scenes (`scenes.js`, zones `open` and `road`): building sites, half-built houses, farm stalls, truck stops, tyre places, container yards, boats on trailers, road crews.
+- **Proving ground.** `tools/world/proving.mjs` writes `venues/made.json`: a 4 km circuit, a kart loop, a dirt track, a 1 km drag strip and two paddocks of cars on the empty land east of Cape Town International. **Designed, not a real place.** The three loops time your laps.
+- **Paint.** Names on highway barriers, bigger pieces on ramp walls (`graffiti.js: roadside()`), and more walls in town.
+- **Mechanics buy cars** (`garage.js: worth()`): by model and condition, less without papers, and less for each one you bring in quickly.
+- **Petrol stations.** Measured: 509 of the 533 in the three detailed cities have a shop you can walk into. The other 24 have no room for one.
+- **Traffic.** Up to 130 cars per square in the cities (was 95) and 64 in the country (was 44).
+
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.
 

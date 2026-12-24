@@ -52,12 +52,12 @@ function wear(x, n) { const r = seeded(n + 900); x.save(); x.globalCompositeOper
 const SPARED = /church|cathedral|chapel|mosque|temple|synagogue|shrine|monastery|school|kindergarten|college|university|hospital|clinic|museum|memorial|monument|embassy|police|fire_station|government|courthouse|townhall|greenhouse|roof|carport|shed|hut|stadium|grandstand/;
 const PLAIN = /industrial|warehouse|retail|commercial|parking|garage|service|supermarket|construction|train_station|transportation/;
 /* walls worth painting in a tile: [x, y, z, yaw, width, height, cell]. `open(x, z)` is true where nothing is built; alleys and blank commercial sides get most of it. */
-export function walls(tile, H, open, spared = () => false, max = 150) {
+export function walls(tile, H, open, spared = () => false, max = 320) {
   const out = []; for (const b of tile.buildings) {
     if (b.h < 2.8 || b.mh || SPARED.test(b.k || '') || spared(b.id)) continue; const p = b.p, n = p.length / 2, plain = PLAIN.test(b.k || ''), id = b.id % 1000003; let A = 0, made = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const s = A > 0 ? 1 : -1; if (Math.abs(A) / 200 < 45) continue;
     for (let i = 0; i < n && made < 3; i++) {
       const j = (i + 1) % n, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, dx = p[j * 2] / 10 - ax, dz = p[j * 2 + 1] / 10 - az, L = Math.hypot(dx, dz); if (L < 3.4) continue; const nx = s * dz / L, nz = -s * dx / L, mx = ax + dx / 2, mz = az + dz / 2; if (mx < 2 || mz < 2 || mx > 998 || mz > 998 || !open(mx + nx * .7, mz + nz * .7)) continue;
-      const alley = !open(mx + nx * 5.5, mz + nz * 5.5) || !open(mx + nx * 3.2, mz + nz * 3.2), want = alley ? .5 : plain ? .22 : b.h > 9 ? .05 : .025; if (h1(id, i, 211) > want) continue;
+      const alley = !open(mx + nx * 5.5, mz + nz * 5.5) || !open(mx + nx * 3.2, mz + nz * 3.2), want = alley ? .7 : plain ? .42 : b.h > 9 ? .12 : .06; if (h1(id, i, 211) > want) continue;
       const k = Math.min(alley || plain ? 3 : 1, Math.floor(L / 4.5) || 1); for (let q = 0; q < k; q++) {
         const r = t => h1(id, i * 7 + q, t), kind = r(223), c = kind < .62 ? Math.floor(r(227) * 15) : kind < .9 ? 15 + Math.floor(r(227) * 11) : 26 + Math.floor(r(227) * 6), w = Math.min(L / k - .3, c < 15 ? 1.3 + r(229) * 1.5 : c < 26 ? 2.4 + r(229) * 1.4 : 4.2 + r(229) * 1.6); if (w < 1.1) continue; const h = w / 2, u = (q + .5) / k + (r(233) - .5) * Math.max(0, L / k - w - .3) / L, x = ax + dx * u, z = az + dz * u, e = w / 2 / L;
         const g = [-1, 0, 1].map(t => H(ax + dx * (u + e * t) + nx * .3, az + dz * (u + e * t) + nz * .3)), top = Math.max(...g); if (top - Math.min(...g) > .5 || !open(x + nx * .7, z + nz * .7)) continue; const y = top + (c < 15 ? .5 + r(239) * .8 : .12 + r(239) * .25); if (y + h > top + b.h - .3) continue; out.push([x + nx * .045, y, z + nz * .045, Math.atan2(nx, nz), w, h, c]); made++;
@@ -74,6 +74,19 @@ export function wallHit(records, o, d, max = 6) {
 export const SQ = { w: 4.4, h: 3.3, px: 232 };
 export const cellsOf = (u, r) => { const a = Math.floor((u - r) / SQ.w), b = Math.floor((u + r) / SQ.w); return a === b ? [a] : [a, b]; };
 
+/* The road's own concrete: names all along the safety barriers of a highway, on both faces, and big letters on the walls that hold up a ramp. Same records as walls(). paint: lines of [x, z, foot]; sides: [ax, az, bx, bz, foot, top, yaw]. */
+export function roadside({ paint = [], sides = [] } = {}, share = .55, max = 260) {
+  const out = [], tag = r => Math.floor(r * 15);
+  for (const l of paint) { let run = 0; for (let i = 1; i < l.length && out.length < max; i++) { const [ax, az, ay] = l[i - 1], [bx, bz, by] = l[i], L = Math.hypot(bx - ax, bz - az); run += L; if (run < 9 || L < 1.6) continue; run = 0; const k = Math.round(ax * 7), m = Math.round(az * 7), dx = (bx - ax) / L, dz = (bz - az) / L; if (h1(k, m, 301) > share) continue;
+    for (const s of [1, -1]) { if (h1(k, m, 303 + s) > .6) continue; const w = .84 + h1(k, m, 307 + s) * .1, u = (w / 2 + .1 + h1(k, m, 311 + s) * Math.max(0, L - w - .2)) / L, nx = -dz * s, nz = dx * s, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (x < 1 || z < 1 || x > 999 || z > 999) continue; out.push([x + nx * .14, ay + (by - ay) * u + .33, z + nz * .14, Math.atan2(nx, nz), w, w / 2, tag(h1(k, m, 313 + s))]); } } }
+  let last = null; for (const [ax, az, bx, bz, foot, top, yaw] of sides) { if (out.length >= max) break; const L = Math.hypot(bx - ax, bz - az), x = (ax + bx) / 2, z = (az + bz) / 2, H = top - foot, k = Math.round(x * 7), m = Math.round(z * 7); if (L < 2 || last && Math.hypot(last[0] - x, last[1] - z) < last[2] || x < 3 || z < 3 || x > 997 || z > 997 || h1(k, m, 321) > .75) continue;
+    const big = H > 2.5, w = Math.min(L * (big ? .96 : .8), (H - .45) * 2, big ? 5.4 : 3); if (w < 1.1) continue; const r = h1(k, m, 323), c = w < 1.9 ? tag(r) : big && r > .45 ? 26 + Math.floor((r - .45) / .551 * 6) : 15 + Math.floor(r * 11); last = [x, z, w + 1.2 + h1(k, m, 327) * 5]; out.push([x + Math.sin(yaw) * .05, foot + .2, z + Math.cos(yaw) * .05, yaw, w, w / 2, c]); }
+  return out;
+}
+/* garden and yard walls get a name now and then. items: [kind, x, y, z, yaw, …] as stage.js lays them */
+const SOLID = { vibracrete: [.105, .22, 2], facebrick: [.155, .1, 1.7], plaster: [.13, .1, 1.7] };
+export function yardWalls(items, max = 150) { const out = []; for (const [kind, x, y, z, yaw, , , wall] of items) { const S = wall && SOLID[kind]; if (!S || out.length >= max) continue; const k = Math.round(x * 5), m = Math.round(z * 5); if (h1(k, m, 331) > .1) continue; const w = 1.3 + h1(k, m, 333) * 1.2, s = h1(k, m, 335) > .35 ? 1 : -1, a = yaw + (s < 0 ? Math.PI : 0), r = h1(k, m, 337); out.push([x + Math.sin(a) * S[0], y + S[1] + h1(k, m, 339) * Math.max(0, S[2] - w / 2 - S[1] - .1), z + Math.cos(a) * S[0], a, w, w / 2, w > 2.1 ? 15 + Math.floor(r * 11) : Math.floor(r * 15)]); } return out; }
+
 const KEY = 'n0ise-za-spray1', LIMIT = 60000;
 export class Graffiti {
   constructor(world) { this.w = world; this.sets = new Map(); this.next = 0; this.group = new THREE.Group(); this.group.name = 'spray'; this.live = new Map(); this.colour = 2; this.fat = false; this.last = null; this.dwell = 0; this.t = 0; try { this.saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { this.saved = {}; } }
@@ -85,7 +98,7 @@ export class Graffiti {
   /* the atlas is painted a few cells a frame, so arriving in a city never waits for it */
   paintAtlas(n = 2) { if (!this.mat || this.next >= CELLS) return; const x = this.cx; for (; n-- && this.next < CELLS; this.next++) { x.save(); x.translate((this.next % COLS) * CW, Math.floor(this.next / COLS) * CH); x.beginPath(); x.rect(0, 0, CW, CH); x.clip(); cell(x, this.next); x.restore(); } if (this.next >= CELLS) { for (let i = 0; i < CELLS; i++) { x.save(); x.translate((i % COLS) * CW, Math.floor(i / COLS) * CH); wear(x, i); x.restore(); } this.tex.needsUpdate = true; for (const m of this.sets.values()) m.visible = true; } }
   build(t, H) {
-    if (t.data.country && !t.data.town || this.sets.has(t.key)) return; this.mats(); const w = this.w, l = walls(t.data, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id)); if (!l.length) return;
+    if (this.sets.has(t.key)) return; const w = this.w, bush = t.data.country && !t.data.town, l = [...bush ? [] : walls(t.data, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id)), ...roadside(t.decks, bush ? .1 : .55), ...bush ? [] : yardWalls(w.stage?.sets.get(t.key)?.L.items || [])]; if (!l.length) return; this.mats();
     const p = [], n = [], u = [], ix = []; for (const [x, y, z, yaw, W, h, c] of l) { const q = p.length / 3, ax = Math.cos(yaw) * W / 2, az = -Math.sin(yaw) * W / 2, u0 = (c % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(c / COLS) / ROWS, v0 = v1 - 1 / ROWS; p.push(x - ax, y, z - az, x + ax, y, z + az, x + ax, y + h, z + az, x - ax, y + h, z - az); for (let k = 0; k < 4; k++) n.push(Math.sin(yaw), 0, Math.cos(yaw)); u.push(u0, v0, u1, v0, u1, v1, u0, v1); ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
     const m = new THREE.Mesh(g, this.mat); m.name = 'graffiti'; m.receiveShadow = true; m.renderOrder = 1; m.visible = this.next >= CELLS; m.userData.shared = true; m.userData.count = l.length; t.props.add(m); this.sets.set(t.key, m);

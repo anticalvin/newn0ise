@@ -1,0 +1,15 @@
+// The proving ground: a designed place, not a mapped one. A circuit, a drag strip, a kart loop and a dirt track on the empty land east of Cape Town International, with a paddock of cars to try.
+// Writes data/world/za/venues/made.json, in the same form as the mapped venues. node tools/world/proving.mjs
+import fs from 'node:fs'; import { RegionFrame } from '../../projects/templates/open-world/georef.js';
+const root = new URL('../../data/world/za/', import.meta.url), R = JSON.parse(fs.readFileSync(new URL('manifest.json', root))).regions.capetown, F = new RegionFrame(R.zone, R.e0, R.n0), C = [17130, 10560];
+const smooth = (p, loop, step = 14) => { const n = p.length, out = [], at = i => loop ? p[(i + n) % n] : p[Math.max(0, Math.min(n - 1, i))]; for (let i = 0; i < (loop ? n : n - 1); i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => at(i + k)), m = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let k = 0; k < m; k++) { const t = k / m, f = q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3); out.push([f(0), f(1)]); } } out.push(loop ? out[0] : p.at(-1)); return out; };
+const oval = (x, z, rx, rz, turn = 0, wob = 0, n = 14) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, r = 1 + Math.sin(a * 3) * wob, u = Math.cos(a) * rx * r, v = Math.sin(a) * rz * r; return [x + u * Math.cos(turn) - v * Math.sin(turn), z + u * Math.sin(turn) + v * Math.cos(turn)]; });
+const ll = ([x, z]) => { const q = F.toLatLon(C[0] + x, C[1] + z); return [+q.lat.toFixed(6), +q.lon.toFixed(6)]; };
+const strip = (n, sport, surface, w, pts) => { const p = pts.map(ll); return { k: 'track', a: p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]).map(v => +v.toFixed(6)), n, sport, surface, w, p: p.flat(), made: 1 }; };
+const main = [[-560, 330], [-200, 350], [150, 350], [330, 300], [385, 190], [270, 95], [130, 35], [170, -70], [340, -105], [510, -70], [610, -190], [555, -350], [380, -430], [120, -425], [-50, -345], [-180, -215], [-330, -175], [-450, -255], [-575, -195], [-620, 0], [-625, 210]];
+const out = [strip('Proving ground circuit', 'motor', 'asphalt', 14, smooth(main, true)), strip('Proving ground drag strip', 'drag', 'asphalt', 16, smooth([[-520, -545], [0, -545], [520, -545]], false, 40)),
+  strip('Proving ground karts', 'karting', 'asphalt', 8, smooth(oval(-300, 70, 165, 95, .1, .22), true, 8)), strip('Proving ground dirt track', 'motocross', 'dirt', 8, smooth(oval(300, -260, 185, 72, -.12, .16), true, 8)),
+  strip('Proving ground road', 'access', 'asphalt', 7, smooth([[-824, 393], [-700, 400], [-560, 400], [-300, 408], [200, 408], [430, 390], [560, 250], [700, 60], [868, 0]], false, 18))];
+const pad = (name, x, z, yaw) => ({ k: 'lot', a: ll([x, z]), lot: name, yaw });
+out.push(pad('paddock', -300, 384, Math.PI), pad('paddock', -80, 384, Math.PI), pad('truckstop', -520, 422, 0), pad('foodcourt', 60, 426, 0), pad('skidpan', 150, 210, 0));
+fs.writeFileSync(new URL('venues/made.json', root), JSON.stringify(out)); console.log(out.map(r => r.n || r.lot).join(', '));
