@@ -24,6 +24,16 @@ export function sides(graph, e) {
   return e.walk = { r: ok(1), l: ok(-1), off };
 }
 export const walkable = (graph, e) => { const s = sides(graph, e); return s.r || s.l; };
+/* A mapped footpath often runs a little inside the kerb of the street beside it. How far to step aside, every 4 m of an edge and side, worked out once. */
+function aside(graph, A, B, e, side) {
+  const k = (e.a === A ? 1 : -1) * side, all = e.aside ||= {}; if (all[k]) return all[k]; const P = e.a, Q = e.b, n = Math.max(1, Math.ceil(e.len / 4)), out = []; let any = false;
+  for (let i = 0; i <= n; i++) {
+    const p = spot(P, Q, e, k, e.len * i / n); let x = p.x, z = p.z;
+    for (let g = 0; g < 2; g++) { const o = roadUnder(graph, x, z, e, .35, { x: p.hx, z: p.hz }); if (!o) break; const ex = o.b.x - o.a.x, ez = o.b.z - o.a.z, L2 = ex * ex + ez * ez || 1, u = ((x - o.a.x) * ex + (z - o.a.z) * ez) / L2, qx = x - o.a.x - ex * u, qz = z - o.a.z - ez * u, d = hypot(qx, qz); if (d < .4) break; const f = (carriageWidth(o.r) / 2 + .6 - d) / d; x += qx * f; z += qz * f; }
+    const dx = x - p.x, dz = z - p.z, far = hypot(dx, dz) > 3.5; if (!far && (dx || dz)) any = true; out.push(far ? 0 : dx, far ? 0 : dz);
+  }
+  return all[k] = any ? out : [];
+}
 /* how far short of a junction the pavement ends: at the kerb of the widest street that meets it there */
 export function inset(node, e) {
   let m = 0; if (node.edges.size < 3) return 0; const hx = (e.b.x - e.a.x) / e.len, hz = (e.b.z - e.a.z) / e.len;
@@ -60,7 +70,9 @@ export function crossOver(graph, a, e) {
 export function stand(graph, a, e) {
   if (a.leg) { const g = a.leg; return { x: g.x + g.hx * g.s, z: g.z + g.hz * g.s, yaw: Math.atan2(g.hx, g.hz) }; }
   const A = graph.nodes.get(a.ak), B = graph.nodes.get(a.bk); if (!A || !B) return null; if (!a.wside) { a.wside = sideFor(graph, e, A, a.dir > 0 ? 1 : -1); if (!a.wside) return null; }
-  const R = reachOf(A, B, e), p = spot(A, B, e, a.wside, R.from + a.t * R.len); return { x: p.x, z: p.z, yaw: Math.atan2(p.hx * a.dir, p.hz * a.dir) };
+  const R = reachOf(A, B, e), s = R.from + a.t * R.len, p = spot(A, B, e, a.wside, s), G = aside(graph, A, B, e, a.wside);
+  if (G.length) { const n = G.length / 2 - 1, u = Math.max(0, Math.min(1, (e.a === A ? s : e.len - s) / e.len)) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i; p.x += G[i * 2] * (1 - f) + G[i * 2 + 2] * f; p.z += G[i * 2 + 1] * (1 - f) + G[i * 2 + 3] * f; }
+  return { x: p.x, z: p.z, yaw: Math.atan2(p.hx * a.dir, p.hz * a.dir) };
 }
 /* no car will reach the crossing before you are over: cars is a list of { x, z, yaw, v } */
 export function gapInTraffic(leg, cars, pace = 1.3) {

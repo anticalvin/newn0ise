@@ -8,6 +8,7 @@ import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
 import { Touring } from './touring.js';
 import { Decks, level, StreetFloor } from './decks.js';
+import { quays } from './quays.js';
 import { Ramps } from './ramps.js';
 import { Horizon } from './horizon.js';
 import { BREE, suite, suiteReady } from './penthouse.js';
@@ -606,6 +607,7 @@ export class GeoWorld {
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
     if (!data.country && this.land.on && !this.profile) { const rails = this.land.railsIn(t.tx, t.tz, (x, z) => x >= t.ox && z >= t.oz && x <= t.ox + this.T && z <= t.oz + this.T ? at(x - t.ox, z - t.oz) : this.heightAt(x, z)); if (rails.length) { data = { ...data, rails }; const near = rails.map(r => { const p = []; for (let i = 0; i < r.p.length; i += 2) p.push([r.p[i] / 10, r.p[i + 1] / 10]); return { p, w: 2.6 }; }); data.hard = { bands: [...(data.hard?.bands || []), ...near], polys: data.hard?.polys || [] }; } yield; }
+    if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
     this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
     t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
@@ -635,6 +637,7 @@ export class GeoWorld {
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
     if (d.country || d.rails) for (const m of [d.country && waters(d, H), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 220; t.bld = [];
     for (let i = 0; i < all.length; i += chunk) {
