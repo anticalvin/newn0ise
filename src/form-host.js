@@ -35,7 +35,7 @@ export function runGenerator(recipe,{ms,time=0}={}){ms=ms||LIMITS.ms; // an SDF 
   return p;
 }
 export function b64ToBytes(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
-export const paletteOf=name=>{let h=2166136261;for(let i=0;i<name.length;i++){h^=name.charCodeAt(i);h=Math.imul(h,16777619);}return 'hsl('+((h>>>0)%360)+',38%,58%)';};
+export const paletteOf=name=>{if(name==='drawn')return 'hsl(34,14%,76%)';let h=2166136261;for(let i=0;i<name.length;i++){h^=name.charCodeAt(i);h=Math.imul(h,16777619);}return 'hsl('+((h>>>0)%360)+',38%,58%)';};
 /* three.js objects from validated data. mats: {name:{color,roughness,metalness,emissive,opacity}} chooses the look of each named material. */
 export function buildGroup(THREE,res,{mats={},getMat}={}){
   const cache=new Map(),bufs=res.bufs;

@@ -83,7 +83,7 @@ export function compile(spec, env = {}) {
     const m = new Mesh(); let parts = [];
     m.part = (o, fn) => { const q = new Mesh(); q.m = ID; fn(q); parts.push({...o, frame: mul(m.m, frame(o)), q}); };
     if (t.kit !== undefined) {
-      const K = KIT[t.kit] || bad(`${where}: there is no kit piece "${t.kit}".${near(t.kit, Object.keys(KIT))} See: n0 film list`); const extra = Object.keys(t).filter(k => !PLACE_KEYS.includes(k) && k !== 'kit' && !(k in (K.params || {}))); if (extra.length) bad(`${where}: ${t.kit} has no setting "${extra[0]}".${near(extra[0], Object.keys(K.params || {}))} It has: ${Object.keys(K.params || {}).join(', ') || 'none'}.`);
+      if (t.kit === 'tree') t = {...t, kit: 'oak'};   /* the word everybody tries first */ const K = KIT[t.kit] || bad(`${where}: there is no kit piece "${t.kit}".${near(t.kit, Object.keys(KIT))} See: n0 film list`); const extra = Object.keys(t).filter(k => !PLACE_KEYS.includes(k) && k !== 'kit' && !(k in (K.params || {}))); if (extra.length) bad(`${where}: ${t.kit} has no setting "${extra[0]}".${near(extra[0], Object.keys(K.params || {}))} It has: ${Object.keys(K.params || {}).join(', ') || 'none'}.`);
       const given = {...t}; if (t.color !== undefined && K.params?.color) { if (swap && !swap.by) swap.color = undefined; } const p = readParams(t.kit, K.params || {}, given, where); K.make(m, p, rng(hash(t.kit, t.seed ?? 1, variant)), W);
       if (K.params?.color && swap) swap.color = undefined; swap && (swap.main = K.main ?? 0);
     } else if (t.mesh !== undefined) t.mesh(m, rng(hash(t.id || 'mesh', variant, seed)));

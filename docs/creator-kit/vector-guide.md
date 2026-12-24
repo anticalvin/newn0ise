@@ -23,6 +23,13 @@ opacity, and a layer without effects, since those settings apply to the original
 can be undone. Studio's existing SVG export uses raster content for effects and compositing
 operations that require raster evaluation. SVG from Vector Lab always contains vector paths.
 
+## Marks and structures
+
+Eight families in [vector-marks.js](../../src/vector-marks.js): `marks` (sixteen logo motifs such as spark, eye, mountain, leaf, crown and shield, with symmetry
+repeats), `sacred` (flower of life, Metatron, star polygons), `gears` (a gear and its partner), `guilloche` (banknote rosettes), `voronoi`, `labyrinth` (a true maze: one
+way between any two places), `blocks` (isometric, hidden lines removed) and `circuit`. Some anchors carry a fifth and sixth number, an incoming handle of their own,
+which Studio's path editor already understands.
+
 ## Definition v1
 
 `format` is `n0ise-vector-generator`. Version 1 stores a stable `id`, generator family,

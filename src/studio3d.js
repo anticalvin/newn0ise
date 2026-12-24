@@ -64,6 +64,7 @@ import {FORM_BRIEF} from './form-brief.js';
 import {createSceneDoc} from './scenedoc.js';
 import {put as handoffPut,take as handoffTake,peek as handoffPeek} from './handoff.js';
 import {pathDoc} from './pathtube.js';
+import {shapeDoc,readShape,openDrawSheet} from './drawshape.js';
 import {createWorldEditor} from './world-editor.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
@@ -2504,7 +2505,13 @@ function buildScenePane(){
   syncQuick(S.tab);
 }
 let sceneToolsMade=null;
-function sceneTools(){return sceneToolsMade||(window.__sceneTools=sceneToolsMade=createSceneTools({THREE,S,camera,controls,canvas,overlay,objById,holderBox,frameObj,frameAll,bump,toast,uPush:()=>uPush(),renderObjList:()=>renderObjList(),btn,el,host:document.getElementById('stage')||document.body}));}
+function sceneTools(){return sceneToolsMade||(window.__sceneTools=sceneToolsMade=createSceneTools({THREE,S,camera,controls,canvas,overlay,objById,holderBox,frameObj,frameAll,bump,toast,uPush:()=>uPush(),renderObjList:()=>renderObjList(),btn,el,draw:()=>openDraw(),host:document.getElementById('stage')||document.body}));}
+/* a drawn outline, spun or pushed out (src/drawshape.js). With a drawn object selected, the sheet opens its own outline again. */
+async function addDrawn(doc){const v=validateFormFile(JSON.stringify(doc));if(!v.ok){toast('That outline can’t be used: '+((v.report.errors[0]||{}).msg||'invalid'),5000);return null;}
+  const o=await FORM.make(FORM.recipeFromDoc(v.doc),{origin:'local',name:doc.name});if(o)selectObj(o.id);return o||null;}
+function openDraw(){if(!FORM)return null;const o=objById(S.sel),at=o&&o.meta&&o.meta.form?readShape(o.meta.form.recipe):null;
+  return openDrawSheet({toast,start:at,make:addDrawn,change:doc=>FORM.regen(o,{data:doc.data})});}
+async function drawShape(kind,points,opts){return addDrawn(shapeDoc(kind,points,opts));}
 function renderObjList(){
   if(!objListEl)return;objListEl.innerHTML='';
   if(!S.objs.length&&!LGT.rig.length){objListEl.appendChild(el('div','note','Nothing in the scene yet.'));return;}
@@ -4293,7 +4300,7 @@ setTimeout(async()=>{const m=location.hash.match(/^#from=(\w+)/);if(!m)return;
   if(rec.meta&&rec.meta.world){const L=document.getElementById('launch');if(L)L.hidden=true;await importFiles([new File([rec.blob],rec.meta.name||'world.n0world')]);return;}   // from the world file viewer (n0world.html)
   if(rec.meta&&rec.meta.form&&FORM){try{const j=JSON.parse(await rec.blob.text());await importFormFile(null,j,'local');}catch(e){toast('Couldn’t open the generator: '+(e.message||e),5000);}return;}
   await photoToRelief(new File([rec.blob],'from-'+m[1]+'.png',{type:rec.blob.type||'image/png'}));toast('Opened from '+m[1]);},1400);
-window.__studio={canvas,tc,holderBox,rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
+window.__studio={drawShape,openDraw,canvas,tc,holderBox,rust:RUST,initRust:initRustCore,roundTrip:async()=>{const {files}=await projectFiles();const z=zipStore(files);await loadProject(z instanceof Blob?new Uint8Array(await z.arrayBuffer()):z);},get GARM(){return GARM;},applyLabPath,labPull,studioMeshOf,sendToStudio,get MS(){return MS;},LIGHTO,GROUNDO,loadPlace,MECH:()=>MECH,CAR:()=>CAR,COLC,FORM:()=>FORM,importFormFile,NW:()=>NW,worldImportSheet,exportWorldFile,validateWorld,addGroup,frame,get maskRT(){return maskRT;},renderSelMask,SKY,pickSky,followPlayer,DOC,LGT,MAT,openMatLab:c=>openMatLab({THREE,RoomEnvironment,el,btn,sliderRow,chipRow,toast,MAT,...c}),undo3,redo3,uPush,UH,apprOf,apprPut,apprWatch,autoPlace,SURF,addPhoto,sampleCanvas,S,N0,selectObj,addLook,removeLook,openInEffects,worldEd,api,walk,aiConnect,zipStore,zipRead,projectFiles,loadProject,saveProject,AUTO,autoStep,fxRandomise,fxEnsure,fxClear,FX3,SG,addViz,AU,buildViz,vizUpdate,enterRest,leaveRest,restTick,setFx,autoDepth,buildDepth,restD,MATTERS,CUT,autoCut,refineMask,applyAlpha,THREE,scene,camera,controls,renderer,importFiles,addPrimitive,sheet,SC,carve,surfaceNets,buildScan,makeRelief,pseudoDepth,photoToRelief,objById,removeObj,bump,setTab,rebuildRelief,applyView,frameAll,exportImage,get rt(){return rt;}};
 
 /* ---------- button icons ----------
    One stroke icon set (24px grid, 1.7 stroke, round caps, currentColor) for the text buttons and chips on this page, matched by label.

@@ -1,5 +1,5 @@
 /* Scene tools for the 3D page: flat (orthographic looking) views, picking several objects to line up, space or stack them, showing one object alone, and measuring. */
-export function createSceneTools({THREE, S, camera, controls, canvas, overlay, objById, holderBox, frameObj, frameAll, bump, toast, uPush, renderObjList, btn, el, host}) {
+export function createSceneTools({THREE, S, camera, controls, canvas, overlay, objById, holderBox, frameObj, frameAll, bump, toast, uPush, renderObjList, btn, el, host, draw}) {
   const picked = new Set(); let flat = 0, alone = null, tape = null;
   const live = () => { for (const id of [...picked]) if (!objById(id)) picked.delete(id); return [...picked].map(objById); };
 
@@ -36,7 +36,7 @@ export function createSceneTools({THREE, S, camera, controls, canvas, overlay, o
   /* the block under the object list */
   function panel(parent) {
     const box = el('div', 'arrange'), row = () => { const r = el('div', 'row2 wrapbtns'); box.append(r); return r; }, note = el('div', 'note', ''); let axis = 'x';
-    const top = row(), more = el('div', 'arrange-more'); const b1 = btn('Pick several', '', () => { S.picking = !S.picking; if (!S.picking) picked.clear(); refresh(); renderObjList(); }), b2 = btn('Show only this', '', () => { isolate(objById(S.sel)); refresh(); }), b3 = btn('Measure', '', () => { measure(); refresh(); }); top.append(b1, b2, b3);
+    const top = row(), more = el('div', 'arrange-more'); const b1 = btn('Pick several', '', () => { S.picking = !S.picking; if (!S.picking) picked.clear(); refresh(); renderObjList(); }), b2 = btn('Show only this', '', () => { isolate(objById(S.sel)); refresh(); }), b3 = btn('Measure', '', () => { measure(); refresh(); }); top.append(btn('Draw a shape', '', () => draw && draw()), b1, b2, b3);
     more.append(note); const ax = el('div', 'row2 wrapbtns'); ax.setAttribute('role', 'group'); ax.setAttribute('aria-label', 'Direction'); const axb = [['x', 'Left, right'], ['y', 'Up, down'], ['z', 'Front, back']].map(([k, t]) => { const b = btn(t, '', () => { axis = k; refresh(); }); b.dataset.k = k; ax.append(b); return b; }); more.append(ax);
     const acts = el('div', 'row2 wrapbtns'); for (const [k, t] of [['low', 'Line up start'], ['middle', 'Line up middle'], ['high', 'Line up end'], ['space', 'Space evenly'], ['row', 'Side by side'], ['stack', 'Stack'], ['grid', 'Grid'], ['ring', 'Ring']]) acts.append(btn(t, '', () => arrange(k, axis))); more.append(acts); box.append(more);
     refresh = () => { b1.setAttribute('aria-pressed', !!S.picking); b2.textContent = alone ? 'Show all' : 'Show only this'; b2.setAttribute('aria-pressed', !!alone); b3.setAttribute('aria-pressed', !!tape); more.hidden = !S.picking; const n = live().length; note.textContent = n ? `${n} picked. The first one stays where it is.` : 'Tick objects in the list above.'; axb.forEach(b => b.setAttribute('aria-pressed', b.dataset.k === axis)); }; refresh(); parent.append(box);

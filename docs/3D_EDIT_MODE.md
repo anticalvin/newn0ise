@@ -17,3 +17,11 @@ Scene → Objects has **Pick several** (line up, space evenly, side by side, sta
 Limits: meshes over 120,000 points and characters with a skeleton cannot be edited here. Flat view is a very long lens, so parallel lines are parallel to within a few percent. An edited shape loses its old texture coordinates.
 
 The geometry is plain JavaScript in `src/polyedit.js` (tests: `tools/polyedit-test.mjs`). The page side is `src/editmode.js` and `src/scene-tools.js` (test: `studio-app/test/3d-edit-tools.cjs`).
+
+## Draw a shape
+
+**Scene, Draw a shape** opens a pad: tap to add points, drag to move them, tap a point to remove it. **Spin it** turns the outline round the dashed axis (vases, wheels,
+chess pieces); **Push it out** gives it thickness (signs, gears, arches). The result is a generated object with sliders: turn angle, twist and flutes for a spin; thickness,
+rounded edge, twist, end size and bend for a push. Select it and press **Draw a shape** again to change the outline of the same object.
+
+Agents can call `await __studio.drawShape('spin' | 'push', [[x, y], ...], {name, closed})` in metres, y up. For a spin, x is the distance from the axis.
