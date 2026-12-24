@@ -3,6 +3,7 @@
 // building footprints, parks, water, beach). Anything that wants to place something on the ground asks here: tree scatter, terrain vertex colour, props, later pedestrians
 // and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
 import { CLASSES, laneInfo } from './roads.js';
+import { doorway } from './homeplan.js';
 
 export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9 };   // PLAZA: the hard ground between buildings in a city centre
 export const SURF_NAME = Object.fromEntries(Object.entries(SURF).map(([k, v]) => [v, k.toLowerCase()]));
@@ -93,7 +94,7 @@ export class SurfaceMap {
   nameAt(x, z) { return SURF_NAME[this.classAt(x, z)]; }
   /* Is a plant of this radius allowed here? Roads, pavements, paths, buildings, water and beach exclude it, with a margin of `r` all round. `allow` lists classes a deliberate planting may use
      (street trees in tree pits: ['PAVEMENT']). Accidental growth (scatter) passes nothing. */
-  vegetationOk(x, z, r = 0.5, allow = []) {
+  vegetationOk(x, z, r = 0.5, allow = []) { if (doorway(x, z, r)) return false;
     const ok = c => c === SURF.NONE || c === SURF.GREEN || allow.includes(SURF_NAME[c].toUpperCase());
     if (!ok(this.classAt(x, z))) return false;
     if (r <= 0) return true;

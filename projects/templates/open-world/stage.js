@@ -1,6 +1,7 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { doorway } from './homeplan.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
 import { h1 } from './stalls.js';
@@ -124,7 +125,7 @@ export class Stage {
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
     const w = this.w; if (!w.surfaceOn || t.data.country && !t.data.town) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [];
-    const free = (x, z) => !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
+    const free = (x, z) => !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     const L = yield* layout(t.data, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || []); if (!t.props) return;
     const S = { t, L, cells: new Map(), boxes: new Map(), group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
