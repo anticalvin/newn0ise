@@ -31,7 +31,7 @@ export class Hud {
   constructor(world, el) { this.w = world; this.el = el; this.q = s => el.querySelector(s); this.show = { vitals: true, turn: true, card: true, map: true, keys: true }; this.t = 0; this.cardT = 0; this.was = undefined; }
   bar(sel, v, low, text) { const o = this.q(sel), n = Math.round(Math.max(0, Math.min(1, v)) * 100); if (o.v === n) return; o.v = n; o.querySelector('s').style.width = `calc(${Math.max(n ? 6 : 0, n)}% - 4px)`; o.classList.toggle('low', n < low); o.setAttribute('aria-valuenow', n); if (text) o.querySelector('b').textContent = n + '%'; }
   vehicle() {
-    const w = this.w, D = w.life.daily; if (w.driving) { const ride = !!w.life.rides?.on, c = w.car; return { key: c.clsId + ride, name: c.cls.name, own: ride ? 'You are a passenger' : c.taken ? 'Not yours' : 'Yours', fuel: ride ? null : D.me.fuel, hp: c.harm ? c.harm.hp : 100 }; }
+    const w = this.w, D = w.life.daily; if (w.driving) { const ride = !!w.life.rides?.on, c = w.car; return { key: c.clsId + ride, name: c.cls.name, own: ride ? 'You are a passenger' : w.life.garages?.lent ? 'On loan' : c.taken ? 'Not yours' : 'Yours', fuel: ride ? null : D.me.fuel, hp: c.harm ? c.harm.hp : 100 }; }
     if (w.launch.root.visible) return { key: w.launch.c.name, name: w.launch.c.name, own: 'On the water', fuel: null, hp: null }; const T = w.tour; if (T.mode) { const n = T.item?.c.name || (T.mode === 'bike' ? 'Trail bike' : 'Floatplane'); return { key: n, name: n, own: T.air ? 'In the air' : 'On two wheels', fuel: null, hp: null }; } return null;
   }
   update(dt) {

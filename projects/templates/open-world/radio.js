@@ -92,7 +92,7 @@ export class Radio {
     const s = LIVE_STATIONS.find(x => x.id === id);
     if (!s || !host?.ownerDocument || !this.liveEligible()) return false;
     if (this.liveFrame && this.liveChoice === s) return true;
-    this.disconnectLive(); this.liveChoice = s; this.liveMode = 'auto'; this.liveFallback = false; if (!automatic) this.preferredLive = s.id; this.heard = false; if (this.me.radio === -1) this.me.radio = 0;
+    this.disconnectLive(); this.liveChoice = s; this.liveMode = 'auto'; this.liveFallback = false; if (!automatic) this.preferredLive = s.id; this.cabinSeen = true; this.heard = false; if (this.me.radio === -1) this.me.radio = 0;
     const frame = host.ownerDocument.createElement('iframe');
     frame.title = s.name + ' · official iono.fm player';
     frame.width = '100%'; frame.height = '100';

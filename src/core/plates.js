@@ -12,6 +12,6 @@ const STYLE = { capetown: ['#f4f3ec', '#1d3f7a'], johannesburg: ['#f3efdc', '#20
 export const plates = { region: 'capetown', n: 0, next: null };
 /* draws the plate on a canvas 4.7 times as wide as it is high */
 export function drawPlate(c, text, region = plates.region) {
-  c.width = 512; c.height = 110; const g = c.getContext('2d'), [back, ink] = STYLE[region] || STYLE.capetown; g.fillStyle = '#17191b'; g.fillRect(0, 0, 512, 110); g.fillStyle = back; g.beginPath(); g.roundRect(7, 7, 498, 96, 14); g.fill(); g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.roundRect(14, 14, 484, 82, 10); g.stroke();
+  c.width = 512; c.height = 110; const g = c.getContext('2d'), [back, ink] = STYLE[region] || STYLE.capetown; if (!g?.roundRect) return c; g.fillStyle = '#17191b'; g.fillRect(0, 0, 512, 110); g.fillStyle = back; g.beginPath(); g.roundRect(7, 7, 498, 96, 14); g.fill(); g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.roundRect(14, 14, 484, 82, 10); g.stroke();
   g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 74; do { g.font = `700 ${s}px "DIN Alternate","Arial Narrow",Arial,sans-serif`; s -= 2; } while (g.measureText(text).width > 452); g.fillText(text, 256, 59); for (const x of [30, 482]) { g.fillStyle = '#8e9294'; g.beginPath(); g.arc(x, 55, 5, 0, 7); g.fill(); } return c;
 }

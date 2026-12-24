@@ -43,7 +43,7 @@ export class Theft {
   /* you get in; the car you came in stays where it stands, as a parked one */
   enter(c) {
     const w = this.w, car = w.car; if (car.root.visible && Math.hypot(car.x - c.x, car.z - c.z) < 260 && car.mesh.userData.model) { const K = w.crash, b = K.free({ vc: car.clsId, x: car.x, z: car.z, yaw: car.yaw, ...K.sizeOf(car.clsId), vx: 0, vz: 0, w: 0 }, car.bodyMat.color.getHex()); b.colour = car.bodyMat.color.getHex(); b.open = !car.off; }
-    if (c.q) w.clutter.clearAt(c.x, c.z, .3); else w.crash.settle(c.b); const id = VEHICLE_CLASSES[c.vc] ? c.vc : pickClass(.1); car.setClass(id); car.bodyMat.color.setHex(c.colour ?? 0x8a8f92); Object.assign(car, { x: c.x, z: c.z, yaw: c.yaw, speed: 0, lat: 0, spin: 0, steer: 0, air: false, y: w.groundAt(c.x, c.z, c.y), off: !c.b?.open }); car.root.visible = true; w.stuck = 0; w.nearK = null;
+    if (c.q) w.clutter.clearAt(c.x, c.z, .3); else w.crash.settle(c.b); const id = VEHICLE_CLASSES[c.vc] ? c.vc : pickClass(.1); car.setClass(id); car.taken = true; car.bodyMat.color.setHex(c.colour ?? 0x8a8f92); Object.assign(car, { x: c.x, z: c.z, yaw: c.yaw, speed: 0, lat: 0, spin: 0, steer: 0, air: false, y: w.groundAt(c.x, c.z, c.y), off: !c.b?.open }); car.root.visible = true; w.stuck = 0; w.nearK = null;
     board(w, true); w.driving = true; w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4)); if (this.law.seen(c.x, c.z)) w.sim.events.emit('theft', c.x, c.z, { strength: .6, radius: 45, ttl: 15, by: 'player' });
   }
   stop() { this.job = null; this.held = false; this.el?.remove(); this.el = null; }

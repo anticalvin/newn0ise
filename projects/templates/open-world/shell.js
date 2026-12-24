@@ -266,7 +266,7 @@ export class Shell {
     const b = w.life.brief(); $.job.hidden = !b; if (b) { const [n, x, m] = $.job.children; n.textContent = b.name; x.textContent = b.text; m.textContent = [b.d != null && b.d > 6 ? (b.d > 950 ? (b.d / 1000).toFixed(1) + ' km' : Math.round(b.d / 5) * 5 + ' m') : '', b.left != null ? Math.floor(b.left / 60) + ':' + String(b.left % 60).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
     const boat = w.launch.root.visible, air = w.tour.air, ride = w.tour.mode ? w.tour : boat ? w.launch : null, lap = w.venues.lap; $.speed.hidden = !w.driving && !ride; if (ride) { $.speed.firstElementChild.textContent = Math.round(Math.abs(ride.speed) * (boat ? 1.944 : 3.6)); $.speed.children[1].textContent = (boat ? 'knots · ' + w.launch.c.name : air ? 'km/h · ' + Math.max(0, Math.round(me.y - Math.max(0, w.heightAt(me.x, me.z)))) + ' m up' + (w.tour.item.c.kind === 'heli' ? '' : ' · power ' + Math.round(air.throttle * 100) + '%') : 'km/h · ' + (w.tour.item?.c.name || (w.tour.mode === 'bike' ? 'Trail bike' : 'Floatplane'))) + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
     { const r = $.speed.lastElementChild; if (r.textContent) r.textContent = ''; }
-    if (w.driving) { $.speed.firstElementChild.textContent = Math.round(Math.abs(w.car.speed) * 3.6); $.speed.children[1].textContent = 'km/h · ' + w.car.cls.name + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
+    if (w.driving) { $.speed.firstElementChild.textContent = Math.round(Math.abs(w.car.speed) * 3.6); $.speed.children[1].textContent = 'km/h' + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
     const hp = (w.a.player.hp ?? 100) / (w.a.player.maxHp || 120); $.hurt.style.opacity = hp < 0.4 && w.a.player.hp != null ? (0.4 - hp) * 2 : 0;
   }
 }
