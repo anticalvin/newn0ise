@@ -986,9 +986,10 @@
     }
     if (l.type === 'scene' && gpu?.isMesh(l.asset)) {
       /* this layer's own camera: it frames the model without touching the 3D scene it came from, and works with type already laid out around it */
-      context.append(field('Camera orbit °','number',round(l.asset.camera.azimuth),v => gpu.setCamera(l,'azimuth',v),{min:-360,max:360}),
+      context.append(field('Camera orbit °','number',round(l.asset.camera.azimuth),v => gpu.setCamera(l,'azimuth',v),{min:-3600,max:3600}),
         field('Camera tilt °','number',round(l.asset.camera.elevation),v => gpu.setCamera(l,'elevation',v),{min:-89,max:89}),
         field('Camera zoom','number',round(l.asset.camera.zoom*100)/100,v => gpu.setCamera(l,'zoom',v),{min:.3,max:3,step:.05}),
+        action('Turn around',() => { change(() => StudioAnim.turn(l,doc)); window.n0iseMotionPanel?.show('keys'); }),
         action('Reset camera',() => { gpu.resetCamera(l); contextKey = ''; }));
     }
     if (l.type === 'scene' && l.link) context.append(...assetLinkBlock(l));
@@ -5543,10 +5544,11 @@
       openLauncher();
       $('launchStatus').textContent = 'No Lab still could be opened. You can upload a PNG instead.';
     }
-  } else if (location.hash === '#from=3d') {
+  } else if (location.hash === '#from=3d' || location.hash === '#from=3d-animate') {
+    const animate = location.hash.endsWith('animate');
     window.history.replaceState(null,'',location.pathname+location.search);
     backLink('3D','3d.html#back');
-    try { await openFrom3d(); }
+    try { await openFrom3d(); if (animate) { const [l] = selected(); if (l) change(() => StudioAnim.turn(l,doc)); (async () => { for (let i = 0; i < 100 && !(window.n0iseMotion && window.n0iseMotionUI && window.n0iseMotionPanel); i++) await new Promise(r => setTimeout(r,50)); window.n0iseMotionPanel?.show('keys'); notice('Set to go round once. Press play, or move the playhead and change Orbit, Tilt or Camera zoom.'); })(); } }
     catch (error) {
       openLauncher();
       $('launchStatus').textContent = error.message;

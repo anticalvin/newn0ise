@@ -4,7 +4,7 @@
      in:  {p,d,e,delay},          how it arrives, in seconds from the start of its clip
      out: {p,d,e,delay},          how it leaves, ending at the end of its clip
      loop:{p,amt,beats},          what it does in between; one cycle lasts `beats` beats of doc.bpm, counted from doc.beat0
-     tracks:{x:[{t,v,e}],…},      keyframes on x, y, scale, rotation, opacity and fx.<node>.<control>
+     tracks:{x:[{t,v,e}],…},      keyframes on x, y, scale, rotation, opacity, fx.<node>.<control> and, on 3D models, cam.orbit, cam.tilt, cam.zoom
      offset }                     clip-local time of the clip's left edge after a trim or split
    Presets are offsets on top of the layer, so moving or restyling it never breaks its motion. Tracks hold absolute values. */
 const StudioAnim = (() => {
@@ -69,14 +69,18 @@ const StudioAnim = (() => {
   function hash(n) { const x = Math.sin(n*127.1+11.7)*43758.5453; return x-Math.floor(x); }
   function noise(t,seed) { const i = Math.floor(t), f = t-i, k = f*f*(3-2*f), g = n => hash(n+seed*57.3)*2-1; return g(i)*(1-k)+g(i+1)*k; }
 
-  const props = {x:['Position X',-20000,20000],y:['Position Y',-20000,20000],scale:['Scale',1,1000],rotation:['Rotation',-3600,3600],opacity:['Opacity',0,100]};
+  const props = {x:['Position X',-20000,20000],y:['Position Y',-20000,20000],scale:['Scale',1,1000],rotation:['Rotation',-3600,3600],opacity:['Opacity',0,100],'cam.orbit':['Orbit',-3600,3600],'cam.tilt':['Tilt',-89,89],'cam.zoom':['Camera zoom',.3,3]};
+  /* a 3D model layer's own camera. Written as a copy, so export frames and undo steps never share it. */
+  const cams = {'cam.orbit':'azimuth','cam.tilt':'elevation','cam.zoom':'zoom'}, is3d = l => l.type === 'scene' && l.asset?.format === 'studio-mesh' && !!l.asset.camera;
   const fxPath = path => /^fx\.([\w-]{1,64})\.([\w-]{1,40})$/.exec(path);
   const fxNode = (l,m) => l.chain?.nodes.find(n => n.id === m[1] && n.type === 'effect');
   function read(l,path) {
+    if (cams[path]) return is3d(l) ? l.asset.camera[cams[path]] : undefined;
     if (props[path]) return l[path];
     const m = fxPath(path), v = m && fxNode(l,m)?.params.values?.[m[2]]; return fin(v) ? v : undefined;
   }
   function write(l,path,v) {
+    if (cams[path]) { if (is3d(l) && l.asset.camera[cams[path]] !== v) l.asset = {...l.asset,camera:{...l.asset.camera,[cams[path]]:v}}; return; }
     if (props[path]) { if (l[path] !== v) l[path] = v; return; }
     const m = fxPath(path), n = m && fxNode(l,m); if (n?.params.values && n.params.values[m[2]] !== v) n.params.values = {...n.params.values,[m[2]]:v};
   }
@@ -175,6 +179,12 @@ const StudioAnim = (() => {
     if (rest.length) l.anim.tracks[path] = rest; else delete l.anim.tracks[path];
     prune(l); return true;
   }
+  /* a 3D model goes round once (or more, or backwards) over its clip, starting from how it faces now */
+  function turn(l,doc,turns = 1) {
+    if (!is3d(l)) return false;
+    const start = l.start || 0, end = l.dur === undefined ? doc.duration : start+l.dur, from = l.anim?.tracks?.['cam.orbit']?.[0]?.v ?? l.asset.camera.azimuth, a = l.anim ??= {}; (a.tracks ??= {}); delete a.tracks['cam.orbit'];
+    setKey(l,'cam.orbit',start,from%360,'linear'); setKey(l,'cam.orbit',end,from%360+360*turns,'linear'); applyTracks(l,doc.time || 0); return true;
+  }
   /* every distinct key time of a layer, in timeline seconds */
   function keyTimes(l) { const s = new Set(); for (const keys of Object.values(l.anim?.tracks || {})) for (const k of keys) s.add(tick(k.t+(l.start || 0)-(l.anim.offset || 0))); return [...s].sort((a,b) => a-b); }
   /* properties that already have keys and were changed by hand get a key at the playhead */
@@ -203,5 +213,5 @@ const StudioAnim = (() => {
   }
   /* the first moment when everything has arrived: a good poster frame */
   function settled(doc) { let t = 0; for (const l of doc.layers) if (l.anim?.in) t = Math.max(t,(l.start || 0)+(l.anim.in.delay || 0)+l.anim.in.d); return Math.min(tick(t),doc.duration); }
-  return {ease,easeNames,ins,loops,props,read,write,normalize,valueAt,localTime,applyTracks,applyAll,bake,pose,unitPose,posed,moves,prune,setKey,dropKey,keyTimes,autoKey,auto,settled,tick};
+  return {ease,easeNames,ins,loops,props,read,write,normalize,valueAt,localTime,applyTracks,applyAll,bake,pose,unitPose,posed,moves,prune,setKey,dropKey,keyTimes,turn,is3d,autoKey,auto,settled,tick};
 })();

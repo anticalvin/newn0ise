@@ -53,7 +53,7 @@ q('#menubtn').click();await sl(400);const d=q('#dialog');R.push((d.open?'ok   ':
 const bad=[];let n=0;d.querySelectorAll('button,a[href]').forEach(b=>{if(b.closest('form')||b.hidden)return;n++;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(r.width<2||!t||!(t===b||b.contains(t)||t.contains(b)))bad.push(b.id||b.textContent.trim().slice(0,12));if(Math.min(r.width,r.height)<(innerWidth<960?43.5:31.5))bad.push('small:'+(b.id||b.textContent.trim().slice(0,12)));});
 R.push((bad.length?'FAIL ':'ok   ')+n+' menu controls visible and big enough'+(bad.length?' bad: '+bad.join(','):''));
 d.close();
-R.push('ids: '+['undo','redo','save','bUndo','bRedo','bSave','open','find','plugins','cam','rec','cmpbtn','reset','stillbtn','tlbtn','power','shuffle','paint','toolplace','bImport','bExport','bFrame','bGrid','bWalk','bSpin'].filter(i=>q('#'+i)).join(' '));
+R.push('ids: '+['undo','redo','save','bUndo','bRedo','bSave','open','find','plugins','cam','rec','cmpbtn','reset','stillbtn','tlbtn','power','shuffle','paint','toolplace','bImport','bExport','bFrame','bGrid','bWalk'].filter(i=>q('#'+i)).join(' '));
 return R.join('\\n');})()`;
 for(const [pn,path] of [['effects','/effects.html'],['3d','/3d.html']])for(const [vn,w,h,mobile] of [['phone',390,844,true],['desktop',1440,900,false]]){
   await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});
