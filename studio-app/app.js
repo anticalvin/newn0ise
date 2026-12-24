@@ -35,7 +35,7 @@
   function workspaceSize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return mobile.matches ? screenCanvasSize() : [1920,1080];
-    const k = 1920/Math.max(w,h);
+    const k = (mobile.matches ? 2400 : 1920)/Math.max(w,h);
     return aspectCanvasSize(Math.round(w*k),Math.round(h*k));
   }
   let doc = create(preset(),false,workspaceSize()), selection = [];
@@ -235,6 +235,19 @@
     } else if (l.mask) bits.push('mask');
     return bits.join(' · ');
   }
+  /* Opacity, Fill and Blend for the chosen layers sit on top of the list, where every layer editor keeps them */
+  let propsBefore = null;
+  function syncLayerProps() {
+    const box = $('layerProps'), ls = selected().filter(l => canFade(l) && !l.locked), l = ls[0]; box.hidden = !l || rail !== 'layers'; if (!l || propsBefore) return;
+    for (const [id,v] of [['lpOpacity',Math.round(l.opacity)],['lpFill',Math.round(l.fillOpacity ?? 100)]]) { $(id).value = v; $(id).nextElementSibling.textContent = v+'%'; }
+    $('lpFillRow').hidden = l.type === 'adjustment';
+    $('lpBlend').textContent = [...$('blend').options].find(o => o.value === l.blend)?.text || 'Normal';
+  }
+  for (const [id,set] of [['lpOpacity',(l,v) => { l.opacity = v; }],['lpFill',(l,v) => setFill(l,v)]]) {
+    $(id).oninput = e => { propsBefore ??= capture(); const v = e.target.valueAsNumber; e.target.nextElementSibling.textContent = v+'%'; for (const l of selected()) if (canFade(l) && !l.locked) set(l,v); schedule(); };
+    $(id).onchange = () => { const b = propsBefore; propsBefore = null; contextKey = ''; if (b) finish(b); };
+  }
+  $('lpBlend').onclick = () => document.querySelector('.blendbtn')?.click();
   function renderLayers() {
     const list = $('layerlist');
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
@@ -364,6 +377,7 @@
       else shelf.close();
     }
     list.scrollTop = scrollTop;
+    syncLayerProps();
     if (focused) [...list.querySelectorAll('button')].find(b => b.dataset.action === focused.dataset.action)?.focus({preventScroll:true});
     $('removeLayer').disabled = !selection.length;
     $('deleteTool').disabled = !selection.length;
@@ -1367,16 +1381,9 @@
     if (fitted && (!textEdit || textEdit.refit)) {
       if (textEdit) textEdit.refit = false;
       const docked = stageFrame.classList.contains('canvas-docked'), bar = $('tools').getBoundingClientRect(), box = stage.getBoundingClientRect();
-      const f = StudioViewport.fitTransform(w,h,width,height,docked,!docked && bar.height && bar.top > box.top+box.height/2 ? Math.max(0,box.bottom-bar.top) : 0);
+      const free = mobile.matches ? freeArea() : null;
+      const f = free ? StudioViewport.fitPhone(w,h,width,height,free.top,free.bottom) : StudioViewport.fitTransform(w,h,width,height,docked,!docked && bar.height && bar.top > box.top+box.height/2 ? Math.max(0,box.bottom-bar.top) : 0);
       zoom = f.zoom; pan = f.pan;
-      /* phone: centre the artwork in the space between the top bars and the dock, not just inside the stage (the footer tools sit below the stage) */
-      if (matchMedia('(max-width:680px)').matches && !adjusting) {
-        const sr = stage.getBoundingClientRect(), top = document.querySelector('.documentbar')?.getBoundingClientRect(), dock = document.querySelector('.mobilebar')?.getBoundingClientRect();
-        if (top && dock && dock.top > top.bottom) {
-          const want = (top.bottom+dock.top)/2-(sr.top+sr.height/2), room = Math.max(0,(height-h*zoom)/2);
-          pan = {x:pan.x,y:Math.max(-room,Math.min(room,want))};
-        }
-      }
     }
     /* the composition is drawn at screen resolution, so a change of zoom must redraw it (debounced), otherwise vectors stay soft until the next edit */
     { const rs = renderScale(); if (Math.abs(rs-lastRenderScale) > .01) { lastRenderScale = rs; clearTimeout(scaleTimer); scaleTimer = setTimeout(() => { if (view !== 'spatial') schedule(); },90); } }
@@ -1385,7 +1392,7 @@
     board.style.height = h*zoom+'px';
     applyBoardTransform();
     overlay.setAttribute('viewBox',`0 0 ${w} ${h}`);
-    $('dimension').textContent = `${w} × ${h} · ${Math.round(zoom*100)}%`;
+    $('dimension').textContent = `${w} × ${h} · ${Math.round(zoom*100)}%`; { const pill = $('viewPill'); if (pill) pill.textContent = Math.round(zoom*100)+'%'; }
     positionTextEdit(); if (textEdit) keepCaretVisible();
     if (view === 'spatial' && activeLayer() && !gpu?.enter(activeLayer(),w,h)) {
       setView('canvas');
@@ -1393,6 +1400,35 @@
     }
     drawOverlay();
   }
+  /* phones: the canvas owns the screen and the bars float over it. This is the part of the stage no bar or panel covers, in stage pixels. */
+  function freeArea() {
+    const r = stage.getBoundingClientRect(), mid = r.top+r.height/2; let top = 0, bottom = r.height;
+    for (const el of [document.querySelector('.app>.top'),document.querySelector('.stagefoot'),document.querySelector('.mobilebar'),$('adjTray'),$('left'),$('right'),$('typebar')]) {
+      if (!el || !el.offsetHeight) continue; const b = el.getBoundingClientRect(); if (b.bottom <= r.top || b.top >= r.bottom) continue;
+      if (b.top < mid && b.bottom < mid) top = Math.max(top,b.bottom-r.top); else bottom = Math.min(bottom,b.top-r.top);
+    }
+    return bottom-top < 80 ? {top:0,bottom:r.height} : {top,bottom};
+  }
+  /* a panel opened over the canvas: slide the artwork just far enough that the selected layer is still in view. The zoom never changes, and closing puts it back. */
+  let revealed = null;
+  function reveal(on,layers = visibleSelection()) {
+    if (!mobile.matches || view !== 'canvas') { revealed = null; return; }
+    if (!on) {
+      const was = revealed; revealed = null;
+      if (was && Math.abs(was.zoom-zoom) < 1e-6) { pan = was.pan; fitted = was.fitted; glide(); layout(); }
+      return;
+    }
+    const free = freeArea(), sr = stage.getBoundingClientRect(), br = board.getBoundingClientRect(), pad = 18, [,h] = dims();
+    const real = layers.filter(l => !['background','adjustment','crt'].includes(l.type)), b = real.length ? boxFor(real) : {top:0,bottom:h};
+    if (!b || !Number.isFinite(b.top)) return;
+    const y0 = br.top-sr.top+clamp(b.top,0,h)*zoom, y1 = br.top-sr.top+clamp(b.bottom,0,h)*zoom, room = free.bottom-free.top-pad*2;
+    let dy = 0;
+    if (y1-y0 > room) dy = (free.top+free.bottom)/2-(y0+y1)/2; else if (y1 > free.bottom-pad) dy = free.bottom-pad-y1; else if (y0 < free.top+pad) dy = free.top+pad-y0;
+    if (Math.abs(dy) < 1) return;
+    revealed ??= {pan:{...pan},zoom,fitted}; fitted = false; pan = {x:pan.x,y:pan.y+dy}; glide(); applyBoardTransform(); drawOverlay();
+  }
+  let glideTimer = 0;
+  function glide() { board.classList.add('gliding'); clearTimeout(glideTimer); glideTimer = setTimeout(() => board.classList.remove('gliding'),340); }
   function applyBoardTransform() { board.style.transform = `translate(calc(-50% + ${pan.x}px), calc(-50% + ${pan.y}px))`; }
   function fit() { fitted = true; layout(); }
   function schedule() {
@@ -1572,7 +1608,7 @@
     if (points && (tool === 'select' || tool === 'crop' || tool === 'direct') && gesture?.kind !== 'pinch') {
       if (tool === 'crop') svg('polygon',{points:points.map(xy).join(' '),class:'outline'});
       else {
-        for (const l of layers) silhouette(l,w,h,'select');
+        if (!mobile.matches) for (const l of layers) silhouette(l,w,h,'select');   /* on a small screen the box is enough; a halo smudges the letters */
         if (layers.length > 1) svg('polygon',{points:points.map(xy).join(' '),class:'groupbox'});
       }
       if (editAnchors && layers[0]?.type === 'path' && (tool === 'select' || tool === 'direct')) {
@@ -1667,9 +1703,103 @@
     if (seg < 0) return;
     change(() => { const r = StudioPath.split(l.points,!!l.closed,seg,.5,l.breaks); l.points = r.points; if (r.breaks) l.breaks = r.breaks; anchorSel = r.index; contextKey = ''; });
   }
+  /* ---- the phone's contextual bar: what you can do to the thing you just tapped, as labelled icons in one scrolling row.
+     A number (opacity, size…) takes the row over as one long slider, then hands it back. ---- */
+  let hudMode = null, hudLive = false;
+  const hudIcons = {edit:'<path d="M5.500 7V5h10v2M10.500 5v14M8 19h5"/><path d="M18.500 11v9M17 11h3M17 20h3"/>',font:'<path d="M4 18 9 6l5 12M5.700 14h6.600"/><path d="M20 18v-6M20 15a2.500 2.500 0 1 0-5 0 2.500 2.500 0 0 0 5 0z"/>',
+    size:'<path d="M4 9V6h10v3M9 6v12M14 14v-2h6v2M17 12v6"/>',opacity:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',fill:'<path d="M12 4s6 6.400 6 10.200A6 6 0 0 1 6 14.200C6 10.400 12 4 12 4z"/><path d="M6.300 14h11.400"/>',
+    blend:'<circle cx="9.500" cy="12" r="5.500"/><circle cx="14.500" cy="12" r="5.500"/>',effects:'<path d="M12 4l1.700 5.300L19 11l-5.300 1.700L12 18l-1.700-5.300L5 11l5.300-1.700z"/><path d="M18.500 16v4M16.500 18h4"/>',adjust:'<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+    crop:'<path d="M7 3v14h14M3 7h14v14"/>',mask:'<rect x="4" y="5" width="16" height="14" rx="2.500"/><circle cx="12" cy="12" r="3.500"/>',duplicate:'<rect x="4" y="4" width="11" height="11" rx="2.500"/><path d="M9 18v0a2.500 2.500 0 0 0 2.500 2.500H18A2.500 2.500 0 0 0 20.500 18v-6.500A2.500 2.500 0 0 0 18 9"/>',
+    up:'<path d="M12 19V6M7 11l5-5 5 5"/>',down:'<path d="M12 5v13M7 13l5 5 5-5"/>',bin:'<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/>',group:'<rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 2.500"/><rect x="8" y="8" width="8" height="8" rx="1.500"/>',merge:'<path d="M6 4v5l6 5 6-5V4M12 14v6"/>',
+    align:'<path d="M4 4v16M8 8h12M8 15h7"/>',points:'<path d="M5 18C5 9 19 15 19 6"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/>',ratio:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 14v-2.500h2.500M16 10v2.500h-2.500"/>',back:'<path d="M14.500 6 8.500 12l6 6"/>',lock:'<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',outline:'<rect x="5" y="5" width="14" height="14" rx="3" stroke-width="3"/>',motion:'<path d="M4 12h3l2-6 4 12 2.500-6H20"/>',retouch:'<path d="m13.500 6.500 4 4L9 19l-4-4z"/><path d="M10 10l4 4"/>',spacing:'<path d="M4 5v14M20 5v14M8 15l4-8 4 8M9.500 12.500h5"/>',line:'<path d="M12 5v14M9.500 7.500 12 5l2.500 2.500M9.500 16.500 12 19l2.500-2.500M4 6h2M4 12h2M4 18h2M18 6h2M18 12h2M18 18h2"/>',options:'<circle cx="6" cy="12" r="1.500" fill="currentColor"/><circle cx="12" cy="12" r="1.500" fill="currentColor"/><circle cx="18" cy="12" r="1.500" fill="currentColor"/>'};
+  function hudChip(icon,label,run,opts = {}) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hchip'+(opts.danger ? ' danger' : '');
+    b.innerHTML = opts.swatch ? '<i class="hsw"></i>' : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${hudIcons[icon] || ''}</svg>`;
+    if (opts.swatch) b.firstChild.style.background = opts.swatch;
+    b.append(Object.assign(document.createElement('span'),{textContent:label})); b.disabled = !!opts.off;
+    if (opts.pressed !== undefined) b.setAttribute('aria-pressed',String(opts.pressed));
+    b.onclick = () => { navigator.vibrate?.(8); run(b); }; hud.append(b); return b;
+  }
+  /* a colour chip opens the system picker and previews live; one visit is one undo step */
+  function hudColour(label,value,set) {
+    const wrap = document.createElement('label'); wrap.className = 'hchip'; wrap.innerHTML = '<i class="hsw"></i>'; wrap.firstChild.style.background = value;
+    const input = Object.assign(document.createElement('input'),{type:'color',value}); input.setAttribute('aria-label',label); let before = null;
+    input.oninput = () => { before ??= capture(); hudLive = true; set(input.value); wrap.firstChild.style.background = input.value; schedule(); };
+    input.onchange = () => { before ??= capture(); set(input.value); rememberColor(input.value); hudLive = false; contextKey = ''; const b = before; before = null; finish(b); };
+    wrap.append(input,Object.assign(document.createElement('span'),{textContent:label})); hud.append(wrap);
+  }
+  const hudBack = run => { const b = hudChip('back','Back',run); b.classList.add('hback'); b.setAttribute('aria-label','Back'); return b; };
+  function hudSlider({label,min,max,step = 1,get,set,unit = '%',live}) {
+    hudBack(() => { hudMode = null; hudKey = ''; syncHud(); });
+    const box = document.createElement('div'); box.className = 'hslide';
+    const name = Object.assign(document.createElement('span'),{textContent:label}), out = document.createElement('output'), input = Object.assign(document.createElement('input'),{type:'range',min,max,step,value:get(),className:'slider'});
+    input.setAttribute('aria-label',label); const show = () => { out.textContent = Math.round(get()*100)/100+unit; }; let before = null; show();
+    input.oninput = () => { if (!live) before ??= capture(); hudLive = true; set(input.valueAsNumber); show(); if (!live) schedule(); };
+    input.onchange = () => { hudLive = false; if (live) { live(); return; } contextKey = ''; const b = before; before = null; if (b) finish(b); };
+    out.onclick = () => { const v = prompt(label,String(Math.round(get()))); if (v === null || !Number.isFinite(+v)) return; const n = clamp(+v,min,max); if (live) { set(n); live(); } else change(() => set(n)); contextKey = ''; hudKey = ''; syncHud(); };
+    box.append(name,input,out); hud.append(box);
+  }
+  const fillOf = l => l.fillOpacity ?? 100, setFill = (l,v) => { if (v >= 100) delete l.fillOpacity; else l.fillOpacity = v; };
+  const canFade = l => l && !['background','crt','group'].includes(l.type);
+  function hudFonts(l) {
+    hudBack(() => { hudMode = null; hudKey = ''; syncHud(); });
+    for (const [name] of StudioFonts.list) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hfont'; b.textContent = {'sans-serif':'Sans','serif':'Serif','monospace':'Mono'}[name] || name;
+      b.setAttribute('aria-pressed',String(l.font === name)); b.dataset.font = name;
+      b.onclick = () => { navigator.vibrate?.(8); useFont(l,name); hud.querySelectorAll('.hfont').forEach(x => x.setAttribute('aria-pressed',String(x === b))); }; hud.append(b);
+    }
+    /* faces load as they scroll into view, so opening the row costs nothing */
+    const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const f = e.target.dataset.font; Promise.resolve(StudioFonts.load(f,400)).then(() => { e.target.style.fontFamily = StudioFonts.css(f); },() => {}); } },{root:hud,rootMargin:'0px 200px'});
+    hud.querySelectorAll('.hfont').forEach(b => io.observe(b)); requestAnimationFrame(() => hud.querySelector('.hfont[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}));
+  }
+  const hudGo = mode => () => { hudMode = mode; hudKey = ''; syncHud(); };
+  function phoneSelection(ls) {
+    const l = ls[0], one = ls.length === 1, each = f => v => ls.forEach(x => f(x,v));
+    const modes = {
+      opacity:{label:'Opacity',min:0,max:100,get:() => l.opacity,set:each((x,v) => { x.opacity = v; })},
+      fill:{label:'Fill',min:0,max:100,get:() => fillOf(l),set:each(setFill)},
+      size:{label:'Text size',min:8,max:600,unit:'',get:() => l.fontSize,set:v => { l.fontSize = v; }},
+      spacing:{label:'Letter spacing',min:-150,max:800,unit:'',get:() => l.letterSpacing || 0,set:v => { if (v) l.letterSpacing = v; else delete l.letterSpacing; }},
+      leading:{label:'Line height',min:.6,max:2.5,step:.02,unit:'×',get:() => l.lineHeight || 1.16,set:v => { l.lineHeight = v; }},
+      outline:{label:'Outline',min:0,max:80,unit:' px',get:() => l.strokeWidth || 0,set:v => { l.strokeWidth = v; if (v && !/^#[0-9a-f]{6}$/i.test(l.stroke || '')) l.stroke = '#ffffff'; }}
+    };
+    if (hudMode === 'font' && l.type === 'text') { hudFonts(l); return; }
+    if (hudMode && modes[hudMode]) { hudSlider(modes[hudMode]); return; }
+    hudMode = null;
+    if (!one) {
+      hudChip('group','Group',groupLayers); hudChip('merge','Merge',() => mergeLayers('selected'));
+      hudChip('align','Align',() => menu('Align to the canvas',[['Left',() => alignLayers(ls,'x',0)],['Centre',() => alignLayers(ls,'x',.5)],['Right',() => alignLayers(ls,'x',1)],['Top',() => alignLayers(ls,'y',0)],['Middle',() => alignLayers(ls,'y',.5)],['Bottom',() => alignLayers(ls,'y',1)]]));
+    } else {
+      if (l.type === 'text') { hudChip('edit','Edit',() => startTextEdit(l)); hudChip('font','Font',hudGo('font')); hudChip('size','Size',hudGo('size')); }
+      if (l.type === 'image') hudChip('crop','Crop',() => setTool('crop'));
+      if (l.type === 'path') hudChip('points','Points',toggleAnchors);
+      if (/^#[0-9a-f]{6}$/i.test(l.fill || '') && ['shape','text','path','background'].includes(l.type)) hudColour('Colour',l.fill,v => { l.fill = v; });
+      else if (/^#[0-9a-f]{6}$/i.test(l.stroke || '')) hudColour('Stroke',l.stroke,v => { l.stroke = v; });
+    }
+    if (ls.every(canFade)) { hudChip('opacity','Opacity',hudGo('opacity')); hudChip('fill','Fill',hudGo('fill')); hudChip('blend','Blend',() => document.querySelector('.blendbtn')?.click()); }
+    if (one && compatible(l)) hudChip('effects','Effects',openEffects);
+    if (one) hudChip('adjust','Adjust',() => setSheet('adjust'));
+    if (one && StudioLayerFx.canMask(l)) hudChip('mask','Mask',() => maskMenu(l));
+    if (one && l.type === 'text') { hudChip('spacing','Spacing',hudGo('spacing')); hudChip('line','Leading',hudGo('leading')); }
+    if (one && ['shape','text','path'].includes(l.type)) hudChip('outline','Outline',hudGo('outline'));
+    hudChip('motion','Animate',() => window.n0iseMotionPanel?.show('in'));
+    if (one && stretchable(ls)) hudChip('ratio',constrain ? 'Ratio' : 'Free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; hudKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
+    hudChip('duplicate','Duplicate',duplicateLayers); hudChip('up','Forward',() => reorder(-1),{off:!canReorder(-1)}); hudChip('down','Back',() => reorder(1),{off:!canReorder(1)});
+    hudChip('lock','Lock',() => change(() => ls.forEach(x => { x.locked = true; }))); hudChip('bin','Delete',remove,{danger:true});
+  }
+  function maskMenu(l) {
+    const [w,h] = dims();
+    menu('Mask '+layerLabel(l),[
+      ...(psel ? [['Use the pixel selection',pselMakeMask]] : []),
+      ['Fade out',() => change(() => { l.mask = StudioLayerFx.newMask('gradient',w,h); contextKey = ''; })],
+      ['Rectangle',() => change(() => { l.mask = StudioLayerFx.newMask('rect',w,h); contextKey = ''; })],
+      ['Ellipse',() => change(() => { l.mask = StudioLayerFx.newMask('ellipse',w,h); contextKey = ''; })],
+      ...(l.mask ? [['Invert the mask',() => change(() => { l.mask.invert = !l.mask.invert; contextKey = ''; })],['Remove the mask',() => change(() => { delete l.mask; contextKey = ''; })]] : [])
+    ]);
+  }
   function syncHud() {
-    if (!hud) return;
-    const hasArtwork = doc.layers.length > 0;
+    if (!hud || hudLive) return;
+    const hasArtwork = doc.layers.some(l => l.type !== 'background');
     stageFrame.classList.toggle('has-artwork',hasArtwork);
     const showEmpty = !hasArtwork && !doc.artboardLocked && tool === 'select' && (!mobile.matches || sheet === 'canvas') && view === 'canvas';
     if (emptyCanvas.hidden === showEmpty) emptyCanvas.hidden = !showEmpty;
@@ -1677,9 +1807,11 @@
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
-    const key = [hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    const key = [mobile.matches,hudMode,mobile.matches && [l?.opacity,l?.fillOpacity,l?.fontSize,l?.strokeWidth,!!l?.mask,canReorder(-1),canReorder(1)].join(),hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
     if (key === hudKey && hud.targetLayer === l) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
-    hud.targetLayer = l; hudKey = key; hud.replaceChildren();
+    const keepAt = hud.dataset.of === (l?.id || '')+tool ? hud.scrollLeft : 0; hud.dataset.of = (l?.id || '')+tool;
+    if (hud.targetLayer?.id !== l?.id) hudMode = null;
+    hud.targetLayer = l; hudKey = key; hud.replaceChildren(); requestAnimationFrame(() => { if (!hudMode) hud.scrollLeft = keepAt; });
     const btn = (label,run,opts = {}) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!opts.off;
       if (opts.pressed !== undefined) b.setAttribute('aria-pressed',String(opts.pressed));
@@ -1715,7 +1847,9 @@
 
       btn('Select',() => { pickArmed = !pickArmed; hudKey = ''; notice(pickArmed ? 'Tap an object to select it.' : 'Select off.'); syncHud(); },{pressed:pickArmed});
     }
-    if (tool === 'select' && l && !editing && !l.locked && !doc.artboardLocked) {
+    if (mobile.matches && tool === 'select' && l && !editing && !doc.artboardLocked) {
+      if (l.locked) hudChip('lock','Unlock',() => change(() => visibleSelection().forEach(x => { x.locked = false; }))); else phoneSelection(visibleSelection());
+    } else if (tool === 'select' && l && !editing && !l.locked && !doc.artboardLocked) {
       if (selection.length === 1) {
         if (l.type === 'text') btn('Edit text',() => startTextEdit(l));
         if (l.type === 'image') btn('Crop',() => setTool('crop'));
@@ -1729,7 +1863,7 @@
       btn('Raise',() => reorder(-1));
       btn('Lower',() => reorder(1));
     }
-    if (sizing) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
+    if (sizing && !mobile.matches) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
     if (penning && pen.length) {
       btn('Undo point',() => { pen.pop(); drawOverlay(); });
       btn('Close path',() => penFinish(true),{off:pen.length < 3});
@@ -1793,7 +1927,8 @@
     for (const name of ['left','right']) $(name).classList.toggle('mobileopen',name === sheet);
     stateButtons('[data-mobile]',sheet,'mobile');
     adjustTrayMode(was);
-    hudKey = ''; syncHud();
+    hudMode = null; hudKey = ''; syncHud();
+    if (mobile.matches) requestAnimationFrame(() => reveal(sheet !== 'canvas'));
   }
   /* ---- phone panels: a grab handle on top of Layers and Inspector. Drag it (or the panel head) to size the panel against the
      picture: it follows the finger, snaps to short, half or tall on release, and a fling or drag below the short stop closes it.
@@ -1962,6 +2097,7 @@
   };
   function zoomAt(x,y,value) {
     if (viewBlocked()) return;
+    revealed = null;
     const p = position(x,y), r = stage.getBoundingClientRect(), [w,h] = dims();
     const min = Math.min(.05,zoom);
     zoom = clamp(value,min,4);
@@ -2280,6 +2416,27 @@
 
   const measure = document.createElement('output');
   measure.className = 'transform-readout'; stage.append(measure);
+  const hitText = (p,w,h) => { const l = doc.layers.find(l => l.type === 'text' && !l.locked && shown(l) && R.inside(l,p,w,h,12/zoom)); return l ?? null; };
+  let tapped = null, lastTap = {t:0,id:null};
+  /* the Text tool edits the line you tap, and only starts a new one on empty canvas */
+  function placeText(p) {
+    const [w,h] = dims(), hit = hitText(p,w,h);
+    if (hit) { startTextEdit(hit); return; }
+    const before = capture(), l = build('text',{text:'',x:p.x-w/2,y:p.y-h/2,...(mobile.matches ? {align:'center'} : {})});
+    insert([l]);
+    afterUse('text');
+    sync();
+    startTextEdit(l,before);
+  }
+  /* touch has no reliable double-click (the canvas cancels the browser's own), so a second tap on the selected layer opens it */
+  function tapAgain(l) {
+    if (l.locked || doc.artboardLocked) return;
+    const twice = lastTap.id === l.id && performance.now()-lastTap.t < 420; lastTap = {t:performance.now(),id:l.id};
+    if (l.type === 'text') startTextEdit(l);
+    else if (twice && l.type === 'procgraph') openProcEditor(l);
+    else if (twice && l.type === 'path') toggleAnchors();
+    else if (twice && l.type === 'image') setTool('crop');
+  }
   function endGesture(cancelled) {
     measure.textContent = '';
     const g = gesture;
@@ -2291,6 +2448,8 @@
     if (!g) { drawOverlay(); return; }
     if (g.kind === 'pan' && g.tapAnchor && !g.moved && !cancelled) { anchorSel = -1; contextKey = ''; syncInspector(); drawOverlay(); return; }
     if (g.kind === 'picker') { if (!cancelled) commitPick(g); return; }
+    if (g.kind === 'texttap') { if (!cancelled && !g.moved) placeText(g.p); return; }
+    if (g.kind === 'move') { const over = g.bin; canvasBin(false); if (over && !cancelled) { restore(g.before); deleteLayers(g.items.map(i => i.l.id)); return; } if (!g.moved && !cancelled && g.touch) { drawOverlay(); if (g.again) tapAgain(g.hit); else lastTap = {t:performance.now(),id:g.hit?.id}; return; } }
     if (cancelled) {
       if (g.kind === 'pen') pen.pop();
       if (g.before && g.edited) restore(g.before);
@@ -2369,7 +2528,12 @@
   stage.addEventListener('pointerdown',e => {
     if (view === 'spatial' || e.target.closest('button,#textEdit,#inlineText') || e.button > 1) return;
     if (doc.artboardLocked && e.button === 0 && pointers.size < 2) { if (e.pointerType !== 'touch') notice('Artboard is locked. Right-click it to unlock.'); return; }
-    if (textEdit) { finishTextEdit(); return; }
+    if (textEdit) {
+      const was = textEdit.layer.id, [w0,h0] = dims(), at = position(e.clientX,e.clientY); finishTextEdit();
+      /* straight on to the next line of text: one tap, no closing first */
+      const next = hitText(at,w0,h0); if (next && next.id !== was) { tapped = {l:next,id:e.pointerId}; if (e.pointerType !== 'touch') { startTextEdit(next); e.preventDefault(); } }
+      return;
+    }
     stage.focus({preventScroll:true});
     if (e.pointerType === 'touch') {
       e.preventDefault();
@@ -2389,7 +2553,7 @@
     const p = position(e.clientX,e.clientY), [w,h] = dims();
     const inside = p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h;
     const multi = e.shiftKey || e.metaKey || e.ctrlKey;
-    const base = {pointer:e.pointerId,sx:e.clientX,sy:e.clientY,p,moved:false,edited:false};
+    const base = {pointer:e.pointerId,sx:e.clientX,sy:e.clientY,p,moved:false,edited:false,touch:e.pointerType === 'touch'};
     const handle = e.target.dataset.handle;
     const anchor = e.target.dataset.anchor;
     const layers = visibleSelection();
@@ -2456,11 +2620,12 @@
       }
       if (hit && multi) { select(toggleId(selection,hit.id)); return; }
       if (hit || (inside && inGroup)) {
+        const wasPicked = selection.length === 1 ? selection[0] : null;
         if (hit && !selection.includes(hit.id)) select([hit.id]);
         const moving = visibleSelection();
         const targets = doc.layers.filter(l => shown(l) && l.type !== 'group' && l.opacity && !selection.includes(l.id) &&
           l.type !== 'background' && l.type !== 'crt' && l.type !== 'adjustment').map(l => R.bounds(l,w,h));
-        gesture = {...base,kind:'move',items:snapshotTransforms(moving),bounds:boxFor(moving),targets,before:capture()};
+        gesture = {...base,kind:'move',again:!!hit && wasPicked === hit.id,hit,items:snapshotTransforms(moving),bounds:boxFor(moving),targets,before:capture()};
       } else {
         const keep = multi ? [...selection] : [];
         if (!multi) select([]);
@@ -2494,11 +2659,9 @@
       drawOverlay();
     } else if (tool === 'text') {
       e.preventDefault();
-      const before = capture(), l = build('text',{text:'',x:p.x-w/2,y:p.y-h/2});
-      insert([l]);
-      afterUse('text');
-      sync();
-      startTextEdit(l,before);
+      /* on a phone the keyboard only opens from the end of a tap, and a drag should not leave a stray line behind */
+      if (e.pointerType === 'touch') { gesture = {...base,kind:'texttap'}; try { stage.setPointerCapture(e.pointerId); } catch {} return; }
+      placeText(p);
       return;
     } else if (tool === 'crop') {
       if (active?.type !== 'image') { notice('Select an image to crop it.'); return; }
@@ -2523,23 +2686,25 @@
     const [w,h] = dims();
     const created = !!before;
     const measured = textWidth(l);
-    const anchor = {x:created ? l.x+w/2 : l.x+w/2-measured/2,
-      y:l.y+h/2-l.fontSize*.45};
+    /* the edge that stays put while you type follows the alignment, at the layer's real size, so opening a line never moves it */
+    const docked = mobile.matches, side = {left:.5,center:0,right:-.5}[l.align || 'left'];
+    const anchor = {x:created ? l.x+w/2 : l.x+w/2-side*measured*l.scale/100,
+      y:created ? l.y+h/2-l.fontSize*.45 : l.y+h/2-l.fontSize*.45*l.scale/100};
     const input = document.createElement('textarea');
     input.id = 'inlineText';
-    input.className = 'inline-text';
+    input.className = docked ? 'type-field' : 'inline-text';
     input.setAttribute('aria-label','Type on canvas');
     input.maxLength = 2000;
     input.rows = 1;
     input.wrap = 'off';
     input.placeholder = 'Type here…';
     input.value = l.text;
-    board.append(input);
-    textEdit = {layer:l,before:before ?? capture(),original:l.text,created,anchor,input,viewport:{zoom,pan:{...pan},fitted},stageW:stage.clientWidth};
+    if (docked) typeDock(l,input); else board.append(input);
+    textEdit = {docked,size0:l.fontSize,layer:l,before:before ?? capture(),original:l.text,created,anchor,input,viewport:{zoom,pan:{...pan},fitted},stageW:stage.clientWidth};
     inlineText = input;
     positionTextEdit();
     input.focus({preventScroll:true});
-    input.setSelectionRange(input.value.length,input.value.length);
+    if (docked && l.text === 'Text') input.select(); else input.setSelectionRange(input.value.length,input.value.length);
     keepCaretVisible();
     window.visualViewport?.addEventListener('resize',keepCaretVisible); window.visualViewport?.addEventListener('scroll',keepCaretVisible);
   }
@@ -2547,11 +2712,34 @@
   function keepCaretVisible() {
     const edit = textEdit; if (!edit || !edit.input.isConnected) return;
     const vv = window.visualViewport; if (!vv) return;
+    if (edit.docked) { placeTypebar(); reveal(true,[edit.layer]); return; }
     const r = edit.input.getBoundingClientRect(), pad = 14, top = vv.offsetTop+pad, bottom = vv.offsetTop+vv.height-pad;
     let dy = 0;
     if (r.bottom > bottom) dy = bottom-r.bottom; else if (r.top < top && r.height < bottom-top) dy = top-r.top;
     if (Math.abs(dy) < 1) return;
     pan = {x:pan.x,y:pan.y+dy}; applyBoardTransform(); drawOverlay();
+  }
+  /* phones type in a bar that rides on top of the keyboard. The field is ordinary text at 16 px (so iOS never zooms), and the canvas shows the real type as you go. */
+  function typeDock(l,input) {
+    const bar = $('typebar'), el = (t,p) => Object.assign(document.createElement(t),p);
+    const mark = () => { if (textEdit) textEdit.restyled = true; positionTextEdit(); schedule(); };
+    const keep = b => { b.addEventListener('pointerdown',e => e.preventDefault()); return b; };
+    const glyph = {left:'M4 6h16M4 12h10M4 18h13',center:'M4 6h16M7 12h10M5.5 18h13',right:'M4 6h16M10 12h10M7 18h13'}, order = ['left','center','right'];
+    const align = keep(el('button',{type:'button',className:'tb-b'})), paint = () => { const a = l.align || 'left'; align.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="${glyph[a]}"/></svg>`; align.setAttribute('aria-label','Align: '+a); };
+    align.onclick = () => { const a = order[(order.indexOf(l.align || 'left')+1)%3], w0 = textWidth(l)*l.scale/100, [w] = dims(); if (a === 'left') delete l.align; else l.align = a; textEdit.anchor.x = l.x+w/2-{left:.5,center:0,right:-.5}[a]*w0; paint(); mark(); };
+    const size = el('input',{type:'range',className:'slider',min:12,max:Math.max(400,l.fontSize),value:l.fontSize}); size.setAttribute('aria-label','Text size');
+    size.oninput = () => { textEdit.size0 = l.fontSize = size.valueAsNumber; mark(); };
+    const col = el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(l.fill) ? l.fill : '#ffffff'}); col.setAttribute('aria-label','Text colour');
+    col.oninput = () => { l.fill = col.value; mark(); }; col.onchange = () => { setPaint(col.value); input.focus({preventScroll:true}); };
+    const done = keep(el('button',{type:'button',className:'tb-done',textContent:'Done'})); done.onclick = () => { finishTextEdit(); setTool('select'); };
+    const row = el('div',{className:'tb-row'}); row.append(align,size,col,done);
+    bar.replaceChildren(input,row); bar.hidden = false; paint(); placeTypebar();
+  }
+  function placeTypebar() {
+    const bar = $('typebar'), vv = window.visualViewport; if (bar.hidden) return;
+    if (vv && vv.offsetTop > 0) window.scrollTo(0,0);   /* iOS nudges the page to show the field; the bar already sits above the keyboard */
+    const covered = vv ? Math.max(0,innerHeight-vv.height-vv.offsetTop) : 0;
+    bar.style.bottom = covered+'px'; bar.classList.toggle('typing',covered > 80);
   }
   function textWidth(l) {
     const ctx = canvas.getContext('2d');
@@ -2565,9 +2753,15 @@
     const edit = textEdit;
     if (!edit || !edit.input.isConnected) return;
     const {layer:l,input,anchor} = edit, [w,h] = dims();
-    const width = textWidth(l);
-    l.x = anchor.x + width*l.scale/200 - w/2;
+    if (edit.docked && edit.created) {   /* a new line on a phone shrinks to stay on the canvas instead of running off it */
+      l.fontSize = edit.size0; const wide = textWidth(l)*l.scale/100, most = w*.92;
+      if (wide > most) l.fontSize = Math.max(8,Math.floor(edit.size0*most/wide));
+    }
+    const width = textWidth(l), side = {left:.5,center:0,right:-.5}[l.align || 'left'];
+    l.x = anchor.x + side*width*l.scale/100 - w/2;
+    if (edit.docked && edit.created) { const half = width*l.scale/200, m = Math.max(0,w/2-half-w*.03); l.x = clamp(l.x,-m,m); }
     l.y = anchor.y + l.fontSize*.45*l.scale/100 - h/2;
+    if (edit.docked) return;
     const lines = Math.max(1,input.value.split('\n').length);
     input.style.left = `${anchor.x*100/w}%`;
     input.style.top = `${anchor.y*100/h}%`;
@@ -2587,25 +2781,26 @@
     const edit = textEdit;
     textEdit = null;
     edit.input.remove();
-    inlineText = null;
+    inlineText = null; $('typebar').hidden = true; if (edit.docked) reveal(false);
     window.visualViewport?.removeEventListener('resize',keepCaretVisible); window.visualViewport?.removeEventListener('scroll',keepCaretVisible);
     /* closing: put the view back where it was unless the person zoomed in the meantime; a fitted view refits to the space that is there now */
-    if (edit.viewport && Math.abs(zoom-edit.viewport.zoom) < 1e-6) { pan = {...edit.viewport.pan}; fitted = edit.viewport.fitted; }
+    if (!edit.docked && edit.viewport && Math.abs(zoom-edit.viewport.zoom) < 1e-6) { pan = {...edit.viewport.pan}; fitted = edit.viewport.fitted; }
     layout();
     if (cancelled || (edit.created && !edit.layer.text.trim())) {
       restore(edit.before);
-    } else if (edit.created || edit.original !== edit.layer.text) {
+    } else if (edit.created || edit.original !== edit.layer.text || edit.restyled) {
       contextKey = '';
       finish(edit.before);
     }
   }
-  board.addEventListener('input',e => {
+  for (const host of [board,$('typebar')]) {
+  host.addEventListener('input',e => {
     if (e.target !== inlineText || !textEdit) return;
     textEdit.layer.text = e.target.value;
     positionTextEdit();
     schedule();
   });
-  board.addEventListener('keydown',e => {
+  host.addEventListener('keydown',e => {
     if (e.target !== inlineText || e.isComposing) return;
     if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
@@ -2614,11 +2809,13 @@
       stage.focus({preventScroll:true});
     }
   });
-  board.addEventListener('focusout',e => {
+  host.addEventListener('focusout',e => {
+    if (textEdit?.docked && $('typebar').contains(e.relatedTarget)) return;   /* size, colour and alignment belong to the edit */
     /* on a phone, reaching for the Inspector must not delete the text you just placed: keep an empty new line as "Text" */
     if (e.target === inlineText && textEdit?.created && mobile.matches && !textEdit.layer.text.trim() && !textEdit.cancelling) { textEdit.layer.text = 'Text'; textEdit.original = ''; }
     if (e.target === inlineText) finishTextEdit();
   });
+  }
   stage.addEventListener('dblclick',e => {
     if ((tool !== 'select' && tool !== 'direct') || view === 'spatial' || e.target.closest('button,#textEdit,#inlineText')) return;
     const p = position(e.clientX,e.clientY), [w,h] = dims();
@@ -2651,6 +2848,15 @@
     }).join(' ')};
   }
 
+  /* moving a layer on a phone brings up a bin at the bottom: let go over it to delete */
+  function canvasBin(show,x,y) {
+    let b = $('canvasBin');
+    if (!show) { if (b) b.classList.remove('on','over'); board.classList.remove('binning'); return false; }
+    if (!b) { b = document.createElement('div'); b.id = 'canvasBin'; b.className = 'canvasbin'; b.setAttribute('aria-hidden','true'); b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg>'; document.body.append(b); void b.offsetWidth; }
+    b.classList.add('on'); const r = b.getBoundingClientRect(), over = Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2)) < r.width/2+26;
+    b.classList.toggle('over',over); board.classList.toggle('binning',over);
+    return over;
+  }
   function setHover(id) {
     if (hoverId === id) return;
     hoverId = id;
@@ -2725,6 +2931,7 @@
       }
       for (const item of g.items) Object.assign(item.l,{x:round(item.x+x),y:round(item.y+y)});
       measure.textContent = 'Δ X '+Math.round(x)+'   Y '+Math.round(y)+' px';
+      if (g.touch && mobile.matches) { const over = canvasBin(true,e.clientX,e.clientY); if (over !== !!g.bin) { g.bin = over; navigator.vibrate?.(over ? 14 : 6); } }
       update();
     } else if (g.kind === 'stretch') {
       const q = R.local({...g.l,x:g.snap.x,y:g.snap.y},p,w,h), k = (axis,s) => {
@@ -2814,6 +3021,7 @@
   let lastOutsideTap = 0;
   function pointerEnd(e,cancelled) {
     const known = pointers.delete(e.pointerId);
+    if (tapped && tapped.id === e.pointerId) { const l = tapped.l; tapped = null; if (!cancelled && e.type === 'pointerup' && doc.layers.includes(l)) { startTextEdit(l); return; } }
     if (known && multiTap && !pointers.size) {
       const t = multiTap; multiTap = null;
       if (!cancelled && !t.moved && performance.now()-t.t < 350) {
@@ -4028,10 +4236,19 @@
     const auto = $('launchRatio').value === 'workspace' && !demo;
     const next = create(config.ratio,demo,config.size);
     if (config.ppi) next.ppi = config.ppi;
-    useDocument(next); autoSize = auto; layout();
+    const sheetFill = demo ? null : PAPER[paper];
+    if (sheetFill) next.layers = [layer('background',{name:'Paper',fill:sheetFill,locked:true})];
+    if (!demo) paintColor = paper === 'white' ? '#111111' : '#e9e5db';
+    useDocument(next); autoSize = auto && !sheetFill; layout();
     if (demo) select([next.layers[0].id]);
     if (window.__wantGraph) { window.__wantGraph = false; setView('graph'); }
   }
+  /* what the new canvas is made of. White is the default on phones, transparent stays the default on a desktop; your last choice is remembered. */
+  const PAPER = {white:'#ffffff',black:'#000000',clear:null};
+  let paper = (() => { try { const p = localStorage.getItem('n0ise.paper'); if (p in PAPER) return p; } catch {} return mobile.matches ? 'white' : 'clear'; })();
+  const syncPaper = () => { for (const b of all('[data-paper]')) b.setAttribute('aria-pressed',String(b.dataset.paper === paper)); };
+  for (const b of all('[data-paper]')) b.onclick = () => { paper = b.dataset.paper; try { localStorage.setItem('n0ise.paper',paper); } catch {} syncPaper(); };
+  syncPaper();
   $('launchRatio').onchange = launchLayout;
   for (const button of all('.format-grid [data-format]')) button.onclick = () => {
     $('launchRatio').value = button.dataset.format;
@@ -4788,6 +5005,11 @@
     } catch {}
   }
   document.addEventListener('fullscreenchange',() => { if (!document.fullscreenElement && appEl.classList.contains('immersive')) setImmersive(false); });
+  $('viewPill').onclick = () => menu('View',[
+    ['Fit to screen',fit],['Actual pixels (100%)',() => { const r = stage.getBoundingClientRect(); zoomAt(r.left+r.width/2,r.top+r.height/2,1/(window.devicePixelRatio || 1)); }],
+    [zoomLocked ? 'Unlock zoom' : 'Lock zoom',() => $('zoomLock').click()],
+    ...[['canvas','Canvas'],['split','Canvas and graph'],['graph','Graph']].map(([id,name]) => [(view === id ? '✓ ' : '')+name,() => setView(id)]),
+    [(gridCfg.show ? '✓ ' : '')+'Grid',() => toggleGrid()],['Grid and snapping…',openGridSettings],['Artboards…',openArtboards],['Hide the controls',() => toggleFullscreen(true)]]);
   $('fullscreen').onclick = () => toggleFullscreen();
   $('exitFullscreen').onclick = () => toggleFullscreen(false);
   $('docname').onchange = e => {
@@ -4937,6 +5159,7 @@
       sy = e.clientY; sx = e.clientX; dy = 0; on = true; lock = false; t0 = performance.now();
     });
     el.addEventListener('pointermove', e => {
+      if (el.querySelector('.drag-layer')) { on = false; el.style.transform = ''; el.style.opacity = ''; }   /* a picked-up layer owns the finger */
       if (!on) return;
       const mx = e.clientX - sx, my = e.clientY - sy;
       if (!lock) { if (Math.abs(my) < 8 && Math.abs(mx) < 8) return; if (Math.abs(mx) > Math.abs(my) || my < 0) { on = false; return; } lock = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
@@ -4955,7 +5178,7 @@
   for (const b of all('[data-rail]')) b.onclick = () => { rail = b.dataset.rail; renderLayers(); };
   for (const b of all('[data-mobile]')) b.onclick = () => setSheet(sheet === b.dataset.mobile ? 'canvas' : b.dataset.mobile);
   for (const b of [$('closeLayers'),$('closeInspector')]) b.onclick = () => {
-    setSheet('canvas'); document.querySelector('[data-mobile="canvas"]').focus({preventScroll:true});
+    setSheet('canvas'); document.querySelector('[data-mobile="left"]').focus({preventScroll:true});
   };
   for (const b of all('[data-tool]')) b.onclick = () => {
     const next = b.dataset.tool;
@@ -5301,7 +5524,8 @@
       useDocument(next);
       sessionStorage.removeItem('n0ise.signal');
     } catch { openLauncher(); }
-  } else openLauncher();
+  } else { await window.n0iseBoot?.ready(); openLauncher(); }
+  window.n0iseBoot?.done();
 
   /* n0body: the live window in the inspector header; it listens to the editor through n0react() only */
   n0body = StudioN0body.mount({slot:$('n0bodySlot'),head:$('n0bodyHead')});

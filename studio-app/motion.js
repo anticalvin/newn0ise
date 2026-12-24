@@ -74,7 +74,7 @@
         <button data-nst="play" title="Play or pause (Space)" aria-label="Play">▶</button>
         <span class="nst-time" id="nst-clock">00:00:00:00</span>
         <span class="nst-sep"></span>
-        <button data-nst="animate" title="Animate a title or edit its opacity keys">Animate…</button>
+        <button data-nst="animate" title="Edit a title's opacity keys">Title keys…</button>
         <button data-nst="reconnect" hidden>Reconnect media</button>
         <button data-nst="split" title="Split at playhead (S)" aria-label="Split at playhead">✂</button>
         <button data-nst="delete" title="Delete selected clip" aria-label="Delete selected clip">⌫</button>
