@@ -29,8 +29,11 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [21-spaza-fixtures](packs/21-spaza-fixtures.zip) | Spaza fixture system: 18 original shop furnishings and assembled representative corner-store | 19 |
 | [22-everyday-stoep](packs/22-everyday-stoep.zip) | Sixteen independent household, patio, laundry and ordinary outdoor domestic props; composed stoep previews | 16 |
 | [23-backyard-domestic](packs/23-backyard-domestic.zip) | Backyard dwelling typologies, yard domestic routines and shared services; cohesive parcel and modular originals | 18 |
+| [24-street-objects](packs/24-street-objects.zip) | Twelve Cape Town ordinary street and household visual props with original sources and context placement guide | 12 |
+| [25-ringside](packs/25-ringside.zip) | Nine Cape Town sport gym visual assets, rounded gloves and pads, gear and bag | 9 |
+| [26-cape-arcade](packs/26-cape-arcade.zip) | Thirteen original sporting display and nonfunctional stylized arcade visual props | 13 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 311 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 345 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
