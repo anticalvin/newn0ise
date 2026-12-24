@@ -96,9 +96,9 @@ const PI = Math.PI;
 
 /* The packed models, fetched once. */
 export class Kit {
-  constructor(base) { this.base = base; this.m = {}; this.extra = {}; this.ready = null; }
+  constructor(base, file = 'kit') { this.base = base; this.file = file; this.m = {}; this.extra = {}; this.ready = null; }
   load() {
-    return this.ready ||= Promise.all([fetch(this.base + 'kit.json').then(r => r.json()), fetch(this.base + 'kit.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
+    return this.ready ||= Promise.all([fetch(this.base + this.file + '.json').then(r => r.json()), fetch(this.base + this.file + '.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
       const P = new Int16Array(b, 0, j.n * 3), I = new Uint16Array(b, j.n * 6, j.i), o = j.n * 6 + j.i * 2, N = new Int8Array(b, o, j.n * 3), C = new Uint8Array(b, o + j.n * 3, j.n * 3), G = new Uint16Array(256); for (let i = 0; i < 256; i++) G[i] = Math.round((i / 255) ** 2.2 * 65535);
       const cut = (v, i, s) => { const p = new Float32Array(v[1] * 3), n = new Float32Array(v[1] * 3), c = new Uint16Array(v[1] * 3); for (let k = 0; k < v[1] * 3; k++) { p[k] = P[v[0] * 3 + k] * s; n[k] = N[v[0] * 3 + k] / 127; c[k] = G[C[v[0] * 3 + k]]; } return { p, n, c, i: I.subarray(i[0], i[0] + i[1]) }; };
       for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, get full() { const g = cut(r.v, r.i, r.s); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;

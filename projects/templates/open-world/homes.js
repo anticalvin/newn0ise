@@ -1,0 +1,102 @@
+// The way home: a lit lobby cut into each building's own street wall, a lift you walk into, and flats in Johannesburg and Durban. The penthouse itself is penthouse.js. Numbers live in homeplan.js.
+import * as THREE from 'three';
+import { Kit, weld } from './stage.js';
+import { suite } from './penthouse.js';
+import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt } from './homeplan.js';
+const N = 8, PI = Math.PI;
+/* each city's own finish: colours in the lobby kit and what they become */
+const PAINT = {
+  jozi: { 0xb7a38c: 0x8d5742, 0xd6cbb8: 0x6b6762, 0xede6d8: 0xcdbfa9, 0x866348: 0x54392a, 0xb08b51: 0x8f9491 },
+  salt: { 0xb7a38c: 0x9dbcae, 0xd6cbb8: 0xcfc8b6, 0xede6d8: 0xf2efe4, 0x866348: 0xb18a61, 0x25292b: 0x2f5550 },
+};
+const rgb = h => new THREE.Color(h).toArray();
+/* Lamps worked out in the material itself, in the room's own space. Real lights would change how many the scene has, and every material on the street would compile again as you walk in. */
+function lampLit(m, lamps) {
+  const at = Array.from({ length: N }, (_, i) => new THREE.Vector4(...(lamps[i] || [0, 0, 0, 0])));
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uLampAt = { value: at }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoom; varying vec3 vRoomN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom=position; vRoomN=normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoom; varying vec3 vRoomN; uniform vec4 uLampAt[' + N + '];').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 roomL=vec3(.075,.07,.066), rn=normalize(vRoomN); for(int i=0;i<${N};i++){ vec3 d=uLampAt[i].xyz-vRoom; float q=dot(d,d); roomL+=vec3(1.,.83,.62)*uLampAt[i].w*(max(dot(rn,d/sqrt(q+.01)),0.)*.8+.2)/(1.+q*.24); } totalEmissiveRadiance+=diffuseColor.rgb*roomL;`);
+  }; m.customProgramCacheKey = () => 'room-lamps-1'; return m;
+}
+/* one room: models and plain boxes joined into a solid mesh and a glass one */
+class Room {
+  constructor(kit, name) { this.kit = kit; this.g = new THREE.Group(); this.g.name = name; this.list = []; this.glass = []; this.glow = []; this.solid = []; }
+  put(m, x, z, deg = 0, block = false, y = 0) {
+    const a = deg * PI / 180; this.list.push([m, x, y, z, a, 0xffffff]); if (this.kit.get(m + '#glass')) this.glass.push([m + '#glass', x, y, z, a, 0xffffff]);
+    if (block) { const b = this.kit.get(m).b, c = Math.cos(a), s = Math.sin(a), mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, w = (b[3] - b[0]) / 2, d = (b[5] - b[2]) / 2; this.solid.push([x + mx * c + mz * s, z - mx * s + mz * c, Math.abs(w * c) + Math.abs(d * s), Math.abs(w * s) + Math.abs(d * c)]); }
+  }
+  box(x, y, z, w, h, d, col, glow = false) {
+    const k = '=' + [w, h, d, col, glow].join(); if (!this.kit.extra[k]) { const g = new THREE.BoxGeometry(w, h, d), n = g.attributes.position.count, c = new Uint16Array(n * 3), q = rgb(col); for (let i = 0; i < c.length; i++) c[i] = Math.round(q[i % 3] * 65535); this.kit.extra[k] = { b: [-w / 2, -h / 2, -d / 2, w / 2, h / 2, d / 2], full: { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array, c } }; }
+    (glow ? this.glow : this.list).push([k, x, y, z, 0, 0xffffff]);
+  }
+  finish(lamps, paint) {
+    const mesh = (l, m) => { if (!l.length) return null; const o = new THREE.Mesh(weld(this.kit, l, false, 0, 0).g, m); this.g.add(o); return o; }; this.mat = lampLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }), lamps);
+    const o = mesh(this.list, this.mat); o.receiveShadow = true; if (paint) repaint(o.geometry, paint); mesh(this.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, transparent: true, opacity: .16, depthWrite: false })); mesh(this.glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.paint = paint; return this;
+  }
+  leaf(m, x, z) { const g = weld(this.kit, [[m, 0, 0, 0, 0, 0xffffff]], false, 0, 0).g; if (this.paint) repaint(g, this.paint); const o = new THREE.Mesh(g, this.mat); o.position.set(x, 0, z); this.g.add(o); return o; }
+  dispose() { this.g.removeFromParent(); const mats = new Set(); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { m.map?.dispose(); m.dispose(); } }
+}
+function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map).map(([a, b]) => [rgb(+a), rgb(b)]); for (let i = 0; i < c.count; i++) for (const [a, b] of l) if (Math.abs(c.getX(i) - a[0]) + Math.abs(c.getY(i) - a[1]) + Math.abs(c.getZ(i) - a[2]) < .035) { c.setXYZ(i, ...b); break; } }
+/* a word on a plate, drawn once */
+function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
+
+export class Homes {
+  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = { uHole: { value: new THREE.Vector4() }, uHoleYaw: { value: 0 }, uHoleY: { value: new THREE.Vector2() } }; this.at = null; }
+  get here() { return HOMES[this.w.regionKey] || null; }
+  get door() { const h = this.here; if (!h) return null; const p = toWorld(h, 0, 1.3); return { x: p.x, z: p.z }; }
+  ready() { const h = this.here, t = h && this.w.tiles.get(h.tile); return !!(t?.hf && t.data && !this.w.tilePending(h.x, h.z)); }
+  /* cut the wall open round a box in the home's own space: [middle x, middle z, half width, half depth], from y0 to y1 */
+  cut(h, yaw, [u, v, w, d], y0, y1) { this.at = { ...toWorld({ x: h.x, z: h.z, yaw }, u, v), yaw, w, d, y0, y1 }; this.move(); }
+  move() { const a = this.at, o = this.w.origin; if (!a) { this.hole.uHole.value.set(0, 0, 0, 0); return; } this.hole.uHole.value.set(a.x - o.x, a.z - o.z, a.w, a.d); this.hole.uHoleYaw.value = a.yaw; this.hole.uHoleY.value.set(a.y0, a.y1); }
+  build() {
+    const h = this.here, w = this.w, base = toWorld(h, 0, -LOBBY.front), y = w.groundAt(...Object.values(toWorld(h, 0, 1))) - .016 + .03, R = new Room(this.kit, h.name + ' lobby'), P = PAINT[h.look];
+    for (const [m, x, z, r] of [['bree-lobby-shell', 0, 0, 0], ['bree-reception', -3, -2.24, 0], ['bree-mail-wall', -3.25, -4.52, 0], ['bree-waiting-sofa', 3.15, -1.9, 0], ['bree-waiting-sofa', 3.15, 2.8, 180], ['bree-coffee-table', 3.15, .48, 0], ['bree-planter', -3.8, 3.6, 0], ['bree-planter', 4.2, -3.7, 0], ['bree-lift-frame', 0, -4.78, 0], ['bree-lift-cab', 0, -6.06, 0], ['bree-rug', 0, 1.55, 0], ['bree-ceiling', 0, 0, 0], ['bree-lift-ceiling', 0, -6.06, 0]]) R.put(m, x, z, r);
+    R.box(0, 3.3, 0, 10, .12, 10, 0xefe9dc); R.box(0, 2.92, -4.91, 1.7, .6, .18, 0xb7a38c); R.box(0, 2.52, -6.1, 2.3, .08, 2.5, 0x849196); R.box(0, 2.44, -6.06, .9, .02, .9, 0xfff0d2, true); for (const [x, z] of [[-3, -1.8], [3, -1.6], [-3, 2.2], [3, 2.2], [0, 0]]) R.box(x, 3.21, z, .5, .02, .5, 0xfff0d2, true);
+    R.box(0, 2.71, 5.17, 2.2, .02, .5, 0xffe6b8, true); R.box(0, -.35, 5.35, 2.6, .7, .7, 0x8f8a80);
+    R.finish([[-3, 2.8, -1.4, 1.1], [3, 2.8, -1.4, .9], [-3, 2.8, 2.4, .8], [3, 2.8, 2.4, .8], [0, 2.8, 0, .9], [0, 2.2, -6, .8], [0, 2.5, 5.6, .8], [0, 2.4, -4, .5]], P);
+    this.leaves = [-1, 1].map(s => R.leaf('bree-lift-door', s * .36, LOBBY.leaf)); this.panel = plate('G', .4, .12, '#ffe2ad', '#12191e'); this.panel.position.set(0, 2.56, -4.6); R.g.add(this.panel); this.inside = plate('G', .5, .2, '#ffe2ad', '#12191e'); this.inside.position.set(0, 2.28, -4.98); this.inside.rotation.y = PI; R.g.add(this.inside);
+    const sign = plate(h.name, 2.3, .3, '#fff1d6', '#1b2022'); sign.position.set(0, 2.98, 5.03); R.g.add(sign); R.g.position.set(base.x - w.origin.x, y, base.z - w.origin.z); R.g.rotation.y = h.yaw; w.group.add(R.g);
+    this.L = { key: w.regionKey, R, h, x: base.x, z: base.z, y, angle: h.yaw, lobby: true, name: h.name, group: R.g, groundAt: () => y + .016, spots: LOBBY.spots, dispose() {} }; const L = this.L; L.resolve = (x, z) => { const [u, v] = toHome(L, x, z), q = inLobby(u, v, this.open > .85 && !this.ride), p = toWorld(L, ...q); return { ...p, moved: Math.hypot(p.x - x, p.z - z) > 1e-4 }; };
+    L.returnTo = { ...this.door, y: w.groundAt(this.door.x, this.door.z), vx: 0, vz: 0, vy: 0, yaw: h.yaw }; this.wall();
+  }
+  /* the street wall opens for the lobby whenever you are not upstairs */
+  wall() { const L = this.L; if (!L) return; this.cut(L, L.angle, [0, 0, 5, 5.7], L.y - 1, L.y + 3.2); const P = this.w.pitU; if (!this.w.storeActive) { const c = toWorld(L, 0, -1.2); this.pit = { x: c.x, z: c.z }; P.uPitYaw.value = L.angle; } this.move(); }
+  staff() { const w = this.w, L = this.L, p = toWorld(L, -3.1, -3.05), pal = { bree: { jacket: 0x2d3b36, pants: 0x20242a, trim: 0xb08b51, skin: 0x6e452e }, jozi: { jacket: 0x34506b, pants: 0x2a2c30, trim: 0xc9b26a, skin: 0x553422 }, salt: { jacket: 0xb0563f, pants: 0x34313a, trim: 0xe2c25c, skin: 0x9a6a48 } }[L.h.look], ac = w.a.combat.add('civilian', p.x - w.origin.x, p.z - w.origin.z, L.angle, { y: L.y + .016, palette: pal }); ac.brain = null; ac.noRespawn = ac.civilian = true; ac.name = L.h.host[0]; ac.streetFloor = () => L.y + .016; ac.groundFn = () => ac.streetFloor; this.host = ac; }
+  unstaff() { if (this.host) this.w.a.combat.remove(this.host); this.host = null; }
+  drop() { this.unstaff(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
+  leave() { this.drop(); }
+  /* ---- in and out of the front door, without a cut ---- */
+  enter() { const w = this.w, L = this.L; if (!L || w.home) return false; if (w.storeActive) w.deactivateStore(); w.home = L; w.a.camera.near = .06; w.a.camera.updateProjectionMatrix(); w.hud.querySelector('#ghome').textContent = 'Street'; return true; }
+  out(jump) { const w = this.w; if (w.home !== this.L) return; w.home = null; if (jump) Object.assign(w.walker, this.L.returnTo); w.a.camera.near = .4; w.a.camera.updateProjectionMatrix(); w.a.character.root.visible = true; w.hud.querySelector('#ghome').textContent = 'Home'; }
+  /* ---- the lift ---- */
+  go() { if (!this.ride) { this.ride = { t: 0, down: false }; this.w.a.hap?.(); } }
+  down() { const w = this.w, h = w.home; if (!h || h.lobby || this.ride) return; w.shell.computer.close(false); w.shell.tv.stand(false); if (!this.L) { w.street(); return; } w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = this.L; this.wall(); this.open = 0; this.ride = { t: RIDE.doors + 1, down: true }; this.stand(this.L, ...LOBBY.lift, 0); w.hud.querySelector('#ghome').textContent = 'Street'; }); }
+  stand(h, u, v, face) { const w = this.w, p = toWorld(h, u, v), a = (h.yaw ?? h.angle) + face; Object.assign(w.walker, { ...p, y: h.y + .02, vx: 0, vy: 0, vz: 0, speed: 0, yaw: a }); w.a.cam.yaw = a + PI; w.a.cam.pitch = .06; }
+  up() {
+    const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = L.h.flat === 'suite' ? suite(w) : this.flat(L.h); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
+      h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); });
+  }
+  flat(h) {
+    const w = this.w, F = FLATS[h.flat], R = new Room(this.kit, h.name + ' flat'), jozi = h.flat === 'jozi', angle = jozi ? h.yaw + PI : h.yaw, o = toWorld(h, 0, jozi ? -3.62 : -4.56), y = this.L.y + h.up; R.put(jozi ? 'jhb-flat-shell' : 'durban-shell', 0, 0); for (const [m, x, z, r, b] of F.things) R.put(m, x, z, r, b);
+    if (jozi) { R.box(0, 2.62, 0, 6.4, .12, 7.2, 0xe9e4d8); R.box(2.01, 1.08, 3.5, 1.06, 2.16, .06, 0x6a4a35); R.box(1.62, 1.05, 3.45, .05, .14, .05, 0xc9c4b8); R.box(-.6, 2.5, .3, .3, .06, .3, 0xffedc8, true); R.box(-1.9, .02, 1.1, 1.9, .02, 1.5, 0x8a4f3a); }
+    else { R.box(0, 2.77, .85, 6.5, .12, 7.5, 0xf1eee2); R.box(0, .43, 4.47, 1.3, .86, .1, 0xbacdc1); R.box(0, .89, 4.47, 1.3, .06, .16, 0x547975); R.box(3.03, 1.06, 1.3, .05, 2.12, .95, 0x547975); R.box(2.98, 1.05, .95, .05, .14, .05, 0xc9c4b8); R.box(-.4, 2.66, .4, .34, .06, .34, 0xffedc8, true); R.box(-.4, .02, .5, 2.3, .02, 1.6, 0x5b8a92); }
+    R.finish(F.lamps); const solid = [...F.solid, ...R.solid]; this.cut({ x: o.x, z: o.z }, angle, F.hole, y - .1, y + F.high + .1); R.g.position.set(o.x - w.origin.x, y, o.z - w.origin.z); R.g.rotation.y = angle;
+    const me = { x: o.x, z: o.z, y, angle, name: h.name, small: true, group: R.g, spots: F.spots, enter: F.enter, face: F.face, groundAt: () => y + .01, dispose: () => R.dispose() }; me.resolve = (X, Z) => { let [u, v] = toHome(me, X, Z); [u, v] = clear(u, v, solid, .26); u = Math.max(-F.half + .26, Math.min(F.half - .26, u)); v = Math.max(F.back + .26, Math.min(F.front - .26, v)); const p = toWorld(me, u, v); return { ...p, moved: Math.hypot(p.x - X, p.z - Z) > 1e-4 }; }; return me;
+  }
+  /* ---- what E does in the lobby ---- */
+  use(id) {
+    const w = this.w, L = this.L, sh = w.shell; this.n = (this.n || 0) + 1; if (id === 'up') { this.go(); return true; } if (id === 'rest') { w.life.daily.errands?.use({ s: { q: { do: 'sit' }, s: { seed: 1 }, x: L.x, z: L.z } }); return true; }
+    if (id === 'post') { w.say(POST[(this.n * 5 + w.life.daily.me.nights) % POST.length], 4200); return true; }
+    if (id === 'host') { const l = TALK[L.h.look]; sh.talk(L.h.host[0], L.h.host[1], l[this.n % l.length], [['close', 'Thank you']], L.name); return true; } return false;
+  }
+  update(dt) {
+    const w = this.w, h = this.here, f = w.focus(); if (this.L && (this.L.key !== w.regionKey || !w.ready)) { if (w.home) w.street(); this.drop(); } if (!h || !w.ready) return; const d = Math.hypot(f.x - h.x, f.z - h.z);
+    if (!this.L) { if (d < 150 && this.ready()) { if (this.kit.ok) this.build(); else this.kit.load().catch(e => { if (!this.told) { this.told = true; console.warn('homes', e); } }); } return; }
+    if (d > 260 && !w.home) return this.drop(); this.move(); const L = this.L, me = w.walker, P = w.pitU; L.group.position.set(L.x - w.origin.x, L.y, L.z - w.origin.z); if (!w.storeActive && this.pit) { P.uPit.value.set(this.pit.x - w.origin.x, this.pit.z - w.origin.z, 5, 6.1); P.uPitYaw.value = L.angle; }
+    L.group.visible = !w.home || !!w.home.lobby; const want = d < 45 && L.group.visible; if (want && !this.host) this.staff(); else if (!want && this.host) this.unstaff();
+    const [u, v] = toHome(L, me.x, me.z), foot = !w.driving && !w.tour.mode && !w.god; if (!w.home && foot && Math.abs(me.y - L.y) < 1.2 && Math.abs(u) < .95 && v > 4 && v < 5.62) { const s = Math.sin(L.angle), c = Math.cos(L.angle); if (me.vx * s + me.vz * c < -.2 || v < 5) this.enter(); } else if (w.home === L && v > 5.66) this.out();
+    const R = this.ride; let to = 0; if (R) { R.t += dt; if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
+    this.open += Math.max(-dt / RIDE.doors, Math.min(dt / RIDE.doors, to - this.open)); const e = this.open * this.open * (3 - 2 * this.open); this.leaves.forEach((o, i) => { o.position.x = (i ? 1 : -1) * (.36 + .62 * e); });
+  }
+}

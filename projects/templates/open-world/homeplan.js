@@ -1,0 +1,45 @@
+// Your three homes as plain numbers: where each building stands, what is solid in its lobby and flat, and where E does something. No three and no DOM (tools/homes-test.mjs walks through them).
+/* x, z and yaw: the middle of the lobby's glass front on the building's own wall, facing the street. `up`: how high the flat is. All three buildings are real footprints; the names of two are made up. */
+export const HOMES = {
+  capetown: { name: '16 on Bree', city: 'Cape Town', id: 1125233758, tile: '-2_4', x: -1363.8, z: 4026.9, yaw: .843, floor: 36, look: 'bree', host: ['Thandeka', 'Reception'], flat: 'suite' },
+  johannesburg: { name: 'Goudrif Court', city: 'Braamfontein', id: 1206678877, tile: '0_-2', x: 475.3, z: -1616.4, yaw: 1.68, floor: 5, look: 'jozi', host: ['Bongani', 'Caretaker'], flat: 'jozi', up: 15 },
+  durban: { name: 'Salt Air Court', city: 'Durban', id: 70534388, tile: '1_-1', x: 1410.3, z: -125.5, yaw: 1.899, floor: 7, look: 'salt', host: ['Auntie Rookaya', 'Front desk'], flat: 'salt', up: 20.5 },
+};
+/* solid things: [x, z, half width, half depth], before your own width is added */
+export const LOBBY = {
+  front: 5, half: 4.82, back: -7.2, door: .98, lift: [0, -6.06], leaf: -4.92,
+  solid: [[-3, 4.91, 1.98, .09], [3, 4.91, 1.98, .09], [-2.91, -4.91, 2.09, .09], [2.91, -4.91, 2.09, .09], [-1.05, -6.1, .05, 1.2], [1.05, -6.1, .05, 1.2], [-3, -2.24, 1.36, .42], [-3.25, -4.6, 1.5, .25], [3.15, -1.9, 1.1, .48], [3.15, 2.8, 1.1, .48], [3.15, .48, .62, .4], [-3.8, 3.6, .42, .42], [4.2, -3.7, .42, .42]],
+  shut: [0, -4.92, .74, .06],
+  spots: [[-3, -1.3, 1.6, 'Talk to reception', 'host'], [-3.1, -3.75, 1, 'Check your post', 'post'], [3.15, -1, 1.2, 'Sit for a while', 'rest'], [0, -6.06, 1, 'Go up', 'up']],
+};
+export const FLATS = {
+  jozi: { half: 3, front: 3.4, back: -3.4, high: 2.55, enter: [2.0, 2.7], face: Math.PI, hole: [0, -3.6, 3, .9],
+    solid: [[.96, -2.32, .06, 1.185], [1.14, -1.12, .12, .06], [2.655, -1.12, .445, .06]],
+    things: [['jhb-single-bed', -2.25, -2.16, 0, 1], ['jhb-kitchenette', 2.71, .06, -90, 1], ['jhb-bar-fridge', 2.71, 1.38, -90, 1], ['jhb-open-wardrobe', -2.75, .03, 90, 1], ['jhb-workdesk', -.9, 2.95, 180, 1], ['jhb-wetroom-fixtures', 2.02, -2.25, 0, 0], ['jhb-bike-nook', -2.5, 3.05, 180, 1]],
+    lamps: [[-.6, 2.35, .3, 1.5], [2, 2.2, -2.2, .7]], spots: [[-1.4, -2.1, 1.1, 'Sleep', 'bed'], [2.1, 1.38, .9, 'Open the fridge', 'fridge'], [-2.1, .05, .95, 'Change clothes', 'wardrobe'], [-.9, 2.3, 1, 'Use the computer', 'desk'], [1.9, -1.9, .8, 'Take a shower', 'shower'], [-.4, -2.9, 1, 'Look at the city', 'view'], [2.01, 2.95, .9, 'Take the lift down', 'lift']] },
+  salt: { half: 2.98, front: 4.3, back: -2.7, high: 2.7, enter: [2.4, 1.3], face: -Math.PI / 2, hole: [0, 4, 3.1, 1.6],
+    solid: [[-1.9, 2.82, 1.28, .08], [1.9, 2.82, 1.28, .08], [0, 4.47, 3.2, .06], [1.18, -1.76, .05, 1.06], [1.59, -.65, .41, .05], [2.94, -.65, .08, .05]],
+    things: [['durban-bed', -2.15, -1.45, 0, 1], ['durban-kitchen', -2.6, .85, 90, 1], ['durban-fridge', -2.65, 2.18, 90, 1], ['durban-fan', -.85, -2.3, 0, 1], ['durban-gear-rack', .55, -2.45, 0, 1], ['durban-shower', 2.46, -2.19, 0, 0], ['durban-basin', 1.45, -1.25, 90, 0], ['durban-toilet', 1.58, -2.25, 0, 0], ['durban-veranda-chair', 1.91, 3.55, 0, 1], ['durban-veranda-chair', -1.91, 3.55, 0, 1]],
+    lamps: [[-.4, 2.5, .4, 1.5], [2.1, 2.3, -1.7, .7], [0, 2.4, 3.7, .6]], spots: [[-1.1, -1.4, 1.1, 'Sleep', 'bed'], [-2, 2.1, .85, 'Open the fridge', 'fridge'], [.55, -1.7, .9, 'Change clothes', 'wardrobe'], [2.35, -1.5, .8, 'Take a shower', 'shower'], [0, 3.8, 1.3, 'Look at the sea', 'view'], [2.6, 1.3, .8, 'Take the lift down', 'lift']] },
+};
+/* the roof garden in front of the penthouse: past the terrace gate, round a raised pool with steps up to it. Heights are from the suite's own floor. */
+export const ROOF = {
+  gate: 1.15, near: 8.35, far: 18.5, half: 9.5, deck: -.35, rim: .54, water: .46, bed: -.3,
+  solid: [[-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5], [0, 15.25, 4.3, .15], [-4.15, 13.2, .15, 2.2], [4.15, 13.2, .15, 2.2], [-2.75, 11.15, 1.55, .15], [2.75, 11.15, 1.55, .15], ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .34, .95]), ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .5, .5])],
+};
+export const roofFloor = (u, v) => { if (v < 7.7) return 0; if (Math.abs(u) < 1.2) { if (v > 10.05 && v < 10.4) return -.05; if (v >= 10.4 && v < 10.75) return .24; if (v >= 10.75 && v < 11.3) return ROOF.rim; if (v >= 11.3 && v < 11.8) return .1; } return Math.abs(u) < 4 && v >= 11.3 && v < 15.1 ? ROOF.bed : ROOF.deck; };
+/* push a point out of boxes it is inside, each time along the shorter way */
+export function clear(u, v, list, r = .3) { for (const [a, b, w, d] of list) { const x = u - a, z = v - b, W = w + r, D = d + r; if (Math.abs(x) >= W || Math.abs(z) >= D) continue; if (W - Math.abs(x) < D - Math.abs(z)) u = a + (x < 0 ? -W : W); else v = b + (z < 0 ? -D : D); } return [u, v]; }
+export function inLobby(u, v, open) { [u, v] = clear(u, v, open ? LOBBY.solid : [...LOBBY.solid, LOBBY.shut]); const L = LOBBY, r = .3, out = v > 4.62; const w = out ? L.door - r : v < -4.7 ? .82 - r : L.half - r; return [Math.max(-w, Math.min(w, u)), Math.max(L.back + r, Math.min(5.8, v))]; }
+export function onRoof(u, v) { const gate = v < ROOF.near; if (!gate) [u, v] = clear(u, v, ROOF.solid); const w = gate ? ROOF.gate - .3 : ROOF.half - .3; return [Math.max(-w, Math.min(w, u)), Math.max(7, Math.min(ROOF.far - .3, v))]; }
+export const toWorld = (h, u, v) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle); return { x: h.x + u * c + v * s, z: h.z - u * s + v * c }; };
+export const toHome = (h, x, z) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle), a = x - h.x, b = z - h.z; return [a * c - b * s, a * s + b * c]; };
+/* the lift: seconds for the doors, seconds on the way, and what the panel says */
+export const RIDE = { doors: .9, up: 3.2 };
+export const floorAt = (t, top, down) => { const k = Math.max(0, Math.min(1, (t - RIDE.doors) / (RIDE.up - .5))); return Math.round((down ? 1 - k : k) * top); };
+export const POST = ['Nothing with your name on it. Two flyers for a car wash.', 'A water bill for the flat above. You put it back.', 'A postcard with no signature. It says: nice view, hey.', 'A menu for a place that closed last year.', 'A church bazaar invitation. There will be cake.', 'Your bank would like to talk about your future. You would not.'];
+export const TALK = {
+  bree: ['Morning. The lift is behaving today, so please do not thank it out loud.', 'The pool on the roof is warm. The wind up there is not.', 'Somebody parked across two bays again. I have written a very polite note.', 'If you see the man from the sixth floor, his parcels are now a wall.'],
+  jozi: ['Power is on, water is on, lift is on. Take a photo, nobody will believe us.', 'The students upstairs have a drum kit now. I am telling you as a friend.', 'Highveld storm coming in this afternoon, you can smell it.', 'If the lift stops between floors, just wait. It is thinking.'],
+  salt: ['You smell like the sea, which is better than last week, my darling.', 'Leave the veranda door open, the breeze does the rest.', 'The monkeys got into number twelve. Close your kitchen window.', 'Chilli bites on the counter. Take two, I am counting.'],
+};
