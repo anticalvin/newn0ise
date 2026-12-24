@@ -60,7 +60,7 @@
       }
     },
     "studio": {
-      "countAtSnapshot": 59,
+      "countAtSnapshot": 61,
       "registry": "/.well-known/n0ise-tools.json",
       "examples": [
         "canvas.resize",

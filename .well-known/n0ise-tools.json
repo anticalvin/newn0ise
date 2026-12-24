@@ -2176,6 +2176,77 @@
       }
     },
     {
+      "name": "layer.fill",
+      "title": "Fade the fill, keep the effects",
+      "group": "Layers",
+      "summary": "Fill opacity, like Photoshop: fades the layer itself but leaves its shadow, glow and outline at full strength. For fading everything use layer.set opacity.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 100,
+            "description": "Percent. 100 is normal, 0 leaves only the effects."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "amount": 40
+      }
+    },
+    {
+      "name": "text.layout",
+      "title": "Align lines and set leading",
+      "group": "Layout",
+      "summary": "Line alignment and line height of a text layer with more than one line.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center",
+              "right"
+            ],
+            "description": "How the lines sit against each other."
+          },
+          "lineHeight": {
+            "type": "number",
+            "minimum": 0.6,
+            "maximum": 2.5,
+            "description": "Line height as a multiple of the size. 1.16 is normal."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "align": "center",
+        "lineHeight": 1
+      }
+    },
+    {
       "name": "layer.distribute",
       "title": "Distribute layers evenly",
       "group": "Layout",

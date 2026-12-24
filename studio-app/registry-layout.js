@@ -19,6 +19,12 @@
       if (a.to === 'left') l.x = round(a.margin+b.w/2-c.W/2); else if (a.to === 'right') l.x = round(c.W-a.margin-b.w/2-c.W/2); else if (a.to === 'center') l.x = 0;
       else if (a.to === 'top') l.y = round(a.margin+b.h/2-c.H/2); else if (a.to === 'bottom') l.y = round(c.H-a.margin-b.h/2-c.H/2); else l.y = 0;
       return {layer:l.id,x:round(l.x+c.W/2),y:round(l.y+c.H/2)}; },{target:'layer',example:{layer:'text-1',to:'center'}});
+  R.define('layer.fill','Fade the fill, keep the effects','Layers','Fill opacity, like Photoshop: fades the layer itself but leaves its shadow, glow and outline at full strength. For fading everything use layer.set opacity.',
+    {layer:{...P.layer,required:true},amount:n(0,100,100,'Percent. 100 is normal, 0 leaves only the effects.')},
+    (c,a) => { const l = c.find(a.layer); if (['background','adjustment','group','crt'].includes(l.type)) fail(`"${l.id}" is a ${l.type} layer and has no fill opacity.`); if (a.amount >= 100) delete l.fillOpacity; else l.fillOpacity = a.amount; return {layer:l.id}; },{target:'layer',example:{layer:'text-1',amount:40}});
+  R.define('text.layout','Align lines and set leading','Layout','Line alignment and line height of a text layer with more than one line.',
+    {layer:{...P.layer,required:true},align:{type:'string',enum:['left','center','right'],description:'How the lines sit against each other.'},lineHeight:n(.6,2.5,undefined,'Line height as a multiple of the size. 1.16 is normal.')},
+    (c,a) => { const l = c.find(a.layer,['text']); if (a.align) { if (a.align === 'left') delete l.align; else l.align = a.align; } if (a.lineHeight !== undefined) l.lineHeight = a.lineHeight; return {layer:l.id}; },{target:'layer',example:{layer:'text-1',align:'center',lineHeight:1}});
   R.define('layer.distribute','Distribute layers evenly','Layout','Space three or more layers evenly along an axis between the outermost two (their centres).',
     {layers:{type:'array',items:{type:'string'},minItems:3,maxItems:40,required:true,description:'Layer ids.'},axis:{type:'string',enum:['horizontal','vertical'],required:true,description:'Direction to spread along.'}},
     (c,a) => { const ls = a.layers.map(id => c.find(id)), k = a.axis === 'horizontal' ? 'x' : 'y'; if (ls.some(l => ['background','adjustment'].includes(l.type))) fail('Only movable layers can be distributed.');
