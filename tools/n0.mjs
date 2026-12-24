@@ -4,6 +4,7 @@
      node tools/n0.mjs guide                             the whole recipe format on one page (give this to an agent)
      node tools/n0.mjs make recipe.json --out art.png    sketches, 3D, effects, pictures and a layout in one go (.mp4 when the recipe has seconds)
      node tools/n0.mjs 3d "torus(1,0.3)" --look chrome --out ring.png     a lit 3D picture; add --seconds 4 for a spinning MP4, or use --out ring.glb
+     node tools/n0.mjs 3d scene.json --out scene.glb     a scene of made shapes with modifiers, as a picture (.png), a movie (.mp4) or a model (.glb)
      node tools/n0.mjs fx photo.jpg newsprint --set cell=8 --out print.png
      node tools/n0.mjs sketch flow --set hue=20 --seconds 4 --out flow.mp4
      node tools/n0.mjs poster …      node tools/n0.mjs model …            the full design and modeling tools */
@@ -42,8 +43,9 @@ try {
     const base = pos[0] === '-' ? process.cwd() : dirname(resolve(pos[0])); for (const s of recipe.steps || []) if (typeof s?.picture === 'string' && !s.picture.startsWith('data:')) s.picture = picture(resolve(base,s.picture));
   } else if (cmd === '3d') {
     if (!pos[0]) die('3d needs a part name, a script or a .pipe file. See: find --kind model');
-    if (/\.(glb|stl|obj)$/.test(out || '')) { const s = library().models.get(pos[0])?.script ?? code(pos[0]); process.exit(spawnSync(process.execPath,[resolve(here,'model.mjs'),'-','--out',out,'--report'],{input:s,stdio:['pipe','inherit','inherit']}).status ?? 1); }
-    recipe = {...common,size:common.size ?? '1:1',steps:[{id:'model',model:code(pos[0]),look:one('look'),color:one('color'),background:one('background') ?? (common.seconds ? '#e9e7e2' : undefined),yaw:number('yaw'),pitch:number('pitch'),zoom:number('zoom'),turns:number('turns'),shadow:!flags['no-shadow']}]};
+    if (/\.json$/.test(pos[0])) { let sc; try { sc = JSON.parse(readFileSync(pos[0],'utf8')); } catch (e) { die('The scene could not be read: '+e.message); } recipe = {...common,size:common.size ?? sc.size ?? '1:1',seconds:common.seconds ?? sc.seconds,steps:[{id:'scene',background:one('background'),yaw:number('yaw'),pitch:number('pitch'),zoom:number('zoom'),...(Array.isArray(sc) ? {scene:sc} : (({size,seconds,...r}) => r)(sc))}]}; }
+    else if (/\.(glb|stl|obj)$/.test(out || '')) { const s = library().models.get(pos[0])?.script ?? code(pos[0]); process.exit(spawnSync(process.execPath,[resolve(here,'model.mjs'),'-','--out',out,'--report'],{input:s,stdio:['pipe','inherit','inherit']}).status ?? 1); }
+    recipe ??= {...common,size:common.size ?? '1:1',steps:[{id:'model',model:code(pos[0]),look:one('look'),color:one('color'),background:one('background') ?? (common.seconds ? '#e9e7e2' : undefined),yaw:number('yaw'),pitch:number('pitch'),zoom:number('zoom'),turns:number('turns'),shadow:!flags['no-shadow']}]};
   } else if (cmd === 'fx') {
     if (pos.length < 2) die('fx needs a picture and one or more effects: fx photo.jpg newsprint grain');
     const f = picture(pos[0]); recipe = {...common,steps:[{id:'picture',picture:f},{id:'art',effect:pos.length === 2 ? pos[1] : pos.slice(1).map(id => ({id})),...(pos.length === 2 ? {params:set,strength:number('strength')} : {})}]};
@@ -51,11 +53,11 @@ try {
   } else recipe = {...common,size:common.size ?? '1:1',steps:[{id:'sketch',sketch:code(pos[0] || 'flow'),params:set,frames:number('frames')}]};
   for (const s of recipe.steps || []) for (const k of Object.keys(s)) if (s[k] === undefined) delete s[k];
   for (const k of Object.keys(recipe)) if (recipe[k] === undefined) delete recipe[k];
-  const movie = plan(recipe,{pictures}).seconds > 0; out = resolve(out || `n0-${cmd}.${movie ? 'mp4' : 'png'}`);
-  if (movie && extname(out) !== '.mp4') die('A recipe with seconds makes a movie: use --out name.mp4.'); if (!movie && extname(out) !== '.png') die('Use --out name.png. For a movie, add --seconds 4 and --out name.mp4.');
+  const solid = extname(out || '') === '.glb', movie = plan(recipe,{pictures}).seconds > 0 && !solid; out = resolve(out || `n0-${cmd}.${movie ? 'mp4' : 'png'}`);
+  if (movie && extname(out) !== '.mp4') die('A recipe with seconds makes a movie: use --out name.mp4.'); if (!movie && !solid && extname(out) !== '.png') die('Use --out name.png. For a movie, add --seconds 4 and --out name.mp4.');
   const maker = createMaker(), {createAgent} = await import('./design/agent.mjs'), agent = createAgent({render:Object.assign((p,o) => maker.studio(p,o),{}),maker});
-  let r; try { r = await runRecipe(recipe,{maker,agent,pictures}); } finally { maker.close(); }
-  mkdirSync(dirname(out),{recursive:true}); const wrote = [out]; writeFileSync(out,r.movie || r.png);
+  let r; try { r = await runRecipe(recipe,{maker,agent,pictures,glb:solid}); } finally { maker.close(); }
+  mkdirSync(dirname(out),{recursive:true}); const wrote = [out]; writeFileSync(out,r.glb || r.movie || r.png);
   if (r.design?.project) { const f = out.replace(/\.png$/,'.n0studio.json'); writeFileSync(f,JSON.stringify(r.design.project)); wrote.push(f); }
   for (const k of recipe.keep || []) if (r.images[k]) { const f = out.replace(/\.\w+$/,`-${k}.png`); writeFileSync(f,r.images[k]); wrote.push(f); }
   if (flags.json) console.log(JSON.stringify({ok:true,width:r.width,height:r.height,seconds:r.seconds,steps:r.steps,files:wrote,warnings:r.design?.warnings,open:r.design?.links?.open_in_n0ise}));

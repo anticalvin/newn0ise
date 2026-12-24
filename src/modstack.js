@@ -326,7 +326,8 @@ const weld = m => { const r = fromBuffers(m.P, m.T, null, null); return r.T.leng
 
 /* scatter copies of one mesh over the surface of another */
 export function scatter(on, item, {count = 60, seed = 1, scale = .15, vary = .4, align = true, sink = 0} = {}) {
-  guard(tris(item) * count); const {P, T} = on, nt = tris(on), sum = new F(nt), r = rng(seed), N = []; let total = 0;
+  /* many copies are seen small: a heavy item is thinned so the whole set stays light */
+  const most = Math.max(40, Math.floor(240000 / count)); if (tris(item) > most) item = decimate(item, most / tris(item)); guard(tris(item) * count); const {P, T} = on, nt = tris(on), sum = new F(nt), r = rng(seed), N = []; let total = 0;
   for (let t = 0; t < nt; t++) { const [a, b, c] = [T[t * 3] * 3, T[t * 3 + 1] * 3, T[t * 3 + 2] * 3], u = [0, 1, 2].map(q => P[b + q] - P[a + q]), v = [0, 1, 2].map(q => P[c + q] - P[a + q]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); N.push(n.map(x => x / (l || 1))); total += l; sum[t] = total; }
   const ib = bounds(item), k0 = bounds(on).d * scale / ib.d, out = [];
   for (let i = 0; i < count; i++) {
@@ -375,6 +376,17 @@ export function cleanStack(list) {
     const p = {}; for (const d of MODS[s.t].params) { const v = s.p && s.p[d.k]; p[d.k] = d.type === 'num' ? (Number.isFinite(+v) && v !== null && v !== '' && v !== undefined ? clamp(d.step >= 1 ? Math.round(+v) : +v, d.min, d.max) : d.def) : d.type === 'axis' ? (Object.hasOwn(AX, v) ? v : d.def) : typeof v === 'boolean' ? v : d.def; }
     return {t: s.t, on: s.on !== false, p};
   });
+}
+/* the same settings, but wrong ones are explained instead of repaired: for recipes written by people and agents */
+export function strict(defs, given = {}, where = '') {
+  const out = {}, say = t => { throw new Error((where ? where + ': ' : '') + t); }; for (const k of Object.keys(given)) if (!defs.some(d => d.k === k)) say(`there is no setting "${k}". It has ${defs.map(d => d.k).join(', ')}.`);
+  for (const d of defs) { const v = given[d.k]; if (v === undefined) { out[d.k] = d.def; continue; }
+    if (d.type === 'num') { if (typeof v !== 'number' || !Number.isFinite(v) || v < d.min || v > d.max) say(`${d.k} must be a number from ${d.min} to ${d.max}.`); out[d.k] = d.step >= 1 ? Math.round(v) : v; }
+    else if (d.type === 'axis') { if (!Object.hasOwn(AX, v)) say(`${d.k} must be x, y or z.`); out[d.k] = v; }
+    else if (d.type === 'pick') { if (!d.options.includes(v)) say(`${d.k} must be ${d.options.join(', ')}.`); out[d.k] = v; }
+    else if (d.type === 'text') { if (typeof v !== 'string' || !v.trim() || v.length > d.max) say(`${d.k} must be 1 to ${d.max} characters.`); out[d.k] = v; }
+    else { if (typeof v !== 'boolean') say(`${d.k} must be true or false.`); out[d.k] = v; } }
+  return out;
 }
 /* cache: pass the same array again and only the steps from the first change on are redone */
 export function evaluate(base, list, cache = []) {

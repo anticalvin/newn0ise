@@ -98,6 +98,13 @@ export const GENS = {
       const put = (x, y, z) => { const d = R(x, y, z); P.push(x * d, (y * d) * p.squash + p.size * .4 * p.squash, z * d); }; put(0, -1, 0); for (let j = 1; j < n; j++) for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI, b = j / n * Math.PI; put(Math.cos(a) * Math.sin(b), -Math.cos(b), -Math.sin(a) * Math.sin(b)); } put(0, 1, 0);
       const w = n * 2, at = (j, i) => 1 + (j - 1) * w + i % w, top = P.length / 3 - 1; for (let i = 0; i < w; i++) { T.push(0, at(1, i + 1), at(1, i), top, at(n - 1, i), at(n - 1, i + 1)); for (let j = 1; j < n - 1; j++) T.push(at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j, i), at(j + 1, i + 1), at(j + 1, i)); } return pack(P, T); }},
 };
+/* words to coverage, in the page */
+export function raster(text, font, gap) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d', {willReadFrequently: true}), lines = text.split('\n').slice(0, 6); let s = 200; const f = () => { g.font = font.replace('{s}', s); }, wide = t => gap ? [...t].reduce((w, x) => w + g.measureText(x).width + gap * s, 0) : g.measureText(t).width;
+  f(); let W = Math.max(1, ...lines.map(wide)); if (W > 2600) { s = Math.max(24, Math.floor(s * 2600 / W)); f(); W = Math.max(...lines.map(wide)); }
+  cv.width = Math.ceil(W + s * .8); cv.height = Math.ceil(s * 1.15 * lines.length + s * .5); f(); g.textBaseline = 'alphabetic'; lines.forEach((t, i) => { let x = (cv.width - wide(t)) / 2; const y = s * (1.1 + 1.15 * i); if (!gap) return g.fillText(t, x, y); for (const q of t) { g.fillText(q, x, y); x += g.measureText(q).width + gap * s; } });
+  const d = g.getImageData(0, 0, cv.width, cv.height).data, a = new Float32Array(cv.width * cv.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255; return {a, w: cv.width, h: cv.height, lines: lines.length};
+}
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* Catmull-Rom through the points */
 export function curve(p, k = 6, closed = false) { const n = p.length, out = [], g = i => closed ? p[(i + n) % n] : p[Math.min(n - 1, Math.max(0, i))]; for (let i = 0; i < (closed ? n : n - 1); i++) for (let s = 0; s < k; s++) { const t = s / k; out.push(p[0].map((_, q) => { const [a, b, c, d] = [g(i - 1)[q], g(i)[q], g(i + 1)[q], g(i + 2)[q]]; return .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); })); } if (!closed) out.push([...p[n - 1]]); return out; }

@@ -1,4 +1,6 @@
 /* The one-page guide an agent reads before writing a recipe (n0 guide, and n0ise_list_tools with domain "make"). */
+import {MODS} from '../../src/modstack.js';
+import {GENS} from '../../src/meshgen.js';
 export const GUIDE = `n0ise recipes: one JSON object makes a picture, a movie or an editable design.
 
 { "size": "4:5", "seed": 7, "steps": [ … ], "layout": [ … ], "seconds": 4 }
@@ -14,6 +16,17 @@ steps    drawn in order. Each has an id and exactly one of these:
   {"id":"b","model":"torus(1, 0.32) | rot(x=60)","look":"chrome","yaw":35,"pitch":18,"zoom":1.15}
       A 3D part by name, or a model script. Lit, with a soft shadow and a transparent background unless background is set.
       look: own, clay, chrome, gold, black, plastic, glass, rubber. color, fov, exposure, shadow and turns (in a movie) are optional.
+  {"id":"s","scene":[ … ],"yaw":35,"pitch":18}
+      A lit 3D scene. Each object is one of:
+        {"make":"text","params":{"text":"RAW","font":"Black","depth":0.4}}      make: ${Object.keys(GENS).join(', ')}
+        {"shape":"cube","size":[2,1,1]}                                        cube, sphere, cylinder, cone, torus, plane
+        {"model":"torus(1,0.3)"}                                               a 3D part or a model script
+        {"scatter":{"on":"rock","item":"leaf","count":200,"scale":0.1}}        copies of one earlier object over another
+      Any object can add name, at [x,y,z] (its base; y 0 is the floor), turn [deg], scale, color, look, roughness, metalness, shade (auto, flat, smooth), hidden, and
+        "modify":[{"t":"bend","angle":90,"axis":"x"},{"t":"noise","amount":0.05}]   steps run in order: ${Object.keys(MODS).join(', ')}
+        "animate":{"0.angle":[0,360],"depth":[0.1,1,"loop"]}                        in a movie: "0.angle" is modifier 0, "depth" a setting of the made shape
+      Settings: ${Object.entries(MODS).map(([k,m]) => k+'('+m.params.map(p => p.type === 'num' ? `${p.k} ${p.min}..${p.max}` : p.k).join(', ')+')').join('; ')}.
+      Shapes: ${Object.entries(GENS).map(([k,m]) => k+'('+[...(k === 'path' || k === 'lathe' ? ['points'] : k === 'logo' ? ['rings'] : []),...m.params.map(p => p.type === 'num' ? `${p.k} ${p.min}..${p.max}` : p.type === 'pick' ? `${p.k} ${p.options.join('|')}` : p.k)].join(', ')+')').join('; ')}.
   {"id":"c","picture":"photo.jpg","fit":"cover"}
   {"id":"d","stack":["a",{"from":"b","scale":0.9,"x":0.5,"y":0.55,"blend":"screen","opacity":90}]}
       Puts earlier steps on top of each other, bottom first. x and y go from 0 to 1.

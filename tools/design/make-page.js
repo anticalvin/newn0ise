@@ -4,6 +4,8 @@ import {effects} from '/studio-app/effects.mjs';
 import * as E from '/src/engine.js';
 import {GLSL_LIB} from '/studio-app/glsl-lib.mjs';
 import {renderMp4} from '/studio-app/mp4.mjs';
+import * as MS from '/src/modstack.js';
+import {build as shape,raster} from '/src/meshgen.js';
 const make = (w,h) => Object.assign(document.createElement('canvas'),{width:w,height:h});
 const hex = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255);
 const clear = g => g.clearRect(0,0,g.canvas.width,g.canvas.height);
@@ -39,8 +41,10 @@ if(typeof window.draw==='function')for(let i=0;i<m.steps;i++)redraw();const c=do
 /* ---- 3D: the GLB from the model kit, lit like a product shot ---- */
 const LOOKS = {clay:{color:'#e9e4dc',roughness:.85,metalness:0},chrome:{color:'#ffffff',roughness:.04,metalness:1},gold:{color:'#f0b64a',roughness:.18,metalness:1},black:{color:'#0c0c0e',roughness:.22,metalness:.1,clearcoat:1,clearcoatRoughness:.08},
   plastic:{roughness:.35,metalness:0,clearcoat:.6,clearcoatRoughness:.2},glass:{color:'#ffffff',roughness:.04,metalness:0,transmission:1,thickness:.6,ior:1.45},rubber:{roughness:1,metalness:0}};
-async function model(s,W,H) {
-  const T = await import('three'), {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js'), look0 = ['chrome','gold','black','glass'].includes(s.look);
+async function model(s,W,H) { const T = await import('three'); return lit(T,s,W,H,await glb(T,s.glb)); }
+async function glb(T,b64) { const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js'), bytes = Uint8Array.from(atob(b64),c => c.charCodeAt(0)); return (await new GLTFLoader().parseAsync(bytes.buffer,'')).scene; }
+async function lit(T,s,W,H,obj,step) {
+  const look0 = ['chrome','gold','black','glass'].includes(s.look);
   const r = new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(1); r.setSize(W,H,false); r.toneMapping = T.AgXToneMapping; r.toneMappingExposure = (s.exposure ?? 1)*1.25; r.shadowMap.enabled = true; r.shadowMap.type = T.VSMShadowMap;
   /* a photo studio for reflections: dark room, one big softbox above, two strips and a bright floor */
   const scene = new T.Scene(), pm = new T.PMREMGenerator(r), room = new T.Scene();
@@ -49,8 +53,8 @@ async function model(s,W,H) {
   panel(9,6,1,9,3,9); panel(2.4,9,9,2,3,7); panel(1.6,9,-9,2.5,1,5); panel(8,1.2,0,2,-10,4); panel(5,.7,-3,5,8,3);
   scene.environment = pm.fromScene(room,.012).texture; scene.environmentIntensity = look0 ? 1.15 : .9;
   if (s.background && s.background !== 'transparent') scene.background = new T.Color(s.background);
-  const bytes = Uint8Array.from(atob(s.glb),c => c.charCodeAt(0)), obj = (await new GLTFLoader().parseAsync(bytes.buffer,'')).scene, pivot = new T.Group(), look = LOOKS[s.look];
-  obj.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const old = o.material; if (look || s.color) o.material = new T.MeshPhysicalMaterial({color:old.color,roughness:old.roughness,metalness:old.metalness,...(look || {}),...(s.color ? {color:s.color} : {}),side:T.DoubleSide}); });
+  const pivot = new T.Group(), look = LOOKS[s.look];
+  if (!step) obj.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const old = o.material; if (look || s.color) o.material = new T.MeshPhysicalMaterial({color:old.color,roughness:old.roughness,metalness:old.metalness,...(look || {}),...(s.color ? {color:s.color} : {}),side:T.DoubleSide}); });
   const box = new T.Box3().setFromObject(obj), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), R = size.length()/2 || 1; obj.position.sub(mid); pivot.add(obj); scene.add(pivot);
   const key = new T.DirectionalLight('#fff4e6',2.6); key.position.set(R*2.2,R*3.4,R*2.4); key.castShadow = true; key.shadow.mapSize.set(2048,2048); key.shadow.radius = 9; key.shadow.blurSamples = 20; key.shadow.bias = -.0004; Object.assign(key.shadow.camera,{left:-R*2.2,right:R*2.2,top:R*2.2,bottom:-R*2.2,near:.01,far:R*10}); scene.add(key);
   const rim = new T.DirectionalLight('#cfe0ff',1.6); rim.position.set(-R*3,R*1.5,-R*3); scene.add(rim);
@@ -58,7 +62,26 @@ async function model(s,W,H) {
   const cam = new T.PerspectiveCamera(s.fov ?? 28,W/H,R*.01,R*60), yaw = (s.yaw ?? 35)*Math.PI/180, pitch = (s.pitch ?? Math.min(46,16+34*Math.max(0,1-size.y/(Math.max(size.x,size.z)*.55 || 1))))*Math.PI/180;
   const half = Math.tan(cam.fov*Math.PI/360), d = R/Math.sin(Math.atan(half*Math.min(1,W/H)))/(s.zoom ?? 1.15);
   cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(d); cam.lookAt(0,0,0);
-  return {canvas:r.domElement,async frame(t,at) { pivot.rotation.y = at.duration ? (s.turns ?? 1)*Math.PI*2*t/at.duration : 0; r.render(scene,cam); },stop() { r.dispose(); r.forceContextLoss(); }};
+  return {canvas:r.domElement,async frame(t,at) { if (step) step(at.duration ? t/at.duration : 0); pivot.rotation.y = at.duration ? (s.turns ?? 1)*Math.PI*2*t/at.duration : 0; r.render(scene,cam); },async glb() { const {GLTFExporter} = await import('three/addons/exporters/GLTFExporter.js'); return new Uint8Array(await new GLTFExporter().parseAsync(obj,{binary:true})); },stop() { r.dispose(); r.forceContextLoss(); }};
+}
+
+/* ---- a scene of made shapes, primitives and model scripts, each with its own modifiers. Settings can move through a movie. ---- */
+async function scene(s,W,H) {
+  const T = await import('three'), group = new T.Group(), env = {raster,cap:(o,h) => { const v = r => r.map(p => new T.Vector2(p[0],p[1])); return T.ShapeUtils.triangulateShape(v(o),h.map(v)); }}, moving = [], rad = Math.PI/180;
+  const PRIM = {cube:() => new T.BoxGeometry(1,1,1),sphere:() => new T.SphereGeometry(.5,48,32),cylinder:() => new T.CylinderGeometry(.5,.5,1,64),cone:() => new T.ConeGeometry(.5,1,64),torus:() => new T.TorusGeometry(.35,.15,32,96),plane:() => new T.PlaneGeometry(1,1,1,1).rotateX(-Math.PI/2)};
+  const read = g => MS.fromBuffers(g.attributes.position.array,g.index ? g.index.array : null,g.attributes.uv ? g.attributes.uv.array : null);
+  const base = async o => { if (o.make) return shape({t:o.make,p:o.params},env); if (o.shape) return read(PRIM[o.shape]()); const root = await glb(T,o.glb), parts = []; root.updateMatrixWorld(true); root.traverse(q => { if (q.isMesh) { const g = q.geometry.clone().applyMatrix4(q.matrixWorld); g.deleteAttribute('uv'); parts.push(read(g)); } }); return MS.merge(parts); };
+  const fill = (mesh,m,shade) => { const b = MS.toBuffers(m,shade), g = new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(b.pos,3)); g.setAttribute('normal',new T.BufferAttribute(b.nor,3)); if (b.uv) g.setAttribute('uv',new T.BufferAttribute(b.uv,2)); mesh.geometry?.dispose(); mesh.geometry = g; };
+  const size = (m,v) => { if (!v) return m; const b = MS.bounds(m), k = b.size.map((x,i) => x > 1e-9 ? v[i]/x : 1); return {...m,P:m.P.map((x,i) => (x-b.mid[i%3])*k[i%3])}; }, solve = (o,b,list,cache) => { const r = MS.evaluate(b,list,cache); if (r.errors.length) throw Error(`"${o.name}": ${r.errors[0]}`); return r.mesh; };
+  const made = new Map();
+  for (const o of s.objects) {
+    let mesh = new T.Mesh(undefined,new T.MeshPhysicalMaterial({color:'#cfc9bf',roughness:.5,metalness:0,side:T.DoubleSide,...(LOOKS[o.look] || {}),...(o.color ? {color:o.color} : {}),...(o.roughness === undefined ? {} : {roughness:o.roughness}),...(o.metalness === undefined ? {} : {metalness:o.metalness})})); mesh.name = o.name; mesh.castShadow = mesh.receiveShadow = true;
+    const b = o.scatter ? MS.scatter(made.get(o.scatter.on),made.get(o.scatter.item),o.scatter) : size(await base(o),o.size), cache = [], m = solve(o,b,o.modify,cache); made.set(o.name,m); fill(mesh,m,o.shade); if (o.hidden) continue;
+    mesh.scale.setScalar(o.scale); mesh.rotation.set(...o.turn.map(v => v*rad)); mesh.updateMatrixWorld(true); const lo = new T.Box3().setFromObject(mesh).min.y; mesh.position.set(o.at[0],o.at[1]-(o.scatter ? 0 : lo),o.at[2]); if (o.scatter) { const h = group.getObjectByName(o.scatter.on); if (h) { mesh.position.copy(h.position); mesh.rotation.copy(h.rotation); mesh.scale.copy(h.scale); } } group.add(mesh);
+    if (o.animate.length) moving.push(k => { const list = structuredClone(o.modify); let p = o.params, again = false; for (const a of o.animate) { const e = a.ease === 'loop' ? .5-.5*Math.cos(k*Math.PI*2) : k, v = a.from+(a.to-a.from)*e; if (a.step === undefined) { if (!again) p = {...p}; p[a.key] = a.whole ? Math.round(v) : v; again = true; } else list[a.step].p[a.key] = a.whole ? Math.round(v) : v; } fill(mesh,solve(o,again ? size(shape({t:o.make,p},env),o.size) : b,list,again ? [] : cache),o.shade); });
+  }
+  if (!group.children.length) throw Error('Every object in the scene is hidden.');
+  return lit(T,s,W,H,group,k => { for (const f of moving) f(k); });
 }
 
 /* ---- any single-pass Effects look, or a chain of them, on an earlier step ---- */
@@ -98,15 +121,16 @@ function stack(s,W,H) {
   const cv = make(W,H), g = cv.getContext('2d');
   return {canvas:cv,async frame(t,at) { clear(g); if (s.background) { g.fillStyle = s.background; g.fillRect(0,0,W,H); } for (const l of s.layers) { g.globalAlpha = (l.opacity ?? 100)/100; g.globalCompositeOperation = l.blend || 'source-over'; place(g,at.get(l.from),'contain',l.scale ?? 1,l.x ?? .5,l.y ?? .5); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; },stop() {}};
 }
-const KINDS = {sketch,model,effect,picture,stack};
+const KINDS = {sketch,model,scene,effect,picture,stack};
 
 /* steps are already checked by make.mjs. Returns {images:{id:dataURL}, movie?} */
-window.n0make = async ({steps,width:W,height:H,seed,seconds,fps,want}) => {
+window.n0make = async ({steps,width:W,height:H,seed,seconds,fps,want,glb:solid}) => {
   const nodes = new Map(), at = {get:id => nodes.get(id).canvas,duration:seconds,dt:1/fps};
   try {
     for (const s of steps) nodes.set(s.id,await KINDS[s.kind](s,W,H,seed));
     const frame = async t => { for (const [,n] of nodes) await n.frame(t,at); };
     await frame(0); const images = {}; for (const id of want) images[id] = nodes.get(id).canvas.toDataURL('image/png');
+    if (solid) { const n = nodes.get(solid), u = await n.glb(); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return JSON.stringify({images,glb:btoa(b)}); }
     let movie = null;
     if (seconds) {
       const last = nodes.get(steps.at(-1).id).canvas, out = make(W,H), g = out.getContext('2d'), frames = Math.round(seconds*fps); let i = 0;
