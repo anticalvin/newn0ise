@@ -202,7 +202,7 @@ export function roadIndex(tile, height) {
 const DIRT = 0x9c7e59;
 export function roadGeometries(tile, height, closed, decks) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
-  const mitre = endMitres(tile);
+  const mitre = endMitres(tile), joins = new Map();
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
@@ -234,7 +234,7 @@ export function roadGeometries(tile, height, closed, decks) {
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
       continue;
     }
-    const start = a.p.length, firstIndex=a.i.length;
+    const start = a.p.length, firstIndex=a.i.length; if (deck) for (const e of [0, 1]) { const i = e ? sub.length - 1 : 0, [tx, tz] = tangent(sub, i), [x, z] = sub[i], h = width / 2, k = Math.round(x * 5) + ',' + Math.round(z * 5); (joins.get(k) || joins.set(k, []).get(k)).push({ a, r, x, z, y: ys[i] + .035, col, c: [[x - tz * h, z + tx * h], [x + tz * h, z - tx * h]] }); }
     // Narrower strips follow the crossfall instead of cutting through a crown.
     const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
     for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
@@ -309,6 +309,12 @@ export function roadGeometries(tile, height, closed, decks) {
   }
   junctionPatches(tile, height, out, closed);
   roadEnds(tile, height, out, decks);
+  // Raised roads meet at every angle and width: a fan of asphalt between the corners of their ends closes the slivers you would see through, or drop through.
+  for (const l of joins.values()) for (const top of l) { if (top.done) continue; const g = l.filter(o => !o.done && Math.abs(o.y - top.y) < .5); for (const o of g) o.done = true; if (g.length < 2) continue;
+    const { a, x, z, y, col, r } = top, ring = g.flatMap(o => o.c.map(c => [c[0], c[1], o.y])).sort((p, q) => Math.atan2(p[1] - z, p[0] - x) - Math.atan2(q[1] - z, q[0] - x)), at = a.p.length / 3, first = a.i.length, start = a.p.length;
+    a.p.push(x, y - .012, z); a.c.push(col.r, col.g, col.b); for (const c of ring) { a.p.push(c[0], c[2] - .012, c[1]); a.c.push(col.r, col.g, col.b); }
+    for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length], turn = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x); if (turn > .02) a.i.push(at, at + 1 + (i + 1) % ring.length, at + 1 + i); }
+    if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, r); } }
   return out;
 }
 /* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). Square ribbon ends leave wedge gaps at the corners, so each junction gets a
@@ -433,9 +439,13 @@ export function endMitres(tile) {
   for (const l of at.values()) {
     if (l.length < 2) continue; const pairs = []; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const d = l[i].x * l[j].x + l[i].z * l[j].z; if (d < -0.3 && l[i].r !== l[j].r) pairs.push([d, l[i], l[j]]); }
     pairs.sort((a, b) => a[0] - b[0]); const used = new Set();
-    for (const [, a, b] of pairs) { if (used.has(a) || used.has(b)) continue; used.add(a); used.add(b);
-      for (const [p, q] of [[a, b], [b, a]]) { const s = p.e ? -1 : 1, x = (p.x - q.x) * s, z = (p.z - q.z) * s, L = Math.hypot(x, z); const m = out.get(p.r) || out.set(p.r, [null, null]).get(p.r); m[p.e] = [x / L, z / L]; } }
+    const two = []; for (const [, a, b] of pairs) if (!used.has(a) && !used.has(b)) { used.add(a); used.add(b); two.push([a, b], [b, a]); }
+    for (const [, a, b] of pairs) for (const [p, q] of [[a, b], [b, a]]) if (!used.has(p)) { used.add(p); two.push([p, q]); }   // the odd one out at a fork is cut to fit the road it leaves
+    {
+      for (const [p, q] of two) { const s = p.e ? -1 : 1, x = (p.x - q.x) * s, z = (p.z - q.z) * s, L = Math.hypot(x, z) || 1, k = Math.max(.6, Math.abs(p.x * x + p.z * z) / L); const m = out.get(p.r) || out.set(p.r, [null, null]).get(p.r); m[p.e] = [x / L / k, z / L / k]; } }   // longer on a slant, so the road keeps its width through the cut
   }
+  // at the border of a square the other half is not here to pair with: both halves cut along the border itself, and so they meet
+  for (const l of at.values()) for (const p of l) { const n = p.r.p.length, i = p.e ? n - 2 : 0, X = p.r.p[i], Z = p.r.p[i + 1], ex = X === 0 || X === 10000, ez = Z === 0 || Z === 10000; if (ex === ez || out.get(p.r)?.[p.e]) continue; const s = p.e ? -1 : 1, c = Math.abs(ex ? p.x : p.z); if (c < .6) continue; const m = out.get(p.r) || out.set(p.r, [null, null]).get(p.r); m[p.e] = ex ? [Math.sign(p.x) * s / c, 0] : [0, Math.sign(p.z) * s / c]; }
   return out;
 }
 export function resample(pts, maxLen) {

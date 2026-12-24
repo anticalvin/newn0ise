@@ -79,7 +79,7 @@ export class Social {
     if (this.hostile) line = pick(LINES.tooLate);
     else if (kind === 'insult') line = pick(LINES.insulted);
     else { this.greets++; line = pick(this.greets >= 3 ? LINES.greetedAgain : LINES.greeted); }
-    this.barks.say(a, line); this.emit(kind === 'greet' ? 'npc.greeted' : 'npc.insulted', { mood });
+    this.barks.say(a, line); this.emit(kind === 'greet' ? 'npc.greeted' : 'npc.insulted', { mood }); if (kind === 'greet' && this.greets === 2 && !this.hostile) this.a.events?.emit('phone.meet', { name: a.name });   // a number is something people give you, after a word or two
     if (!this.hostile && (kind === 'insult' || this.greets >= 3)) this.provoke(kind === 'insult' ? 'insulted' : 'pestered');   // an insult, or a third hello to someone who said keep walking
     return line;
   }

@@ -14,10 +14,11 @@ import { Signals } from '../../../src/core/city/signals.js';
 import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
-import { awake, pedestrianRoad } from './streetlife.js';
+import { awake, pedestrianRoad as onFoot } from './streetlife.js';
+import { walkable, stroll, stand, crossOver, gapInTraffic } from './walkway.js';
 /* how much of the traffic a kind of road carries */
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
-export { pedestrianRoad };
+export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
@@ -79,12 +80,12 @@ export class Sim {
     for (const e of this.graph.byTile.get(tk) || []) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of G.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < C) n++; e.pull = Math.min(1, n / 8) ** 1.5; }
   }
   populate(tk, density = 1, focus=null) {
-    const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && pedestrianRoad(e));
+    const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && onFoot(e));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
     const put = (kind, i, pool) => {
       const id = tk + '#' + kind + i; if (this.actors.has(id) || this.actors.size >= this.maxActors || !pool.length) return;
-      let r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length]; if (kind === 'p') for (let g = 1; g < 6 && hash(id + 'w' + g) > .04 + (e.pull || 0); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)]; else for (let g = 1; g < 7 && hash(id + 'w' + g) > busy(e) * Math.min(1, e.len / 110); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)];
+      let r = hash(id), e = pool[Math.floor(r * pool.length) % pool.length]; if (kind === 'p') for (let g = 1; g < 6 && hash(id + 'w' + g) > .04 + (e.pull || 0); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)]; if (kind === 'p') for (let g = 1; g < 9 && !walkable(this.graph, e); g++) e = pool[Math.floor(hash(id + 'v' + g) * pool.length)]; if (kind !== 'p') for (let g = 1; g < 7 && hash(id + 'w' + g) > busy(e) * Math.min(1, e.len / 110); g++) e = pool[Math.floor(hash(id + 'q' + g) * pool.length)];
       this.actors.set(id, { id, kind: kind === 'c' ? 'car' : 'ped', ak: e.a.k, bk: e.b.k, t: hash(id + 't'), dir: (kind==='c'&&direction(e.r)) || (hash(id+'d')>.5 ? 1 : -1), speed: kind === 'car' ? 0.75 + hash(id + 's') * 0.5 : 1.1 + hash(id + 's') * 0.5, seed: Math.floor(r * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: this.time, acc: 0, hue: hash(id + 'c'), tile: tk, fresh: true });
     };
     // Reserve a few of the normal population slots for streets around the
@@ -110,6 +111,10 @@ export class Sim {
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
     let e = this.edgeOf(a); if (!e) return false;
     const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(a.pace??1)) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    if (a.kind === 'ped') {
+      if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
+      return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
+    }
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -118,7 +123,7 @@ export class Sim {
       dist -= room;
       const node = a.dir > 0 ? this.graph.nodes.get(a.bk) : this.graph.nodes.get(a.ak);
       if (!node) return false;
-      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && (a.kind === 'ped' ? pedestrianRoad(o) : o.cls.car) && !this.graph.closed.has(o.way) && (a.kind === 'ped' || (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1))));
+      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && o.cls.car && !this.graph.closed.has(o.way) && (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1)));
       // Prefer the continuation of a numbered route at exits.
       // A way can span an entire city block. At ordinary junctions let drivers
       // turn instead of funnelling almost all the cars onto a handful of streets.
@@ -129,6 +134,11 @@ export class Sim {
       a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
     }
     return true;
+  }
+  /* at the kerb: wait for a gap, up to a dozen seconds, then hold a hand up and go. People running from something do not look. */
+  mayCross(a, leg) {
+    const T = this.time; if (a.panic > T || a.tier !== 'near') return true; leg.since ??= T; if (leg.look > T) return false; leg.look = T + .4; if (T - leg.since > 12) return true;
+    const cars = this.obs ? [{ x: this.obs.x, z: this.obs.z, yaw: this.obs.yaw || 0, v: Math.abs(this.obs.speed || 0) }] : []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const c of this.cells?.get((Math.floor(leg.mx / 14) + i) + ',' + (Math.floor(leg.mz / 14) + j)) || []) cars.push(c); return gapInTraffic(leg, cars, a.speed);
   }
   /* on foot, the busier of two turns: that is how a high street stays full */
   wander(a, opts) { const p = opts[Math.floor(this.rng(a) * opts.length)]; const q = opts[Math.floor(this.rng(a) * opts.length)]; return a.kind !== 'ped' ? busy(q) > busy(p) ? q : p : (q.pull || 0) > (p.pull || 0) ? q : p; }
@@ -216,6 +226,7 @@ export class Sim {
     if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
+    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; a.x = p.x + (a.ox || 0); a.z = p.z + (a.oz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
     const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
@@ -232,12 +243,12 @@ export class Sim {
   }
   update(dt, fx, fz) {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
-    const cells = new Map();
+    const cells = new Map(), over = [];
     for (const a of this.actors.values()) {
       if (a.gone) continue;
       // Stored procedural actors from older sessions may have been assigned to a
       // motorway ramp. Leave those coordinates unrendered; do not teleport them.
-      const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!pedestrianRoad(route)){a.tier='far';S.far++;continue;}
+      const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!(onFoot(route)&&walkable(this.graph,route))){a.tier='far';S.far++;continue;}
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
       if (!live) { if (this.place(a)) {
@@ -259,9 +270,11 @@ export class Sim {
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
       else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
-      if (a.kind === 'car') S.cars++; else S.peds++;
+      if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
+    this.cells = cells;
     this.contacts(cells);
+    for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get((Math.floor(p.x / 14) + i) + ',' + (Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
       const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; this.goRound(a, hx, hz, dt);
