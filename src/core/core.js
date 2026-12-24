@@ -29,6 +29,7 @@ const TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'sand', 'rock', 'grass'];
 export const LIMITS = { fighters: 8, boulders: 60, palms: 1600, radius: 40, strokeSeconds: 3, worldInstances: 500, worlds: 8, undo: 80 };
 import { rust } from './rustcore.js';
 import { navCommand, NAV_COMMANDS } from './navcmd.js';
+import { FILM_COMMANDS } from './filmworld.js';
 import { resourceCommand, RESOURCE_COMMANDS } from './resourcecmd.js';
 import { prefabCommand, PREFAB_COMMANDS } from './prefabcmd.js';
 import { playCommand, PLAY_COMMANDS } from './playsession.js';
@@ -41,6 +42,7 @@ const RND = stream('core/core');
 export const COMMANDS = {
   'character.clips': '{on?:true|false} → switch every character between the animation clips (default, CC0 Universal Animation Library baked onto the rig) and the old procedural gait; no argument reports which is active.',
   ...NAV_COMMANDS,
+  ...FILM_COMMANDS,
   ...RESOURCE_COMMANDS,
   ...PREFAB_COMMANDS,
   ...PLAY_COMMANDS,
@@ -332,6 +334,7 @@ export class Core {
         case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
         case 'play.status': case 'play.apply': return playCommand(a, this, c);
         case 'storage.status': case 'storage.prune': case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
+        case 'film.guide': case 'film.world': case 'film.edit': case 'film.shots': case 'film.play': case 'film.look': case 'film.stop': case 'film.still': case 'film.clear': return a.film.run(c, this);
         case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);
         case 'character.clips': { if (c.on !== undefined) setProceduralGait(!c.on); return { ok: true, msg: proceduralGait() ? 'Procedural gait' : clipLib() ? 'Animation clips: ' + Object.keys(clipLib().clips).length + ' clips (' + clipLib().source.split(',')[0] + ')' : 'Clips not loaded yet; procedural gait', on: !proceduralGait() && !!clipLib() }; }
         case 'look.set': return a.nightlook.set(c);
@@ -625,7 +628,7 @@ export class Core {
     const a = this.a, r = n => +n.toFixed(2);
     return { format: FORMAT, version: VERSION, name: a.name, preset: a.terrain.preset, env: { ...a.env.p }, terrain: await a.terrain.pack(), spawn: a.spawn.map(r),
       palms: a.palms.items.map(p => [r(p.x), r(p.z), r(p.s), r(p.yaw)]),
-      level: !!a.level, levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
+      level: !!a.level, ...(a.film?.spec ? { film: structuredClone(a.film.spec) } : {}), levelSurface: a.levelSurface, session: structuredClone(a.lv.plan), soma: a.lv.profile, hud: a.hud.gameplay.config, ...(a.worldGen ? { worldGen: a.worldGen } : {}), boulders: a.boulders.items.filter(b => b.kind !== 'model' && !b.fromEntity).map(b => [r(b.p.x), r(b.p.y), r(b.p.z), r(b.r), b.seed, b.kind]),
       actors: a.combat.enemies().filter(e => !e.fromEntity).map(e => [e.kind, r(e.home[0]), r(e.home[1]), r(e.home[2])]),
       worlds: a.worlds.map(w => ({ name: w.name, at: w.at.map(r), doc: w.doc })), entities: a.play && a.play.snap ? structuredClone(a.play.snap.ents) : a.entities.serialize(), ...(a.prefabs && a.prefabs.defs.size ? { prefabs: a.play && a.play.snap ? a.play.snap.prefabs : a.prefabs.toJSON() } : {}), ...(a.geoSets && a.geoSets.sets.size ? { geo: a.geoSets.toJSON() } : {}), assetsUsed: [...new Set([...a.entities.serialize().filter(e => (e.prefab === 'asset' || e.prefab.startsWith('actor.')) && e.parameters.assetId).map(e => e.parameters.assetId), ...(a.models && a.models.playerModel ? [a.models.playerModel.asset] : [])])],
       economy: a.economy ? a.economy.toJSON() : undefined, city: a.cityPlan ? { seed: a.cityPlan.seed, size: a.cityPlan.n, version: a.cityPlan.version } : undefined,
@@ -651,7 +654,7 @@ export class Core {
       a.player.prev.copy(a.player.pos); a.player.vel.set(0, 0, 0); a.phys && a.phys.teleport(a.player);
       // living-world state: wallet, owned items, and which generator made the city. An older generator version keeps its built entities untouched (they ARE the city); only the plan is not rebuilt.
       a.economy = new Economy(d.economy || {}); a.cityPlan = d.city ? (d.city.version === CITY_GEN_VERSION ? planCity({ size: d.city.size, seed: d.city.seed }) : { seed: d.city.seed, n: d.city.size, version: d.city.version, stale: true }) : null;
-      restoreGame(a,d);
+      restoreGame(a,d); if (d.film) a.film?.restore(d.film);
       a.hud.configure(d.hud);
       a.afterTerrain(true); this.hist = []; this.ptr = 0;
     } catch (e) { try { a.restoreScene(before); } catch (e2) { /* keep the original error */ } this.muted = false; throw e; }

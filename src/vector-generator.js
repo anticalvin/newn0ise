@@ -1,5 +1,6 @@
 // Version 1 uses Studio's anchor format: [x, y, outgoing tangent x, outgoing tangent y].
 // Coordinates are centered. Incoming tangents are the inverse of outgoing tangents.
+import {markSpecs,markGenerators} from './vector-marks.js';
 export const VECTOR_FORMAT = 'n0ise-vector-generator';
 export const VECTOR_SIZE = 440;
 export const MAX_DEFINITION_LENGTH = 16384;
@@ -91,7 +92,8 @@ export const GENERATORS = {
   logo:{name:'Logo Marks', parameters:{
     motif:choice('Motif',['orbit','petals','stack','monogram','knot','burst','frames','chevron','wave','dots','hex','link'],'orbit'),
     count:numeric('Elements',1,24,1,5), size:numeric('Size',80,380,1,300),
-    gap:numeric('Gap',0,1,.01,.3), twist:angle('Twist °',0), variant:numeric('Variant',0,9,1,0)}}
+    gap:numeric('Gap',0,1,.01,.3), twist:angle('Twist °',0), variant:numeric('Variant',0,9,1,0)}},
+  ...markSpecs({numeric,choice,angle})
 };
 
 // A named second ink is discrete by design: exports can isolate either plate without rasterizing.
@@ -187,7 +189,7 @@ const full = 2*Math.PI;
 const push = (paths,points,closed,t) => paths.push({points,closed,t});
 function place(points, x, y, a, s = 1) {
   const c = Math.cos(a)*s, q = Math.sin(a)*s;
-  return points.map(([px,py,dx,dy]) => [x+px*c-py*q,y+px*q+py*c,dx*c-dy*q,dx*q+dy*c]);
+  return points.map(([px,py,dx,dy,ix,iy]) => [x+px*c-py*q,y+px*q+py*c,dx*c-dy*q,dx*q+dy*c,...(ix === undefined ? [] : [ix*c-iy*q,ix*q+iy*c])]);
 }
 
 function arc(cx,cy,rx,ry,from,sweep,closed = false) {
@@ -469,7 +471,8 @@ function contour(paths,p,seed) {
 }
 
 const generate = {logo,contour,concentric:rings,interference:fields,radial,architecture,field:curvature,transform:sequence,
-  spiro:spirograph,lissajous,phyllotaxis,flow:flowField,ridges,truchet,rose,moire};
+  spiro:spirograph,lissajous,phyllotaxis,flow:flowField,ridges,truchet,rose,moire,
+  ...markGenerators({arc,place,polygon,smooth,random,full,degrees,mix,push})};
 const rounded = n => Number(n.toFixed(4));
 const isAccent = (style,index) => style.twoInk && (index+1)%style.inkEvery === 0;
 export function generateGeometry(definition) {
@@ -514,8 +517,8 @@ export function pathData({points,closed,breaks}) {
 export function geometryBounds(paths, pad = VECTOR_SIZE/2) {
   const result = {left:-pad,top:-pad,right:pad,bottom:pad};
   for (const {points,strokeWidth} of paths) {
-    for (const [x,y,dx,dy] of points) {
-      const half = strokeWidth/2;
+    for (const [x,y,ox,oy,ix = 0,iy = 0] of points) {
+      const half = strokeWidth/2, dx = Math.max(Math.abs(ox),Math.abs(ix)), dy = Math.max(Math.abs(oy),Math.abs(iy));
       result.left = Math.min(result.left,x-Math.abs(dx)-half);
       result.top = Math.min(result.top,y-Math.abs(dy)-half);
       result.right = Math.max(result.right,x+Math.abs(dx)+half);

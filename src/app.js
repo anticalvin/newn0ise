@@ -5013,7 +5013,7 @@ async function regress(){
   STACK.layers=keep.L;STACK.sel=keep.sel;ST.clean=keep.clean;V.sizeKey='';
   return res;
 }
-window.__n0={toolMaker,toolOpenUp,defineTool,ensureModule,toolDuplicateMine,howSection,idleApply,idleRestore,IDLE,ALIVE_SKIP,breedStacks,breedWith,wipe,loadLookRecipe,nodesView,PLUG,pluginsSheet,registerModule,fixWebmDuration,camRecStart,verifyFrames,AUD,syntheticPerson,compareMasks,QUAL,PERSON,setMaskQuality,idleApply,regress,idleRestore,ED,IDLE,TLN,camRecorder,fxRecorder,openCamera,applyCam,CAMS,CAMFX,fxIndex,SHEET,applyRecipe,currentRecipe,toRecipe,fromRecipe,modParams,updateSignals,SIG,runModuleGate,showSheet,STACK,mkLayer,MODULES,DRAWN,setSource,renderStack,renderFrame,P,V,ST,SRC,TEX,maskFor,startPerson,loadPerson,renderInspector,layout};
+window.__n0={applyProfile,PROFILES,toolMaker,toolOpenUp,defineTool,ensureModule,toolDuplicateMine,howSection,idleApply,idleRestore,IDLE,ALIVE_SKIP,breedStacks,breedWith,wipe,loadLookRecipe,nodesView,PLUG,pluginsSheet,registerModule,fixWebmDuration,camRecStart,verifyFrames,AUD,syntheticPerson,compareMasks,QUAL,PERSON,setMaskQuality,idleApply,regress,idleRestore,ED,IDLE,TLN,camRecorder,fxRecorder,openCamera,applyCam,CAMS,CAMFX,fxIndex,SHEET,applyRecipe,currentRecipe,toRecipe,fromRecipe,modParams,updateSignals,SIG,runModuleGate,showSheet,STACK,mkLayer,MODULES,DRAWN,setSource,renderStack,renderFrame,P,V,ST,SRC,TEX,maskFor,startPerson,loadPerson,renderInspector,layout};
 /* Find anything (Cmd/Ctrl+K, "/", or the Find button): every effect, look and action in one list */
 const PALETTE=createPalette({recent:()=>lsGet('n0ise.recent',[]),items:()=>{
   const click=id=>()=>{const b=document.getElementById(id);if(b)b.click();},go=h=>()=>{location.href=h;};
