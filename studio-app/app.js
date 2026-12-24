@@ -3758,7 +3758,7 @@
       const [blob,handoff] = await Promise.all([exportPNG(),import('../src/handoff.js')]);
       await handoff.put(blob,{from:'studio',name:doc.name,to:destination});
       await hubRecord(blob,destination);
-      const url = new URL((destination === 'effects' ? 'effects.html' : '3d.html')+'#from=studio',location.href);
+      const url = new URL(({effects:'effects.html',lab:'lab.html'}[destination] || '3d.html')+'#from=studio',location.href);
       if (tab) tab.location.replace(url); else location.href = url.href;
     } catch {
       tab?.close();
@@ -3775,6 +3775,7 @@
     nameBox.append(nameIn);
     menu('Export artwork',[
       ['Send to Effects',() => sendArtwork('effects')],
+      ['Draw with it in Lab',() => sendArtwork('lab')],
       ['Download PNG',downloadPNG],
       ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
       ['Export video',() => window.n0iseMotionUI?.exportVideo()],

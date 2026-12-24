@@ -44,6 +44,7 @@
       "declaredTools": [
         "n0ise_list_tools",
         "n0ise_studio_apply",
+        "n0ise_make",
         "n0ise_lab_sketch",
         "n0ise_model_3d"
       ],

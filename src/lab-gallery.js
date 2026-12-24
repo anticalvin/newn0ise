@@ -21,7 +21,7 @@ let group='Originals';
 function paint(){
   const groups=[['Originals',Object.keys(LABELS).filter(k=>!(k in MORE.labels))],...MORE.groups];
   const g=groups.find(x=>x[0]===group)||groups[0],names=g[1];
-  P.body.innerHTML='<div class="lab-gal-chips" role="tablist" aria-label="Sketch families"></div><p class="lab-gal-note">'+names.length+' sketches. Thumbnails fill in as you open each one.</p><ul class="lab-gal" role="list"></ul>';
+  P.body.innerHTML='<div class="lab-gal-chips" role="tablist" aria-label="Sketch families"></div><p class="lab-gal-note">'+names.length+' sketches</p><ul class="lab-gal" role="list"></ul>';
   const chips=P.body.querySelector('.lab-gal-chips');
   const rnd=document.createElement('button');rnd.type='button';rnd.className='pill lab-gal-chip';rnd.textContent='Surprise me';
   rnd.onclick=()=>{const all=groups.flatMap(x=>x[1]).filter(n=>n!==current);const n=all[Math.floor(Math.random()*all.length)];P.close();load(n);if(window.n0ui)n0ui.toast(nameOf(n));};
@@ -30,7 +30,7 @@ function paint(){
   const ul=P.body.querySelector('ul');
   names.forEach(n=>{
     const li=document.createElement('li');li.className='lab-card'+(n===current?' on':'');
-    const img=thumbs[n]?`<img alt="" src="${thumbs[n]}">`:'<span class="ph" aria-hidden="true"></span>';
+    const at=window.labThumb&&window.labThumb(n);const img=thumbs[n]?`<img alt="" src="${thumbs[n]}">`:at?`<span class="ph" style="${at}" aria-hidden="true"></span>`:'<span class="ph" aria-hidden="true"></span>';
     li.innerHTML=`<button type="button" class="open">${img}<b></b></button><button type="button" class="n-btn send">Send to Effects</button>`;
     li.querySelector('.open').setAttribute('aria-label','Open '+nameOf(n));li.querySelector('.send').setAttribute('aria-label','Send '+nameOf(n)+' to Effects');
     li.querySelector('b').textContent=nameOf(n);
