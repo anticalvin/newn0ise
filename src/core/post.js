@@ -27,6 +27,8 @@ export function createPost(app) {
     mainPass.scene = P.scene || scene; mainPass.camera = aoPass.camera = P.camera || camera; aoPass.enabled = P.ao > 0; aoPass.amount = P.ao; airPass.camera = mainPass.camera; airPass.air = P.air; airPass.enabled = !!P.air && P.air.density > 0; ovPass.scene = P.overlay || ovPass.scene; ovPass.camera = P.overlayCamera || P.camera || camera; ovPass.enabled = !!P.overlay;
     gradePass.enabled = P.vignette > 0 || P.grain > 0 || !!P.grade; { const g = P.grade, u = gradePass.uniforms; u.gain.value.fromArray(g?.gain || [1, 1, 1]); u.shade.value.fromArray(g?.shade || [1, 1, 1]); u.sc.value.set(g?.sat ?? 1, g?.contrast ?? 1); } gradePass.uniforms.vig.value = P.vignette; gradePass.uniforms.grain.value = P.grain; gradePass.uniforms.time.value = (gradePass.uniforms.time.value + 0.37) % 100; comp.render();
   };
+  // draw one frame with other settings, for a level that has not chosen a look (P itself stays as it was)
+  const kept = {}; P.renderWith = o => { for (const k in o) { kept[k] = P[k]; P[k] = o[k]; } if (comp) P.set({}); try { P.render(); } finally { for (const k in o) P[k] = kept[k]; if (bloom) P.set({}); } };
   P.dispose = () => { if (comp) { comp.dispose(); aoPass.dispose(); airPass.dispose(); hdr.dispose(); comp = null; } };
   return P;
 }

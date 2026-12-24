@@ -7,6 +7,7 @@ import { N, S } from './terrain.js';
 export const FILM_COMMANDS = {
   'film.guide': '{about?} → Promise: the whole scene format on one page, or everything about one piece, place or material. Read it before film.world.',
   'film.world': '{spec:{place?,things?,ground?,time?,weather?,shots?...}, solid?:true, at?:[x,z]} → Promise: build a detailed film world here (a forest, a rainy street, mountains, a moon base) as a new level you can walk and drive in: ground, collisions, sky, sun, fog, lamps and detail levels included. Replaces the scene; undo brings the old one back. Saved with the project.',
+  'film.place': '{name:"forest"|"mountains"|"coast"|"desert"|"meadow"|"harbour"|"downtown"|"rain-chase"|"moonbase"|"room", keep?:false} → Promise: open one of the ready-made places as a level. keep:true puts it around the pieces already in this level.',
   'film.edit': '{things?:[...], set?:{time?,weather?,look?,place?...}, remove?:[ids]} → Promise: change the running film world: add things to its list, replace top-level settings, remove things by id.',
   'film.shots': '{} → the shots of the film world: name, seconds, move.',
   'film.play': '{shot?:name|number} → play the camera shots (all of them, or one) in the running world. Any movement key takes the camera back.',
@@ -15,6 +16,11 @@ export const FILM_COMMANDS = {
   'film.still': '{shot?:name|number (default: the camera as it is now), time?, width?:64..3840, quality?:"draft"|"preview"|"standard"|"high"|"final", people?:true, save?:false} → Promise: a path-traced picture of the world with real light, reflections and shadows. Returns {width, height, seconds, image: a PNG data URL}. Works in every Core scene, not only film worlds.',
   'film.clear': '{} → leave the film world and go back to an empty level.',
 };
+/* ready-made places: the scene files in render-files/, which made the pictures in the README */
+export const PLACES = [
+  ['forest', 'Autumn forest', 'Trees, moss and low sun'], ['mountains', 'Snowy mountains', 'Peaks, pines and cold air'], ['coast', 'Rocky coast', 'Cliffs above the sea'], ['desert', 'Dunes', 'Sand and long shadows'], ['meadow', 'Meadow', 'Grass and flowers'], ['harbour', 'Harbour', 'Docks, boats and containers'],
+  ['downtown', 'Downtown', 'City blocks and towers. Needs a strong computer'], ['rain-chase', 'Rain at night', 'A brick street, wet and neon-lit'], ['moonbase', 'Moon base', 'A landing pad, a dome and a ship'], ['room', 'Living room', 'One furnished room'],
+];
 const bad = (code, msg, path) => ({ ok: false, code, msg, path });
 
 export function createFilm(app) {
@@ -47,15 +53,27 @@ export function createFilm(app) {
     const { K, wasm } = await load(), film = K.compile(spec); free(); if (!app.level) app.newScene('blank'); take(); env.p.time = typeof spec.time === 'number' ? spec.time : K.TIMES[spec.time] ?? 12; F.spec = spec; F.film = film; F.solid = solid;
     const phone = app.quality === 'low' || app.quality === 'med'; F.live = K.buildWorld({ THREE, film, bake: wasm.bake, colors: wasm.colors, size: phone ? 256 : 512, maxCopies: phone ? 16000 : 60000, lights: phone ? 5 : 8, detail: phone ? 2 : 1.4, anisotropy: 8 }); base = F.live.detail; slow = .016; tuned = performance.now() + 2500; F.live.group.name = 'film-world'; scene.add(F.live.group);
     F.air = K.buildSky({ THREE, renderer, scene, film, skyMap: wasm.sky, shadow: 55 }); if (!scene.fog) scene.fog = new THREE.FogExp2(0x000000, 0); hush(); if (solid) solids(film); at = 0; exposure = 0; want = F.air.exposure; clock = 0;
-    if (place) { const c = film.shots[0]?.camera(0) || { pos: [0, 2, 8], tgt: [0, 1, 0] }, lim = S / 2 - 8, k = (v, d) => Math.max(-lim, Math.min(lim, Number.isFinite(v) ? v : d)), x = k(start?.[0], (c.pos[0] + c.tgt[0]) / 2), z = k(start?.[1], (c.pos[2] + c.tgt[2]) / 2), yaw = Math.atan2(c.tgt[0] - c.pos[0], c.tgt[2] - c.pos[2]), spot = open(x, z); app.spawn = [spot[0], spot[1], yaw]; app.player.yaw = yaw; app.teleport(spot[0], spot[1]); app.player.pos.y = film.groundY(spot[0], spot[1]) + .05; app.player.prev?.copy(app.player.pos); phys.teleport(app.player); app.cam.yaw = yaw + Math.PI; app.rig?.snap(); }
+    if (place) { const c = film.shots[0]?.camera(0) || { pos: [0, 2, 8], tgt: [0, 1, 0] }, lim = S / 2 - 8, k = (v, d) => Math.max(-lim, Math.min(lim, Number.isFinite(v) ? v : d)), x = k(start?.[0], (c.pos[0] + c.tgt[0]) / 2), z = k(start?.[1], (c.pos[2] + c.tgt[2]) / 2), yaw = Math.atan2(c.tgt[0] - c.pos[0], c.tgt[2] - c.pos[2]), spot = open(x, z, c.pos[1]); app.spawn = app.levelSpawn = [...spot.slice(0, 2), yaw, spot[2] + .05]; app.player.yaw = yaw; app.teleport(spot[0], spot[1]); app.player.pos.y = spot[2] + .05; app.player.prev?.copy(app.player.pos); phys.teleport(app.player); app.cam.yaw = yaw + Math.PI; app.rig?.snap(); }
     return film;
   }
   /* the nearest spot where a person fits */
-  const open = (x, z) => { const R = phys.R; if (!phys.ready) return [x, z]; phys.world.step?.(); for (let r = 0; r < 24; r += 1.2) for (let a = 0; a < (r ? 10 : 1); a++) { const px = x + Math.cos(a * .628) * r, pz = z + Math.sin(a * .628) * r, y = F.film.groundY(px, pz); const hit = phys.world.intersectionWithShape({ x: px, y: y + 1.25, z: pz }, { x: 0, y: 0, z: 0, w: 1 }, new R.Capsule(.6, .42), R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC), top = phys.groundAt(px, pz, y + 30, 29); if (!hit && top === null) return [px, pz]; } return [x, z]; };
+  const open = (x, z, eye) => {
+    const R = phys.R, gy = F.film.groundY(x, z); if (!phys.ready) return [x, z, gy]; phys.world.step?.(); const F2 = R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC;
+    const free = (px, y, pz) => !phys.world.intersectionWithShape({ x: px, y: y + 1.25, z: pz }, { x: 0, y: 0, z: 0, w: 1 }, new R.Capsule(.6, .42), F2);
+    const sea = (F.film.sea ?? -Infinity) + .15; for (let r = 0; r < 60; r += 1.2) for (let a = 0; a < (r ? 10 : 1); a++) { const px = x + Math.cos(a * .628) * r, pz = z + Math.sin(a * .628) * r, g = F.film.groundY(px, pz), top = phys.groundAt(px, pz, Math.max(eye, g + .5), Math.max(eye - g, .5) + .4), y = Math.max(g, top ?? g);   // the highest floor below the camera: a quay, a deck, a landing pad
+      if (y > sea && free(px, y, pz)) return [px, pz, y]; }
+    return [x, z, gy]; };
 
   Object.assign(F, {
+    places: PLACES,
+    async place(name, keep = false) {
+      const p = PLACES.find(x => x[0] === name); if (!p) return bad('film.place', 'Pick one of: ' + PLACES.map(x => x[0]).join(', '), 'name'); app.ui?.toast?.('Building ' + p[1].toLowerCase() + '…', 4000);
+      let spec; try { const r = await fetch('render-files/' + name + '.json'); if (!r.ok) throw Error(r.status); spec = await r.json(); } catch (e) { return bad('film.load', 'Could not load ' + p[1] + '. Check your connection and try again.'); }
+      const r = await app.core.exec({ cmd: 'film.world', spec: { ...spec, name: p[1] }, keep }); if (!r.ok) app.ui?.toast?.(r.msg, 6000); else { app.ui?.brand?.(); app.setMode(keep ? 'edit' : 'explore'); app.ui?.say?.(p[1] + ': walk around, or press E to build here.', 8000); } return r;
+    },
     async run(c, core) {
       if (c.cmd === 'film.shots') return F.film ? { ok: true, shots: F.film.shots.map(s => ({ name: s.name, seconds: s.seconds, start: s.start })) } : bad('film.none', 'Build a world first: {"cmd":"film.world","spec":{"place":"forest"}}.');
+      if (c.cmd === 'film.place') return F.place(c.name, !!c.keep);
       if (c.cmd === 'film.stop') { F.view = null; at = 0; return { ok: true, msg: 'Camera back to the player' }; }
       if (c.cmd === 'film.clear') { if (!F.film) return { ok: true, msg: 'There is no film world' }; return core.exec({ cmd: 'scene.new', preset: 'blank' }); }
       if (F.busy) return bad('film.busy', 'A film command is still running. Wait for it to finish.');
@@ -65,8 +83,8 @@ export function createFilm(app) {
           const { K } = await load(); let spec = c.cmd === 'film.world' ? c.spec : null;
           if (c.cmd === 'film.edit') { if (!F.spec) return bad('film.none', 'There is no film world to change. Use film.world first.'); spec = { ...structuredClone(F.spec), ...(c.set || {}) }; const gone = new Set(c.remove || []); spec.things = [...(spec.things || []).filter(t => !gone.has(t.id)), ...(c.things || [])]; }
           if (!spec || typeof spec !== 'object') return bad('film.spec', 'spec is a scene, such as {"place":"forest","time":"golden hour"}. Read film.guide.', 'spec'); K.compile(spec);   // a mistake is found before anything is replaced
-          const old = F.spec, edit = c.cmd === 'film.edit', before = !edit && app.snapshot(); if (app.ui?.startOpen) app.ui.hideStart(); core.muted = true; let film; try { if (!edit) app.newScene('blank'); core.muted = true; film = await build(spec, { solid: c.solid !== false, place: !edit, start: c.at }); app.name = spec.name || app.name; } finally { core.muted = false; }
-          if (edit) core.push({ label: 'film.edit', undo: () => { build(old, { place: false }); }, redo: () => { build(spec, { place: false }); } }); else core.push({ label: 'film.world', undo: () => { F.leave(); app.restoreScene(before); }, redo: () => { core.muted = true; try { app.newScene('blank'); } finally { core.muted = false; } build(spec); } });
+          const old = F.spec, keepIt = c.cmd === 'film.world' && c.keep && !!app.level, edit = c.cmd === 'film.edit' || keepIt, before = !edit && app.snapshot(); if (app.ui?.startOpen) app.ui.hideStart(); core.muted = true; let film; try { if (!edit) app.newScene('blank'); core.muted = true; film = await build(spec, { solid: c.solid !== false, place: !edit, start: c.at }); app.name = spec.name || app.name; } finally { core.muted = false; }
+          if (edit) core.push({ label: keepIt ? 'place' : 'film.edit', undo: () => { if (old) build(old, { place: false }); else F.clearKept(); }, redo: () => { build(spec, { place: false }); } }); else core.push({ label: 'film.world', undo: () => { F.leave(); app.restoreScene(before); }, redo: () => { core.muted = true; try { app.newScene('blank'); } finally { core.muted = false; } build(spec); } });
           return { ok: true, msg: `${spec.name || 'World'}: ${film.counts.triangles.toLocaleString()} triangles, ${film.counts.copies.toLocaleString()} copies`, ...film.counts, shots: film.shots.map(s => s.name), warnings: film.warnings };
         }
         if (c.cmd === 'film.play' || c.cmd === 'film.look') { if (!F.film) return bad('film.none', 'Build a world first with film.world.'); const s = c.shot == null && c.cmd === 'film.play' ? null : shotOf(F.film, c.shot), i = s ? F.film.shots.indexOf(s) : 0; F.view = { i, end: s ? i : F.film.shots.length - 1, t: Math.max(0, +c.time || 0), hold: c.cmd === 'film.look' }; at = 0; exposure = 0; return { ok: true, msg: F.film.shots[i].name }; }
@@ -85,7 +103,9 @@ export function createFilm(app) {
       const now = performance.now(); if (now - at > 1200) { at = now; load().then(({ K }) => { if (!F.live) return; const w = K.meter({ THREE, renderer, scene, camera: cam, key: F.film.sky.key }) * 1.12; if (Number.isFinite(w)) want = w * 2 ** (F.view ? F.film.shots[F.view.i].exposure || 0 : 0); if (!exposure) exposure = want; }); }
       exposure = exposure ? exposure + (want - exposure) * Math.min(1, dt * 2.5) : 0; renderer.toneMappingExposure = exposure || want; const e = renderer.toneMappingExposure; app.post.set({ threshold: 1.5 / e, strength: Math.min(.09, .12 / Math.max(.1, e)) });   // glow follows the exposure, so a night does not wash out
     },
-    leave() { free(); F.spec = F.film = null; give(); },
+    /* take the place away and keep the pieces standing on the empty level */
+    clearKept() { F.leave(); if (app.level) { terrain.generate(terrain.seed || 101, 'blank'); terrain.flush(); if (phys.ready) phys.buildHeightfield(); env.set({}); } },
+    leave() { app.levelSpawn = null; free(); F.spec = F.film = null; give(); },
     restore(spec) { if (spec && typeof spec === 'object') return build(spec, { place: false }).then(() => { if (app.spawn) { app.teleport(app.player.pos.x, app.player.pos.z); } }).catch(e => { F.leave(); app.ui?.toast('The film world did not open: ' + e.message, 5000); }); }
   });
 
