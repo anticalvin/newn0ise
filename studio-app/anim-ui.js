@@ -20,7 +20,7 @@
   stage.append(panel);
   const q = s => panel.querySelector(s), body = q('.mo-body'), scrub = q('.mo-scrub');
   const tabs = {in:'In',loop:'Loop',out:'Out',keys:'Keys',sound:'Sound'};
-  let tab = 'in', open = false, key = '', live = null, tiles = [], tileRaf = 0, run = null, prop = 'x', wave = null, waveKey = '';
+  let tab = 'in', open = false, key = '', live = null, tiles = [], tileRaf = 0, run = null, prop = '', wave = null, waveKey = '';
 
   /* what the panel edits: the chosen layers, or the members of a chosen group */
   const targets = () => {
@@ -133,11 +133,12 @@
   }
   function keysTab() {
     const l = targets()[0]; if (!l) { body.append(el('p','mo-note','Tap a layer on the canvas to keyframe it.')); return; }
-    const [w,h] = M().dims(), base = [{path:'x',name:'Left and right',min:-w,max:w,step:1},{path:'y',name:'Up and down',min:-h,max:h,step:1},{path:'scale',name:'Size',min:1,max:400,step:1},{path:'rotation',name:'Turn',min:-360,max:360,step:1},{path:'opacity',name:'Opacity',min:0,max:100,step:1}], list = [...base,...effectProps(l)];
-    let cur = list.find(p => p.path === prop); if (!cur) { cur = list[0]; prop = 'x'; }
+    const [w,h] = M().dims(), base = [{path:'x',name:'Left and right',min:-w,max:w,step:1},{path:'y',name:'Up and down',min:-h,max:h,step:1},{path:'scale',name:'Size',min:1,max:400,step:1},{path:'rotation',name:'Turn',min:-360,max:360,step:1},{path:'opacity',name:'Opacity',min:0,max:100,step:1}], cam = A.is3d(l) ? [{path:'cam.orbit',name:'Orbit',min:-360,max:720,step:1},{path:'cam.tilt',name:'Tilt',min:-89,max:89,step:1},{path:'cam.zoom',name:'Camera zoom',min:.3,max:3,step:.01}] : [], list = [...cam,...base,...effectProps(l)];
+    let cur = list.find(p => p.path === prop); if (!cur) { cur = list.find(p => l.anim?.tracks?.[p.path]) || list[0]; prop = cur.path; }
     const row = el('div','mo-chips');
     for (const p of list) { const n = l.anim?.tracks?.[p.path]?.length || 0, b = btn('mo-chip'+(p === cur ? ' on' : ''),p.name+(n ? ' ◆'+n : ''),() => { prop = p.path; rebuild(); }); b.setAttribute('aria-pressed',String(p === cur)); row.append(b); }
     body.append(row);
+    if (cam.length) { const spin = el('div','mo-chips'); for (const [n,name] of [[1,'Turn around'],[2,'Twice'],[-1,'Other way']]) spin.append(btn('mo-chip',name,() => { hap(10); M().change(() => A.turn(l,doc(),n)); prop = 'cam.orbit'; rebuild(); playRange(clipStart(l),clipEnd(l),clipStart(l)); })); body.append(spin); }
     const keys = l.anim?.tracks?.[cur.path] || [], now = doc().time || 0, t = A.localTime(l,now), at = keys.find(k => Math.abs(k.t-t) < .0101), v = A.read(l,cur.path), abs = k => k.t+clipStart(l)-(l.anim?.offset || 0);
     const prev = [...keys].reverse().find(k => k.t < t-.0101), next = keys.find(k => k.t > t+.0101), bar = el('div','mo-keys');
     const step = k => { stopRun(); T().seek(clamp(abs(k),0,doc().duration)); rebuild(); };
@@ -146,7 +147,7 @@
     const curve = el('select','mo-select'); curve.setAttribute('aria-label','Curve after this key'); for (const [id,name] of Object.entries(A.easeNames)) curve.append(new Option(name,id)); curve.value = at?.e || prev?.e || 'inout'; curve.disabled = !(at || prev);
     curve.onchange = () => { const k = at || prev; M().change(() => { const x = l.anim.tracks[cur.path].find(z => z.t === k.t); if (x) x.e = curve.value; }); };
     bar.append(p,add,n,curve); body.append(bar);
-    if (typeof v === 'number') body.append(slider({label:cur.name,min:Math.min(cur.min,v),max:Math.max(cur.max,v),step:cur.step || .01,value:v,show:x => cur.path === 'opacity' || cur.path === 'scale' ? Math.round(x)+'%' : cur.path === 'rotation' ? Math.round(x)+'°' : String(Math.round(x*100)/100),
+    if (typeof v === 'number') body.append(slider({label:cur.name,min:Math.min(cur.min,v),max:Math.max(cur.max,v),step:cur.step || .01,value:v,show:x => cur.path === 'opacity' || cur.path === 'scale' ? Math.round(x)+'%' : ['rotation','cam.orbit','cam.tilt'].includes(cur.path) ? Math.round(x)+'°' : String(Math.round(x*100)/100),
       set:x => { if (l.anim?.tracks?.[cur.path]) A.setKey(l,cur.path,now,x); else A.write(l,cur.path,x); }}));
     body.append(el('p','mo-note',keys.length ? 'Move the playhead and change the layer. A key is added for you.' : 'Add a key, move the playhead, then drag the layer or this slider.'));
   }
