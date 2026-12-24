@@ -69,7 +69,7 @@ export function createApi(c){
   const info=o=>{
     const b=new THREE.Box3().setFromObject(o.holder),e=o.holder.rotation,sz=b.isEmpty()?[0,0,0]:b.getSize(new THREE.Vector3()).toArray().map(r),h=o.holder;
     let col=null;o.holder.traverse(n=>{if(!col&&n.isMesh&&n.material&&n.material.color)col='#'+n.material.color.getHexString();});
-    return {id:o.id,name:o.name,kind:o.kind,asset:o.meta&&o.meta.asset||null,phys:o.meta&&o.meta.phys||null,visible:o.vis,pos:h.position.toArray().map(r),rot:[e.x,e.y,e.z].map(x=>r(x*180/Math.PI)),scale:h.scale.toArray().map(r),size:sz,color:col,
+    return {id:o.id,name:o.name,kind:o.kind,asset:o.meta&&o.meta.asset||null,phys:o.meta&&o.meta.phys||null,modifiers:c.mods&&c.mods.info(o)||undefined,visible:o.vis,pos:h.position.toArray().map(r),rot:[e.x,e.y,e.z].map(x=>r(x*180/Math.PI)),scale:h.scale.toArray().map(r),size:sz,color:col,
       bounds:b.isEmpty()?null:{min:b.min.toArray().map(r),max:b.max.toArray().map(r)}};
   };
   const r=x=>Math.round(x*1000)/1000;
@@ -219,7 +219,12 @@ export function createApi(c){
     add:'{type:"cube|sphere|torus|knot|plane|cylinder|cone|capsule"} or a ready-made {type:"human|wall|floor|platform|pillar|crate|ball"} or {url|data(base64), filename} for glb/gltf/obj/stl/ply/splat/jpg/png, plus optional name, pos:[x,y,z] (base of the object), rot:[deg], dims:[w,h,d] metres (exact box, best for walls and floors), size (longest side in m), scale (raw multiplier), color, metalness, roughness, emissive, opacity → object info.',
     set:'{id|name, newName, pos, rot, dims, scale, size, color, metalness, roughness, emissive, opacity, visible} → object info.',
     delete:'{id|name} → removes the object.',
-    duplicate:'{id|name, pos?, name?} → copy of a primitive.',
+    duplicate:'{id|name, pos?, name?} → independent copy of a shape, a made shape or an edited mesh, with its modifiers.',
+    make:'{type:"text|logo|lathe|coil|loop|path|terrain|rock", params?:{…}, name?, pos?, rot?, size?, color?, metalness?, roughness?} → a new solid that keeps its settings. text {text,font,depth,bevel,height,spacing}; lathe {profile} or {points:[[radius,height],…]}; coil {turns,radius,height,thick,taper}; loop {p,q}; path {points:[[x,y,z],…],thick,closed}; logo {rings:[[[x,y],…],…]} outlines with y down; terrain {size,height,scale,island,steps,seed}; rock {seed,rough,flat}. Run describe {topic:"make"} for every range.',
+    modify:'{id|name, add?:{t,p}|[…], stack?:[…] (replace all), edit?:{index,params,on}, remove?:index, clear?, shape?:{…} (change a made shape), shade?:"auto|flat|smooth", apply?:true} → the object’s modifier stack. Steps are never destructive until apply. t: array, radial, mirror, subdivide, bevel, relax, bend, twist, taper, stretch, spherify, inflate, noise, ripple, solidify, lattice, explode, fuse, decimate. Run describe {topic:"modify"} for every setting and range.',
+    mesh:'{id|name, op:"extrude|inset|bevel|push|delete|subdivide|flatten", faces:"all|top|bottom|left|right|front|back"|[x,y,z], amount?:metres, within?:degrees} → edits the faces that point that way.',
+    scatter:'{on:id|name, item:id|name, count?, scale? (fraction of the surface’s size), vary?, seed?, align?:true, sink?} → copies of one mesh spread over another, as a new object.',
+    convert:'{id|name} → any model, posed character or drawing as one plain mesh that modify and mesh accept. The original is hidden.',
     boolean:'{op:"union"|"subtract"|"intersect", a:id|name, b:id|name, keep?:true, method?:"auto"|"sdf"|"manifold", k?:blend metres (smooth, uses SDF), res?:grid cells for SDF} → a new solid made from two closed solids (Manifold). The originals are hidden unless keep is true. Fails with a plain reason for shapes with gaps.',
     select:'{id|name} → selects it (shows its gizmo).',
     light:'{op:"add|set|delete|clear", type:"point|spot|dir", id, pos, target, color, intensity, angle (spot cone, degrees), penumbra (0-1), shadow (true wants shadows; they show while environment shadows are on), on}',
@@ -241,7 +246,7 @@ export function createApi(c){
     if(!a||typeof a!=='object')throw new Error('Pass an object like {cmd:"scene"}.');
     const cmd=a.cmd||a.command;
     switch(cmd){
-      case 'describe':return{commands:DOC,units:'metres, degrees, #rrggbb',tips:['Build with add, then run render and look at the picture.','pos is the base of the object: pos.y=0 sits it on the floor.','Run scene after changes to read back exact bounds.']};
+      case 'describe':if(a.topic==='modify'||a.topic==='make'){const src=a.topic==='make'?c.mods.GENS:c.mods.MODS;return Object.fromEntries(Object.entries(src).map(([k,m])=>[k,{does:m.hint,...(m.needs?{needs:m.needs}:{}),params:Object.fromEntries(m.params.map(p=>[p.k,p.type==='num'?{min:p.min,max:p.max,default:p.def}:p.type==='pick'?{options:p.options,default:p.def}:p.type==='axis'?{options:['x','y','z'],default:p.def}:{type:p.type,default:p.def}]))}]));}return{commands:DOC,units:'metres, degrees, #rrggbb',tips:['Build with add, then run render and look at the picture.','pos is the base of the object: pos.y=0 sits it on the floor.','Run scene after changes to read back exact bounds.']};
       case 'scene':return sceneInfo();
       case 'add':{const o=await addObject({...a});return info(o);}
       case 'set':{const o=ref(a);if(a.phys)setPhys(o,a.phys);if(a.newName)o.name=a.newName;place(o,a);paint(o,a);if(a.visible!=null){o.vis=!!a.visible;o.holder.visible=o.vis;}renderObjList&&renderObjList();refreshInspector&&refreshInspector(true);bump();return info(o);}
@@ -249,10 +254,15 @@ export function createApi(c){
         const op=a.op==='difference'?'subtract':a.op==='intersection'?'intersect':a.op;if(!['union','subtract','intersect'].includes(op))throw new Error('op must be union, subtract or intersect.');
         const r=await bl.run(op,A.id,B.id,!!a.keep,{method:a.method,k:a.k,res:a.res});if(!r)throw new Error('Those shapes couldn’t be combined. They need to be closed solids that overlap (for subtract and intersect).');return {id:r.id,name:r.name,op};}
       case 'delete':{const o=ref(a);const i=info(o);removeObj(o.id);return{deleted:i.name};}
-      case 'duplicate':{const o=ref(a);const prim=o.meta?.primitive;if(o.meta?.customGeo||!Object.hasOwn(PRIMS,prim))throw new Error('Only unmodified primitive shapes can be copied here.');
+      case 'duplicate':{const o=ref(a);if(c.mods&&c.mods.can(o)&&(o.meta?.customGeo||c.mods.changed(o))){const n=c.mods.clone(o);n.holder.position.x+=1;if(a.pos)n.holder.position.set(...v3(a.pos));if(a.name)n.name=a.name;renderObjList&&renderObjList();bump();return info(n);}const prim=o.meta?.primitive;if(o.meta?.customGeo||!Object.hasOwn(PRIMS,prim))throw new Error('That object is built from parts. Run convert on it first, then duplicate the mesh.');
         const n=addPrimitive(prim);n.holder.scale.copy(o.holder.scale);n.holder.rotation.copy(o.holder.rotation);n.holder.position.copy(o.holder.position).x+=1;if(a.pos)n.holder.position.set(...v3(a.pos));if(a.name)n.name=a.name;
         let col=null;o.holder.traverse(m=>{if(!col&&m.isMesh&&m.material&&m.material.color)col='#'+m.material.color.getHexString();});if(col)paint(n,{color:col});if(c.doc)c.doc.copyAppearance(o,n);renderObjList&&renderObjList();bump();return info(n);}
       case 'sdf':return sdfCmd(a);
+      case 'make':{const o=c.mods.make(a.type,a.params||{},{name:a.name,place:!a.pos&&a.place!==false});place(o,{...a,params:undefined});paint(o,a);if(S.shadows)setShadowFlags(o.holder);renderObjList&&renderObjList();bump();return info(o);}
+      case 'modify':return c.mods.command(ref(a),a);
+      case 'mesh':return c.mods.edit(ref(a),a);
+      case 'scatter':{const o=c.mods.spread(find(a.on),find(a.item),a);if(a.name)o.name=a.name;renderObjList&&renderObjList();return info(o);}
+      case 'convert':return info(c.mods.convert(ref(a)));
       case 'select':{const o=ref(a);c.selectObj(o.id);return info(o);}
       case 'light':return lightCmd(a);
       case 'environment':return envCmd(a);

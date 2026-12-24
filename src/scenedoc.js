@@ -4,7 +4,7 @@
    applying one gives the object its own copies back, so two objects never end up sharing a look or a material. */
 const J=x=>x==null?null:JSON.parse(JSON.stringify(x));
 export function createSceneDoc(c){
-  const {S,SURF,MAT,LGT,NG,PH}=c;let formHooks=null,garmHooks=null,modelHooks=null;
+  const {S,SURF,MAT,LGT,NG,PH}=c;let formHooks=null,garmHooks=null,modelHooks=null,modHooks=null;
   function colorOf(o){let col=null;o.holder.traverse(n=>{if(!col&&n.isMesh&&n.material&&!n.userData.noView){const m=Array.isArray(n.material)?n.material[0]:n.material;if(m&&m.color)col='#'+m.color.getHexString();}});return col;}
   function setColor(o,hex){o.holder.traverse(n=>{if(!n.isMesh||n.userData.noView||!n.material)return;(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{if(m.color)m.color.set(hex);});});}
   const appearance=o=>({look:J(o.look),stack:o.stack||null,surf:o.surf?{...o.surf}:null,mat:J(o.mat),ng:J(o.nmat),pb:J(o.pbr),pt:J(o.ptex)});
@@ -21,7 +21,7 @@ export function createSceneDoc(c){
   function snapObject(o){
     const h=o.holder;
     return {id:o.id,name:o.name,tr:{p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()},vis:o.vis!==false,color:colorOf(o),
-      phys:o.meta&&o.meta.phys?{...o.meta.phys}:null,ap:appearance(o),fm:formHooks?formHooks.snap(o):null,gm:garmHooks&&o.meta&&o.meta.garm?garmHooks.snap(o):undefined,mk:modelHooks?modelHooks.snap(o):undefined};
+      phys:o.meta&&o.meta.phys?{...o.meta.phys}:null,ap:appearance(o),fm:formHooks?formHooks.snap(o):null,gm:garmHooks&&o.meta&&o.meta.garm?garmHooks.snap(o):undefined,mk:modelHooks?modelHooks.snap(o):undefined,md:modHooks?modHooks.snap(o):undefined};
   }
   function applyObject(o,d){
     const h=o.holder;
@@ -31,6 +31,7 @@ export function createSceneDoc(c){
     o.meta=o.meta||{};if(d.phys)o.meta.phys={...d.phys};else if(o.meta.phys&&!d.phys&&d.phys!==undefined)delete o.meta.phys;
     putAppearance(o,d.ap);
     if(d.gm&&garmHooks&&d.gm!==garmHooks.snap(o))garmHooks.apply(o,d.gm);
+    if(modHooks&&d.md!==undefined)modHooks.apply(o,d.md); // base shape, modifiers and made-shape settings
     if(d.mk&&modelHooks)modelHooks.apply(o,d.mk); // a model object goes back to the script and settings it had, so undo takes a whole update back in one step
     if(d.fm&&formHooks)formHooks.apply(o,d.fm); // a generated object regenerates from the parameters it had then
   }
@@ -47,5 +48,5 @@ export function createSceneDoc(c){
   }
   /* an object copies another's look: independent copies, same values */
   function copyAppearance(from,to){putAppearance(to,appearance(from));const col=colorOf(from);if(col)setColor(to,col);}
-  return {setModelHooks:h=>{modelHooks=h;},setFormHooks:h=>{formHooks=h;},setGarmHooks:h=>{garmHooks=h;},colorOf,setColor,appearance,putAppearance,snapObject,applyObject,snapScene,applyStage,copyAppearance};
+  return {setModHooks:h=>{modHooks=h;},setModelHooks:h=>{modelHooks=h;},setFormHooks:h=>{formHooks=h;},setGarmHooks:h=>{garmHooks=h;},colorOf,setColor,appearance,putAppearance,snapObject,applyObject,snapScene,applyStage,copyAppearance};
 }
