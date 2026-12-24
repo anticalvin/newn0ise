@@ -36,9 +36,11 @@ export function seesWalker(car, p, hx, hz) { const rx = p.x - car.x, rz = p.z - 
 /* Only so many people and cars can be drawn, so the nearest come first: how far out to draw each kind. bins: how many stand in each 20 m ring. */
 export function reach(bins, cap) { let n = 0; for (let i = 0; i < bins.length; i++) if ((n += bins[i]) > cap) return i * 20; return Infinity; }
 const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Matrix4();
+/* colours from the start: given later, the material needs another shader in the middle of a drive */
+const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
-    const mk = (geo, mat, n = 320) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
+    const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
       return [id,mk(geometry,material)];
@@ -66,7 +68,7 @@ export class Sim {
     // signal lamps: a pole and a lit head per approach at signalised junctions near the player (colour = the live state)
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 3.6, 6).translate(0, 1.8, 0), new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.7, metalness: 0.4 }), 220);
     this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
-    this.heads = new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220);
+    this.heads = tinted(new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220));
     for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
     this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim));
   }
