@@ -24,7 +24,7 @@ const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-ar
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
-export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 6400, homes = 1500) {
+export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, most = 7600, homes = 1500) {
   const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
   const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
   const claim = (x, z) => { const k = key(x, z); (seen.get(k) || seen.set(k, []).get(k)).push([x, z]); };
@@ -51,7 +51,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, 
   const along = (o, s) => { const p = o.p; let k = 0; while (k < p.length - 2 && p[k + 1][2] < s) k++; const a = p[k], b = p[k + 1], L = b[2] - a[2] || 1, u = (s - a[2]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz]; };
   const recent = []; let plots = 0;
   for (const o of roads) for (let s = 14 + 12 * h1(o.seed, 431); s < o.L - 10; s += 23) {
-    if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .16 : .72) || plots > 46) continue;
+    if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .3 : .86) || plots > 74) continue;
     for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-3)), q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
   } yield;
   // then the edges of every street

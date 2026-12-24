@@ -16,6 +16,17 @@ import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 import { awake, pedestrianRoad as onFoot } from './streetlife.js';
 import { walkable, stroll, stand, crossOver, gapInTraffic } from './walkway.js';
+/* people who are doing something on the spot. body moves the whole figure; limbs gives leg and knee, leg and knee, arm and elbow, arm and elbow */
+const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m.multiply(r.makeTranslation(Math.sin(T / 2) * k * .8, Math.abs(Math.sin(T)) * k - .03, 0)); if (turn) m.multiply(r.makeRotationY(Math.sin(T / 4) * turn)); };
+export const LIVELY = {
+  dance: { rate: 6.2, body: bounce(.06, .55), limbs: (t, h) => { const s = Math.sin(t), c = Math.cos(t / 2); return [-.34 - .26 * s, .6 + .3 * s, -.34 + .26 * s, .6 - .3 * s, h > .5 ? -1.5 + .6 * c : -.5 + .5 * s, 1.2 + .4 * s, h > .3 ? -.6 - .5 * s : -2.4 + .4 * c, 1.1 - .4 * s]; } },
+  clap: { rate: 6.2, body: bounce(.018), limbs: t => { const s = Math.abs(Math.sin(t)) * .18; return [0, .04, 0, .04, -.75 - s, 1.05, -.75 - s, 1.05]; } },
+  play: { rate: 9.3, body: bounce(.014), limbs: t => [-.06, .1, .06, .1, -.5 + .16 * Math.sin(t), 1.25 + .35 * Math.sin(t), -.5 - .16 * Math.sin(t), 1.25 - .35 * Math.sin(t)] },
+  sing: { rate: 3.1, body: bounce(.012, .12), limbs: t => [0, .03, 0, .03, -.25 - .2 * Math.max(0, Math.sin(t)), .9, -.25 - .2 * Math.max(0, Math.sin(t)), .9] },
+  work: { rate: 3.6, body: (t, a, m, r) => m.multiply(r.makeRotationX(.2 + .1 * Math.sin(t * 3.6 + a.seed % 11))), limbs: t => [.1, .2, -.35, .4, -.9 + .5 * Math.sin(t), .5, -.8 + .5 * Math.sin(t), .6] },
+  train: { rate: 2.6, body: (t, a, m, r) => m.multiply(r.makeTranslation(0, -.17 + .15 * Math.cos(t * 2.6), 0)), limbs: t => { const d = .5 - .5 * Math.cos(t); return [-.75 * d, 1.45 * d, -.75 * d, 1.45 * d, -1.5 * d - .1, .1, -1.5 * d - .1, .1]; } },
+  cheer: { rate: 5, body: bounce(.05), limbs: (t, h) => [0, .08, 0, .08, h > .4 ? -2.7 + .25 * Math.sin(t) : -.2, .4, -2.6 - .25 * Math.sin(t), .5] }
+};
 /* how much of the traffic a kind of road carries */
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export { onFoot as pedestrianRoad };
@@ -30,8 +41,10 @@ const shade = (...list) => mergeGeometries(list.map(([g, v]) => { g = g.index ? 
 const SKIN = [0xf1c8a5, 0xd9a67e, 0xb97a57, 0x9a6544, 0x8d5a3c, 0x7a4c32, 0x6a4129, 0x6a4129, 0x5a3624, 0x4a2c1c].map(rgb), HAIR = [0x171210, 0x2a1b10, 0x5a3a1f, 0xb9a070, 0x8a8a8a, 0x0e0c0b].map(rgb), TROUSERS = [0x23303f, 0x2c2c30, 0x6a5d44, 0x3a4a5e, 0x1c1c1e, 0x57616b].map(rgb);
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
-/* the 14 m cells a driver watches: all round, and on along the heading to about 70 m */
-function ahead(a, hx, hz) { const out = new Set(), cx = Math.floor(a.x / 14), cz = Math.floor(a.z / 14); for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) out.add((cx + dx) + ',' + (cz + dz)); for (let d = 21; d <= 70; d += 7) for (const o of [-3, 3]) out.add(Math.floor((a.x + hx * d + hz * o) / 14) + ',' + Math.floor((a.z + hz * d - hx * o) / 14)); return out; }
+/* the 14 m cells traffic is kept in, as whole numbers: making a string for each look was most of the cost of a busy road */
+const cellOf = (i, j) => (i + 1048576) * 2097152 + j + 1048576, cellAt = (x, z) => cellOf(Math.floor(x / 14), Math.floor(z / 14));
+/* the cells a driver watches: all round, and on along the heading to about 70 m. The same list is used again for the next driver. */
+const WATCH = []; function ahead(a, hx, hz) { WATCH.length = 0; const cx = Math.floor(a.x / 14), cz = Math.floor(a.z / 14); for (let dx = -1; dx < 2; dx++) for (let dz = -1; dz < 2; dz++) WATCH.push(cellOf(cx + dx, cz + dz)); for (let d = 21; d <= 70; d += 7) for (let o = -3; o < 4; o += 6) { const k = cellAt(a.x + hx * d + hz * o, a.z + hz * d - hx * o); if (!WATCH.includes(k)) WATCH.push(k); } return WATCH; }
 /* metres from a car's bumper to a walker in its path, or null when they are behind it, on the pavement or too far off to matter */
 export function seesWalker(car, p, hx, hz) { const rx = p.x - car.x, rz = p.z - car.z, fwd = rx * hx + rz * hz; return fwd > 1.5 && fwd < 64 && Math.abs(rx * hz - rz * hx) < 1.55 ? Math.max(0, fwd - 2.9) : null; }
 /* Only so many people and cars can be drawn, so the nearest come first: how far out to draw each kind. bins: how many stand in each 20 m ring. */
@@ -109,6 +122,7 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
+    if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
     const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(a.pace??1)) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
@@ -135,10 +149,12 @@ export class Sim {
     }
     return true;
   }
+  /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
+  with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; return L; }
   /* at the kerb: wait for a gap, up to a dozen seconds, then hold a hand up and go. People running from something do not look. */
   mayCross(a, leg) {
     const T = this.time; if (a.panic > T || a.tier !== 'near') return true; leg.since ??= T; if (leg.look > T) return false; leg.look = T + .4; if (T - leg.since > 12) return true;
-    const cars = this.obs ? [{ x: this.obs.x, z: this.obs.z, yaw: this.obs.yaw || 0, v: Math.abs(this.obs.speed || 0) }] : []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const c of this.cells?.get((Math.floor(leg.mx / 14) + i) + ',' + (Math.floor(leg.mz / 14) + j)) || []) cars.push(c); return gapInTraffic(leg, cars, a.speed);
+    const cars = this.obs ? [{ x: this.obs.x, z: this.obs.z, yaw: this.obs.yaw || 0, v: Math.abs(this.obs.speed || 0) }] : []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const c of this.cells?.get(cellOf(Math.floor(leg.mx / 14) + i, Math.floor(leg.mz / 14) + j)) || []) cars.push(c); return gapInTraffic(leg, cars, a.speed);
   }
   /* on foot, the busier of two turns: that is how a high street stays full */
   wander(a, opts) { const p = opts[Math.floor(this.rng(a) * opts.length)]; const q = opts[Math.floor(this.rng(a) * opts.length)]; return a.kind !== 'ped' ? busy(q) > busy(p) ? q : p : (q.pull || 0) > (p.pull || 0) ? q : p; }
@@ -226,7 +242,7 @@ export class Sim {
     if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
-    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; a.x = p.x + (a.ox || 0); a.z = p.z + (a.oz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
+    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { p.x += Math.cos(p.yaw) * a.by; p.z -= Math.sin(p.yaw) * a.by; } a.x = p.x + (a.ox || 0); a.z = p.z + (a.oz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
     const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
@@ -244,8 +260,10 @@ export class Sim {
   update(dt, fx, fz) {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
     const cells = new Map(), over = [];
+    /* somebody far off is looked at twice a second, not every frame: that is what lets a whole city be out there. A jump of yours wakes them all. */
+    const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; this.lx = fx; this.lz = fz;
     for (const a of this.actors.values()) {
-      if (a.gone) continue;
+      if (a.gone) continue; if (a.nap > this.time && a.tier === 'far' && !jump) { S.far++; continue; }
       // Stored procedural actors from older sessions may have been assigned to a
       // motorway ramp. Leave those coordinates unrendered; do not teleport them.
       const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!(onFoot(route)&&walkable(this.graph,route))){a.tier='far';S.far++;continue;}
@@ -257,16 +275,16 @@ export class Sim {
         a.px=a.x; a.pz=a.z; a.last=this.time;
       } else { S.far++; continue; } }
       if (a.still && !awake(a.still.from, a.still.to, this.hour ?? 12) && !a.rig && d > 50) tier = 'far';
-      if(this.scheduled&&a.kind==='ped'&&!a.still&&tier!=='far'){
+      if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
         if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80)tier='far';
       }
-      if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time; S.far++; continue; }
+      if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time;a.nap=this.time+.4+a.hue*.25; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = Math.floor(a.x / 14) + ',' + Math.floor(a.z / 14); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
+      if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
       else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
@@ -274,7 +292,7 @@ export class Sim {
     }
     this.cells = cells;
     this.contacts(cells);
-    for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get((Math.floor(p.x / 14) + i) + ',' + (Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
+    for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get(cellOf(Math.floor(p.x / 14) + i, Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
       const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; this.goRound(a, hx, hz, dt);
@@ -292,7 +310,7 @@ export class Sim {
   /* cars that cross paths: the later id gives way, and bodies that still meet push each other apart. A slow touch is a pause; a hard one leaves both standing with the crash other drivers slow for. */
   contacts(cells) {
     const T = this.time; for (const a of this.actors.values()) if (a.kind === 'car') a.yield = undefined;
-    for (const [k, list] of cells) { const [cx, cz] = k.split(',').map(Number); for (const a of list) for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) for (const b of cells.get((cx + dx) + ',' + (cz + dz)) || []) {
+    for (const list of cells.values()) { const cx = Math.floor(list[0].x / 14), cz = Math.floor(list[0].z / 14); for (const a of list) for (let dx = -1; dx < 2; dx++) for (let dz = -1; dz < 2; dz++) for (const b of cells.get(cellOf(cx + dx, cz + dz)) || []) {
       if (a.id >= b.id || a.kerb || b.kerb) continue; const rx = b.x - a.x, rz = b.z - a.z, d2 = rx * rx + rz * rz; if (d2 > 260) continue; const cos = Math.cos(a.yaw - b.yaw); if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b)) > 1.65) continue;
       if (Math.abs(cos) < 0.8 && a.v > 1 && b.v > 1) { const ax = Math.sin(a.yaw), az = Math.cos(a.yaw), bx = Math.sin(b.yaw), bz = Math.cos(b.yaw), det = ax * bz - az * bx, ta = (rx * bz - rz * bx) / det / a.v, tb = (rx * az - rz * ax) / det / b.v; if (ta > -0.4 && tb > 0.2 && Math.abs(ta - tb) < 1.1 && ta < 2.5) b.yield = Math.min(b.yield ?? 99, tb * b.v - 4.5); }   // both would be at the crossing point together
       if (d2 > 36 || a.hitC > T || b.hitC > T || a.wreck > T || b.wreck > T) continue; const force = Math.max(impact(a, b), 0); if (force < 1.2) continue; a.hitC = b.hitC = T + 3;
@@ -357,7 +375,7 @@ export class Sim {
     const ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => (a.traits ||= {})[n] ??= hash(a.id + n);
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
-    const up1 = !(a.down > this.time), pose = up1 ? a.still?.pose : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch'; if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
+    const up1 = !(a.down > this.time), pose = up1 ? a.still?.pose : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
     const sit = pose === 'sit' || pose === 'bench', hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; if (sit) base.multiply(rot.makeTranslation(0, -0.4, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
@@ -366,6 +384,7 @@ export class Sim {
     if (ground) { leg(P.legL, P.shinL, -.12, -1.95, .85); leg(P.legR, P.shinR, .12, -1.75, .55); arm(P.armL, P.foreL, -.225, .55 + st, .1); arm(P.armR, P.foreR, .225, -.75 - st, .5); }
     else if (lie) { leg(P.legL, P.shinL, -.1, a.hue > .5 ? -.75 : -.02, a.hue > .5 ? 1.45 : .04); leg(P.legR, P.shinR, .1, -.02, .04); arm(P.armL, P.foreL, -.25, .06, .1); arm(P.armR, P.foreR, .25, a.hue > .3 ? .06 : -2.7, a.hue > .3 ? .1 : 1.2); }
     else if (catching) { const w = Math.sin(this.time * 3.3 + a.seed % 7) * .16; leg(P.legL, P.shinL, -.14, -.16, .28); leg(P.legR, P.shinR, .14, .1, .22); arm(P.armL, P.foreL, -.23, -.75 + w, .95); arm(P.armR, P.foreR, .23, -.75 + w, .95); }
+    else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, la, le); arm(P.armR, P.foreR, .23, ra, re); }
     else if (sit) { leg(P.legL, P.shinL, -0.12, -1.5, 1.5); leg(P.legR, P.shinR, 0.12, -1.5, 1.5); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
     else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
