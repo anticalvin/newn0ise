@@ -15,9 +15,12 @@ PACKS = os.path.join(ROOT, 'asset-library', 'south-africa', 'packs')
 USE = {
   '01': None, '02': ['cape-fish-takeaway', 'fuel-shill-chill', 'kasi-container', 'tannie-bakery', 'warwick-market-pair', 'woodstock-spare', 'sa-hero-commuter-platform'],
   '04': ['bree-chaise', 'bree-parasol', 'bree-stool'], '05': ['bree-planter'], '07': ['durban-veranda-chair'], '09': ['koppie-sign'],
-  '10': ['swallow-table-set'], '12': None, '13': None, '14': None, '15': None, '17': None, '18': ['threshold'],
+  '10': ['swallow-table-set'], '12': None, '13': None, '14': None, '15': None, '16': ['street-gate'], '17': None, '18': ['threshold'],
+  '19': ['maize-meal-sack'], '21': ['SPAZA-CORNER-SHOP'], '22': None,
+  '23': ['brick-step-stoep', 'cedar-sage-backyard-room', 'household-service-basin', 'molded-water-tank', 'sheltered-cook-nook', 'two-line-laundry-rack', 'zinc-terracotta-backyard-room', 'BACKYARD-02-COHESIVE-PARCEL'],
 }
-SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot'}
+SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
+  'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 

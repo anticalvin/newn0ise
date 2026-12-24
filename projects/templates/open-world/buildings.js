@@ -314,7 +314,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       }`);
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
-    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : road ? 'bumpW *= 1. - wetPool;\n' + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : road ? 'bumpW *= 1. - wetPool;\n' + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps) + (org ? '\ntotalEmissiveRadiance += (diffuseColor.rgb * 2.2 + .05) * mountainLights(vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y), normalize(vWN), uNight);' : ''));
     sh.fragmentShader = gateSun(sh.fragmentShader, 'vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y)');
   };
   return m;

@@ -17,7 +17,7 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 import * as THREE from 'three';
 import { DataProvider, Storage } from './data.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
-import { GROUND, SunField, loadSurfaces, inShadowAll } from './ground.js';
+import { GROUND, SunField, LampWindow, loadSurfaces, inShadowAll } from './ground.js';
 import { HeightField, landMask, terrainGeometry, landColor, lodStride, setLand, setRock, rockOf } from './terrain.js';
 import { GeoOcean } from './ocean.js';
 import { Country } from './country.js';
@@ -34,7 +34,7 @@ import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
 import { GrassField, windU, PLANTING } from './foliage.js';
 import { assembleStations, spot } from './stations.js';
 import { aprons } from './forecourt.js';
-import { biomeAt, identityOf } from './identity.js';
+import { biomeAt, gradeAt, identityOf } from './identity.js';
 import { Places, liveryOf } from './places.js';
 import { Brawl } from './brawl.js';
 import { buildGeometry, tileMaterial, fadeIn, BuildingIndex, streetProps, gantries, truthOf, uSoil } from './buildings.js';
@@ -286,6 +286,7 @@ export class GeoWorld {
   /* the region's film grade and air (identity.js), through the shared post pipeline */
   /* the air pass (src/core/airpass.js): thin haze by day, thick and low round sunrise and sunset, thicker still in rain. The floor follows the ground you are on. */
   breathe(dt) {
+    this.town ??= 0; { const q = this.tileAt(this.x, this.z)?.data, k = 1 - Math.exp(-dt * .5), S = this.a.env.shared; this.town += ((q && (!q.country || q.town) ? 1 : 0) - this.town) * k; (S.uTown ||= { value: 0 }).value = this.town; if (this.look && this.film) gradeAt(this.look, this.a.env.day, this.film, k); GROUND.uFlood.value = this.regionKey === 'capetown' ? 1 : 0; if (this.dark > .1) { const f = this.focus(); (this.lampWin ||= new LampWindow()).update(this, f.x, f.z); } }
     const P = this.a.post; if (!P) return; if (this.god?.high || this.airOff) { P.air = null; return; }
     const A = this.air ||= { sun: new THREE.Vector3(), light: [0, 0, 0], haze: [0, 0, 0], density: 0, floor: 0, height: 120, shafts: 0 }, e = this.a.env, up = e.shared.uSun.value.y, day = e.day, f = this.focus(), t = e.p.time, wet = this.climate.fog(), tint = this.look?.air?.color || [1, 1, 1];
     A.sun.copy(e.shared.uSun.value).normalize(); const gold = Math.exp(-((up / .24) ** 2)) * smooth01((up + .1) / .12), dawn = t > 4.5 && t < 9.5 ? Math.sin((t - 4.5) / 5 * Math.PI) : 0, clear = clamp(1.6 - wet * .6, 0, 1);
@@ -294,7 +295,7 @@ export class GeoWorld {
     const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .34 * k + .26 * gold, .028 + .42 * k + .15 * gold, .05 + .52 * k + .1 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
     A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = A;
   }
-  applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.2, threshold: 1.15, radius: 0.55, vignette: 0.16, grain: 0.008, grade: this.look.grade, ao: 0.85 }); }
+  applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.2, threshold: 1.15, radius: 0.55, vignette: 0.16, grain: 0.008, grade: gradeAt(this.look, this.a.env.day, this.film ||= {}), ao: 0.85 }); }
   /* how much grass belongs here: 0 none, under 0.5 a mown lawn, 1 veld */
   grassKind(x, z) {
     const h = this.heightAt(x, z); if (h < 2.4 || this.storeActive || this.life.stalls.near(x, z, 3.6)) return 0; const t = this.tileAt(x, z);
@@ -802,6 +803,7 @@ export class GeoWorld {
       this.sunField?.update(a.env.lightDir); a.scene.fog.density = (this.god ? .00011/(1+this.god.dist/6000)**2 : (this.horizon ? .000112 : .000155)+.000045*gold) * (this.summit.active ? this.summit.fogMul : this.ranger.fogMul);
       const air=this.look?.air, haze=this.climate.fog(), grey=clamp((haze-1)/2,0,1)*a.env.day; a.scene.fog.density*=(air?.density??1)*haze;
       a.scene.fog.color.setRGB((.012+.48*a.env.day+.56*gold)*(air?.color[0]??1),(.018+.58*a.env.day-.12*gold)*(air?.color[1]??1),(.04+.72*a.env.day-.52*gold)*(air?.color[2]??1)); if(grey)a.scene.fog.color.lerp(new THREE.Color(.27,.31,.35),grey*.85).multiplyScalar(1-.42*(a.env.gloom||0)*a.env.day);
+      { const n=(1-a.env.day)*(this.town||0), c=a.scene.fog.color; c.r+=.030*n; c.g+=.015*n; c.b+=.004*n; }   // town light hanging in the air
     }
     this.breathe(dt);
     a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
