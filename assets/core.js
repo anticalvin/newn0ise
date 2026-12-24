@@ -4879,8 +4879,8 @@ bool inField(vec2 u){ return uFieldBox.z > 0. && u.x > .001 && u.y > .001 && u.x
 float mountainSun(vec3 p){ vec2 u = fieldUV(p.xz); if (!inField(u)) return 1.; return smoothstep(-5., 11., p.y - texture2D(uShade, u).r); }
 float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uField, u).g : 0.; }
 `,rSA=/RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);(?![\s\S]*RE_Direct\( directLight)/;function KQ(i,A){return/uniform float uNight;/.test(i)||(i=i.replace("#include <common>",`#include <common>
-uniform float uNight;`)),i.replace("#include <lights_fragment_begin>","float mtnSun = mountainSun("+A+`);
-`+Gi.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );","getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun; vec3 shineWas = reflectedLight.directSpecular;").replace(rSA,t=>t+`
+uniform float uNight;`)),i.replace("#include <lights_fragment_begin>","float mtnSun = mountainSun("+A+`); vec3 shineWas = vec3(0.);
+`+Gi.lights_fragment_begin.replace("getDirectionalLightInfo( directionalLight, directLight );","getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun; shineWas = reflectedLight.directSpecular;").replace(rSA,t=>t+`
  reflectedLight.directSpecular = mix( reflectedLight.directSpecular, shineWas, .92 * uNight );`))}var HoA="cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(uOrg.x, 0., uOrg.y)";function HY(i){return KQ(i.replace("#include <common>",`#include <common>
 uniform float uNight; uniform sampler2D uLampNear; uniform vec4 uLampBox;
 `+(/uniform vec2 uOrg/.test(i)?"":`uniform vec2 uOrg;
