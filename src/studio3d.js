@@ -138,7 +138,7 @@ controls.enableDamping=true;controls.dampingFactor=.12;controls.target.set(0,.9,
 controls.autoRotateSpeed=2.4;controls.addEventListener('start',()=>{cameraIntent++;});
 const world=new THREE.Group();scene.add(world);
 /* a fill on top of whatever the scene sets, so dark scenes stay readable: Natural, Clear (default), Bright, Full-bright */
-const BRIGHT=[[0,0,'Natural'],[.45,.45,'Clear'],[1.0,1.1,'Bright'],[1.8,1.9,'Full-bright']],FOGK=[1,1.3,2,3.2];
+const BRIGHT=[[0,0,'Natural'],[.2,.2,'Clear'],[.55,.6,'Bright'],[1.3,1.5,'Full-bright']],FOGK=[1,1.3,2,3.2];
 const hemi=new THREE.HemisphereLight(0xffffff,0x44444a,.35);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(3,5,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0xaab8ff,.5);rim.position.set(-4,2,-3);scene.add(rim);
@@ -202,10 +202,12 @@ let selBox=null;
 
 /* ---------- render targets ---------- */
 let rt=null,maskRT=null,curW=0,curH=0,needResize=true;
-const colourTarget=(w,h,samples)=>new THREE.WebGLRenderTarget(w,h,{
+/* three only writes screen colours into a target it takes for a headset's; without this the view showed raw light, far too dark */
+const screenColours=t=>{t.isXRRenderTarget=true;return t;};
+const colourTarget=(w,h,samples)=>screenColours(new THREE.WebGLRenderTarget(w,h,{
   type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,
   magFilter:THREE.LinearFilter,samples,depthBuffer:true,colorSpace:THREE.SRGBColorSpace
-});
+}));
 let detailControls=null,detailCaps=null,detailBusy=false,spinRendering=false,spinCamera=null;
 function makeTargets(w,h){
   if(rt)rt.dispose();if(maskRT)maskRT.dispose();
@@ -1248,15 +1250,18 @@ const rtTex=t=>renderer.properties.get(t).__webglTexture;
 /* ---------- main loop ---------- */
 let lastT=0,errN=0,frames=0;const hudLift=document.getElementById('hudBL'),hudLift2=document.getElementById('hudBR');
 const bgCol=new THREE.Color();
+/* what the Light setting adds, less when the scene is already bright */
+function viewFill(){const i=S.bright==null?1:S.bright,b=BRIGHT[i]||BRIGHT[2],k=clamp(1.5-(hemi.intensity+(scene.environmentIntensity||0)+key.intensity*.35),0,1);return{i,k,hemi:b[0]*k,env:b[1]*k};}
 /* The editor and the native still share these exact scene colors and fill lights. */
 function drawSceneColour(dst,view=camera){
   bgCol.set(S.bg);
   renderer.setRenderTarget(dst);renderer.setClearColor(bgCol,1);renderer.clear();
-  const bi=S.bright==null?2:S.bright,bl=BRIGHT[bi]||BRIGHT[2],h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
-  const kk=clamp(1.5-(h0+(e0||0)+key.intensity*.35),0,1);
-  hemi.intensity=h0+bl[0]*kk;scene.environmentIntensity=(e0||0)+bl[1]*kk;
-  if(fg)fg.far=f0*(1+(FOGK[bi]-1)*kk);
-  try{renderer.render(scene,view);}finally{hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
+  const F=viewFill(),h0=hemi.intensity,e0=scene.environmentIntensity,fg=scene.fog,f0=fg?fg.far:0;
+  hemi.intensity=h0+F.hemi;scene.environmentIntensity=(e0||0)+F.env;
+  if(fg)fg.far=f0*(1+(FOGK[F.i]-1)*F.k);
+  /* true colours with a soft top end; the renderer's "As in view" uses the same curve */
+  const tone=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;
+  try{renderer.render(scene,view);}finally{renderer.toneMapping=tone;hemi.intensity=h0;scene.environmentIntensity=e0;if(fg)fg.far=f0;}
 }
 function frame(ts){
   requestAnimationFrame(frame);
@@ -1406,7 +1411,7 @@ function ensureLayers(m){
   const inside=new Uint8Array(n);for(let i=0;i<n;i++)inside[i]=a[i]>.9?1:0;
   const ext=pushPull(px,inside,w,h),soft=new Float32Array(n*3);
   for(let c=0;c<3;c++){const pl=new Float32Array(n);for(let i=0;i<n;i++)pl[i]=ext[i*4+c];const b=blurPlane(pl,w,h,Math.max(3,Math.round(w/90)));for(let i=0;i<n;i++)soft[i*3+c]=b[i];}
-  const mkTex=(cv,old)=>{const t=old||new THREE.CanvasTexture(cv);t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true;return t;};
+  const mkTex=(cv,old)=>{const t=old||new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;};
   const bc=L.backCv||(L.backCv=mk()),bg=bc.getContext('2d'),bi=bg.createImageData(w,h);
   const ea=blurPlane(a,w,h,2);
   for(let i=0;i<n;i++){bi.data[i*4]=soft[i*3];bi.data[i*4+1]=soft[i*3+1];bi.data[i*4+2]=soft[i*3+2];bi.data[i*4+3]=Math.round(a[i]*255);}
@@ -1529,18 +1534,14 @@ function buildSplatBytes(m){
     n++;
   }
   const bytes=new Uint8Array(buf,0,n*32);
-  // Spark decodes splat colours as sRGB and re-linearises them for this studio's render target, which isn't re-encoded on output.
-  // The copy shown here is pre-encoded to cancel that; the exported bytes keep the photo's own values.
-  const view=new Uint8Array(bytes),lut=new Uint8Array(256);for(let c=0;c<256;c++)lut[c]=Math.round(255*Math.pow(c/255,1/2.2));
-  for(let k=0;k<n;k++){const b=k*32+24;view[b]=lut[view[b]];view[b+1]=lut[view[b+1]];view[b+2]=lut[view[b+2]];}
-  return {bytes,view,count:n,cols,rows};
+  return {bytes,view:bytes,count:n,cols,rows};
 }
 function exportPhotoSplat(o){const m=o.meta;if(!m.splat){toast('Switch to Splats first.');return;}
   const b=m.splat.bytes;deliver(new Blob([b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)],{type:'application/octet-stream'}),(o.name||'photo')+'.splat');}
 function rebuildRelief(o){
   const m=o.meta;if(!m||!m.canvas)return;
   const R=buildReliefGeometry(m),{g,cols,rows,tris}=R;
-  if(!m.tex){m.tex=new THREE.CanvasTexture(m.canvas);m.tex.colorSpace=THREE.NoColorSpace; /* the studio's render target is not re-encoded on output, so keep the photo's own sRGB values untouched */ m.tex.anisotropy=renderer.capabilities.getMaxAnisotropy();}
+  if(!m.tex){m.tex=new THREE.CanvasTexture(m.canvas);m.tex.colorSpace=THREE.SRGBColorSpace; m.tex.anisotropy=renderer.capabilities.getMaxAnisotropy();}
   const tok=m._st=(m._st||0)+1;
   o.root.children.slice().forEach(c=>{o.root.remove(c);if(c.isSplatMesh){try{c.dispose();}catch(e){}return;}c.geometry&&c.geometry.dispose();if(c.material&&c.material.dispose)c.material.dispose();});
   const cut=!!(m.alpha&&!m.keepBg);
@@ -1573,7 +1574,9 @@ function rebuildRelief(o){
             p.x+=sin(uTime*1.7+position.y*9.+position.x*5.)*uWind*k;p.y+=sin(uTime*1.3+position.x*7.)*uWind*k*.5-k*.4;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
           fragmentShader:`uniform sampler2D uMap;uniform float uShell,uDens;varying vec2 vUv;
             float h(vec2 c){return fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453);}
-            void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;if(h(floor(vUv*uDens))<uShell)discard;gl_FragColor=vec4(t.rgb*(.8+.2*uShell),1.);}`});
+            void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.5)discard;if(h(floor(vUv*uDens))<uShell)discard;gl_FragColor=vec4(t.rgb*(.8+.2*uShell),1.);
+#include <colorspace_fragment>
+}`});
         m.furMats.push(mt);add(g,mt,3+i);
       }
     }
@@ -3163,7 +3166,7 @@ function buildHud(){
   $('#eShape').addEventListener('click',()=>{const o=addPrimitive('Cube');selectObj(o.id);bump();});
   $('#eDemo').addEventListener('click',()=>{try{setTab('world');worldEd.starter();wsShow();}catch(e){toast('Open the World tab for the demo.');}});
   $('#bMat').addEventListener('click',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);});
-  {const bl=$('#bLight');if(bl){try{const v=localStorage.getItem('n0.bright');S.bright=v==null?2:clamp(+v,0,3);}catch(e){S.bright=2;}const paint=()=>{bl.textContent='Light: '+BRIGHT[S.bright][2];};paint();bl.addEventListener('click',()=>{S.bright=(S.bright+1)%4;try{localStorage.setItem('n0.bright',S.bright);}catch(e){}paint();LGT.refreshSummary();bump();});}}
+  {const bl=$('#bLight');if(bl){try{const v=localStorage.getItem('n0.bright');S.bright=v==null?1:clamp(+v,0,3);}catch(e){S.bright=1;}const paint=()=>{bl.textContent='Light: '+BRIGHT[S.bright][2];};paint();bl.addEventListener('click',()=>{S.bright=(S.bright+1)%4;try{localStorage.setItem('n0.bright',S.bright);}catch(e){}paint();LGT.refreshSummary();bump();});}}
   $('#bGrid').addEventListener('click',()=>{S.grid=!S.grid;$('#bGrid').setAttribute('aria-pressed',S.grid);});
   $('#bImport').addEventListener('click',()=>{$('#file').accept=FILE_ACCEPT;$('#file').click();});
   $('#bExport').addEventListener('click',()=>{setTab('export');if(!mqDesk.matches)sheet.setIdx(2);});
@@ -4268,7 +4271,7 @@ async function openInEffects(){
 {window.__edit=createEditMode({tc,begin:o=>MX.begin(o),commit:o=>MX.commit(o),THREE,S,scene,camera,canvas,controls,toast,objById,markDirty,selectObj,host:document.getElementById('stage')||document.body});window.__setTool=t=>setTool(t);window.__frameEdit=o=>{try{frameObj(o);const d=camera.position.clone().sub(controls.target);camera.position.copy(controls.target).addScaledVector(d,1.5);controls.target.y-=d.length()*.12;controls.update();}catch(e){}};
   addEventListener('keydown',e=>{if(e.key!=='Tab'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(S.tab==='draw'||document.body.dataset.rendering)return;if(!objById(S.sel)&&!window.__edit.active)return;e.preventDefault();window.__edit.toggle();paintBar();});}
 /* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
-{const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>{if(!renderer){toast('Render needs WebGL 2, which this browser cannot start. '+NOGL_OMITS,9000);return;}RND.open();});
+{const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut,renderer,viewFill});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>{if(!renderer){toast('Render needs WebGL 2, which this browser cannot start. '+NOGL_OMITS,9000);return;}RND.open();});
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
   window.__render=RND;
   /* Worlds: whole film scenes, live (src/film-page.js). Loaded on demand, closes back to this page */

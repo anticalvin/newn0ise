@@ -7,6 +7,32 @@ use std::f32::consts::PI;
 const AW: usize = 48;
 const AH: usize = 64;
 
+/// Surroundings as rows from straight up to straight down; a row runs once around from -x through -z.
+pub struct EnvMap {
+    pub w: usize,
+    pub h: usize,
+    pub px: Vec<V>,
+}
+impl EnvMap {
+    pub fn new(w: usize, h: usize, rgb: &[f32]) -> EnvMap {
+        let px = rgb.chunks_exact(3).map(|c| v(c[0], c[1], c[2])).collect();
+        EnvMap { w, h, px }
+    }
+    fn look(&self, d: V) -> V {
+        let u = d.z.atan2(d.x) / std::f32::consts::TAU + 0.5;
+        let q = d.y.clamp(-1.0, 1.0).acos() / std::f32::consts::PI;
+        let (x, y) = (u * self.w as f32 - 0.5, q * self.h as f32 - 0.5);
+        let (fx, fy) = (x - x.floor(), y - y.floor());
+        let at = |i: i32, j: i32| {
+            let i = i.rem_euclid(self.w as i32) as usize;
+            self.px[j.clamp(0, self.h as i32 - 1) as usize * self.w + i]
+        };
+        let (i, j) = (x.floor() as i32, y.floor() as i32);
+        let a = at(i, j).lerp(at(i + 1, j), fx);
+        a.lerp(at(i, j + 1).lerp(at(i + 1, j + 1), fx), fy)
+    }
+}
+
 pub struct Sky {
     pub horizon: V,
     pub zenith: V,
@@ -16,6 +42,10 @@ pub struct Sky {
     pub sun_dir: V,
     pub sun_col: V,
     pub sun_cos: f32,
+    /// what the camera sees behind everything instead of the sky
+    pub plain: Option<V>,
+    /// surroundings as a picture: a sharp one for camera and mirror rays, a soft one for everything else (so it adds no noise)
+    pub maps: Option<[EnvMap; 2]>,
     /// average colour of the whole sky, used by fog
     pub amb: V,
     cover: f32,
@@ -87,6 +117,8 @@ impl Sky {
             sun_dir: v(0.4, 0.8, 0.3).norm(),
             sun_col: ZERO,
             sun_cos: (0.5f32.to_radians()).cos(),
+            plain: None,
+            maps: None,
             amb: v(0.4, 0.45, 0.5),
             cover: 0.0,
             cloud_k: 1.0,
@@ -102,6 +134,8 @@ impl Sky {
 
     /// See `set_atmosphere` in lib.rs for the layout.
     pub fn atmosphere(&mut self, p: &[f32]) {
+        self.plain = None;
+        self.maps = None;
         let sun = v(p[0], p[1], p[2]).norm();
         let (power, turb) = (p[3], p[4].clamp(1.0, 12.0));
         self.cover = p[5].clamp(0.0, 1.0);
@@ -196,6 +230,9 @@ impl Sky {
 
     /// `sharp` rays (camera, mirrors) see clouds, stars and the moon; blurry bounces read the table alone.
     pub fn color(&self, d: V, sharp: bool) -> V {
+        if let Some(m) = &self.maps {
+            return m[if sharp { 0 } else { 1 }].look(d);
+        }
         if self.lut.is_empty() {
             let t = d.y;
             let c = if t >= 0.0 {

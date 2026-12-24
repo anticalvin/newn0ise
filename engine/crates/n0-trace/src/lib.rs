@@ -468,13 +468,16 @@ impl Tracer {
         self.reset();
     }
 
-    /// horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees.
+    /// horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees,
+    /// and optionally a plain background rgb that only the camera sees.
     pub fn set_env(&mut self, e: &[f32]) {
         if e.len() < 16 {
             return;
         }
         let s = &mut self.sky;
         s.lut.clear();
+        s.maps = None;
+        s.plain = (e.len() > 19).then(|| v(e[17], e[18], e[19]));
         s.horizon = v(e[0], e[1], e[2]);
         s.zenith = v(e[3], e[4], e[5]);
         s.ground = v(e[6], e[7], e[8]);
@@ -484,6 +487,19 @@ impl Tracer {
         s.amb = (s.horizon + s.zenith) * (0.5 * s.k);
         let rad = if e.len() > 16 { e[16] } else { 1.0 };
         s.sun_cos = rad.clamp(0.05, 30.0).to_radians().cos();
+        self.reset();
+    }
+
+    /// Surroundings as pictures, rgb floats, rows from up to down. Call after `set_env`, which still gives the sun and the background.
+    pub fn set_env_map(&mut self, w: u32, h: u32, sharp: &[f32], sw: u32, sh: u32, soft: &[f32]) {
+        let (w, h, sw, sh) = (w as usize, h as usize, sw as usize, sh as usize);
+        if w * h == 0 || sw * sh == 0 || sharp.len() < w * h * 3 || soft.len() < sw * sh * 3 {
+            return;
+        }
+        self.sky.maps = Some([
+            sky::EnvMap::new(w, h, sharp),
+            sky::EnvMap::new(sw, sh, soft),
+        ]);
         self.reset();
     }
 
@@ -688,7 +704,7 @@ impl Tracer {
     }
 
     /// The finished picture as RGBA. `g`: exposure in stops, automatic exposure key (0 is off, then exposure is on top of it),
-    /// bloom, streak, vignette, grain, contrast, saturation, warmth -1..1, green -1..1, tone (0 ACES, 1 AgX, 2 none), fringe,
+    /// bloom, streak, vignette, grain, contrast, saturation, warmth -1..1, green -1..1, tone (0 ACES, 1 AgX, 2 none, 3 neutral), fringe,
     /// bars (a ratio such as 2.39, 0 is none), shadow rgb, highlight rgb, sharpen, grain seed, fade 0..1, dither. Missing ones are neutral.
     pub fn grade(&self, denoise: bool, g: &[f32]) -> Vec<u8> {
         let at = |i: usize, d: f32| g.get(i).copied().unwrap_or(d);
@@ -704,28 +720,7 @@ impl Tracer {
         if at(2, 0.0) > 0.0 || at(3, 0.0) > 0.0 {
             post::bloom(self.w, self.h, &mut col, at(2, 0.0), at(3, 0.0));
         }
-        post::finish(
-            self.w,
-            self.h,
-            &col,
-            &post::Grade {
-                vignette: at(4, 0.0),
-                grain: at(5, 0.0),
-                contrast: at(6, 1.0),
-                saturation: at(7, 1.0),
-                temp: at(8, 0.0),
-                green: at(9, 0.0),
-                tone: at(10, 0.0) as u32,
-                fringe: at(11, 0.0),
-                bars: at(12, 0.0),
-                shadows: v(at(13, 0.0), at(14, 0.0), at(15, 0.0)),
-                highlights: v(at(16, 0.0), at(17, 0.0), at(18, 0.0)),
-                sharpen: at(19, 0.0),
-                seed: at(20, 77.0) as i32,
-                fade: at(21, 1.0),
-                dither: at(22, 0.0) > 0.5,
-            },
-        )
+        post::finish(self.w, self.h, &col, &grade_of(g))
     }
 
     /// The exposure `grade` would pick for this picture, so a whole shot can share one value.
@@ -795,6 +790,30 @@ impl Tracer {
                 post::to_srgb(m.z),
                 255,
             ]);
+        }
+        out
+    }
+
+    /// The same quick look with the finish of `grade` (its first two numbers are ignored: `exposure` is final), without glow, grain or
+    /// sharpening, so a picture keeps its colours when it is done.
+    pub fn preview_graded(&self, y0: u32, y1: u32, exposure: f32, g: &[f32]) -> Vec<u8> {
+        let (y0, y1) = (y0 as usize, (y1 as usize).min(self.h));
+        let (g, ex) = (grade_of(g), (2.0f32).powf(exposure));
+        let bar = g.bar(self.w, self.h);
+        let mut out = Vec::with_capacity((y1 - y0) * self.w * 4);
+        for y in y0..y1 {
+            for (x, i) in self.kept(y).enumerate() {
+                let c = (self.acc[i] + self.vol[i]) * (ex / self.cnt[i].max(1.0));
+                let m = if y < bar || y >= self.h - bar {
+                    ZERO
+                } else {
+                    g.pixel(c, g.corner(post::corner_r2(x, y, self.w, self.h)))
+                };
+                for q in [m.x, m.y, m.z] {
+                    out.push((q.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                }
+                out.push(255);
+            }
         }
         out
     }
@@ -1456,7 +1475,10 @@ impl Tracer {
                 thr = thr * clear;
             }
             let Some(hit) = hit else {
-                let s = self.sky.color(d, sharp);
+                let s = match self.sky.plain {
+                    Some(bg) if bounce == 0 => bg,
+                    _ => self.sky.color(d, sharp),
+                };
                 let c = thr.mul(s);
                 out.c = out.c
                     + if bounce > 0 {
@@ -1753,3 +1775,25 @@ impl Tracer {
 
 #[cfg(test)]
 mod tests;
+
+/// The finish as JavaScript sends it; see `Tracer::grade`.
+fn grade_of(g: &[f32]) -> post::Grade {
+    let at = |i: usize, d: f32| g.get(i).copied().unwrap_or(d);
+    post::Grade {
+        vignette: at(4, 0.0),
+        grain: at(5, 0.0),
+        contrast: at(6, 1.0),
+        saturation: at(7, 1.0),
+        temp: at(8, 0.0),
+        green: at(9, 0.0),
+        tone: at(10, 0.0) as u32,
+        fringe: at(11, 0.0),
+        bars: at(12, 0.0),
+        shadows: v(at(13, 0.0), at(14, 0.0), at(15, 0.0)),
+        highlights: v(at(16, 0.0), at(17, 0.0), at(18, 0.0)),
+        sharpen: at(19, 0.0),
+        seed: at(20, 77.0) as i32,
+        fade: at(21, 1.0),
+        dither: at(22, 0.0) > 0.5,
+    }
+}

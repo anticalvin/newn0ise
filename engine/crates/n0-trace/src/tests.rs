@@ -228,3 +228,38 @@ fn a_black_stage_does_not_blow_out_the_lit_part() {
     let lit = 4.0 * (2.0f32).powf(post::auto_ev(&px, 0.2));
     assert!(lit > 0.2 && lit < 2.0, "{lit}");
 }
+
+/// A mirror-free white floor under a uniform picture of the surroundings must come out exactly that bright, and the camera must see the plain background.
+#[test]
+fn surroundings_as_a_picture() {
+    let m = sky::EnvMap::new(
+        4,
+        2,
+        &[[1.0f32, 0.0, 0.0]; 4]
+            .concat()
+            .into_iter()
+            .chain([[0.0f32, 1.0, 0.0]; 4].concat())
+            .collect::<Vec<_>>(),
+    );
+    let mut s = sky::Sky::new();
+    s.maps = Some([m, sky::EnvMap::new(1, 1, &[0.5, 0.5, 0.5])]);
+    assert!(s.color(v(0.0, 1.0, 0.0), true).x > 0.99);
+    assert!(s.color(v(0.0, -1.0, 0.0), true).y > 0.99);
+    assert!((s.color(v(0.3, 0.2, -0.9).norm(), false).z - 0.5).abs() < 1e-6);
+}
+
+/// The live picture and the finished one share their colours when nothing is blurred, sharpened or glowing.
+#[test]
+fn live_picture_matches_the_finish() {
+    let mut t = Tracer::new(16, 8);
+    t.set_env(&[
+        0.4, 0.3, 0.2, 0.4, 0.3, 0.2, 0.4, 0.3, 0.2, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.5,
+        0.25, 0.1,
+    ]);
+    t.commit();
+    t.render(2);
+    let g = [
+        0.3, 0.0, 0.0, 0.0, 0.4, 0.0, 1.2, 1.3, 0.2, 0.0, 1.0, 0.0, 4.0,
+    ];
+    assert_eq!(t.preview_graded(0, 8, 0.3, &g), t.grade(false, &g));
+}

@@ -383,8 +383,23 @@ fn agx(c: V) -> V {
         c.z.clamp(0.0, 1.0),
     )
 }
+/// Khronos PBR neutral: colours stay as picked, only the brightest part bends over. The 3D view uses the same curve.
+fn neutral(c: V) -> V {
+    let x = c.x.min(c.y).min(c.z);
+    let off = if x < 0.08 { x - 6.25 * x * x } else { 0.04 };
+    let c = c - v(off, off, off);
+    let (peak, start) = (c.max_c(), 0.8 - 0.04);
+    if peak < start {
+        return c;
+    }
+    let d = 1.0 - start;
+    let new = 1.0 - d * d / (peak + d - start);
+    let c = c * (new / peak);
+    c.lerp(v(new, new, new), 1.0 - 1.0 / (0.15 * (peak - new) + 1.0))
+}
 pub fn tone(c: V, mode: u32) -> V {
     match mode {
+        3 => neutral(c),
         1 => agx(c),
         2 => v(
             c.x.clamp(0.0, 1.0),
@@ -424,32 +439,51 @@ pub struct Grade {
     pub dither: bool,
 }
 
-/// Exposed linear light in, 8-bit sRGB out.
-pub fn finish(w: usize, h: usize, col: &[V], g: &Grade) -> Vec<u8> {
-    let mut out = Vec::with_capacity(w * h * 4);
-    let wb = v(
-        1.0 + g.temp * 0.22,
-        1.0 + g.green * 0.12,
-        1.0 - g.temp * 0.26,
-    );
-    let bar = if g.bars > 0.0 {
-        ((h as f32 - w as f32 / g.bars) * 0.5).max(0.0) as usize
-    } else {
-        0
-    };
-    let graded = |c: V, vig: f32| {
-        let mut m = tone(c.mul(wb) * (vig * g.fade), g.tone);
+impl Grade {
+    /// Exposed light of one pixel to display values: white balance, tone curve, saturation, contrast, split colours.
+    pub fn pixel(&self, c: V, vig: f32) -> V {
+        let wb = v(
+            1.0 + self.temp * 0.22,
+            1.0 + self.green * 0.12,
+            1.0 - self.temp * 0.26,
+        );
+        let mut m = tone(c.mul(wb) * (vig * self.fade), self.tone);
         let l = m.lum();
-        m = v(l, l, l) + (m - v(l, l, l)) * g.saturation;
+        m = v(l, l, l) + (m - v(l, l, l)) * self.saturation;
         // contrast around middle grey, in display space so blacks do not go negative
         let f = |x: f32| {
             let s = srgb(x.max(0.0));
-            (s - 0.5) * g.contrast + 0.5
+            (s - 0.5) * self.contrast + 0.5
         };
         let s = v(f(m.x), f(m.y), f(m.z));
         let l = s.lum().clamp(0.0, 1.0);
-        s + g.shadows * ((1.0 - l) * (1.0 - l)) + g.highlights * (l * l)
-    };
+        s + self.shadows * ((1.0 - l) * (1.0 - l)) + self.highlights * (l * l)
+    }
+    /// Rows hidden by cinema bars at the top and at the bottom.
+    pub fn bar(&self, w: usize, h: usize) -> usize {
+        if self.bars > 0.0 {
+            ((h as f32 - w as f32 / self.bars) * 0.5).max(0.0) as usize
+        } else {
+            0
+        }
+    }
+    /// How much light the corners keep; `r2` is 0 in the middle and 1 in a corner.
+    pub fn corner(&self, r2: f32) -> f32 {
+        1.0 - self.vignette * r2 * r2.min(1.0)
+    }
+}
+pub fn corner_r2(x: usize, y: usize, w: usize, h: usize) -> f32 {
+    let (dx, dy) = (
+        (x as f32 / w as f32 - 0.5) * 2.0,
+        (y as f32 / h as f32 - 0.5) * 2.0,
+    );
+    (dx * dx + dy * dy) * 0.5
+}
+
+/// Exposed linear light in, 8-bit sRGB out.
+pub fn finish(w: usize, h: usize, col: &[V], g: &Grade) -> Vec<u8> {
+    let mut out = Vec::with_capacity(w * h * 4);
+    let bar = g.bar(w, h);
     for y in 0..h {
         for x in 0..w {
             if y < bar || y >= h - bar {
@@ -475,7 +509,7 @@ pub fn finish(w: usize, h: usize, col: &[V], g: &Grade) -> Vec<u8> {
                 let r = ((c.lum() + 0.02) / (a.lum() + 0.02)).clamp(0.6, 1.6);
                 c = c * r.powf(g.sharpen);
             }
-            let mut m = graded(c, 1.0 - g.vignette * r2 * r2.min(1.0));
+            let mut m = g.pixel(c, g.corner(r2));
             if g.grain > 0.0 {
                 let l = m.lum().clamp(0.0, 1.0);
                 let n = (n2(x as f32 * 0.7, y as f32 * 0.7, g.seed)

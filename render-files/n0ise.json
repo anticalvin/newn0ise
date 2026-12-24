@@ -1,0 +1,9 @@
+{"name": "n0ise", "size": "16:9", "place": "studio", "look": "natural",
+ "things": [
+  {"id": "word", "text": "n0ise", "height": 1, "depth": 0.3, "material": "gold", "at": [0, 0]},
+  {"glb": "../assets/core/props/painted_wooden_bench.glb", "size": 1.25, "at": [2.75, -0.9], "turn": -24},
+  {"model": "torus(0.42,0.16) | rot(y=35)", "at": [-2.55, -0.3], "material": "chrome"},
+  {"model": "sphere(0.24)", "at": [-1.75, 1.05], "material": "glass"},
+  {"model": "sphere(0.15)", "at": [1.45, 1.1], "material": "redplastic"},
+  {"model": "sphere(0.09)", "at": [1.9, 0.75], "material": "chrome"}],
+ "shots": [{"name": "title", "at": [0.5, 1.2, 8.2], "look": [0, 0.62, 0], "lens": 42, "move": "push", "seconds": 4}]}
