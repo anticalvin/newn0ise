@@ -23,7 +23,7 @@ const BLENDS = ['source-over','multiply','screen','overlay','lighten','darken','
 /* everything a step can name, read from the same files the site uses */
 export const library = once(() => {
   const src = read('src/lab-page.js'), cut = src.indexOf('\nlet specs='); if (cut < 0) throw Error('src/lab-page.js: the sketch list was not found.');
-  const lab = new Function(src.slice(0,cut)+'\nreturn {presets,LABELS,PHOTO};')(), w = {}; new Function('window',read('src/lab-sketches-more.js'))(w);
+  const lab = new Function('location',src.slice(0,cut)+'\nreturn {presets,LABELS,PHOTO};')({hash:''}), w = {}; new Function('window',read('src/lab-sketches-more.js'))(w);
   const more = w.labMoreSketches, sketches = new Map(Object.entries({...lab.presets,...more.presets}).map(([id,code]) => [id,{id,name:lab.LABELS[id] || more.labels[id] || id,family:more.groups.find(g => g[1].includes(id))?.[0] || 'Studies',picture:/\b(lum|px)\s*\(/.test(code),code}]));
   const effects = new Map(new Function(read('studio-app/effect-catalog.js')+'\nreturn StudioEffectCatalog;')().filter(e => !e.id.startsWith('hw:')).map(e => [e.id,e]));
   const models = new Map([...EXAMPLES,...REGISTRY].map(m => [m.id,m]));

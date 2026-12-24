@@ -5194,10 +5194,10 @@
     notice((asset.source?.reducedFrom ? 'Reduced from '+asset.source.reducedFrom.toLocaleString()+' triangles. ' : '')+'Model opened from 3D. Its camera is on the layer; the 3D scene is unchanged.');
   }
 
-  async function openLabStill() {
+  async function openLabStill(from = 'lab') {
     const handoff = await import('../src/handoff.js');
     const record = await handoff.take();
-    if (record?.meta?.from !== 'lab' || record.blob?.type !== 'image/png') throw Error('No Lab still was available.');
+    if (record?.meta?.from !== from || record.blob?.type !== 'image/png') throw Error('No picture was available.');
     const src = await readData(record.blob);
     const image = await R.image(src).ready;
     const w=image.naturalWidth,h=image.naturalHeight;
@@ -5207,11 +5207,13 @@
     // that cannot be represented exactly within the artboard limits.
     const scale=Math.min(size[0]/w,size[1]/h);
     const next = create('custom',false,size);
-    next.name = 'Lab still';
-    next.layers = [layer('image',{name:'Lab still',src,width:w*scale,height:h*scale})];
+    const title = from === 'effects' ? 'From Effects' : 'Lab still';
+    next.name = title;
+    next.layers = [layer('image',{name:title,src,width:w*scale,height:h*scale})];
     useDocument(next);
     select([next.layers[0].id]);
     dirty = true;
+    if (from === 'effects') { notice('Your picture is a layer now. Add type, shapes or more pictures.'); return; }
     notice(size[0]===w&&size[1]===h?'Lab still opened as one image layer. p5 source and animation are not included.':'Lab still fitted without stretching; original image pixels preserved. p5 source and animation are not included.');
   }
 
@@ -5231,6 +5233,14 @@
     catch (error) {
       openLauncher();
       $('launchStatus').textContent = error.message;
+    }
+  } else if (location.hash === '#from=effects') {
+    window.history.replaceState(null,'',location.pathname+location.search);
+    backLink('Effects','effects.html');
+    try { await openLabStill('effects'); }
+    catch {
+      openLauncher();
+      $('launchStatus').textContent = 'The picture from Effects could not be opened. Export a PNG there and open it here.';
     }
   } else if (location.hash === '#from=lab') {
     window.history.replaceState(null,'',location.pathname+location.search);

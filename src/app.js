@@ -3591,6 +3591,7 @@ function openExport(){
     ${opts('fps','Video frame rate',[[30,'30 fps'],[60,'60 fps']],'video')}
     ${opts('w','GIF size',[[320,'Small'],[480,'Medium'],[640,'Large']],'gif')}
     ${opts('boom','GIF loop',[[0,'Forward'],[1,'Boomerang']],'gif')}
+    <div class="xoption" data-export-for="image"><div class="cl">Keep going in</div><div class="chips" role="group" aria-label="Keep going in">${[['studio','Studio'],['lab','Lab'],['3d','3D']].map(([k,t])=>`<button type="button" class="chip" data-goto="${k}">${t}</button>`).join('')}</div></div>
   </div>
   <div class="x-export-footer">
     <p id="xm" role="status"></p>
@@ -3604,6 +3605,7 @@ function openExport(){
     <input type="file" id="xbf" accept="image/*" multiple hidden>
   </div></div>`;
   document.body.appendChild(sh);
+  for(const b of sh.querySelectorAll('[data-goto]'))b.addEventListener('click',()=>{sh.querySelectorAll('[data-goto]').forEach(x=>{x.disabled=true;});sendPicture(b.dataset.goto).then(ok=>{if(!ok)sh.querySelectorAll('[data-goto]').forEach(x=>{x.disabled=false;});});});
   const pvc=$('#xpvc',sh),progress=$('#xm',sh),names=['PNG','JPG','WebP'];
   let pvT=0,revision=0;
   const msg=t=>{progress.textContent=t;};
@@ -4308,6 +4310,7 @@ function renderInspector0(){
   mk(ST.libId?'Update in Library':'Save to Library',()=>saveImageToLibrary(false));
   if(ST.libId)mk('Save as new',()=>saveImageToLibrary(true));
   mk('Open in 3D',()=>openIn3D());
+  mk('Open in Studio',()=>sendPicture('studio'));
   mk('Draw with it in Lab',()=>openInLab());
   mk('Make geometry',()=>makeGeometry());
   {const ab=mk(IDLE.on?'Alive on':'Alive off',()=>{IDLE.on=!IDLE.on;IDLE.force=true;lsSet('n0ise.alive',IDLE.on?'on':'off');renderInspector();});ab.setAttribute('aria-pressed',IDLE.on);}
@@ -4582,11 +4585,7 @@ async function saveImageToLibrary(asNew){
     ST.libId=it.id;toast(it.rev>1?'Updated in your Library (version '+it.rev+'). Studio will offer the update.':'Saved to your Library. Place it from Studio, Board or 3D.');renderInspector();}
   catch(e){ST.clean=false;toast('Could not save to the Library: '+(e.message||e));}
 }
-async function openIn3D(){
-  try{ST.clean=true;await frames2();const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));ST.clean=false;if(!blob)throw new Error('empty');
-    await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to:'3d'});location.href='3d.html#from=effects';}
-  catch(e){ST.clean=false;toast('Couldn’t hand the picture over');}
-}
+const openIn3D=()=>sendPicture('3d');
 /* a Lab sketch keeps running as the source; any other source stops it */
 let SKETCH=null;
 async function openSketch(){
@@ -4599,11 +4598,15 @@ async function openSketch(){
     onError:m=>toast('The sketch stopped: '+m)});
   if(rec.meta.photo)mine.photo(rec.meta.photo);
 }
-async function openInLab(){
-  try{ST.clean=true;await frames2();const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));ST.clean=false;if(!blob)throw new Error('empty');
-    await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to:'lab'});location.href='lab.html#from=effects';}
-  catch(e){ST.clean=false;toast('Couldn’t hand the picture over');}
+/* the finished picture continues in another app */
+const GOTO={studio:'studio-app.html',lab:'lab.html','3d':'3d.html'};
+async function sendPicture(to){
+  /* large enough to design with, not the size it has on this screen */
+  try{const mul=[1,2,4].find(m=>Math.max(...expDims(SZ.cw||canvas.clientWidth,SZ.ch||canvas.clientHeight,m))>=1600)||4,{blob}=await renderImage(mul,0);if(!blob)throw new Error('empty');
+    await handoffPut(blob,{from:'effects',name:'From Effects'});await hubRecord({tool:'effects',name:SRC&&SRC.name||'Effects',layers:hubLayers(),blob,to});location.href=GOTO[to]+'#from=effects';return true;}
+  catch(e){ST.clean=false;toast('Couldn’t hand the picture over. Export a PNG and open it there instead.');return false;}
 }
+const openInLab=()=>sendPicture('lab');
 async function takeHandoff(){
   const lib=location.hash.match(/^#library=(.+)$/);
   if(lib&&window.n0Library){history.replaceState(null,'',location.pathname+location.search);await window.n0Library.ready;const it=await window.n0Library.get(decodeURIComponent(lib[1]));

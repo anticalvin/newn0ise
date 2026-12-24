@@ -1,4 +1,6 @@
 /* Lab page: the p5 sketch editor, runner, drawers and export. A classic script (not a module); lab.html loads it in place of the old inline block. */
+/* read before the seed takes over the address (src/lab-live.js uses it) */
+const cameFrom=(location.hash.match(/^#from=(effects|studio)$/)||[])[1]||'';
 const presets={
 flow:`function setup() {
   createCanvas(700, 700);

@@ -42,7 +42,7 @@ export async function toEffects() {
 }
 /* a picture sent here from Effects or Studio */
 async function receive() {
-  const m = location.hash.match(/^#from=(effects|studio)$/); if (!m) return; const rec = await take(); history.replaceState(null,'',location.pathname+location.search);
+  if (!cameFrom) return; const rec = await take();
   if (!rec || !/^image\//.test(rec.blob?.type)) { say('Nothing to open. Send the picture again.'); return; }
   const b = await createImageBitmap(rec.blob), k = Math.min(1,900/Math.max(b.width,b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width*k); c.height = Math.round(b.height*k); const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0,0,c.width,c.height); g.drawImage(b,0,0,c.width,c.height);
   photoSample = false; photoURL = c.toDataURL('image/jpeg',.9); load(/\b(lum|px)\s*\(|srcImg/.test($('code').value) ? current : 'halftone'); say('Your picture now drives the sketch');
