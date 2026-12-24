@@ -456,6 +456,7 @@ export class Character {
     { const h = s.hands, hw = h ? h.w : 0; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
+    if (this.poser) { this.gaitLegW = 0; if (this.gait) this.gait.live = false; this.poser(this, dt); }   // sitting, dancing, working: somebody else holds the limbs (the streamed world's rig.js)
     if (this.model) this.model.sync();
   }
 }

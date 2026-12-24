@@ -3657,7 +3657,7 @@
     "1_-10": {
      "file": "capetown/t_1_-10.json",
      "bytes": 112791,
-     "sha256": "c8f9bf20f806c4976f854869f9985838f75f1e9c9820ac2c939693252f3c11c9",
+     "sha256": "d7042c5736f142daba5bc0d178728801df4cf2e7a7cdee5ced43f5352990a931",
      "roads": 212,
      "buildings": 66
     },
@@ -3937,7 +3937,7 @@
     "2_-9": {
      "file": "capetown/t_2_-9.json",
      "bytes": 193926,
-     "sha256": "47b7f7d34a72eddbe595d7acdc14710207c34848ba862cc8e8712faebeb6e43f",
+     "sha256": "28dad52631e29cb94510026de9418c1adc6f5326d5f48dad347ffcf103b4a98f",
      "roads": 237,
      "buildings": 434
     },
@@ -7711,7 +7711,7 @@
    "horizon": {
     "file": "capetown/horizon.json",
     "bytes": 1261618,
-    "sha256": "3611891331a65d7ad79da950fd13a6cc05e31e32eecd53ffed2b1f90b4a763a2"
+    "sha256": "e10d43f2b10f5bf7b5b82c3e532717af1de916e981622747e5b1611d975d733b"
    },
    "peaks": {
     "file": "capetown/peaks.json",
@@ -15047,7 +15047,7 @@
    "unit": "m",
    "encoding": "int16le row-major from the north-west",
    "bytes": 2879760,
-   "sha256": "0aa81d073163a34ad450ae6127c2885ca9f59cf3d06e6e50a3f7e188f70eb596"
+   "sha256": "f085ac115734a4c491c29a72be6de5e23f641366efe96cda77e0ebef2c94bd42"
   }
  }
 }

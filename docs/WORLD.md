@@ -372,6 +372,17 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 | Crowds and traffic | **Approximated.** People and cars are kept round you by kind of street, area and hour, added out of sight and removed behind you. Numbers are set by hand, not counted. People also meet in groups: queues, choirs, brass bands, markets, car meets, workouts, board games. Ranks, car parks and food courts stand on concrete; braais, kickabouts and scrapyards on bare earth. | `flow.js`, `scenes.js`, `stage.js`, `streetlife.js` |
 | Side jobs | **Working, invented.** About 40 written jobs from people in the street, by area, that use homes, garages, gyms, paint, the phone camera, boats and minibuses. Time limits follow the road distance. A job is only offered where what it needs exists. `tools/core-smoke-jobs.mjs` plays each one from start to finish, though it reports what happens inside a step (a photo, a won bout) instead of performing it. | `quests.js`, `life.js` |
 
+## Playtest fixes (24 December 2026)
+- **Strobing over the city.** Every two seconds the sky re-lit itself and wrote its own, far thicker haze for one frame. The streamed world now holds the haze (`env.fogHeld`). A still photo could not show it; it was found by comparing frame with frame.
+- **Land spikes.** `tools/world/despike.py` repairs broken survey points (a 3,510 m needle near Macassar, a peak and a pit by Bloubergstrand). `--check` fails if one comes back.
+- **Airfields.** `airfields.js` with `data/world/za/airfields.json` (1,146 fields, made by `tools/world/airfields.mjs`) levels the ground under every mapped runway. Boarding a plane lines it up on a long enough runway; holding W takes off.
+- **Knocked out.** `ko.js`: you stay down as long as you like, E lets three hours pass, then you get up. A dressed body now lies on the ground (its hips used to stay at standing height).
+- **Hills.** The foot planner (`soma/gait.js`) carries the speed of the ground, so the hips no longer sink into a slope and the legs no longer whirl. A steep climb slows a sprint.
+- **Paths** follow the ground at both edges, 4.5 cm proud, instead of lying level 18 cm up. Trail steps are set into the slope.
+- **Sitting.** `seats.js` reads the seat height from the shape of the chair or bench and folds the legs to fit. One seat, one person.
+- **Full bodies.** The 20 nearest people wear one (18 dressed), whatever they are doing, and the nearest take them over from the furthest. Beach-goers still use the simple figure.
+- **Hooting** by stuck cars is gone, and a stuck car now finds its way out after 7 seconds. **Stars**: about a third as many.
+
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.
 

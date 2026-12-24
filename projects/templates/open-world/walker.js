@@ -8,7 +8,7 @@ export const PACE = { walk: 1.9, run: 5.2, sprint: 6.7, aim: 2.3, swim: 1.65, cr
 const TIME = { over: .5, climbover: 1.05, vault: .5, high: .85 };
 
 export class Walker {
-  constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = 0; this.face = null; this.bump = null; }
+  constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.grade = this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = 0; this.face = null; this.bump = null; }
   /* turn what you ask for into a velocity */
   steer(dt, mx, mz, run) {
     const ask = Math.hypot(mx, mz), want = Math.min(1, ask), moving = want > .05, swim = !!this.swimming, mul = this.mul || 1; let sp = Math.hypot(this.vx, this.vz);
@@ -16,7 +16,7 @@ export class Walker {
     if (this.face !== null && !swim) {   // aiming or in a fight: feet go where you ask, eyes stay on the target
       const top = (run ? 3.4 : PACE.aim) * mul, k = 1 - Math.exp(-11 * dt), s = moving ? top / Math.max(1, ask) : 0; this.vx += (mx * s - this.vx) * k; this.vz += (mz * s - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz); this.turning = false; return;
     }
-    const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : PACE.walk) * mul, goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
+    const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : PACE.walk) * mul * (1 - .38 * ease((this.grade - .15) / .75)), goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
     if (!moving) sp = Math.max(0, sp - (swim ? .5 + sp * 1.1 : 5 + sp * 5.5) * dt);   // water lets you glide, tar does not
     else {
       const off = wrap(goal - dir);
@@ -53,6 +53,7 @@ export class Walker {
     if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
     else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
+    this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
     const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
     const sea = w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity;
     this.swimming = ground < (this.swimming ? -.75 : -1.05) && this.y < sea+.12;
@@ -65,7 +66,7 @@ export class Walker {
       return;
     }
     // Follow curbs and shallow downhill steps without starting a fall animation.
-    if (this.onGround && !jump && this.y-ground<=.26 && ground-this.y<=.5) {
+    if (this.onGround && !jump && this.y-ground<=Math.max(.26,run1*1.2) && ground-this.y<=.5) {
       this.y=ground; this.vy=0; return;
     }
     if (jump && this.onGround) { this.vy = 5.2 + Math.min(.7, this.speed * .1); this.onGround = false; }

@@ -7,7 +7,7 @@ import { Horizon, refinement } from '../projects/templates/open-world/horizon.js
 const data = JSON.parse(fs.readFileSync(new URL('../data/world/za/capetown/horizon.json', import.meta.url)));
 const at = f => fs.readFileSync(new URL('../data/world/za/capetown/' + f, import.meta.url)), peaks = JSON.parse(at('peaks.json')), raw = at('blocks.bin'), blocks = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length);
 const t0 = performance.now(); const hz = new Horizon(data, peaks, blocks); const ms = performance.now() - t0;
-const pos = hz.mesh.geometry.attributes.position, urb = hz.mesh.geometry.attributes.aUrban;
+const pos = hz.shared.attributes.position, urb = hz.shared.attributes.aUrban;   // the sectors of the far land share these
 for (let i = 0; i < pos.array.length; i++) assert.ok(Number.isFinite(pos.array[i]), 'finite positions');
 assert.ok(hz.stats.vertices < 2.2e6, 'vertex budget: ' + hz.stats.vertices);
 let built = 0; for (let i = 0; i < urb.count; i++) if (urb.getX(i) > .1) built++;

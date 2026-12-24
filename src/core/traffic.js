@@ -95,7 +95,6 @@ export class Traffic {
         if (sp < 0.8 && gap < 3.5) { I.hb = 1; I.thr = 0; I.brk = 0; T.blockT += dt; } else I.hb = 0;
       } else { T.blockT = Math.max(0, T.blockT - dt * 2); if (T.panic > 0) { I.thr = 0; I.brk = 1; } }
       // held up: honk, and after a few seconds go round if the oncoming lane is empty (not for pedestrians in the road, or a car stopped at the junction)
-      if (T.blockT > 2.2 && T.honkCd <= 0 && what && what.kind !== 'junction') horn(T, c);
       if (T.blockT > 5.5 && what && (what.kind === 'car' || what.kind === 'player') && ovClear && T.ov <= 0 && what.sp < 1) { T.ov = 6; T.blockT = 0; T.ovObs = what.o; }
       if (T.ov > 0) { T.ov -= dt; const ob2 = T.ovObs; if (ob2) { const q = ob2.cp || ob2.pos, al = (q.x - p.x) * hx + (q.z - p.z) * hz; if (al > -4.5) T.ov = Math.max(T.ov, 0.6); else T.ov = 0; } if (T.ov <= 0) T.ovObs = null; }
       // a bump to this car: it stops, leans on the horn for a moment

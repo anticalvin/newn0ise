@@ -1,5 +1,5 @@
 // The sound of a living street, on Core's existing audio context and bus (FX): up to 8 positional engine voices on the nearest traffic (class-specific pitch, Doppler, distance),
-// a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, honks from cars stuck in a queue, crash sounds from
+// a distant-traffic / wind / birds-by-day / crickets-by-night bed that follows the hour, the weather and how many cars are around, crash sounds from
 // world events, the player's own engine and tyre squeal, and an indoor low-pass for interiors. Everything is synthesised (no files), pooled, and prioritised by distance.
 // What the numbers should be lives in city/audiomap.js (tested in node); this file only wires them to Web Audio. Needs a user gesture to start, like all browser audio.
 import { assignVoices, engineHz, voiceGain, ambience, indoorFilter, gearRpm, IDLE_HZ, cabinMix, suiteShelter, suiteBed } from './city/audiomap.js';
@@ -7,7 +7,7 @@ import { EngineVoice } from './city/engine-voice.js';
 import { HANDLING } from './handling.js';
 
 export class CityAudio {
-  constructor(app, geo) { this.a = app; this.geo = geo; this.v = []; this.held = new Map(); this.stats = { voices: 0, active: 0, honks: 0, crashes: 0, bed: null, indoor: 0 }; this.built = false; this.indoorTarget = 0; this.indoor = 0; this.shelter = 0; this.hornT = 0; this.chirpT = 0; this.bound = null; this.off = null; }
+  constructor(app, geo) { this.a = app; this.geo = geo; this.v = []; this.held = new Map(); this.stats = { voices: 0, active: 0, crashes: 0, bed: null, indoor: 0 }; this.built = false; this.indoorTarget = 0; this.indoor = 0; this.shelter = 0; this.hornT = 0; this.chirpT = 0; this.bound = null; this.off = null; }
   get ctx() { const fx = this.a.fx; return fx && fx.sound && fx.audio && fx.audio.state === 'running' ? fx.audio : null; }
   noise(c) { if (this._nb) return this._nb; const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = (Math.random() * 2 - 1) * 0.5 + l * 6; } return (this._nb = b); }
   layer(c, type, f, q) { const s = c.createBufferSource(); s.buffer = this.noise(c); s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(this.out); s.start(); return { s, fl, g }; }
@@ -37,7 +37,6 @@ export class CityAudio {
     this.off = ev.on(e => { const c = this.ctx; if (!c || (e.kind !== 'crash' && e.kind !== 'shot')) return; const g = this.geo, pos = { x: e.x - g.origin.x, y: g.heightAt(e.x, e.z) + 1, z: e.z - g.origin.z };
       this.a.fx.play(e.kind === 'shot' ? 'rock' : e.strength > 0.55 ? 'rock' : 'thud', Math.min(1, 0.4 + e.strength), pos); this.stats.crashes++; });
   }
-  honk(c, pos, t) { const g = this.a.fx.dest(pos, 0.12); if (!g) return; const o1 = c.createOscillator(), o2 = c.createOscillator(), gn = c.createGain(); o1.type = o2.type = 'square'; o1.frequency.value = 410; o2.frequency.value = 515; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g.vol, t + 0.02); gn.gain.setValueAtTime(g.vol, t + 0.32); gn.gain.linearRampToValueAtTime(0, t + 0.4); o1.connect(gn); o2.connect(gn); gn.connect(g.node); o1.start(t); o2.start(t); o1.stop(t + 0.45); o2.stop(t + 0.45); this.stats.honks++; }
   chirp(c, t) { const o = c.createOscillator(), g = c.createGain(), f0 = 950 + Math.random() * 450; o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.07); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.004, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.11); const p = c.createStereoPanner ? c.createStereoPanner() : null; o.connect(g); if (p) { p.pan.value = Math.random() * 2 - 1; g.connect(p); p.connect(this.out); } else g.connect(this.out); o.start(t); o.stop(t + 0.14); }
   update(dt) {
     const c = this.ctx, geo = this.geo; if (!c || !geo.ready) { this.pause(); return; }
@@ -64,7 +63,6 @@ export class CityAudio {
       const hz = engineHz(cls, a.v || 0, rv), gain = voiceGain(cls, a.v || 0, rec.d);
       vo.o1.frequency.setTargetAtTime(hz, t, 0.06); vo.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06); vo.f.frequency.setTargetAtTime(280 + (a.v || 0) * 40, t, 0.08); vo.g.gain.setTargetAtTime(gain, t, 0.08);
       vo.p.positionX.setTargetAtTime(a.x - ox, t, 0.05); vo.p.positionY.setTargetAtTime(geo.heightAt(a.x, a.z) + 0.8, t, 0.05); vo.p.positionZ.setTargetAtTime(a.z - oz, t, 0.05); active++;
-      if (a.stuck > 5 && this.hornT < t - 2.5 && rec.d < 70) { this.honk(c, { x: a.x - ox, y: geo.heightAt(a.x, a.z) + 1, z: a.z - oz }, t + 0.02); this.hornT = t; a.stuck = -6; }
     }
     for (const vo of this.v) if (!this.held.has(vo.id)) { vo.id = null; vo.g.gain.setTargetAtTime(0, t, 0.1); }
     this.stats.active = active;

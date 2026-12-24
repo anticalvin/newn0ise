@@ -3,7 +3,9 @@
 // follows that point while it is on its feet, and while it is down (punched, shot, run over) the sim follows the Actor, so nobody teleports and nobody disappears.
 // It also gives the shared Core systems the ground they expect: Core's island is a few hundred metres across, so while LEVIATHAN is open `terrain.hAt` answers with the street's height and the
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
-import { LIVELY } from './sim.js';
+import * as THREE from 'three';
+import { LIVELY, seatOf } from './sim.js';
+import { fold } from './seats.js';
 const SKIN = [0xb98363, 0x8d5a3c, 0x6b4430, 0xd2a07c, 0x4e3324], HAIR = [0x1a120d, 0x2a1d14, 0x0c0a09, 0x3a2a1c], TOP = [0x7d2f2a, 0x2d3b4a, 0xd9d2c6, 0x3f5a3c, 0xc9a24a, 0x1f2933, 0xa44a3f, 0x5b6f86, 0xe7e1d4, 0x6a4a7a], BOT = [0x1e2024, 0x2c3340, 0x4a4036, 0x15171a, 0x3b4a5c];
 const h32 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pick = (arr, h, sh) => arr[(h >>> sh) % arr.length];
@@ -11,7 +13,7 @@ export const palette = id => { const h = h32(String(id)); return { jacket: pick(
 const busy = ac => !!(ac.fall || ac.state !== 'free');
 
 export class WorldRig {
-  constructor(world, { max = 14, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
+  constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
   enter() {
     if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
@@ -52,6 +54,22 @@ export class WorldRig {
     for (const ac of a.combat.actors) { if (ac.isPlayer) continue; ac.pos.x += dx; ac.pos.z += dz; ac.prev.x += dx; ac.prev.z += dz; if (ac.rpos) ac.rpos.x += dx; if (ac.rpos) ac.rpos.z += dz; if (ac.home) { ac.home[0] += dx; ac.home[1] += dz; } if (P && P.teleport) P.teleport(ac); }
     this.fc = null; if (this.floor && P) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } this.floor = null; }
   }
+  /* The body of somebody who is busy with something: the same limbs the simple figures use (sim.js), put on a full one. Returns what to do to the character each frame, or null for standing and walking. */
+  busyWith(s, ac) {
+    const pose = s.still?.pose, live = LIVELY[pose]; if (!live && !/^(sit|bench|ground|lie|catch)$/.test(pose || '')) return null; const T = () => this.w.sim.time, base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3();
+    const limbs = (c, l, lb, r, rb, la, le, ra, re, open = .06) => {
+      const set = (o, x, y, z) => o.rotation.set(x, y, z); set(c.legL.up, l, 0, open); set(c.legL.lo, lb, 0, 0); set(c.legL.end, Math.max(-.7, Math.min(.5, -(l + lb))), 0, 0); set(c.legR.up, r, 0, -open); set(c.legR.lo, rb, 0, 0); set(c.legR.end, Math.max(-.7, Math.min(.5, -(r + rb))), 0, 0);
+      set(c.armL.up, la, 0, .12); set(c.armL.lo, -le, 0, 0); set(c.armR.up, ra, 0, -.12); set(c.armR.lo, -re, 0, 0);
+    };
+    return c => {
+      const t = T(), k = 1 / c.root.scale.x, st = Math.sin(t * .7 + s.seed % 7) * .03; c.body.rotation.set(0, 0, 0); c.body.position.set(0, .96, 0); c.hips.rotation.set(0, 0, 0);
+      if (live) { live.body(t, s, base.identity(), tmp); base.decompose(v, q, one); c.body.quaternion.copy(q); c.body.position.set(0, .96, 0).applyQuaternion(q).add(v); limbs(c, ...live.limbs(t * live.rate + s.seed % 11, s.hue)); }
+      else if (pose === 'ground') { c.body.position.y = .2; c.spine.rotation.x = .12; limbs(c, -1.95, .85, -1.75, .55, .55 + st, .1, -.75 - st, .5); }
+      else if (pose === 'lie') { c.body.rotation.x = -Math.PI / 2; c.body.position.set(0, .16, -.1); limbs(c, s.hue > .5 ? -.75 : -.02, s.hue > .5 ? 1.45 : .04, -.02, .04, .06, .1, s.hue > .3 ? .06 : -2.7, s.hue > .3 ? .1 : 1.2); }
+      else if (pose === 'catch') { const w = Math.sin(t * 3.3 + s.seed % 7) * .16; limbs(c, -.16, .28, .1, .22, -.75 + w, .95, -.75 + w, .95); }
+      else { const F = fold(seatOf(s, ac.pos.y) * k); c.body.position.y = F.hip; c.spine.rotation.x = .05; limbs(c, F.leg, F.shin, F.leg, F.shin, -.5 + st, .75, -.5 - st, .75, .1); }
+    };
+  }
   spawn(s) {
     const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: palette(s.id) });
     // Foot IK uses the full-resolution street, including the selected bridge deck.
@@ -63,13 +81,17 @@ export class WorldRig {
   update(dt) {
     const w = this.w, a = w.a, sim = w.sim, T = sim.time, ox = w.origin.x, oz = w.origin.z, P = w.walker; this.keepFloor();
     // promote the nearest people (never more than `max`), demote the ones that fell out of range
-    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || s.still?.beach || s.still?.pose === 'bench' || LIVELY[s.still?.pose] || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
-    want.sort((p, q) => p[0] - q[0]); for (const [, s] of want) { if (this.map.size >= this.max) break; this.spawn(s); }
+    const want = []; for (const s of sim.actors.values()) { if (s.kind !== 'ped' || s.tier !== 'near' || s.rig || s.still?.beach || w.tilePending(s.x,s.z)) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < this.near) want.push([d, s]); }
+    want.sort((p, q) => p[0] - q[0]);
+    // The bodies go to whoever is nearest. They used to stay with the first who came along, so on a busy street the person right beside you was still the simple figure.
+    let far = null; const furthest = () => { if (!far) { far = []; for (const [id, ac] of this.map) { const s = sim.actors.get(id); if (s && !busy(ac) && !s.dead) far.push([Math.hypot(s.x - P.x, s.z - P.z), id]); } far.sort((p, q) => p[0] - q[0]); } return far.at(-1); };
+    let made = 0; for (const [d, s] of want) { if (made >= 3) break; if (this.map.size >= this.max) { const f = furthest(); if (!f || f[0] < d + 5) break; this.drop(f[1]); far.pop(); } this.spawn(s); made++; }
     this.stats.rigs = this.map.size; this.stats.downs = 0;
     for (const [id, ac] of [...this.map]) {
       const s = sim.actors.get(id); if (!s) { this.drop(id); continue; }
       const d = Math.hypot(s.x - P.x, s.z - P.z), bz = busy(ac);
       if (w.tilePending(s.x,s.z) || d > this.far * (bz ? 1.8 : 1) || s.tier === 'far') { this.drop(id); continue; }
+      if ((bz || s.dead) && ac.posed) { ac.posed = null; ac.character.poser = null; }
       if (ac.state === 'dead' || ac.hp <= 0) s.dead = true;
       if (bz || s.dead) {                                      // down, staggering or dead: the sim follows the body, and keeps the person still
         if (s.still) { ac.poseOverride = null; s.panic = Math.max(s.panic || 0, T + 8); w.sim.leave(s); }
@@ -77,7 +99,7 @@ export class WorldRig {
         const m = Math.hypot(s.ox, s.oz); if (m > 7) { s.ox *= 7 / m; s.oz *= 7 / m; }
         continue;
       }
-      const st = s.still; if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; const act = st.pose === 'sit' ? 'sit' : st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null;
+      const st = s.still; if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
       const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
       else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = s.panic > T || dd > 1.6; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
@@ -115,7 +137,7 @@ export class WorldRig {
     }
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.isPlayer && !w.knocked) continue; ac.render(al, dt); }
-    // the player's own body: never let a hit kill it or send it back to the island
-    const me = a.player; if (me && (me.state === 'dead' || me.hp <= 0)) { w.life?.floored?.(); me.hp = me.maxHp || 120; if (me.state === 'dead') { me.state = 'free'; } }
+    // the player's own body: out of health is out cold, until you get up (ko.js)
+    const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }
 }

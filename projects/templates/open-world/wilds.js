@@ -114,7 +114,9 @@ export class Wilds {
     return h==null?y:lerp(h,y,sm(0,850,d));
   }
   /* A road is on land, whatever a coarse relief grid makes of the coastline there. */
-  roadY(x, z) { return Math.max(2.6, this.w.horizon?.height(x, z) ?? this.graded(x, z)) + 0.12; }
+  roadY(x, z) { const h = this.w.horizon?.height(x, z); return Math.max(2.6, h === undefined ? this.graded(x, z) : this.level(x, z, h)) + 0.12; }
+  /* airfields are level (airfields.js) */
+  level(x, z, h) { const a = this.w.provider.airfields; if (!a) return h; a.use(this.w.frame); return a.at(x, z, h); }
   /* in fine relief a road is graded: the mean of the ground round it, so it cuts through spurs and fills gullies instead of riding them */
   graded(x, z) { const p = this.w.frame.toLatLon(x, z); if (!(this.w.provider.relief.weight(p.lat, p.lon) > 0)) return this.smooth(x, z); let y = this.smooth(x, z) * 2; for (const [a, b] of [[80, 0], [-80, 0], [0, 80], [0, -80], [57, 57], [-57, 57], [57, -57], [-57, -57]]) y += this.smooth(x + a, z + b); return y / 10; }
   /* drivable lines near a rectangle in region metres: { c, n, bridge, tunnel, p: [x, z, ...] }. The whole mapped network where country cells are here, the national roads alone otherwise. */
@@ -150,7 +152,7 @@ export class Wilds {
     for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(this.roadY(bx[k], bz[k]) - 0.3, v[k], sm(flat, flat + 35, best[k]));
     return true;
   }
-  smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0); }
+  smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.level(x, z, this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0)); }
   riverY(x, z) { return Math.max(-0.3, this.smooth(x, z) - 1.6); }
   waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; const p = w.p, n = p.length / 2, step = Math.max(1, Math.floor(n / 48)), Y = [this.smooth(w.x, w.z)]; if (n > 5) { Y.length = 0; for (let i = 0; i < n; i += step) Y.push(this.smooth(p[i * 2], p[i * 2 + 1])); } Y.sort((a, b) => a - b); w.y = Math.max(0.1, Y[Math.floor(Y.length * .3)] - 0.6); }   // the shoreline is at the water by definition; the middle of a crooked dam can be a hill
     return w.y; }
@@ -164,7 +166,7 @@ export class Wilds {
   /* ground of one country tile on an n x n grid: the same land as the wild chunks, sampled finer so streets and river banks are crisp */
   field(ox, oz, n = 80) {
     const b = new Float32Array((G + 1) ** 2), hz = this.w.horizon; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) { const x = ox + i * STEP, z = oz + j * STEP, p = this.w.frame.toLatLon(x, z); b[j * (G + 1) + i] = hz?.height(x, z) ?? this.border(x, z, this.height(p.lat, p.lon)); }
-    const v = new Float32Array((n + 1) ** 2), f = new GridField(b); { const q = this.w.frame.toLatLon(ox + 500, oz + 500); v.fine = this.w.provider.relief.weight(q.lat, q.lon) > .5; } for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v[j * (n + 1) + i] = f.at(i * S / n, j * S / n); this.carve({ ox, oz }, v, n); return v;
+    this.w.provider.airfields?.grade(b, G, ox, oz, S, this.w.frame); const v = new Float32Array((n + 1) ** 2), f = new GridField(b); { const q = this.w.frame.toLatLon(ox + 500, oz + 500); v.fine = this.w.provider.relief.weight(q.lat, q.lon) > .5; } for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v[j * (n + 1) + i] = f.at(i * S / n, j * S / n); this.carve({ ox, oz }, v, n); return v;
   }
   /* the drivable surface of a national road at (x, z), or undefined off the asphalt: the ground query uses it so wheels and feet sit on the ribbon */
   surface(x, z) {
@@ -181,7 +183,7 @@ export class Wilds {
       if (p.lat > -33 && p.lon < 25 && p.lat < -27.5) kind = 'dry'; else if (p.lon > 28.2 && p.lat < -24) kind = 'lush'; else if (p.lat > -30 && p.lon < 22) kind = 'dry';
       mask[j * (G + 1) + i] = kind;
     }
-    this.carve(c, v); c.hf = new GridField(v); if (this.fineAt(c.ox + 500, c.oz + 500)) this.crag(c.hf, v, c.ox, c.oz);
+    w.provider.airfields?.grade(v, G, c.ox, c.oz, S, f); this.carve(c, v); c.hf = new GridField(v); if (this.fineAt(c.ox + 500, c.oz + 500)) this.crag(c.hf, v, c.ox, c.oz);
     // Highveld grassland sits as high as the Cape peaks but is not bare rock.
     c.hf.metro=!c.hf.det && f.toLatLon(c.ox,c.oz).lon>28 && v[0]<2000; c.mask = mask; c.terr = {}; w.heightGen++;
     c.group = new THREE.Group(); c.group.position.set(c.ox - w.origin.x, 0, c.oz - w.origin.z); this.group.add(c.group);

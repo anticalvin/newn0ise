@@ -1,5 +1,6 @@
 // WorldDataProvider + WorldStorage. Provider: manifest, national index, coarse DEM, region tiles (abortable, LRU of parsed tiles).
 // Storage: player-authored world state (position, vehicle, actors, edits) kept apart from the packaged source data, so re-importing OSM never erases user work.
+import { Airfields } from './airfields.js';
 import { Relief } from './relief.js';
 export const BASE = new URL('data/world/za/', document.baseURI).href;
 
@@ -12,7 +13,8 @@ export class DataProvider {
   async getNational() {
     if (this.national) return this.national;
     const m = await this.getManifest(), d = m.national.dem;
-    const [cape,n3, local, extra, j, buf] = await Promise.all([
+    const [air, cape,n3, local, extra, j, buf] = await Promise.all([
+      fetch(this.base+'airfields.json?v=1').then(r=>r.json()).catch(()=>null),
       fetch(this.base+'cape-life.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'n3.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
@@ -23,6 +25,7 @@ export class DataProvider {
       j.roads=j.roads.filter(r=>!r.n?.split(';').includes('N3')).concat(n3.roads,n3.local||[]);
     }
     this.cape=cape;
+    this.airfields = new Airfields(air?.fields || []);
     this.destinations = [...(cape?.places||[]),...(extra?.places||[])];
     const known = new Set(j.places.map(p=>p.id));
     this.localities = (local?.places||[]).filter(p=>!known.has(p.id) && p.lat>=-35.2 && p.lat<=-21.9 && p.lon>=16.3 && p.lon<=33.1);

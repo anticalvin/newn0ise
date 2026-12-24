@@ -210,7 +210,7 @@ export function* layRoads(tile, height, closed, decks) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
-    const sub = resample(pts, r.deck || !cls.car ? 5 : 3); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
+    const sub = resample(pts, r.deck ? 5 : cls.car ? 3 : 2.5); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
     const deck = r.deck?.length===sub.length;
     const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && !deck && cls.w >= 3;
     const h0 = height(sub[0][0], sub[0][1]), h1 = height(sub.at(-1)[0], sub.at(-1)[1]);
@@ -220,7 +220,7 @@ export function* layRoads(tile, height, closed, decks) {
       return height(p[0], p[1]) + (carved ? 0.03 : 0.12);
     });
     if (bridge && !deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - 0.5);   // only a bridge may leave the ground: a path goes down a cliff with the cliff
-    const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
+    const H = !bridge && !deck ? height : null;   // roads and paths follow the ground exactly, edge by edge; only bridges and decks keep a profile of their own
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : r.dirt ? DIRT : cls.col);
     const floor = deck ? (x, z) => height(x, z) + 0.03 : bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // no deck, bridge or path edge is ever below the land beside it
     const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
@@ -234,7 +234,7 @@ export function* layRoads(tile, height, closed, decks) {
         continue;
       }
       const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
-      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
+      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, H ? 0.015 : 0.06, H, floor); i = j + 1;   /* a path is worn into the ground, not laid on top of it */ }
       continue;
     }
     const start = a.p.length, firstIndex=a.i.length; if (deck) for (const e of [0, 1]) { const i = e ? sub.length - 1 : 0, [tx, tz] = tangent(sub, i), [x, z] = sub[i], h = width / 2, k = Math.round(x * 5) + ',' + Math.round(z * 5); (joins.get(k) || joins.set(k, []).get(k)).push({ a, r, x, z, y: ys[i] + .035, col, c: [[x - tz * h, z + tx * h], [x + tz * h, z - tx * h]] }); }

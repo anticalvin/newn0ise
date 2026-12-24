@@ -97,7 +97,7 @@ vec3 n0Night(vec3 d, vec3 moon){
   float b = dot(d, G), l = dot(d, H), lane = n0fbm5(vec2(atan(dot(d, S), l) * 3.1, b * 6.2) * 1.35 + 4.), puff = n0fbm(vec2(atan(dot(d, S), l) * 6., b * 13.) + 9.), band = exp(-b * b * 24.), heart = exp(-b * b * 46. - (1. - l) * 4.5), dust = smoothstep(.44, .60, lane) * exp(-b * b * 90.);
   c += (vec3(.040, .048, .074) * band * (.25 + 1.15 * puff) * (.5 + .5 * smoothstep(-.5, .9, l)) + vec3(.115, .078, .052) * heart * (.5 + .8 * puff)) * (1. - .86 * dust) * clearK * faint;
   float t = uCloudOff.x * 130. + uCloudOff.y * 90.;
-  vec3 st = n0stars(d, 17., .20, px, t) * 3.2 + n0stars(d, 43., .30, px, t) * 1.15 * mix(1., .75, uTown) + n0stars(d.zxy, 104., .22 + .5 * band, px, 0.) * .42 * faint * faint;
+  vec3 st = n0stars(d, 17., .10, px, t) * 2.8 + n0stars(d, 43., .07, px, t) * .85 * mix(1., .55, uTown) + n0stars(d.zxy, 104., .03 + .22 * band, px, 0.) * .32 * faint * faint;
   // the Southern Cross and the two pointers, due south
   const vec3 C = vec3(.0998, .5688, .8164); vec3 R = normalize(cross(vec3(0., 1., 0.), C)), U = cross(C, R); if (dot(d, C) > .93) { vec2 q = vec2(-dot(d, R), dot(d, U)) / .0698; float rr = max(px * 1.25, .0011) / .0698;
     vec4 X = vec4(length(q - vec2(-.12, -1.55)), length(q - vec2(.25, 1.50)), length(q - vec2(-1.05, .10)), length(q - vec2(1.0, .42))); vec3 Y = vec3(length(q - vec2(.46, -.36)), length(q - vec2(-3.1, -.75)), length(q - vec2(-4.5, -1.15))); X /= rr; Y /= rr;

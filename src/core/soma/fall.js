@@ -90,7 +90,7 @@ export function tickPhysicalFall(actor, dt) {
   actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
   actor.vel.set(v.x, v.y, v.z);
   const still = Math.hypot(v.x, v.y, v.z) < .75;
-  if (actor.fall.dead) { if (actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
+  if (actor.fall.dead) { if (!actor.isPlayer && actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
   else if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= .65 && (still || actor.stateT > 2.2)) {
     const torso = rig.q('torso');
     const front = axis.copy(forward).applyQuaternion(torso);
@@ -111,7 +111,9 @@ export function tickPhysicalFall(actor, dt) {
     ph.refreshQueries();
   } else if (actor.stateT > 5 || center.y < -70) {
     clearPhysicalFall(actor);
-    if (actor.isPlayer) actor.respawn(...actor.app.spawn);
+    if (actor.isPlayer && actor.app.geo?.active) {   // in the open world you get up where you fell, never at the island's start point
+      const g = actor.app.geo; actor.pos.y = g.groundAt(actor.pos.x + g.origin.x, actor.pos.z + g.origin.z); actor.prev.copy(actor.pos); actor.vel.set(0, 0, 0); actor.state = 'getup'; actor.stateT = 0; actor.recoveryPose = 'getup'; actor.onGround = true; ph.teleport(actor);
+    } else if (actor.isPlayer) actor.respawn(...actor.app.spawn);
     else {
       actor.pos.set(actor.prev.x, actor.groundAt(actor.prev.x, actor.prev.z), actor.prev.z);
       actor.vel.set(0, 0, 0);
@@ -122,6 +124,8 @@ export function tickPhysicalFall(actor, dt) {
 }
 
 export function renderPhysicalFall(actor) {
+  // Nobody is walking: without this the foot planner's last weight held a dressed character's hips at standing height, and the body lay in the air.
+  actor.character.gaitLegW = 0;
   const { rig } = actor.fall, c = actor.character;
   c.root.position.copy(actor.rpos);
   c.root.rotation.set(0, actor.ryaw, 0);

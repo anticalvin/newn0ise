@@ -23,13 +23,15 @@ export const CRAFT = {
 
 /* Aeroplanes. s: {x,y,z,yaw,pitch,bank,speed,throttle,sink,ground}. in: {mx,mz (W climbs), up, down}. env: ground(x,z) surface height, solid(x,y,z), wet(x,z). Returns 'crash', 'touchdown', 'airborne' or null. */
 export function fly(s, c, inp, dt, env) {
-  s.throttle = clamp((s.throttle || 0) + ((inp.up ? 1 : 0) - (inp.down ? 1 : 0)) * .55 * dt, 0, 1);
+  // W alone is enough to fly: on the ground it opens the throttle and lifts the nose when there is speed for it, in the air it climbs and keeps the power on. Shift and Space are for finer work.
+  const go = inp.up || inp.mz > .1 && (s.ground || s.speed < c.vr * 1.7), ease0 = inp.down || s.ground && inp.mz < -.1;
+  s.throttle = clamp((s.throttle || 0) + ((go ? 1 : 0) - (ease0 ? 1 : 0)) * .55 * dt, 0, 1);
   const drag = c.thrust / (c.vmax * c.vmax), hold = clamp(s.speed / c.vr, 0, 1.4); let ev = null;
   s.speed += (c.thrust * s.throttle - drag * s.speed * s.speed - (s.ground ? 0 : 5.4 * Math.sin(s.pitch) + .5)) * dt;
   if (s.ground) {
-    s.speed -= Math.min(Math.max(0, s.speed), ((s.throttle ? 0 : .7) + (inp.down && s.throttle < .02 ? 5.5 : 0)) * dt); s.speed = Math.max(0, s.speed);
+    s.speed -= Math.min(Math.max(0, s.speed), ((s.throttle ? 0 : .7) + (ease0 && s.throttle < .02 ? 5.5 : 0)) * dt); s.speed = Math.max(0, s.speed);
     s.yaw -= inp.mx * clamp(s.speed / 6, 0, 1) * .75 / (1 + s.speed / 22) * dt; s.bank = ease(s.bank, 0, 6, dt); s.sink = 0;
-    s.pitch = ease(s.pitch, inp.mz > .1 && hold > .85 ? .2 : 0, c.nose, dt);
+    s.pitch = ease(s.pitch, (inp.mz > .1 || inp.up && hold > 1.12) && hold > .85 ? .2 : 0, c.nose, dt);
   } else {
     const say = Math.min(1, hold);
     s.pitch = ease(s.pitch, inp.mz * .52 * say - Math.max(0, .9 - hold) * .5, c.nose, dt); s.bank = ease(s.bank, inp.mx * .98 * say, c.roll, dt);

@@ -104,7 +104,7 @@ export class Combat {
   shakeFor(a, b, v) { if ((a && a.isPlayer) || (b && b.isPlayer)) this.a.rig.addTrauma(v); else if (this.player && this.player.pos.distanceTo((a || b).pos) < 9) this.a.rig.addTrauma(v * 0.4); }
   slowmoHint() { this.a.slowmo(0.45, 0.16); }
   onKO(ac) { if (ac.isPlayer) { this.a.ui.flash('KO'); setTimeout(() => this.player && this.respawnPlayer(), 2600); } else { ac.koAt = this.t; } }
-  respawnPlayer() { const p = this.player, s = this.a.spawn; if (p && !p.alive) { p.respawn(s[0], s[1], s[2], s[3]); this.a.rig.snap(); } }
+  respawnPlayer() { if (this.a.geo?.active) return; const p = this.player, s = this.a.spawn; if (p && !p.alive) { p.respawn(s[0], s[1], s[2], s[3]); this.a.rig.snap(); } }
   // ---- fast props hurt ----
   propDamage(dt) {
     const A = this.a;

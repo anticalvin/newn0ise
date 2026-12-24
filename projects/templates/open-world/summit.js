@@ -111,14 +111,14 @@ export class Summit {
     let n = 0; const base = new THREE.Color(0x7a6448), edge = new THREE.Color(0x5a4a38), c = new THREE.Color();
     for (let s = s0; s <= s1 + 0.01; s += step) {
       const q = this.trail.at(s), nx = Math.cos(q.yaw), nz = -Math.sin(q.yaw), y = w.heightAt(q.x, q.z);
-      for (const f of [-1, -0.45, 0.45, 1]) { const x = q.x + nx * hw * f, z = q.z + nz * hw * f; pos.push(x, w.heightAt(x, z) + 0.05, z); c.copy(Math.abs(f) > 0.9 ? edge : base).multiplyScalar(0.9 + h2(Math.round(x * 3), Math.round(z * 3)) * 0.2); col.push(c.r, c.g, c.b); }
+      for (const f of [-1, -0.45, 0.45, 1]) { const x = q.x + nx * hw * f, z = q.z + nz * hw * f; pos.push(x, w.heightAt(x, z) + 0.035, z); c.copy(Math.abs(f) > 0.9 ? edge : base).multiplyScalar(0.9 + h2(Math.round(x * 3), Math.round(z * 3)) * 0.2); col.push(c.r, c.g, c.b); }
       if (n) { const a = (n - 1) * 4; for (let k = 0; k < 3; k++) idx.push(a + k, a + k + 4, a + k + 1, a + k + 1, a + k + 4, a + k + 5); }
       n++;
       const q2 = this.trail.at(Math.min(this.trail.length, s + 3)), grade = (w.heightAt(q2.x, q2.z) - y) / 3; if (grade > 0.22 && Math.round(s / step) % 2 === 0) steps.push([q.x, y, q.z, q.yaw, grade]);
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const tread = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); tread.receiveShadow = true; tread.userData.kind = 'tread'; g.add(tread);
-    if (steps.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.22, 0.55), this.mat(0x8f8574), steps.length), M = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(); steps.forEach(([x, y, z, yaw, gr], i) => { e.set(-Math.atan(gr) * 0.5, yaw, 0, 'YXZ'); qq.setFromEuler(e); im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y + 0.1, z), qq, new THREE.Vector3(1, 1, 1))); }); im.castShadow = true; im.userData.kind = 'steps'; g.add(im); }
+    if (steps.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.22, 0.55), this.mat(0x8f8574), steps.length), M = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(); steps.forEach(([x, y, z, yaw, gr], i) => { e.set(-Math.atan(gr) * 0.5, yaw, 0, 'YXZ'); qq.setFromEuler(e); im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y - 0.065, z), qq, new THREE.Vector3(1, 1, 1))); }); im.castShadow = true; im.userData.kind = 'steps'; g.add(im); }
     this.group.add(g); g.userData = { s0, s1, steps: steps.length }; return g;
   }
   buildScrambles() {

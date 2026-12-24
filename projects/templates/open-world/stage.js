@@ -1,6 +1,7 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { seatAt } from './seats.js';
 import { doorway } from './homeplan.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
@@ -163,10 +164,13 @@ export class Stage {
   taken(t, x, z, pad = .3) { const S = this.sets.get(t.key); if (!S) return false; for (const s of S.grid.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)) || []) { const dx = x - s.x, dz = z - s.z, a = dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw), b = dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw); if (Math.abs(a) < s.q.size[0] + pad && Math.abs(b) < s.q.size[1] + pad) return true; } return false; }
   /* what a moving body reaches and can knock over: [{ S, q, weight }], weight 0..2 by size */
   touch(x, z, yaw, r, l) { const s = Math.sin(yaw), c = Math.cos(yaw), out = []; if (!this.kit.ok) return out; for (const S of this.sets.values()) { const X = x - S.t.ox, Z = z - S.t.oz; if (X < -5 || Z < -5 || X > 1005 || Z > 1005) continue; for (const C of S.cells.values()) { if (Math.abs(C.x - X) > CELL / 2 + 5 || Math.abs(C.z - Z) > CELL / 2 + 5) continue; for (const L of [C.things, C.walls]) for (const q of L) { if (q.gone) continue; const dx = q[1] - X, dz = q[3] - Z, f = dx * s + dz * c, e = Math.abs(dx * c - dz * s); if (f < -2.2 || f > l + 1 || e > r + 1 || FIRM.test(q[0])) continue; const m = this.kit.get(q[0]); if (!m) continue; const b = m.b, w = Math.min(1.2, (b[3] - b[0] + b[5] - b[2]) / 4); if (f > l + w * .5 || e > r + w * .6 || b[4] - b[1] < .12) continue; out.push({ S, q, weight: Math.min(2, (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) }); } } } return out; }
+  /* the seat nearest to a spot, tile metres */
+  seat(S, x, z, taken) { const l = []; for (const C of S.cells.values()) if (Math.abs(C.x - x) < CELL / 2 + 3 && Math.abs(C.z - z) < CELL / 2 + 3) for (const q of C.things) if (Math.abs(q[1] - x) < 3.5 && Math.abs(q[3] - z) < 3.5) l.push(q); return seatAt(l, n => this.kit.get(n), x, z, taken); }
   /* the people of a tile's scenes and what they sell, for streetlife.js: region metres */
   people(t) {
-    const S = this.sets.get(t.key), out = { people: [], vendors: [], fires: [] }; if (!S) return out; S.L.spots.forEach((s, i) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), P = (a, b) => [s.x + a * c + b * n + t.ox, s.z - a * n + b * c + t.oz], q = s.q;
-      q.people.forEach(([a, b, yaw, pose, kind], k) => { if (h1(s.seed, k, 461) > (kind ? .94 : .8)) return; const [x, z] = P(a, b); out.people.push({ id: `${t.key}#w${i}_${k}`, x, z, yaw: s.yaw + yaw, pose, kind: kind || q.name, from: q.from, to: q.to, seed: s.seed + k * 7, scene: i }); });
+    const S = this.sets.get(t.key), out = { people: [], vendors: [], fires: [] }; if (!S) return out; S.L.spots.forEach((s, i) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), P = (a, b) => [s.x + a * c + b * n + t.ox, s.z - a * n + b * c + t.oz], q = s.q, sat = [];
+      q.people.forEach(([a, b, yaw, pose, kind], k) => { if (h1(s.seed, k, 461) > (kind ? .94 : .8)) return; let [x, z] = P(a, b), seat; if (this.kit.ok && (pose === 'sit' || pose === 'bench')) { const at = this.seat(S, x - t.ox, z - t.oz, sat); if (at) { sat.push(at); x = at.x + t.ox; z = at.z + t.oz; seat = at.y; } else pose = kind === 'keeper' ? 'stand' : 'ground'; }   /* on the seat itself, not beside it or in the air above it */
+        out.people.push({ id: `${t.key}#w${i}_${k}`, x, z, yaw: s.yaw + yaw, pose, seat, kind: kind || q.name, from: q.from, to: q.to, seed: s.seed + k * 7, scene: i }); });
       if (q.buy) for (const [k, p] of [[0, q.at || 1], ...(q.also || [])].entries()) { const [x, z] = P(...p); out.vendors.push({ id: `${t.key}w${i}` + (k || ''), k: q.buy[0], n: q.buy[1], x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
   }
   /* the scene you are standing at, or null: { q, x, z, yaw, i, t } in region metres */

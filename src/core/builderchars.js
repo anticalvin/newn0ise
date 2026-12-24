@@ -2,7 +2,7 @@
 // Character page (localStorage "n0.core.character"), and every pedestrian, enemy and fighter gets one of a set of looks made by that same builder (sex, build, age, skin, hair,
 // clothes), picked by a stable hash of the actor so the same person keeps the same face.
 // Cost control: a skinned body is ~19 k vertices, so looks are baked once into templates (geometry and materials cloned, built a few at a time while the game runs), actors share
-// templates, and only the nearest `max` actors within `range` wear one (12 and 34 m on desktop, 6 and 24 m on phones). The rest keep the block figure and, further out, the city's
+// templates, and only the nearest `max` actors within `range` wear one (18 and 34 m on desktop, 6 and 24 m on phones). The rest keep the block figure and, further out, the city's
 // silhouette proxies. The block figure always animates underneath: the model's bones copy it (rigimport.js).
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
@@ -12,7 +12,7 @@ import { stream } from './rng.js';
 const RND = stream('core/builderchars');
 
 const MALE = ['male_casualsuit01', 'male_casualsuit02', 'male_casualsuit03', 'male_casualsuit04', 'male_casualsuit05', 'male_casualsuit06', 'male_worksuit01'];
-const FEMALE = ['female_casualsuit01', 'female_casualsuit02', 'female_elegantsuit01', 'female_sportsuit01'];
+const FEMALE = ['female_casualsuit01', 'female_casualsuit02', 'female_elegantsuit01'];
 const HAIR = { male: ['short01', 'short02', 'short04', 'afro01'], female: ['bob01', 'bob02', 'long01', 'ponytail01', 'braid01', 'short03'] };
 const SKIN = ['young_caucasian', 'young_african', 'young_asian', 'middleage_caucasian', 'middleage_african'];
 const HAIRC = ['#2b1d14', '#3b2417', '#1a1410', '#6b4a2a', '#8a6a3c', '#4a4a4a', '#b3a58c'], CLOTH = ['#d9d2c6', '#2f3b4a', '#7d2f2a', '#3d5a45', '#5a4a6a', '#b89a5e', '#2b2b2f', '#8a8f94', '#c2410c', '#39556b'];
@@ -33,7 +33,7 @@ const lowTier = () => typeof matchMedia === 'function' && (matchMedia('(pointer:
 
 export class BuilderChars {
   constructor(app, o = {}) {
-    this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 12); this.range = o.range || (lowTier() ? 24 : 34);
+    this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 18); this.range = o.range || (lowTier() ? 24 : 34);
     this.h = null; this.busy = false; this.failed = null; this.t = 0; this.userT = null; this.stats = { built: 0, worn: 0, swapped: 0, buildMs: [] }; this.on = o.on !== false; this.started = false; this.actorsDone = new WeakSet(); this.faces = new Map(); this.skins = SKIN;
   }
   /** Clone the human's current geometry and materials into a standalone object that survives the next look being applied to the same builder. */
