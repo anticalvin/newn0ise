@@ -414,7 +414,7 @@ export function createRuntime(canvas,onChange,onError,onUpdate = () => {}) {
   function setCamera(layer,key,value) {
     if (!isMesh(layer.asset) || !Number.isFinite(value)) return;
     const c = layer.asset.camera ??= {azimuth:22,elevation:12,zoom:1};
-    const lim = {azimuth:[-360,360],elevation:[-89,89],zoom:[.3,3]}[key];
+    const lim = {azimuth:[-3600,3600],elevation:[-89,89],zoom:[.3,3]}[key];
     if (!lim) return;
     c[key] = Math.min(lim[1],Math.max(lim[0],value));
     if (spatialLayer && hardware) { spatialLayer = layer; setMesh(hardware,layer.asset); spatialFrame(); }

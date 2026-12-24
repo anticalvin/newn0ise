@@ -140,7 +140,7 @@ const StudioDocument = (() => {
       mesh:{id:String(m.id ?? '').slice(0,40) || 'm'+vc+'-'+tc,vertexCount:vc,triangleCount:tc,indexType:m.indexType,positions:m.positions,normals:m.normals,indices:m.indices,...(m.uvs ? {uvs:m.uvs} : {})},
       material:{color:color(mat.color,'#d8d6cf'),roughness:number(mat.roughness,.5,0,1),metalness:number(mat.metalness,0,0,1)},
       transform:{rotation:Array.isArray(a.transform?.rotation) && a.transform.rotation.length === 3 && a.transform.rotation.every(Number.isFinite) ? a.transform.rotation.slice() : [0,0,0]},
-      camera:{azimuth:number(a.camera?.azimuth,22,-360,360),elevation:number(a.camera?.elevation,12,-89,89),zoom:number(a.camera?.zoom,1,.3,3)}};
+      camera:{azimuth:number(a.camera?.azimuth,22,-3600,3600),elevation:number(a.camera?.elevation,12,-89,89),zoom:number(a.camera?.zoom,1,.3,3)}};
     if (typeof mat.map === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(mat.map) && mat.map.length <= meshLimits.map && m.uvs) {
       out.material.map = mat.map; out.material.mapFlipY = mat.mapFlipY !== false;
     }
