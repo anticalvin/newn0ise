@@ -132,6 +132,7 @@ export class Clutter {
     const free = (x, z, veh, r = .5) => { const X = x + ox, Z = z + oz; if (w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
     const L = plan(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
     L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
+    for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);
     for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) L.cars.push([x, H(x, z), z, yaw, m || modelFor(r), PAINTS[Math.floor(r * 977 % 1 * PAINTS.length)]]);   // car parks, ranks and the car wash
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };

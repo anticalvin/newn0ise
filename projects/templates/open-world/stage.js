@@ -5,15 +5,15 @@ import * as THREE from 'three';
 import { inShadow } from './ground.js';
 import { h1 } from './stalls.js';
 import { CLASSES, carriageWidth } from './roads.js';
-import { SCENES, LOTS, BUSY, pick, zones } from './scenes.js';
-import { MORE, make } from './kitmore.js';
+import { SCENES, LOTS, YARDS, SAND, BUSY, FILL, pick, zones } from './scenes.js';
+import { MORE, make, coarse } from './kitmore.js';
 
-export const CELL = 100, NEAR = 62, FAR = 380;
+export const CELL = 100, NEAR = 62, FAR = 330;
 const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
 /* things you can walk under or over, or that are too slight to stop anyone */
 export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|station-entrance|yard-gate|domino/;
 /* too big to give way: a car stops at these */
-export const FIRM = /container|dwelling|wreck|skip|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
+export const FIRM = /container|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
 const SHOP = /^(kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
 /* boundary walls of a suburb: [model, metres long]. A house keeps to one kind. */
 const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc-wall'], industrial: ['sa-arch-palisade-bay', 'trackside-fence-panel', 'vibracrete'] };
@@ -21,19 +21,21 @@ const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-ar
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
-export function* layout(tile, region, H, cls, free, columns = [], limit = 3000) {
-  const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
+export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 5200) {
+  const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
   const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
   const claim = (x, z) => { const k = key(x, z); (seen.get(k) || seen.set(k, []).get(k)).push([x, z]); };
+  /* four metres clear of the middle of every track */
+  const lines = (tile.rails || []).map(r => r.p), track = (x, z) => lines.some(p => { for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2] / 10, az = p[i - 1] / 10, bx = p[i] / 10, bz = p[i + 1] / 10; if (Math.min(ax, bx) > x + 14 || Math.max(ax, bx) < x - 14 || Math.min(az, bz) > z + 14 || Math.max(az, bz) < z - 14) continue; const L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); if (Math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z) < 4) return true; } return false; });
   /* does a plot fit here? ways: may it stand on a paved way (a pavement scene never does) */
   const fits = (x, z, yaw, w, d, flat, soft = 0) => {
     const s = Math.sin(yaw), c = Math.cos(yaw), nx = Math.max(2, Math.ceil(w * 2 / 1.5)), nz = Math.max(2, Math.ceil(d * 2 / 1.5)); let lo = 1e9, hi = -1e9;
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = -w + i / nx * w * 2, b = -d + j / nz * d * 2, X = x + a * c + b * s, Z = z - a * s + b * c; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) return null; const k = cls(X, Z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === PAVEMENT && !soft || busy(X, Z)) return null; const y = H(X, Z); if (y < .7) return null; lo = Math.min(lo, y); hi = Math.max(hi, y); if (hi - lo > flat) return null; if ((i & 1) === 0 && (j & 1) === 0 && !free(X, Z)) return null; }
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = -w + i / nx * w * 2, b = -d + j / nz * d * 2, X = x + a * c + b * s, Z = z - a * s + b * c; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) return null; const k = cls(X, Z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === PAVEMENT && !soft || busy(X, Z)) return null; const y = H(X, Z); if (y < .7 || lines.length && (i === 0 || j === 0 || i === nx || j === nz) && track(X, Z)) return null; lo = Math.min(lo, y); hi = Math.max(hi, y); if (hi - lo > flat) return null; if ((i & 1) === 0 && (j & 1) === 0 && !free(X, Z)) return null; }
     return [lo, hi];
   };
   const put = (q, x, z, yaw, seed, zone, level) => {
     const s = Math.sin(yaw), c = Math.cos(yaw), P = (a, b) => [x + a * c + b * s, z - a * s + b * c], id = spots.length;
-    q.parts.forEach((p, i) => { const [m, a, b, r = 0, y = 0, chance = 1, tint] = p; if (chance < 1 && h1(seed, i, 401) > chance) return; const [X, Z] = P(a, b), name = Array.isArray(m) ? m[Math.floor(h1(seed, i, 403) * m.length)] : m; items.push([name, X, (q.hard ? level[1] - .04 : H(X, Z)) + y, Z, yaw + r, tint ? tint[Math.floor(h1(seed, i, 407) * tint.length)] : 0xffffff, id, 0]); });
+    q.parts.forEach((p, i) => { const [m, a, b, r = 0, y = 0, chance = 1, tint] = p; if (chance < 1 && h1(seed, i, 401) > chance) return; const [X, Z] = P(a, b), name = Array.isArray(m) ? m[Math.floor(h1(seed, i, 403) * m.length)] : m; if (name === 'tree') { trees.push([X, Z, .95 + h1(seed, i, 405) * .75, Math.abs(seed) % 7]); return; } items.push([name, X, (q.hard ? level[1] - .04 : H(X, Z)) + y, Z, yaw + r, tint ? tint[Math.floor(h1(seed, i, 407) * tint.length)] : 0xffffff, id, 0]); });
     const [w, d] = q.size; for (let a = -w; a <= w + .01; a += Math.min(1.5, w)) for (let b = -d; b <= d + .01; b += Math.min(1.5, d)) claim(...P(a, b));
     for (const v of q.cars || []) { const [X, Z] = P(v[0], v[1]); if (h1(seed, X * 10 | 0, 409) < .86) cars.push([X, Z, yaw + v[2], v[3], h1(seed, Z * 10 | 0, 411)]); }
     spots.push({ q, x, z, yaw, seed, zone, r: Math.hypot(w, d) });
@@ -56,6 +58,12 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3000) 
       const yaw = Math.atan2(dz * sd, -dx * sd), ban = new Set([last]); for (let t = 0; t < 4; t++) { const q = pick(SCENES, kind, h1(o.seed, s | 0, 447 + t * 2 + sd), ban); if (!q) break; if (q.dense && zone.dense < q.dense) { ban.add(q.name); continue; } const off = (o.hw + 2.2 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, L = fits(X, Z, yaw, ...q.size, q.hard ? .4 : q.flat); if (!L) { ban.add(q.name); continue; } last = q.name; put(q, X, Z, yaw, o.seed + (s | 0) + (sd > 0 ? 7 : 0), kind, L); break; }
     }
   } } yield;
+  // the ground between the buildings: yards, back lots, small parks. Backs to a wall where there is one, facing out.
+  { const G = 9, N = Math.floor(T / G), DIR = Array.from({ length: 8 }, (_, i) => [Math.sin(i * PI / 4), Math.cos(i * PI / 4), i * PI / 4]); let last = '', last2 = ''; for (let c = 0; c < N * N; c++) { const g = c * 7 % (N * N); if (++n % 40 === 0) yield; if (items.length > most) break; const i = g % N, j = Math.floor(g / N), seed = Math.abs((tile.tx || 0) * 7919 + (tile.tz || 0) * 104729) + g, x = (i + .5 + (h1(seed, 471) - .5) * .7) * G, z = (j + .5 + (h1(seed, 473) - .5) * .7) * G, k = cls(x, z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || busy(x, z)) continue;
+    let zone = at(x, z)?.zone; if (!zone) for (const [a, b] of DIR) if ((zone = at(x + a * 55, z + b * 55)?.zone)) break; if (!zone || h1(seed, 475) > FILL[zone] || k === BEACH && zone !== 'beach') continue;
+    let back = null, bd = 99; for (const q of DIR) for (let d = 3; d < 15; d += 3) if (cls(x + q[0] * d, z + q[1] * d) === BUILDING) { if (d < bd) { bd = d; back = q[2]; } break; } const yaw = back === null ? h1(seed, 477) * 6.28 : back + PI, ban = new Set([last, last2]);
+    for (let t = 0; t < 4; t++) { const q = k === BEACH ? h1(seed, 479) > .12 ? null : SAND.volley : pick(YARDS, zone, h1(seed, 481 + t * 2), ban); if (!q) break; const L = fits(x, z, yaw, ...q.size, q.flat, 1); if (!L) { ban.add(q.name); continue; } last2 = last; last = q.name; put(q, x, z, yaw, seed, zone, L); break; }
+  } } yield;
   // boundary walls: a house on a suburban street has one, with a gate; a yard with sheds has a fence; the sea side of a beach road has a rail or a low wall
   let walls = 0; for (const o of roads) { if (/service/.test(o.r.c)) continue; for (const sd of [1, -1]) {
     let plot = -1, kind = '', gate = 0, skip = false; for (let s = 5; s < o.L - 5;) {
@@ -68,7 +76,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3000) 
       const a = H(X - dx * h, Z - dz * h), b = H(X + dx * h, Z + dz * h); if (Math.abs(a - b) > step * .3) continue; walls++; items.push([kind, X, Math.min(a, b) - .03, Z, Math.atan2(dz * sd, -dx * sd), 0xffffff, -1, 1]);
     }
   } } yield;
-  return { items, spots, cars, at };
+  return { items, spots, cars, trees, at };
 }
 const PI = Math.PI;
 
@@ -82,7 +90,7 @@ export class Kit {
       for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, get full() { const g = cut(r.v, r.i, r.s); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
     });
   }
-  get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (!MORE.includes(name)) return null; const g = make(name); return this.extra[name] = { b: g.b, full: g, far: g }; }
+  get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (!MORE.includes(name)) return null; const g = make(name); return this.extra[name] = { b: g.b, full: g, get far() { const q = coarse(g); Object.defineProperty(this, 'far', { value: q }); return q; } }; }
 }
 /* what a wall looks like from far away: its box */
 const slab = b => { const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], Math.max(.1, b[5] - b[2])).translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array }; };
@@ -130,10 +138,10 @@ export class Stage {
   }
   /* the scene you are standing at, or null: { q, x, z, yaw, i, t } in region metres */
   near(x, z, pad = 1) { const t = this.w.tileAt(x, z), S = t && this.sets.get(t.key); if (!S) return null; const X = x - t.ox, Z = z - t.oz; let best = null, bd = 1e9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const s of S.grid.get((Math.floor(X / 16) + a) + ',' + (Math.floor(Z / 16) + b)) || []) { const dx = X - s.x, dz = Z - s.z, u = Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) - s.q.size[0], v = Math.abs(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)) - s.q.size[1], d = Math.max(u, v); if (d < pad && d < bd) { bd = d; best = s; } } return best && { q: best.q, x: best.x + t.ox, z: best.z + t.oz, yaw: best.yaw, s: best, i: S.L.spots.indexOf(best), key: t.key, d: bd }; }
-  build(S, c, far) { const list = far ? [...c.things, ...c.walls] : [...c.things, ...c.walls], W = weld(this.kit, list, far, c.x, c.z), m = new THREE.Mesh(W.g, this.mat); m.position.set(c.x, 0, c.z); m.castShadow = !far; m.receiveShadow = true; m.name = far ? 'scenes far' : 'scenes'; m.userData.shared = true; S.group.add(m); for (const [i, q] of list.entries()) { if (q.gone) this.blank(m, W.from, i); } c[far ? 'farM' : 'fullM'] = m; c[far ? 'farAt' : 'fullAt'] = W.from; c.list = list; }
+  build(S, c, far) { const list = far ? [...c.things, ...c.walls].filter(q => { const b = this.kit.get(q[0])?.b; return b && Math.max(b[3] - b[0], b[4], b[5] - b[2]) > 1.15; }) : [...c.things, ...c.walls], W = weld(this.kit, list, far, c.x, c.z), m = new THREE.Mesh(W.g, this.mat); m.position.set(c.x, 0, c.z); m.castShadow = !far; m.receiveShadow = true; m.name = far ? 'scenes far' : 'scenes'; m.userData.shared = true; S.group.add(m); for (const [i, q] of list.entries()) { if (q.gone) this.blank(m, W.from, i); } c[far ? 'farM' : 'fullM'] = m; c[far ? 'farAt' : 'fullAt'] = W.from; c[far ? 'farL' : 'fullL'] = list; }
   blank(m, from, i) { const p = m.geometry.attributes.position; p.array.fill(0, from[i] * 3, from[i + 1] * 3); p.needsUpdate = true; }
   /* one thing is gone */
-  hide(S, q) { q.gone = true; for (const c of S.cells.values()) { const i = c.list?.indexOf(q) ?? -1; if (i < 0) continue; if (c.fullM) this.blank(c.fullM, c.fullAt, i); if (c.farM) this.blank(c.farM, c.farAt, i); } for (const l of S.boxes.values()) for (const o of l) if (o.of === q) o.gone = true; }
+  hide(S, q) { q.gone = true; for (const c of S.cells.values()) { for (const k of ['full', 'far']) { const i = c[k + 'M'] ? c[k + 'L'].indexOf(q) : -1; if (i >= 0) this.blank(c[k + 'M'], c[k + 'At'], i); } } for (const l of S.boxes.values()) for (const o of l) if (o.of === q) o.gone = true; }
   free(c, k) { const m = c[k]; if (!m) return; m.removeFromParent(); m.geometry.dispose(); c[k] = null; }
   update(dt) {
     if ((this.t += dt) < .12 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(), h = CELL / 2; let work = 1, cells = 0;

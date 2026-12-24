@@ -91,8 +91,33 @@ lot('hoop', [8, 7], { kasi: 5, suburb: 2.4, centre: 2.4, beach: 1.6 }, [['court'
 
 export const SCENES = S, LOTS = L;
 /* every model a scene may ask for */
-export const wanted = () => { const s = new Set(); for (const q of [...Object.values(S), ...Object.values(L)]) for (const p of q.parts) for (const m of [].concat(p[0])) s.add(m); return s; };
+export const wanted = () => { const s = new Set(); for (const q of [...Object.values(S), ...Object.values(L), ...Object.values(Y), ...Object.values(SAND)]) for (const p of q.parts) for (const m of [].concat(p[0])) if (m !== 'tree') s.add(m); return s; };
 /* how often a place gets something, along its streets: metres between tries, and the chance of each */
+// ---- the ground between buildings: yards, back lots, parks, the open field. These need no street to face.
+const Y = {}, yard = (name, size, zones, parts, people = [], more = {}) => { Y[name] = { name, size, zones, parts, people, flat: .9, from: 7, to: 19, yard: 1, ...more }; };
+yard('pool', [4.4, 3.4], { suburb: 7 }, [['pool', 0, 0], ['bree-chaise', -2.4, -2.9, .3], ['bree-chaise', -1, -2.9, -.1], ['bree-parasol', .6, -2.9]], [[-2.4, -2.8, .3, 'sit']], { flat: .5, hard: 1 });
+yard('garden', [2.6, 2], { suburb: 5, kasi: 7 }, [['veg', 0, 0], ['rainwater-drum', 2.3, -1.2], ['sa-decorative-cylinder', -2.3, 1.2]], [[2.2, .8, -1.4, 'hold', 'gardener']]);
+yard('shedyard', [2.6, 2], { suburb: 5, kasi: 4, industrial: 2 }, [['shed', 0, -.7], ['woodpile', -2, -.6], ['wheelie-bin', 2, -.6], ['repair-material-stack', 1.6, 1, .3]]);
+yard('trampoline', [2.4, 2.2], { suburb: 4 }, [['trampoline', 0, 0], ['kennel', 2.2, -1.4, -.5]]);
+yard('shadetree', [2.4, 2.2], { suburb: 9, kasi: 7, centre: 3, beach: 1.5, industrial: 1.5 }, [['tree', 0, -.4], ['stoep-bench', .2, 1.1, 0, 0, .7], ['nature.fynbos-shrub', -1.6, .8]], [[.1, 1.15, 0, 'bench']], { do: 'sit', flat: 1.6 });
+yard('gums', [4, 2.6], { suburb: 4, industrial: 4, kasi: 2, rail: 6 }, [['tree', -2.6, .3], ['tree', .3, -.9, 1.3], ['tree', 2.9, .8, 2.2], ['nature.fynbos-shrub', -1, 1.4], ['nature.fynbos-shrub', 1.6, 1.8]], [], { flat: 2.4 });
+yard('lorrypark', [6.2, 4.2], { industrial: 9, rail: 3, centre: .8 }, [['lorry', -3.6, 0, 0, 0, 1, [0xffffff, 0xffd9b0, 0xbfd9ee]], ['lorry', 0, 0, 0, 0, .8, [0xffffff, 0xd3e6c0]], ['lorry', 3.6, 0, 0, 0, .6, [0xffffff, 0xf2b8a8]]], [[-1.8, 3.6, .4, 'phone']], { flat: .8 });
+yard('stacks', [4.6, 3.2], { industrial: 8, rail: 5 }, [['freight-container', 0, -1.8, 0, 0, 1, BOX], ['freight-container', .3, -1.8, 0, 2.52, .5, BOX], ['freight-pallet-stack', -3, 1.2], ['freight-pallet-stack', -1.6, 1.5, .3], ['freight-pallet-stack', -3, 1.2, .1, .48], ['sa-stacked-crates', .6, 1.3], ['repair-material-stack', 2.6, 1.2]], [[1.6, 2, -2, 'hold', 'worker']], { do: 'crack', from: 0, to: 24 });
+yard('pipeyard', [4, 2.8], { industrial: 6, rail: 3 }, [['pipes', 0, -1], ['sandpile', -2.4, 1.4], ['sa-stacked-crates', 2.2, 1.5]], [], {});
+yard('wrecks', [4.4, 2.8], { industrial: 5, kasi: 1.6, rail: 4 }, [['wreck', -2.4, 0, .3, 0, 1, [0xffffff, 0xb7c7d6, 0xd9a58c]], ['wreck', 1.3, -.4, 1.9, 0, .8, [0xc8c8a8, 0x9fae86]], ['tyres', 3.6, 1.4]], [], { do: 'search' });
+yard('backyardwash', [2.6, 1.6], { kasi: 9, suburb: 3 }, [['washing-line', 0, -.5], ['washing-line', .2, .5, .06, 0, .6], ['domestic.wash-basin', -2.1, .6], ['domestic.water-drum', 2.2, .4]], [[-2, 1.2, PI, 'hold']]);
+yard('backroom', [2.6, 3], { kasi: 8 }, [[['backyard-dwelling-painted', 'informal-dwelling-weathered'], 0, -.4], [chair, 1.6, 2.4, -.3], ['nature.fynbos-shrub', -2, 2.4]], [[1.6, 2.35, -.3, 'sit']], { flat: .6, hard: 1 });
+yard('tank', [1.7, 1.3], { kasi: 5, suburb: 2, industrial: 1.5 }, [['jojo', 0, -.2], ['trade.produce-crate', 1.3, .6]]);
+yard('picnics', [3.4, 2], { beach: 8, suburb: 3, centre: 3 }, [['picnic', -1.6, 0], ['picnic', 1.6, .2, .1], ['coastal-litter-bin', 3.2, -.8], ['tree', 0, -1.4, 0, 0, .6]], [[-1.6, -.75, 0, 'bench'], [-1.4, .75, PI, 'bench'], [1.8, .9, PI, 'bench']], { do: 'sit' });
+yard('playpark', [5, 3], { suburb: 4, kasi: 4, centre: 1.5, beach: 2 }, [['swings', -2.4, 0], ['slide', 1.8, 0], ['promenade-bench', 4.3, .4, -PI / 2]], [[4.25, .4, -PI / 2, 'bench'], [3.6, 2, -2, 'phone']]);
+yard('boatyard', [3.6, 3], { beach: 4, suburb: 1.6, industrial: 1 }, [['boat', -1.8, 0, .06], ['boat', 1.6, .1, -.05, 0, .6], ['harbour.fish-crate', 3.2, 1.4]], [[-.1, 1.8, -1, 'hold']]);
+yard('servicecourt', [3.6, 2.2], { centre: 9, industrial: 4 }, [['skip', -1.6, -.3], ['wheelie-bin', .6, -.8], ['street.wheelie-bin', 1.4, -.8], ['wheelie-bin', 2.2, -.8, .1], ['cartons', 1.4, .6], ['bags', 2.9, .3]], [[.4, 1.4, 2.6, 'phone', 'worker']], { do: 'search' });
+yard('smokebreak', [2.2, 1.6], { centre: 7, industrial: 4 }, [['sa-stacked-crates', -1.2, -.7], [chair, -.4, .2, .5], [chair, .7, .1, -.6], ['sa-decorative-cylinder', 1.6, -.6]], [[-.4, .15, .5, 'sit'], [.7, .05, -.6, 'sit'], [0, 1.1, PI, 'stand']]);
+yard('beergarden', [4, 3], { centre: 5, beach: 2 }, [['picnic', -2.2, -.8], ['picnic', .4, -.9], ['picnic', 2.8, -.7], ['bree-parasol', -2.2, 1.2], ['bree-planter', -3.7, 2], ['bree-planter', 3.7, 2]], [[-2.2, -1.5, 0, 'bench'], [.2, -.2, PI, 'bench'], [2.9, -1.4, 0, 'bench'], [3, 0, PI, 'bench']], { from: 10, to: 23, do: 'drink' });
+export const YARDS = Y, FILL = { kasi: .8, centre: .72, industrial: .74, suburb: .62, beach: .3, rail: .4 };
+/* games that belong on the sand itself */
+export const SAND = { volley: { name: 'volley', size: [5, 4], zones: { beach: 1 }, parts: [['volley', 0, 0]], people: [[-2, 2, PI, 'catch'], [1, 2.6, PI, 'stand'], [-1, -2.4, 0, 'catch'], [2.2, -2, 0, 'stand']], flat: 1.2, from: 8, to: 18, yard: 1 } };
+
 export const BUSY = { centre: [8.5, .8], industrial: [10, .78], kasi: [8.5, .72], suburb: [14, .42], beach: [9, .75], rail: [14, .5], under: [9, .6] };
 /* one of a table by weight in this zone, or null. ban: names not wanted here */
 export function pick(table, zone, r, ban = null) { let sum = 0; for (const k in table) if (!ban?.has(k)) sum += table[k].zones[zone] || 0; if (!sum) return null; let q = r * sum; for (const k in table) { if (ban?.has(k)) continue; q -= table[k].zones[zone] || 0; if (q <= 0 && table[k].zones[zone]) return table[k]; } return null; }
@@ -109,6 +134,8 @@ export function zones(tile, region = null) {
     l.sort((a, b) => a - b); const mid = l[l.length >> 1] || 0, ha = l.length / (cells * CELL * CELL / 1e4), cover = area / (cells * CELL * CELL), x = (i + .5) * CELL, z = (j + .5) * CELL; let sea = 1e9; for (let k = 0; k < sand.length; k += 2) sea = Math.min(sea, Math.hypot(sand[k] - x, sand[k + 1] - z));
     up /= area || 1; const shed = lived < l.length * .3 && mid > 420 && cover > .16 && up < 11, zone = sea < 95 && !(mid && mid < 72 && ha > 9) ? 'beach' : trade[j * n + i] === 1 || t1 > 3 ? (up > 16 ? 'centre' : 'industrial') : mid && mid < 74 && ha > 8 && !t1 ? 'kasi' : trade[j * n + i] === 2 || t2 > 3 || up > 13 && cover > .2 || cover > .36 && mid > 110 && !shed ? 'centre' : shed ? 'industrial' : l.length ? 'suburb' : null; out[j * n + i] = zone && { zone, dense: ha };
   }
+  // ground beside a railway line with hardly a house on it is railway land
+  for (const r of tile.rails || []) for (let i = 0; i < r.p.length; i += 2) { const a = Math.floor(r.p[i] / 10 / CELL), b = Math.floor(r.p[i + 1] / 10 / CELL); for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const x = a + u, z = b + v; if (x < 0 || z < 0 || x >= n || z >= n) continue; const k = z * n + x; if (homes[k].length < 4 && out[k]?.zone !== 'beach') out[k] = { zone: 'rail', dense: out[k]?.dense || 0 }; } }
   // one row of garages is not a neighbourhood: small close homes have to go on for a few squares. And the Atlantic Seaboard has none, whatever its garages look like.
   const was = out.map(o => o?.zone === 'kasi'), rich = region === 'capetown' && tile.tx <= -4 && tile.tz >= 2 && tile.tz <= 9;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = out[j * n + i]; if (o?.zone !== 'kasi') continue; let like = 0; for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const a = i + u, b = j + v; if (a >= 0 && b >= 0 && a < n && b < n && was[b * n + a]) like++; } if (rich || like < 5) o.zone = 'suburb'; }

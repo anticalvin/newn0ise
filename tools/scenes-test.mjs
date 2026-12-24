@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, LOTS, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
+import { SCENES, LOTS, YARDS, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
 import { MORE, make } from '../projects/templates/open-world/kitmore.js';
 import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
 import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
@@ -12,7 +12,7 @@ import { stock } from '../projects/templates/open-world/goods.js';
 import { LABEL, GAME, ring, haul, scrapPrice, patience } from '../projects/templates/open-world/errands.js';
 import { GOODS } from '../projects/templates/open-world/goods.js';
 import { split } from '../projects/templates/open-world/debris.js';
-const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Object.values(SCENES), ...Object.values(LOTS)], load = (r, k) => JSON.parse(fs.readFileSync(`data/world/za/${r}/t_${k}.json`));
+const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Object.values(SCENES), ...Object.values(LOTS), ...Object.values(YARDS)], load = (r, k) => JSON.parse(fs.readFileSync(`data/world/za/${r}/t_${k}.json`));
 const run = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 function planned(r, k) { const d = load(r, k), hf = new HeightField(d), S = rasterizeTile(d, 1000), cls = (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)]; return { d, cls, L: run(layout(d, r, (x, z) => hf.at(x, z), cls, () => true)) }; }
 
@@ -26,7 +26,7 @@ test('places are told apart by the size and spacing of their homes', () => {
 });
 test('nothing of a township anywhere in Camps Bay, Clifton or Sea Point', () => { for (const k of ['-5_7', '-5_6', '-4_3', '-5_4']) { let d; try { d = load('capetown', k); } catch { continue; } const at = zones(d, 'capetown'); for (let x = 25; x < 1000; x += 50) for (let z = 25; z < 1000; z += 50) assert.notEqual(at(x, z)?.zone, 'kasi', k + ' ' + x + ',' + z); } });
 for (const [r, k, few] of [['capetown', '3_3', 60], ['capetown', '8_6', 120], ['capetown', '-1_4', 60], ['capetown', '2_-9', 20], ['johannesburg', '0_0', 30], ['durban', '0_0', 20]]) test(`${r} ${k}: full, and clear of roads, paths, water and buildings`, () => {
-  const { cls, L } = planned(r, k); assert.ok(L.spots.length >= few, L.spots.length + ' scenes'); let bad = 0; for (const [m, x, , z, , , , wall] of L.items) { const c = cls(x, z); if (c === SURF.ROAD || c === SURF.BUILDING || c === SURF.WATER || c === SURF.PATH) { bad++; if (bad < 4) console.log(m, x | 0, z | 0, c, wall); } } assert.equal(bad, 0);
+  const { cls, L } = planned(r, k); assert.ok(L.trees.length && L.trees.every(q => q[3] >= 0 && q[3] < 7), 'trees'); assert.ok(L.spots.length >= few, L.spots.length + ' scenes'); let bad = 0; for (const [m, x, , z, , , , wall] of L.items) { const c = cls(x, z); if (c === SURF.ROAD || c === SURF.BUILDING || c === SURF.WATER || c === SURF.PATH) { bad++; if (bad < 4) console.log(m, x | 0, z | 0, c, wall); } } assert.equal(bad, 0);
   for (let i = 0; i < L.spots.length; i++) for (let j = i + 1; j < L.spots.length; j++) { const a = L.spots[i], b = L.spots[j]; assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > Math.min(...a.q.size) * .9, a.q.name + ' on ' + b.q.name); }
   assert.deepEqual(planned(r, k).L.items.length, L.items.length, 'the same every visit');
 });
@@ -38,3 +38,5 @@ test('a bin is not a bank, and a container is worth more than a bin', () => { le
 test('people in a camp ask first, and most of them never do more than that', () => { let bad = 0; for (let s = 1; s < 300; s++) { assert.equal(patience(10, s), 0); assert.equal(patience(30, s), 1); assert.equal(patience(60, s), 2); if (patience(200, s) === 3) bad++; } assert.ok(bad > 60 && bad < 150, bad); });
 
 test('a thing breaks into its own parts, and no triangle is lost', () => { for (const m of ['tyres', 'cone', 'barrier', 'goal', 'speaker', 'hedge']) { const g = make(m), P = split(g, 6); assert.ok(P.length > 1 && P.length <= 6, m + ' ' + P.length); assert.equal(P.reduce((a, q) => a + q.p.length, 0), g.i.length * 3, m); for (const q of P) assert.ok(q.half.every(h => h >= 0 && h < 8) && q.p.every(Number.isFinite), m); assert.equal(split(g, 1).length, 1); } });
+
+test('nothing stands within reach of a train, and railway land gets railway things', () => { const d = { ...load('capetown', '2_4') }; const p = []; for (let i = 0; i <= 40; i++) p.push(i * 250, 5000 + Math.round(Math.sin(i / 6) * 400)); d.rails = [{ p }]; const hf = new HeightField(d), S = rasterizeTile(d, 1000), L = run(layout(d, 'capetown', (x, z) => hf.at(x, z), (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)], () => true)); let near = 1e9; for (const q of L.items) if (!q[7]) for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2] / 10, az = p[i - 1] / 10, bx = p[i] / 10, bz = p[i + 1] / 10, u = Math.max(0, Math.min(1, ((q[1] - ax) * (bx - ax) + (q[3] - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); near = Math.min(near, Math.hypot(ax + (bx - ax) * u - q[1], az + (bz - az) * u - q[3])); } assert.ok(near > 3, 'a thing stands ' + near.toFixed(1) + ' m from the track'); assert.ok(L.spots.some(s => s.zone === 'rail')); });
