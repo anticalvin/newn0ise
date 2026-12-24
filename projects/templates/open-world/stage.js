@@ -13,11 +13,13 @@ const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
 /* things you can walk under or over, or that are too slight to stop anyone */
 export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|station-entrance|yard-gate|domino/;
 /* too big to give way: a car stops at these */
-export const FIRM = /container|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
+export const FIRM = /container|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|clearfence|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
 const SHOP = /^(kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
 /* boundary walls of a suburb: [model, metres long]. A house keeps to one kind. */
-const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc-wall'], industrial: ['sa-arch-palisade-bay', 'trackside-fence-panel', 'vibracrete'] };
-const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-arch-retaining-bay': 2, 'trackside-fence-panel': 3.1, 'zinc-wall': 2.4, 'coastal-railing-4m': 4, 'low-stone-seawall': 4 };
+const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc'], industrial: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete', 'clearfence'] };
+/* one owner, one tin of paint */
+const PAINT = { 'zinc': [0x9fb0b5, 0x7f9a86, 0xb98a6a, 0x7d93b0, 0xc9b27a, 0xa8685a], plaster: [0xffffff, 0xf6e3c0, 0xe8c9b0, 0xd3dfd6, 0xf0d9d0, 0xdfe3ea], spiked: [0xffffff, 0xf2e2c8, 0xe3d3c6] };
+const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-arch-retaining-bay': 2, 'trackside-fence-panel': 3.1, 'zinc': 2.4, clearfence: 3, 'coastal-railing-4m': 4, 'low-stone-seawall': 4 };
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
@@ -73,7 +75,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, 
       const off = (o.hw + (zone === 'beach' ? 2.5 : 2.3)) * sd, X = x + dx * step / 2 - dz * off, Z = z + dz * step / 2 + dx * off; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) continue;
       const side = (a, b) => cls(X + dx * a - dz * sd * b, Z + dz * a + dx * sd * b), h = step / 2; if ([[-h, 0], [0, 0], [h, 0], [0, .7]].some(([a, b]) => { const k = side(a, b); return k === ROAD || k === BUILDING || k === WATER || k === PATH; }) || busy(X, Z) || !free(X, Z)) continue;
       if (zone === 'beach') { if (![5, 12, 20].some(b => side(0, b) === BEACH)) continue; } else if (![6, 11, 16, 22].some(b => side(0, b) === BUILDING)) continue;
-      const a = H(X - dx * h, Z - dz * h), b = H(X + dx * h, Z + dz * h); if (Math.abs(a - b) > step * .3) continue; walls++; items.push([kind, X, Math.min(a, b) - .03, Z, Math.atan2(dz * sd, -dx * sd), 0xffffff, -1, 1]);
+      const a = H(X - dx * h, Z - dz * h), b = H(X + dx * h, Z + dz * h); if (Math.abs(a - b) > step * .3) continue; walls++; items.push([kind, X, Math.min(a, b) - .03, Z, Math.atan2(dz * sd, -dx * sd), PAINT[kind]?.[Math.floor(h1(o.seed, plot, 463) * PAINT[kind].length)] ?? 0xffffff, -1, 1]);
     }
   } } yield;
   return { items, spots, cars, trees, at };
@@ -97,7 +99,7 @@ const slab = b => { const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], Ma
 const mean = g => { const s = [0, 0, 0], n = g.c.length / 3; for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) s[a] += g.c[i * 3 + a] / n; return s; };
 /* many things as one geometry. list: [model, x, y, z, yaw, tint]; notes where each begins, so one can be taken away. */
 export function weld(kit, list, far, cx, cz) {
-  let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7]) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; return { ...s, c: k }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
+  let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7] && !/palisade|railing|fence|slats/.test(q[0])) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; return { ...s, c: k }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
   const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Uint16Array(nv * 3), ix = new Uint32Array(ni), from = []; let v = 0, i = 0; const col = new THREE.Color();
   list.forEach((q, k) => { const g = G[k]; from.push(v); if (!g) return; const s = Math.sin(q[4]), o = Math.cos(q[4]), X = q[1] - cx, Y = q[2], Z = q[3] - cz, N = g.p.length / 3, tint = q[5] !== 0xffffff; if (tint) col.setHex(q[5]);
     for (let j = 0; j < N; j++) { const a = j * 3, d = (v + j) * 3, x = g.p[a], z = g.p[a + 2], u = g.n[a], w = g.n[a + 2]; p[d] = X + x * o + z * s; p[d + 1] = Y + g.p[a + 1]; p[d + 2] = Z - x * s + z * o; n[d] = u * o + w * s; n[d + 1] = g.n[a + 1]; n[d + 2] = w * o - u * s; c[d] = tint ? g.c[a] * col.r : g.c[a]; c[d + 1] = tint ? g.c[a + 1] * col.g : g.c[a + 1]; c[d + 2] = tint ? g.c[a + 2] * col.b : g.c[a + 2]; }
@@ -144,10 +146,11 @@ export class Stage {
   hide(S, q) { q.gone = true; for (const c of S.cells.values()) { for (const k of ['full', 'far']) { const i = c[k + 'M'] ? c[k + 'L'].indexOf(q) : -1; if (i >= 0) this.blank(c[k + 'M'], c[k + 'At'], i); } } for (const l of S.boxes.values()) for (const o of l) if (o.of === q) o.gone = true; }
   free(c, k) { const m = c[k]; if (!m) return; m.removeFromParent(); m.geometry.dispose(); c[k] = null; }
   update(dt) {
-    if ((this.t += dt) < .12 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(), h = CELL / 2; let work = 1, cells = 0;
+    if ((this.t += dt) < .12 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(), h = CELL / 2; let cells = 0, next = null, nd = 1e9;
     for (const S of this.sets.values()) for (const c of S.cells.values()) { const d = Math.hypot(Math.max(0, Math.abs(f.x - c.x - S.t.ox) - h), Math.max(0, Math.abs(f.z - c.z - S.t.oz) - h)), full = d < NEAR, far = d < FAR;
-      if (full && !c.fullM && work > 0) { work--; this.build(S, c, false); } else if (far && !full && !c.farM && work > 0) { work--; this.build(S, c, true); } if (d > NEAR + 60) this.free(c, 'fullM'); if (d > FAR + 80) this.free(c, 'farM');
-      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } this.stats.cells = cells;
+      if ((full && !c.fullM || far && !full && !c.farM) && d < nd) { nd = d; next = [S, c, !full]; } if (d > NEAR + 60) this.free(c, 'fullM'); if (d > FAR + 80) this.free(c, 'farM');
+      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) this.build(...next);   /* one a turn, the nearest first */
+    this.stats.cells = cells;
   }
   drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.group.removeFromParent(); this.count(); }
   clear() { for (const S of [...this.sets.values()]) this.drop(S.t); }
