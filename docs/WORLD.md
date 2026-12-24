@@ -390,6 +390,8 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 - **Proving ground.** `tools/world/proving.mjs` writes `venues/made.json`: a 4 km circuit, a kart loop, a dirt track, a 1 km drag strip and two paddocks of cars on the empty land east of Cape Town International. **Designed, not a real place.** The three loops time your laps.
 - **Paint.** Names on highway barriers, bigger pieces on ramp walls (`graffiti.js: roadside()`), and more walls in town.
 - **Mechanics buy cars** (`garage.js: worth()`): by model and condition, less without papers, and less for each one you bring in quickly.
+- **The sea outside the cities.** The national survey has the sea at 0 m, level with the waves, so its sand showed through along the whole coast. `wilds.js: seabed()` lets the ground fall away below one metre; buildings and roads at the water's edge keep dry ground.
+- **Place systems (packs 33 to 38).** Public parks get play areas, outdoor gyms, lapas and braais; working harbours get catch sorting, net mending and fish stalls; streets get open-fronted repair shops and each city's own bus stops; towns in each province get a library, hall, clinic or farm store in that region's building style. Those town buildings are set dressing, **not mapped facilities**. Kalk Bay, Gansbaai and Lambert's Bay are placed by hand because the map has no harbour shape there.
 - **Petrol stations.** Measured: 509 of the 533 in the three detailed cities have a shop you can walk into. The other 24 have no room for one.
 - **Traffic.** Up to 130 cars per square in the cities (was 95) and 64 in the country (was 44).
 

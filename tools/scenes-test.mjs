@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, LOTS, YARDS, HOMES, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
+import { SCENES, LOTS, YARDS, HOMES, ZONES, wanted, zones, pick, elsewhere } from '../projects/templates/open-world/scenes.js';
 import { MORE, make } from '../projects/templates/open-world/kitmore.js';
 import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
 import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
@@ -57,3 +57,11 @@ test('you can walk into the spaza by its door, round the freezer, and nowhere el
   const [x, z] = SCENES.shortleft.people[0]; assert.ok(!hit(x, z), 'the keeper stands clear');
 });
 test('a scene of one city stays there', () => { for (const [r, k] of [['capetown', '-1_4'], ['johannesburg', '0_0'], ['durban', '0_0']]) { const l = planned(r, k).L.spots.filter(s => s.q.city); assert.ok(l.length > 8, r + ' ' + l.length); for (const s of l) assert.equal(s.q.city, r, s.q.name); } });
+test('parks, harbours and provinces get their own things, and nobody else\'s', () => {
+  const flat = () => 20, base = { tx: 1, tz: 1, roads: [{ id: 1, c: 'residential', p: [0, 5000, 10000, 5000] }], buildings: Array.from({ length: 12 }, (_, i) => ({ id: i + 1, k: 'house', h: 4, p: [i * 800 + 100, 4300, i * 800 + 200, 4300, i * 800 + 200, 4400, i * 800 + 100, 4400] })), areas: [{ k: 'park', p: [0, 5100, 10000, 5100, 10000, 7500, 0, 7500] }], pois: [] };
+  const go = (d, region) => { const S = rasterizeTile(d, 1000); return run(layout(d, region, flat, (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)], () => true)).spots.map(s => s.q.name); };
+  const park = go(base, 'capetown'), zone = zones(base, 'capetown'); assert.equal(zone(500, 600)?.zone, 'park'); assert.ok(['playtown', 'outdoorgym', 'lapa', 'parkgate', 'kickgoals', 'fynbosbed'].filter(n => park.includes(n)).length >= 3, park.join()); assert.ok(!go(base, 'durban').includes('fynbosbed'));
+  assert.equal(zones({ ...base, buildings: [] }, 'capetown')(500, 600), null, 'a park with no homes near it is a reserve');
+  const dock = go({ ...base, areas: [], docks: [[500, 520, 300]] }, 'capetown'); assert.ok(dock.filter(n => ['quayedge', 'catchsort', 'netmending', 'fishsale', 'washbench', 'boatyard'].includes(n)).length > 5, dock.join());
+  const towns = Object.values(LOTS).filter(q => q.prov); assert.ok(towns.length >= 5); for (const q of towns) { assert.ok(elsewhere(q, 'capetown', 'WC'), q.name); assert.ok(!elsewhere(q, null, q.prov[0]), q.name); } assert.ok(elsewhere(LOTS.farmstore, null, 'WC'));
+});

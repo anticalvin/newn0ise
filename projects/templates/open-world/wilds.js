@@ -23,6 +23,8 @@ export const LOAD = 6500, KEEP = 8200;
 class GridField { constructor(h) { this.n = G + 1; this.size = S; this.step = STEP; this.h = h; } }
 GridField.prototype.at = HeightField.prototype.at;
 
+/* The survey stops at the water: the sea is 0 m everywhere, level with the waves, and its sand showed through. Below one metre the ground now falls away six times as fast, so there is a beach and then real water. */
+export const seabed = h => h >= 1 ? h : Math.max(-30, 1 - (1 - h) * 6);
 export class Wilds {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.group.name = 'wilds'; world.group.add(this.group); this.chunks = new Map(); this.roads = null; this.queue = [];
@@ -93,9 +95,9 @@ export class Wilds {
     return best;
   }
   relief(lat, lon) {                                    // DEM height and the amplitude of the fractal detail there
-    const P = this.w.provider, d0 = P.demAt(lat, lon); if (d0 <= 1) return { d0: Math.max(d0, -30), amp: 0 };
+    const P = this.w.provider, d0 = P.demAt(lat, lon); if (d0 <= 1) return { d0: seabed(d0), raw: Math.max(d0, -30), amp: 0 };
     const gx = P.coarseAt(lat, lon + 0.03) - P.coarseAt(lat, lon - 0.03), gz = P.coarseAt(lat + 0.03, lon) - P.coarseAt(lat - 0.03, lon);
-    const rough = Math.min(1, Math.hypot(gx, gz) / 260), fine = P.relief.weight(lat, lon); return { d0, amp: lerp(6 + 46 * rough, 2 + 7 * rough, fine) * sm(0, 60, d0) };   // real relief needs little invented on top
+    const rough = Math.min(1, Math.hypot(gx, gz) / 260), fine = P.relief.weight(lat, lon); return { d0, raw: d0, amp: lerp(6 + 46 * rough, 2 + 7 * rough, fine) * sm(0, 60, d0) };   // real relief needs little invented on top
   }
   height(lat, lon) {                                     // the one ground function: DEM plus fractal detail, identical for every chunk edge
     const r = this.relief(lat, lon); return r.amp ? r.d0 + fbm(lon * 96000, lat * 111000) * r.amp : r.d0;
@@ -147,12 +149,16 @@ export class Wilds {
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + i * st, z = oz + j * st, k = j * (n + 1) + i; let ins = false, d = 1e9; const p = w.p; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { if ((p[a + 1] > z) !== (p[b + 1] > z) && x < (p[b] - p[a]) * (z - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) ins = !ins; const ex = p[a] - p[b], ez = p[a + 1] - p[b + 1], t = Math.max(0, Math.min(1, ((x - p[b]) * ex + (z - p[b + 1]) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - p[b] - ex * t, z - p[b + 1] - ez * t)); }
           if (ins) v[k] = y - 0.25 - Math.min(0.9, d * 0.05); else if (d < 40) v[k] = lerp(Math.max(v[k], y + 0.35) > y + 3 ? lerp(y + 0.35, v[k], d / 40) : Math.max(v[k], y + 0.35), v[k], sm(14, 40, d)); } }
     }
+    if (land?.on && v.some(y => y < 1.3)) {   // a building is on land, whatever the survey says of the water's edge
+      const low = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [q, t] of land.parts(Math.floor(ox / S) + a, Math.floor(oz / S) + b)) for (const i of t.blds) { const x = q.blds.p[i * 2], z = q.blds.p[i * 2 + 1]; if (x < ox - 45 || z < oz - 45 || x > ox + S + 45 || z > oz + S + 45 || this.smooth(x, z) > 1.5) continue; low.push([x, z, x + .01, z, 24]); }
+      if (low.length) { const near = new Float32Array(N).fill(1e9); this.stamp(ox, oz, n, low, 30, (k, d) => { if (d < near[k]) near[k] = d; }); for (let k = 0; k < N; k++) if (near[k] < 1e8 && v[k] < 1.8) v[k] = lerp(1.8, v[k], sm(3, 30, near[k])); }
+    }
     const segs = this.segsNear(c, 130); if (!segs.length) return true; const best = v.far = new Float32Array(N).fill(1e9), bx = new Float64Array(N), bz = new Float64Array(N), flat = STEP * 0.8;
     this.stamp(ox, oz, n, segs, flat + 35, (k, d, x, z) => { if (d < best[k]) { best[k] = d; bx[k] = x; bz[k] = z; } });
     for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(this.roadY(bx[k], bz[k]) - 0.3, v[k], sm(flat, flat + 35, best[k]));
     return true;
   }
-  smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.level(x, z, this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.d0)); }
+  smooth(x, z) { const p = this.w.frame.toLatLon(x, z), r = this.relief(p.lat, p.lon); return this.level(x, z, this.border(x, z, r.amp ? r.d0 + oct1(p.lon * 96000, p.lat * 111000) * r.amp : r.raw)); }
   riverY(x, z) { return Math.max(-0.3, this.smooth(x, z) - 1.6); }
   waterY(w) { if (w.f !== this.w.frame) { w.f = this.w.frame; const p = w.p, n = p.length / 2, step = Math.max(1, Math.floor(n / 48)), Y = [this.smooth(w.x, w.z)]; if (n > 5) { Y.length = 0; for (let i = 0; i < n; i += step) Y.push(this.smooth(p[i * 2], p[i * 2 + 1])); } Y.sort((a, b) => a - b); w.y = Math.max(0.1, Y[Math.floor(Y.length * .3)] - 0.6); }   // the shoreline is at the water by definition; the middle of a crooked dam can be a hill
     return w.y; }

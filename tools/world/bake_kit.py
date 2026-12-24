@@ -24,10 +24,14 @@ USE = {
   '30': None,
   '31': ['national-blue-distance-marker', 'national-road-edge-reflector', 'work-concrete-block', 'work-patching-wheelbarrow', 'work-portable-chevron', 'work-trench-barricade', 'work-warning-triangle', 'work-asphalt-repair-patch', 'work-sweep-trolley'],
   '32': None,
+  '33': ['fresh_fade_open', 'reboot_open', 'second_stitch_open', 'sole_mate_open', 'pavement_fold_service_table', 'pavement_service_board', 'phone_case_pegboard', 'phone_service_counter', 'shoe_service_bench', 'tailor_garment_rail', 'tailor_sewing_station'],
+  '34': None, '35': None, '36': None, '37': None, '38': None,
   '29': ['cape-pay-and-display', 'cape-stainless-service-hoop', 'durban-commuter-perch', 'durban-covered-pavement-bay', 'durban-delivery-cage', 'jozi-gabion-seat', 'jozi-loading-dolly', 'jozi-recessed-loading-stop', 'jozi-tree-grate'],
 }
 SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
+  'scene-cape-feeder-street', 'scene-durban-bike-bus', 'scene-jozi-brt-interchange', 'FX02-gauteng-driveway-assembly', 'civic-counter-desk', 'karoo-panel-door-set', 'karoo-sash-shutters', '05-slipway-section', 'cape-boarding-pocket', 'cape-boardwalk-ramp', 'durban-rec-bay-surface', 'GP01-facebrick-boundary', 'GP02-open-driveway', 'KZN01-veranda-balustrade', 'KZN03-breeze-block-panel', 'CT01-low-wall-iron-rail',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
+LEAN = {'33', '34', '35', '36', '37', '38'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -131,6 +135,11 @@ def main():
                 for d in (260, 180, 130, 90):   # a shop front with thousands of small goods on its shelves: keep the look, lose the hidden parts
                     if len(g[3]) <= 21000: break
                     g = simple(*g, size / d) or g
+                if z[:2] in LEAN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
+                    most = 2600 if size > 4 else 1300 if size > 1.6 else 800; full = g
+                    for d in (110, 80, 60, 46, 34, 26):
+                        if len(g[3]) <= most * 3: break
+                        g = simple(*full, size / d) or g
                 models[m] = g
     with zipfile.ZipFile(os.path.join(PACKS, '28-short-left-spaza.zip')) as Z:
         models['short-left-spaza'] = spaza(Z)

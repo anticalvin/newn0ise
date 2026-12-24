@@ -12,4 +12,6 @@ const out = [strip('Proving ground circuit', 'motor', 'asphalt', 14, smooth(main
   strip('Proving ground road', 'access', 'asphalt', 7, smooth([[-824, 393], [-700, 400], [-560, 400], [-300, 408], [200, 408], [430, 390], [560, 250], [700, 60], [868, 0]], false, 18))];
 const pad = (name, x, z, yaw) => ({ k: 'lot', a: ll([x, z]), lot: name, yaw });
 out.push(pad('paddock', -300, 384, Math.PI), pad('paddock', -80, 384, Math.PI), pad('truckstop', -520, 422, 0), pad('foodcourt', 60, 426, 0), pad('skidpan', 150, 210, 0));
+// Three real public fishing harbours the map has no harbour shape for; each was checked to lie on the water's edge in the ground data.
+for (const [n, lat, lon] of [['Kalk Bay harbour', -34.1287, 18.4497], ['Gansbaai harbour', -34.5836, 19.3459], ["Lambert's Bay harbour", -32.0925, 18.302]]) out.push({ k: 'harbour', a: [lat, lon], n });
 fs.writeFileSync(new URL('venues/made.json', root), JSON.stringify(out)); console.log(out.map(r => r.n || r.lot).join(', '));
