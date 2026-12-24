@@ -1,0 +1,49 @@
+# South Africa / design-time asset library
+
+Reusable native models, GLBs, source files, previews and curated brand artwork for agents and designers. **These are candidates, not live game assets.** Nothing in this folder is automatically loaded, registered, spawned, streamed, packaged into gameplay, or a replacement for current runtime assets. Keep existing game IDs, layouts, interactions and saves intact. Some kits include complete assemblies plus the same constituent modules: choose one, not both.
+
+## Packs
+
+| Pack | Contents | GLB outputs |
+|---|---|---:|
+| [01-streetlife-architecture](packs/01-streetlife-architecture.zip) | Street life and architectural modulars (includes 16 Wave 02 architectural outputs) | 51 |
+| [02-iconic-shops-transit](packs/02-iconic-shops-transit.zip) | Shopfronts, cableway, platform; two older vehicle studies archived (superseded by 03) | 10 |
+| [03-refined-vehicles](packs/03-refined-vehicles.zip) | Quantum-inspired taxi & civic-response bakkie, original livery decals | 2 |
+| [04-bree-penthouse](packs/04-bree-penthouse.zip) | Bree rooftop, living and wardrobe modules | 8 |
+| [05-bree-lobby](packs/05-bree-lobby.zip) | Entry reception, lift and waiting area | 13 |
+| [06-joburg-starter](packs/06-joburg-starter.zip) | Starter flat and bike nook | 8 |
+| [07-durban-coastal](packs/07-durban-coastal.zip) | Coastal apartment and veranda | 10 |
+| [08-garage](packs/08-garage.zip) | Reusable garage open/closed assemblies | 12 |
+| [09-koppie-motel](packs/09-koppie-motel.zip) | Six-room roadside lodging including reception and forecourt | 9 |
+| [10-swallow-venue](packs/10-swallow-venue.zip) | Live-music venue geometry only; no audio | 8 |
+| [11-parody-brand-art](packs/11-parody-brand-art.zip) | 97 brand families with sign faces, marks and symbols; optional fictional branding | 0 |
+| [12-street-detail](packs/12-street-detail.zip) | Grounded everyday civic modules, street furniture and displacement part roles | 16 |
+| [13-rail-industrial](packs/13-rail-industrial.zip) | Rail and industrial street surroundings, station entrance and weathered infrastructure | 17 |
+| [14-street-market](packs/14-street-market.zip) | Original street trading modules and market cluster | 17 |
+| [15-informal-living](packs/15-informal-living.zip) | Original domestic and informal living modules, furnished dwellings and temporary shelter assets | 18 |
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 199 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+
+## Agent workflow
+
+1. Pick an asset by placement context, district and desired art direction. Download and extract only its pack locally, read the pack README, manifest/catalog and validation reports. Sources are native editable n0ise model bundles and PIPE; preserve any custom mesh/material payload. The archive is intentionally not extracted into runtime paths. Use explicit paths to imports, never a wildcard.
+2. Preview actual scale, pivot, doorway/collision fit, normals, textures and UVs. Validate with `node tools/model.mjs <asset.pipe> --out <temp.glb> --report --json --strict` when appropriate; imported native mesh payloads may need their own generation instructions. Geometry clearance checks remain static, not an engine collision test. Some modules have thin decorative walls.
+3. Build stable logical IDs and ownership/interaction anchors into the runtime integration only in a separate tested PR. Do not generate or place real-world labels incorrectly, overwrite previous assets, or copy whole packs into runtime. Profile on low-memory devices, choose appropriate LODs and culled/instanced props. Refined taxis are hero meshes and need derived lower traffic LODs.
+4. Keep culturally grounded architecture, local vernacular and ordinary activity diverse and specific without treating housing status, class or ethnicity as a threat. Brand artwork is original fictional parody; no borrowed logo/photo assets or endorsement. Review names/marks before use; the font notices in pack 11 are retained.
+5. New packs: provide original/licensed sources, previews, validation and per-pack readme, add a ZIP under `packs/`, and extend catalog with hash, bytes, mesh hashes, revision/supersession, provenance and candid validation. Reject archive path traversal and duplicate hashes. Never store private material, third-party screenshots, protected audio or actual user reference photographs here.
+
+## Isolation
+
+Repo audit: `tools/build.mjs` has explicit JS entrypoints; `tools/release-version.mjs` fingerprints selected runtime roots and root web files, not this directory; `sw.js` pre-caches a fixed launcher list and caches other assets only when explicitly requested. No application source, generated bundle, release marker, project manifest, cache or data file needs changing for this library. GitHub Pages may still publish these static archives, increasing repository/deployment storage; normal visitors do not fetch them. Keep the pack ZIP and catalog pattern rather than a huge exploded runtime directory.
+
+## Source research & repeatable maintenance
+
+Read [SA local street life and material culture](references/SA-LOCAL-STREET-LIFE-REFERENCE.md) for local municipal, heritage and community references and placement recommendations. It embeds links only; photographs remain with their respective owners and license terms. Reference isn't permission to republish media.
+
+After manually inspecting provenance/licensing and the archive's previews, append another original CLI pack with:
+
+```sh
+python3 asset-library/south-africa/append-pack.py /path/to/pack.zip 12-new-pack "Description" "Candid validation status"
+```
+
+The script rejects duplicate GLB hashes, unsafe paths, private identifiers and unapproved file formats, sanitizes host-specific report paths, hashes each new archive and geometry file, and updates catalog and README. This is manual design-time authoring only; do not add a build step invoking it.
