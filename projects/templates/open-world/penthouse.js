@@ -1,8 +1,9 @@
 // Original rooftop suite aligned to the upper part of 16 on Bree.
 // Local +Z faces south-west. All furniture batches share one roof transform.
-import { garden } from './suite-garden.js';
+import { garden, water } from './suite-garden.js';
 import {dressSuite} from './suite-props.js';
 import {rooms} from './suite-rooms.js';
+import { ROOF, onRoof, roofFloor } from './homeplan.js';
 import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -64,9 +65,9 @@ export function suite(world) {
     box(side*7.51,0,-7.94,1.8,1.1,.045,glass,false,1);
     box(side*7.51,1.1,-7.94,1.8,.07,.09,rail);
   }
-  box(0,0,7.94,16.9,1.1,.045,glass,false,1);
-  box(0,1.1,7.94,17,.07,.09,rail);
-  for(let i=-4;i<=4;i++) box(i*2.1,0,7.94,.06,1.1,.06,rail);
+  // The terrace rail opens in the middle: a step down to the roof garden and its pool.
+  for(const side of [-1,1]){box(side*4.8,0,7.94,7.3,1.1,.045,glass,false,1);box(side*4.8,1.1,7.94,7.35,.07,.09,rail);for(let i=0;i<=4;i++)box(side*(1.17+i*1.8),0,7.94,.06,1.1,.06,rail);}
+  box(0,-.2,8.12,2.3,.18,.36,stone);
   box(0,3.49,4.86,13.2,.16,.12,black);
   // Lift doors, call panel, illuminated reveals and slatted bedroom screen.
   box(0,0,-7.81,2.7,2.92,.22,black);
@@ -132,6 +133,7 @@ export function suite(world) {
     add(new THREE.SphereGeometry(.19,12,8),0xffcc87,X,2.36,-4.79,2);
   }
   garden({box,pot,add});
+  const pool=water(world); pool.position.set(0,ROOF.water,13.2); group.add(pool);
   // Suite, artwork, bedside lamps and music desk.
   solid.push([4.88,-5.72,1.88,2.35]); rooms({box,pot,add,solid});
   for(const side of [-1,1]){
@@ -211,7 +213,7 @@ export function suite(world) {
     light.position.set(X,2.8,Z);group.add(light);
   }
   const undress=dressSuite(group);
-  return { group,y,x,z,angle,tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},groundAt:()=>y,
+  return { group,y,x,z,angle,name:'16 on Bree',tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},groundAt:(X,Z)=>y+roofFloor((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c),
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
       for(const [a,b,w,d] of solid){
@@ -220,7 +222,8 @@ export function suite(world) {
         if(w-Math.abs(dx)<d-Math.abs(dz)) u=a+(dx<0?-w:w);
         else v=b+(dz<0?-d:d);
       }
-      u=THREE.MathUtils.clamp(u,-7.98,7.98);v=THREE.MathUtils.clamp(v,-7.51,7.51);
+      if(v>7.7||(v>7.2&&Math.abs(u)<ROOF.gate-.3))[u,v]=onRoof(u,v);
+      else{u=THREE.MathUtils.clamp(u,-7.98,7.98);v=THREE.MathUtils.clamp(v,-7.51,7.51);}
       return {x:x+c*u+s*v,z:z-s*u+c*v};
     },
     dispose(){undress();group.removeFromParent();for(const mesh of group.children){mesh.geometry?.dispose();mesh.material?.dispose();}}

@@ -1,32 +1,33 @@
 // EnvironmentSystem: ONE state (time, cloud, wind, sea, tide) drives sun, sky, fog, lighting, water and foliage wind.
 import * as THREE from 'three';
-import { NOISE_GLSL, SKY_GLSL } from './glsl.js';
+import { NOISE_GLSL, SKY_GLSL, NIGHT_GLSL } from './glsl.js';
 import { clamp, smooth, lerp } from './util.js';
 
 function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uGloom: shared.uGloom ||= { value: 0 }, uCape: { value: 0 }, uDisc: { value: disc } },
+    uniforms: { ...shared, uGloom: shared.uGloom ||= { value: 0 }, uTown: shared.uTown ||= { value: 0 }, uCape: { value: 0 }, uDisc: { value: disc } },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww;
 #ifdef USE_REVERSED_DEPTH_BUFFER
  gl_Position.z = 0.;
 #endif
 }`,
-    fragmentShader: NOISE_GLSL + SKY_GLSL + `varying vec3 vDir; uniform float uDisc, uCape, uGloom;
+    fragmentShader: NOISE_GLSL + SKY_GLSL + NIGHT_GLSL + `varying vec3 vDir; uniform float uDisc, uCape, uGloom;
       // cumulus: a slab of air marched in ten steps. The base is flat and the threshold climbs with height, so clouds dome; one tap towards the sun gives them a lit side and a dark belly.
       mat2 n0rot=mat2(.80,.60,-.60,.80); float n0cum(vec2 p, float h){ float b=n0fbm(p*.40+3.); vec2 q=n0rot*p; float puff=n0noise(q*1.55+11.)*.5+n0noise(n0rot*q*3.4)*.28+n0noise(q*7.7)*.14+n0noise(n0rot*q*16.)*.08; float d=b*.62+.38*puff; float cut=.665-.30*uCloud+.17*h*h+.05*(1.-smoothstep(0.,.08,h)); return smoothstep(cut,cut+.075,d); }
       vec4 n0cumulus(vec3 d){
-        float up=d.y; if(up<.012||uCloud<.03) return vec4(0.); vec3 s=normalize(uSun+vec3(0.,.12,0.)); float T=1., day=smoothstep(-.06,.25,uSun.y), low=exp(-pow(uSun.y/.24,2.)); vec3 acc=vec3(0.);
-        float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); vec3 sunC=mix(vec3(1.45,1.32,1.14),vec3(1.7,.72,.30),low)*(.05+.95*day), belly=mix(vec3(.42,.50,.63),vec3(.34,.27,.36),low)*(.08+.92*day)+vec3(.012,.016,.028);
-        float mu=max(dot(d,normalize(uSun)),0.);
+        float up=d.y; if(up<.012||uCloud<.03) return vec4(0.); float nt=1.-smoothstep(-.14,-.05,uSun.y); vec3 key=uSun.y<-.05?-uSun:uSun, s=normalize(key+vec3(0.,.12,0.)); float T=1., day=smoothstep(-.06,.25,uSun.y), low=exp(-pow(uSun.y/.24,2.)); vec3 acc=vec3(0.);
+        float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); vec3 sunC=mix(vec3(1.45,1.32,1.14),vec3(1.7,.72,.30),low)*(.05+.95*day)+vec3(.075,.095,.135)*nt, belly=mix(vec3(.42,.50,.63),vec3(.34,.27,.36),low)*(.08+.92*day)+mix(vec3(.012,.016,.028),vec3(.010,.013,.022)+uTown*vec3(.085,.050,.030),nt);
+        float mu=max(dot(d,normalize(key)),0.);
         for(int i=0;i<10;i++){ float h=(float(i)+j)/10.; vec2 q=d.xz/(up+.055)*(1.15+h*.30)+uCloudOff*2.6; float k=n0cum(q,h); if(k<.01) continue;
           float sh=n0cum(q+s.xz*.20,min(1.,h+.22))*.8+n0cum(q+s.xz*.46,min(1.,h+.45))*.5; float lit=exp(-sh*1.75)*(.35+.65*h); float a=1.-exp(-k*.62);
           float storm=smoothstep(.6,1.,uCloud); vec3 c=belly*mix(1.,.34+.34*n0noise(q*.9+4.),storm)*(.62+.5*h)+(sunC*lit+sunC*pow(mu,10.)*.9*exp(-sh))*(1.-.86*storm); acc+=T*a*c; T*=1.-a; if(T<.03) break; }
         float far=smoothstep(.012,mix(.16,.05,smoothstep(.6,1.,uCloud)),up); return vec4(acc,1.-T)*far; }
-      void main(){ vec3 d=normalize(vDir); gl_FragColor = vec4(n0Sky(d, uDisc, 1.0-uCape), 1.0);
+      void main(){ vec3 d=normalize(vDir); gl_FragColor = vec4(n0Sky(d, uCape>0.&&uSun.y<.04?0.:uDisc, 1.0-uCape), 1.0);
       if(uCape>0.){
         float mu=max(dot(d,normalize(uSun)),0.); vec3 col=n0Cape(d,gl_FragColor.rgb);
         if(uDisc>.5) col+=vec3(1.,.86,.66)*smoothstep(.99955,.99985,mu)*34.*smoothstep(-.06,.02,uSun.y);
+        float nk=1.-smoothstep(-.17,.0,uSun.y); if(nk>.001){ vec3 n=uDisc>.5?n0Night(d,-uSun):uTown*vec3(.115,.062,.030)*exp(-max(0.,d.y)*6.5); col+=n*nk*smoothstep(-.06,.0,d.y); }
         vec4 c=n0cumulus(d); col=col*(1.-c.a)+c.rgb; float ov=smoothstep(.62,1.,uCloud); gl_FragColor.rgb=mix(mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.92,1.,1.08),ov*.6),col*vec3(.34,.40,.47),ov*.72)*mix(vec3(1.),vec3(.50,.52,.50),uGloom);
       }
       #include <tonemapping_fragment>
@@ -71,7 +72,8 @@ export class Environment {
       const golden = Math.exp(-((e / .26) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
       this.hemi.intensity = lerp(.62, .98 + .1 * golden + .3 * over, day); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .6 * day); this.hemi.groundColor.setRGB(.74, .62, .48);
       this.scene.environmentIntensity = lerp(.34, .52 + .12 * golden, day);
-      if (!moon) { this.sun.color.setRGB(1, lerp(.93, .56, golden), lerp(.80, .25, golden)); this.sun.intensity = lerp(5.4, 5.0, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
+      if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over); }
+      else { this.sun.color.setRGB(1, lerp(.93, .56, golden), lerp(.80, .25, golden)); this.sun.intensity = lerp(5.4, 5.0, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
     }
     { const g = this.gloom || 0; this.shared.uGloom.value = g; if (g) { const k = 1 - .45 * g * this.day; this.hemi.intensity *= k; this.scene.environmentIntensity *= k; } }   // a thunderstorm overhead: the weather sets it (0..1), it is not part of a saved sky
     this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);

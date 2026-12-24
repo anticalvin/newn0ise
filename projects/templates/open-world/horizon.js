@@ -141,7 +141,7 @@ const tmp=new THREE.Color();
    as the cells shrink below a pixel, so nothing shimmers at distance. */
 function horizonMaterial(){
   const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  m.customProgramCacheKey=()=>'geo-horizon-v3';
+  m.customProgramCacheKey=()=>'geo-horizon-v4';
   m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,GROUND);
     sh.vertexShader=sh.vertexShader
@@ -194,7 +194,7 @@ vec3 roofTone(float r, float kind){
     diffuseColor.rgb=mix(pat,mix(blocks,avg,far2),far);
    }
   }
-}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+BUMP).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cityGlow;').replace('#include <fog_fragment>',AIR);
+}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+BUMP).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=cityGlow+(diffuseColor.rgb*2.2+.05)*mountainLights(vP,normalize(vNo),uNight);').replace('#include <fog_fragment>',AIR);
     sh.fragmentShader=gateSun(sh.fragmentShader,'vP');
   };
   return m;

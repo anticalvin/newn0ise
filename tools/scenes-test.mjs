@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, LOTS, YARDS, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
+import { SCENES, LOTS, YARDS, HOMES, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
 import { MORE, make } from '../projects/templates/open-world/kitmore.js';
 import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
 import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
@@ -12,7 +12,7 @@ import { stock } from '../projects/templates/open-world/goods.js';
 import { LABEL, GAME, ring, haul, scrapPrice, patience } from '../projects/templates/open-world/errands.js';
 import { GOODS } from '../projects/templates/open-world/goods.js';
 import { split } from '../projects/templates/open-world/debris.js';
-const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Object.values(SCENES), ...Object.values(LOTS), ...Object.values(YARDS)], load = (r, k) => JSON.parse(fs.readFileSync(`data/world/za/${r}/t_${k}.json`));
+const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Object.values(SCENES), ...Object.values(LOTS), ...Object.values(YARDS), ...Object.values(HOMES)], load = (r, k) => JSON.parse(fs.readFileSync(`data/world/za/${r}/t_${k}.json`));
 const run = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 function planned(r, k) { const d = load(r, k), hf = new HeightField(d), S = rasterizeTile(d, 1000), cls = (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)]; return { d, cls, L: run(layout(d, r, (x, z) => hf.at(x, z), cls, () => true)) }; }
 
@@ -40,3 +40,8 @@ test('people in a camp ask first, and most of them never do more than that', () 
 test('a thing breaks into its own parts, and no triangle is lost', () => { for (const m of ['tyres', 'cone', 'barrier', 'goal', 'speaker', 'hedge']) { const g = make(m), P = split(g, 6); assert.ok(P.length > 1 && P.length <= 6, m + ' ' + P.length); assert.equal(P.reduce((a, q) => a + q.p.length, 0), g.i.length * 3, m); for (const q of P) assert.ok(q.half.every(h => h >= 0 && h < 8) && q.p.every(Number.isFinite), m); assert.equal(split(g, 1).length, 1); } });
 
 test('nothing stands within reach of a train, and railway land gets railway things', () => { const d = { ...load('capetown', '2_4') }; const p = []; for (let i = 0; i <= 40; i++) p.push(i * 250, 5000 + Math.round(Math.sin(i / 6) * 400)); d.rails = [{ p }]; const hf = new HeightField(d), S = rasterizeTile(d, 1000), L = run(layout(d, 'capetown', (x, z) => hf.at(x, z), (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)], () => true)); let near = 1e9; for (const q of L.items) if (!q[7]) for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2] / 10, az = p[i - 1] / 10, bx = p[i] / 10, bz = p[i + 1] / 10, u = Math.max(0, Math.min(1, ((q[1] - ax) * (bx - ax) + (q[3] - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); near = Math.min(near, Math.hypot(ax + (bx - ax) * u - q[1], az + (bz - az) * u - q[3])); } assert.ok(near > 3, 'a thing stands ' + near.toFixed(1) + ' m from the track'); assert.ok(L.spots.some(s => s.zone === 'rail')); });
+
+test('houses have back yards: against the house, away from the street, and many kinds of them', () => {
+  for (const [r, k, few] of [['capetown', '2_-9', 60], ['johannesburg', '4_-5', 20], ['capetown', '8_6', 40]]) { let L; try { L = planned(r, k); } catch (e) { if (e.code === 'ENOENT') continue; throw e; } const yards = L.L.spots.filter(s => s.q.home), kinds = new Set(yards.map(s => s.q.name)); assert.ok(yards.length >= few, `${r} ${k}: ${yards.length} back yards`); assert.ok(kinds.size >= 5, [...kinds].join());
+    for (const s of yards) { const d = s.q.size[1] + 1.2, x = s.x - Math.sin(s.yaw) * d, z = s.z - Math.cos(s.yaw) * d; assert.equal(L.cls(x, z) === SURF.ROAD, false, s.q.name + ' backs on to a road'); } }
+});

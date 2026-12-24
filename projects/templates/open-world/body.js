@@ -1,7 +1,7 @@
 // Your body and the fight ladder, as plain numbers: what training, food, running and rest do to you. Pure functions, no DOM and no three (tools/body-test.mjs).
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/* muscle, wind and fat run 0 to 100; energy is what you have left to train with today */
-export const fresh = () => ({ muscle: 20, wind: 20, fat: 22, energy: 100, wins: 0, losses: 0, rank: 0 });
+/* muscle, wind and fat run 0 to 100; energy is what you have left to train with today; food is how full you are */
+export const fresh = () => ({ muscle: 20, wind: 20, fat: 22, energy: 100, food: 80, wins: 0, losses: 0, rank: 0 });
 export function clean(b) { const o = fresh(); if (b && typeof b === 'object') for (const k in o) if (Number.isFinite(b[k])) o[k] = clamp(b[k], 0, k === 'wins' || k === 'losses' ? 1e6 : k === 'rank' ? LADDER.length : 100); o.rank = Math.floor(o.rank); return o; }
 export const WORK = {
   bag: { name: 'Heavy bag', does: 'Punching power', reps: 12, cost: 14, muscle: 1.6, wind: .8, fat: .5 },
@@ -14,15 +14,19 @@ export function train(b, kind, score) {
   return { muscle: b.muscle - was.muscle, wind: b.wind - was.wind, fat: b.fat - was.fat };
 }
 /* food gives energy back; what you do not have room for turns to weight */
-export function eat(b, health, drink = false) { const e = health * (drink ? .25 : .6), room = 100 - b.energy, spare = Math.max(0, e - room); b.energy = Math.min(100, b.energy + e); b.fat = clamp(b.fat + spare * .11 + health * .01, 4, 100); return b; }
+export function eat(b, health, drink = false) { const e = health * (drink ? .25 : .6), room = 100 - b.energy, spare = Math.max(0, e - room); b.energy = Math.min(100, b.energy + e); b.food = Math.min(100, b.food + health * (drink ? .5 : 1.5)); b.fat = clamp(b.fat + spare * .11 + health * .01, 4, 100); return b; }
 /* seconds of running on the street */
 export function run(b, s) { b.fat = clamp(b.fat - s * .006, 4, 100); b.wind = clamp(b.wind + s * .0025 * (1 - b.wind / 100), 0, 100); }
 /* hours of the game's clock: energy comes back, unused muscle slowly goes */
-export function pass(b, h, asleep = false) { b.energy = Math.min(100, b.energy + h * (asleep ? 16 : 5)); b.muscle = Math.max(Math.min(b.muscle, 12), b.muscle - h * .012); }
+export function pass(b, h, asleep = false) { b.food = Math.max(0, b.food - h * (asleep ? 2.2 : 4.4)); b.energy = Math.min(100, b.energy + h * (asleep ? 16 : 5) * (b.food < 12 ? .3 : 1)); b.muscle = Math.max(Math.min(b.muscle, 12), b.muscle - h * .012); }
+/* health a second: a fed body mends once it has been left alone for a while; an empty one slowly fails, but hunger alone never kills you. share is health left, 0 to 1 */
+export const mend = (b, share, quiet) => b.food <= 0 ? (share > .3 ? -.25 : 0) : quiet > 9 && share < 1 && b.food > 30 ? .5 + b.food * .012 : 0;
+/* 0 fine, 1 peckish, 2 hungry, 3 starving */
+export const hunger = b => b.food > 30 ? 0 : b.food > 12 ? 1 : b.food > 0 ? 2 : 3;
 /* what it means in the street */
 export const power = b => .92 + b.muscle * .0075 + Math.min(b.fat, 60) * .0008;
 export const health = b => Math.round(108 + b.muscle * .45 + b.wind * .25 + b.fat * .12);
-export const speed = b => clamp(.985 + b.wind * .0009 - Math.max(0, b.fat - 30) * .0022, .84, 1.075);
+export const speed = b => clamp(.985 + b.wind * .0009 - Math.max(0, b.fat - 30) * .0022 - Math.max(0, 12 - (b.food ?? 80)) * .008, .8, 1.075);
 /* the builder's own 0 to 1 shapes */
 export const shape = b => ({ muscle: +clamp(.3 + b.muscle * .0068, 0, 1).toFixed(2), weight: +clamp(.3 + b.fat * .0115 + b.muscle * .001, 0, 1).toFixed(2) });
 export const word = b => (b.fat > 62 ? 'Heavy' : b.fat > 40 ? 'Solid' : b.fat < 14 ? 'Lean' : 'Average') + (b.muscle > 70 ? ', very strong' : b.muscle > 42 ? ', strong' : '');

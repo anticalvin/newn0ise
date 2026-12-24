@@ -1,20 +1,21 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { doorway } from './homeplan.js';
 import * as THREE from 'three';
 import { inShadow } from './ground.js';
 import { h1 } from './stalls.js';
 import { CLASSES, carriageWidth } from './roads.js';
-import { SCENES, LOTS, YARDS, SAND, BUSY, FILL, pick, zones } from './scenes.js';
+import { SCENES, LOTS, YARDS, HOMES, SAND, BUSY, FILL, pick, zones } from './scenes.js';
 import { MORE, make, coarse } from './kitmore.js';
 
 export const CELL = 100, NEAR = 62, FAR = 330;
 const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
 /* things you can walk under or over, or that are too slight to stop anyone */
-export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|station-entrance|yard-gate|domino/;
+export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|patio$|step-stoep|succulent|basket|basin$|pail|broom|laundry-rack|cooler|station-entrance|yard-gate|domino/;
 /* too big to give way: a car stops at these */
-export const FIRM = /container|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|clearfence|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
-const SHOP = /^(kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
+export const FIRM = /container|SPAZA|backyard-room|cook-nook|water-tank|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|clearfence|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
+const SHOP = /^(SPAZA|kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
 /* boundary walls of a suburb: [model, metres long]. A house keeps to one kind. */
 const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc'], industrial: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete', 'clearfence'] };
 /* one owner, one tin of paint */
@@ -23,7 +24,7 @@ const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-ar
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
-export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 5200) {
+export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 6400, homes = 1500) {
   const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
   const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
   const claim = (x, z) => { const k = key(x, z); (seen.get(k) || seen.set(k, []).get(k)).push([x, z]); };
@@ -60,6 +61,18 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, 
       const yaw = Math.atan2(dz * sd, -dx * sd), ban = new Set([last]); for (let t = 0; t < 4; t++) { const q = pick(SCENES, kind, h1(o.seed, s | 0, 447 + t * 2 + sd), ban); if (!q) break; if (q.dense && zone.dense < q.dense) { ban.add(q.name); continue; } const off = (o.hw + 2.2 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, L = fits(X, Z, yaw, ...q.size, q.hard ? .4 : q.flat); if (!L) { ban.add(q.name); continue; } last = q.name; put(q, X, Z, yaw, o.seed + (s | 0) + (sd > 0 ? 7 : 0), kind, L); break; }
     }
   } } yield;
+  // the back of every house that has one: the wall that looks away from the street, and as much yard as really fits behind it, with a wall at the end of the plot
+  { let made = 0; for (const b of tile.buildings || []) {
+    if (++n % 12 === 0) yield; if (made > homes) break; const p = b.p, m = p.length; if ((b.h || 4) > 10.5 || m < 8 || /retail|commercial|industrial|warehouse|office|school|church|garage|hospital/.test(b.k || '')) continue;
+    let A = 0; for (let i = 0; i < m; i += 2) { const j = (i + 2) % m; A += (p[i] * p[j + 1] - p[i + 1] * p[j]) / 200; } if (Math.abs(A) < 26 || Math.abs(A) > 470) continue; const seed = Math.abs((b.id || 0) % 1000003) + 17, zone = at(p[0] / 10, p[1] / 10)?.zone; if (zone !== 'suburb' && zone !== 'kasi' || h1(seed, 501) > .9) continue;
+    const walls = []; for (let i = 0; i < m; i += 2) { const j = (i + 2) % m, dx = (p[j] - p[i]) / 10, dz = (p[j + 1] - p[i + 1]) / 10, len = Math.hypot(dx, dz); if (len < 3) continue; const g = Math.sign(A) / len, w = { x: (p[i] + p[j]) / 20, z: (p[i + 1] + p[j + 1]) / 20, nx: dz * g, nz: -dx * g, len, road: 99 }; for (let d = 2; d < 28; d += 2) if (cls(w.x + w.nx * d, w.z + w.nz * d) === ROAD) { w.road = d; break; } walls.push(w); } if (!walls.length) continue;
+    const front = walls.reduce((a, w) => w.road < a.road ? w : a), back = walls.filter(w => w !== front && w.road > 90 && (front.road > 90 || w.nx * front.nx + w.nz * front.nz < .3)).sort((a, w) => (a.nx * front.nx + a.nz * front.nz) - (w.nx * front.nx + w.nz * front.nz) || w.len - a.len).slice(0, 3); let done = false;
+    for (const w of back) { const ban = new Set(), yaw = Math.atan2(w.nx, w.nz); for (let t = 0; t < 6 && !done; t++) { const q = pick(HOMES, zone, h1(seed, 503 + t), ban); if (!q) break; ban.add(q.name); const off = q.size[1] + .45, X = w.x + w.nx * off, Z = w.z + w.nz * off, L = fits(X, Z, yaw, ...q.size, q.flat, 1); if (!L) continue; put(q, X, Z, yaw, seed, zone, L); made++; done = true;
+        const set = FENCE[zone === 'kasi' ? 'kasi' : region] || FENCE.capetown, kind = set[Math.floor(h1(seed, 511) * set.length)], step = long(kind), end = q.size[1] * 2 + .75, tint = PAINT[kind]?.[Math.floor(h1(seed, 513) * PAINT[kind].length)] ?? 0xffffff, c = Math.cos(yaw), s = Math.sin(yaw), W2 = q.size[0] + .3;
+        const wall = (a, d, turn) => { const x = w.x + a * c + d * s, z = w.z - a * s + d * c, hx = Math.cos(yaw + turn) * step / 2, hz = -Math.sin(yaw + turn) * step / 2; if (x < PAD || z < PAD || x > T - PAD || z > T - PAD) return; for (const u of [-1, 0, 1]) { const k = cls(x + hx * u, z + hz * u); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === PAVEMENT) return; } if (busy(x, z) || !free(x, z) || lines.length && track(x, z)) return; const a0 = H(x - hx, z - hz), a1 = H(x + hx, z + hz); if (Math.abs(a0 - a1) > step * .3) return; items.push([kind, x, Math.min(a0, a1) - .03, z, yaw + turn, tint, -1, 1]); };
+        const N = Math.max(1, Math.round(W2 * 2 / step)); for (let i = 0; i < N; i++) wall((i - (N - 1) / 2) * step, end, 0); const D = Math.floor(end / step); for (const e of [-1, 1]) for (let i = 0; i < D; i++) wall(e * N * step / 2, end - (i + .5) * step, PI / 2); }
+      if (done) break; }
+  } } yield;
   // the ground between the buildings: yards, back lots, small parks. Backs to a wall where there is one, facing out.
   { const G = 9, N = Math.floor(T / G), DIR = Array.from({ length: 8 }, (_, i) => [Math.sin(i * PI / 4), Math.cos(i * PI / 4), i * PI / 4]); let last = '', last2 = ''; for (let c = 0; c < N * N; c++) { const g = c * 7 % (N * N); if (++n % 40 === 0) yield; if (items.length > most) break; const i = g % N, j = Math.floor(g / N), seed = Math.abs((tile.tx || 0) * 7919 + (tile.tz || 0) * 104729) + g, x = (i + .5 + (h1(seed, 471) - .5) * .7) * G, z = (j + .5 + (h1(seed, 473) - .5) * .7) * G, k = cls(x, z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || busy(x, z)) continue;
     let zone = at(x, z)?.zone; if (!zone) for (const [a, b] of DIR) if ((zone = at(x + a * 55, z + b * 55)?.zone)) break; if (!zone || h1(seed, 475) > FILL[zone] || k === BEACH && zone !== 'beach') continue;
@@ -84,9 +97,9 @@ const PI = Math.PI;
 
 /* The packed models, fetched once. */
 export class Kit {
-  constructor(base) { this.base = base; this.m = {}; this.extra = {}; this.ready = null; }
+  constructor(base, file = 'kit') { this.base = base; this.file = file; this.m = {}; this.extra = {}; this.ready = null; }
   load() {
-    return this.ready ||= Promise.all([fetch(this.base + 'kit.json').then(r => r.json()), fetch(this.base + 'kit.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
+    return this.ready ||= Promise.all([fetch(this.base + this.file + '.json').then(r => r.json()), fetch(this.base + this.file + '.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
       const P = new Int16Array(b, 0, j.n * 3), I = new Uint16Array(b, j.n * 6, j.i), o = j.n * 6 + j.i * 2, N = new Int8Array(b, o, j.n * 3), C = new Uint8Array(b, o + j.n * 3, j.n * 3), G = new Uint16Array(256); for (let i = 0; i < 256; i++) G[i] = Math.round((i / 255) ** 2.2 * 65535);
       const cut = (v, i, s) => { const p = new Float32Array(v[1] * 3), n = new Float32Array(v[1] * 3), c = new Uint16Array(v[1] * 3); for (let k = 0; k < v[1] * 3; k++) { p[k] = P[v[0] * 3 + k] * s; n[k] = N[v[0] * 3 + k] / 127; c[k] = G[C[v[0] * 3 + k]]; } return { p, n, c, i: I.subarray(i[0], i[0] + i[1]) }; };
       for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, get full() { const g = cut(r.v, r.i, r.s); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
@@ -112,7 +125,7 @@ export class Stage {
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
     const w = this.w; if (!w.surfaceOn || t.data.country && !t.data.town) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [];
-    const free = (x, z) => !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
+    const free = (x, z) => !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     const L = yield* layout(t.data, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || []); if (!t.props) return;
     const S = { t, L, cells: new Map(), boxes: new Map(), group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
