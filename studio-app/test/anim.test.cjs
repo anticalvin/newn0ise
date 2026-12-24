@@ -35,3 +35,11 @@ test('animate everything leaves the ground still and reports when it has settled
   for(const s of ['smooth','punchy','calm','playful','sharp']) assert.equal(A.auto(d,s),2); assert.throws(()=>A.auto(d,'x'),/Use smooth/);
   assert.equal(d.layers[2].anim,undefined); assert.ok(A.settled(d)>.4&&A.settled(d)<=d.duration);
 });
+test('a 3D model turns, tilts and zooms on the timeline without sharing its camera',()=>{
+  const l=D.layer('scene',{id:'m',start:1,dur:2}); l.type='scene'; l.asset={format:'studio-mesh',camera:{azimuth:22,elevation:12,zoom:1}}; const doc={duration:4,time:2,layers:[l]},first=l.asset;
+  assert.ok(A.turn(l,doc)); assert.equal(A.read(l,'cam.orbit'),202); assert.equal(first.camera.azimuth,22,'the earlier camera is untouched');
+  const b=A.bake(doc,3); assert.equal(b.layers[0].asset.camera.azimuth,382); assert.equal(l.asset.camera.azimuth,202);
+  A.turn(l,doc,-1); assert.deepEqual(plain(l.anim.tracks['cam.orbit'].map(k=>k.v)),[22,-338]);
+  A.setKey(l,'cam.tilt',1,500); assert.equal(l.anim.tracks['cam.tilt'][0].v,89);
+  const s=D.layer('shape',{}); assert.equal(A.turn(s,doc),false); assert.equal(A.read(s,'cam.orbit'),undefined);
+});

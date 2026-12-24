@@ -896,6 +896,8 @@ function av3Tick(t,dt){
   fxApplyPatches();fxTick(t,dt);autoTick(t,dt);
 }
 function fxInspector(o){
+  /* motion is made in Studio's timeline. Scenes saved with live effects keep them, and can still change or clear them here. */
+  if(!(o.fx&&o.fx.some(s=>s.id)))return;
   const r=sec(inspEl,'Effects',o.fx&&o.fx.some(s=>s.id)?'on':'');fxEnsure(o);
   o.fx.forEach((s,i)=>{
     const row=el('div','row');const sel=el('select','field');sel.innerHTML='<option value="">None</option>'+FX3.filter(e=>o.kind==='splat'?e[2]==='x':true).map(e=>`<option value="${e[0]}">${e[1]}${e[2]==='d'?' (deform)':''}</option>`).join('');
@@ -905,15 +907,6 @@ function fxInspector(o){
   });
   const c=el('div','chips');c.append(btn('Randomise','pri',()=>{fxRandomise(o,3);refreshInspector();}),btn('Clear','',()=>{fxClear(o);refreshInspector();}));r.appendChild(c);
   r.appendChild(el('div','note','Motion effects move the object. Deform effects bend the surface in Shaded view. Pick an audio source to make an effect follow the music, or Always to run it on its own.'));
-}
-function autoPanel(p){
-  const a=sec(p,'Auto');
-  const on=btn(AUTO.on?'Auto on':'Auto off','pri',()=>{AUTO.on=!AUTO.on;AUTO.last=AU.beats||0;if(!AUTO.on){controls.autoRotate=false;S.spin=false;}on.textContent=AUTO.on?'Auto on':'Auto off';on.setAttribute('aria-pressed',AUTO.on);bump();});on.setAttribute('aria-pressed',AUTO.on);
-  const top=el('div','chips');top.appendChild(on);top.appendChild(btn('Next now','',()=>autoStep()));a.appendChild(top);
-  chipRow(a,[['4','Every 4 beats'],['8','8 beats'],['16','16 beats'],['32','32 beats']],v=>String(AUTO.every)===v,v=>{AUTO.every=+v;});
-  const tg=(label,key)=>{const b=el('button','chip',label);b.setAttribute('aria-pressed',AUTO[key]);b.addEventListener('click',()=>{AUTO[key]=!AUTO[key];b.setAttribute('aria-pressed',AUTO[key]);});return b;};
-  const row=el('div','chips');row.append(tg('Visualizer','viz'),tg('Effects','fx'),tg('Camera','cam'),tg('Look','look'));a.appendChild(row);
-  a.appendChild(el('div','note','On the beat of the song (or every few seconds with no audio) Auto switches visualizer modes, re-rolls the effects on every object, moves the camera and can swap the look.'));
 }
 
 /* ---------- importers ---------- */
@@ -951,8 +944,8 @@ async function importOne(f){
   if(type.startsWith('video/')||['mp4','mov','webm','m4v'].includes(ext)){openScan('video',f);return;}
   if(type.startsWith('audio/')||['mp3','wav','m4a','ogg','flac','aac','opus'].includes(ext)){await loadAudio(f);if(!S.objs.some(x=>x.kind==='viz'))addViz('waterfall');setTab('scene');toast('Playing '+f.name);return;}
   if(type.startsWith('image/')||['png','jpg','jpeg','webp','gif','bmp','avif'].includes(ext)){await photoToRelief(f);return;}
-  toast('Loading '+f.name+' …',8000);
-  const buf=await f.arrayBuffer();
+  const wait=setTimeout(()=>toast('Loading '+f.name+' …',3000),700); // only slow files need saying
+  const buf=await f.arrayBuffer();try{
   if(ext==='glb'||ext==='gltf'){
     MISSING.clear();
     const g=await new Promise((res,rej)=>gltfLoader.parse(ext==='gltf'?new TextDecoder().decode(buf):buf,'',res,rej));
@@ -986,6 +979,7 @@ async function importOne(f){
   }else if(ext==='fbx'||ext==='usdz'||ext==='dae'||ext==='3ds'){
     toast('Convert '+ext.toUpperCase()+' to GLB first (Blender, or any online converter).');return;
   }else{toast('Unsupported file: '+f.name);return;}
+  }finally{clearTimeout(wait);}
   toast('Imported '+f.name);
 }
 const browseModels=()=>openModelBrowser({importFiles,toast});
@@ -2483,9 +2477,8 @@ function buildScenePane(){
   gJ.appendChild(btn('Open project','',()=>{const i=document.createElement('input');i.type='file';i.accept='.zip,application/zip';i.onchange=()=>i.files[0]&&importFiles([i.files[0]]);i.click();}));gJ.appendChild(btn('Copy look link','',lookLink));
   const note=el('div','note','Drop or import: glb, gltf (with its bin and textures), obj (+mtl), stl, ply (mesh, points or 3D Gaussian splat), splat, spz, ksplat, sog. Photos become relief. Videos open the turntable scanner.');disclosure(add,'Supported files').append(note);
   inspEl=el('div','object-editor');editPage.prepend(inspEl);
-  const motion=disclosure(objects,'Physics & animation');
+  const motion=disclosure(objects,'Physics');
   physHost=el('div');motion.appendChild(physHost);
-  autoPanel(motion);
   const env=disclosure(light,'Environment & background');
   const sE=sec(env);
   sE.appendChild(el('div','note','Environment strength changes reflections and image-based light, not the Studio ambient fill. Pick an HDRI in Material, or keep the studio room.'));
@@ -2664,7 +2657,7 @@ function refreshInspector(soft){
   }
   if(opened)for(const group of advanced.children)group.open=opened.includes(group.firstChild.textContent);
   const a=sec(inspEl);const ac=el('div','chips');
-  ac.append(btn('Edit faces','',()=>{window.__edit.toggle();paintBar();}),btn('Hide',' ',()=>{o.vis=false;o.holder.visible=false;renderObjList();bump();}),btn('Delete','',()=>removeObj(o.id)));a.appendChild(ac);
+  if(o.kind==='mesh')ac.append(btn('Animate in Studio','',()=>toStudio(o,'#from=3d-animate')));ac.append(btn('Edit faces','',()=>{window.__edit.toggle();paintBar();}),btn('Hide',' ',()=>{o.vis=false;o.holder.visible=false;renderObjList();bump();}),btn('Delete','',()=>removeObj(o.id)));a.appendChild(ac);
 }
 
 /* ---------- SCAN pane ---------- */
@@ -3160,7 +3153,6 @@ function buildHud(){
   $('#bMat').addEventListener('click',()=>{setTab('mat');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);});
   {const bl=$('#bLight');if(bl){try{const v=localStorage.getItem('n0.bright');S.bright=v==null?2:clamp(+v,0,3);}catch(e){S.bright=2;}const paint=()=>{bl.textContent='Light: '+BRIGHT[S.bright][2];};paint();bl.addEventListener('click',()=>{S.bright=(S.bright+1)%4;try{localStorage.setItem('n0.bright',S.bright);}catch(e){}paint();LGT.refreshSummary();bump();});}}
   $('#bGrid').addEventListener('click',()=>{S.grid=!S.grid;$('#bGrid').setAttribute('aria-pressed',S.grid);});
-  $('#bSpin').addEventListener('click',()=>{S.spin=!S.spin;$('#bSpin').setAttribute('aria-pressed',S.spin);});
   $('#bImport').addEventListener('click',()=>{$('#file').accept=FILE_ACCEPT;$('#file').click();});
   $('#bExport').addEventListener('click',()=>{setTab('export');if(!mqDesk.matches)sheet.setIdx(2);});
   $('#file').addEventListener('change',async e=>{if(e.target.onchange&&e.target.onchange!==null)return;await importFiles(e.target.files);e.target.value='';});
@@ -4266,9 +4258,10 @@ async function openInEffects(){
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
   window.__render=RND;}
 /* header cube: send the selected object to Studio (the link used to just open Studio empty) */
-{const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',async e=>{e.preventDefault();const o=objById(S.sel);
+{const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',e=>{e.preventDefault();toStudio(objById(S.sel));});}
+async function toStudio(o,hash='#from=3d'){
   if(!o||o===SKY||o===LIGHTO||o===GROUNDO){toast('Select an object first, then send it to Studio.',3500);return;}
-  try{await sendToStudio(o);toast('Sending to Studio…');location.href='studio-app.html#from=3d';}catch(err){toast('Couldn’t send that object: '+(err.message||err),5000);}});}
+  try{await sendToStudio(o);toast('Sending to Studio…');location.href='studio-app.html'+hash;}catch(err){toast('Couldn’t send that object: '+(err.message||err),5000);}}
 /* Back from another tool: reopen the saved scene, then the same object and camera */
 setTimeout(async()=>{if(!backPending)return;history.replaceState(null,'',location.pathname);try{
   let ret=null;try{ret=JSON.parse(sessionStorage.getItem('n0.3d.return')||'null');}catch(e){}

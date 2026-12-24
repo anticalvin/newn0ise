@@ -47,6 +47,9 @@ export function form(kind, n, seed, trade = 'fruit') {
   else if (kind === 'seats') for (let i = 0; i < n; i++) out.push([(i - (n - 1) / 2) * .95, r(i) * .3, (r(i + 5) - .5) * .7, 'sit', r(i + 8) > .35 ? 'chair' : 'crate']); else if (kind === 'vendor') { out.push(TRADE[trade].keeper); if (n > 1) out.push(TRADE[trade].guest); }
   else for (let i = 0; i < n; i++) out.push([(i - (n - 1) / 2) * 2.3, r(i) * .5, (r(i + 5) - .5) * 1.6, r(i + 7) > .5 ? 'phone' : 'stand', null]); return out;
 }
+/* a name for somebody you have talked to, always the same one */
+const GIVEN = ['Lerato', 'Sipho', 'Ayesha', 'Pieter', 'Nomsa', 'Riaan', 'Zanele', 'Themba', 'Fatima', 'Kagiso', 'Anele', 'Johan', 'Priya', 'Bongani', 'Chantel', 'Tshepo', 'Naledi', 'Imraan', 'Lindiwe', 'Marius', 'Refilwe', 'Dumisani', 'Shireen', 'Vusi'], KIN = ['Mokoena', 'Adams', 'Botha', 'Dlamini', 'Naidoo', 'Khumalo', 'Jacobs', 'Molefe', 'Van Wyk', 'Zulu', 'Petersen', 'Nkosi', 'Pillay', 'Sithole', 'Fortuin', 'Mabaso'];
+export const person = a => GIVEN[a.seed % GIVEN.length] + ' ' + KIN[Math.floor(a.seed / 31) % KIN.length];
 const NAMES = ['Ma Thembi', 'Bra Sizwe', 'Aunty Farida', 'Tannie Rina', 'Mr Naidoo', 'Mama Joyce', 'Oom Hennie', 'Sis Nandi', 'Uncle Achmat', 'Gogo Beauty', 'Ntate Pule', 'Miss Daniels'];
 const LINES = {
   keeper: ['Bread is fresh. The change is not.', 'Airtime, bread, cold drink. In that order.', 'No credit. My mother asked, and I said the same.'],
@@ -104,6 +107,6 @@ export class StreetLife {
   near() { const w = this.w, p = w.walker; let b = null, bd = 1.9; for (const S of this.sets.values()) if (Math.abs(S.t.ox + 500 - p.x) < 520 && Math.abs(S.t.oz + 500 - p.z) < 520) for (const id of S.ids) { const a = w.sim.actors.get(id); if (!a?.still || a.dead || a.tier !== 'near' || a.still.kind === 'swim' || !awake(a.still.from, a.still.to, w.sim.hour ?? 12) && !a.rig) continue; const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < bd) { bd = d; b = a; } } return b; }
   greet(a) {
     const w = this.w, me = w.life.daily.me, met = (this.met ||= new Map()).get(a.id) || 0; this.met.set(a.id, met + 1); let place = null; if (w.land?.on) { const l = w.land.pois(a.x, a.z, 900, p => p.n && /^(tourism|amenity:(cafe|restaurant|marketplace|pub)|historic|natural)/.test(p.k)); if (l.length) { const p = l[Math.floor(h1(a.seed % 9973, met, 3) * l.length)], d = Math.hypot(p.x - a.x, p.z - a.z); if (d > 60) place = { n: p.n, d: d < 950 ? Math.round(d / 50) * 50 + ' metres' : 'a kilometre', way: way(p.x - a.x, p.z - a.z) }; } }
-    a.greet = w.sim.time + 4; a.still.face = Math.atan2(w.walker.x - a.x, w.walker.z - a.z); me.met = (me.met || 0) + (met ? 0 : 1); w.say('“' + chat(a.seed % 99991, { hour: w.a.env.p.time, pose: LINES[a.still.kind] ? a.still.kind : a.still.pose, prov: w.life.daily.prov(), wind: w.a.env.p.wind, met, place }) + '”', 5200); w.a.hap?.();
+    a.greet = w.sim.time + 4; a.still.face = Math.atan2(w.walker.x - a.x, w.walker.z - a.z); me.met = (me.met || 0) + (met ? 0 : 1); if (met === 1) w.a.events?.emit('phone.meet', { name: a.still.name || person(a), role: 'Met in ' + (w.shell?.place?.() || 'the street') }); w.say('“' + chat(a.seed % 99991, { hour: w.a.env.p.time, pose: LINES[a.still.kind] ? a.still.kind : a.still.pose, prov: w.life.daily.prov(), wind: w.a.env.p.wind, met, place }) + '”', 5200); w.a.hap?.();
   }
 }

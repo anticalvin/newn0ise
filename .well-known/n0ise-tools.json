@@ -3232,7 +3232,7 @@
       "name": "motion.keys",
       "title": "Keyframe a property",
       "group": "Motion",
-      "summary": "Set the keyframes of one property of one layer; replaces that property's earlier keys. x and y are canvas pixels from the top-left, like everywhere else; scale and opacity are percent; rotation is degrees. An effect control is fx.<effect node id>.<control> (see effect.add). An empty list removes the track.",
+      "summary": "Set the keyframes of one property of one layer; replaces that property's earlier keys. x and y are canvas pixels from the top-left, like everywhere else; scale and opacity are percent; rotation is degrees. A 3D model layer also has cam.orbit and cam.tilt (degrees) and cam.zoom (0.3 to 3): orbit from 0 to 360 with linear ease is one full turn. An effect control is fx.<effect node id>.<control> (see effect.add). An empty list removes the track.",
       "target": "layer",
       "params": {
         "type": "object",
@@ -3245,7 +3245,7 @@
           "property": {
             "type": "string",
             "maxLength": 120,
-            "description": "x, y, scale, rotation, opacity or fx.<node>.<control>."
+            "description": "x, y, scale, rotation, opacity, cam.orbit, cam.tilt, cam.zoom or fx.<node>.<control>."
           },
           "keys": {
             "type": "array",

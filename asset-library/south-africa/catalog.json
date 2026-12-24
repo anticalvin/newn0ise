@@ -1626,9 +1626,603 @@
       "editableBlenderScenes": [
         "woodstock-hillside-house/WOODSTOCK-HILLSIDE-HOUSE.blend"
       ]
+    },
+    {
+      "id": "19-grocery-core",
+      "file": "packs/19-grocery-core.zip",
+      "source": "SA-GROCERY-02-CORE-KIT.zip",
+      "description": "Local daily food/groceries, takeaways and shelf stock: 21 original visual modules",
+      "validation": "21 valid GLB exports, 63,664 tris combined; 1 strict clean and 20 decorative thin-wall notices; no runtime claims",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 1423184,
+      "sha256": "07c8d1526bac7a4b07d5e41ebc334988c1f8621d82489dfab5f8e84187a3b67c",
+      "files": 132,
+      "glbCount": 21,
+      "glbs": [
+        {
+          "member": "sa-grocery-wave-02/models/bakery-sliced-loaf.glb",
+          "sha256": "44e3b7a9abd0a09a09eea97c5280279a2f18d55c61f8109af95b60ed0ba4d180",
+          "bytes": 126916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/boerewors-roll.glb",
+          "sha256": "6c0e74624acc5430402b49c31cdf8214209316567a804909cf151989a18f39f8",
+          "bytes": 126032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/braai-and-sons-takeaway-box.glb",
+          "sha256": "3615c74daadad7e1d6984d2140c5cecbe4048f7636afc3cda76ea40b29d353f2",
+          "bytes": 60416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/cape-gatsby-open.glb",
+          "sha256": "e20ad66754297e07f153bad5cfca1a743c3b2931f18666dfd668d9cd1851a527",
+          "bytes": 272416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/durban-bunny-chow.glb",
+          "sha256": "e20708f494dd7933b56bf76b6d0d6662a1aa3abc467bfdbb34d588f7ace9162d",
+          "bytes": 125148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/eish-energy-can.glb",
+          "sha256": "3729551c2bb4463fa3d30b87331c9af8e7dd3698241761d0e5c3a6f2e7d10420",
+          "bytes": 80108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/fish-and-slap-chips.glb",
+          "sha256": "cafa22dc38a0206eeeeb8d63b4787b3cdf45b724105418ab46944bb16c9e001e",
+          "bytes": 133300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/gogo-rooibos-bottle.glb",
+          "sha256": "6722c25f931de95eb865b45c030e81315b6590c1a86daa8dad3fd262348f1a73",
+          "bytes": 109604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/joburg-kota.glb",
+          "sha256": "0413d50484c5fc6cc21a66c7ec4b53767df4e265fb02223c66a8fa4b2a4de5bb",
+          "bytes": 77848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/koolkat-cooldrink-bottle.glb",
+          "sha256": "b42410f422161cc15895b6b33d33efad1a2e605ef6c14a2d6479e830b9beaf35",
+          "bytes": 103880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/maize-meal-sack.glb",
+          "sha256": "e279c9f7d95e87ea3f7bd5aa2140461f99022c315dc9b3ceb1b6cbd11fae6a4e",
+          "bytes": 53900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/market-orange-crate.glb",
+          "sha256": "f827a068fe0bf559f731219eca30490a31ac012d60e8bcf8d33fe950a7d801c9",
+          "bytes": 405688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/milk-one-litre-carton.glb",
+          "sha256": "9285f561414f42be7e45967a2878c7ed4e635ae58df17412fdba1dfeb603e2c6",
+          "bytes": 49220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/padkos-crisps-packet.glb",
+          "sha256": "2a610c82d647030b9aa8e39d8782f08403b14d06254af84b288366bf1f670d4e",
+          "bytes": 56988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/rice-sack.glb",
+          "sha256": "e7c946273be050dad3035ec1d3fa8082d5351064a2bdfe8332f04090efbb3721",
+          "bytes": 42012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/six-egg-carton-open.glb",
+          "sha256": "187ff9a04229f41d0aa5f0a4290338f63644365f4626608a8440bb8aabae717e",
+          "bytes": 81392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/spare-grocer-hand-basket.glb",
+          "sha256": "64c6e65bb7257b41e8c77f41fc2d3a8351d4fa08f74680080d50110e47922537",
+          "bytes": 248600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/tannie-bets-rusks-carton.glb",
+          "sha256": "18cb539d3691e0b764919852d9f893e4bd66f345a9de949c9d16f51c4226a9c6",
+          "bytes": 51360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/tomato-punnet.glb",
+          "sha256": "754b4b8266c77714e3e1facf6566adc7b9eae03cc754a14693f45383bc1e4f5c",
+          "bytes": 104316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/vanilla-icecream-tub.glb",
+          "sha256": "d1085e66f64bf104c7ad96d6a2e849c7a5330769862d5f665d71ab575d08a633",
+          "bytes": 63520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-grocery-wave-02/models/vetkoek-fried-bread.glb",
+          "sha256": "4ae8deef8e35df7f1c870ce9e5d3cc43e371ba6c6a81bd57b7ab3ba4ff1e946e",
+          "bytes": 90272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "20-game-inventory",
+      "file": "packs/20-game-inventory.zip",
+      "source": "SA-GAME-INVENTORY-WAVE-02.zip",
+      "description": "Twelve original sports, utility and fictional arcade reward visual inventory props",
+      "validation": "12 valid GLB outputs with cosmetic thin-wall warnings (not strict-clean); decorative prop meshes only, no operational mechanisms or runtime tests",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 790816,
+      "sha256": "d06a8cfa7f26a120a4a13b61d5f51c2494ec348109a9a75d3766e908e6692aaa",
+      "files": 77,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "sa-game-inventory-wave-02/models/arcade.pulse-token.glb",
+          "sha256": "9941eea466913e8b93af9ece39690b9a31b924ed3700bd7349ef84c1748e6937",
+          "bytes": 10588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/sport.training-headgear.glb",
+          "sha256": "202a7561663744b1e32fb4f4cde8b277a18234e765d8e057fd562f837330064d",
+          "bytes": 63300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/utility.first-aid-pouch.glb",
+          "sha256": "032b43adf912796a74e648c40f85251537a9038752498e28f9a705ecf9cf8d5e",
+          "bytes": 30292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/sport.boxing-gloves.glb",
+          "sha256": "74ea325f5ee46685c9f13bb94501112ebb522c7bbc7fe7a15592afe61ab87590",
+          "bytes": 108576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/sport.cricket-bat.glb",
+          "sha256": "2d033b696737c21a59f31e9af3b1f4effa1d9fc972eba02909495862eaabcd7b",
+          "bytes": 77568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/arcade.guard-emblem.glb",
+          "sha256": "dd262d5ff4be5cacbd42d5e3117921a0ed693eab82005a262b4677ea7ec38c83",
+          "bytes": 10448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/sport.shin-pads.glb",
+          "sha256": "606f1c5ab2b2504913ecc2f36a6b18091b6bc7673ca21a48754bff0b8404c7cb",
+          "bytes": 66532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/utility.water-bottle.glb",
+          "sha256": "43e7a293df46a194e914561f5f71ac970519dbeb2f42abbff1b46c8cd6f2030f",
+          "bytes": 24808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/utility.portable-radio.glb",
+          "sha256": "6692deefd0aa442ef618d5e01ace4308b524e3ad548f11b98a7846a92261e17c",
+          "bytes": 32432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/arcade.prism-charm.glb",
+          "sha256": "8f20aa14b9c353808aa1db6dd80b6a3432bee5f8060e4d70513eb26d7d5e1a31",
+          "bytes": 41576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/arcade.sunburst-medallion.glb",
+          "sha256": "79cb0eded16e8e391bfea6a0b0038ef89139ad39c3dfab9f2ed7bd61374efd87",
+          "bytes": 69088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-game-inventory-wave-02/models/utility.flashlight.glb",
+          "sha256": "f09eb6793d693cfc38ba256fb5a4649caf19a54d411e4110fe7ffa6769b20646",
+          "bytes": 66964,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "21-spaza-fixtures",
+      "file": "packs/21-spaza-fixtures.zip",
+      "source": "SA-SPAZA-02-FIXTURE-KIT.zip",
+      "description": "Spaza fixture system: 18 original shop furnishings and assembled representative corner-store",
+      "validation": "18/18 native CLI modules strict-clean; separate assembled GLB/Blender specimen 12/12 sampled clearance rays; runtime collision/nav not tested",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 1255156,
+      "sha256": "e303c5c6384e1cc8bac4cdc7c8791086393270d360100ec8d345d03423dc3130",
+      "files": 84,
+      "glbCount": 19,
+      "glbs": [
+        {
+          "member": "sa-spaza-wave-02/SPAZA-CORNER-SHOP.glb",
+          "sha256": "b4f444ff1b9720453cf503bde80333c88f7b8a15ed03f534c7c0988ce6bc1fe6",
+          "bytes": 1256896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/01-masonry-wall.glb",
+          "sha256": "da080890b6cfa6fb4fd2150d9b4992623406da61a407193e23cd4430e4038799",
+          "bytes": 4628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/02-service-window.glb",
+          "sha256": "b4ac251ad4c0bff86761123b5d9aae3f63eb4c330e22b7039c0ff846eef7cce9",
+          "bytes": 16556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/03-entry-jamb.glb",
+          "sha256": "f7d1761982a63ae79a58777b40c888792eaab6e05a824d299d38e84cf955d454",
+          "bytes": 6824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/04-open-roller-shutter.glb",
+          "sha256": "22d969e8480e8a862ec8b77026dfe19b23d9b7b0e5be8d80753b68421ce85773",
+          "bytes": 8636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/05-trade-counter.glb",
+          "sha256": "44186549996b96480b3f4ce0fb7592475dfed410eb898eb99ddfcfc965313d1d",
+          "bytes": 12968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/06-register-till.glb",
+          "sha256": "8defdba5d7a87fd27b5c5faf4e41b5ebabfc9b40ece660133a31ba20fe2ac85f",
+          "bytes": 15852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/07-wall-grocery-rack.glb",
+          "sha256": "0774ca9cd7d4c8e767410d0dac491641281af900d090b3a83d8d801d66f9ec9d",
+          "bytes": 15452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/08-low-double-gondola.glb",
+          "sha256": "fe9b175a4b670e195d672bd2f810affc9d2ebba7ce9f37c89bd65ab7452a918b",
+          "bytes": 14044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/09-upright-drinks-cooler.glb",
+          "sha256": "c79fd4a1de1568542f5446ded654f2075379017714b7967e7f976c8bce74fe4a",
+          "bytes": 17660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/10-chest-freezer.glb",
+          "sha256": "c740a9e3315094a58f6ed7498e157a61db0214f2e121459e080f183553dc9380",
+          "bytes": 14772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/11-mesh-stock-crate.glb",
+          "sha256": "262472840d7fddf28713d0d498d70ed7ab0b5a3f61023ccb00bbe387646238be",
+          "bytes": 16188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/12-bulk-store-pallet.glb",
+          "sha256": "7b6ecf21f8baf6a34319667cdc8c01187d5fb6cb59d08843212721ab248ab516",
+          "bytes": 14416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/13-corrugated-awning.glb",
+          "sha256": "eb3a00d9d2ad77571d2fb73cfc7d9daa578872e37321878b9ab8678b5c915b77",
+          "bytes": 31300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/14-queue-rail.glb",
+          "sha256": "052be27417ec8dabb4fce0bdbb198c935827b90502a0fdc9f8088f460bb62ff9",
+          "bytes": 5400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/15-sidewalk-apron.glb",
+          "sha256": "22a2e9bad1321b49fe43548aac5b3803fdef13c6fd8cfe11b77780e4470a54fe",
+          "bytes": 30948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/16-shop-sign-panel.glb",
+          "sha256": "10015f23c5658ea38a4ed3d9a6c2dea6d29843eb898e7d68e920c249f08ede2d",
+          "bytes": 3948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/17-outdoor-bench.glb",
+          "sha256": "ff54cda001a84d081100fbced9d158523bdea5b1d25f85d23b9e9c1862eed190",
+          "bytes": 7176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-spaza-wave-02/glb/18-stock-bay-backdoor.glb",
+          "sha256": "34a3395809b65f8113a30784da306cf5e38b6b9bec96fecc17e9927b7212dd1a",
+          "bytes": 9012,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false,
+      "editableBlenderScenes": [
+        "sa-spaza-wave-02/SPAZA-CORNER-SHOP.blend"
+      ]
+    },
+    {
+      "id": "22-everyday-stoep",
+      "file": "packs/22-everyday-stoep.zip",
+      "source": "SA-EVERYDAY-WAVE-02.zip",
+      "description": "Sixteen independent household, patio, laundry and ordinary outdoor domestic props; composed stoep previews",
+      "validation": "16 valid outputs; 15 strict clean, one decorative thin-wall warning; no runtime navigation/physics tests; optional Blender scene kept in private handoff only",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 3210200,
+      "sha256": "41dff529dcb80bf4837b9b42a53e5beb522df0abbd00505ae6898b91dacca6ad",
+      "files": 71,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "sa-everyday-wave-02/models/braai-tongs.glb",
+          "sha256": "d91aac83ce813ee707f804e4d46daec08281f7fd8d2d9eccdd4fb9373850d223",
+          "bytes": 17144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/delivery-parcels.glb",
+          "sha256": "74bb50c7a8a7bf72f52f2e9cec3448fd43adea3375deb79230ce938060dbf0f6",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/enamel-serving-plate.glb",
+          "sha256": "b8d6dd345c26ebbc089df4b49af7be33ee3569faba9129909b9e1902ee593966",
+          "bytes": 41724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/freestanding-rectangular-braai.glb",
+          "sha256": "e2bb4c7c505091ffa3fcbdabdf964e56ce1f11ef5a42a7dea85f65cc17e0dce8",
+          "bytes": 162044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/galvanised-cleaning-pail.glb",
+          "sha256": "f8ecada49414b23c0e07633d84cbbee81b475bc723fb02eced380c625351d5b2",
+          "bytes": 62256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/insulated-cooler.glb",
+          "sha256": "5930184b3afb2eecbf341f20600d9308b14849d9b97816f8aa6cd59b1d1483ac",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/patio-armchair-ivory.glb",
+          "sha256": "8e6634e433f4c02e2f54d29e2374d0d875da117ad87c8fae7dd027c682ef32a2",
+          "bytes": 81884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/patio-armchair-teal.glb",
+          "sha256": "88a3f64b7b9b16bea62a37af16e0fd16bf616da1bda7b305e82946166dbadc6d",
+          "bytes": 81884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/plastic-wash-basin.glb",
+          "sha256": "df0dbc50f9d510930a45a6532f27b67e178dee3695fcf82edad821c727de80a9",
+          "bytes": 7548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/portable-toolbox.glb",
+          "sha256": "aad9bdb89015b9476e9b5daa385ba2bbb5629105e0ac8e594f4930e91103d5d3",
+          "bytes": 27020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/removable-braai-grid.glb",
+          "sha256": "ba0682c89d7c74afc7101e7809c9be47ff838fe07b77c5c42a8730d25edfc5f0",
+          "bytes": 21336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/round-patio-table.glb",
+          "sha256": "a7856d5f9fbddfec97ce986196f2d278f63bb42dbd8ab07b25a38e45a20fcf0a",
+          "bytes": 45700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/terracotta-stoep-succulent.glb",
+          "sha256": "e0793135d1eebc4a67d683022d2d74c50e4351c76dc25bb1ac79211bd4405bb3",
+          "bytes": 51920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/vented-laundry-basket.glb",
+          "sha256": "7243cda82f5c45f4d9dd4720ddf318ff3e44274f475c0610468c93b284b90734",
+          "bytes": 29180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/washing-pegs-set.glb",
+          "sha256": "3b96b50c5068396b0b7528c5d038191e2a2a3cadb9cf466488a54d15f0683408",
+          "bytes": 31296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-everyday-wave-02/models/yard-platform-broom.glb",
+          "sha256": "7ed1f3176e49c84a068019d00812d835da32bbca48f3f3be091df78837cf53b0",
+          "bytes": 35548,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "23-backyard-domestic",
+      "file": "packs/23-backyard-domestic.zip",
+      "source": "SA-BACKYARD-02-DOMESTIC-PARCEL-KIT-CORE.zip",
+      "description": "Backyard dwelling typologies, yard domestic routines and shared services; cohesive parcel and modular originals",
+      "validation": "18/18 strict clean; 35,872 tris compound, 46/46 actual static route rays; runtime integration untested",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 1185755,
+      "sha256": "063c3f2d352953a05c735ba18bc26598a26a741097d783eec999f36c1ee54130",
+      "files": 81,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/BACKYARD-02-COHESIVE-PARCEL.glb",
+          "sha256": "7f18cc209c3519855f4b75f9fa146efa6730195a20882c5dc9fa557a590f925f",
+          "bytes": 1858712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick-step-stoep.glb",
+          "sha256": "b6db9b6d3339cb0cdb5c542e290a94dd2bd57b96ef1ae0fb12af3d41e214ed8e",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cedar-sage-backyard-room.glb",
+          "sha256": "a44897d18e02a8099894e6398456a21984abbd334bb424b2c2a14f2042c45881",
+          "bytes": 506280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/corrugated-repair-skin.glb",
+          "sha256": "5731229ca079282c0e89fa551259c9a8185930a9740db94618ae480c279e6020",
+          "bytes": 57436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/curtained-awning-window.glb",
+          "sha256": "8813145e080816ce4e1f894468b2ded6b88bdb315715ba879b28a55b07a10bfa",
+          "bytes": 51764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/domestic-room-furniture.glb",
+          "sha256": "1b1706f65d1df93410af97e5ac1ea4b4696fc49cc5b6e90bf2059ff274855b0e",
+          "bytes": 51760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/gable-roof-frame.glb",
+          "sha256": "7eac03d56037a1b31ea69e27b8932750907365462d4db57aefd519f307885401",
+          "bytes": 65260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/household-service-basin.glb",
+          "sha256": "ae3c538a80b182772ed2290ef6db65e96fecd2133cd97afd3d3c22eb6f70b08a",
+          "bytes": 24380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/lined-wall-section.glb",
+          "sha256": "0016ce6297412a6b58e6e9a94dc598d248944f25a717ffb6ea54fcc3ecdf0d16",
+          "bytes": 18020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/molded-water-tank.glb",
+          "sha256": "e373f645230d8d6a3254791005d821c30c8d1ddb682b6c8058019ead73bf168e",
+          "bytes": 40328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rain-gutter-downpipe.glb",
+          "sha256": "0f490df11f1f267c03faf3c3f7f85220e5127c88288a346aa9272117e6b495a6",
+          "bytes": 12452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/shed-roof-frame.glb",
+          "sha256": "ce4718c4dce8f38b2420f8e0c407adff61a47b9f690efe94e177bd908586fe4b",
+          "bytes": 29200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sheltered-cook-nook.glb",
+          "sha256": "6cfaa51a87722f9e4e69895ff8d3a1d728a5e84ca4ed9c2992198b21a4a91f1c",
+          "bytes": 100624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/swing-entry-open.glb",
+          "sha256": "eb74091bbadc1552fdd0cd35a9c2199398a74c71d9e52279e3370134fc28dc3e",
+          "bytes": 16036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/two-line-laundry-rack.glb",
+          "sha256": "618554928400184da329a8061477646b08a948e62aa4be2711061985cdecb301",
+          "bytes": 21652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/vent-louver.glb",
+          "sha256": "1d027c6607d60bd1360d3aa6c3ae5219910eb8a694ea3b8b71b4c2b98b53aef6",
+          "bytes": 32872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/yard-boundary-open.glb",
+          "sha256": "37e8991b66b400a65d2268554392b781755dc11c0a18accbb944671a4984a0b5",
+          "bytes": 27012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/zinc-terracotta-backyard-room.glb",
+          "sha256": "d1768195a454159a50417d9d8554b49c17ae2e91ae658bc90c3a336072768d6f",
+          "bytes": 667072,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 225,
+  "glbTotal": 311,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

@@ -42,18 +42,30 @@ export class Decks {
   at(x,z,ground,last,way){
     const cell=this.cells.get(Math.floor(x/16)*128+Math.floor(z/16));
     if(!cell)return ground;
-    let height=ground,score=way!=null?Infinity:Math.abs(last-ground)+.36,bare=way==null;
+    let height=ground,score=way!=null?Infinity:Math.abs(last-ground)+.36,low=null,ys=null;
     for(const {A,B,C,dx,dz,ex,ez,det,id} of cell){
       if(way!=null&&id!==way)continue;
       const u=((x-A[0])*ez-(z-A[2])*ex)/det,v=(dx*(z-A[2])-dz*(x-A[0]))/det;
       if(u<-.001||v<-.001||u+v>1.001)continue;
       const y=A[1]+u*(B[1]-A[1])+v*(C[1]-A[1]);
-      if(bare&&y>=ground&&y-ground<1.2){height=y;score=Math.abs(last-y);bare=false;continue;}   // nobody stands under a road this low: the ground beneath it is not a choice
+      if(way==null&&y>=ground&&y-ground<1.2&&(low===null||y>low))low=y;   // nobody stands under a road this low: the ground beneath it is not a choice
       const d=way!=null?0:Math.abs(last-y);
+      if(way==null)(ys||=[]).push(y);
       if(d<score){height=y;score=d;}
     }
+    if(height===ground)return low!==null?low:height;
+    if(ys?.length>1){ys.sort((a,b)=>a-b);for(const y of ys)if(y>height&&y-height<1.2)height=y;}   // nor between two roads: where they part, or join, the upper one carries you
     return height;
   }
+}
+/* The level under a wheel, from the squares around it: all = [[decks, x, z]...], each point in that square's own metres. Two roads that meet at an angle, or at the edge of a square, leave a
+   sliver with no road drawn in it; whoever was up on the road there stays on it instead of dropping through. */
+const REACH=[.7,1.6];
+export function level(all,ground,last,way){
+  const pick=(dx,dz)=>{let h=ground,s=Infinity;for(const [d,x,z] of all){const y=d.at(x+dx,z+dz,ground,last,way);if(y===ground)continue;const e=Math.abs(last-y);if(e<s){s=e;h=y;}}return way!=null||s<Math.abs(last-ground)+.36||h-ground<1.2&&h>=ground?h:ground;};
+  const h=pick(0,0);if(way!=null||!(last-h>.6)||last-ground<.6)return h;
+  for(const r of REACH)for(let k=0;k<8;k++){const y=pick(Math.cos(k*.7854)*r,Math.sin(k*.7854)*r);if(y!==ground&&Math.abs(y-last)<.45)return y;}
+  return h;
 }
 
 // Compact triangle index for pedestrian contact. The baked grid is below the

@@ -68,7 +68,7 @@ export class Trains {
     if (this.m) return; this.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: .12 }); this.glow = new THREE.MeshStandardMaterial({ color: 0x9a978a, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 }); this.m = {};
     for (const t in CARS) { const m = this.m[t] = new THREE.InstancedMesh(model(t), this.paint, 26); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; if (t === 'box') m.setColorAt(0, C3.set(0xffffff)); this.group.add(m); } for (const t of ['loco', 'coach']) { const m = this.m[t + '+'] = new THREE.InstancedMesh(lit(t), this.glow, 26); m.frustumCulled = false; m.count = 0; this.group.add(m); }
   }
-  lines(x, z, r) { return this.w.land.lines(x - r, z - r, x + r, z + r, k => k === 16); }
+  lines(x, z, r) { return this.w.land.lines(x - r, z - r, x + r, z + r, k => k === 16).filter(l => !l.tunnel); }   // an underground line has no train you could see, and none may run over the ground above it
   /* rail height over a place on the line: the bridge as it is drawn where one stands, the ground otherwise */
   y(o) {
     const w = this.w, l = o.way; if (l.bridge) { const t = w.tileAt(o.x, o.z), r = t?.data?.rails?.find(q => q.span?.id === l.id); if (r) return levelAt(r.span, o.x - t.ox, o.z - t.oz) + RAIL; }
