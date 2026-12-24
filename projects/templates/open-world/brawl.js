@@ -184,7 +184,7 @@ export class Brawl {
   rigHit(a, o) {
     const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return null; this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
     ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); }
-    a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0;
+    a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0; if (o.fell >= 1 || dead) W.life?.daily?.errands?.dropped(a);
     W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead });
   }
   hurt(a, o) {
@@ -199,7 +199,7 @@ export class Brawl {
     if (Math.random() < Math.min(1, o.fell + weak)) { this.fall(a, o.yaw, 3.5 + Math.random() * 3 + (o.crit ? 1.5 : 0)); if (o.crit) this.w.say('Critical hit', 1000); }
     else { a.stopT = T + 0.6; a.yaw = Math.atan2(-nx, -nz); }                 // staggers, turns to face you
   }
-  fall(a, fromYaw, secs) { const T = this.w.sim.time; a.downAt = T; a.down = T + secs; a.fallDir = Math.cos(fromYaw - a.yaw) > 0 ? -1 : 1; this.stats.knockdowns++; }
+  fall(a, fromYaw, secs) { const T = this.w.sim.time; a.downAt = T; a.down = T + secs; a.fallDir = Math.cos(fromYaw - a.yaw) > 0 ? -1 : 1; this.stats.knockdowns++; this.w.life?.daily?.errands?.dropped(a); }
   /* a bullet at height h (metres above the ground): head and knees are the critical spots */
   shotPed(a, h, yaw, base = 20) {
     const head = h >= 1.48, leg = h < 0.5, crit = head || leg, k = head ? 3.25 : leg ? 0.8 : 1.3;      // a pistol round (20): head 65, body 26, knee 16
