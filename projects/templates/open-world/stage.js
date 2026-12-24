@@ -52,7 +52,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
   const recent = []; let plots = 0;
   for (const o of roads) for (let s = 14 + 12 * h1(o.seed, 431); s < o.L - 10; s += 23) {
     if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .3 : .86) || plots > 74) continue;
-    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-3)), q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
+    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-5)); for (const k in LOTS) if (recent.filter(n => n === k).length >= (LOTS[k].most ?? 4)) ban.add(k); const q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
   } yield;
   // then the edges of every street
   for (const o of roads) { const home = /residential|living_street|service/.test(o.r.c); for (const sd of [1, -1]) {
