@@ -1,0 +1,1430 @@
+{
+  "schema": "n0ise-sa-authoring-library/1",
+  "purpose": "Optional design-time packs; no runtime loading or integration implied.",
+  "packs": [
+    {
+      "id": "01-streetlife-architecture",
+      "file": "packs/01-streetlife-architecture.zip",
+      "source": "SA-REUSABLE-ASSET-LIBRARY-51.zip",
+      "description": "Street life and architectural modulars (includes 16 Wave 02 architectural outputs)",
+      "validation": "51 authored models; architecture 16/16 strict clean, see individual validation",
+      "provenance": "Original asset designs; each pack\u2019s licence ledger",
+      "bytes": 1934790,
+      "sha256": "e69d48545b0d22ab3e8dd3c12ffe5bb1eef1968916ffda00aeb3c7378eb160af",
+      "files": 335,
+      "glbCount": 51,
+      "glbs": [
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-balcony-rail-deck.glb",
+          "sha256": "0ca0851cdc1959f7a27d42eff19c4665a7edc56a1828b0f21a7f467977a52b07",
+          "bytes": 34552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-bokaap-terrace-front.glb",
+          "sha256": "348eeaab75ce7cf4681f8b59205ce62da7c36b13d10ea73d4f9ead3abb385f92",
+          "bytes": 16232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-brick-pier.glb",
+          "sha256": "b17d858892efa60d6d17bd006d2151eb2b1bbdf6f15df027040402407c2b4096",
+          "bytes": 43572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-burglar-bars-window.glb",
+          "sha256": "1e8ce4e87241802bfdc0b40acc40bb285d54310ae4f6aef553d08956e0010d1c",
+          "bytes": 13688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-corrugated-veranda.glb",
+          "sha256": "84472fe6b37d56b778ba54ebd050f9bdc71bfe9405d7cc9ffce3c227e0d9c505",
+          "bytes": 19948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-entry-portal.glb",
+          "sha256": "c4b07294db18a0f5344f783e66b362a714cc446856f33378333252ab42431a45",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-garage-portal-open.glb",
+          "sha256": "b5fa26923c00f7815934fda803493944620a6298d1d45af3b49f9701052efbc8",
+          "bytes": 8316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-palisade-bay.glb",
+          "sha256": "01f1c47c3ca20e0374d1ca1c4f3ea51d7ab0cfc418f1b3a8e4d0991ac5710c68",
+          "bytes": 30248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-patched-plaster.glb",
+          "sha256": "68afc47228cad80af2ebbb2cc2ce02a314f687c4edaba8e1681874e51c75b770",
+          "bytes": 25608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-privacy-slats.glb",
+          "sha256": "8893ff3d142659744c66233345915ee81f78e05ec6a921ecfe4840e70e3a4f2e",
+          "bytes": 17292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-retaining-bay.glb",
+          "sha256": "5d89561ad2eb1b599d70c00959518ff3ee72a0c76b2787c7d957d3aa0128d32f",
+          "bytes": 32820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-roller-shutter-leaf.glb",
+          "sha256": "17067f3f7c475af0eb0854a49779e2769f68a1e4c3bbbc82802d893ca44f5eed",
+          "bytes": 27392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-shopfront-open.glb",
+          "sha256": "fad67759e8d90b7d955abf6d5871372085735dd9befc715dabaf621460f1e315",
+          "bytes": 16232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-sliding-gate-open.glb",
+          "sha256": "d362d0a46ae3c8b67aa2e274613769907fdffa717e08011d744ac67c33581903",
+          "bytes": 24212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-stoep-seatwall.glb",
+          "sha256": "3dabd6d5315926fa2d99d578b8f0753c743dab8a4f561da63f0a97d31d1d3857",
+          "bytes": 5772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/architecture/glb/sa-arch-stoep-stairs.glb",
+          "sha256": "c29e23b0819c00f61741b3d45238ce335cf518153a2569783014fdef52387c97",
+          "bytes": 8636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/coast.surf-rack.glb",
+          "sha256": "53455b121125f19e1ac45d769843b6898c46c1141fa3f611cb6d6dece9dcba3b",
+          "bytes": 21392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/domestic.sliding-gate.glb",
+          "sha256": "372cc678a740522f67fb3868eba30c8ad844ab8a4373ab3096cb27f8d743c6a0",
+          "bytes": 19132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/domestic.wash-basin.glb",
+          "sha256": "79309f6bf48d5eccdba9bfecf53a1b4cecb425a7a2047269c5c8203477defd60",
+          "bytes": 10608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/domestic.water-drum.glb",
+          "sha256": "dd07ba4c769dc1c96451c6c722267818c0046e94cc1115a5b587306f2006e5f5",
+          "bytes": 62160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/facade.stairs.glb",
+          "sha256": "d609daff6b2e5bea9378a79eadf52c3b1b485f89ae7f113c16e9241b636add5f",
+          "bytes": 7208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/facade.stoep.glb",
+          "sha256": "16eda6750abd1f0873b932d6c3b9134ab2ebd316577ce719b6a0de5eacdc1b15",
+          "bytes": 5048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/food.coffee-cart.glb",
+          "sha256": "ed9bb4121c5ee2ac092ec2273d46cca1049034bb5e65f9103ba6cea3cddc582e",
+          "bytes": 17164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/food.drum-braai.glb",
+          "sha256": "9605243ee5ba52f3258fbe24109735de85e7bea3ef95c8665661d68c075ad843",
+          "bytes": 18288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/food.takeaway-cart.glb",
+          "sha256": "cfe51369da4f5c6ca6d8288a245ce89172ceab5d209cdce25e2101ddf71943f5",
+          "bytes": 22668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/fuel.dispenser.glb",
+          "sha256": "9c5360210888c091aeb19290c2ba068f73c9287f074608ee524f4b0df87c7267",
+          "bytes": 14400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/fuel.price-pylon.glb",
+          "sha256": "54930508f0403c75fbdcbc7c08d5b547931be21236a5d3729ee6797042221413",
+          "bytes": 28008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/fuel.pump-island.glb",
+          "sha256": "28967e1f4a0fcf43dff932e748bc19366f9541f3af3da87159689f36e1ec4016",
+          "bytes": 13828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/garage.roller-shutter.glb",
+          "sha256": "578e22148647745ee3acc981c2441d88e323c79dedfd4bcc046a7b09050bc821",
+          "bytes": 17676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/harbour.fish-crate.glb",
+          "sha256": "1f02e27440b896bd96f7133dd37e0e142cee01f7ad51f80c3b638294bb424074",
+          "bytes": 24000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/harbour.mooring-bollard.glb",
+          "sha256": "ece3f7d4f6470f72c2ab17227bd1e62f80603a5071fd287e785976ad2a18d10e",
+          "bytes": 10252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/interior.fridge.glb",
+          "sha256": "34dbd99365b8e7f80f29e90042e67f58c0c3a0d5419e534d9bd62e9b20a621c5",
+          "bytes": 13068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/interior.water-dispenser.glb",
+          "sha256": "c203833f8ce20b86b6357c5d430243b0a25f7f4f3c7b074f40c693267df9b7ad",
+          "bytes": 10768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/nature.fynbos-shrub.glb",
+          "sha256": "d85515c521f408a7a6558d1e0923e090b30cc3ea2fb6e6db0d749e28d1349a4c",
+          "bytes": 50564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/product.energy-can.glb",
+          "sha256": "9198eefeed635394129ddccb50de318ac5fcfc0ba73c7664eb35872a152f4998",
+          "bytes": 14400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/street.parking-marker.glb",
+          "sha256": "b323d93678d1f447a87783c6464ef1406c9d53dc5a8b9009b26c9cda81063c09",
+          "bytes": 6772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/street.wheelie-bin.glb",
+          "sha256": "f721b9cc759a0a29249740cbe527013d3f42fe52a3f22dc192f3c37a6b36c302",
+          "bytes": 18228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.barber-chair.glb",
+          "sha256": "05676e5fea6b4f6d659c32fce839affdc1cbbb177fb2f7b0ea35edc7ddbf36c7",
+          "bytes": 17156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.canopy.glb",
+          "sha256": "ef22848825ac984c7f6d572c06734e82f36a6ae800fc1c5863da1df984116884",
+          "bytes": 13488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.clothing-rail.glb",
+          "sha256": "88913d883156111760e932089b6ee1bc8db9ab043d9a80931a969cd65ee771d3",
+          "bytes": 15076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.folding-table.glb",
+          "sha256": "48f4328200c9c39240e6dff7681230b5371b64cbe9fd544e113dee915ef6958d",
+          "bytes": 10252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.fruit-display.glb",
+          "sha256": "3750c2a483e35a4dddd494e6910976ce3a5a04b0ff23f977772a64b6a45b094b",
+          "bytes": 161144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.locker.glb",
+          "sha256": "90e5324ae4023b127488a9bf08eb2c7c0609bdd7e6a1b5ed4d3f134921f0f457",
+          "bytes": 10260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.produce-crate.glb",
+          "sha256": "3b1357348dd2c1a0361221a2053666af04ff122ae9fbaab45077450bb6fe7ba8",
+          "bytes": 26740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.shades-display.glb",
+          "sha256": "7f0c97bfb4c71435aeb528d7cfc29631c55b6dd63f2d807c65b9570d68fcdbf8",
+          "bytes": 177128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.shoe-display.glb",
+          "sha256": "f633be80d231c65f9508be82c27ec2eee58781bed9f58cbd034076ba2684254a",
+          "bytes": 48720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.spaza-kiosk.glb",
+          "sha256": "3e1957baa2dadde15cc2c63060118109d95c4d885e9705bc03b42cf5f11a091f",
+          "bytes": 37516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.sunshade.glb",
+          "sha256": "f92ba731927552e9d7125fa4b34053ab5cb39f482ddf457147964b9accd6789d",
+          "bytes": 17600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/trade.trolley.glb",
+          "sha256": "b5ac7f8f86d0a6095413e4efbec78b743bc386997b2a656bbabea7dd8c4f63a1",
+          "bytes": 15652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/transit.bus-shelter.glb",
+          "sha256": "69acd4ad1d7e2ad2e030ac36bba49bf3ffa0f995a0a7330019b46a6caf6b5877",
+          "bytes": 16032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SOUTH-AFRICA-ASSET-LIBRARY/assets/south-africa/streetlife/glb/transit.rank-sign.glb",
+          "sha256": "9f4a7cf8d85594879e7d31b4e9a036b0f03079c5a3438a9d97ce57341b51e15e",
+          "bytes": 9064,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "02-iconic-shops-transit",
+      "file": "packs/02-iconic-shops-transit.zip",
+      "source": "SA-ICONIC-HERO-ASSETS-V2.zip",
+      "description": "Shopfronts, cableway, platform; two older vehicle studies archived (superseded by 03)",
+      "validation": "10 compiled models; use lane validation",
+      "provenance": "Original asset designs; individual ledgers",
+      "bytes": 3148391,
+      "sha256": "83f73f78d0fa24707d33ab474a29cd7ad8fc956d27bf4ba672d2f478a6159c95",
+      "files": 82,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/cape-fish-takeaway.glb",
+          "sha256": "8259255ec3a7a746f97f03c8cb5944d4dca49ccd6f0cd6b1ea5448378a851db0",
+          "bytes": 196704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/fuel-shill-chill.glb",
+          "sha256": "74b682b658ab2f710af337d590b46bb10d185056bc1dfbcab8a874afd7315d35",
+          "bytes": 486752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/kasi-container.glb",
+          "sha256": "28750248380190b3059d1764d805da57014c973b137c6711db57498e13c241b6",
+          "bytes": 509888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/tannie-bakery.glb",
+          "sha256": "0fd7c3838d9365feb195ba8742a16f1369aab4977c1cdb21a75b7088ad8ac2b7",
+          "bytes": 307352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/warwick-market-pair.glb",
+          "sha256": "e5c22a830f1076924f9fd0dbb687ba402e9bed213c6cc03c2f65c81afad260dd",
+          "bytes": 463908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/shopfronts/glb/woodstock-spare.glb",
+          "sha256": "f14bcd0b401ce25b3949685ee86da0cecd8d57fc1fbfc5e1d8b72834aa6950c6",
+          "bytes": 605888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/transit/glb/sa-hero-commuter-platform.glb",
+          "sha256": "ee314de96c50d30505d4efe4ffb9fb5b266e2c0acc27170a0af9e81a2f0ce795",
+          "bytes": 265968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/transit/glb/sa-hero-round-cableway-cabin.glb",
+          "sha256": "229d7083a7e73ce1b54f751f8ac66ffc5be6fc30a677db8bcadbbf193effd3b4",
+          "bytes": 1084376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/vehicles/glb/sa-hero-civic-response-van.glb",
+          "sha256": "e6107640b733a7507cdfe248b5d8d022d4bd3c78a060d237824fc84d88c37707",
+          "bytes": 817884,
+          "status": "archived-superseded"
+        },
+        {
+          "member": "SA-HERO-MODEL-KIT/assets/south-africa/vehicles/glb/sa-hero-minibus-taxi.glb",
+          "sha256": "04021c6fb074e5d5869446a1fdc7ea00331496aacf549bc64dc9bcc2c249c523",
+          "bytes": 762596,
+          "status": "archived-superseded"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "03-refined-vehicles",
+      "file": "packs/03-refined-vehicles.zip",
+      "source": "SA-REFINED-VEHICLES-REFERENCE-V3.zip",
+      "description": "Quantum-inspired taxi & civic-response bakkie, original livery decals",
+      "validation": "2 strict clean; no runtime verification",
+      "provenance": "Original stylized models and decals; no source photographs",
+      "bytes": 2151174,
+      "sha256": "f717740e3711b534555a004117dfad52a0e6c4edd5358491db95fb171f939688",
+      "files": 48,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "SA-REFINED-VEHICLES/assets/south-africa/police-bakkie/glb/saps-inspired-double-cab-bakkie.glb",
+          "sha256": "43746c8980e7786abffc4bda3bf57c7ac3e10e562830d0dc6f16a2f313382d1c",
+          "bytes": 1045132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-REFINED-VEHICLES/assets/south-africa/quantum/glb/sa-hero-minibus-taxi-reference.glb",
+          "sha256": "52314a27576a076572a73325848762cf270124d82dd9b1c13154794fc8780162",
+          "bytes": 2005236,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "04-bree-penthouse",
+      "file": "packs/04-bree-penthouse.zip",
+      "source": "BREE-01-PENTHOUSE-HERO-KIT.zip",
+      "description": "Bree rooftop, living and wardrobe modules",
+      "validation": "6/8 strict clean, 2 decorative thin-wall warnings",
+      "provenance": "Original CLI models",
+      "bytes": 821982,
+      "sha256": "32aa8b466acc8d9d1a91141c252c813f577b37d03d9353d397bad17aaf060f09",
+      "files": 60,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "models/bree-chaise.glb",
+          "sha256": "b5e37791927a7822323b7199a9fe786965f3c117311e7220a37046bcd7e4ca4a",
+          "bytes": 127804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-pool-table.glb",
+          "sha256": "e89f88a8db8990c92bb8d76e05b2a66718f840624c92622e69d239ac848edcf3",
+          "bytes": 50780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-roof-bar.glb",
+          "sha256": "736151c5eccb322f64b1bf8015fea746e0f97b7d00b02b8a15cee57815f56a44",
+          "bytes": 200420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-roof-steps.glb",
+          "sha256": "9ec6799e27574c0f45a67443db5f4914557aee9a6c6c77a055ff6de623fa1ea0",
+          "bytes": 38840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-wardrobe.glb",
+          "sha256": "f008a39928182a810d05846c6df152aac160af4cd60639a968378f2ce5947a06",
+          "bytes": 154152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-stool.glb",
+          "sha256": "570a98c78538c36aa07ace5ec43d26207ad69e0fb43de3b712d57f588563e5e0",
+          "bytes": 54464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-vanity.glb",
+          "sha256": "b16180cf7741265c256b3d1bdcd9ba1430c3bd0dce281fb91956d7ef5931a320",
+          "bytes": 114540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/bree-parasol.glb",
+          "sha256": "f46b01364cf283d4992e160a2d2de1c7e15819d2694f40e3c59dcaab53ba285a",
+          "bytes": 53256,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "05-bree-lobby",
+      "file": "packs/05-bree-lobby.zip",
+      "source": "BREE-02-ARRIVAL-LOBBY-KIT.zip",
+      "description": "Entry reception, lift and waiting area",
+      "validation": "75 static path checks; module findings in report",
+      "provenance": "Original CLI models",
+      "bytes": 2756630,
+      "sha256": "83cf6de3d40c7595b1c01dafbb70c828902af7a24be2957e59f470d0667261e2",
+      "files": 86,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "bree-lobby-kit/models/BREE-02-integrated-lobby-open.glb",
+          "sha256": "7b4ebbec0cbefd1647b56934bef4e3901ddecd943c059a5b8276dea996a3d3fa",
+          "bytes": 902780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-waiting-sofa.glb",
+          "sha256": "c0db2abb4a6d843daa1aa218b4462ddeda7f810b5ed67909bdae1676064e9a9f",
+          "bytes": 68464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-planter.glb",
+          "sha256": "8b9eb4d51e98d9a40cc268380399a3474a98596e99c7a75afa2dd272f1e0306f",
+          "bytes": 46624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-lift-cab.glb",
+          "sha256": "a28b34ec01767ed880484540d30c1f3263eda4e08b59e14c52c7de7ac4496bdb",
+          "bytes": 55504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-lift-frame.glb",
+          "sha256": "cbef1e35a61b6e299d7d7c2085a8c26983f25d6464bb3f5493266aa5dd75d184",
+          "bytes": 39740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-lift-door.glb",
+          "sha256": "e6f6516ff875864ee562a802a1aa97330bd2b3ed67044060950e339313fa05fb",
+          "bytes": 6932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-rug.glb",
+          "sha256": "5c921f4b043a219ef655faf53396996e5bb1be3ed6b3edc15216218e5cca1215",
+          "bytes": 9016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-ceiling.glb",
+          "sha256": "c03a3c7e2246ba4a5b30b14b6b552b25b241b570f0d7c46327e32e8abf09631e",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-lobby-shell.glb",
+          "sha256": "3673d751296f77961e07c517dfcb0dd9efc7902734e5fff04685db8b0a03bd75",
+          "bytes": 50516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-mail-wall.glb",
+          "sha256": "e9ec618c061bdadfd6f2069fc7263b5218f33c95ef7037e5bcdf64e3a5f7b8a7",
+          "bytes": 321984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-lift-ceiling.glb",
+          "sha256": "e682589cd3e63d6a5e8cd460957a35a7a45f98377a641d3e52c5aa56ed2059e4",
+          "bytes": 11732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-coffee-table.glb",
+          "sha256": "3251628e9fa1acf7e03350952da79b10a0e8840df1dfbbd26fb14cc935a69de4",
+          "bytes": 33856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "bree-lobby-kit/models/bree-reception.glb",
+          "sha256": "dd31ed6b15436cd6eab09a440a799aa44f48b52ce319f65003ca1bea43a02f11",
+          "bytes": 174888,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "06-joburg-starter",
+      "file": "packs/06-joburg-starter.zip",
+      "source": "JOZI-01-STARTER-SAFEHOUSE.zip",
+      "description": "Starter flat and bike nook",
+      "validation": "5/8 strict clean, 3 decorative thin-wall warnings",
+      "provenance": "Original CLI models",
+      "bytes": 641686,
+      "sha256": "2e31bb62eca46c4f4fa9002ba25fee3990c670be4762aee956d9bceb72beffff",
+      "files": 53,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "joburg-safehouse-kit/models/jhb-workdesk.glb",
+          "sha256": "945b1f293717bdd54e1d70c7f56ae1419f2fcba964894e2a07406fcac2afa93e",
+          "bytes": 223680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-flat-shell.glb",
+          "sha256": "e15e5c38ba58b634354a541fea6edaa65cf110d7f22f5d638f51047e3f137e31",
+          "bytes": 43280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-bike-nook.glb",
+          "sha256": "edf9cd790beda402ac2d686b5dbe28da0fc8588502141eb3ab5dd30f9efaadb2",
+          "bytes": 51552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-bar-fridge.glb",
+          "sha256": "c30cd6ae5d405033aa9ae5bf99ef028941dce6ec498a96f14ea6ce53f6ede44d",
+          "bytes": 18236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-single-bed.glb",
+          "sha256": "8ab00cce84a9d012f6dd0cafeb24d07531070cad8e7339986c011e840c7f2986",
+          "bytes": 53324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-open-wardrobe.glb",
+          "sha256": "1d6b42a7c996bc42ab3b8ea82f07b70d0a5906de7bdb17f3fd5812fa13d72230",
+          "bytes": 95088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-kitchenette.glb",
+          "sha256": "b21eb312d1c4d43552eb41a003a53a41cd7cc5d8afd3c4b9b142eb6a7dd91e2a",
+          "bytes": 102712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg-safehouse-kit/models/jhb-wetroom-fixtures.glb",
+          "sha256": "c6631d0d3aab081f76e05b1cb9a517fe1a508aefdab19be984165e9ead8dca15",
+          "bytes": 86656,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "07-durban-coastal",
+      "file": "packs/07-durban-coastal.zip",
+      "source": "DURBAN-01-SAFEHOUSE-KIT.zip",
+      "description": "Coastal apartment and veranda",
+      "validation": "9/10 strict clean; 1 decorative thin-wall warning",
+      "provenance": "Original CLI models",
+      "bytes": 2312607,
+      "sha256": "66d543a65810b251453b836169a88bd3232d5aa3c4d5dcba73f923b749e16b57",
+      "files": 66,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "durban-safehouse/models/durban-kitchen.glb",
+          "sha256": "950c7c05c9fb5d3fdb7e0f002f94ebb9fbe1beb2de1656953c0b08e420df3c70",
+          "bytes": 137116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-bed.glb",
+          "sha256": "b6460a4f57198adb10136e86f0eddc63074cc60d8a0bd450e8354e690c436231",
+          "bytes": 50064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-gear-rack.glb",
+          "sha256": "1d8ac73bfb460590bb196583680d4b403cf1093154a6ab63cfb1f83d3d3991b5",
+          "bytes": 79716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-shell.glb",
+          "sha256": "d05eb5801526fe0f7d9fc5cb5cd38ffae1abe2f9efd62a715c30672758ac5e25",
+          "bytes": 90716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-fan.glb",
+          "sha256": "bcdb94a311511ecbab9cb607f58d0fe81aa688ea161ad2bdf919a306d6927c9d",
+          "bytes": 71660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-veranda-chair.glb",
+          "sha256": "15d0cbcf869ffbe065795b1d63acaf724cb1c1f4fb22e1e308191357fb6df6de",
+          "bytes": 39488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-fridge.glb",
+          "sha256": "7e011229b02b0608ebad0e788916039e1626c6bd3381e7c0015f99ecb4bbf761",
+          "bytes": 25572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-shower.glb",
+          "sha256": "b005ce917a867bde352bd9ec594d10a87a38176dcbe471a0a4858ee07fe62e1a",
+          "bytes": 24784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-basin.glb",
+          "sha256": "1bd8f979c1b14992ba91ad30c8aabfa1db16567bde2170aeae1ccc8700d80d78",
+          "bytes": 47928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban-safehouse/models/durban-toilet.glb",
+          "sha256": "f8e4e2e11f1045338f592b6dd1e420479dfb54680cf70df66fdab9edb82d9c2b",
+          "bytes": 37992,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "08-garage",
+      "file": "packs/08-garage.zip",
+      "source": "SA-GARAGE-01-MODULAR-KIT.zip",
+      "description": "Reusable garage open/closed assemblies",
+      "validation": "9/12 strict clean; 288 clearance rays passed",
+      "provenance": "Original CLI models",
+      "bytes": 1400138,
+      "sha256": "fd2553a827ced2ce4246a23f8998c931d77aa2e88e8667599870fa707eb09166",
+      "files": 79,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "sa-garage-kit/models/SA-GARAGE-integrated-closed.glb",
+          "sha256": "afd390fa4fe0f38b7bb93f10cd6968c1ed511e2788f8fcf049798c13094047e4",
+          "bytes": 494380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/garage-shell.glb",
+          "sha256": "65e7ef53c54e4da9c3cdb994ab35b3f1bbc505838330e3de4e34d48c46c44109",
+          "bytes": 12276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/drive-apron.glb",
+          "sha256": "2776e963abd76efb8e1b83df4317d96f2da20e732a215fa7a34054dbd3589999",
+          "bytes": 3604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/ceiling-light.glb",
+          "sha256": "2fb440b02d60853a7adf30baee143b7cec81e449f7e9675c52ad826d8002870b",
+          "bytes": 12772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/SA-GARAGE-integrated-open.glb",
+          "sha256": "9e388845d6edde12180a67489e95e5c64235448158ccc5111dc98f2796bdda80",
+          "bytes": 238968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/storage-shelf.glb",
+          "sha256": "acbfce0fa9a7bd12b3d3e85f2bb71275ba2d6bb6be243304e3c989c6dda43a83",
+          "bytes": 68672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/roller-shutter-closed.glb",
+          "sha256": "ccc89a96ff33311ae6f7c865ff127d0adf67fb41665f5d49483d8a808c83e4fd",
+          "bytes": 129552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/parking-markings.glb",
+          "sha256": "1673f03ded5b3813e014cfb30e5f1e95cb26e0bf304c50013b65d355d4ee9712",
+          "bytes": 20688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/ceiling.glb",
+          "sha256": "2f697c8c934f9f792447727094b39a0d74401877e297b6f702cbaa33a2eb020c",
+          "bytes": 3960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/bike-pad.glb",
+          "sha256": "c3ab6704a91652b8f5e63acf031d8f4a5d0467f60872724651163225c0992a25",
+          "bytes": 10156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/roller-frame.glb",
+          "sha256": "afbacef87214155af96bf05bf20903516ef92b0a77fcc5c068209ffc529d9246",
+          "bytes": 27016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-garage-kit/models/bollard.glb",
+          "sha256": "9a4581692621d4c7db663af6095337f38073e88a589729121273bc9f145ce1e5",
+          "bytes": 21196,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "09-koppie-motel",
+      "file": "packs/09-koppie-motel.zip",
+      "source": "KOPPIE-01-MOTEL-KIT.zip",
+      "description": "Six-room roadside lodging including reception and forecourt",
+      "validation": "9/9 strict clean",
+      "provenance": "Original CLI models",
+      "bytes": 3654045,
+      "sha256": "1416a7de6c1dd596cc165a61e26851d31bc7a1ce9fea28d434ef9e315c99dfa2",
+      "files": 59,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/koppie-motel-cutaway.glb",
+          "sha256": "0f7be55ef471463ba1e178460c2a9d66e5ea1d7dcb0e92274aa961221c454246",
+          "bytes": 1218192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/room-furniture.glb",
+          "sha256": "a576455f2c2d673e3ee869c49886422252909812270ff15f4b42e0873d4f67db",
+          "bytes": 120960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/koppie-motel-roofed.glb",
+          "sha256": "1bb8e1d5fb3f008e8f4a427e560bb0180fe56496d0d1c9bd34ff7df475acba44",
+          "bytes": 1259236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/roof-canopy.glb",
+          "sha256": "7c943481f5b103a547c44421d97a402a5eaefe113c97af038a9706fcbac78c51",
+          "bytes": 42848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/koppie-sign.glb",
+          "sha256": "9a8985dc6006a0aebceca607866007b512a07331f59fde3befa933c1389bede9",
+          "bytes": 165384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/room-shell.glb",
+          "sha256": "528b61eeddfcf94511ead0a493e210eeef03df09ec1c173eaf7041dbe8936afe",
+          "bytes": 31508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/forecourt.glb",
+          "sha256": "83d20086ad9de35d89b134ddc3d1743e5fa5d144f1b2979308db0edc9d3ac6ec",
+          "bytes": 115756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/door-leaf.glb",
+          "sha256": "28e4cc2ace93088996eaa2dc911ccf6bbeca7a6a41aebc8b358caff8b9336e0a",
+          "bytes": 15696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/reception-shell.glb",
+          "sha256": "5b8c98ecf32bd5be484bb0f726f867cfda77bdaf2b916512530a498422a26921",
+          "bytes": 50828,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "10-swallow-venue",
+      "file": "packs/10-swallow-venue.zip",
+      "source": "SWALLOW-01-LIVE-VENUE-KIT.zip",
+      "description": "Live-music venue geometry only; no audio",
+      "validation": "8/8 strict clean; 84 static route checks passed",
+      "provenance": "Original CLI models",
+      "bytes": 2557164,
+      "sha256": "7aa5264702cdd01050af359f78c032986ba4291b31830fbe85252c6cd12649b9",
+      "files": 58,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "sa-swallow-kit/models/swallow-bar.glb",
+          "sha256": "4b3debc913bdf982ecf3f4211d14396ca8356ec776cdfae0b38bc4cb773cb668",
+          "bytes": 285196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-lighting.glb",
+          "sha256": "2bbdc781719b538b4cf30f587ad48bab01317e6df49614b1198be943c57d2f2e",
+          "bytes": 84992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-roof.glb",
+          "sha256": "3699b8bf68110adda80c2e4b0da954022cc8efb8b69bc6f26d0134ccfb4e91e2",
+          "bytes": 5772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/SWALLOW-01-full-cutaway.glb",
+          "sha256": "e8055030a5b439071761929084b7544a928ec3a9d4e7edcc7e1101f47d3cf063",
+          "bytes": 664280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-sign.glb",
+          "sha256": "83b8ec81b021ee40ee4f6b3da2e4ba470e5a592a9ba2bc55b369ee31ed465b64",
+          "bytes": 97316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-stage.glb",
+          "sha256": "cff73081ca22aebd0eb0d99c79f874228be0d1a278164cd3329e8d51a66ee0d2",
+          "bytes": 58696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-shell.glb",
+          "sha256": "93f99fd80927b77aba4dd2ba2084fd77112816d60e8df184229d61b38863bfbd",
+          "bytes": 44640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-swallow-kit/models/swallow-table-set.glb",
+          "sha256": "19395acfe50163f2ab64eb0cd012a299760fccd3a78707a9ac278510a454a3ed",
+          "bytes": 103936,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "11-parody-brand-art",
+      "file": "packs/11-parody-brand-art.zip",
+      "source": "SA-COMPLETE-PRODUCTION-KIT.zip",
+      "description": "97 brand families with sign faces, marks and symbols; optional fictional branding",
+      "validation": "97 PNGs, 291 SVGs; source artwork check; not trademark-cleared",
+      "provenance": "Original parody concepts; SIL OFL typography notices included",
+      "bytes": 2171649,
+      "sha256": "95c58388cf563504f6dba680d2c0f486e94f03b478a2998f18ba6aed38e8219f",
+      "files": 402,
+      "glbCount": 0,
+      "glbs": [],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "12-street-detail",
+      "file": "packs/12-street-detail.zip",
+      "source": "SA-STREET-DETAIL-01-KIT.zip",
+      "description": "Grounded everyday civic modules, street furniture and displacement part roles",
+      "validation": "16 GLB outputs; validation and original source in pack",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 468492,
+      "sha256": "df93e69f6b31bb67d5abafbebd59d3c00697961324940e1a21c7da9999167d62",
+      "files": 100,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "sa-urban-detail-kit/models/stoep-wall-bars.glb",
+          "sha256": "26c2a570843856c39723e36f4a235ad0e532dd3d3576cd1a14867c5c55cf5b61",
+          "bytes": 14412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/street-lamp.glb",
+          "sha256": "8bb77e2d5818e47a6dd040d60042d58b9390d0b4e40ef4ea044df9689980c04a",
+          "bytes": 9996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/prepaid-meter-cabinet.glb",
+          "sha256": "0d95ff6445e47551a593c004cbbb076231ca03844fc1c1c0154ad27928b553e9",
+          "bytes": 7944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/concrete-bollard.glb",
+          "sha256": "b427284d067f2e53b892aea93f159eac7f34542f9b99ca2978a189ff405dcda8",
+          "bytes": 13136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/mesh-gate.glb",
+          "sha256": "ee8ec76c00d741aac411f727bc23279251f1458b808e694943f29dce1992a8b4",
+          "bytes": 29172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/street-bin-lid.glb",
+          "sha256": "10fa25a7a392f59032bc4393cbfd0deaf054ee359d08d0652a284e96154e8dbb",
+          "bytes": 3952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/stoep-bench.glb",
+          "sha256": "9ab67a62ecfc3e052dce646e9f9e23c5795d9544714f3e02122b98a25c3d8a8c",
+          "bytes": 7916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/curb-patch.glb",
+          "sha256": "6a3c4f6510a64e89a6343085b46684833c76c82fe98519dc550887941c7d145b",
+          "bytes": 5380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/shopping-trolley.glb",
+          "sha256": "2742015a3492f7c3f162ad0c0dd1d8967cccbeac99035119696f55335a681f78",
+          "bytes": 43948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/driveway-crossing.glb",
+          "sha256": "e61c1dc0ebcd7defb5f80f9926dd088e080045ec149d4cf62ffb4425ebc60671",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/repair-rubble-pile.glb",
+          "sha256": "19f40d5538273027a10145fe466968278a98a0c504c7f596494a91e3bc12471b",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/taped-poster-board.glb",
+          "sha256": "ed95f6349519062944c7fdffbf0bdbe2a354c6caff92e3208ed73c136ce5a126",
+          "bytes": 15512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/wheelie-bin.glb",
+          "sha256": "6ae62706e6d0467147d8247ce3be1da4fa4f030e979af4ac3919d8f06e9ba6f6",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/pedestrian-island.glb",
+          "sha256": "57d795a52f8d137151601d2f18abd3f496ddc89999ac7611296c7a1d78abe569",
+          "bytes": 20520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/traffic-robot.glb",
+          "sha256": "0d3e52b48a35714551fbef29a47bfdde139911ed7cfe72360a66880453320bc1",
+          "bytes": 12572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-urban-detail-kit/models/street-bin-body.glb",
+          "sha256": "10723437e524acb0fa349fb1911b76a1fbda4fcf413cb0b15ec334b2572dc176",
+          "bytes": 10108,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "13-rail-industrial",
+      "file": "packs/13-rail-industrial.zip",
+      "source": "SALT-RIVER-01-RAIL-INDUSTRIAL-KIT.zip",
+      "description": "Rail and industrial street surroundings, station entrance and weathered infrastructure",
+      "validation": "17 GLB outputs; validation and original source in pack",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1903962,
+      "sha256": "425bec165cea9fc947f6914c4dc10254ec0643538b307f3b9b69ed9628797160",
+      "files": 108,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "sa-rail-underpass-kit/models/platform-bench.glb",
+          "sha256": "8cd9f85869dbdba4190b49cc9cf69d7f4ba57ac78d3c4e7a81983c0d8426fe15",
+          "bytes": 50724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/salt-river-display.glb",
+          "sha256": "69cad107b04a0af770d7ad732de9567e0c9772c74330f1bb14db2c0aa0e5884a",
+          "bytes": 693292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/warehouse-roller-leaf.glb",
+          "sha256": "b1b30a5fa5cd6b247f843d284f8973088372227eece1016e422543247bcab9c9",
+          "bytes": 107776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/trackside-fence-panel.glb",
+          "sha256": "f7cc37eb7697a613be99d3011f2967f11a6d8ac26e4290776d072cd98a10c8a0",
+          "bytes": 30040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/platform-shelter.glb",
+          "sha256": "6fdffe537f16736bb896e55a8f7f1c4be493bbf184085d1ff9c65212b1faf6fd",
+          "bytes": 31700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/utility-cabinet.glb",
+          "sha256": "e50e84f3af0fa7be4f30f5a7688f16f44438086d225a6d675729e40e5b0c8b57",
+          "bytes": 32068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/station-entrance.glb",
+          "sha256": "0701def7f297511d2ec7b82a08a5846f1c81460e4bb296037160b3ef46395cbe",
+          "bytes": 39200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/freight-pallet-stack.glb",
+          "sha256": "be19db7495324adc8470e40ae7b086c2b6baadf9b363ac35343f94c06c6aba0f",
+          "bytes": 22668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/ticket-window.glb",
+          "sha256": "e4f98bf16253cbb5a62750b27e14a71d595adf5724b6dfa680e8ca7e4b351d4e",
+          "bytes": 22568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/underpass-pier.glb",
+          "sha256": "72358fca22d730e8321b6a7682b71ebb054e0efe444f9c026ae6d9785323a2cb",
+          "bytes": 22516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/repair-patch.glb",
+          "sha256": "925bc0ac76d07de1bac55086515350d68ba29b6a1b3c093d731da0ef91c8182b",
+          "bytes": 22588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/storm-drain.glb",
+          "sha256": "61f7a23a6f88b24fdb5881d1327cf58166a39d3f7a18eaaf3f9cf0d3cb3604c3",
+          "bytes": 13348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/underpass-mural-panel.glb",
+          "sha256": "5cd3ab882878c1f47ed464e5d6df1354c4f902f0c596425ee5d6e199e413cd8d",
+          "bytes": 55776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/corrugated-warehouse-facade.glb",
+          "sha256": "ab2abc164cd18083ff524974ea3951becc4ea2be3442f0b4298166fce7576fa3",
+          "bytes": 24492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/platform-tactile-edge.glb",
+          "sha256": "f1541a7bd8af5a3b0cfefd70788664823a294f892c1d5f23591c97af226b3f87",
+          "bytes": 173168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/bollard-set.glb",
+          "sha256": "588944648d96ffe122c2bc5a296cacbefb7d7aa3896e06861048864d36cae7d0",
+          "bytes": 25224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-rail-underpass-kit/models/freight-container.glb",
+          "sha256": "aeec3fd3785e3f256010079d62237c8ce69e976a7a4465b3c06023d66069c323",
+          "bytes": 48260,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "14-street-market",
+      "file": "packs/14-street-market.zip",
+      "source": "SA-MARKET-01-STREET-CULTURE-KIT.zip",
+      "description": "Original street trading modules and market cluster",
+      "validation": "17 GLB outputs; original source and validation within pack",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2343348,
+      "sha256": "52bc74724fe0a93f98fe75489cbf9f1fcfe974e969e682b3b7fd65c2fa9d4422",
+      "files": 107,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "sa-market-kit/models/SA-MARKET-01-three-bay.glb",
+          "sha256": "9f46dcd689a4e5b04c4f3ae4f8dd2bf6dee12389c537050313ac19afe69ddd24",
+          "bytes": 941932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-barber-stand.glb",
+          "sha256": "face001d7bfbc95ce3ee8c7aa37df96f339fda8f9cc08ec6171d6de03ded850e",
+          "bytes": 145092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-decorative-cylinder.glb",
+          "sha256": "56af2b9e3736c0c2a55592bb9e854a00ba6fd26509c0e5592caa6244d41914f3",
+          "bytes": 22856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-flower-table.glb",
+          "sha256": "af8a1addfec0e271c9f12ca630e54a096bd8b81619bc8ec5708da9e88f031c60",
+          "bytes": 176780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-fruit-table.glb",
+          "sha256": "5a8019abb71b4e9bcd80339264dcefc442b5e16c3bf516f5ecdad92df39605c8",
+          "bytes": 180800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-insulated-coolbox.glb",
+          "sha256": "73315762c2fce9dda093d7b1dd6a578dd16d6ba4512385768f436a73a898892c",
+          "bytes": 20808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-kasi-umbrella-stand.glb",
+          "sha256": "4fd1194e5da958df4be916730861070cdf1c85c13f4049b049c5920dcfdfec97",
+          "bytes": 35156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-plastic-chair.glb",
+          "sha256": "d22f70b9179ccb26cef6ad77f0ba26fb99aea87f3e92d33b1de833c02b7b642d",
+          "bytes": 48600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-price-boards.glb",
+          "sha256": "5ce6e7d359eecd35aeba0ac90b4d936368a61c4ed1c9015e88b1e97d41c1f061",
+          "bytes": 98152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-push-vendor-cart.glb",
+          "sha256": "500b441848d27afb2abe1f78c4c3a6a0608e42805924e27d0bfe80ddde62ecb9",
+          "bytes": 114244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-shisa-nyama-counter.glb",
+          "sha256": "309ddaf6e3cec1f3cc83a034bd184011a5d6850bf5a96de37503b809b519d835",
+          "bytes": 127404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-shoe-repair-bench.glb",
+          "sha256": "8d83c7b6fa7335fa6fa554208c1b9e06685a6f9b77b57ca0ed37ef50085589f7",
+          "bytes": 145440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-stacked-crates.glb",
+          "sha256": "cb523e76b4c4176f83ba0d1cff1b2d4a75ee720877aba3fd183cec5e3d41665a",
+          "bytes": 38540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-striped-canopy.glb",
+          "sha256": "4a10452cca50fcab045debdfadeee9ca82adc9a70f79488f14d89dc63a147013",
+          "bytes": 61652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-tailoring-stall.glb",
+          "sha256": "3ca0a77f8e0ae02ecbbf2bd68adc131c20520289e5d93ea35d9a1b8f7d97029a",
+          "bytes": 168476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-taxi-queue-bench.glb",
+          "sha256": "5c84418208a4e9d485d370ff2fc073b900edb29cc8d51e0cfde45fe02032b659",
+          "bytes": 37592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-market-kit/models/sa-vetkoek-table.glb",
+          "sha256": "82326c41f3104f483a50d510373999c9f773a805db274910fd6432bcb47df4d7",
+          "bytes": 142760,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "15-informal-living",
+      "file": "packs/15-informal-living.zip",
+      "source": "SA-INFORMAL-LIVING-01-KIT.zip",
+      "description": "Original domestic and informal living modules, furnished dwellings and temporary shelter assets",
+      "validation": "18 GLB outputs; original source and validation within pack",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2240436,
+      "sha256": "1dda72b700174abb26a43b7a0e43f844a7f386e5f0af45a1957c6e604a632ab1",
+      "files": 115,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/washing-line.glb",
+          "sha256": "9b114142a330ace88056a181128bb1e2598f3a259437be34642bed25d9620f00",
+          "bytes": 13532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/yard-cooking-table.glb",
+          "sha256": "b708ef98a4f028045c5fdbe43916b87ef194d8dc0952274bdacfd31b8a0f5ea9",
+          "bytes": 14356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/door-frame.glb",
+          "sha256": "a1f940fe9040fccefd08b44478b937427e2ed5883f122bd797e4f52e5cdb17e3",
+          "bytes": 3224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/washing-bench.glb",
+          "sha256": "a831268e8ca6d65dccce0258a387405f9da9da31cad919f53d3fe29621b095d1",
+          "bytes": 8272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/informal-dwelling-weathered.glb",
+          "sha256": "8c863fe0d561d455a189f659308cdd84f32a8637fe8c24d43f332dac468c85ed",
+          "bytes": 192336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/window-module.glb",
+          "sha256": "0346b8ea1cc7098d5f57f3370651fa3fca4a1ae3ff681c561565a33308a1c8da",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/lean-to-roof.glb",
+          "sha256": "5ce43efc16b119631d3e0ee8a9d13236849fae9898409566c939a685a8b0da59",
+          "bytes": 19464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/repair-material-stack.glb",
+          "sha256": "4482807f664b4e4ccbf3ae76482cafa4a19fb5e93ac212733e096be10434f530",
+          "bytes": 9748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/zinc-wall.glb",
+          "sha256": "8e38d1ede24eae0d1012d0cf8a949c3455b6ce8e39cf296bbc2468081020cf61",
+          "bytes": 14752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sage-painted-wall.glb",
+          "sha256": "c9665790ef31a921e698d7ebc0cfcd6a24a7328298057203823e88910072f347",
+          "bytes": 14752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/yard-gate.glb",
+          "sha256": "075fc9851d562b3f5de9d037fb1c41edb691bbc27aff582aea126ebf2fa5d7e9",
+          "bytes": 12240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/yard-walkway.glb",
+          "sha256": "e64aa0d85dae906a2f3bd17e94bee73e77fa92eb7a8d2941c54d11f4c15a5475",
+          "bytes": 5744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/communal-standpipe.glb",
+          "sha256": "af762f8ee5edb84a3b977e59926d496b13804580eab0bc4ea5531e19f39dcb7e",
+          "bytes": 18120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/patched-wall.glb",
+          "sha256": "ffcc433d117bdab185486ee2b71003e66f8c2491672fc8d9df09f4ea8d80a5dd",
+          "bytes": 15128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/temporary-fabric-shelter.glb",
+          "sha256": "fa143c1c54e9248011e18978ddf888c3ec7fde21a21c51ed7ad4b48de9b17b80",
+          "bytes": 10648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/backyard-dwelling-painted.glb",
+          "sha256": "347f974e8bc3685780df58d30543d92350bac6e36efad0d988784e11a9791f72",
+          "bytes": 192328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/door-leaf.glb",
+          "sha256": "ae4fd7b06cde155e14764f85c8e09fc83a4817dd83524aa02fd80e6bbd52f216",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rainwater-drum.glb",
+          "sha256": "80bfe3fd0d53bd555c873bd49019d73a9ea8c553f70936aeeb7a986af295aa62",
+          "bytes": 15700,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    }
+  ],
+  "glbTotal": 199,
+  "archivedSuperseded": 2,
+  "brandFamilies": 97,
+  "sourceRoot": "asset-library/south-africa",
+  "licenseNotes": "Original authored geometry/artwork for n0ise; preserve pack original notices; listed artwork font files carry SIL OFL licences. Fictional branding is not legal clearance. Do not add photographs or recordings to this directory without explicit rights and provenance.",
+  "sourceCommit": "1240d64d103c3db483f02e259dbdee0161a974fd"
+}
