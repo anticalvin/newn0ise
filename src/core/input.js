@@ -2,6 +2,7 @@
 // Gamepad: same conventions as src/gamepad.js (deadzone .14, A confirm, B back, X undo, Y mode, the n0.gpcfg swap-sticks / invert-look / vibration
 // settings, DualSense and Xbox labels). That module is a cursor emulator wired into Studio's orbit controls, so Core reads the pad directly instead.
 // Radial deadzone + rescale, trigger hysteresis, edge-detected buttons. The pad never types into text fields.
+import { sonyPad, padLabels, geoPad, clearGeoPad } from './geo-pad.mjs';
 const DZ = 0.14;
 let cfgAt = 0, cfgV = { swap: false, invY: false, rumble: true };
 const cfg = () => { const n = performance.now(); if (n - cfgAt > 1000) { cfgAt = n; try { cfgV = { swap: false, invY: false, rumble: true, ...JSON.parse(localStorage.getItem('n0.gpcfg') || '{}') }; } catch (e) { /* keep defaults */ } } return cfgV; };
@@ -29,9 +30,12 @@ export class Input {
     // semantic actions: edges are latched here and consumed by the fixed 60 Hz step (take), so a tap is never lost between frames
     this.edge = { jump: false, punch: false, kick: false, dodge: false }; this.jumpHeld = false; this.blockHeld = false; this.padGrab = false; this.touchBlock = false; this.mv = { x: 0, y: 0, run: false, analog: false };
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range';
+    const keyboard = () => this.setPadActive(false);
+    addEventListener('keydown', e => { if (!typing(e) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) keyboard(); }, true);
+    addEventListener('pointerdown', e => { if (e.isTrusted) keyboard(); }, true);
     addEventListener('keydown', e => {
       if (app.engine?.capturing()) return;
-      if (typing(e)) return; this.pad.active = false;
+      if (typing(e)) return; this.setPadActive(false);
       if (app.ui.modalOpen()) { if (e.key === 'Escape') app.ui.closeAll(); return; }   // sheets own the keyboard
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? app.redo() : app.undo(); return; }
@@ -75,9 +79,9 @@ export class Input {
       else if (k === 'escape') app.ui.closeAll();
     });
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === ' ') this.jumpHeld = false; if (k === 'c') this.dodgeHeld = false; });
-    addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = this.dodgeHeld = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.jumpHeld = this.dodgeHeld = false; this.setPadActive(false); this.pad.prev={}; });
     addEventListener('gamepadconnected', () => { this.pad.connected = true; app.ui.toast('Gamepad connected'); });
-    addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.pad.active = false; });
+    addEventListener('gamepaddisconnected', () => { this.pad.connected = false; this.setPadActive(false); this.pad.prev={}; this.pad.held={}; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // right-drag is the camera: no browser menu (Save image...) anywhere over the game, whichever overlay is on top, except in text fields and links
     window.addEventListener('contextmenu', e => { const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable],a')) return; e.preventDefault(); }, true);
@@ -98,7 +102,7 @@ export class Input {
     addEventListener('blur', releaseAll); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas) releaseAll(); });
     canvas.addEventListener('pointerdown', e => {
       if (app.engine?.capturing() || (app.gamemode && app.gamemode.wheelOn)) return;   // the weapon wheel owns the pointer while it is open
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } this.pad.active = false;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ } this.setPadActive(false);
       app.fx && app.fx.unlock(); this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, type: e.pointerType, shift: e.shiftKey, t: 0, moved: 0 });
       this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.in = true; this.decide(e); this.syncMouse(e);
     });
@@ -165,6 +169,8 @@ export class Input {
   startBrush(inv) { this.brushDown = true; this.invert = inv; this.app.brushStart(); }
   endBrush() { if (this.brushDown) { this.brushDown = false; this.app.brushEnd(); } }
 
+  setPadActive(on) { const P=this.pad; if(P.active===on)return; P.active=on; this.app.padMode=on; this.app.ui.pad(on); if(!on)clearGeoPad(this.app.geo,P); }
+  geoLabels() { return padLabels(this.pad); }
   // per-frame: returns movement + look; fires pad actions
   poll(dt) {
     const a = this.app, k = this.keys; let mx = 0, mz = 0, lx = 0, ly = 0, run = k.has('shift'), jump = this.jumpEdge, block = k.has('q') || this.touchBlock, analog = false, grabHeld = false; this.jumpEdge = false;
@@ -173,16 +179,21 @@ export class Input {
     mx += this.stick[0]; mz -= this.stick[1]; if (this.stick[0] || this.stick[1]) analog = true;
     let padApply = false, padInv = false;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
-    if (gp && !a.ui.modalOpen()) {
+    let handbrake=false;
+    if (gp && (!a.ui.modalOpen() || a.geo?.active)) {
       const P = this.pad, b = i => gp.buttons[i] && gp.buttons[i].value, down = (i, on = 0.5, off = 0.3) => { const v = b(i); P.held[i] = P.held[i] ? v > off : v > on; return P.held[i]; };
       const C = cfg(), sw = C.swap ? 2 : 0, [lsx, lsy] = dz(gp.axes[sw] || 0, gp.axes[sw + 1] || 0), [rsx, rsy0] = dz(gp.axes[2 - sw] || 0, gp.axes[3 - sw] || 0), rsy = C.invY ? -rsy0 : rsy0;
-      const any = lsx || lsy || rsx || rsy || gp.buttons.some(x => x.pressed); if (any && !P.active) { P.active = true; a.ui.pad(true); }
-      const was = { ...P.prev }, cur = {}; for (let i = 0; i < 17; i++) cur[i] = down(i); P.prev = cur;
+      P.family=sonyPad(gp.id)?'sony':'standard'; P.touchpad=P.family==='sony'&&gp.buttons.length>17;
+      const was = { ...P.prev }, cur = {}; for (let i = 0; i < Math.max(17,gp.buttons.length); i++) cur[i] = down(i); P.prev = cur;
+      if((lsx||lsy||rsx||rsy||Object.keys(cur).some(k=>cur[k]&&!was[k]))&&!P.active) this.setPadActive(true);
       const edge = i => cur[i] && !was[i];
       const combatPad = a.mode === 'explore' && !a.geo.active && !(a.shooter && a.shooter.active);
       if (lsx || lsy) analog = true;
       mx += lsx; mz -= lsy; lx += rsx * 2.6 * dt * 60 * 0.02 * 60 / 60; ly += rsy * 1.8 * dt;
-      if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
+      const geoOwned=!!a.geo?.active;
+      const G=geoOwned&&P.active?geoPad(a.geo,P,cur,edge,!!window.__N0_PLAYER__):null;
+      if (geoOwned && !G?.editor) { if(G?.blocked){mx=mz=lx=ly=0; jump=false;}else if(G){if(G.throttle) mz=G.throttle;run=run||G.run; jump=jump||G.jump;handbrake=G.handbrake;}}
+      else if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.jumpHeld = this.jumpHeld || cur[0]; if (!cur[0] && !k.has(' ')) this.jumpHeld = false;
         if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { if (cur[6] !== !!was[6]) a.aimv.press(!!cur[6]); if (cur[7] !== !!was[7]) a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
         if (edge(5)) a.combat.toggleLock(); if (edge(4)) a.interact(); if (edge(11)) a.resetCam(); if (edge(8)) a.toggleMode(); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
@@ -192,19 +203,21 @@ export class Input {
         else { padApply = cur[7] || cur[0]; padInv = cur[6]; }
         if (edge(11)) a.boulderAtCursor();
         if (edge(5) && a.mode === 'explore') a.interact();
-        if (edge(3)) a.toggleMode(); if (edge(2)) a.undo(); if (edge(1) && a.mode === 'edit') a.setMode('explore'); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
+        if (edge(3) && !geoOwned) a.toggleMode(); if (edge(2)) a.undo(); if (edge(1) && a.mode === 'edit') a.setMode('explore'); if (edge(9)) (a.ui.openMenu ? a.ui.openMenu() : a.ui.showGuide());
         if (edge(4)) a.ui.cycleTool(-1); if (edge(5) && a.mode !== 'explore') a.ui.cycleTool(1);
       }
+      if(!geoOwned||G?.editor) {
       if (edge(12)) a.ui.cycleGroup(-1); if (edge(13)) a.ui.cycleGroup(1);
       if (edge(14)) a.radius(-1); if (edge(15)) a.radius(1);
-      if (edge(8) && !combatPad) a.resetCam();
-      lx = rsx * 2.4 * dt; ly = rsy * 1.6 * dt;
+      if (edge(8) && !combatPad && !geoOwned) a.resetCam();
+      }
+      if(!G?.blocked){lx = rsx * 2.4 * dt; ly = rsy * 1.6 * dt;}
       if (P.active) { a.padMode = true; } 
     }
     // grab with the pad reticle (RT); mouse and touch grabs start on pointer events
     if (gp && a.mode === 'explore' && !a.geo.active && !a.ui.modalOpen()) { if (grabHeld && !this.padGrab) { this.padGrab = true; a.grab.start(this.cursorNdc(new a.ndcClass())); } else if (!grabHeld && this.padGrab) { this.padGrab = false; a.grab.release(); } }
     const ml = Math.hypot(mx, mz); this.mv.x = ml > 1 ? mx / ml : mx; this.mv.y = ml > 1 ? mz / ml : mz; this.mv.run = run; this.mv.walk = !run && k.has('z'); this.mv.analog = analog && !k.size; this.blockHeld = block;
     if (a.padMode && gp && this.pad.active && !this.pointers.size) { a.padBrush(padApply, padInv); } else if (this.brushDown === false) a.padBrush(false, false);
-    return { mx, mz, lx, ly, run, jump };
+    return { mx, mz, lx, ly, run, jump, handbrake };
   }
 }
