@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, SKY_GLSL, NIGHT_GLSL } from './glsl.js';
 import { clamp, smooth, lerp } from './util.js';
+import { SunShadow } from './sunshadow.js';
 
 function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
@@ -44,7 +45,7 @@ export class Environment {
     this.sun.castShadow = true;
     const sc = this.sun.shadow.camera; sc.left = -80; sc.right = 80; sc.top = 80; sc.bottom = -80; sc.near = 20; sc.far = 520;
     this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0003; this.sun.shadow.normalBias = 0.25;
-    scene.add(this.sun, this.sun.target);
+    scene.add(this.sun, this.sun.target); this.shadow = new SunShadow(this.sun, scene);
     this.hemi = new THREE.HemisphereLight(0xbcd0ff, 0x6b5a48, 0.3); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0x9aa5ad, 0.0011);
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMaterial(shared, 1));
@@ -67,6 +68,7 @@ export class Environment {
     if (moon) { this.lightDir.copy(sun).negate(); this.sun.color.setRGB(0.55, 0.65, 1.0); this.sun.intensity = 1.05 * smooth(0.06, -0.25, e); }
     else { this.lightDir.copy(sun); this.sun.color.copy(this.sunCol); this.sun.intensity = 3.4 * smooth(-0.02, 0.2, e) + 0.0; }
     this.hemi.intensity = 0.82 + 0.03 * this.day; this.hemi.color.setRGB(0.62 + 0.1 * this.day, 0.74 + 0.06 * this.day, 1.0); this.scene.environmentIntensity = 0.12 + .32 * (1-this.day) + 0.7 * this.day * (1 - 0.4 * p.cloud);
+    if (!this.grade && !this.sky.material.uniforms.uCape.value) { const k = this.day * (1 - .7 * p.cloud); this.hemi.intensity *= 1 - .42 * k; this.scene.environmentIntensity *= 1 - .12 * k; this.sun.intensity *= 1 + .3 * k; this.hemi.color.lerp(new THREE.Color(1, .96, .9), .45 * k); }   // one strong sun and less fill, so forms and shadows read
     if (this.sky.material.uniforms.uCape.value) {
       // the streamed world is lit like a photograph: one strong sun, little fill, so shade is shade. The fill is the sky's blue by day and goes cool as the sun warms.
       const golden = Math.exp(-((e / .26) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
@@ -87,7 +89,7 @@ export class Environment {
     this.shared.uCloudOff.value.x += dt * sp * Math.cos(this.p.windAng);
     this.shared.uCloudOff.value.y += dt * sp * Math.sin(this.p.windAng);
     this.sky.position.copy(cam.position);
-    this.sun.position.copy(focus).addScaledVector(this.lightDir, 200); this.sun.target.position.copy(focus);
+    this.shadow.update(focus, this.lightDir, cam);
     if (this.envDirty && performance.now() > this.envAt) {
       this.envDirty = false;
       const rt = this.pmrem.fromScene(this.envScene, 0.04);

@@ -334,7 +334,7 @@ export class Core {
         case 'building.create': case 'building.furnish': case 'building.inspect': case 'building.list': return buildingCommand(a, this, c);
         case 'play.status': case 'play.apply': return playCommand(a, this, c);
         case 'storage.status': case 'storage.prune': case 'resource.list': case 'resource.inspect': case 'resource.rename': case 'resource.move': case 'resource.replace': case 'resource.delete': case 'resource.check': case 'resource.sync': return resourceCommand(a, this, c);
-        case 'film.guide': case 'film.world': case 'film.edit': case 'film.shots': case 'film.play': case 'film.look': case 'film.stop': case 'film.still': case 'film.clear': return a.film.run(c, this);
+        case 'film.guide': case 'film.world': case 'film.place': case 'film.edit': case 'film.shots': case 'film.play': case 'film.look': case 'film.stop': case 'film.still': case 'film.clear': return a.film.run(c, this);
         case 'nav.build': case 'nav.status': case 'nav.path': case 'nav.debug': case 'nav.link': case 'nav.assign': case 'nav.walkers': case 'nav.pedestrians': return navCommand(a, this, c);
         case 'character.clips': { if (c.on !== undefined) setProceduralGait(!c.on); return { ok: true, msg: proceduralGait() ? 'Procedural gait' : clipLib() ? 'Animation clips: ' + Object.keys(clipLib().clips).length + ' clips (' + clipLib().source.split(',')[0] + ')' : 'Clips not loaded yet; procedural gait', on: !proceduralGait() && !!clipLib() }; }
         case 'look.set': return a.nightlook.set(c);

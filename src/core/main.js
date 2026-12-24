@@ -387,6 +387,7 @@ async function start(choice) {
     return app.biomes.create('city', { seed });
   }
   if (choice === 'import') { app.worldModes.importWorld(); return; }
+  if (choice.startsWith('place:')) { app.worldModes?.stop(); return app.film.place(choice.slice(6)); }
   if (choice.startsWith('biome:')) {
     app.worldModes?.stop();
     return app.biomes.create(choice.slice(6));
@@ -465,6 +466,9 @@ const maxPr = () => Math.min(devicePixelRatio, QUAL[qual].pr);
 let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = QUAL[qual].shadow; renderer.setPixelRatio(pr); resize(); addEventListener('resize', resize);
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
+// contact shading, a soft glow around bright things and a clean film finish for every level that has no look of its own. Computers on High and Ultra, while there is frame time to spare
+const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
+app.fine = FINE(); app.look = LOOK;
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
@@ -522,12 +526,15 @@ function frame(now) {
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;   // streets still arriving: that hitch says nothing about this machine
   acc += elapsed; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
-    if (fps < 44 && pr > floorPr) { pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
-    else if (fps < 24 && pr <= floorPr + 1e-6 && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: shed the sun's shadow cost in steps (smaller map, then none), draw less of the city
-      app.perfLevel = (app.perfLevel || 0) + 1; const sun = app.env && app.env.sun; if (sun) { if (app.perfLevel === 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } else if (app.perfLevel >= 2) sun.castShadow = false; }
-      const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering shadows and draw distance', 3500); }
+    if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
+    else if (fps < 44 && pr > floorPr) { pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
+    else if (fps < 24 && pr <= floorPr + 1e-6 && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
+      app.perfLevel = (app.perfLevel || 0) + 1; app.env.shadow.level(app.perfLevel);
+      const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
-    else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; const sun = app.env && app.env.sun; if (sun) { sun.castShadow = true; if (app.perfLevel === 0) { sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } } const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); } app.pr = pr; acc = 0; frames = 0; }
+    else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; app.env.shadow.level(app.perfLevel); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
+    else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;
+    app.pr = pr; acc = 0; frames = 0; }
   if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
   const inp = input.poll(dt), c = app.cam;
@@ -585,7 +592,7 @@ function frame(now) {
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
   app.film.frame(dt, camera);
-  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
+  if (!app.shooter.render()) { if (app.post.on) app.post.render(); else if (app.fine && FINE()) app.post.renderWith(LOOK); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);
 { const bq = new URLSearchParams(location.search).get('bench'); if (bq) import('./bench.js').then(m => { app.bench = new m.Bench(app, rust, { seconds: +bq > 1 ? +bq : 20 }); }); }

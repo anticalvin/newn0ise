@@ -167,7 +167,7 @@ export function compile(spec, env = {}) {
   const camArray = c => new Float32Array([...c.pos, ...c.tgt, ...c.up, c.fov, c.aperture, c.focus]);
   const statics = group(copies), tris = copies.reduce((s, c) => s + meshes[c.mesh].mat.length, 0) + movers.reduce((s, m) => s + m.b.tris + m.b.parts.reduce((a, p) => a + p.tris, 0), 0);
   return {name: spec.name || 'film', names: Object.keys(anchors).filter(k => !/\d(\.|$)/.test(k) || (spec.things || []).some(t => t?.id === k)).slice(0, 80), warnings, size, fps: spec.fps ?? 24, bars: spec.bars === true ? 2.39 : spec.bars || 0, quality: spec.quality, passes: spec.passes, look: grade(spec.look, spec.grade), seed, sky: S, meshes, mats: new Float32Array(mats.flat()), textures: pictures, copies: statics, lights: lampArray(lamps), at, shots, camArray, anchors, warnings, moving: movers.length > 0,
-    counts: {triangles: tris, unique: meshes.reduce((s, m) => s + m.mat.length, 0), copies: copies.length + movers.length, meshes: meshes.length, materials: mats.length, lamps: lamps.length}, groundY: G};
+    counts: {triangles: tris, unique: meshes.reduce((s, m) => s + m.mat.length, 0), copies: copies.length + movers.length, meshes: meshes.length, materials: mats.length, lamps: lamps.length}, groundY: G, sea: water !== null && water !== false ? W.level : null};
 }
 /* everything that is sent once to each renderer */
 export const bundle = f => ({meshes: f.meshes, mats: f.mats, textures: f.textures, copies: f.copies, lights: f.lights, sky: new Float32Array(f.sky.sky), fog: new Float32Array(f.sky.fog), wet: f.sky.wet, lit: f.sky.lit});
