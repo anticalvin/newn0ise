@@ -99,9 +99,13 @@ export class Stalls {
     }
     return out;
   }
+  /* the shops of a square, chosen the first time anybody asks: whatever else stands in its streets has to ask first */
+  of(t) { let l = this.tiles.get(t); if (!l) this.tiles.set(t, l = this.plan(t)); return l; }
+  /* the ground a shop and its door need, in region metres; the same strip weed() keeps free of plants */
+  door(x, z, pad = 0) { for (const s of this.all()) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 220 : 64)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q) - pad, b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 - pad && b < 9.6 + pad : a < 4.2 && b > -3 - pad && b < 5.5 + pad) return true; } return false; }
   update(x, z) {
     const w = this.w;
-    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.plan(t); this.tiles.set(t, l); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.of(t); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
     for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; if (!gone && list.length && (t.flora !== list.flora || t.props !== list.props || t.props?.children.length !== list.parts)) { list.flora = t.flora; list.props = t.props; list.parts = t.props?.children.length; this.weed(t, list); } for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
     const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n; for (const m of this.boards) m.emissiveIntensity = n;
   }
