@@ -2469,9 +2469,162 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "27-three-city-ranks",
+      "file": "packs/27-three-city-ranks.zip",
+      "source": "SA-THREE-CITIES-RANKS-WAVE-04.zip",
+      "description": "Cape Town covered boarding, Jozi modular islands and Durban Warwick rank/market connections; 20 modules and three assemblies",
+      "validation": "23 valid outputs; 18 strict clean, 5 decorative thin-wall warnings; actual CLI views/static only, runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3681381,
+      "sha256": "b8b0ef0749c34c04d0d94bf743367e78bb822e2c510626c3afca7dc9f0fddd58",
+      "files": 147,
+      "glbCount": 23,
+      "glbs": [
+        {
+          "member": "cape/models/cape-pti-bay-totem.glb",
+          "sha256": "9d0b19991d89d3c3428358ad4bbba0200da55853d31d8649b282e14c0a988c14",
+          "bytes": 79172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-boarding-study.glb",
+          "sha256": "01858bd89cf1acc2c8d7c90d996a09d8f43cf0fcb675111bb1338008081184fe",
+          "bytes": 1478544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-island.glb",
+          "sha256": "d54b5167b93c4bc72b1968d98e79f6d4c15750ee760944a885bb340166d61e7e",
+          "bytes": 614644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-queue-panel.glb",
+          "sha256": "a763034597016812da7c04e557d595f16f1eb2b3b7580a7947a5015c73c52934",
+          "bytes": 44624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-rain-service.glb",
+          "sha256": "855535443fc166e060625d35361f5c32e826afc7c379c8d34fb347cfc296559e",
+          "bytes": 100556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-ribbed-shelter.glb",
+          "sha256": "9bd9a9a6bad985ab0380fa740de13c98a121014351f54b6685d163f7e19c52aa",
+          "bytes": 314512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-robust-seating.glb",
+          "sha256": "72abfc305b01a3042227bd11afea03141272a92c3623624137df21a53958f499",
+          "bytes": 125752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "cape/models/cape-pti-route-notice.glb",
+          "sha256": "7378cc067b1553991b1953ca25e3944aa280108bb48f8e87d63fda168e5c8d7c",
+          "bytes": 203396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/WARWICK-04-BOARDING-TRADE-EXAMPLE.glb",
+          "sha256": "71a8242a33f426557caa12b17a79ed829cf3f0721b3d1c0a944e82a80d06826c",
+          "bytes": 1148076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-covered-deck-bay.glb",
+          "sha256": "f7fe3be0246baed9c6fcf786085d559abe65d9922f02c6d0de2287625c999f51",
+          "bytes": 86108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-linear-rain-channel.glb",
+          "sha256": "69eaf4296e3218273e1836497d45224f6465808557b1a902e449b99275b398bb",
+          "bytes": 24884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-mealie-display.glb",
+          "sha256": "3a68b242ded3bd044b1f70a0cca52efad9c840352767aca3db60154fde75aeb4",
+          "bytes": 472356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-produce-lockup.glb",
+          "sha256": "a55dd7d0b4bf7bf54f60b5dcf4bac0d6084aed263571f17cb12936df8cb7133a",
+          "bytes": 158060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-public-washpoint.glb",
+          "sha256": "83dd98df04b84a2a8a0e747c0eb147578197a8a890713949df8871a33587e1d7",
+          "bytes": 80056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-rank-truss-shelter.glb",
+          "sha256": "3f2bbc4eb19426c5a0d918c8e3f9eca5e319389cccc87485147d91874d10462a",
+          "bytes": 125900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "durban/models/warwick-transfer-wayfinding.glb",
+          "sha256": "a23d78bd3a922af298b6cf325fc4fb53d33cbffb0ac50e2a2caa101e8bb88653",
+          "bytes": 157092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/bara-mosaic-terrace-divider.glb",
+          "sha256": "15f64869433458f978ba6ea7832a9879f2068aabaf15b83f21c796c172276aee",
+          "bytes": 849164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/jeppe-hawker-storage-bank.glb",
+          "sha256": "80f9761dc2785775caa225ffbc2fe488b91524d35dea387475aea82324b25511",
+          "bytes": 112064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/jeppe-linear-boarding-island.glb",
+          "sha256": "911ae114e005157e019954d60c20ee8ac0e55fdcb6e3f543a399ea6df0b46efb",
+          "bytes": 652744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/jozi-linear-rank-example.glb",
+          "sha256": "a9cbafb785dabfde20286fbb88bc200eeceedd646026aef1e1da39e888056361",
+          "bytes": 858824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/jozi-rank-dispatch-station.glb",
+          "sha256": "055df9dde9fd123e7211522710c0ca01e750a782252e773def314d62e0c2f429",
+          "bytes": 1724628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/jozi-route-diagram-stand.glb",
+          "sha256": "7eeb7c40657db16614470792d88314825b389607f7301d35639d063c7f13e3e1",
+          "bytes": 92424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "joburg/models/rank-service-drain-channel.glb",
+          "sha256": "dead5c32a6135ede301a05ce55d49d0ec681c934750fb90be7f09761cdeba9dc",
+          "bytes": 177656,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 345,
+  "glbTotal": 368,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
