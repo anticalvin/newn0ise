@@ -21,8 +21,11 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [13-rail-industrial](packs/13-rail-industrial.zip) | Rail and industrial street surroundings, station entrance and weathered infrastructure | 17 |
 | [14-street-market](packs/14-street-market.zip) | Original street trading modules and market cluster | 17 |
 | [15-informal-living](packs/15-informal-living.zip) | Original domestic and informal living modules, furnished dwellings and temporary shelter assets | 18 |
+| [16-blouberg-ridge](packs/16-blouberg-ridge.zip) | Blouberg ridge coastal residence: street gate, hillside parcel, stepped living, terrace/pool and 9 modules | 10 |
+| [17-blouberg-coastal](packs/17-blouberg-coastal.zip) | Blouberg windward promenade and shoreline scene; 14 modular beach/coast assets | 14 |
+| [18-woodstock-hillside](packs/18-woodstock-hillside.zip) | Woodstock heritage-inspired hillside residence: street threshold, internal stair and lower living, backyard and gate | 2 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 199 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 225 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
