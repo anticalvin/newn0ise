@@ -182,6 +182,8 @@ export class Sim {
     return a.v;
   }
   /* the class of a traffic car is a pure function of its id, so it survives saves and streaming without being stored */
+  /* bumper to bumper, so a minibus keeps a minibus's distance */
+  long(a) { return bodies[this.look(a).body || a.vc]?.[3] ?? 4.46; }
   look(a) { return TRAFFIC_LOOK[a.vc || (a.vc = pickClass(hash(a.id + 'v')))]; }
   /* A pedestrian notices an event once, and remembers which one (a.mem), so it reacts a single time and then resumes: shots and fights send people running, a crash makes them stop and look. */
   notice(a, T) {
@@ -298,7 +300,7 @@ export class Sim {
       const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; this.goRound(a, hx, hz, dt);
       if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
       if (this.foot) { const gap = seesWalker(a, this.foot, hx, hz); if (gap !== null && !(this.actorFloor && Math.abs(this.actorFloor(a) - this.foot.y) > 1.65)) { a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.5)); if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = 0; } } }   // and so are you on foot: a driver stops for someone in the lane, though not in no distance at all; a frightened one comes faster and needs more of it
-      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - 4.4; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
+      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - (this.long(a) + this.long(b)) / 2; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
     }
   }
   /* the car you left at the kerb (or in the lane): drivers pull out round it and back in. `parked` is null while you drive it, then it is a leader like any other. */

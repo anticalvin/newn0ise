@@ -1,6 +1,7 @@
 // Going inside. insides.js works out the rooms of the building you stand at from its real footprint; this draws them, cuts the street wall open round them, and runs what happens there:
 // knocking, forcing a lock, windows, stairs and lifts, the people who live or work there, alarms, drawers, pictures and safes. One building is drawn at a time, only while you are in it.
 // Everything here is arcade fiction: invented people, rings and dials that say nothing about real locks, and no building is singled out by where it stands.
+import { SIGHT } from './daily-rules.js';
 import * as THREE from 'three';
 import { Room, plate } from './homes.js';
 import { HOMES, clear, toWorld, toHome } from './homeplan.js';
@@ -55,6 +56,7 @@ const ISLE = {
 };
 const shade = (c, k) => k === 1 ? c : [16, 8, 0].reduce((a, s) => a | Math.min(255, Math.round((c >> s & 255) * k)) << s, 0);
 
+const PEACEFUL = /worship|school|kindergarten|college|university|hospital|clinic|doctors|police|fire_station|courthouse|townhall|embassy|social_facility|tourism:|historic/;
 export class Indoors {
   constructor(world) { this.w = world; this.kit = world.homes.kit; this.H = null; this.at = null; this.t = 0; this.cache = new Map(); this.people = []; this.ghosts = new Map(); this.stats = { entered: 0, forced: 0, safes: 0, taken: 0 }; }
   get book() { return this.w.life.data.me.inside ||= {}; }
@@ -64,8 +66,10 @@ export class Indoors {
   /* everything known about a building before you go in, or null when it has no inside */
   info(rec) {
     const b = rec.b, had = this.cache.get(b.id); if (had && had.tile === rec.tile && had.frame === this.w.frame) return had.no ? null : had; const t = this.w.tiles.get(rec.tile), I = { id: b.id, tile: rec.tile, frame: this.w.frame, no: true }; if (this.cache.size > 90) this.cache.delete(this.cache.keys().next().value); this.cache.set(b.id, I); if (!t || b.deck || this.w.landmarks?.has?.(b.id) || Object.values(HOMES).some(h => h.id === b.id)) return null;
-    const pts = b.p.map((v, i) => v / 10 + (i % 2 ? t.oz : t.ox)), kind = kindOf(b, Math.abs(areaOf(pts))); if (!kind) return null; const f = front(pts, t.lots?.fronts?.get(b.id)?.front?.i ?? null), F = f && fit(pts, f, kind); if (!F) return null; const seed = Math.abs(b.id) % 1000003, h = b.h || 4; return Object.assign(I, { no: false, b, pts, kind, f, F, seed, h, floors: storeys(kind, h, F.w, F.d), number: 1 + Math.floor(h1(seed, 9, 631) * 180) });
+    const pts = b.p.map((v, i) => v / 10 + (i % 2 ? t.oz : t.ox)), kind = kindOf(b, Math.abs(areaOf(pts))); if (!kind || this.real(b, kind, pts, t)) return null; const f = front(pts, t.lots?.fronts?.get(b.id)?.front?.i ?? null), F = f && fit(pts, f, kind); if (!F) return null; const seed = Math.abs(b.id) % 1000003, h = b.h || 4; return Object.assign(I, { no: false, b, pts, kind, f, F, seed, h, floors: storeys(kind, h, F.w, F.d), number: 1 + Math.floor(h1(seed, 9, 631) * 180) });
   }
+  /* a real, named place (a museum, somebody's shop, a house people visit) stays what it is: you cannot break into it */
+  real(b, kind, pts, t) { if (b.n) return true; let x = 0, z = 0; for (let i = 0; i < pts.length; i += 2) { x += pts[i] / (pts.length / 2); z += pts[i + 1] / (pts.length / 2); } const own = kind === 'flats' || kind === 'office', hit = (k, px, pz) => (!own || PEACEFUL.test(k)) && depth(pts, px, pz) > (SIGHT.test(k) ? -14 : -2.5); return !!this.w.land?.pois?.(x, z, 60, q => q.n).some(q => hit(q.k, q.x, q.z)) || !!t.data?.pois?.some(q => q.n && hit(q.k, q.x / 10 + t.ox, q.z / 10 + t.oz)); }
   /* does this building hold a safe you could reach on the way in? */
   safes(I) { return I.hasSafe ??= Array.from({ length: Math.min(2, I.floors) }, (_, l) => floorPlan(I.kind, I.F, I.seed, l, I.h, this.see(I, l && I.kind !== 'house' ? l * FLOOR : 0))).some(P => P.spots.some(s => s.k === 'safe' || s.k === 'hidden' && contents('hidden', 1, 1))); }
   who(I, seed = I.seed) { return dweller(seed, seed === I.seed ? I.kind : 'house', this.w.a.env.p.time, this.day); }
