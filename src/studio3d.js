@@ -2260,7 +2260,11 @@ const mqDesk=matchMedia('(min-width:900px)');
 /* Phone layout: the scene is pinned at the top and only the settings below it scroll. The old sheet "levels" now pick how much of the screen the
    pinned scene takes (0 = most of it, 3 = least), so the object is never covered and tools that ask for a level (placement, physics) still work. */
 const STAGE_FR=[.7,.5,.4,.27];
-const sheet={idx:2,coverPx:()=>0,setIdx(i){this.idx=clamp(i,0,3);document.documentElement.style.setProperty('--stage-fr',STAGE_FR[this.idx]);document.body.dataset.stageIdx=this.idx;}};
+/* Phones: the panel floats over a full-screen scene. idx 0 is just its tabs, 3 is tallest. coverPx is how much of the scene it hides, so the camera keeps
+   the object in the open part. Desktop and landscape phones keep the panel beside the scene and cover nothing. */
+const mqFloat=matchMedia('(max-width:599px),(max-width:899px) and (orientation:portrait)');let sheetCover=0;
+const SHEET_FR=[0,.3,.44,.64],sheetH=i=>i?Math.round(clamp(innerHeight*SHEET_FR[i],210,innerHeight-150)):56;
+const sheet={idx:2,coverPx:()=>mqFloat.matches&&!S.walk&&!document.body.matches('[data-sgs],[data-rendering]')&&!$('#stage').classList.contains('expanded')?(document.body.matches('[data-edit],[data-sculpt]')?170:sheetCover):0,setIdx(i){this.idx=clamp(i,0,3);document.documentElement.style.setProperty('--sheet-h',sheetH(this.idx)+'px');document.documentElement.style.setProperty('--stage-fr',STAGE_FR[this.idx]);document.body.dataset.stageIdx=this.idx;}};
 sheet.setIdx(2);
 {const g=$('#stagegrip'),st=$('#stage');if(g&&st){let y0=0,h0=0,on=false;
   const snap=h=>{const f=h/innerHeight;let b=0;STAGE_FR.forEach((v,i)=>{if(Math.abs(v-f)<Math.abs(STAGE_FR[b]-f))b=i;});return b;};
@@ -2312,6 +2316,14 @@ let scenePage='add', sceneSelection=null;
 function buildQuick(){
   const q=el('div','quick');q.id='quick';q.setAttribute('role','group');q.setAttribute('aria-label','Scene controls');
   sheetEl.insertBefore(q,tabsEl);
+  new ResizeObserver(()=>{sheetCover=mqFloat.matches?Math.max(0,stage.getBoundingClientRect().bottom-sheetEl.getBoundingClientRect().top):0;S.liveUntil=performance.now()+300;}).observe(sheetEl);
+  /* drag the tabs up or down to size the panel; it settles on the nearest height */
+  let y0=0,h0=0,on=false,moved=false;
+  q.addEventListener('pointerdown',e=>{if(!mqFloat.matches)return;on=true;moved=false;y0=e.clientY;h0=sheetEl.offsetHeight;});
+  addEventListener('pointermove',e=>{if(!on)return;const dy=y0-e.clientY;if(!moved&&Math.abs(dy)<8)return;if(!moved){moved=true;sheetEl.classList.add('dragging');}document.documentElement.style.setProperty('--sheet-h',clamp(h0+dy,56,innerHeight-150)+'px');});
+  const end=()=>{if(!on)return;on=false;sheetEl.classList.remove('dragging');if(!moved)return;const h=sheetEl.offsetHeight;let b=0;SHEET_FR.forEach((_,i)=>{if(Math.abs(sheetH(i)-h)<Math.abs(sheetH(b)-h))b=i;});sheet.setIdx(b);navigator.vibrate?.(8);};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  q.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);
 }
 function materialToLighting(){lightReturn={tab:S.tab,id:S.sel};showPage('light');LGT.refreshSummary();}
 function showPage(key){
@@ -2337,8 +2349,9 @@ function syncQuick(id){
     else button.setAttribute('aria-pressed',key===active);
     button.onclick=()=>{
       sheetEl.scrollTop=0;
+      if(mqFloat.matches&&sheet.idx>0&&(button.getAttribute('aria-pressed')==='true'||button.getAttribute('aria-expanded')==='true')){sheet.setIdx(0);return;}   // the open tab again: put the panel away
       if(key==='more'){
-        button.setAttribute('aria-expanded',sheetEl.classList.toggle('more'));
+        if(mqFloat.matches)sheetEl.classList.add('more');else sheetEl.classList.toggle('more');button.setAttribute('aria-expanded',sheetEl.classList.contains('more'));
         if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);
         return;
       }
@@ -2359,7 +2372,7 @@ function syncSelection(){
   if(S.tab==='scene'){
     sheetEl.classList.remove('more');
     sheetEl.scrollTop=0;
-    if(!mqDesk.matches&&sheet.idx<2&&!$('#stage').classList.contains('expanded'))sheet.setIdx(2);
+    if(!mqDesk.matches&&!mqFloat.matches&&sheet.idx<2&&!$('#stage').classList.contains('expanded'))sheet.setIdx(2);   // floating panel: tapping an object shows its bar, not a wall of settings
   }
   syncQuick(S.tab);
 }
@@ -3824,6 +3837,17 @@ async function dupObj(o){
 const bar=document.createElement('div');bar.id='objbar';bar.hidden=true;bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Selected object');
 bar.style.cssText='gap:4px;align-items:center;max-width:calc(100cqw - 24px);overflow-x:auto;scrollbar-width:none;padding:5px;border-radius:16px;background:rgba(18,18,20,.74);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.45);color:#f2efe9;font:12px/1 system-ui,sans-serif;white-space:nowrap';
 document.body.appendChild(bar);
+function chip3(icon,label,fn,on,danger){const b=document.createElement('button');b.type='button';b.className='hchip'+(danger?' danger':'');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';b.append(Object.assign(document.createElement('span'),{textContent:label}));if(on!=null)b.setAttribute('aria-pressed',!!on);b.addEventListener('click',()=>{navigator.vibrate?.(8);fn(b);});bar.appendChild(b);return b;}
+/* phones: everything else you can do to the object, one swipe away */
+function moreChips(o){
+  if(o.root&&!o.root.isSkinnedMesh&&(o.kind==='mesh'))chip3('<path d="M5 19c4 0 5-3 5-6 0-4 3-8 9-8-1 3-1 5-3 7 2 0 3 1 3 3-3 0-6 4-14 4z"/>','Sculpt',()=>{window.__scu.setOn(true);bump();});
+  chip3('<path d="M12 4l1.7 5.300L19 11l-5.300 1.700L12 18l-1.700-5.300L5 11l5.300-1.700z"/>','Look',()=>window.__lookPop&&window.__lookPop.open('selected',document.getElementById('menubtn')));
+  chip3('<rect x="4" y="4" width="11" height="11" rx="2.500"/><path d="M9 18a2.500 2.500 0 0 0 2.500 2.500H18a2.500 2.500 0 0 0 2.500-2.500v-6.500A2.500 2.500 0 0 0 18 9"/>','Copy',()=>dupObj(o));
+  chip3('<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4 20h16"/>','To floor',()=>dropObj(o));
+  chip3('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>','Frame',()=>frameObj(o));
+  chip3('<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>','Hide',()=>{o.vis=false;o.holder.visible=false;renderObjList();bump();uPush();});
+  chip3('<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/>','Delete',()=>removeObj(o.id),null,true);
+}
 function paintBar(){
   if(window.__edit&&window.__edit.active&&objById(S.sel)!==window.__edit.obj)window.__edit.exit();
   const o=objById(S.sel);bar.hidden=!o||S.walk||S.exporting||S.tab==='draw';if(bar.hidden){const oh=document.getElementById('objh'),sl=document.getElementById('objslot');if(oh)oh.hidden=true;if(sl)sl.textContent='';return;}
@@ -3838,11 +3862,14 @@ function paintBar(){
     bar.style.background='none';bar.style.boxShadow='none';bar.style.border='0';bar.style.backdropFilter='none';bar.style.webkitBackdropFilter='none';
     /* Expanded scenes keep their floating controls. */
     const IC={edit:'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4m0 8V12m8-4-8 4"/>',translate:'<path d="M6 18V4m-3 4 3-4 3 4m-3 10h14m-4-4 4 4-4 4m-10-4 7-7"/>',rotate:'<path d="M20 10a8 8 0 1 0 0 5m0-11v6h-6"/>',scale:'<path d="M13 5h6v6M5 13v6h6M19 5l-6 6M5 19l6-6"/>',orbit:'<ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="4" ry="9" transform="rotate(22 12 12)"/>',material:'<path d="M12 14 20 6a2 2 0 0 0-3-3l-8 8m3 3c0 4-4 6-9 6 2-2 1-5 3-7 2-2 5-1 6 1Z"/>',pose:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7m0 0-3 7m3-7 3 7M6 9l6 1 5-4"/>'};
-    const R=(k,label,fn,on)=>{const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
+    const float=mqFloat.matches,scrollAt=bar.dataset.of===String(o.id)?+bar.dataset.x||0:0;bar.dataset.of=o.id;bar.onscroll=()=>{bar.dataset.x=bar.scrollLeft;};
+    const NAMES={edit:'Mesh',translate:'Move',rotate:'Turn',scale:'Size',orbit:'Orbit',material:'Material',pose:'Pose'};
+    const R=(k,label,fn,on)=>{if(float){chip3(IC[k],NAMES[k],fn,on);return;}const b=document.createElement('button');b.type='button';b.className='round';b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-pressed',!!on);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';b.addEventListener('click',fn);bar.appendChild(b);};
     if(PR&&PR.canPose(o))R('pose','Free rig: drag joints to pose',()=>togglePose(o),PR.on&&PR.o===o);
     R('translate','Move',()=>setTool('translate'),S.gizmo==='translate');R('rotate','Rotate',()=>setTool('rotate'),S.gizmo==='rotate');R('scale','Scale',()=>setTool('scale'),S.gizmo==='scale');R('orbit','Orbit only, no handles',()=>setTool(null),!S.gizmo);
     R('edit','Edit mode: extrude, inset, bevel faces',()=>{window.__edit.toggle();paintBar();},window.__edit&&window.__edit.active);
     R('material','Material, paint and lights',()=>{setTab('mat');},S.tab==='mat');
+    if(float){moreChips(o);requestAnimationFrame(()=>{bar.scrollLeft=scrollAt;});}
     const slot=document.getElementById('objslot'),oh=document.getElementById('objh');
     if(slot){slot.textContent='';if(oh)oh.hidden=false;
       const P=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=label;b.addEventListener('click',fn);slot.appendChild(b);};

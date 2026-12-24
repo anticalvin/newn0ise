@@ -144,7 +144,7 @@ export function createSculpt(c){
   function setOn(v){
     if(v&&!ui)build();
     if(v&&(S.sel==null||!objById(S.sel))){toast('Pick an object first, or add Clay from the menu.',3000);return false;}
-    B.on=v;if(ui){ui.hidden=!v;sync();}canvas.style.cursor=v?'crosshair':'';
+    B.on=v;document.body.toggleAttribute('data-sculpt',!!v);if(ui){ui.hidden=!v;sync();}canvas.style.cursor=v?'crosshair':'';
     if(v)toast('Sculpt: drag on the model. Orbit from empty space or the right stick.',3200);
     else end(true);
     bump();return true;
