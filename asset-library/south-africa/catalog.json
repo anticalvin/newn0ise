@@ -2844,9 +2844,342 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "30-country-roads-padstal",
+      "file": "packs/30-country-roads-padstal.zip",
+      "source": "SA-COUNTRY-ROADS-WAVE-06.zip",
+      "description": "Country roads: padstal, rural shelter, picnic, produce and farm-edge modules",
+      "validation": "12 native CLI GLBs, 11 strict clean; one decorative sign warning, 99 entrance rays and 15 fixture placement probes clear; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 982103,
+      "sha256": "c53818163c06a20fca1b6207fae30427d6240ad692a1322aa2fdfeb0a4563d7c",
+      "files": 72,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/country-culvert-headwall.glb",
+          "sha256": "0abc4f1590bca37254c3cb36163298746058c24c83ab3e0ad1d39341c9a49709",
+          "bytes": 9716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-farm-gate.glb",
+          "sha256": "55539b58df747ae5a765b9474450334c1eb263be25996461cb1adc4dc04f6357",
+          "bytes": 16456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-fruit-display.glb",
+          "sha256": "706d846c1b49bba4d2e3402eebc2d475ffb3386bcb2fd9f925d7ed0f313a2767",
+          "bytes": 150660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-padstal-shell.glb",
+          "sha256": "87eae83c45837daaea53d152130f10eb1bcdf6f469d62c03340cc2a6ee3fdefa",
+          "bytes": 313024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-picnic-table.glb",
+          "sha256": "22d51ba111cab1cb716c1e755937c632fb990355c88f2881cc54f8cde7b60675",
+          "bytes": 51416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-preserve-counter.glb",
+          "sha256": "a66f88f4ce4bf299cc7d64453d764a24e2a6c17be0dda7087b870734900e26cf",
+          "bytes": 133896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-produce-stack.glb",
+          "sha256": "38f4de65510710d47b125fb08b87ac81a74476fd4e89ce798c3bfa112fb950a5",
+          "bytes": 213448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-rest-picnic-concrete.glb",
+          "sha256": "1ef19f0bfcefa6d40e14e71d4508fac7821aa9833a681a070e6599892c3e738f",
+          "bytes": 43848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-road-marker.glb",
+          "sha256": "6eb0df710b85defe33877a90aa41bee045e67174e675fbde36654f55620d41b5",
+          "bytes": 20828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-roadside-a-board.glb",
+          "sha256": "a4e2e7f82fca06dc80110d9f81363324cc9f4585da515dae7683f87fdc03e421",
+          "bytes": 138292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-rural-bus-stop.glb",
+          "sha256": "1d73fd7689874580ca4e4a4cfff87196ec0372895a79b22d699631f8142ebe65",
+          "bytes": 71400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/country-stock-fence-module.glb",
+          "sha256": "2943e6f3e5daeb2d37be6ec02e0ed2270992edf6dbb3f235aba9fb48d95e9009",
+          "bytes": 20396,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "31-streetwork-national",
+      "file": "packs/31-streetwork-national.zip",
+      "source": "SA-STREETWORK-WAVE-06.zip",
+      "description": "Street maintenance, road repair and national shoulder details",
+      "validation": "21 native GLBs, 14 strict clean; seven decorative thin-wall warnings, 39 static placement checks clear; two Film checks clean; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2047145,
+      "sha256": "b9311de386f244094184a81afa05d5cb34c71aa14f9b9acb60bdbeb569d0fe25",
+      "files": 121,
+      "glbCount": 21,
+      "glbs": [
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/cape-painted-kerb-marker.glb",
+          "sha256": "be20762fce805af79a3f1d7c65f9a73cb30338061235a50081b130a8ae8a0809",
+          "bytes": 18212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/cape-yellow-hydrant-cover.glb",
+          "sha256": "8bc4de1a4c409c6e437e80273eb25337a3fb5f61419c5e39b0afd28cfb02c822",
+          "bytes": 63360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/durban-cleanup-tools-rack.glb",
+          "sha256": "65fc24a38fbb27e60ed769ab04c92d6c2b533906545e7680b4764792079b0ecf",
+          "bytes": 49804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/durban-cooperative-sandbags.glb",
+          "sha256": "190156741d9b2f76a9f93d29d10fe7ee95bb085191d3002892d6871692d43b7e",
+          "bytes": 565792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/jozi-cast-manhole-cover.glb",
+          "sha256": "cc09282af1cbf913893193bfa447c8367f03a46b924af6edcf403b054e35a0c4",
+          "bytes": 332548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/jozi-dropped-kerb-ramp.glb",
+          "sha256": "cb8b801da5317e333ba9f7aeddd73619b4f0f662256791284fba6a33234a8689",
+          "bytes": 132612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/jozi-tactile-crossing-tile.glb",
+          "sha256": "19000ed0dbad7d2e3f1c3901815c9903e6a98d4ed2b15ca8976cf5f424d15c5a",
+          "bytes": 208336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/national-blue-distance-marker.glb",
+          "sha256": "56e56fba7046706dd4c98232998e0046f5d89a7ff2eb19d2750751b39607f514",
+          "bytes": 54516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/national-cats-eye-roadstud.glb",
+          "sha256": "5ebce663bb878e8d821cdf0b610b1623d42eccb5708e2a03895cc53d55119de2",
+          "bytes": 24816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/national-road-culvert-headwall.glb",
+          "sha256": "45be931deccedfb8530ac0b2917b6e6aefc42edaa1c27a55af5dc1765b388e63",
+          "bytes": 63840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/national-road-edge-reflector.glb",
+          "sha256": "ee472e4787c2b0676afc0969d3420a559ca54320eefc05ad71b88d3ff90958fd",
+          "bytes": 33528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-asphalt-repair-patch.glb",
+          "sha256": "f6ab5dcc0220dcacae0abba1303c2416b34f96649b56253f3dc8239b6e355f3b",
+          "bytes": 28340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-asphalt-trench-seam.glb",
+          "sha256": "d9ce0366d9d8e1d3bdf0275553e514745ddcaeb21a2afa728cd1b3e24d1c95b2",
+          "bytes": 18544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-concrete-block.glb",
+          "sha256": "0bf7a6a8f3d82b9cd73808578330948e6ed3dc966190e5a3d273b8998415bc3f",
+          "bytes": 54552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-patching-wheelbarrow.glb",
+          "sha256": "e4647077df4b66296c5893477308606eb713311f831b0fa6e4b3712da39c98b7",
+          "bytes": 65904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-portable-chevron.glb",
+          "sha256": "fa1c3243d132d3190771dc685e2c9ed0223ffefeda6b26ddbb21dd3a61c81cce",
+          "bytes": 292340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-portable-robot.glb",
+          "sha256": "c2739223f146d1ea96d428f6f7fabf6b029b6fe27e8d850f447849dc0733290f",
+          "bytes": 345676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-stop-go-paddle.glb",
+          "sha256": "b2aba6af0838166a022c690f71f962a7d4a28f2344862658a26afefea36ae823",
+          "bytes": 51840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-sweep-trolley.glb",
+          "sha256": "5a235dd9cc118b021307d7d644130241babc74991ac0167ad3e2a3b6ce47a2fa",
+          "bytes": 87884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-trench-barricade.glb",
+          "sha256": "8482ba22496873afd651b436ec481dacbc9d272b31ad152c8555fb9d48d26154",
+          "bytes": 98372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-STREETWORK-WAVE-06/models/work-warning-triangle.glb",
+          "sha256": "add35dd58ab7415bbfdc02eb18ae40c8e6d33253c6503a7c4b2461317838b893",
+          "bytes": 287508,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "32-construction-lifecycle",
+      "file": "packs/32-construction-lifecycle.zip",
+      "source": "SA-CONSTRUCTION-LIFECYCLE-WAVE.zip",
+      "description": "Concrete and masonry construction lifecycle, sites, scaffold, crane and supplies",
+      "validation": "15 native GLBs, 13 strict clean; two decorative warnings; 49 open-window rays, 14 solid-wall controls and 36 static fixture placements pass; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3723967,
+      "sha256": "a72f5d7c9eb05474df973094a5cce8bec2d23992c8c6f90a63e4e504da60e4f8",
+      "files": 95,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/brick-infill-window-bay.glb",
+          "sha256": "928157256456cbc042155c637e341447878d7d5a66682d98725d96653fe4c02b",
+          "bytes": 263944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick-infill-wip-stepped.glb",
+          "sha256": "0bea94a8e267fdac89cdbc4f1fc596e565931728da2dd046223c3bc918482cfe",
+          "bytes": 173192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick-pallet-stack.glb",
+          "sha256": "4ee285f974fd02f3d857cb06d310fc455db2a2e94b4c20e1c381582c248a05ba",
+          "bytes": 370180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cement-bag-pallet.glb",
+          "sha256": "7499bcb133c448d4fceabb969cf5b75e798f39c5fe94c087448254d653a9d69a",
+          "bytes": 84928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/green-corrugated-hoarding.glb",
+          "sha256": "bb0183ef06e5ca7003ec986b395e847280b2502cbc4121af774868f9ec02f006",
+          "bytes": 54500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/mesh-gate-leaf.glb",
+          "sha256": "a8ba7c8c9af78655265f79b0b070b1072e69242f622b3427feafb3ea812ecf6c",
+          "bytes": 20992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/modular-concrete-bay.glb",
+          "sha256": "0cad71818d6e66d6d94ea88f17c05d236970847c98ffc354a9e496b5981ac9d5",
+          "bytes": 24052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/prefab-site-office.glb",
+          "sha256": "98153a05a7f8a64f9407cc0fd1e83eed649cf3c21f24e20970e335bf87bc8b2c",
+          "bytes": 76020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/scaffold-facade-bay.glb",
+          "sha256": "bc23c534fd474d564f4148a3af83128f31c927f30e11904d9954979d67d97a93",
+          "bytes": 61992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/site-entrance-notice.glb",
+          "sha256": "7d14143815cf1335a39ef09a2fe6656da9a8f4986e0ab8f9bff362a538d8397a",
+          "bytes": 28672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sorted-demolition-rubble.glb",
+          "sha256": "3354ffedab4ea993ed7e99f04808a0c5261dce1d31e6cb0dc9b1e8cf5fd2b158",
+          "bytes": 145588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/tower-crane-visual.glb",
+          "sha256": "37dcfb6fe513f5c94cbe62ed746efc8c9bda57c453aa89aeeedf2ebd51cd297e",
+          "bytes": 141396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/unfinished-residential-shell.glb",
+          "sha256": "5740b8e1eb0de92669485db4f9a84a4c5226d6b2f5d14de98f3d071176632740",
+          "bytes": 97252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/urban-concrete-frame-4level.glb",
+          "sha256": "01ff9e0743d9cdc1d1062bc43ef34f5aab883481e3b4857933762bb311c56ab8",
+          "bytes": 206724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/worker-wheelbarrow.glb",
+          "sha256": "8a322ade9221e8d46447b1f6d639da6f1de4b404cc3820bebe37373a9ea18ee6",
+          "bytes": 31584,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 400,
+  "glbTotal": 448,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

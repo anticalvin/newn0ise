@@ -35,8 +35,11 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [27-three-city-ranks](packs/27-three-city-ranks.zip) | Cape Town covered boarding, Jozi modular islands and Durban Warwick rank/market connections; 20 modules and three assemblies | 23 |
 | [28-short-left-spaza](packs/28-short-left-spaza.zip) | Reference-led hero South African spaza: walk-in hatch shop, nineteen native modules and assembled textured Film GLB | 20 |
 | [29-roadlife-three-cities](packs/29-roadlife-three-cities.zip) | Roadside Life Wave 05: twelve city-specific street modules and three editable Film studies, placement rules | 12 |
+| [30-country-roads-padstal](packs/30-country-roads-padstal.zip) | Country roads: padstal, rural shelter, picnic, produce and farm-edge modules | 12 |
+| [31-streetwork-national](packs/31-streetwork-national.zip) | Street maintenance, road repair and national shoulder details | 21 |
+| [32-construction-lifecycle](packs/32-construction-lifecycle.zip) | Concrete and masonry construction lifecycle, sites, scaffold, crane and supplies | 15 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 400 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 448 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -53,6 +56,8 @@ Repo audit: `tools/build.mjs` has explicit JS entrypoints; `tools/release-versio
 ## Source research & repeatable maintenance
 
 Read [SA local street life and material culture](references/SA-LOCAL-STREET-LIFE-REFERENCE.md) for local municipal, heritage and community references and placement recommendations. It embeds links only; photographs remain with their respective owners and license terms. Reference isn't permission to republish media.
+
+Read [SA construction and street-life research](references/SA-CONSTRUCTION-STREETLIFE-RD.md) for 44 linked recipes, staged site design, regional placement, and comparison against public GTA VI visual references. Artwork is reference-only.
 
 After manually inspecting provenance/licensing and the archive's previews, append another original CLI pack with:
 
