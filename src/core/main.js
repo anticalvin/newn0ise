@@ -9,6 +9,7 @@ import { GeoLib } from './geocmd.js';
 import { PrefabLib } from './prefabcmd.js';
 import { createAssetLink } from './assetlink.js';
 import { createModels } from './modellib.js';
+import { createFilm } from './filmworld.js';
 import { createWorldModes } from './world-modes.js';
 import { createBiomes } from './biomes.js';
 const BIOME_ENV = { city: { time: 17.6, cloud: 0.3, wind: 0.3, windAng: 0, sea: 0.4, tide: 0 }, desert: { time: 14.5, cloud: 0.04, wind: 0.6, windAng: 0.8, sea: 0.3, tide: 0 }, highlands: { time: 9.5, cloud: 0.55, wind: 0.7, windAng: -0.6, sea: 0.7, tide: 0 } };
@@ -136,7 +137,7 @@ const app = {
   slowmo(scale, dur) { this.slow.s = clamp(1 - (1 - scale) * TUNE.slowmo, 0.02, 1.5); this.slow.until = performance.now() + dur * 1000; },
   stepFx(a, x, z, sp) { const h = terrain.hAt(x, z); if (h > water.level + 0.1) sand.burst(x, h, z, sp > 4 ? 30 : 18, 0.8 + sp * 0.25, 0.9, 0.18); },
   enterLevel() { this.levelSpawn = null; this.exitArena(); this.arenaOff = levelArena(this); if (this.editor) { this.editor.S.tab = 'level'; this.editor.S.fresh = true; } },
-  exitArena() { if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
+  exitArena() { this.film?.leave(); if (this.arenaOff) { this.arenaOff(); this.arenaOff = null; } core.noSave = false; },
   focusPoint() { return this.mode === 'explore' ? player.pos.clone() : (this.hit ? this.hit.clone() : this.cam.target.clone()); },
   afterTerrain(force) {
     palms.rebuild(); boulders.wake(); if (this.combat) for (const a of this.combat.actors) { a.pos.y = Math.max(a.pos.y, a.groundAt(a.pos.x, a.pos.z)); phys.teleport(a); }
@@ -427,6 +428,7 @@ app.nav = new NavService(app);   // Recast navigation (lazy wasm), walkers and t
 app.events = app.events || new Events(); app.economy = new Economy(); app.shop = createShop(app);   // one wallet and one shop runtime for every world (economy.js, shop.js)
 app.editor = createEditor(app);
 app.post = createPost(app);
+app.film = createFilm(app);
 app.shooter = createShooter(app); app.aimv = createAimView(app); app.handling = HANDLING; app.handlingProfiles = HANDLING_PROFILES;  app.StreamedCar = StreamedCar; app.lv = createLevel(app); app.sampleLevel = () => sampleLevel(app); app.kits = createKits(app);
 for (const t of [templates.arcade, templates.platformer, templates.topdown, templates.sandbox, templates.voxel, templates.ground]) app.engine.use(t);
 app.start = start;
@@ -562,6 +564,7 @@ function frame(now) {
   if (app.shooter.active) app.shooter.cameraUpdate();
   if (app.intro.active) app.intro.apply(camera, dt);
   if (app.sequence.active) app.sequence.apply(camera, dt);   // a playing sequence owns the camera for its length; Direction decides what is on screen
+  app.film.camera(camera, dt, inp);
   app.phone.cameraApply(camera);
   // edit cursor + stroke
   if (!explore) {
@@ -581,6 +584,7 @@ function frame(now) {
   entities.tick(dt); app.streaming.tick(dt); app.weather.update(dt, camera); water.rain = app.weather.rain; if (!app.geo?.active) for (const p of new Set([player, ...(app.combat?.actors || [])])) if (p?.alive && p.depth > .08 && p.pos) water.wake.body(p, p.pos.x, p.pos.z, p.yaw || 0, .3 * (p.scale || 1), .34 * (p.scale || 1), Math.min(.14, p.depth * .18), .2); app.lightpool.update(dt, camera); app.drivefx.update(dt, camera); app.nightlook.update(dt); app.save.update(dt); app.phone.update(dt); app.sandw.update(dt); terrain.flush(); water.update(dt, camera, env.p, env); env.update(dt, camera, explore ? player.pos : c.target);
   if (sand.mesh.visible) sand.update(dt, camera, explore ? player.pos : c.target, env, water.level);
   if (app.geo?.switching && app.geo.driving) { app.phone.render(); tele.tick(now); return; }   // the ground is being swapped under a moving car: keep the last picture up instead of an empty world
+  app.film.frame(dt, camera);
   if (!app.shooter.render()) { if (app.post.on) app.post.render(); else renderer.render(scene, camera); app.phone.afterRender(); app.capture.afterRender(); } app.phone.render(); if (rust.view) rust.drawView(camera, terrain, grass, water.level, shared.uTime.value); tele.tick(now);
 }
 requestAnimationFrame(frame);

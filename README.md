@@ -18,6 +18,41 @@
 | **Playable worlds** | [Core](https://n0ise.art/core) | **Desktop-web beta.** Build, direct, test, save and package games. Try Blank, a template, or streamed South Africa; capabilities differ by route. |
 | **Explore** | [Room](https://n0ise.art/?room) · [Orchard OS](https://n0ise.art/desktop) | Explore an interactive desktop-web room or launch the tools in a windowed workspace. Neither is a native macOS app. |
 
+## Worlds and film · rendered by n0ise
+
+[![The word n0ise in polished gold letters on a studio floor with a bench, chrome and glass spheres and a red ball.](docs/media/film/n0ise-gold.jpg)](docs/FILM.md)
+
+Every picture here is geometry, materials and light made by n0ise's own path tracer (Rust, compiled to WebAssembly). No image generator, no downloaded scenes. One short JSON file describes a place, the things in it, the weather and the camera shots:
+
+```json
+{"place": "forest", "time": "golden hour", "things": [{"kit": "car", "at": [2, 0]}], "shots": [{"on": "car", "move": "orbit", "lens": 50}]}
+```
+
+```bash
+node tools/n0.mjs film render world.json --out world.png
+node tools/n0.mjs film render world.json --out world.mp4
+```
+
+![Nine places from the same tool: an autumn forest, a downtown, snowy mountains, a harbour, a coast, desert dunes, a moon base, a living room and a meadow.](docs/media/film/places.jpg)
+
+| A cutscene, shot 1 | The same cutscene, shot 2 |
+| --- | --- |
+| ![A police car follows a red car down a wet brick street at night, seen from above.](docs/media/film/rain-chase-opening.jpg) | ![The red sports car close up, headlights on, neon signs blurred behind it.](docs/media/film/rain-chase-hero.jpg) |
+
+- **By hand:** [3D](https://n0ise.art/3d) → **World**. Pick a place, tap things into it, set the shots, then render or save a movie. It works on phones.
+- **By an agent:** `n0 film guide` prints the whole format on one page. Over MCP it is `n0_film_guide` and `n0_film`.
+- **In a game:** in Core, `{"cmd":"film.world","spec":{"place":"street","time":"night"}}` builds the same scene live, with ground and walls you can bump into. `film.still` path-traces what the camera sees.
+
+**In 3D:** faces, edges and points with move, turn and size handles; slice, bridge, join, smooth and fill; flat front, side and top views; line up, space, stack, measure; and
+**Draw a shape**, where an outline drawn with a finger is spun into a vase or pushed out into a sign. See [docs/3D_EDIT_MODE.md](docs/3D_EDIT_MODE.md).
+
+![Eight Lab sketches: a night city flight, mountains, clockwork, a kaleidoscope garden, a growing maze pattern, a flock drawn as ribbons, bubbles and a flag.](docs/media/film/lab-sketches.jpg)
+
+**In Lab and Effects:** 41 new simulations and worlds as editable p5 code, eight vector families with sixteen logo marks, sixteen effects from snowfall to a neon sign, and 32 more
+screens and cameras in Hardware.
+
+The full guide is [docs/FILM.md](docs/FILM.md); the cutscene is [examples/film/rain-chase.json](examples/film/rain-chase.json).
+
 ## How the work travels
 
 ![Lab makes a vector, sketch or form; a compatible result travels into 3D, then to Studio or Core. Board collects references and Library links supported assets.](docs/media/n0ise-workflow.svg)

@@ -28,6 +28,9 @@ steps    drawn in order. Each has an id and exactly one of these:
       Settings: ${Object.entries(MODS).map(([k,m]) => k+'('+m.params.map(p => p.type === 'num' ? `${p.k} ${p.min}..${p.max}` : p.k).join(', ')+')').join('; ')}.
       Shapes: ${Object.entries(GENS).map(([k,m]) => k+'('+[...(k === 'path' || k === 'lathe' ? ['points'] : k === 'logo' ? ['rings'] : []),...m.params.map(p => p.type === 'num' ? `${p.k} ${p.min}..${p.max}` : p.type === 'pick' ? `${p.k} ${p.options.join('|')}` : p.k)].join(', ')+')').join('; ')}.
   {"id":"c","picture":"photo.jpg","fit":"cover"}
+  {"id":"f","film":"scene.json","shot":"hero"}
+      A path-traced shot of a whole world: city, forest, moon base, cars, people, weather. Repository command line only.
+      Write "film":{"place":"street","time":"night","weather":"rain"} directly, or see: node tools/n0.mjs film guide
   {"id":"d","stack":["a",{"from":"b","scale":0.9,"x":0.5,"y":0.55,"blend":"screen","opacity":90}]}
       Puts earlier steps on top of each other, bottom first. x and y go from 0 to 1.
   {"id":"e","effect":["newsprint",{"id":"grain","strength":50}],"on":"d"}

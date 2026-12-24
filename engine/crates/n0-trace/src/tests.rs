@@ -1,0 +1,230 @@
+use super::*;
+
+fn quad(y: f32, s: f32) -> (Vec<f32>, Vec<f32>) {
+    let p = vec![-s, y, -s, s, y, -s, s, y, s, -s, y, -s, s, y, s, -s, y, s];
+    let n = vec![
+        0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+    ];
+    (p, n)
+}
+
+#[test]
+fn lit_floor_is_brighter_than_shadow() {
+    let mut t = Tracer::new(32, 32);
+    // floor plus a box-ish blocker (two triangles hovering above)
+    let (mut p, mut n) = quad(0.0, 20.0);
+    let (bp, bn) = quad(1.0, 1.0);
+    p.extend(bp);
+    n.extend(bn);
+    t.set_scene(
+        &p,
+        &n,
+        &[0, 0, 0, 0],
+        &[0.8, 0.8, 0.8, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0],
+        &[],
+    );
+    t.set_env(&[
+        0.3, 0.3, 0.3, 0.2, 0.3, 0.5, 0.1, 0.1, 0.1, 0.3, 0.0, 1.0, 0.0, 3.0, 3.0, 3.0, 0.5,
+    ]);
+    t.set_camera(&[
+        0.0, 6.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 60.0, 0.0, 0.0,
+    ]);
+    t.render(16);
+    let img = t.image(true, -2.0);
+    let px = |x: usize, y: usize| img[(y * 32 + x) * 4] as i32;
+    // the sun is occluded under the blocker and free at the corner
+    assert!(t
+        .intersect(v(0.0, 0.01, 0.0), t.sky.sun_dir, f32::MAX, 0.0)
+        .is_some());
+    assert!(t
+        .intersect(v(15.0, 0.01, 15.0), t.sky.sun_dir, f32::MAX, 0.0)
+        .is_none());
+    // the picture is lit, not black, and not clipped everywhere
+    assert!(px(1, 1) > 30 && px(1, 1) < 250, "corner {}", px(1, 1));
+    assert_eq!(t.samples(), 16);
+}
+
+#[test]
+fn bvh_matches_brute_force() {
+    let mut t = Tracer::new(4, 4);
+    let mut p = vec![];
+    let mut n = vec![];
+    for i in 0..200 {
+        let f = i as f32;
+        let (x, z) = ((f * 0.37).sin() * 5.0, (f * 0.91).cos() * 5.0);
+        p.extend_from_slice(&[x, 0.0, z, x + 0.5, 0.0, z, x, 0.5, z + 0.3]);
+        n.extend_from_slice(&[0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0]);
+    }
+    t.set_scene(&p, &n, &[], &[], &[]);
+    let mut rng = Rng::new(7);
+    for _ in 0..300 {
+        let o = v(rng.f() * 10.0 - 5.0, 3.0, rng.f() * 10.0 - 5.0);
+        let d = v(rng.f() - 0.5, -1.0, rng.f() - 0.5).norm();
+        let fast = t.intersect(o, d, f32::MAX, 0.0).map(|h| h.t);
+        let mut slow: Option<f32> = None;
+        for k in 0..t.p.len() / 3 {
+            if let Some((tt, _, _)) = tri_hit(
+                t.p[k * 3],
+                t.p[k * 3 + 1],
+                t.p[k * 3 + 2],
+                o,
+                d,
+                slow.unwrap_or(f32::MAX),
+            ) {
+                slow = Some(tt);
+            }
+        }
+        assert_eq!(fast.is_some(), slow.is_some());
+        if let (Some(a), Some(b)) = (fast, slow) {
+            assert!((a - b).abs() < 1e-4);
+        }
+    }
+}
+
+#[test]
+fn a_placed_and_scaled_copy_is_hit_where_it_stands() {
+    let mut t = Tracer::new(4, 4);
+    t.clear();
+    let (p, n) = quad(0.0, 1.0);
+    let m = t.add_mesh(&p, &n, &[], &[], &[0, 0]);
+    t.add_instances(
+        m,
+        &[2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 2.0, 10.0, 3.0, 0.0],
+        &[],
+        &[],
+    );
+    t.commit();
+    let h = t
+        .intersect(v(11.5, 8.0, 0.5), v(0.0, -1.0, 0.0), f32::MAX, 0.0)
+        .unwrap();
+    assert!((h.t - 5.0).abs() < 1e-4);
+    assert!(t
+        .intersect(v(12.5, 8.0, 0.5), v(0.0, -1.0, 0.0), f32::MAX, 0.0)
+        .is_none());
+}
+
+#[test]
+fn white_box_under_an_even_sky_returns_the_sky() {
+    // a white floor under a sky of 1 with no sun must come back close to 1: no light made or lost by the sampling
+    let mut t = Tracer::new(16, 16);
+    let (p, n) = quad(0.0, 500.0);
+    t.set_scene(
+        &p,
+        &n,
+        &[0, 0],
+        &[1.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0],
+        &[],
+    );
+    t.set_env(&[
+        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.5,
+    ]);
+    t.set_camera(&[
+        0.0, 5.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 40.0, 0.0, 0.0,
+    ]);
+    t.render(256);
+    let m = t.light(false).iter().map(|c| c.lum()).sum::<f32>() / 256.0;
+    assert!((0.9..1.1).contains(&m), "{m}");
+}
+
+#[test]
+fn many_lamps_give_the_same_light_as_one_lamp_of_their_sum() {
+    let shine = |lamps: usize| {
+        let mut t = Tracer::new(8, 8);
+        let (p, n) = quad(0.0, 40.0);
+        t.set_scene(
+            &p,
+            &n,
+            &[0, 0],
+            &[0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0],
+            &[],
+        );
+        t.set_env(&[0.0; 17]);
+        let k = 60.0 / lamps as f32;
+        let l: Vec<f32> = (0..lamps)
+            .flat_map(|i| {
+                let a = i as f32 * 0.01;
+                [
+                    a.sin() * 0.05,
+                    4.0,
+                    a.cos() * 0.05,
+                    k,
+                    k,
+                    k,
+                    0.0,
+                    -1.0,
+                    0.0,
+                    -2.0,
+                    -2.0,
+                    0.1,
+                ]
+            })
+            .collect();
+        t.set_lights(&l);
+        t.set_camera(&[
+            0.0, 6.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 30.0, 0.0, 0.0,
+        ]);
+        t.render(400);
+        t.light(false).iter().map(|c| c.lum()).sum::<f32>() / 64.0
+    };
+    let (one, many) = (shine(1), shine(60));
+    assert!((one / many - 1.0).abs() < 0.06, "{one} {many}");
+}
+
+#[test]
+fn glowing_panel_lights_like_its_area_says() {
+    // a small panel of radiance L and area A straight above gives albedo * L * A / (pi d^2)
+    let mut t = Tracer::new(8, 8);
+    let (mut p, mut n) = quad(0.0, 40.0);
+    let (q, m) = quad(4.0, 0.25);
+    p.extend(q);
+    n.extend(m);
+    let mats = [
+        0.5, 0.5, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 100.0,
+        100.0, 100.0, 0.0, 0.0, 1.5, 0.0,
+    ];
+    t.set_scene(&p, &n, &[0, 0, 1, 1], &mats, &[]);
+    t.set_env(&[0.0; 17]);
+    t.set_camera(&[
+        0.0, 1.0, 0.001, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 10.0, 0.0, 0.0,
+    ]);
+    t.render(200);
+    let got = t.light(false).iter().map(|c| c.lum()).sum::<f32>() / 64.0;
+    let want = 0.5 * 100.0 * 0.25 / (PI * 16.0);
+    assert!((got / want - 1.0).abs() < 0.12, "{got} {want}");
+}
+
+#[test]
+fn two_half_tracers_draw_the_same_picture_as_one() {
+    let (p, n) = quad(0.0, 20.0);
+    let make = |rows: &[u32]| {
+        let mut t = Tracer::new(24, 24);
+        let m = [0.8, 0.6, 0.4, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 0.0];
+        t.set_scene(&p, &n, &[0, 0], &m, &[]);
+        t.set_camera(&[0.0, 2.0, 6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 50.0, 0.0, 0.0]);
+        t.set_rows(rows);
+        for _ in 0..4 {
+            t.render_rows(0, 24);
+            t.finish_pass();
+        }
+        t
+    };
+    let whole = make(&[0, 24]);
+    let (a, b) = (make(&[0, 8, 16, 24]), make(&[8, 16]));
+    assert_eq!(b.acc.len(), 24 * 8);
+    let mut t = Tracer::new(24, 24);
+    t.put_band(0, &a.band_data(0, 8));
+    t.put_band(8, &b.band_data(8, 16));
+    t.put_band(16, &a.band_data(16, 24));
+    t.set_samples(4);
+    assert_eq!(t.image(false, 0.0), whole.image(false, 0.0));
+}
+
+#[test]
+fn a_black_stage_does_not_blow_out_the_lit_part() {
+    let mut px = vec![ZERO; 1000];
+    for p in px.iter_mut().skip(600) {
+        *p = ONE * 4.0;
+    }
+    let lit = 4.0 * (2.0f32).powf(post::auto_ev(&px, 0.2));
+    assert!(lit > 0.2 && lit < 2.0, "{lit}");
+}

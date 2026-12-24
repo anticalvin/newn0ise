@@ -9,7 +9,8 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 const root=fileURLToPath(new URL('..',import.meta.url));
-const metal = process.argv.includes('--city-gpu');
+const metal = process.argv.includes('--city-gpu') || process.argv.includes('--gpu');   // --gpu: the real graphics card, much faster
+const part = (process.argv.find(a => a.startsWith('--part='))?.slice(7) || '1/1').split('/').map(Number);   // --part=1/3: every third test, to run parts side by side
 const baselineBundle = process.env.N0_CITY_BASELINE_BUNDLE;
 const MIME={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.glb':'model/gltf-binary','.n0world':'application/json','.wasm':'application/wasm'};
 const chrome=[process.env.CHROME,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium','/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>p&&existsSync(p));
@@ -185,10 +186,12 @@ try{const nv=await import('./core-smoke-nav.mjs');extra=extra.concat(nv.tests||[
 try{const rl=await import('./core-smoke-realism.mjs');extra=extra.concat(rl.tests||[]);}catch(e){console.error('realism tests failed to load:',e.message);}
 extra=extra.concat((await import('./core-smoke-soma.mjs')).tests);
 extra=extra.concat((await import('./core-smoke-unified.mjs')).tests);
+extra=extra.concat((await import('./core-smoke-film.mjs')).tests);
 for(const [n,u,b,vp] of extra)T.push([n,u,b,vp]);   // vp: an optional [width,height] phone screen for that one test
-let fail=0;const base0={};
+let fail=0,turn=0;const base0={};
 for(const [name,url,body,vp] of T){
   if(only.length&&!only.some(o=>name.includes(o)))continue;
+  if(turn++%part[1]!==part[0]-1)continue;
   if(vp)await send('Emulation.setDeviceMetricsOverride',{width:vp[0],height:vp[1],deviceScaleFactor:1,mobile:true});
   await open(url);
   let r=await ev('('+body+')()');
