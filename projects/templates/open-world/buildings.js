@@ -19,8 +19,10 @@ const PITCHED = new Set(['house', 'detached', 'residential', 'yes', 'semidetache
 const hash = id => ((id * 2654435761) >>> 0) / 4294967296;
 const col = new THREE.Color();
 
+/* a mapped colour is often one plain word ("blue"); no wall is painted in a screen primary */
+const mapped = c => { const q = new THREE.Color(c), h = q.getHSL({}, THREE.SRGBColorSpace); return h.s > .66 ? q.setHSL(h.h, .66 - .2 * (h.s - .66), Math.min(h.l, .62) * .94, THREE.SRGBColorSpace) : q; };
 export function wallColor(b) {
-  if (b.col) { try { col.set(b.col); return col.clone(); } catch {} }
+  if (b.col) { try { return mapped(b.col); } catch {} }
   const pal = WALL[b.k] || (['house', 'detached', 'terrace', 'bungalow', 'villa', 'semidetached_house'].includes(b.k) ? WALL.house : WALL.yes);
   return new THREE.Color(pal[Math.floor(hash(b.id) * pal.length)]).offsetHSL(0, 0, (hash(b.id * 7) - 0.5) * 0.05);
 }
@@ -47,7 +49,7 @@ export function truthOf(b, landmark) {
 }
 
 function ringArea(xs, zs) { let A = 0; for (let i = 0; i < xs.length; i++) { const j = (i + 1) % xs.length; A += xs[i] * zs[j] - xs[j] * zs[i]; } return A / 2; }
-const parseCol = (c, fallback) => { if (c) { try { return new THREE.Color(c); } catch {} } return fallback; };
+const parseCol = (c, fallback) => { if (c) { try { return mapped(c); } catch {} } return fallback; };
 
 /* Roof form for a footprint: flat, pyramidal/hipped (apex at centroid), gabled (ridge along the long axis of the oriented box), skillion (one slope). Tags win; otherwise a guess for small houses only. */
 function roofForm(b, area, n, top, xs, zs, cx, cz, hTotal) {
@@ -273,7 +275,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-4' : road ? 'geo-road-4' : 'geo-tile-4') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-5' : road ? 'geo-road-4' : 'geo-tile-4') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')
