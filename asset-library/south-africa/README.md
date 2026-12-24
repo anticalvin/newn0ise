@@ -24,8 +24,13 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [16-blouberg-ridge](packs/16-blouberg-ridge.zip) | Blouberg ridge coastal residence: street gate, hillside parcel, stepped living, terrace/pool and 9 modules | 10 |
 | [17-blouberg-coastal](packs/17-blouberg-coastal.zip) | Blouberg windward promenade and shoreline scene; 14 modular beach/coast assets | 14 |
 | [18-woodstock-hillside](packs/18-woodstock-hillside.zip) | Woodstock heritage-inspired hillside residence: street threshold, internal stair and lower living, backyard and gate | 2 |
+| [19-grocery-core](packs/19-grocery-core.zip) | Local daily food/groceries, takeaways and shelf stock: 21 original visual modules | 21 |
+| [20-game-inventory](packs/20-game-inventory.zip) | Twelve original sports, utility and fictional arcade reward visual inventory props | 12 |
+| [21-spaza-fixtures](packs/21-spaza-fixtures.zip) | Spaza fixture system: 18 original shop furnishings and assembled representative corner-store | 19 |
+| [22-everyday-stoep](packs/22-everyday-stoep.zip) | Sixteen independent household, patio, laundry and ordinary outdoor domestic props; composed stoep previews | 16 |
+| [23-backyard-domestic](packs/23-backyard-domestic.zip) | Backyard dwelling typologies, yard domestic routines and shared services; cohesive parcel and modular originals | 18 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 225 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 311 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
