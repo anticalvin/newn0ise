@@ -5,6 +5,7 @@ import {installLooksPro} from './looks-pro.js';
 import {installLooksInfinite} from './looks-infinite.js';
 import {installLooksNext} from './looks-next.js';
 import {installLooksFilm} from './looks-film.js';
+import {installLooksAnalog} from './looks-analog.js';
 export function installLooks(c){
   const {defineModule,SS,histBind,histSave,histRT,PR,samp,bindRT,draw,ST}=c;
   const jump={};   // per module: last time, to detect seeks and export starts
@@ -167,8 +168,8 @@ vec4 fx(vec2 uv){
   vec3 c=acc/16.;float l=luma(c);c=mix(vec3(l),c,1.+u_sat/100.*.8);c=(c-.5)*(1.+u_sat/100.*.15)+.5;
   return vec4(clamp(c,0.,1.),1.);}`});
 
-  defineModule({id:'dusthair',family:'Film',name:'Dust and Hair',
-    params:[{k:'dust',label:'Dust',min:0,max:100,def:40,sec:'Scan',hero:true},{k:'hair',label:'Hairs',min:0,max:100,def:25,sec:'Scan',hero:true},{k:'flick',label:'Flicker',min:0,max:100,def:40,sec:'Scan',hero:true}],
+  defineModule({id:'dusthair',family:'Film',name:'Dust and Scratches',
+    params:[{k:'dust',label:'Dust',min:0,max:100,def:40,sec:'Scan',hero:true},{k:'hair',label:'Hairs and scratches',min:0,max:100,def:25,sec:'Scan',hero:true},{k:'flick',label:'Flicker',min:0,max:100,def:40,sec:'Scan',hero:true}],
     frag:SS+H21+`
 vec4 fx(vec2 uv){
   vec3 c=texture(uSrc,uv).rgb;float fr=floor(uTime*mix(.8,6.,u_flick/100.));
@@ -284,22 +285,8 @@ vec4 fx(vec2 uv){
   acc/=16.;vec3 hal=vec3(acc.r*1.6,acc.g*.45,acc.b*.15)*u_amt/100.*2.;
   return vec4(1.-(1.-c)*(1.-clamp(hal,0.,1.)),1.);}`});
 
-  defineModule({id:'tapewobble',family:'Signal / CRT',name:'Tape Wobble',
-    params:[{k:'wob',label:'Wobble',min:0,max:100,def:40,sec:'Tape',hero:true},{k:'drop',label:'Dropouts',min:0,max:100,def:30,sec:'Tape',hero:true},{k:'head',label:'Head noise',min:0,max:100,def:50,sec:'Tape',hero:true}],
-    frag:SS+TH+`
-vec4 fx(vec2 uv){
-  float t=uTime;float w=(sin(uv.y*40.+t*3.)*.0015+sin(uv.y*7.-t*1.3)*.002)*u_wob/100.*3.;
-  float band=smoothstep(.07,0.,uv.y);
-  w+=band*(tH(vec2(floor(t*30.),floor(uv.y*240.)))-.5)*.08*u_head/100.;
-  float ln=floor(uv.y*180.),dr=step(1.-u_drop/100.*.02,tH(vec2(ln,floor(t*12.))));
-  vec3 c=vec3(texture(uSrc,vec2(uv.x+w+.0012,uv.y)).r,texture(uSrc,vec2(uv.x+w,uv.y)).g,texture(uSrc,vec2(uv.x+w-.0012,uv.y)).b);
-  float xs=.2+tH(vec2(ln,3.))*.1,xe=xs+tH(vec2(ln,4.))*.5;
-  c=mix(c,vec3(.9)*(.6+.4*tH(uv*uRes+t)),dr*.9*step(xs,uv.x)*step(uv.x,xe));
-  c+=band*.05*tH(uv*uRes+t)*u_head/100.;
-  return vec4(c,1.);}`});
-
   defineModule({id:'gateweave',family:'Film',name:'Projector Gate',
-    params:[{k:'weave',label:'Gate weave',min:0,max:100,def:45,sec:'Projector',hero:true},{k:'flick',label:'Flicker',min:0,max:100,def:40,sec:'Projector',hero:true},{k:'scr',label:'Scratches',min:0,max:100,def:50,sec:'Projector',hero:true}],
+    params:[{k:'weave',label:'Gate weave',min:0,max:100,def:45,sec:'Projector',hero:true},{k:'flick',label:'Flicker',min:0,max:100,def:40,sec:'Projector',hero:true},{k:'scr',label:'Scratches',min:0,max:100,def:0,sec:'Projector',hero:true}],
     frag:SS+TH+`
 vec4 fx(vec2 uv){
   float t=floor(uTime*18.);
@@ -474,13 +461,13 @@ vec4 fx(vec2 uv){
     {name:'Moving tapestry',note:'A slit-scan strip woven into threads',layers:[['photofinish',{spd:3}],['loom',{w:8,weave:80}]]},
     {name:'Future relic',note:'Thread-drawn emboss on old film',layers:[['blindemboss',{depth:70,ang:200}],['plotter',{sp:8,auto:true}],['camsim','expired']]},
     {name:'Memory exhibition',note:'A held first shot beside the present, on a contact sheet',layers:[['doubletake',{mode:3}],['contactstrip',{n:4,every:1.5}]]},
-    {name:'Sunday roll',note:'Cross-processed film with a leak and a bit of dust',layers:[['crosscurve',{}],['lightleak',{amt:50}],['dusthair',{}]]},
+    {name:'Sunday roll',note:'Cross-processed film with a warm leak',layers:[['crosscurve',{}],['lightleak',{amt:50}]]},
     {name:'Pocket miniature',note:'Tilt-shift focus under an over-processed HDR grade',layers:[['overcook',{}],['tiltshift',{}]]},
     {name:'Panorama mistake',note:'A sweep that did not stitch, with a warm leak',layers:[['panosweep',{}],['lightleak',{amt:35,warm:70}]]},
     {name:'Fast burst',note:'Trails from a burst of shots with a lens streak',layers:[['bursttrail',{len:75}],['anamorph',{}]]},
     {name:'Lens at night',note:'Focus hunting with streaks from the lights',layers:[['focushunt',{}],['anamorph',{thr:60,len:70}]]},
-    {name:'Instant summer',note:'A faded instant print on a table, cross-processed',layers:[['crosscurve',{sh:30,hi:60}],['instantframe',{}],['dusthair',{dust:20,hair:10}]]},
-    {name:'Projector night',note:'Home movie with halation, scratches and dust',layers:[['gateweave',{}],['halation',{}],['dusthair',{dust:25}]]},
+    {name:'Instant summer',note:'A faded instant print on a table, cross-processed',layers:[['crosscurve',{sh:30,hi:60}],['instantframe',{}]]},
+    {name:'Projector night',note:'Home movie with a glow around the lights',layers:[['gateweave',{}],['halation',{}]]},
     {name:'Tape hotel',note:'Sodium-lit street through worn tape',layers:[['sodium',{}],['tapewobble',{}]]},
     {name:'Phone jello',note:'Hand-held shake with a rolling shutter and a leak',layers:[['rollshutter',{}],['lightleak',{amt:30}]]},
     {name:'Developing',note:'An instant print that slowly comes up',layers:[['develop',{}],['instantframe',{}]]},
@@ -491,7 +478,7 @@ vec4 fx(vec2 uv){
     {name:'Moody portrait',note:'A pool of light, a cool rim and a split tone',layers:[['lowkey',{}],['rimlight',{}],['splittone',{}]]},
     {name:'Golden landscape',note:'Graduated sky, clarity and warm film',layers:[['gradnd',{}],['clarity',{}],['portra',{warm:70}]]},
     {name:'Impossible window',note:'Time woven through a slow scan',layers:[['loom',{w:14,lag:85}],['scanner',{per:8,bw:10}]]}];
-  installLooksPro(c);installLooksNext(c);installLooksInfinite(c);installLooksFilm(c);
+  installLooksPro(c);installLooksNext(c);installLooksInfinite(c);installLooksFilm(c);installLooksAnalog(c);
   RECIPES.push(
     {name:'Night tungsten',note:'Tungsten film with red halation, lens falloff and grain',layers:[['cinestill',{}],['reallens',{dist:10,fall:40}]]},
     {name:'Slide archive',note:'Classic slide film on a slightly faded print',layers:[['kodachrome',{}],['mattefade',{lift:20}]]},

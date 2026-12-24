@@ -19,6 +19,7 @@ import {liveSketch} from './sketch-source.js';
 import {record as hubRecord} from './hub.js';
 import {CAMSIM_PARAMS,CAMSIM_FRAG,SIMS} from './camsim.js';
 import {QUAL,setMaskQuality,setAnimals,PERSON,startPerson,feedPerson,syntheticPerson,DRAWN,paintDrawn,clearDrawn,maskFor,resetMatteGL,MASK_DEFAULTS} from './matte.js';
+import {RENDERERS,RENDER_GROUPS} from './profiles-hardware.js';
 import {SIG,SIGNALS,signalValue,V,hooks,attachGL,createGL,VS,HEAD,$,clamp,lerp,TABS,CT,CTL,PALS,hexRGB,lum255,rgbHex,PROFILES,PROFILE_GROUPS,BASE,P,E,MODS,applyProfile,canvas,stage,gl,GLOK,noGL,PR,mkProg,mkProgAsync,initGL,mkRT,freeRT,bindRT,samp,draw,TEX,initLUT,SRC,srcDims,uploadSrc,setSource,fitCanvas,demoCanvas,testCanvas,RB,readDrop,audio,ST,STAGES,stageModel,CHAINS,applyStages,buildChainUI,refreshChainUI,computeE,T,POINTER,PAINTQ,SZ,exportCap,expDims,EMBED,EMB,layout,syncSrc,renderFrame,CTX,adaptQ} from './engine.js';
 {const _c=document.getElementById('gl');attachGL(_c,document.getElementById('stage'),createGL(_c));}
 /* =====================================================================
@@ -1397,7 +1398,7 @@ defineModule({id:'seccam',family:'Signal / CRT',name:'Security Cam',
   params:[
     {k:'desat',label:'Desaturate',min:0,max:100,def:88,sec:'Capture',hero:true},{k:'lvl',label:'Levels',min:4,max:24,def:10,step:1,sec:'Capture',hero:true},
     {k:'soft',label:'Soft focus',min:0,max:100,def:45,sec:'Capture'},{k:'comb',label:'Interlace',min:0,max:100,def:55,sec:'Capture'},
-    {k:'blk',label:'Compression blocks',min:0,max:100,def:25,sec:'Capture'},{k:'glitch',label:'Tracking glitch',min:0,max:100,def:35,sec:'Capture'},
+    {k:'blk',label:'Compression blocks',min:0,max:100,def:0,sec:'Capture'},{k:'glitch',label:'Tracking glitch',min:0,max:100,def:35,sec:'Capture'},
     {k:'grain',label:'Noise',min:0,max:100,def:35,sec:'Capture'},
     {k:'ovl',t:'b',label:'Timestamp and REC',def:true,sec:'Overlay'},{k:'t0',label:'Clock start (hour)',min:0,max:23,def:3,sec:'Overlay'}],
   frag:SS+`
@@ -1668,7 +1669,7 @@ defineModule({id:'chroma',family:'Optical',name:'Chromatic Split',defaultLook:{p
   params:[{k:'amt',label:'Split',min:0,max:100,def:35,sec:'Split',hero:true},{k:'ang',label:'Angle',min:0,max:360,def:20,sec:'Split'},{k:'rad',label:'From centre',min:0,max:100,def:60,sec:'Split',hero:true},{k:'gl',label:'Glow',min:0,max:100,def:25,sec:'Light'},{k:'wob',label:'Wobble',min:0,max:100,def:20,sec:'Motion'}],
   frag:SS+`vec4 fx(vec2 uv){vec2 d=(uv-.5);float a=radians(u_ang)+uTime*u_wob*.02;vec2 dir=mix(vec2(cos(a),sin(a)),normalize(d+1e-4),u_rad/100.)*u_amt/100.*.03*(.4+length(d)*2.*u_rad/100.);
   vec3 c=vec3(texture(uSrc,uv+dir).r,texture(uSrc,uv).g,texture(uSrc,uv-dir).b);vec3 g=(texture(uSrc,uv+dir*3.).rgb+texture(uSrc,uv-dir*3.).rgb)*.5;return vec4(c+max(g-.5,0.)*u_gl/60.,1.);}`});
-defineModule({id:'slicer',family:'Glitch',name:'Glitch Slices',defaultLook:{paper:'#101010',ink:'#ff6a3d',palette:null},
+defineModule({id:'slicer',family:'Glitch',name:'Glitch Slices',hidden:true,defaultLook:{paper:'#101010',ink:'#ff6a3d',palette:null},
   params:[{k:'n',label:'Slices',min:3,max:80,def:16,step:1,sec:'Slices',hero:true},{k:'sh',label:'Shift',min:0,max:100,def:85,sec:'Slices',hero:true},{k:'rate',label:'Rate',min:0,max:100,def:50,sec:'Motion'},{k:'rgb',label:'RGB split',min:0,max:100,def:80,sec:'Slices'},{k:'vert',t:'b',label:'Vertical slices',def:false,sec:'Slices'},{k:'tint',t:'color',label:'Tint',def:'#ff6a3d',sec:'Colour'},{k:'tmix',label:'Tint amount',min:0,max:100,def:45,sec:'Colour'}],
   frag:`vec4 fx0(vec2 uv){float tt=floor(uTime*u_rate*.2),ax=u_vert>.5?uv.x:uv.y;float id=floor(ax*u_n);float on=step(.25,h11(id*1.31+tt*5.7+uSeed));float sh=(h11(id+tt*3.3+uSeed)-.5)*u_sh/100.*.4*on;
   vec2 o=u_vert>.5?vec2(0.,sh):vec2(sh,0.);float sp=u_rgb/100.*.02*on;vec2 sd=u_vert>.5?vec2(0.,sp):vec2(sp,0.);
@@ -4422,48 +4423,53 @@ function hwTick(t){
   }finally{restoreP(bak);try{draw(.016);draw(.016);}catch(e){}}
 }
 /* rendering profiles: real effect layers (their own parameters, presets, stack position, compare and export), shown as cards beside the CRT characters */
-const HW_RENDER=[['orderedmatrix','Ordered Matrix','Threshold matrix and palette','Handheld Bayer'],['inkscreen','Ink Screen','Halftone inks and paper','Newsprint'],['cel','Cel Plane','Tone bands and outlines','Clean'],['eink','E-ink Paper','Quantised gray panel','Paperwhite']];
-function useRenderProfile(mod){
+const rpParams=r=>typeof r[3]==='string'?(((MODULES[r[0]]||{}).presets||[]).find(q=>q.name===r[3])||{v:{}}).v:r[3];
+/* a layer counts as a rendering profile while it still has that profile's settings, so an effect you added or tuned yourself is never removed */
+const rpFull=r=>({...MODULES[r[0]].defaults(),...JSON.parse(JSON.stringify(rpParams(r)))});
+const rpOf=l=>RENDERERS.find(r=>r[0]===l.module&&Object.entries(rpFull(r)).every(([k,v])=>JSON.stringify(l.params[k])===JSON.stringify(v)));
+function useRenderProfile(r){
   /* cycle between looks: choosing a profile swaps the one already in the stack instead of stacking another on top */
-  const m=MODULES[mod],ps=(m.presets||[])[0],ids=HW_RENDER.map(x=>x[0]);
-  let at=STACK.layers.findIndex(x=>x.module===mod);
-  if(at<0){
-    const other=STACK.layers.findIndex(x=>ids.includes(x.module));
-    const fresh=mkLayer(mod);if(ps)Object.assign(fresh.params,JSON.parse(JSON.stringify(ps.v)));
-    if(other>=0){STACK.layers[other]=fresh;at=other;}else{STACK.layers.push(fresh);at=STACK.layers.length-1;}
-  }
+  const fresh=mkLayer(r[0]);Object.assign(fresh.params,rpFull(r));
+  let at=STACK.layers.findIndex(rpOf);
+  if(at<0&&layer()&&layer().module===r[0])at=STACK.sel;
+  if(at>=0)STACK.layers[at]=fresh;else{STACK.layers.push(fresh);at=STACK.layers.length-1;}
   /* a rendering profile is the display look: it replaces the CRT Lab look instead of being combined with it */
   STACK.layers.forEach(x=>{if(x.module==='crtlab')x.visible=false;});
   STACK.layers[at].visible=true;
   STACK.sel=at;snap();refreshUI();buzz(8);renderInspector();
 }
+/* the CRT Lab layer the hardware profiles live on: used when there, added when not */
+function useCrtLab(){
+  if(layer()&&layer().module==='crtlab'&&layer().visible)return false;
+  STACK.layers=STACK.layers.filter(x=>!rpOf(x));
+  let at=STACK.layers.findIndex(x=>x.module==='crtlab');
+  if(at<0){STACK.layers.unshift(mkLayer('crtlab'));at=0;}
+  STACK.layers[at].visible=true;STACK.sel=at;return true;
+}
 function renderRenderProfiles(host){
-  host.appendChild(fxSec('Rendering profiles','New'));
-  const grid=el('div','fx-cards');
-  HW_RENDER.forEach(([mod,name,sub,pname])=>{
-    const m=MODULES[mod];if(!m)return;const ps=(m.presets||[]).find(q=>q.name===pname)||{v:{}};
-    const b=el('button','fx-card');b.type='button';b.dataset.rp=mod;
-    const th=el('div','fx-thumb');
-    /* the thumbnail is the module's own output on your picture; if the first frame comes back empty (source or shader still loading) try again shortly */
-    const paint=(n=0)=>{try{const cv=moduleThumb(mod,176,132,JSON.parse(JSON.stringify(ps.v)));if(!cv)return;const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let sum=0;for(let i=0;i<d.length;i+=61)sum+=d[i];if(sum)cv.dataset.ok='1';th.replaceChildren(cv);if(!sum&&n<4)setTimeout(()=>{if(th.isConnected)paint(n+1);},350);}catch(e){}};paint();
-    b.append(th,el('b','',esc0(name)),el('small','',esc0(STACK.layers.some(x=>x.module===mod)?'Active · tap to edit':sub)));
-    b.setAttribute('aria-pressed',layer()&&layer().module===mod);
-    b.addEventListener('click',()=>useRenderProfile(mod));grid.appendChild(b);});
-  host.appendChild(grid);
+  host.appendChild(fxSec('Rendering profiles',RENDERERS.length+' machines'));
+  const chips=el('div','fx-chips fx-groups'),grid=el('div','fx-cards'),cur=STACK.layers.map(rpOf).find(Boolean);
+  chips.setAttribute('role','tablist');chips.setAttribute('aria-label','Rendering profile groups');
+  if(!IS.rpGroup)IS.rpGroup=cur?cur[4]:RENDER_GROUPS[0];
+  const fill=()=>{grid.innerHTML='';
+    chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===IS.rpGroup));
+    RENDERERS.filter(r=>r[4]===IS.rpGroup).forEach(r=>{
+      const m=MODULES[r[0]];if(!m)return;
+      const b=el('button','fx-card');b.type='button';b.dataset.rp=r[0];
+      const th=el('div','fx-thumb');
+      /* the thumbnail is the module's own output on your picture; if the first frame comes back empty (source or shader still loading) try again shortly */
+      const paint=(n=0)=>{try{const cv=moduleThumb(r[0],176,132,rpFull(r));if(!cv)return;const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let sum=0;for(let i=0;i<d.length;i+=61)sum+=d[i];if(sum)cv.dataset.ok='1';th.replaceChildren(cv);if(!sum&&n<4)setTimeout(()=>{if(th.isConnected)paint(n+1);},350*(n+1));}catch(e){}};paint();
+      b.append(th,el('b','',esc0(r[1])),el('small','',esc0(r===cur?'Active · tune it in Edit':r[2])));
+      b.setAttribute('aria-pressed',r===cur);
+      b.addEventListener('click',()=>useRenderProfile(r));grid.appendChild(b);});};
+  RENDER_GROUPS.forEach(g=>{const b=el('button','chip fx-look',g+' '+RENDERERS.filter(r=>r[4]===g).length);b.type='button';b.dataset.g=g;b.setAttribute('role','tab');b.addEventListener('click',()=>{IS.rpGroup=g;fill();buzz(6);});chips.appendChild(b);});
+  fill();host.appendChild(chips);host.appendChild(grid);
 }
 function renderHardware(host){
   const l=layer();
   host.appendChild(fxHead('Hardware','Choose a physical character, then tune its signal.'));
   renderRenderProfiles(host);
-  if(l.module!=='crtlab'){
-    const crt=STACK.layers.findIndex(x=>x.module==='crtlab'),ids=HW_RENDER.map(x=>x[0]);
-    const n=el('div','fx-note',crt>=0?'A rendering profile is active, so the CRT Lab is off. Switch back to use the CRT presets.':'There is no CRT Lab layer in this composition. Hardware profiles live on that layer.');host.appendChild(n);
-    const b=el('button','fx-add',crt>=0?'Use CRT Lab':'+ Add CRT Lab');b.type='button';b.addEventListener('click',()=>{
-      STACK.layers=STACK.layers.filter(x=>!ids.includes(x.module));
-      let at=STACK.layers.findIndex(x=>x.module==='crtlab');
-      if(at<0){STACK.layers.unshift(mkLayer('crtlab'));at=0;}
-      STACK.layers[at].visible=true;STACK.sel=at;snap();refreshUI();renderInspector();});host.appendChild(b);return;
-  }
+  const onCrt=l&&l.module==='crtlab'&&l.visible;
   const st0=hwState(),cur=el('div','fx-current');host.appendChild(cur);
   const grid=el('div','fx-cards');
   const cards=[];
@@ -4475,25 +4481,27 @@ function renderHardware(host){
     PROFILES.filter(p=>groupOf(p)===IS.hwGroup).forEach(p=>{
       const b=el('button','fx-card');b.type='button';b.dataset.p=p[0];
       const th=el('div','fx-thumb');th.appendChild(hwThumbEl(p[0]));
-      const nm=IS.hwGroup==='Classic'||IS.hwGroup==='Displays'?p[1]:p[1].split(' · ')[0];
-      b.append(th,el('b','',esc0(nm)),el('small','',p[0]==='studio'?'Reference':p[0]==='none'?'Bypass':IS.hwGroup!=='Classic'&&IS.hwGroup!=='Displays'?IS.hwGroup:recolors(p[2])?'Sets a colour palette':'Hardware character'));
-      b.addEventListener('click',()=>{applyProfile(p[0]);snap();refreshUI();buzz(8);upd();});
+      const own=!p[1].includes(' · '),nm=p[1].split(' · ')[0];
+      b.append(th,el('b','',esc0(nm)),el('small','',p[0]==='studio'?'Reference':p[0]==='none'?'Bypass':!own?IS.hwGroup:recolors(p[2])?'Sets a colour palette':'Hardware character'));
+      b.addEventListener('click',()=>{const added=useCrtLab();applyProfile(p[0]);snap();refreshUI();buzz(8);if(added)renderInspector();else upd();});
       cards.push(b);grid.appendChild(b);});
     gchips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.g===IS.hwGroup));};
+  const fw=el('button','chip fx-look','No dust, scratches or blocks');fw.type='button';const fwUp=()=>fw.setAttribute('aria-pressed',P.flaws===false);fw.addEventListener('click',()=>{P.flaws=P.flaws===false;fwUp();snap();refreshUI();buzz(8);});fwUp();
   PROFILE_GROUPS.forEach(g=>{const n=PROFILES.filter(p=>groupOf(p)===g).length;if(!n)return;const b=el('button','chip fx-look',g+' '+n);b.type='button';b.dataset.g=g;b.setAttribute('role','tab');
     b.addEventListener('click',()=>{IS.hwGroup=g;fillGrid();upd();buzz(6);});gchips.appendChild(b);});
   fillGrid();
   const looks=loadLooks();
   const upd=()=>{const st=hwState();
-    cur.innerHTML='';const nm=el('span','fx-curname',esc0(st.name));cur.appendChild(nm);
+    cur.innerHTML='';if(!onCrt){cur.appendChild(el('span','fx-tag','Pick a set to put your picture on it'));return;}const nm=el('span','fx-curname',esc0(st.name));cur.appendChild(nm);
     cur.appendChild(el('span','fx-tag'+(st.modified?' changed':''),st.modified?'Modified':'Preset'));
     if(st.modified&&PROFILES.some(q=>q[0]===st.id)){const rv=el('button','fx-link','Revert');rv.type='button';rv.addEventListener('click',()=>{applyProfile(st.id);snap();refreshUI();buzz(8);upd();});cur.appendChild(rv);}
-    cards.forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===st.id));
+    cards.forEach(b=>b.setAttribute('aria-pressed',!!onCrt&&b.dataset.p===st.id));
     host.querySelectorAll('.fx-look').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.id));};
-  host.appendChild(fxSec('Profiles',PROFILES.length+' presets'));host.appendChild(gchips);host.appendChild(grid);
+  host.appendChild(fxSec('Profiles',PROFILES.length+' presets'));{const w=el('div','fx-chips');w.appendChild(fw);host.appendChild(w);}host.appendChild(gchips);host.appendChild(grid);
   if(looks.length){host.appendChild(fxSec('Saved looks',String(looks.length)));const w=el('div','fx-chips');
     looks.forEach(k=>{const b=el('button','chip fx-look','★ '+esc0(k.name));b.type='button';b.dataset.v=k.id;
       b.addEventListener('click',()=>{if(k.j){try{applyRecipe(k.j);P.profile=k.id;}catch(e){toast(String(e.message||e));}}else{Object.assign(P,JSON.parse(JSON.stringify(k.p)));P.profile=k.id;}snap();refreshUI();upd();});w.appendChild(b);});host.appendChild(w);}
+  if(!onCrt){upd();return;}
   host.appendChild(fxSec('Quick adjustments','CRT Lab'));
   const qa=el('div','fx-quick');
   (MODULES.crtlab.schema.hero||[]).forEach(k=>{const c=CTL[k];if(c&&c.t==='r')rowRange(qa,c.l,()=>P[k],v=>{P[k]=v;},c.min,c.max,c.step,c.d);});

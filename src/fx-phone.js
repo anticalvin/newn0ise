@@ -4,7 +4,7 @@
 export const COLLECTIONS=['Film','Glitch','Print','Dither','Light','Signal / CRT','Y2K','Glyph','Lines','Pixel','Toon','Paint','Optical','Warp','Color','Blur','Hardware','Time','Studio','Subject','Source','Mix','Face','Grade','Palette','Infinite','Mine'];
 const NAME={'Signal / CRT':'Screens','Color':'Colour','Hardware':'Devices','Subject':'People','Source':'Generate','Mix':'Combine','Grade':'Grades','Palette':'Palettes'};
 /* where a new visitor starts: strong, different from each other, and quick to draw */
-const START=['cinestill','riso','psort','ascii','bloom','tapewobble','engrave','dither','watercolor','anamorph','blockglitch','cmyk','lumatype','chromepour','reeded','portra','knit','thermalink','oilpaint','godrays'];
+const START=['cinestill','riso','psort','ascii','bloom','avhs','engrave','dither','watercolor','anamorph','amonitor','cmyk','lumatype','chromepour','reeded','portra','knit','thermalink','oilpaint','godrays'];
 export function createPhone(X){
   const {el,buzz,allEffects,effectId,layer,MODULES,controls,pick,thumb,lsGet,lsSet,toggleFav,version,stack,setDock,commit,more,recipes,pickRecipe}=X;
   const S={fam:lsGet('n0ise.fxfam','Start'),param:'',root:null,sig:'',io:null,sheet:null,lid:''};
