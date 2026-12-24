@@ -109,7 +109,7 @@
   };
 
   function notice(message) {
-    if (window.n0ui) return window.n0ui.toast(message, {ms:3200});
+    if (window.n0ui) { if (mobile.matches) document.querySelectorAll('#n-toasts .n-toast').forEach(t => t.remove()); return window.n0ui.toast(message, {ms:mobile.matches ? 2200 : 3200}); }
     $('toast').textContent = message;
     $('toast').classList.remove('hidden');
     clearTimeout(toastTimer);
@@ -157,6 +157,8 @@
   }
   function traverse(direction) {
     if (gesture) return;
+    if (retouch?.busy) { retouch.settle().then(() => traverse(direction)); return; }
+    if (retouch?.distorting) { retouch.distortDone(false); setTool('select'); return; }
     const next = stack.step(direction,capture());
     if (!next) return;
     n0react(direction === 'redo' ? 'redo' : 'undo');
@@ -486,7 +488,7 @@
     editAnchors = false;
   }
   /* options for each tool, remembered between sessions (shown in the palette above the tool) */
-  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0,selShape:'rect',selMode:'replace',wandTol:24,wandContig:1};
+  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0,selShape:'rect',selMode:'replace',wandTol:24,wandContig:1,rtMode:'paint',rtSize:60,rtFlow:100,rtHard:60,rtRange:'mid',rtReverse:0};
   try { Object.assign(toolOpts,JSON.parse(localStorage.getItem('n0ise.toolopts') || '{}')); } catch {}
   const saveOpts = () => { try { localStorage.setItem('n0ise.toolopts',JSON.stringify(toolOpts)); } catch {} };
   function build(type,props = {}) {
@@ -1658,6 +1660,12 @@
       } else if (axis === 'x') line(at,from,at,to,'guide');
       else line(from,at,to,at,'guide');
     }
+    for (const m of retouch?.marks(zoom,tool) || []) {
+      if (m.kind === 'ring') { svg('circle',{cx:m.x,cy:m.y,r:m.r,class:'brushring under'}); svg('circle',{cx:m.x,cy:m.y,r:m.r,class:'brushring'}); }
+      else if (m.kind === 'cross') { const r = 11/zoom; line(m.x-r,m.y,m.x+r,m.y,'outline'); line(m.x,m.y-r,m.x,m.y+r,'outline'); svg('circle',{cx:m.x,cy:m.y,r:r*.7,class:'brushring'}); }
+      else if (m.kind === 'quad') svg('polygon',{points:m.points.map(xy).join(' '),class:'outline'});
+      else svg('circle',{cx:m.x,cy:m.y,r:(coarse() ? 9 : 6)/zoom,class:'handle'});
+    }
     if (draft?.line) {
       if (draft.paint) svg('line',{x1:draft.x1,y1:draft.y1,x2:draft.x2,y2:draft.y2,stroke:draft.paint,'stroke-width':draft.thick,'stroke-linecap':'round',class:'ghost'});
       svg('line',{x1:draft.x1,y1:draft.y1,x2:draft.x2,y2:draft.y2,class:'draft'});
@@ -1705,7 +1713,7 @@
   }
   /* ---- the phone's contextual bar: what you can do to the thing you just tapped, as labelled icons in one scrolling row.
      A number (opacity, size…) takes the row over as one long slider, then hands it back. ---- */
-  let hudMode = null, hudLive = false;
+  let hudMode = null, hudLive = false, retouch = null;
   const hudIcons = {edit:'<path d="M5.500 7V5h10v2M10.500 5v14M8 19h5"/><path d="M18.500 11v9M17 11h3M17 20h3"/>',font:'<path d="M4 18 9 6l5 12M5.700 14h6.600"/><path d="M20 18v-6M20 15a2.500 2.500 0 1 0-5 0 2.500 2.500 0 0 0 5 0z"/>',
     size:'<path d="M4 9V6h10v3M9 6v12M14 14v-2h6v2M17 12v6"/>',opacity:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',fill:'<path d="M12 4s6 6.400 6 10.200A6 6 0 0 1 6 14.200C6 10.400 12 4 12 4z"/><path d="M6.300 14h11.400"/>',
     blend:'<circle cx="9.500" cy="12" r="5.500"/><circle cx="14.500" cy="12" r="5.500"/>',effects:'<path d="M12 4l1.700 5.300L19 11l-5.300 1.700L12 18l-1.700-5.300L5 11l5.300-1.700z"/><path d="M18.500 16v4M16.500 18h4"/>',adjust:'<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
@@ -1771,7 +1779,7 @@
       hudChip('align','Align',() => menu('Align to the canvas',[['Left',() => alignLayers(ls,'x',0)],['Centre',() => alignLayers(ls,'x',.5)],['Right',() => alignLayers(ls,'x',1)],['Top',() => alignLayers(ls,'y',0)],['Middle',() => alignLayers(ls,'y',.5)],['Bottom',() => alignLayers(ls,'y',1)]]));
     } else {
       if (l.type === 'text') { hudChip('edit','Edit',() => startTextEdit(l)); hudChip('font','Font',hudGo('font')); hudChip('size','Size',hudGo('size')); }
-      if (l.type === 'image') hudChip('crop','Crop',() => setTool('crop'));
+      if (l.type === 'image') { hudChip('retouch','Retouch',() => setTool('retouch')); hudChip('crop','Crop',() => setTool('crop')); const b = hudChip('','Distort',() => startDistort(l)); b.querySelector('svg').innerHTML = '<path d="M5 7 19 4v16L5 16z"/><path d="M12 5.500v12.500M5 11.500l14 .5"/>'; }
       if (l.type === 'path') hudChip('points','Points',toggleAnchors);
       if (/^#[0-9a-f]{6}$/i.test(l.fill || '') && ['shape','text','path','background'].includes(l.type)) hudColour('Colour',l.fill,v => { l.fill = v; });
       else if (/^#[0-9a-f]{6}$/i.test(l.stroke || '')) hudColour('Stroke',l.stroke,v => { l.stroke = v; });
@@ -1787,10 +1795,41 @@
     hudChip('duplicate','Duplicate',duplicateLayers); hudChip('up','Forward',() => reorder(-1),{off:!canReorder(-1)}); hudChip('down','Back',() => reorder(1),{off:!canReorder(1)});
     hudChip('lock','Lock',() => change(() => ls.forEach(x => { x.locked = true; }))); hudChip('bin','Delete',remove,{danger:true});
   }
+  /* Retouch: one row of brushes, one row of size and strength, always both in reach */
+  let brushScroll = 0;
+  function retouchHud() {
+    const row = document.createElement('div'), ctl = document.createElement('div'), m = retouch.mode(); row.className = 'rtrow'; ctl.className = 'rtctl'; hud.append(row,ctl);
+    const into = (box,make) => { const el = make(); box.append(el); return el; };
+    for (const [id,label,tip] of retouch.MODES) {
+      const b = into(row,() => hudChip('',label,() => { toolOpts.rtMode = id; saveOpts(); hudKey = ''; notice(tip); syncHud(); },{pressed:m === id})); b.title = tip; b.dataset.rt = id; b.querySelector('svg').innerHTML = retouch.ICON[id];
+    }
+    if (m === 'paint') into(ctl,() => { hudColour('Colour',paintColor,setPaint); return hud.lastElementChild; });
+    if (m === 'clone') into(ctl,() => hudChip('points','Source',() => retouch.armSource()));
+    for (const [label,key,min,max] of [['Size','rtSize',2,600],['Strength','rtFlow',1,100]]) {
+      const box = document.createElement('label'); box.className = 'rtslide'; const name = document.createElement('span'), input = Object.assign(document.createElement('input'),{type:'range',className:'slider',min:0,max:1000});
+      /* size answers finely at the small end, where it matters */
+      const curve = key === 'rtSize', put = v => curve ? Math.round(1000*Math.sqrt((v-min)/(max-min))) : Math.round(1000*(v-min)/(max-min)), get = t => Math.round(curve ? min+(max-min)*(t/1000)**2 : min+(max-min)*t/1000);
+      input.value = put(toolOpts[key]); input.setAttribute('aria-label',label); const show = () => { name.textContent = label+' '+toolOpts[key]; }; show();
+      input.oninput = () => { toolOpts[key] = get(input.valueAsNumber); show(); if (curve) { const [w,h] = dims(); draft = {path:circlePath(w/2-pan.x/zoom,h/2-pan.y/zoom,toolOpts.rtSize/2)}; hudLive = true; drawOverlay(); hudLive = false; } };
+      input.onchange = () => { saveOpts(); draft = null; hudLive = true; drawOverlay(); hudLive = false; }; box.append(name,input); ctl.append(box);
+    }
+    into(ctl,() => hudChip('options','More',() => toolPalette('retouch',hud)));
+    row.scrollLeft = brushScroll; row.onscroll = () => { brushScroll = row.scrollLeft; };
+    requestAnimationFrame(() => { const on = row.querySelector('[aria-pressed=true]'); if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft+on.offsetWidth > row.scrollLeft+row.clientWidth)) row.scrollLeft = on.offsetLeft-row.clientWidth/2+on.offsetWidth/2; });
+  }
+  const circlePath = (x,y,r) => `M ${x-r} ${y} a ${r} ${r} 0 1 0 ${r*2} 0 a ${r} ${r} 0 1 0 ${-r*2} 0`;
+  function selectionHud() {
+    const again = f => () => { f(); hudKey = ''; syncHud(); };
+    for (const [mode,label,icon] of [['replace','New','mask'],['add','Add','group'],['subtract','Take away','crop']]) hudChip(icon,label,again(() => { toolOpts.selMode = mode; saveOpts(); }),{pressed:toolOpts.selMode === mode});
+    if (!psel) { hudChip('options','Options',() => toolPalette(tool,hud)); return; }
+    const b = hudChip('','Remove',() => retouch.removeSelection()); b.querySelector('svg').innerHTML = retouch.ICON.remove;
+    hudChip('mask','Mask',pselMakeMask); hudChip('duplicate','Copy',pselCopyLayer); hudChip('fill','Fill',pselFillLayer); hudChip('opacity','Invert',pselInvert); hudChip('blend','Feather',() => pselFeather(6)); hudChip('size','Grow',() => pselGrow(3)); hudChip('options','Options',() => toolPalette(tool,hud)); hudChip('bin','Deselect',() => setPsel(null));
+  }
   function maskMenu(l) {
     const [w,h] = dims();
     menu('Mask '+layerLabel(l),[
       ...(psel ? [['Use the pixel selection',pselMakeMask]] : []),
+      ['Paint the mask',() => { toolOpts.rtMode = 'maskhide'; saveOpts(); setTool('retouch'); }],
       ['Fade out',() => change(() => { l.mask = StudioLayerFx.newMask('gradient',w,h); contextKey = ''; })],
       ['Rectangle',() => change(() => { l.mask = StudioLayerFx.newMask('rect',w,h); contextKey = ''; })],
       ['Ellipse',() => change(() => { l.mask = StudioLayerFx.newMask('ellipse',w,h); contextKey = ''; })],
@@ -1807,7 +1846,7 @@
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
-    const key = [mobile.matches,hudMode,mobile.matches && [l?.opacity,l?.fillOpacity,l?.fontSize,l?.strokeWidth,!!l?.mask,canReorder(-1),canReorder(1)].join(),hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    const key = [mobile.matches,hudMode,toolOpts.rtMode,mobile.matches && [l?.opacity,l?.fillOpacity,l?.fontSize,l?.strokeWidth,!!l?.mask,canReorder(-1),canReorder(1)].join(),hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
     if (key === hudKey && hud.targetLayer === l) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
     const keepAt = hud.dataset.of === (l?.id || '')+tool ? hud.scrollLeft : 0; hud.dataset.of = (l?.id || '')+tool;
     if (hud.targetLayer?.id !== l?.id) hudMode = null;
@@ -1852,7 +1891,7 @@
     } else if (tool === 'select' && l && !editing && !l.locked && !doc.artboardLocked) {
       if (selection.length === 1) {
         if (l.type === 'text') btn('Edit text',() => startTextEdit(l));
-        if (l.type === 'image') btn('Crop',() => setTool('crop'));
+        if (l.type === 'image') { btn('Retouch',() => setTool('retouch')); btn('Crop',() => setTool('crop')); btn('Distort',() => startDistort(l)); }
         if (l.type === 'path') btn('Points',toggleAnchors);
         const prop = StudioDocument.solidFill(l) ? 'fill' : /^#[0-9a-f]{6}$/i.test(l.stroke) ? 'stroke' : null;
         if (prop) colour(l[prop],prop === 'fill' ? 'Fill colour' : 'Stroke colour',v => change(() => {
@@ -1877,9 +1916,16 @@
       btn(l.closed ? 'Open' : 'Close',toggleClosed);
       btn('Done',toggleAnchors);
     }
+    if (tool === 'retouch') retouchHud();
+    if (tool === 'distort') { btn('Cancel',() => { retouch.distortDone(false); setTool('select'); }); const tag = document.createElement('span'); tag.className = 'xlabel'; tag.textContent = 'Drag the corners'; hud.append(tag); btn('Apply',async () => { await retouch.distortDone(true); setTool('select'); },{pressed:true}); }
+    if (tool === 'marquee' || tool === 'wand') selectionHud();
+    hud.classList.toggle('tworow',tool === 'retouch');
     hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches);
   }
+  function startDistort(l) { if (retouch.busy) { retouch.settle().then(() => startDistort(l)); return; } if (retouch.distort(l)) { setTool('distort'); notice('Drag the corners. Apply when it looks right.'); } }
   function setTool(next) {
+    if (tool === 'distort' && next !== 'distort' && retouch.distorting) retouch.distortDone(false);
+    if (tool === 'retouch' && next !== 'retouch') retouch.settle().then(() => { if (tool !== 'retouch') retouch.close(); });
     if (next !== tool) hudHidden = false;
     if (tool === 'pen' && next !== 'pen') { pen = []; hover = null; }
     if (next !== 'select' && next !== 'direct') editAnchors = false;
@@ -2448,6 +2494,8 @@
     if (!g) { drawOverlay(); return; }
     if (g.kind === 'pan' && g.tapAnchor && !g.moved && !cancelled) { anchorSel = -1; contextKey = ''; syncInspector(); drawOverlay(); return; }
     if (g.kind === 'picker') { if (!cancelled) commitPick(g); return; }
+    if (g.kind === 'retouch') { cancelled ? retouch.cancel() : retouch.end(); drawOverlay(); return; }
+    if (g.kind === 'corner') { drawOverlay(); return; }
     if (g.kind === 'texttap') { if (!cancelled && !g.moved) placeText(g.p); return; }
     if (g.kind === 'move') { const over = g.bin; canvasBin(false); if (over && !cancelled) { restore(g.before); deleteLayers(g.items.map(i => i.l.id)); return; } if (!g.moved && !cancelled && g.touch) { drawOverlay(); if (g.again) tapAgain(g.hit); else lastTap = {t:performance.now(),id:g.hit?.id}; return; } }
     if (cancelled) {
@@ -2631,7 +2679,14 @@
         if (!multi) select([]);
         gesture = {...base,kind:'marquee',base:keep};
       }
-    } else if (!inside) return;
+    } else if (tool === 'distort') {
+      gesture = retouch.distorting && retouch.grab(p,zoom) ? {...base,kind:'corner'} : e.pointerType === 'touch' ? {...base,kind:'pan',pan:{...pan}} : null;
+      if (!gesture) return;
+    } else if (!inside && tool !== 'retouch') return;
+    else if (tool === 'retouch') {
+      e.preventDefault(); if (!retouch.start(p,e)) return;
+      gesture = {...base,kind:'retouch'};
+    }
     else if (tool === 'lasso') {
       gesture = {...base,kind:'lasso',points:[p],base:multi ? [...selection] : []};
     } else if (tool === 'marquee' || tool === 'wand') {
@@ -2905,11 +2960,13 @@
     }
     if (g.pointer !== e.pointerId) return;
     const dx = e.clientX-g.sx, dy = e.clientY-g.sy;
+    if (g.kind === 'retouch') { retouch.move(e,position); return; }
     if (!g.moved && Math.hypot(dx,dy) < (e.pointerType === 'touch' && ['move','marquee','pan'].includes(g.kind) ? 8 : 3)) return;
     g.moved = true;
     const [w,h] = dims();
     const update = () => { g.edited = true; schedule(); syncInspector(); };
     if (g.kind === 'scrub') { adjScrub(g,dx); return; }
+    if (g.kind === 'corner') { retouch.pull(p); return; }
     if (g.kind === 'pan') {
       if (viewBlocked()) return;
       fitted = false;
@@ -3056,7 +3113,7 @@
   let psel = null, pselPath = '';
   const planeOf = () => PS.planeSize(...dims());
   function setPsel(next,note) {
-    psel = next && !PS.isEmpty(next) ? next : null;
+    psel = next && !PS.isEmpty(next) ? next : null; hudKey = '';
     pselPath = '';
     if (psel) { const [w] = dims(), k = w/psel.w; pselPath = PS.outline(psel).map(([a,b,c,d]) => `M${a*k} ${b*k}L${c*k} ${d*k}`).join(''); }
     if (note && psel) notice(note); else if (note === undefined && !psel) notice('Selection cleared.');
@@ -3113,6 +3170,16 @@
   }
   /* ---- snapshots: named restore points kept for the session; restoring is one undo step ---- */
   const snapshots = StudioSnapshots.create();
+  /* ---- pixel retouching and distort (engine: retouch.js, canvas side: retouch-ui.js) ---- */
+  const pselCanvas = () => { if (!psel) return null; const c = document.createElement('canvas'); c.width = psel.w; c.height = psel.h; c.getContext('2d').putImageData(new ImageData(PS.toRGBA(psel),psel.w,psel.h),0,0); return c; };
+  retouch = StudioRetouchUI.create({R,E:StudioRetouch,opts:toolOpts,doc:() => doc,dims,selected,select,notice,capture,restore,schedule,redraw:drawOverlay,color:() => paintColor,canMask:StudioLayerFx.canMask,
+    finish:before => { contextKey = ''; finish(before); },selectionCanvas:pselCanvas,clearSelection:() => setPsel(null,''),
+    addPixels(w,h) { const src = blankPng(w,h), n = doc.layers.filter(l => /^Paint \d+$/.test(l.name || '')).length+1, l = StudioDocument.layer('image',{name:'Paint '+n,src,width:w,height:h,x:0,y:0}); insert([l]); const c = document.createElement('canvas'); c.width = w; c.height = h; Object.assign(R.image(src),{img:Object.assign(c,{naturalWidth:w,naturalHeight:h})}); return doc.layers.find(x => x.id === l.id); }});
+  R.onDecode = schedule;
+  async function toPixels(l) {
+    if (!l || l.type === 'image' || unbakeable.has(l.type) || ['background','adjustment','group'].includes(l.type) || l.locked) { notice('Choose a text, shape or drawing layer to turn into pixels.'); return; }
+    try { const b = await bakeLayers([{...l,opacity:100,blend:'source-over',group:undefined}]); await R.image(b.src).ready; change(() => { const i = doc.layers.findIndex(x => x.id === l.id); if (i < 0) return; doc.layers[i] = StudioDocument.layer('image',{id:l.id,name:l.name,src:b.src,width:b.w,height:b.h,x:0,y:0,opacity:l.opacity,blend:l.blend,group:l.group}); contextKey = ''; }); notice('Turned into pixels. Every retouch brush works on it now.'); } catch (error) { notice(error.message); }
+  }
   function takeSnapshot() {
     const r = snapshots.add(doc);
     notice(r.dropped.length ? `Snapshot saved. Dropped the oldest (${r.dropped.join(', ')}) to stay within memory.` : 'Snapshot saved. It stays until you close Studio.');
@@ -3735,6 +3802,7 @@
     gradient:[['choice','Type','gradKind',[['linear','Linear'],['radial','Radial']]]],
     marquee:[['choice','Shape','selShape',[['rect','Rectangle'],['ellipse','Ellipse']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
     wand:[['range','Tolerance','wandTol',0,100],['choice','Spread','wandContig',[[1,'Touching'],[0,'Everywhere']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
+    retouch:[['range','Hardness','rtHard',0,100],['choice','Lighten and darken affect','rtRange',[['mid','Midtones'],['shadows','Shadows'],['highlights','Highlights']]],['choice','Twirl direction','rtReverse',[[0,'Right'],[1,'Left']]]],
     crop:[['choice','Aspect','cropAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[16/9,'16:9'],[9/16,'9:16']]]]
   };
   function toolPalette(name,origin) {
@@ -4699,7 +4767,7 @@
   window.n0iseAssistant = openAssistant;
   /* the shortcut reference: one list, used for the dialog and for the conflict test */
   const SHORTCUTS = [
-    ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['M','Pixel marquee (Shift adds, Alt subtracts)'],['W','Magic wand'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
+    ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['M','Pixel marquee (Shift adds, Alt subtracts)'],['W','Magic wand'],['J','Retouch: heal, clone, remove, liquify, paint'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
     ['Edit',[['Ctrl/Cmd Z','Undo'],['Ctrl/Cmd Shift Z or Y','Redo'],['Ctrl/Cmd J','Duplicate layers'],['Ctrl/Cmd A','Select all'],['Ctrl/Cmd Shift I','Invert selection'],['Ctrl/Cmd D','Deselect'],['Delete or Backspace','Delete selected layers, or the selected path point'],['Arrows','Nudge 1 px (Shift 10 px)'],['Esc','Cancel, close, or deselect']]],
     ['View',[['Space + drag','Pan temporarily'],['0 or Ctrl/Cmd 0','Fit to screen'],['F','Full screen canvas'],["'",'Show or hide the grid'],["Shift '",'Snap to grid on or off'],['Scroll or pinch','Zoom (frozen when the viewport is locked)'],['?','This list']]],
     ['File',[['Ctrl/Cmd S','Save project'],['Ctrl/Cmd O','Open project']]],
@@ -4769,7 +4837,7 @@
     try { await R.image(blankSrc).ready; } catch { notice('Could not create an empty layer at this size.'); return; }
     const n = doc.layers.filter(l => /^Layer \d+$/.test(l.name || '')).length+1;
     add('image',{name:'Layer '+n,src:blankSrc,width:w,height:h,x:0,y:0});
-    notice('Empty layer added. Drawing tools still create vector strokes on their own layers.');
+    notice('Empty layer added. Paint on it with Retouch.');
   }
   const unbakeable = new Set(['scene','video','crt']);
   /* Draw the given layers (top first) into one document-sized PNG, using the same compositor as the canvas and export. */
@@ -4871,7 +4939,7 @@
   function openLayerMenu() {
     if (view === 'graph' || view === 'spatial') setView('canvas');
     menu('New layer',[
-      ['Empty layer (transparent)',addEmptyLayer],
+      ['Empty layer (transparent)',addEmptyLayer],['Turn into pixels',() => toPixels(activeLayer())],['Distort the picture…',() => startDistort(activeLayer())],
       ['Solid colour',addSolid],
       ['Procedural graph…',() => menu('Procedural graph',[['Mixed-media poster (photo + shape mask)',addPosterGraph],...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
       ...adjustmentEntries(),
@@ -5054,6 +5122,7 @@
 
   const toolstrip = $('tools');
   const extendedTools = [
+    ['retouch','✚','Retouch pixels (J)'],
     ['lasso','⌁','Lasso selection (L)'],
     ['marquee','▭','Pixel marquee (M)'],
     ['wand','✦','Magic wand (W)'],
@@ -5071,7 +5140,7 @@
     button.textContent = glyph;
     button.title = title;
     button.setAttribute('aria-label',title.replace(/\s\([^)]*\)$/,''));
-    toolstrip.insertBefore(button,toolstrip.querySelector('[data-tool="add"]'));
+    toolstrip.insertBefore(button,toolstrip.querySelector(name === 'retouch' ? '[data-tool="pen"]' : '[data-tool="add"]'));
   }
 
   /* toolbar icons: one stroke family, drawn on a 24 grid (the eyedropper stays a circle of the active colour) */
@@ -5086,6 +5155,7 @@
     marquee:'<rect x="4.500" y="5.500" width="15" height="13" rx="1.500" stroke-dasharray="3 2.600"/>',
     wand:'<path d="M5 19 15 9"/><path d="M15.500 4v3M14 5.500h3M19.500 9.500v3M18 11h3M10 4.500v2M9 5.500h2"/>',
     lasso:'<path d="M12 4.500c4.700 0 8 1.800 8 4.500s-3.300 4.500-8 4.500S4 11.700 4 9s3.300-4.500 8-4.500z" stroke-dasharray="3 2.600"/><path d="M8.500 13.200c-1.100 2.200-.2 5 2.800 6.300"/>',
+    retouch:'<rect x="2.500" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M11 11h.01M13 13h.01M13 11h.01M11 13h.01"/>',
     eraser:'<path d="M3.500 15.500 13.500 5.500a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L11.500 19.500H6.500z"/><path d="M9 10l6 6M11.500 19.500H20"/>',
     line:'<path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.400"/><circle cx="19" cy="5" r="1.400"/>',
     gradient:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
@@ -5190,7 +5260,7 @@
       closeShapePalette(false);
       setTool(next);
       if (repeated && DRAW_TOOLS.includes(next)) { hudHidden = !hudHidden; hudKey = ''; syncHud(); }
-      else if (!wasOpen && !DRAW_TOOLS.includes(next) && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
+      else if (!wasOpen && !DRAW_TOOLS.includes(next) && next !== 'retouch' && !(mobile.matches && ['marquee','wand'].includes(next)) && (PALETTES[next] || next === 'lasso' || next === 'picker')) toolPalette(next);
       if (next === 'marquee') notice('Drag to select pixels. Shift adds, Alt subtracts.'); else if (next === 'wand') notice('Tap a colour to select what matches it.');
       if (next === 'pen') notice('Tap points or drag handles. Enter or tap Pen to finish.');
       if (next === 'crop') notice('Select an image, then drag the area to keep.');
@@ -5290,7 +5360,7 @@
       syncInspector();
       schedule();
     } else if (view !== 'graph') {
-      const shortcut = {a:'direct',v:'select',l:'lasso',b:'brush',e:'eraser',p:'pen',t:'text',r:'shape',c:'crop',g:'gradient',i:'picker',u:'line',m:'marquee',w:'wand'}[key];
+      const shortcut = {a:'direct',v:'select',l:'lasso',b:'brush',e:'eraser',p:'pen',t:'text',r:'shape',c:'crop',g:'gradient',i:'picker',u:'line',m:'marquee',w:'wand',j:'retouch'}[key];
       if (shortcut) setTool(shortcut);
     }
   });
@@ -5542,6 +5612,8 @@
     /* programmatic open/export, used by the design server (headless preview) and tests: same import path as File > Open */
     /* the tool registry (registry.js): the same machine-readable commands the plugin uses; run() edits a copy and replaces the open project */
     tools() { return StudioRegistry.describe(); },
+    /* pixel brushes for agents: await n0iseStudio.retouch('photo',{tool:'remove',points:[[540,400]],size:120}) */
+    retouch(layer,options) { return retouch.apply(layer,options); },
     async exec(commands,assets) { const r = StudioRegistry.run(JSON.parse(JSON.stringify(doc)),commands,{assets}); await this.open(r.project); return {results:r.results,changed:r.changed,layers:this.layers}; },
     async open(project) { const next = normalize(project); await R.prepare(next); await loadFonts(next); useDocument(next); await loadFonts(next); return true; },
     async png() { await loadFonts(doc); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const blob = await exportPNG(); return await readData(blob); },
