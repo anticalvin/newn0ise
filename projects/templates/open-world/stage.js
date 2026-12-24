@@ -8,6 +8,7 @@ import { h1 } from './stalls.js';
 import { CLASSES, carriageWidth } from './roads.js';
 import { SCENES, LOTS, YARDS, HOMES, SAND, BUSY, FILL, pick, zones } from './scenes.js';
 import { MORE, make, coarse } from './kitmore.js';
+import { SURF } from './surface.js';
 
 export const CELL = 100, NEAR = 62, FAR = 330;
 const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
@@ -122,6 +123,7 @@ export function weld(kit, list, far, cx, cz) {
   const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(p, 3)); B.setAttribute('normal', new THREE.BufferAttribute(n, 3)); B.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); B.setIndex(new THREE.BufferAttribute(ix, 1)); B.computeBoundingSphere(); return { g: B, from };
 }
 
+const PAVED = /^(rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation)/, WORN = /^(scrapyard|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir)/;
 export class Stage {
   constructor(world, base) { this.w = world; this.kit = new Kit(base); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })); }
   /* plan one tile; clutter.js asks taken() before it puts anything down */
@@ -132,6 +134,9 @@ export class Stage {
     const S = { t, L, cells: new Map(), boxes: new Map(), group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
     for (const q of L.items) { const a = Math.floor(q[1] / CELL), b = Math.floor(q[3] / CELL), k = a + ',' + b; let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (a + .5) * CELL, z: (b + .5) * CELL, things: [], walls: [] }); (q[7] ? c.walls : c.things).push(q); }
+    /* what they stand on: concrete under a rank or a car park, bare earth where people gather and work */
+    let laid = false; for (const s of L.spots) { const c = PAVED.test(s.q.name) ? SURF.APRON : WORN.test(s.q.name) ? SURF.YARD : 0; if (c && w.surface.pave(t.key, s.x, s.z, s.yaw, s.q.size[0] + 1, s.q.size[1] + 1, c)) laid = true; }
+    if (laid && t.groundTex) { t.groundTex.image.data.set(w.surface.groundPixels(t.key).data); t.groundTex.needsUpdate = true; }
     this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) this.solid(S); }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
     this.count();
   }

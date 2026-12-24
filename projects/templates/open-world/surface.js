@@ -5,7 +5,7 @@
 import { CLASSES, laneInfo } from './roads.js';
 import { doorway } from './homeplan.js';
 
-export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9 };   // PLAZA: the hard ground between buildings in a city centre
+export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9, YARD: 10 };   // PLAZA: the hard ground between buildings in a city centre. YARD: earth that feet and wheels have worn bare
 export const SURF_NAME = Object.fromEntries(Object.entries(SURF).map(([k, v]) => [v, k.toLowerCase()]));
 export const CELL = 2;                                  // metres per cell
 const GREEN_KINDS = new Set(['park', 'grass', 'wood', 'scrub', 'pitch', 'rock']);
@@ -110,11 +110,18 @@ export class SurfaceMap {
     }
     return hit / 5;
   }
+  /* lay a surface under a plot, turned by yaw (tile-local metres), wherever nothing but open ground is mapped. True when something changed. */
+  pave(tk, x, z, yaw, w, d, cls) {
+    const t = this.tiles.get(tk); if (!t) return false; const s = Math.sin(yaw), c = Math.cos(yaw), R = Math.hypot(w, d); let hit = false;
+    for (let j = Math.max(0, Math.floor((z - R) / CELL)); j <= Math.min(t.n - 1, Math.floor((z + R) / CELL)); j++) for (let i = Math.max(0, Math.floor((x - R) / CELL)); i <= Math.min(t.n - 1, Math.floor((x + R) / CELL)); i++) {
+      const dx = (i + .5) * CELL - x, dz = (j + .5) * CELL - z, q = j * t.n + i; if (Math.abs(dx * c - dz * s) > w || Math.abs(dx * s + dz * c) > d || t.g[q] !== SURF.NONE && t.g[q] !== SURF.GREEN) continue; t.g[q] = cls; hit = true; }
+    return hit;
+  }
   /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls) */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, d = new Uint8Array(n * n * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD && !t.rural) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
-      if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD) d[q * 4 + 1] = 255; }
+      if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; }
     return { n, data: d };
   }
   stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }
