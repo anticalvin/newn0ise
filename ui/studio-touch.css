@@ -61,3 +61,6 @@
   html body[data-stage-idx="3"] #stage #objbar{display:none!important}
   .studiopage>.header .header-end>:is(#bPhotoCmp,#bSnap,#bShot,a.round){display:none}
 }
+
+/* the header's Undo covers mesh editing on phones, so the bar keeps its room for tools */
+@media (max-width:599px) and (orientation:portrait){.ed-b[data-a=undo]{display:none}}

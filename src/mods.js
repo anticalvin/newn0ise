@@ -2,7 +2,7 @@
    An object keeps its base shape and a list of steps. The picture you see is rebuilt from them, so every number stays editable, is saved with the project
    and goes through the page's own undo. */
 import {MODS, defaults, evaluate, cleanStack, fromBuffers, toBuffers, tris, scatter} from './modstack.js';
-import {GENS, cleanGen, build, trace, PROFILES} from './meshgen.js';
+import {GENS, cleanGen, build, trace, raster, PROFILES} from './meshgen.js';
 import * as PE from './polyedit.js';
 
 const I = {array: '<rect x="3" y="9" width="5" height="6"/><rect x="9.500" y="9" width="5" height="6"/><rect x="16" y="9" width="5" height="6"/>', radial: '<circle cx="12" cy="5" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="18" cy="15.500" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="6" cy="15.500" r="2"/><circle cx="6" cy="9" r="2"/>', mirror: '<path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z"/>', subdivide: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/>', bevel: '<path d="M4 20V10a6 6 0 0 1 6-6h10v16z"/>', relax: '<path d="M3 9c3-5 6 5 9 0s6 5 9 0M3 17c6-3 12-3 18 0"/>',
@@ -40,12 +40,6 @@ export function createMods(c) {
   const read = g => fromBuffers(g.attributes.position.array, g.index ? g.index.array : null, g.attributes.uv ? g.attributes.uv.array : null, g.groups);
   const geometry = (m, shade, many) => { const b = toBuffers(m, shade), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.nor, 3)); if (b.uv) g.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2)); if (many) for (const q of b.groups) g.addGroup(q.start, q.count, q.materialIndex); g.computeBoundingBox(); g.computeBoundingSphere(); return g; };
   const env = {cap: (o, h) => { const v = r => r.map(p => new THREE.Vector2(p[0], p[1])); return THREE.ShapeUtils.triangulateShape(v(o), h.map(v)); }, raster};
-  function raster(text, font, gap) {
-    const cv = document.createElement('canvas'), g = cv.getContext('2d', {willReadFrequently: true}), lines = text.split('\n').slice(0, 6); let s = 200; const f = () => { g.font = font.replace('{s}', s); }, wide = t => gap ? [...t].reduce((w, x) => w + g.measureText(x).width + gap * s, 0) : g.measureText(t).width;
-    f(); let W = Math.max(1, ...lines.map(wide)); if (W > 2600) { s = Math.max(24, Math.floor(s * 2600 / W)); f(); W = Math.max(...lines.map(wide)); }
-    cv.width = Math.ceil(W + s * .8); cv.height = Math.ceil(s * 1.15 * lines.length + s * .5); f(); g.textBaseline = 'alphabetic'; lines.forEach((t, i) => { let x = (cv.width - wide(t)) / 2; const y = s * (1.1 + 1.15 * i); if (!gap) return g.fillText(t, x, y); for (const q of t) { g.fillText(q, x, y); x += g.measureText(q).width + gap * s; } });
-    const d = g.getImageData(0, 0, cv.width, cv.height).data, a = new Float32Array(cv.width * cv.height); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255; return {a, w: cv.width, h: cv.height, lines: lines.length};
-  }
   function rec(o) { if (!o.mods) { const first = keep(read(o.root.geometry)); o.mods = {base: first, first, list: [], gen: null, shade: 32, custom: !!(o.meta && o.meta.customGeo), cache: [], errors: [], ms: 0}; } return o.mods; }
   const plain = r => !r || (r.base === r.first && !r.list.length && !r.gen && r.shade === 32);
   const snap = o => plain(o.mods) ? null : JSON.stringify({b: o.mods.base, l: o.mods.list, g: o.mods.gen, s: o.mods.shade});
