@@ -405,18 +405,15 @@ export class Character {
       T[3] *= roll;
       for (const name of ['body','hips','spine','chest']) T[BI[name]*3+2] *= roll;
     }
-    if (s.swim) {
-      const stroke = this.t * (sp > 2 ? 5 : 3.4), reach = Math.min(1, sp / 1.5);
-      for (const [suffix,sign] of [['R',1],['L',-1]]) {
-        const phase = stroke + (sign < 0 ? Math.PI : 0);
-        const swing = (bone,axis,v) => { const i=BI[bone+suffix]*3+axis; T[i]=lerp(T[i],v,s.swim); };
-        swing('ua',0,-.55-reach*(.85+1.24*Math.sin(phase)));
-        swing('ua',2,-sign*(.74+.42*Math.cos(phase)));
-        swing('la',0,-.35-.65*Math.max(0,Math.cos(phase)));
-        swing('th',0,.28*Math.sin(phase*3));
-        swing('sh',0,.24+.22*Math.cos(phase*3));
+    if (s.swim) {   // front crawl with the shoulders rolling into each reach and a breath every other stroke; standing in deep water you scull and tread; under it, both arms sweep and the legs follow
+      const reach = Math.min(1, sp / 1.5), down = Math.min(1, (s.dive || 0) * 1.6), W = s.swim, set = (bone, axis, v) => { const i = BI[bone] * 3 + axis; T[i] = lerp(T[i], v, W); }, S = Math.sin, C = Math.cos;
+      this.strokeT = (this.strokeT || 0) + dt * (down > .5 ? 2.6 + sp * .6 : sp > 2 ? 5.4 : 2.6 + sp * .8); const p = this.strokeT, pull = .5 + .5 * S(p), glide = pull * pull;
+      for (const [k, g] of [['R', 1], ['L', -1]]) {
+        const q = p + (g < 0 ? Math.PI : 0), crawl = [-.55 - reach * (.85 + 1.3 * S(q)), -g * (.5 + .55 * Math.max(0, C(q)) + .12 * reach), -.3 - .95 * Math.max(0, C(q)) - .25 * Math.max(0, -C(q))], tread = [-.75 + .14 * S(p * 1.3), -g * (.75 + .38 * C(p * 1.3)), -.7 - .2 * S(p * 1.3)], under = [-.35 - 2.5 * glide, -g * (.22 + .95 * Math.max(0, -C(p)) * (1 - glide * .6)), -.2 - .7 * Math.max(0, C(p))];
+        const at = n => lerp(lerp(tread[n], crawl[n], reach), under[n], down); set('ua' + k, 0, at(0)); set('ua' + k, 2, at(1)); set('la' + k, 0, at(2));
+        const f = p * 3 + (g < 0 ? Math.PI : 0), egg = p * 1.7 + (g < 0 ? Math.PI : 0), kick = lerp(lerp(-.55 + .3 * S(egg), .24 * S(f), reach), .32 * S(p + 1) - .1, down), knee = lerp(lerp(.95 + .5 * C(egg), .22 + .24 * Math.max(0, C(f)), reach), .35 + .4 * Math.max(0, C(p + 1)), down); set('th' + k, 0, kick); set('th' + k, 2, -g * lerp(.28, .04, Math.max(reach, down))); set('sh' + k, 0, knee);
       }
-      T[BI.head*3] -= .7*s.swim;
+      const roll = reach * (1 - down); set('chest', 1, roll * .34 * S(p)); set('hips', 1, roll * .16 * S(p - .4)); set('spine', 0, .05 * S(p * 2) * down); const air = Math.max(0, S(p * .5 - .6)) ** 6 * roll; set('head', 1, -air * .95); T[BI.head * 3] -= .7 * W * lerp(1, .45, down);
     }
     // ---- natural motion: balance, inertia, stumble (shared by player and NPCs) ----
     if (this.motion) { if (s.prof) this.motion.profile(s.prof); this.motion.apply(dt, s, T, BI, this.vel, this.actW); }

@@ -60,8 +60,8 @@ export class Walker {
     if(this.swim<.01)this.swim=0;
     if(this.swimming){
       this.onGround=false;
-      this.vy += ((sea-.95-this.y)*30-9*this.vy)*dt;
-      this.y=Math.max(ground,sea-1.16,this.y+this.vy*dt);
+      const D=this.dive||0; this.vy += ((sea-.95-D-this.y)*30-9*this.vy)*dt;
+      this.y=Math.max(ground,sea-1.16-D-(D>.1?.3:0),this.y+this.vy*dt);
       return;
     }
     // Follow curbs and shallow downhill steps without starting a fall animation.

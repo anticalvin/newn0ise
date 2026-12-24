@@ -12,7 +12,7 @@ export class GeoOcean {
     this.h = new Float32Array(W * W).fill(-50);
     this.tex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     this.src = { uniforms: { uHeight: { value: this.tex }, uN: { value: N }, uS: { value: S }, uTC: { value: new THREE.Vector2() } }, hAt: (x, z) => this.seen(x, z) };
-    const a = geo.a; this.water = new Water(a.shared, this.src, a.env); this.mesh = this.water.mesh; geo.group.add(this.mesh); this.mesh.visible = true;
+    const a = geo.a; this.water = new Water(a.shared, this.src, a.env); this.water.renderer = a.renderer; this.mesh = this.water.mesh; geo.group.add(this.mesh); this.mesh.visible = true;
     this.stats = { rebuilds: 0 };
   }
   /* render-space ground height (same space the shader uses); window is stored in world metres so floating-origin rebases never invalidate it */
@@ -40,7 +40,7 @@ export class GeoOcean {
     if (this.job) this.step();
     this.src.uniforms.uTC.value.set(this.cx - o.x, this.cz - o.z);
     this.water.u.uTC.value.copy(this.src.uniforms.uTC.value);
-    const env = g.a.env; this.water.update(dt, cam, env.p, env);
+    const env = g.a.env, f = g.focus(); this.water.rain = g.a.weather?.rain || 0; (this.water.focus ||= { x: 0, z: 0 }).x = f.x - o.x; this.water.focus.z = f.z - o.z; this.water.update(dt, cam, env.p, env);
   }
-  dispose() { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+  dispose() { this.water.wake.dispose(); this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

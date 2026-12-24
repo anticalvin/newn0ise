@@ -64,11 +64,13 @@ export function sail(s, c, inp, dt, wind, env) {
   let want = inp.mz * (inp.mz < 0 ? c.vmax * .22 : c.vmax), heel = 0;
   if (c.sail) { const off = s.yaw - wind.from, p = sailPower(off); want = inp.mz > 0 ? Math.max(1.4, c.vmax * p * (.45 + .75 * wind.force)) : inp.mz * 1.4; heel = Math.sin(off) * (inp.mz > 0 ? p : 0) * .34 * (.4 + wind.force); }
   s.speed += (want - s.speed) * (1 - Math.exp(-dt * c.accel * (inp.mz < 0 && s.speed > 0 ? 1.8 : inp.mz ? 1 : .6)));
-  const k = Math.abs(s.speed), way = c.paddle ? 1 : clamp(k / (c.vmax * .22), c.len > 9 ? .12 : .35, 1); s.yaw -= inp.mx * dt * c.turn * way * (1 - .45 * clamp(k / 26, 0, 1)) * (s.speed < -.2 ? -1 : 1);
+  const k = Math.abs(s.speed), way = c.paddle ? 1 : clamp(k / (c.vmax * .22), c.len > 9 ? .12 : .35, 1);
+  // the bow comes round before the boat does: turning builds up, and the hull slides on until its keel bites
+  s.rate = ease(s.rate || 0, inp.mx * c.turn * way * (1 - .45 * clamp(k / 26, 0, 1)) * (s.speed < -.2 ? -1 : 1), 9 / Math.sqrt(c.len), dt); const dy = -s.rate * dt; s.yaw += dy; s.lat = clamp((s.lat || 0) * Math.exp(-dt * (c.sail || c.paddle ? 5 : 2.6)) - dy * s.speed, -7, 7); s.speed *= 1 - Math.min(.5, Math.abs(s.rate) * .16) * dt;
   s.lean = ease(s.lean || 0, -inp.mx * s.speed * c.lean + heel, 3, dt);
-  const sx = Math.sin(s.yaw), cz = Math.cos(s.yaw), nx = s.x + sx * s.speed * dt, nz = s.z + cz * s.speed * dt, lead = Math.sign(s.speed || 1) * c.len * .46;
+  const sx = Math.sin(s.yaw), cz = Math.cos(s.yaw), nx = s.x + (sx * s.speed + cz * s.lat) * dt, nz = s.z + (cz * s.speed - sx * s.lat) * dt, lead = Math.sign(s.speed || 1) * c.len * .46;
   if ([0, lead * .55, lead].every(d => env.clear(nx + sx * d, nz + cz * d, c.draft))) { s.x = nx; s.z = nz; return null; }
-  const hit = k > 4; s.speed *= -.18; if (!hit) s.speed = 0; return hit ? 'bump' : null;
+  const hit = k > 4; s.lat = 0; s.speed *= -.18; if (!hit) s.speed = 0; return hit ? 'bump' : null;
 }
 
 /* ---- laps ---- */

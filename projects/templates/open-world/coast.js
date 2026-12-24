@@ -1,3 +1,4 @@
+import { SHAPE, bob } from './float.js';
 import * as THREE from 'three';
 import { headOf } from './lighting.js';
 import { CRAFT, sail, sailPower } from './crafts.js';
@@ -6,10 +7,10 @@ import { craftMesh } from './craftmodels.js';
 // The boat you are in: the speedboat you can call for anywhere at sea, or any boat taken from its mooring (venues.js). The hull rides the same ocean samples as the swimmer.
 export class Launch {
   constructor(group) { this.group=group; this.root=new THREE.Group(); group.add(this.root); this.root.visible=false; this.item=null; this.c=CRAFT.launch; this.speed=0; }
-  hull(id,paint){ const k=id+paint; if(this.key===k)return; this.key=k; this.root.clear(); this.root.add(this.mesh=craftMesh(id,paint)); }
+  hull(id,paint){ const k=id+paint; this.hullId=id; if(this.key===k)return; this.key=k; this.root.clear(); this.root.add(this.mesh=craftMesh(id,paint)); }
   /* climb into a moored boat */
   take(g,item){ const w=g.walker; this.item=item; this.c=item.c; item.busy=true; this.hull(item.id,item.paint); if(item.mesh)item.mesh.visible=false; Object.assign(w,{x:item.x,z:item.z,yaw:item.yaw}); this.start(w); g.a.cam.yaw=item.yaw+Math.PI; g.a.cam.dist=item.c.dist; }
-  start(w){ this.root.visible=true; this.speed=this.lean=0; this.yaw=w.yaw; this.timer=0; w.vx=w.vz=w.vy=w.speed=w.swim=0; w.swimming=false; }
+  start(w){ this.root.visible=true; this.speed=this.lean=0; this.b=null; if(this.s)this.s.rate=this.s.lat=0; this.yaw=w.yaw; this.timer=0; w.vx=w.vz=w.vy=w.speed=w.swim=0; w.swimming=false; }
   toggle(w){
     if(!this.root.visible){ this.item=null; this.c=CRAFT.launch; this.hull('launch',5); this.start(w); return; }
     this.root.visible=false; w.vx=w.vz=w.vy=w.speed=w.swim=0; w.swimming=false; const o=this.item; this.item=null;
@@ -26,18 +27,19 @@ export class Launch {
     if(ev==='bump')g.a.fx?.play?.('thud',.8);
     this.dead=c.sail&&input.mz>0&&!sailPower(s.yaw-wind.from);
     if(this.dead&&!(this.told>0)){this.told=14;g.say('No wind in the sails · turn across it',2600);}this.told-=dt;
-    const sx=Math.sin(this.yaw),sz=Math.cos(this.yaw),L=c.len*.33,wave=d=>g.ocean.heightAt(w.x+sx*d,w.z+sz*d),y=wave(0);
-    // a light hull thrown off a crest falls back; a heavy one ploughs through
-    if(c.hop&&this.y!==undefined&&this.speed>14){this.vy=(this.vy||0)-9.8*dt;const fly=this.y+this.vy*dt;if(fly>y){this.y=fly;}else{this.vy=Math.max(0,(y-this.y)/Math.max(dt,.005))*.55;this.y=y;}}else{this.y=y;this.vy=0;}
-    w.y=this.y;
+    const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw),wave=d=>g.ocean.heightAt(w.x+sx*d,w.z+cz*d);
+    const hit=bob(this.b||={},this.hullId,c,dt,w.x,w.z,this.yaw,this.speed,this.lean,(x,z)=>g.ocean.heightAt(x,z)); this.y=w.y=this.b.y;
     this.root.position.set(w.x-g.origin.x,w.y,w.z-g.origin.z);
-    this.root.rotation.set((wave(-L)-wave(L))/L*.42*c.ride-Math.max(0,this.speed)/c.vmax*(c.len<7?.07:.02),this.yaw,this.lean+Math.sin(performance.now()/900)*.016,'YXZ');
+    this.root.rotation.set(this.b.pitch,this.yaw,this.b.roll,'YXZ');
     this.mesh.userData.tick(dt,0,Math.sin(s.yaw-wind.from),this.speed);
-    const pace=Math.abs(this.speed);
-    if((this.timer-=dt)<0 && pace>2 && w.y<y+.4){
-      this.timer=.14;const back=c.len*.5,size=.55+c.len*.08*Math.min(1,pace/8);
-      for (const side of [-1,1]) { const spread=side*(c.len*.17+pace*.046); g.ocean.water.splash(this.root.position.x-back*1.2*sx+sz*spread,this.root.position.z-back*1.2*sz-sx*spread,size); }
-      if(!c.sail&&!c.paddle)g.ocean.water.splash(this.root.position.x-back*sx,this.root.position.z-back*sz,size*1.5);
+    const pace=Math.abs(this.speed),A=g.afloat,K=g.ocean.water.wake,[beam,bow,stern]=SHAPE[this.hullId],px=w.x-g.origin.x,pz=w.z-g.origin.z,rx=cz,rz=-sx;
+    if(!this.b.air)K.body('boat',px,pz,this.yaw,beam*.9,(bow+stern)*.42,Math.min(.34,.05+c.len*.012+pace*.008),Math.min(.9,pace/(c.paddle?9:c.sail?13:9)));
+    if(hit>1.6){ const q=Math.min(1,hit/6); this.speed*=1-q*.12; g.a.fx?.play?.('splash',.3+q*.7); if(q>.4)g.a.fx?.play?.('thud',q*.6); for(const s of [-1,1])A.toss(w.x+sx*bow*.4+rx*beam*s,wave(bow*.4),w.z+cz*bow*.4+rz*beam*s,Math.round(10+22*q),1.6+q*3,1,rx*s*(2+q*3)+sx*this.speed*.6,rz*s*(2+q*3)+cz*this.speed*.6,.13); }
+    // the bow throws water to both sides, the propeller churns it behind
+    if((this.timer-=dt)<0 && pace>2 && !this.b.air){
+      this.timer=.045;const p=Math.min(1,pace/16)*(c.sail?.5:c.paddle?.25:1),n=Math.round(1+p*5);
+      for(const s of [-1,1])A.toss(w.x+sx*bow*(.55-p*.45)+rx*beam*.9*s,wave(bow*(.55-p*.45))+.05,w.z+cz*bow*(.55-p*.45)+rz*beam*.9*s,n,.5+p*2.4,.5,rx*s*(1+p*4)+sx*this.speed*.55,rz*s*(1+p*4)+cz*this.speed*.55,.05+p*.07);
+      if(!c.sail&&!c.paddle&&this.speed>4){ A.toss(w.x-sx*stern,wave(-stern),w.z-cz*stern,Math.round(2+p*5),.8+p*2.8,.7,-sx*1.5,-cz*1.5,.08+p*.07); K.drop(px-sx*(stern+.5),pz-cz*(stern+.5),.5+beam*.3,.05+p*.07); }
     }
   }
 }

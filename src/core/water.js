@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, SKY_GLSL, FOG_WATER } from './glsl.js';
 import { S, N } from './terrain.js';
+import { WAKE_GLSL, Wake } from './wake.js';
 
 const LEN = [58, 31, 17, 9.5, 5.2, 2.7], AMP = [0.52, 0.32, 0.17, 0.095, 0.05, 0.028], OFF = [0, 0.35, -0.5, 0.9, -1.1, 1.6];
 const WAVES = /* glsl */`
@@ -50,13 +51,16 @@ void main(){
   #include <fog_vertex>
 }`;
 const FRAG = /* glsl */`
-uniform vec3 uLightDir, uLightCol, uDeep, uClear; uniform float uDay, uCape;
+uniform vec3 uLightDir, uLightCol, uDeep, uClear; uniform float uDay, uCape; uniform int uHulls; uniform vec4 uHullA[6], uHullB[6], uHullC[6];
 varying vec3 vW; varying vec2 vP; varying float vH;
 #include <fog_pars_fragment>
-${NOISE_GLSL}${SKY_GLSL}${TERR}${WAVES}
+${NOISE_GLSL}${SKY_GLSL}${TERR}${WAVES}${WAKE_GLSL}
 void main(){
   float depth = vW.y - terrH(vW.xz);
   if (depth < 0.0) discard;
+  for (int i = 0; i < 6; i++) { if (i >= uHulls) break;   // the sea is not drawn inside a boat: A where and which way, B half beam, bow, stern, fullness, C its height, widest line, half height, both ends pointed
+    vec2 r = vW.xz - uHullA[i].xy; float f = dot(r, uHullA[i].zw), s = abs(r.x * uHullA[i].w - r.y * uHullA[i].z); vec4 B = uHullB[i], C = uHullC[i]; if (f > B.y || f < -B.z || s > B.x) continue;
+    float t = f > 0.0 ? f / B.y : C.w > 0.5 ? -f / B.z : 0.0, k = clamp((C.y - (vW.y - C.x)) / C.z, 0.0, 1.0); if (s < B.x * (1.0 - pow(t, B.w)) * sqrt(1.0 - k * k) - 0.03) discard; }
   vec3 V = normalize(cameraPosition - vW);
   float dist = length(cameraPosition - vW);
   float damp = smoothstep(0.1, 3.2, depth);
@@ -67,6 +71,7 @@ void main(){
   vec2 g2 = vec2(n0noise(q2 + e.xy) - n0noise(q2 - e.xy), n0noise(q2 + e.yx) - n0noise(q2 - e.yx)) / (2.0 * e.x);
   float fadeD = exp(-dist * 0.0045);
   N = normalize(N + vec3(g.x + 0.5 * g2.x, 0.0, g.y + 0.5 * g2.y) * (0.012 + 0.05 * uSea) * fadeD);
+  vec4 wk = n0wake(vW.xz); N = normalize(N - vec3(wk.x, 0.0, wk.y) * 2.6);
   bool under = cameraPosition.y < vW.y;
   if (under) N = -N;
   float ndv = max(dot(N, V), 0.0);
@@ -107,6 +112,7 @@ void main(){
     float lace = smoothstep(0.62, 0.95, max(l1, l2 * 0.92)), lip = smoothstep(0.16, 0.03, depth), near = mix(0.45, lace, fadeD * fadeD);
     foam = clamp(lip * 0.85 + shore * near * 0.8 + lines * (0.25 + 0.6 * near) + crest * 0.8, 0.0, 1.0);
   }
+  if (wk.z > 0.01) { float wl = 1.0 - abs(2.0 * n0noise(vP * 1.9 + fn * 1.4) - 1.0); foam = max(foam, smoothstep(0.02, 0.85, wk.z) * mix(smoothstep(0.35, 0.85, wl * 0.6 + fn2 * 0.5), 1.0, wk.z * wk.z)); }
   vec3 foamCol = vec3(0.86, 0.90, 0.92) * (0.16 + 0.84 * uDay) * tint;
   col = mix(col, foamCol, foam);
   float alpha = (1.0 - exp(-depth * 2.0)) * smoothstep(0.0, 0.10, depth);
@@ -121,7 +127,7 @@ void main(){
 
 export class Water {
   constructor(shared, terrain, env) {
-    this.shared = shared; this.terrain = terrain; this.env = env; this.level = 0; this.ripples = [];
+    this.shared = shared; this.terrain = terrain; this.env = env; this.level = 0; this.ripples = []; this.wake = new Wake(terrain); this.rain = 0;
     const R = 280, A = 320, rmax = 3000, pw = 1.9, pos = new Float32Array((R + 1) * A * 3); let k = 0;
     for (let i = 0; i <= R; i++) { const r = rmax * Math.pow(i / R, pw);
       for (let a = 0; a < A; a++) { const th = a / A * Math.PI * 2; pos[k++] = Math.cos(th) * r; pos[k++] = 0; pos[k++] = Math.sin(th) * r; } }
@@ -133,7 +139,7 @@ export class Water {
       uTime: shared.uTime, uSea: { value: 0.5 }, uWindAng: { value: 0 }, uLevel: { value: 0 }, uSwash: shared.uSwash, uTC: { value: new THREE.Vector2() }, uCenter: { value: new THREE.Vector2() },
       uLightDir: { value: new THREE.Vector3(0, 1, 0) }, uLightCol: { value: new THREE.Color() }, uDay: { value: 1 }, uCape: { value: 0 }, uDeep: { value: new THREE.Vector3(0.004, 0.062, 0.115) }, uClear: { value: new THREE.Vector3(0.52, 0.075, 0.055) },
       uSun: shared.uSun, uCloud: shared.uCloud, uCloudOff: shared.uCloudOff }]);
-    Object.assign(this.u, terrain.uniforms);
+    const v4 = () => ({ value: Array.from({ length: 6 }, () => new THREE.Vector4()) }); Object.assign(this.u, terrain.uniforms, this.wake.u, { uHulls: { value: 0 }, uHullA: v4(), uHullB: v4(), uHullC: v4() });
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
     // ripple pool (boulder splashes, wading)
@@ -149,13 +155,14 @@ export class Water {
     return lvl + y;
   }
   splash(x, z, s = 1) {
+    if (this.renderer?.isWebGLRenderer) { this.wake.drop(x, z, .35 + s * .45, .1 + s * .12); return; }   // the wave field makes the rings
     const r = this.ripples.reduce((a, b) => (b.t > a.t ? b : a)); r.t = 0; r.s = s; r.m.visible = true; r.m.position.set(x, this.level + 0.04, z);
   }
   update(dt, cam, p, env) {
     this.level = p.tide; this.shared.uWater.value = p.tide; this.u.uLevel.value = p.tide;
     this.u.uSea.value = p.sea; this.u.uWindAng.value = p.windAng; this.u.uCenter.value.set(cam.position.x, cam.position.z);
     this.u.uLightDir.value.copy(env.lightDir); this.u.uLightCol.value.copy(env.sun.color).multiplyScalar(Math.min(1, env.sun.intensity / 3.4 + 0.02)); this.u.uDay.value = env.day; this.u.uCape.value = env.sky?.material.uniforms.uCape?.value || 0;
-    this.u.fogDensity.value = env.scene.fog.density;
+    this.u.fogDensity.value = env.scene.fog.density; this.wake.near = this.terrain.hAt(cam.position.x, cam.position.z) < p.tide + .5; { const e = cam.matrixWorld.elements, d = this.focus ? 0 : 16, f = this.focus || cam.position; this.wake.update(dt, this.renderer, f.x - e[8] * d, f.z - e[10] * d, p.tide, this.rain); }
     for (const r of this.ripples) { if (r.t > 2.4) { r.m.visible = false; continue; } r.t += dt;
       const k = r.t / 2.4, sc = (0.4 + k * 4.5) * r.s; r.m.scale.set(sc, 1, sc); r.m.material.opacity = (1 - k) * 0.55 * Math.min(1, r.s); }
   }
