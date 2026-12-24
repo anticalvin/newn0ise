@@ -26,3 +26,20 @@ console.log('polyedit ok');
   const b = { ...r.mesh, P: r.mesh.P.map((p, i) => p[1] === 1 ? [p[0], 1 + (i % 3) * .1, p[2]] : p) }, f = flatten(b, r.sel).mesh, n = [...r.sel].map(t => triNormal(f, t)); for (const x of n) if (Math.abs(x[0]*n[0][0] + x[1]*n[0][1] + x[2]*n[0][2] - 1) > 1e-6) throw new Error('flatten is not flat');
   console.log('divide, flatten, facing ok');
 }
+{ /* cuts, tunnels, holes and points on the same 2 m box */
+  const { slice, bridge, fill, holes, linked, weld, movePoints, flip, relax, subdivide } = await import('../src/polyedit.js');
+  const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m}: ${a} is not ${b}`), side = z => new Set(box.T.map((_, i) => i).filter(i => fg.N[i][2] * z > .9));
+  const cut = slice(box, [0, 0, .25], [0, 0, 1]); assert.ok(closed(cut.mesh), 'slice stays closed'); near(vol(cut.mesh), 8, 'slice keeps the volume'); assert.ok(cut.mesh.P.filter(p => Math.abs(p[2] - .25) < 1e-9).length >= 8);
+  const half = slice(box, [0, 0, .25], [.3, .2, 1], { keep: -1 }); assert.ok(closed(half.mesh), 'half is closed again'); assert.ok(vol(half.mesh) < 5.2 && vol(half.mesh) > 4.8, 'half volume ' + vol(half.mesh));
+  assert.throws(() => slice(box, [0, 0, 9], [0, 0, 1]), /misses/);
+  const ins2 = inset(inset(box, side(1), .5).mesh, side(-1), .5).mesh, both = new Set([...side(1), ...side(-1)]), tun = bridge(ins2, both); assert.ok(closed(tun.mesh), 'tunnel is closed'); near(vol(tun.mesh), 8 - 1 * 1 * 2, 'tunnel volume');
+  const a = subdivide(inset(box, side(1), .5).mesh, side(1)), low = new Set(a.mesh.T.map((_, i) => i).filter(i => a.mesh.T[i].every(v => a.mesh.P[v][2] === -1))), b2 = inset(a.mesh, low, .5), uneven = bridge(b2.mesh, new Set([...a.sel, ...low]));
+  assert.ok(closed(uneven.mesh), 'rims with 8 and 4 points join'); near(vol(uneven.mesh), 6, 'uneven tunnel volume');
+  assert.throws(() => bridge(box, side(1)), /two faces/);
+  const open = remove(box, side(1)).mesh; assert.equal(holes(open).length, 1); const shut = fill(open).mesh; assert.ok(closed(shut), 'fill closes'); near(vol(shut), 8, 'fill volume'); assert.throws(() => fill(box), /no open edge/);
+  assert.equal(linked(box, new Set([0])).size, 12);
+  const up = movePoints(box, [4, 5, 6, 7], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1]).mesh; near(vol(up), 12, 'moved points');
+  const roof = weld(box, [4, 5, 6, 7]).mesh; assert.ok(closed(roof), 'weld to a pyramid stays closed'); near(vol(roof), 8 / 3, 'pyramid volume');
+  assert.equal(weld(box, box.P.map((_, i) => i), .01).joined, 0); near(vol(flip(box, new Set(box.T.keys())).mesh), -8, 'inside out'); assert.ok(vol(relax(box, box.P.keys()).mesh) < 8);
+  console.log('slice, bridge, fill, weld and points ok');
+}

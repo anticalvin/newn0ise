@@ -767,6 +767,9 @@ const MODS=[0,1,2].map(()=>({target:'',shape:'sine',rate:.4,depth:40}));
 const LOOKKEYS=['method','edge','px','blur','bright','contrast','sharp'];
 function applyProfile(id,quiet){
   const pr=PROFILES.find(p=>p[0]===id);if(!pr)return;
+  /* a control you set yourself is kept, but one the last profile set (microfiche's Invert) leaves with it */
+  const last=PROFILES.find(p=>p[0]===P.profile);
+  if(last)for(const [k,x] of Object.entries(last[2]))if(PROTECT.has(k)&&k in BASE&&typeof BASE[k]!=='object'&&P[k]===x)P[k]=BASE[k];
   CT.forEach(c=>{if(!PROTECT.has(c.k)||LOOKKEYS.includes(c.k))P[c.k]=c.d;});
   P.txt=BASE.txt;P.pal=BASE.pal;P.custom=BASE.custom.slice();P.solo='all';
   Object.assign(P,pr[2]);

@@ -16,7 +16,7 @@ test('all vector families produce deterministic and bounded editable anchors and
     const paths = generateGeometry(extreme);
     assert.ok(paths.length > 0 && paths.length <= 800,generator);
     assert.ok(paths.reduce((total,path) => total+path.points.length,0) <= 12288,generator);
-    for (const path of paths) assert.ok(path.points.every(point => point.length === 4 && point.every(Number.isFinite)));
+    for (const path of paths) assert.ok(path.points.every(point => (point.length === 4 || point.length === 6) && point.every(Number.isFinite)));
     assert.ok(viewBox(paths)[2] < 4096);
     assert.doesNotMatch(exportVectorSVG(extreme),/NaN|Infinity|<image|<script|href=/);
   }

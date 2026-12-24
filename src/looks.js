@@ -4,6 +4,7 @@
 import {installLooksPro} from './looks-pro.js';
 import {installLooksInfinite} from './looks-infinite.js';
 import {installLooksNext} from './looks-next.js';
+import {installLooksFilm} from './looks-film.js';
 export function installLooks(c){
   const {defineModule,SS,histBind,histSave,histRT,PR,samp,bindRT,draw,ST}=c;
   const jump={};   // per module: last time, to detect seeks and export starts
@@ -490,7 +491,7 @@ vec4 fx(vec2 uv){
     {name:'Moody portrait',note:'A pool of light, a cool rim and a split tone',layers:[['lowkey',{}],['rimlight',{}],['splittone',{}]]},
     {name:'Golden landscape',note:'Graduated sky, clarity and warm film',layers:[['gradnd',{}],['clarity',{}],['portra',{warm:70}]]},
     {name:'Impossible window',note:'Time woven through a slow scan',layers:[['loom',{w:14,lag:85}],['scanner',{per:8,bw:10}]]}];
-  installLooksPro(c);installLooksNext(c);installLooksInfinite(c);
+  installLooksPro(c);installLooksNext(c);installLooksInfinite(c);installLooksFilm(c);
   RECIPES.push(
     {name:'Night tungsten',note:'Tungsten film with red halation, lens falloff and grain',layers:[['cinestill',{}],['reallens',{dist:10,fall:40}]]},
     {name:'Slide archive',note:'Classic slide film on a slightly faded print',layers:[['kodachrome',{}],['mattefade',{lift:20}]]},

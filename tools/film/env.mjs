@@ -1,0 +1,36 @@
+/* Everything a film may bring in from outside, loaded before it is compiled: picture files, Lab sketches, words, .glb files and model scripts. */
+import {readFileSync, existsSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {inflateSync} from 'node:zlib';
+import {parseGLB, placeGLB} from '../../src/film/glb.js';
+import {letters} from '../../src/film/text.js';
+import {solid} from '../../src/film/solid.js';
+const bad = m => { throw Object.assign(Error(m), {film: true}); };
+export function readPNG(b) {
+  if (b.readUInt32BE(0) !== 0x89504E47) return null; const w = b.readUInt32BE(16), h = b.readUInt32BE(20), depth = b[24], type = b[25], n = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[type]; if (depth !== 8 || b[28]) return null; const d = []; let pal, tr; for (let o = 8; o < b.length;) { const l = b.readUInt32BE(o), t = b.toString('latin1', o + 4, o + 8), c = b.subarray(o + 8, o + 8 + l); if (t === 'IDAT') d.push(c); else if (t === 'PLTE') pal = c; else if (t === 'tRNS') tr = c; o += l + 12; }
+  const r = inflateSync(Buffer.concat(d)), L = w * n, out = new Uint8Array(w * h * 4); let P = Buffer.alloc(L); for (let y = 0; y < h; y++) { const f = r[y * (L + 1)], R = r.subarray(y * (L + 1) + 1, (y + 1) * (L + 1)); for (let i = 0; i < L; i++) { const a = i >= n ? R[i - n] : 0, u = P[i], c = i >= n ? P[i - n] : 0; let k = 0; if (f === 1) k = a; else if (f === 2) k = u; else if (f === 3) k = (a + u) >> 1; else if (f === 4) { const p = a + u - c, x = Math.abs(p - a), z = Math.abs(p - u), v = Math.abs(p - c); k = x <= z && x <= v ? a : z <= v ? u : c; } R[i] += k; }
+    for (let x = 0; x < w; x++) { const i = x * n, o = (y * w + x) * 4; if (type === 3) { const q = R[i] * 3; out[o] = pal[q]; out[o + 1] = pal[q + 1]; out[o + 2] = pal[q + 2]; out[o + 3] = tr?.[R[i]] ?? 255; } else { const g = n < 3; out[o] = R[i]; out[o + 1] = R[i + (g ? 0 : 1)]; out[o + 2] = R[i + (g ? 0 : 2)]; out[o + 3] = n === 4 ? R[i + 3] : n === 2 ? R[i + 1] : 255; } } P = R; } return {w, h, rgba: out};
+}
+/* spec -> env for compile(). `base` is the folder of the film file. Chrome starts only for sketches, words and JPEG or WebP pictures. */
+export async function assets(spec, base = process.cwd(), {log = () => {}} = {}) {
+  const pics = new Map(), glbs = new Map(), words = new Map(), scripts = new Map(); let maker = null, page = null;
+  const make = async () => maker ||= (await import('../design/make.mjs')).createMaker(), chrome = async () => { if (page) return page; const {launch} = await import('../cdp.mjs'); page = await launch({width: 64, height: 64, request: (q, r) => { if (q.url !== '/__blank') return false; r.writeHead(200, {'content-type': 'text/html'}); r.end('<!doctype html><title>n0 film</title>'); return true; }}); await page.open('/__blank', '!!document.body'); return page; };
+  const viaPage = async js => { const p = await chrome(), r = await p.eval(js); const b = typeof r === 'string' && r.startsWith('data:image/png') ? readPNG(Buffer.from(r.split(',')[1], 'base64')) : null; if (!b) bad(`A picture could not be read: ${String(r).slice(0, 120)}`); return b; };
+  const decode = (buf, mime) => readPNG(buf) || viaPage(`(async()=>{const i=new Image();i.src=${JSON.stringify(`data:${mime};base64,${buf.toString('base64')}`)};await i.decode();const k=Math.min(1,4096/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/png')})()`);
+  const mimeOf = f => ({jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', png: 'image/png'})[f.split('.').pop().toLowerCase()] || bad(`${f} must be a PNG, JPEG or WebP picture.`), file = f => { const p = resolve(base, f); if (!existsSync(p)) bad(`There is no file at ${f}.`); return readFileSync(p); };
+  try {
+    for (const [name, s] of Object.entries(spec.pictures || {})) {
+      const o = typeof s === 'string' ? {file: s} : s || {}; log(`picture ${name}`);
+      if (o.file) pics.set(name, await decode(file(o.file), mimeOf(o.file)));
+      else if (o.sketch) { const {plan} = await import('../design/make.mjs'), [w, h] = o.size || [1024, 1024], p = plan({size: [w, h], seed: o.seed, steps: [{id: 'art', sketch: o.sketch, ...(o.params ? {params: o.params} : {}), frames: o.frames || 120}]}), r = await (await make()).draw(p); pics.set(name, readPNG(r.images.art)); }
+      else if (o.text !== undefined) { const [w, h] = o.size || [1024, 512]; pics.set(name, await viaPage(`(()=>{const c=document.createElement('canvas');c.width=${+w};c.height=${+h};const g=c.getContext('2d');g.fillStyle=${JSON.stringify(o.background || '#101114')};g.fillRect(0,0,c.width,c.height);const L=${JSON.stringify(String(o.text).split('\n'))};let s=c.height/L.length*.8;const f=()=>{g.font='${+o.weight || 700} '+s+'px '+${JSON.stringify(o.font || 'Helvetica Neue, Arial, sans-serif')}};f();const m=Math.max(...L.map(l=>g.measureText(l).width));if(m>c.width*.9)s*=c.width*.9/m;f();g.fillStyle=${JSON.stringify(o.color || '#ffffff')};g.textAlign='center';g.textBaseline='middle';L.forEach((l,i)=>g.fillText(l,c.width/2,c.height/2+(i-(L.length-1)/2)*s*1.12));return c.toDataURL('image/png')})()`)); }
+      else bad(`pictures.${name} needs a file, a sketch or a text. For example {"sketch":"flow"} or "poster.png".`);
+    }
+    for (const t of spec.things || []) {
+      if (t?.glb && !glbs.has(t.glb)) { log(t.glb); let g; try { g = parseGLB(new Uint8Array(file(t.glb))); } catch (e) { bad(`${t.glb}: ${e.message}`); } for (const [i, im] of g.images.entries()) if (im) pics.set(`${t.glb}#${i}`, await decode(Buffer.from(im.bytes), im.mime)); glbs.set(t.glb, g); }
+      if (t?.text !== undefined && !words.has(t.text + '|' + (t.font || ''))) words.set(t.text + '|' + (t.font || ''), await viaPage(`(()=>{const c=document.createElement('canvas'),g=c.getContext('2d'),L=${JSON.stringify(String(t.text).split('\n'))},F='800 260px '+${JSON.stringify(t.font || 'Helvetica Neue, Arial, sans-serif')};g.font=F;c.width=Math.ceil(Math.max(...L.map(l=>g.measureText(l).width)))+80;c.height=L.length*300+80;g.font=F;g.textAlign='center';g.textBaseline='middle';L.forEach((l,i)=>g.fillText(l,c.width/2,190+i*300));return c.toDataURL('image/png')})()`));
+      if (t?.model !== undefined && !t.kit && !scripts.has(t.model)) { const {model} = await import('../../src/model/agent.js'), {library} = await import('../design/make.mjs'); let src = String(t.model); if (/\.(js|pipe|txt)$/.test(src)) src = file(src).toString('utf8'); else src = library().models.get(src)?.script ?? src; const r = model(src); if (!r.ok) bad(`The model "${String(t.model).slice(0, 40)}" has a mistake: ${r.errors[0]?.message || r.errors[0] || 'it could not be built'}`); scripts.set(t.model, r); }
+    }
+  } finally { maker?.close(); page?.close(); }
+  return {picture: n => pics.get(n), glb: (m, t) => { placeGLB(m, glbs.get(t.glb), {size: t.size ?? t.fit, center: t.center !== false, name: i => pics.has(`${t.glb}#${i}`) ? `${t.glb}#${i}` : null}); }, text: (m, t) => { m.use(t.material || 'whitepaint'); letters(m, words.get(t.text + '|' + (t.font || '')), {height: t.height ?? (Number.isFinite(t.size) ? t.size : 1), depth: t.depth ?? .2, bevel: t.bevel ?? .012}); }, model: (m, t) => solid(m, scripts.get(t.model), {size: t.size ?? t.fit})};
+}

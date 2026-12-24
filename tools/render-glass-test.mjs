@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from 'three';
 import {createRender} from '../src/render3d.js';
+import {load} from '../src/film/load.js';
 import {initSync, Tracer} from '../assets/engine/trace/n0trace.js';
 
 test('Frosted roughness changes the offline image of a transmitted backdrop', {timeout:30000}, async ()=>{
@@ -28,8 +29,7 @@ test('Frosted roughness changes the offline image of a transmitted backdrop', {t
     assert.equal(data.mats[8],1,'material remains fully transmissive');
     const tracer=new Tracer(width,height);
     try{
-      tracer.set_scene(data.pos,data.nrm,data.tmat,data.mats,data.tcol);
-      tracer.set_env(env);tracer.set_camera(cam);
+      load(tracer,{...data,env,lights:new Float32Array(0)});tracer.set_camera(cam);
       for(let p=0;p<samples;p++){tracer.render_rows(0,height);tracer.finish_pass();}
       return tracer.image(true,-1);
     } finally { tracer.free(); }
