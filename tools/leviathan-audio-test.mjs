@@ -107,7 +107,7 @@ test('city loops fade while master sound is muted, even with an existing audio g
   a.stop(); assert.equal(stopped, 1);
 });
 
-test('live radio uses official players, auto-selects once after cabin activation, preserves offline indices and disconnects', async () => {
+test('game radio plays until an online station is really started, and online stations use official players only', async () => {
   const { Radio, LIVE_STATIONS, STATIONS } = await import('../projects/templates/open-world/radio.js');
   const w = { active: true, ready: true, mode: 'play', regionKey: 'capetown', driving: false, tour: {}, launch: { root: { visible: false } }, life: { daily: { me: { radio: 2 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: { state: 'suspended' } } } };
   let opened = 0, removed = 0;
@@ -115,14 +115,16 @@ test('live radio uses official players, auto-selects once after cabin activation
   const r = new Radio(w);
   assert.equal(STATIONS.length, 6); assert.deepEqual(LIVE_STATIONS.map(x => x.url), [36,82,13,17].map(x => 'https://iframe.iono.fm/s/'+x));
   assert.equal(r.maybeAutoLive(host), false); w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0);
-  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url+'?layout=mini'); assert.equal(r.activeStation(), null);
+  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0); assert.equal(r.activeStation(), STATIONS[2], 'getting in never means silence');
+  assert.equal(r.connectLive('uct', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url+'?layout=mini'); assert.equal(r.activeStation(), STATIONS[2], 'game radio goes on until Play is pressed');
+  globalThis.document = { activeElement: null }; assert.equal(r.listenIn(), false); document.activeElement = r.liveFrame; assert.equal(r.listenIn(), true); assert.equal(r.activeStation(), null, 'one radio at a time'); delete globalThis.document;
   assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1);
   w.shell.paused = true; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null);
   w.shell.paused = false; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1); assert.equal(r.activeStation(), STATIONS[2], 'resume falls back to game music');
   assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini'); assert.equal(r.me.radio, 2);
   w.driving = false; r.checkLive(); assert.equal(r.liveFrame, null); w.driving = true;
   assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini');
-  assert.equal(r.priority(), false, 'iframe mount does not prove stream playback');
+  assert.equal(r.priority(), true, 'an open player is not proof of a stream, so game radio goes on');
   w.a.fx.audio.state = 'suspended'; r.checkLive(); assert.equal(r.liveFrame,null); w.a.fx.audio.state = 'running'; assert.equal(r.activeStation(),STATIONS[2]);
   r.stopLive(); assert.equal(r.liveFrame, null); assert.equal(r.activeStation(), null);
   w.driving = false; r.checkLive(); w.driving = true; assert.equal(r.maybeAutoLive(host), false);

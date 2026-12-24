@@ -85,12 +85,12 @@ export class Stalls {
     // in about two of five squares with houses, a gun shop on the first good spot no spaza took
     if (out.length && h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), 77) < .42) seekGun: for (const [r, e] of order) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = .3 + r * .4, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 40)) continue;
       const seed = h1(Math.round(x), Math.round(z), 6); out.push({ id: 'g' + Math.round(x) + '_' + Math.round(z), kind: 'guns', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: 0, name: ARMS[Math.floor(seed * 997) % ARMS.length], road: e.r.name || '' }); break seekGun; } }
-    // where a level plot is free beside a street: a fight gym in about two of five squares, a drive-in spray shop in about half
+    // where a level plot is free beside a street: a fight gym in about two of five squares, a drive-in mechanic in about four of five
     const plot = (salt, share, off0, xs, zs, r, tol, make) => {
       if (h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), salt) >= share) return; const lvl = xs.flatMap(a => zs.map(b => [a, b])), edge = Math.max(...xs) + 2; for (const [, e] of order.slice(0, 90)) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) for (const f of [.5, .25, .75]) { const off = carriageWidth(e.r) / 2 + off0, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side, yaw = Math.atan2(dz * side, -dx * side), c = Math.cos(yaw), q = Math.sin(yaw); if (x < t.ox + edge || z < t.oz + edge || x > t.ox + w.T - edge || z > t.oz + w.T - edge || out.some(o => Math.hypot(o.x - x, o.z - z) < 11 + r)) continue; let lo = 1e9, hi = -1e9;
         if (lvl.some(([a, b]) => { const X = x + c * a + q * b, Z = z - q * a + c * b; if (!ok(X, Z, 1.3)) return true; const h = w.heightAt(X, Z); lo = Math.min(lo, h); hi = Math.max(hi, h); return hi - lo > tol; })) continue; const seed = h1(Math.round(x), Math.round(z), 12); out.push({ x, z, y: hi + .04, yaw, seed, r, variant: 0, road: e.r.name || '', ...make(Math.round(x) + '_' + Math.round(z), Math.floor(seed * 997)) }); return; } } };
     plot(91, .42, 8.4, [-7, -3.5, 0, 3.5, 7], [-5, -1.6, 1.8, 5.2], 6, .5, (id, n) => ({ id: 'f' + id, kind: 'gym', name: NAMES[n % NAMES.length], stand: [1.0, 3.3] }));
-    plot(57, .5, 9.4, [-4.2, -1.4, 1.4, 4.2], [-5.6, -2.4, 1.2, 4.6], 5, .5, (id, n) => ({ id: 'c' + id, kind: 'garage', name: GNAMES[n % GNAMES.length] }));
+    plot(57, .82, 9.4, [-4.2, -1.4, 1.4, 4.2], [-5.6, -2.4, 1.2, 4.6], 5, .5, (id, n) => ({ id: 'c' + id, kind: 'garage', name: GNAMES[n % GNAMES.length] }));
     // jewellers: at the real ones, on the pavement side of the nearest street
     let j = 0; for (const p of t.data.pois || []) {
       if (p.k !== 'shop:jewelry' || j >= 3) continue; const px = t.ox + p.x / 10, pz = t.oz + p.z / 10, r = w.graph.nearest(px, pz, 90, true); if (!r) continue; const e = r.edge, dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
@@ -99,9 +99,13 @@ export class Stalls {
     }
     return out;
   }
+  /* the shops of a square, chosen the first time anybody asks: whatever else stands in its streets has to ask first */
+  of(t) { let l = this.tiles.get(t); if (!l) this.tiles.set(t, l = this.plan(t)); return l; }
+  /* the ground a shop and its door need, in region metres; the same strip weed() keeps free of plants */
+  door(x, z, pad = 0) { for (const s of this.all()) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 220 : 64)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q) - pad, b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 - pad && b < 9.6 + pad : a < 4.2 && b > -3 - pad && b < 5.5 + pad) return true; } return false; }
   update(x, z) {
     const w = this.w;
-    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.plan(t); this.tiles.set(t, l); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.of(t); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
     for (const [t, list] of this.tiles) { const gone = w.tiles.get(t.key) !== t; if (!gone && list.length && (t.flora !== list.flora || t.props !== list.props || t.props?.children.length !== list.parts)) { list.flora = t.flora; list.props = t.props; list.parts = t.props?.children.length; this.weed(t, list); } for (const s of list) { const near = !gone && Math.hypot(s.x - x, s.z - z) < 380; if (near && !s.mesh) { s.mesh = this.meshFor(s); this.group.add(s.mesh); } else if (!near && s.mesh) { s.mesh.removeFromParent(); s.mesh = null; } if (s.kind === 'guns') this.stock(s, x, z); if (s.mesh) s.mesh.position.set(s.x - w.origin.x, s.y - 0.02, s.z - w.origin.z); } if (gone) this.tiles.delete(t); }
     const n = 0.12 + 0.85 * (1 - w.a.env.day); for (const m of this.signs.values()) m.emissiveIntensity = n; for (const m of this.boards) m.emissiveIntensity = n;
   }

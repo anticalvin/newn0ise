@@ -66,7 +66,7 @@ export class Errands {
   act(a) {
     const [k, v] = a.split(':'), w = this.w, s = this.at; w.play.close(); if (!s) return; const me = w.walker; if (Math.hypot(s.x - me.x, s.z - me.z) > 16) return;
     if (k === 'crack' || k === 'wash') this.start(s, k, k === 'crack' ? 'Lever' : 'Wipe');
-    else if (k === 'sell') { const l = this.loot(); let sum = 0; for (const i of l) { sum += scrapPrice(i); this.d.goods.use(i.id); } if (sum) { this.l.pay(sum); w.say(`Sold for R ${sum}`, 3000); } this.l.save(); }
+    else if (k === 'sell') { const l = this.loot(); let sum = 0; for (const i of l) { sum += scrapPrice(i); this.d.goods.use(i.id); } if (sum) { this.l.pay(sum); this.l.event = 'sold'; w.say(`Sold for R ${sum}`, 3000); } this.l.save(); }
     else if (k === 'domino') { const r = h1(s.s.seed, this.stats.played++, 519 + +v); if (r > .5) { this.d.goods.add('Cold drink', { by: 'found' }); w.say('“Hau! Beginner.” They hand you a cold drink', 3600); } else w.say('“Eish. Go and practise on your granny.”', 3600); this.l.save(); }
     else if (k === 'give') { if (this.d.spend(20)) { this.calm(s); w.say('“Thank you. I mean it. Go well.”', 3600); } }
     else if (k === 'food') { const f = this.d.goods.food()[0]; if (f) { this.d.goods.use(f.id); this.calm(s); this.l.save(); w.say('“You have no idea. Sit, if you like.”', 3600); } }
@@ -80,7 +80,7 @@ export class Errands {
     if (j.n < G[0]) return w.say({ hoops: hit ? 'Swish' : 'Off the rim', football: hit ? 'Goal' : 'Over the bar', dance: hit ? 'Yoh!' : 'Two left feet', crack: hit ? 'It gives a little' : 'It slips', wash: hit ? 'Spotless' : 'Streaks' }[j.k] + ` · ${j.hits} of ${j.n}`, 1200);
     this.job = null; const pay = j.hits * G[3] + (j.hits === G[0] ? G[4] : 0);
     if (j.k === 'crack') { if (j.hits < 2) return w.say('The bar bends before the lock does', 2800); this.log.done[this.key(j.s)] = 1; const me = w.walker; this.gain(haul(j.s.s.seed, this.log.day, 'crack'), 'took'); w.brawl.report('theft', me.x, me.z, .9, 45, 20); if (h1(j.s.s.seed, this.log.day, 523) > .5) this.l.foesAt({ x: j.s.x + Math.sin(j.s.yaw) * 9, z: j.s.z + Math.cos(j.s.yaw) * 9 }, 1, 'Guards', 'guard', true); this.l.save(); return; }
-    if (pay) this.l.pay(pay); w.say(`${j.hits} of ${G[0]}` + (pay ? ` · R ${pay}` : j.hits > 2 ? ' · not bad' : ' · they have seen worse'), 3200); this.l.save();
+    if (pay) { this.l.pay(pay); this.l.event = 'game'; } w.say(`${j.hits} of ${G[0]}` + (pay ? ` · R ${pay}` : j.hits > 2 ? ' · not bad' : ' · they have seen worse'), 3200); this.l.save();
   }
   /* people who live here mind being stood over; walking on is always enough */
   update(dt) {

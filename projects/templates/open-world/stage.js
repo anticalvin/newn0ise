@@ -12,9 +12,11 @@ import { MORE, make, coarse } from './kitmore.js';
 export const CELL = 100, NEAR = 62, FAR = 330;
 const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
 /* things you can walk under or over, or that are too slight to stop anyone */
-export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|patio$|step-stoep|succulent|basket|basin$|pail|broom|laundry-rack|cooler|station-entrance|yard-gate|domino/;
+export const SOFT = /canopy|covered-deck|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|patio$|step-stoep|succulent|basket|basin$|pail|broom|laundry-rack|cooler|station-entrance|yard-gate|domino/;
 /* too big to give way: a car stops at these */
 export const FIRM = /container|SPAZA|backyard-room|cook-nook|water-tank|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|clearfence|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
+/* the columns of an open roof, in the model's own metres: these stop you, the space between them does not */
+const POSTS = { 'cape-pti-ribbed-shelter': [-3.4, 0, 3.4].flatMap(x => [[x, -1.2], [x, 1.2]]), 'jeppe-linear-boarding-island': [-5.5, -1.8, 1.8, 5.5].map(x => [x, 0]), 'warwick-rank-truss-shelter': [-3, 3].flatMap(x => [[x, -1.8], [x, 1.7]]), 'warwick-covered-deck-bay': [-2.1, 2.1].flatMap(x => [[x, -1.4], [x, 1.4]]) };
 const SHOP = /^(SPAZA|kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
 /* boundary walls of a suburb: [model, metres long]. A house keeps to one kind. */
 const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc'], industrial: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete', 'clearfence'] };
@@ -24,7 +26,7 @@ const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-ar
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
-export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 6400, homes = 1500) {
+export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, most = 7600, homes = 1500) {
   const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
   const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
   const claim = (x, z) => { const k = key(x, z); (seen.get(k) || seen.set(k, []).get(k)).push([x, z]); };
@@ -51,8 +53,8 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, 
   const along = (o, s) => { const p = o.p; let k = 0; while (k < p.length - 2 && p[k + 1][2] < s) k++; const a = p[k], b = p[k + 1], L = b[2] - a[2] || 1, u = (s - a[2]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz]; };
   const recent = []; let plots = 0;
   for (const o of roads) for (let s = 14 + 12 * h1(o.seed, 431); s < o.L - 10; s += 23) {
-    if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .16 : .72) || plots > 46) continue;
-    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-3)), q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
+    if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .3 : .86) || plots > 74) continue;
+    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-5)); for (const k in LOTS) if (LOTS[k].city && LOTS[k].city !== region || k === 'taxirank' && FENCE[region] || recent.filter(n => n === k).length >= (LOTS[k].most ?? 4)) ban.add(k); const q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
   } yield;
   // then the edges of every street
   for (const o of roads) { const home = /residential|living_street|service/.test(o.r.c); for (const sd of [1, -1]) {
@@ -125,7 +127,7 @@ export class Stage {
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
     const w = this.w; if (!w.surfaceOn || t.data.country && !t.data.town) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [];
-    const free = (x, z) => !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
+    w.life.stalls.of(t); const free = (x, z) => !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !w.life.stalls.door(x + ox, z + oz, 1.2) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     const L = yield* layout(t.data, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || []); if (!t.props) return;
     const S = { t, L, cells: new Map(), boxes: new Map(), group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
@@ -136,7 +138,7 @@ export class Stage {
   count() { let s = 0, n = 0, v = 0; for (const S of this.sets.values()) { s += S.L.spots.length; for (const q of S.L.items) q[7] ? v++ : n++; } Object.assign(this.stats, { scenes: s, things: n, walls: v }); }
   /* what you cannot walk or drive through, sorted into 16 m squares */
   solid(S) {
-    for (const q of S.L.items) { if (SOFT.test(q[0])) continue; const m = this.kit.get(q[0]); if (!m) continue; const b = m.b, hx = (b[3] - b[0]) / 2, hz = (b[5] - b[2]) / 2, hy = (b[4] - b[1]) / 2; if (b[4] < .4) continue;
+    for (const q of S.L.items) { const posts = POSTS[q[0]]; if (posts) { const s = Math.sin(q[4]), c = Math.cos(q[4]); for (const [a, b] of posts) { const x = q[1] + a * c + b * s + S.t.ox, z = q[3] - a * s + b * c + S.t.oz, k = Math.floor(x / 16) + ',' + Math.floor(z / 16); (S.boxes.get(k) || S.boxes.set(k, []).get(k)).push({ c: [x, q[2] + 1.4, z], h: [.09, 1.4, .09], q: [0, 0, 0, 1], of: q }); } continue; } if (SOFT.test(q[0])) continue; const m = this.kit.get(q[0]); if (!m) continue; const b = m.b, hx = (b[3] - b[0]) / 2, hz = (b[5] - b[2]) / 2, hy = (b[4] - b[1]) / 2; if (b[4] < .4) continue;
       const s = Math.sin(q[4]), c = Math.cos(q[4]), mk = (mx, mz, X, Z, y = q[2] + hy, h = hy) => { const x = q[1] + mx * c + mz * s + S.t.ox, z = q[3] - mx * s + mz * c + S.t.oz, o = { c: [x, y, z], h: [X, h, Z], q: [0, Math.sin(q[4] / 2), 0, Math.cos(q[4] / 2)], of: q }, k = Math.floor(x / 16) + ',' + Math.floor(z / 16); (S.boxes.get(k) || S.boxes.set(k, []).get(k)).push(o); };
       if (SHOP.test(q[0])) { mk(0, -hz * .45, hx * .94, hz * .5); continue; } if (/dwelling/.test(q[0])) { mk(0, -.3, hx * .9, hz * .72); continue; } mk((b[0] + b[3]) / 2, (b[2] + b[5]) / 2, hx * .95, Math.max(.06, hz * .92)); }
   }

@@ -88,9 +88,10 @@ float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uFiel
 const DIR_TAIL = /RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);(?![\s\S]*RE_Direct\( directLight)/;
 /** multiply the sun (never lamps) by the mountains' shadow. `where` is a GLSL expression for the region position. */
 export function gateSun(fragment, where) {
+  /* the loop is unrolled once for every sun light, so nothing may be declared inside it */
   /* the moon shows shapes; it does not polish them. Its highlight is taken off again, while lamps and headlights keep theirs */
   if (!/uniform float uNight;/.test(fragment)) fragment = fragment.replace('#include <common>', '#include <common>\nuniform float uNight;');
-  return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + ');\n' + (THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun; vec3 shineWas = reflectedLight.directSpecular;').replace(DIR_TAIL, m => m + '\n reflectedLight.directSpecular = mix( reflectedLight.directSpecular, shineWas, .92 * uNight );')));
+  return fragment.replace('#include <lights_fragment_begin>', 'float mtnSun = mountainSun(' + where + '); vec3 shineWas = vec3(0.);\n' + (THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= mtnSun; shineWas = reflectedLight.directSpecular;').replace(DIR_TAIL, m => m + '\n reflectedLight.directSpecular = mix( reflectedLight.directSpecular, shineWas, .92 * uNight );')));
 }
 /** Where a lit fragment stands, in region metres, for any standard material: rebuilt from the view, so the vertex shader need not know. */
 const HERE = 'cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(uOrg.x, 0., uOrg.y)';

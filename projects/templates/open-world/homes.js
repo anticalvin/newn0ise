@@ -11,24 +11,24 @@ const PAINT = {
 };
 const rgb = h => new THREE.Color(h).toArray();
 /* Lamps worked out in the material itself, in the room's own space. Real lights would change how many the scene has, and every material on the street would compile again as you walk in. */
-function lampLit(m, lamps) {
+export function lampLit(m, lamps) {
   const at = Array.from({ length: N }, (_, i) => new THREE.Vector4(...(lamps[i] || [0, 0, 0, 0])));
   m.onBeforeCompile = sh => {
     sh.uniforms.uLampAt = { value: at }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoom; varying vec3 vRoomN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom=position; vRoomN=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoom; varying vec3 vRoomN; uniform vec4 uLampAt[' + N + '];').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec3 roomL=vec3(.075,.07,.066), rn=normalize(vRoomN); for(int i=0;i<${N};i++){ vec3 d=uLampAt[i].xyz-vRoom; float q=dot(d,d); roomL+=vec3(1.,.83,.62)*uLampAt[i].w*(max(dot(rn,d/sqrt(q+.01)),0.)*.8+.2)/(1.+q*.24); } totalEmissiveRadiance+=diffuseColor.rgb*roomL;`);
-  }; m.customProgramCacheKey = () => 'room-lamps-1'; return m;
+  }; m.customProgramCacheKey = () => 'room-lamps-1'; m.userData.lamps = at; return m;
 }
 /* one room: models and plain boxes joined into a solid mesh and a glass one */
-class Room {
+export class Room {
   constructor(kit, name) { this.kit = kit; this.g = new THREE.Group(); this.g.name = name; this.list = []; this.glass = []; this.glow = []; this.solid = []; }
   put(m, x, z, deg = 0, block = false, y = 0) {
     const a = deg * PI / 180; this.list.push([m, x, y, z, a, 0xffffff]); if (this.kit.get(m + '#glass')) this.glass.push([m + '#glass', x, y, z, a, 0xffffff]);
     if (block) { const b = this.kit.get(m).b, c = Math.cos(a), s = Math.sin(a), mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, w = (b[3] - b[0]) / 2, d = (b[5] - b[2]) / 2; this.solid.push([x + mx * c + mz * s, z - mx * s + mz * c, Math.abs(w * c) + Math.abs(d * s), Math.abs(w * s) + Math.abs(d * c)]); }
   }
-  box(x, y, z, w, h, d, col, glow = false) {
+  box(x, y, z, w, h, d, col, glow = false, a = 0) {
     const k = '=' + [w, h, d, col, glow].join(); if (!this.kit.extra[k]) { const g = new THREE.BoxGeometry(w, h, d), n = g.attributes.position.count, c = new Uint16Array(n * 3), q = rgb(col); for (let i = 0; i < c.length; i++) c[i] = Math.round(q[i % 3] * 65535); this.kit.extra[k] = { b: [-w / 2, -h / 2, -d / 2, w / 2, h / 2, d / 2], full: { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array, c } }; }
-    (glow ? this.glow : this.list).push([k, x, y, z, 0, 0xffffff]);
+    (glow === 2 ? this.glass : glow ? this.glow : this.list).push([k, x, y, z, a, 0xffffff]);
   }
   finish(lamps, paint) {
     const mesh = (l, m) => { if (!l.length) return null; const o = new THREE.Mesh(weld(this.kit, l, false, 0, 0).g, m); this.g.add(o); return o; }; this.mat = lampLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }), lamps);
@@ -39,7 +39,7 @@ class Room {
 }
 function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map).map(([a, b]) => [rgb(+a), rgb(b)]); for (let i = 0; i < c.count; i++) for (const [a, b] of l) if (Math.abs(c.getX(i) - a[0]) + Math.abs(c.getY(i) - a[1]) + Math.abs(c.getZ(i) - a[2]) < .035) { c.setXYZ(i, ...b); break; } }
 /* a word on a plate, drawn once */
-function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
+export function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
 
 export class Homes {
   constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = { uHole: { value: new THREE.Vector4() }, uHoleYaw: { value: 0 }, uHoleY: { value: new THREE.Vector2() } }; this.at = null; }
@@ -48,6 +48,7 @@ export class Homes {
   ready() { const h = this.here, t = h && this.w.tiles.get(h.tile); return !!(t?.hf && t.data && !this.w.tilePending(h.x, h.z)); }
   /* cut the wall open round a box in the home's own space: [middle x, middle z, half width, half depth], from y0 to y1 */
   cut(h, yaw, [u, v, w, d], y0, y1) { this.at = { ...toWorld({ x: h.x, z: h.z, yaw }, u, v), yaw, w, d, y0, y1 }; this.move(); }
+  uncut() { this.at = null; this.move(); if (this.L) this.wall(); }
   move() { const a = this.at, o = this.w.origin; if (!a) { this.hole.uHole.value.set(0, 0, 0, 0); return; } this.hole.uHole.value.set(a.x - o.x, a.z - o.z, a.w, a.d); this.hole.uHoleYaw.value = a.yaw; this.hole.uHoleY.value.set(a.y0, a.y1); }
   build() {
     const h = this.here, w = this.w, base = toWorld(h, 0, -LOBBY.front), y = w.groundAt(...Object.values(toWorld(h, 0, 1))) - .016 + .03, R = new Room(this.kit, h.name + ' lobby'), P = PAINT[h.look];

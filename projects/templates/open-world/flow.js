@@ -1,0 +1,53 @@
+// How many people and cars are round you. The tiles hold a steady population of their own, spread over a whole square kilometre; that leaves any one street thin. This keeps the streets you can actually see at the
+// number they should have for the kind of street, the hour and the shops on it, by bringing walkers and cars in where you cannot see them arrive and letting them go once they are far behind.
+// The people it brings are ordinary people of the sim: they cross, run, queue, drive and can be spoken to like any other. Pure rules first: node tests them.
+import { walkable } from './walkway.js';
+import { direction } from './roads.js';
+import { pedestrianRoad } from './streetlife.js';
+
+const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/* people out of doors by hour, 0 to 1: home before dawn, a rush, a full midday, an evening where there is something open */
+export const footHour = (h, zone) => { const day = sm(5, 7.5, h) * (1 - sm(18.5, 22, h)), night = zone === 'centre' ? .42 : zone === 'beach' ? .25 : zone === 'kasi' ? .3 : .08, late = h > 12 ? 1 - .7 * sm(23.2, 24, h) : .3 * (1 - sm(1, 4, h)); return Math.max(day * (.82 + .18 * Math.max(sm(6.5, 7.5, h) * (1 - sm(8.5, 9.5, h)), sm(15.5, 16.5, h) * (1 - sm(17.8, 18.8, h)))), night * late, .03); };
+/* cars on the road by hour: two rushes, and a road that is never quite empty */
+export const roadHour = h => .14 + .62 * sm(5, 7, h) * (1 - sm(18.5, 23, h)) + .24 * Math.max(sm(6, 7, h) * (1 - sm(9, 10, h)), sm(15, 16.5, h) * (1 - sm(18, 19.5, h)));
+/* walkers to a kilometre of pavement, by zone, before the pull of the shops */
+const FEET = { centre: 62, kasi: 48, beach: 40, industrial: 18, rail: 16, suburb: 15 };
+export const feetOn = (zone, pull, hour) => (FEET[zone] || 6) * (1 + 1.6 * (pull || 0)) * footHour(hour, zone);
+/* cars to a kilometre of road, by class: what a lane carries without standing still */
+const WHEELS = { motorway: 34, trunk: 32, primary: 30, secondary: 25, tertiary: 17, residential: 5, unclassified: 6, living_street: 3 };
+export const wheelsOn = (cls, hour) => { const link = /_link$/.test(cls || ''), k = (cls || '').replace('_link', ''); return (WHEELS[k] || 0) * (link ? .4 : 1) * roadHour(hour); };
+export const REACH = { foot: 230, car: 330 }, MOST = { foot: 250, car: 120 };
+/* the street you are on matters most: how much more, or less, a street this far off should hold */
+export const nearer = d => d < 70 ? 2.4 : d < 130 ? 1.6 : .75;
+/* may somebody appear at this distance? At first, anywhere but on top of you; after that only where you are not looking, or far enough off to be small. ahead: -1 behind you to 1 in front */
+export const unseen = (kind, d, ahead, first) => first ? d > (kind === 'car' ? 26 : 9) : kind === 'car' ? d > 215 || ahead < .1 && d > 95 : d > 165 || ahead < .1 && d > 45;
+
+export class Flow {
+  constructor(world) { this.w = world; this.n = 0; this.ids = new Set(); this.t = 0; this.stats = { feet: 0, wheels: 0, wantFeet: 0, wantWheels: 0 }; this.on = true; }
+  clear() { const A = this.sim?.actors; if (A) for (const id of this.ids) { const a = A.get(id); if (a && !a.rig) A.delete(id); } this.ids.clear(); this.sim = null; this.last = null; }
+  /* the streets within reach, each with the number it should carry */
+  streets(f, hour) {
+    const w = this.w, G = w.graph, foot = [], car = [], seen = new Set(), R = REACH.car, at = (x, z) => { const t = w.tileAt(x, z); if (!t || t.state !== 'ready') return null; const p = w.stage?.sets.get(t.key)?.L.at; return p ? p(x - t.ox, z - t.oz)?.zone ?? 'open' : w.region ? null : 'open'; };
+    for (let i = Math.floor((f.x - R) / 128); i <= Math.floor((f.x + R) / 128); i++) for (let j = Math.floor((f.z - R) / 128); j <= Math.floor((f.z + R) / 128); j++) for (const e of G.cells.get(i + ',' + j) || []) {
+      if (seen.has(e)) continue; seen.add(e); if (e.len < 6 || G.closed.has(e.way)) continue; const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, d = Math.hypot(x - f.x, z - f.z); if (d > R) continue;
+      if (e.cls.car && e.c !== 'service' && e.c !== 'track') { const n = wheelsOn(e.c, hour) * e.len / 1000 * (direction(e.r) ? .8 : 1) * (d < 150 ? 1.5 : 1); if (n > 0) car.push([e, n, d]); }
+      if (d < REACH.foot && pedestrianRoad(e) && !(e.r.deck || e.r.tunnel === 'yes')) { const zone = at(x, z); if (zone && walkable(G, e)) foot.push([e, feetOn(zone, e.pull, hour) * e.len / 1000 * (e.cls.car ? 1 : .6) * nearer(d), d]); }
+    }
+    return { foot, car };
+  }
+  update(dt) {
+    const w = this.w, sim = w.sim; if (sim !== this.sim) { this.ids.clear(); this.sim = sim; this.last = null; this.first = 14; } if (!this.on || !sim || w.profile || w.home || !w.ready || !w.region && !w.land) return; if ((this.t -= dt) > 0) return; this.t = .3;
+    const f = w.focus(), hour = w.a.env.p.time, A = sim.actors; if (this.last && Math.hypot(f.x - this.last.x, f.z - this.last.z) > 260) { this.first = 14; this.net = null; } this.last = { x: f.x, z: f.z };
+    if (!this.net || Math.hypot(this.net.x - f.x, this.net.z - f.z) > 45 || Math.abs(this.net.h - hour) > .4 || sim.time - this.net.at > 9 || this.first > 0) { const s = this.streets(f, hour), sum = l => l.reduce((a, q) => a + q[1], 0); this.net = { ...s, x: f.x, z: f.z, h: hour, at: sim.time, F: Math.min(MOST.foot, sum(s.foot)), C: Math.min(MOST.car, sum(s.car)) }; }
+    const N = this.net, cars = []; let feet = 0; for (const a of A.values()) { if (a.gone || a.still || !a.x && !a.z || a.tier === 'far') continue; const d = Math.abs(a.x - f.x) + Math.abs(a.z - f.z); if (a.kind === 'car') { if (d < REACH.car * 1.35) cars.push(a); } else if (d < REACH.foot * 1.3) feet++; }
+    /* the ones left behind go; and when the street empties for the night, so do the ones out of sight */ const calm = feet > N.F * 1.35 + 6;
+    for (const id of this.ids) { const a = A.get(id); if (!a) { this.ids.delete(id); continue; } if (a.rig || a.loose || a.panic > sim.time || a.keep) continue; const d = Math.hypot(a.x - f.x, a.z - f.z); if (a.x && (d > (a.kind === 'car' ? REACH.car + 190 : REACH.foot + 110) || calm && a.kind === 'ped' && d > 150 && a.hue < .12)) { A.delete(id); this.ids.delete(id); } }
+    const c = w.a.cam, lx = -Math.sin(c.yaw), lz = -Math.cos(c.yaw), first = this.first > 0; if (first) this.first--; const each = first ? 60 : 9;
+    const draw = l => { let s = 0; for (const q of l) s += q[1]; let r = Math.random() * s; for (const q of l) if ((r -= q[1]) <= 0) return q[0]; return l.at(-1)?.[0]; };
+    const spot = (e, t) => ({ x: e.a.x + (e.b.x - e.a.x) * t, z: e.a.z + (e.b.z - e.a.z) * t }), can = (kind, p) => { const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz); return unseen(kind, d, (dx * lx + dz * lz) / (d || 1), first); };
+    let made = 0; for (let k = 0; k < each * 4 && feet < N.F && made < each && N.foot.length && A.size < sim.maxActors + 300; k++) { const e = draw(N.foot), t = Math.random(); if (!can('ped', spot(e, t))) continue; const near = Math.hypot(e.b.x - f.x, e.b.z - f.z) < Math.hypot(e.a.x - f.x, e.a.z - f.z) ? 1 : -1, a = this.add('ped', e, t, first ? Math.random() > .5 ? 1 : -1 : Math.random() < .72 ? near : -near); feet++; made++; if (Math.random() < .3) { const b = this.add('ped', e, t, a.dir); b.buddy = a.id; b.by = .66; b.speed = a.speed; feet++; if (Math.random() < .28) { const c2 = this.add('ped', e, t, a.dir); c2.buddy = a.id; c2.by = -.66; c2.speed = a.speed; feet++; } } }
+    made = 0; let wheels = cars.length; for (let k = 0; k < each * 4 && wheels < N.C && made < each && N.car.length && A.size < sim.maxActors + 300; k++) { const e = draw(N.car), t = Math.random(), p = spot(e, t), come = Math.hypot(e.b.x - f.x, e.b.z - f.z) < Math.hypot(e.a.x - f.x, e.a.z - f.z) ? 1 : -1, dir = direction(e.r) || (first ? Math.random() > .5 ? 1 : -1 : Math.random() < .75 ? come : -come); if (!can('car', p) || cars.some(q => Math.abs(q.x - p.x) + Math.abs(q.z - p.z) < 17)) continue; const a = this.add('car', e, t, dir); a.x = p.x; a.z = p.z; cars.push({ x: p.x, z: p.z }); a.x = a.z = 0; wheels++; made++; }
+    Object.assign(this.stats, { feet, wheels, wantFeet: Math.round(N.F), wantWheels: Math.round(N.C) });
+  }
+  add(kind, e, t, dir) { const s = this.sim, id = 'flow#' + (kind === 'car' ? 'c' : 'p') + this.n++, r = Math.random(), a = { id, kind, ak: e.a.k, bk: e.b.k, t, dir, speed: kind === 'car' ? .8 + r * .4 : 1.05 + r * .55, seed: Math.floor(Math.random() * 2 ** 31), x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: s.time, acc: 0, hue: Math.random(), tile: e.tile, fresh: true, flow: true }; s.actors.set(id, a); this.ids.add(id); return a; }
+}

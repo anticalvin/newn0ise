@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { drawPlate, plateText, plates } from './plates.js';
 import { modernGeometry, modernSkin, modernDoor, trafficWheels } from './carmodern.js';
 
 export const GROUND = -0.8;
@@ -199,7 +200,7 @@ export function buildCarModel(profile = 'coupe', color) {
     if (p.loft === 'minibus') for (const f of [0.24, 0.47, 0.7]) for (const sx of [-1, 1]) bar([sx * (ga + 0.004), yb, z0 + (z1 - z0) * f], [sx * (gb + 0.004), yt, zr + (zf - zr) * f], 0.08, 0.05, paint); if (p.loft === 'bakkie') box(p.W - 0.3, 0.04, hl + z0 - 0.15, trim, 0, Y(0.62), (-hl + z0) / 2, body); }
   else for (const sx of [-1, 1]) { heads.push(box(p.W * 0.22, 0.1, 0.06, hlM, sx * p.W * 0.33, Y(p.belt - 0.18), hl + 0.0, body)); tails.push(box(p.W * 0.26, 0.09, 0.05, tlM, sx * p.W * 0.31, Y(p.belt - 0.22), -hl - 0.01, body)); box(0.07, 0.07, 0.3, chrome, sx * p.W * 0.3, Y(0.3), -hl + 0.05, body).rotation.x = Math.PI / 2; }
   if (!p.loft) box(p.W * 0.42, 0.15, 0.04, black, 0, Y(p.belt - 0.3), hl + 0.0, body); const bF = grp('bumper front', 'bumper'), bR = grp('bumper rear', 'bumper'); if (!skin) dentMeshes.push(box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), hl - 0.02, bF), box(p.W * 0.9, 0.12, 0.14, black, 0, Y(0.25), -hl + 0.02, bR));
-  let plateAt = skin ? 0.42 : 0.5; const plate = (z, s) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#e8e6da'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#1b1d1e'; g.font = 'bold 30px monospace'; g.textAlign = 'center'; g.fillText('AH 0' + (profile.length * 17 % 90 + 10), 64, 42); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 })); m.position.set(0, Y(s < 0 && skin ? 0.66 : plateAt), z + s * (skin ? 0.03 : 0.012)); if (s < 0) m.rotation.y = Math.PI; body.add(m); };
+  let plateAt = skin ? 0.42 : 0.5; const words = plateText(plates.region, plates.next ?? ++plates.n * .377), face = new THREE.CanvasTexture(drawPlate(document.createElement('canvas'), words)); plates.next = null; face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 8; const plateMat = new THREE.MeshStandardMaterial({ map: face, roughness: 0.5 }), plate = (z, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.112), plateMat); m.position.set(0, Y(s < 0 && skin ? 0.66 : plateAt), z + s * (skin ? 0.03 : 0.012)); if (s < 0) m.rotation.y = Math.PI; body.add(m); };
   if (skin?.plates) { plateAt = skin.plates[0][0]; plate(skin.plates[0][1], 1); plateAt = skin.plates[1][0]; plate(skin.plates[1][1], -1); } else { plate(hl + 0.0, 1); plate(-hl - 0.0, -1); }
   if (p.tailgate) { body.updateMatrixWorld(true); const gate = hinge.children[0]; for (const o of [...body.children]) if (o.isMesh && o.position.z < -p.L / 2 + 0.12 && o.position.y > Y(0.55)) gate.attach(o); }   // lamps and plate ride on the tailgate
   if (p.spoiler) { const sp = grp('spoiler', 'spoiler'); hinge.attach(sp); dentMeshes.push(box(p.W * 0.74, 0.05, 0.3, paint, 0, Y(belt0(p) + 0.18), -hl + 0.28, sp)); for (const sx of [-1, 1]) box(0.05, 0.18, 0.12, black, sx * p.W * 0.28, Y(belt0(p) + 0.08), -hl + 0.28, sp); }

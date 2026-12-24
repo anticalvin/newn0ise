@@ -176,6 +176,14 @@ export const facadeFinish = `
       float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7||st==8?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.92,pane,gf),settle); glz*=1.-settle; glzMetal*=1.-settle; if(settle>.0){ glz=max(glz,settle*gf*.55); glzMetal=max(glzMetal,settle*gf*(st==1?.42:.18)); }
       winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.028*gf/.5,settle);
+    } else if(uDetail<=.5 && height>=0. && abs(vFacade.w)>.5){
+      /* a few hundred metres off: plain windows, which run together into bands and bays as they shrink to a pixel, so a tower never turns into a bare box */
+      float hw=st<2?.52:st==4||st==5?.36:st==6?.2:st==7?.12:st==8?.16:.24, lo=st==1?.12:.27, hi=st==1?.9:.74; vec2 fp=vec2(px/BW,px/H)*.6, off=abs(fract(vec2(cell.x/3.+sd*3.,cell.y/2.))-.5), big=floor(vec2(cell.x/3.+sd*3.,cell.y/2.));
+      float w=(hw>.5?1.:1.-smoothstep(hw-fp.x,hw+fp.x,abs(f.x-.5)))*smoothstep(lo-fp.y,lo+fp.y,f.y)*(1.-smoothstep(hi-fp.y,hi+fp.y,f.y))*step(.5,top)*(st==6?step(.25,seed):1.);
+      float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
+      float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
+      vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); diffuseColor.rgb=mix(diffuseColor.rgb,pane,clamp(cover,0.,1.)*.82); diffuseColor.rgb*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); glz=cover*.5; glzMetal=cover*(st==1?.35:.12);
+      float night=step(st<2?.66:.7,seed)*(.35+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); diffuseColor.rgb*=1.-.6*uNight; winLit=uNight*mix(w*night*.42,mix(mix(share*.09,band*group*.2,tall),share*.1,lost),away); winTint=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
     }
   } else if(vFacade.w>1.5) {
     diffuseColor.rgb = vec3(.30,.36,.39); glz=.7; glzMetal=.45;
