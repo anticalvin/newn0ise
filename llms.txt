@@ -11,6 +11,10 @@
 - Node/ES: `import { model, check } from './src/model/agent.js'` · browser console (3D page, Core): `N0Model.check(script)`, `N0Model.place(script, {name})`
 - Core: `{"cmd":"modelscript.build","id":"crate","script":"...","place":[0,0]}` makes a model resource that keeps its script
 
+## Make worlds, shots and movies from text (agents)
+- [n0 film](docs/FILM.md): one JSON file becomes a path-traced scene, a sheet of camera shots, an MP4 or a GLB. `node tools/n0.mjs film guide` prints the whole format; `film new street --out scene.json` starts one; `film render scene.json --draft` shows every shot
+- Examples: [examples/film](examples/film/rain-chase.json)
+
 ## Game engine (Core)
 - [Making a game](docs/GAMEDEV.md) · [Scene API](AI.md) · `{"cmd":"describe"}` lists every command
 

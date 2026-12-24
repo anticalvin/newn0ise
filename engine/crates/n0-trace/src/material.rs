@@ -391,7 +391,13 @@ pub fn look(m: &Mat, at: &At, fine: bool) -> Look {
         9 => {
             let p = at.p;
             let a = p.z.atan2(p.x);
-            let f = fbm2(a * 5.0 + n2(p.y * 1.3, a, s) * 1.6, p.y * 1.4, oct(5), s);
+            // read on a circle, so the plates close around the trunk without a seam
+            let b =
+                a + (n3(v(a.cos() * 1.6, p.y * 1.3, a.sin() * 1.6 + s as f32 * 9.0)) - 0.5) * 0.5;
+            let f = fbm3(
+                v(b.cos() * 5.0, p.y * 1.4, b.sin() * 5.0 + s as f32 * 9.0),
+                oct(5),
+            );
             let r = 1.0 - (2.0 * f - 1.0).abs() * 1.8;
             l.a = m.b.lerp(m.albedo, smooth(0.1, 0.8, 1.0 - r)) * (0.65 + 0.6 * f);
             l.a = l.a.lerp(

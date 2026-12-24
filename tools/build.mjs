@@ -6,6 +6,7 @@ await buildSdf(); // src/sdf/embed.js (for the FORM worker) and dist/n0sdf.js
 const common={minify:true,legalComments:'none',bundle:true,format:'esm',target:'es2022',logLevel:'info',external:['three','three/addons/*','@sparkjsdev/spark','manifold-3d','three-mesh-bvh']};
 await build({...common,entryPoints:{index:'src/app.js'},outdir:'assets'});
 if((await import('node:fs')).existsSync('src/studio3d.js'))await build({...common,entryPoints:{studio:'src/studio3d.js'},outdir:'assets'});
+await build({...common,entryPoints:{film:'src/film-page.js'},outdir:'assets',plugins:[{name:'wasm-path',setup(b){b.onResolve({filter:/n0trace\.js$/},()=>({path:'./engine/trace/n0trace.js',external:true}));}}]});   // worlds and film editor of the 3D page, loaded on demand
 await build({...common,external:[],entryPoints:{labeditor:'src/labeditor.js'},outdir:'assets'});
 await build({...common,entryPoints:{labform:'src/labform.js'},outdir:'assets'});
 await build({...common,external:[],format:'iife',entryPoints:{modelkit:'src/model/iife.js'},outdir:'assets'});   // the model kit as a classic script for Lab's sandboxed p5 iframe (see src/lab-page.js)
@@ -16,9 +17,10 @@ await build({...common,external:[],entryPoints:{room:'src/room/main.js','skate-r
 await build({...common,external:[],entryPoints:{desktop:'src/desktop/main.js'},outdir:'assets'});
 await build({...common,external:[],entryPoints:{nav:'src/core/nav/recast-entry.js'},outdir:'assets'});   // recast-navigation (wasm inlined), loaded on the first nav.* command
 await build({...common,external:[],entryPoints:{core:'src/core/main.js'},outdir:'assets'});
+await build({...common,external:[],entryPoints:{filmkit:'src/film/live.js'},outdir:'assets',plugins:[{name:'core-three',setup(b){b.onResolve({filter:/n0trace\.js$/},()=>({path:'./engine/trace/n0trace.js',external:true}));b.onResolve({filter:/^three$/},()=>({path:'three',namespace:'core'}));b.onLoad({filter:/.*/,namespace:'core'},()=>({contents:'module.exports=globalThis.n0THREE',loader:'js'}));}}]});   // film scenes inside Core, loaded on the first film.* command; three is the copy Core already runs
 // cache-bust: the pages reference the bundles with ?v=<hash of the bundle>
 import fs from 'node:fs';import crypto from 'node:crypto';
-for(const [html,js] of [['effects.html','assets/index.js'],['3d.html','assets/studio.js'],['character.html','assets/figure.js'],['hub.html','assets/gp.js'],['index.html','assets/room.js'],['desktop.html','assets/desktop.js'],['lab.html','assets/gp.js'],['core.html','assets/core.js'],['after-hours.html','assets/core.js'],['physics.html','assets/core.js']]){
+for(const [html,js] of [['effects.html','assets/index.js'],['3d.html','assets/studio.js'],['3d.html','assets/film.js'],['character.html','assets/figure.js'],['hub.html','assets/gp.js'],['index.html','assets/room.js'],['desktop.html','assets/desktop.js'],['lab.html','assets/gp.js'],['core.html','assets/core.js'],['after-hours.html','assets/core.js'],['physics.html','assets/core.js']]){
   if(!fs.existsSync(js)||!fs.existsSync(html))continue;
   const h=crypto.createHash('sha1').update(fs.readFileSync(js)).digest('hex').slice(0,8);
   fs.writeFileSync(html,fs.readFileSync(html,'utf8').replace(new RegExp(js.replace('.','\\.')+'\\?v=\\w+','g'),js+'?v='+h));

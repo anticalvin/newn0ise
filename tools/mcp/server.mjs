@@ -104,5 +104,15 @@ server.tool('n0_export','Export the scene to a file on this computer. format: gl
   wrap(async a=>{const r=await call({cmd:'export',format:a.format});const out=path.resolve(a.path||path.join('n0ise-exports',`scene-${Date.now()}.${a.format}`));
     fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,Buffer.from(r.base64,'base64'));return text({saved:out,bytes:fs.statSync(out).size});}));
 
+/* n0 film works in Node, so these need no open page */
+server.tool('n0_film_guide','Read this before n0_film. The whole format for scenes, camera shots and movies on one page. With `about` (a kit piece, a place, "materials"...) it lists the settings of that one.',{about:z.string().optional()},
+  wrap(async a=>{const g=await import('../film/guide.mjs');return text(a.about?g.filmList(a.about):g.filmGuide());}));
+server.tool('n0_film','Make a detailed world and film it: one JSON spec with a place, things, time, weather and shots becomes path-traced pictures. Returns one sheet with every shot (or the shots you name) to look at. Needs no open page. Add out:"name.mp4" for a movie, "name.glb" for a model or "name.png" for a full-quality picture on this computer.',{spec:z.record(z.any()),shot:z.string().optional().describe('shot names or numbers, separated by commas'),quality:z.enum(['draft','preview','standard','high','final']).optional(),out:z.string().optional()},
+  wrap(async a=>{const [{open,contact,summary},{Renderer,png,save},{filmGLB}]=await Promise.all([import('../film/cli.mjs'),import('../film/render.mjs'),import('../../src/film/glb.js')]);const {film}=await open(a.spec),info=summary(film),out=a.out&&path.resolve(a.out);
+    if(out)fs.mkdirSync(path.dirname(out),{recursive:true});if(out?.endsWith('.glb')){fs.writeFileSync(out,filmGLB(film,{encode:t=>png(t.rgba,t.w,t.h),...await(await import('../film/bake.mjs')).baker()}).bytes);return text({saved:out,...info});}
+    const shots=a.shot?film.shots.filter((s,i)=>a.shot.split(',').some(q=>q.trim()===s.name||q.trim()===String(i+1))):film.shots;if(!shots.length)throw Error('There is no shot "'+a.shot+'". Shots: '+film.shots.map(s=>s.name).join(', ')+'.');
+    const r=new Renderer(film);try{if(out&&/\.(mp4|gif)$/.test(out)){await r.movie(out,{quality:a.quality||'preview',shots});return text({saved:out,...info});}
+      const pics=[];for(const s of shots)pics.push(await r.still(s,{quality:a.quality||'draft',width:out?undefined:640}));const sheet=pics.length>1?contact(pics):pics[0];if(out)save(out,sheet);return{content:[{type:'image',data:Buffer.from(png(sheet.rgba,sheet.w,sheet.h)).toString('base64'),mimeType:'image/png'},{type:'text',text:JSON.stringify({...(out?{saved:out}:{}),...info},null,1)}]};}finally{await r.close();}}));
+
 await server.connect(new StdioServerTransport());
 log('MCP ready on stdio');

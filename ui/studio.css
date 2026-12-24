@@ -951,3 +951,23 @@ body{background:#000}
 .ms-top{padding:4px 14px 10px;border:0}.ms-tgt .who b{font:700 20px var(--f-ui)}.ms-tgt .ms-actions button{border:0;border-radius:14px;background:#ffffff17;font:500 13px var(--f-ui);padding:0 14px}
 #pane_mat .ms-top{padding:4px 14px 10px}
 @media(max-width:899px){#panes .sec{margin:0;padding:10px 16px;border:0;border-radius:0;background:none;box-shadow:none}#pane_mat .ms-top{padding-inline:16px}#sheet #quick{border-radius:22px 22px 0 0}}
+
+/* Worlds and film: a live scene above, its controls below (src/film-page.js) */
+.worlds[hidden]{display:none}
+.wd-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+.wd-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 200vmax #0a0a0b8c}
+.wd-busy{position:absolute;left:50%;top:16px;transform:translateX(-50%);padding:10px 16px;border-radius:20px;background:#101011d9;font-size:13px;pointer-events:none}.wd-busy[hidden]{display:none}
+.wd-panel{flex:none;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:6px;padding:10px 12px 4px;height:min(38dvh,330px);overflow-y:auto;overscroll-behavior:contain}
+.wd-panel>*{min-height:max-content}.wd-panel .rv-row{min-height:46px}.wd-panel .rv-row>span:first-child{width:76px}
+.wd-grid{display:flex;flex-wrap:wrap;gap:8px}
+.wd-note{margin:4px 0;font-size:12px;line-height:1.5;color:#a8a8aa}
+.wd-colour{width:56px;height:44px;padding:4px;border:1px solid #ffffff2e;border-radius:12px;background:transparent}
+.wd-text{width:100%;min-height:160px;box-sizing:border-box;resize:vertical;border:1px solid #ffffff2e;border-radius:12px;padding:12px;background:#0c0c0d;color:#e9e9ea;font:12px/1.5 ui-monospace,Menlo,monospace}
+.worlds .rv-btn{flex:none}.worlds .rv-actions .rv-go{flex:1}
+.renderview.worlds .rv-slide input[type=range]{height:46px;min-height:44px}
+.worlds.busy .wd-panel{opacity:.5;pointer-events:none}
+@media(min-width:900px){
+.worlds{display:grid!important;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 380px}.worlds[hidden]{display:none!important}
+.worlds .rv-top{grid-column:1/-1}.worlds .rv-stage{grid-row:2/5;grid-column:1}.worlds .rv-tabs,.worlds .wd-panel,.worlds .rv-actions{grid-column:2}.worlds .wd-panel{height:auto;min-height:0}
+.worlds .wd-panel .rv-row:not(.rv-slide){flex-wrap:wrap}.worlds .wd-panel .rv-row>span:first-child{align-self:flex-start;line-height:44px}.worlds .wd-panel .rv-chip{min-height:36px;padding:0 12px}
+}

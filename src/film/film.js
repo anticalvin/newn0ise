@@ -19,6 +19,8 @@ export const GROUPS = {Nature: NATURE, 'Street and rooms': PROPS, City: CITY, Ve
 export {MATERIALS, KINDS, TIMES, WEATHER, LOOKS, PLACES};
 export const SIZES = {'16:9': [1280, 720], '21:9': [1512, 648], '2.39:1': [1530, 640], '1:1': [960, 960], '4:5': [864, 1080], '9:16': [720, 1280], '3:4': [900, 1200], '4:3': [1200, 900], '3:2': [1200, 800]};
 export const QUALITY = {draft: {scale: .5, passes: 12, bounces: 4, stop: .06}, preview: {scale: .7, passes: 28, bounces: 5, stop: .035}, standard: {scale: 1, passes: 72, bounces: 6, stop: .018}, high: {scale: 1.5, passes: 180, bounces: 8, stop: .011}, final: {scale: 2, passes: 420, bounces: 10, stop: .007}};
+/* what people really drive, brightest first; a car without a colour gets one of these */
+const PAINTS = ['#dcdcd8', '#c9ccce', '#8d9298', '#777d84', '#1b1c1f', '#26282c', '#3b4046', '#7d1a1c', '#1f3a5f', '#2f4a3c', '#b9a98a', '#c26a1e'];
 export const FRAMES = {wide: 3.4, full: 1.5, medium: .95, close: .55, detail: .28, overhead: 2.2, low: 1.45, establishing: 7};
 export const MOVES = ['static', 'push', 'pull', 'orbit', 'crane up', 'crane down', 'truck left', 'truck right', 'handheld', 'drone', 'follow', 'dolly zoom', 'reveal', 'pan left', 'pan right', 'tilt up', 'tilt down'];
 const bad = m => { throw Object.assign(Error(m), {film: true}); };
@@ -51,7 +53,7 @@ function makeGround(g, seed) {
 }
 
 /* ---- things ---- */
-const PLACE_KEYS = ['id', 'at', 'turn', 'scale', 'seed', 'variant', 'color', 'material', 'materials', 'copies', 'row', 'grid', 'ring', 'scatter', 'move', 'spin', 'bob', 'hide', 'upright', 'glow'];
+const PLACE_KEYS = ['id', 'at', 'turn', 'scale', 'seed', 'variant', 'color', 'material', 'materials', 'copies', 'row', 'grid', 'ring', 'scatter', 'move', 'spin', 'bob', "hide", "upright", "glow", "tint"];
 const SOURCES = ['kit', 'model', 'mesh', 'glb', 'text', 'shape'];
 const PAR = (def, spec) => typeof spec[0] === 'number' ? spec[0] : spec[0];
 export const params = k => Object.fromEntries(Object.entries(KIT[k].params || {}).map(([n, s]) => [n, s[0]]));
@@ -120,7 +122,7 @@ export function compile(spec, env = {}) {
         out.push({p: [x, base[1], z], turn: s.tilt ? [(r() - .5) * s.tilt * 2, r() * 360, (r() - .5) * s.tilt * 2] : r() * 360, scale: (t.scale ?? 1) * mix(s.scale[0], s.scale[1], r()), v: floor(r() * s.variants), tint: s.tint ?? .16, r: r()}); } if (out.length < n * .5) warnings.push(`${where}: only ${out.length} of ${n} found room. Make the radius larger or the rules looser.`); spots = out; }
     if (t.kit && spots.length > 1 && !t.scatter && t.variant === undefined && (t.kit in PEOPLE || t.kit in NATURE || t.kit === 'building')) spots.forEach((s, k) => { s.v = k % 6; }); if (!spots.length) return; const variants = new Map(), get = v => { if (!variants.has(v)) variants.set(v, build(t, where, v)); return variants.get(v); };
     const moving = t.move || t.spin || t.bob; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], first = null;
-    spots.forEach((s, k) => { const b = get(s.v ?? (t.variant ?? 0)), y = G(s.p[0], s.p[2]) + s.p[1], pos = [s.p[0], y, s.p[2]], m = frame({at: pos, turn: s.turn, scale: s.scale}), ti = s.tint ? 1 + (s.r - .5) * s.tint * 2 : 1, look = [ti, ti * (s.tint ? 1 + (hash(k, i) % 100 / 100 - .5) * s.tint * .7 : 1), ti, hash(k, i) % 1000 / 1000];
+    spots.forEach((s, k) => { const b = get(s.v ?? (t.variant ?? 0)), y = G(s.p[0], s.p[2]) + s.p[1], pos = [s.p[0], y, s.p[2]], m = frame({at: pos, turn: s.turn, scale: s.scale}), own = t.tint !== undefined ? (Array.isArray(t.tint) ? t.tint[k % t.tint.length] : t.tint) : t.kit === 'car' && !t.color && !/police|cash/.test(t.model || '') ? PAINTS[hash(seed, i, k, 7) % PAINTS.length] : null, C = own ? colour(own) : [1, 1, 1], ti = s.tint ? 1 + (s.r - .5) * s.tint * 2 : 1, look = [C[0] * ti, C[1] * ti * (s.tint ? 1 + (hash(k, i) % 100 / 100 - .5) * s.tint * .7 : 1), C[2] * ti, hash(k, i) % 1000 / 1000];
       if (moving) movers.push({b, base: m, pos, s, look, t, k, where}); else place1(b, m, look, t, k);
       if (k < 400) for (let c = 0; c < 8; c++) { const q = apply(m, [c & 1 ? b.hi[0] : b.lo[0], c & 2 ? b.hi[1] : b.lo[1], c & 4 ? b.hi[2] : b.lo[2]]); lo = lo.map((v, j) => min(v, q[j])); hi = hi.map((v, j) => max(v, q[j])); }
       if (!first) first = {m, b, pos}; if (spots.length > 1 && t.id && k < 200) anchors[`${t.id}${k + 1}`] = box(m, b); });

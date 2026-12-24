@@ -428,6 +428,77 @@ export class Tracer {
     }
 }
 if (Symbol.dispose) Tracer.prototype[Symbol.dispose] = Tracer.prototype.free;
+
+/**
+ * One square of a material that repeats without a seam. `metres` is its side, `floor` reads it as ground instead of wall.
+ * Returns four RGBA images of `size` x `size` after each other: colour (sRGB), normal, occlusion/roughness/metalness, glow
+ * (sRGB, divided by its peak), then the peak as one little-endian f32.
+ * @param {Float32Array | number[]} mat
+ * @param {number} size
+ * @param {number} metres
+ * @param {boolean} floor
+ * @param {number} wet
+ * @returns {Uint8Array}
+ */
+export function bake_material(mat, size, metres, floor, wet) {
+    const val2 = +size;
+    const val3 = +metres;
+    const val4 = +floor;
+    const val5 = +wet;
+    const ptr0 = passArrayF32ToWasm0(mat, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.bake_material(ptr0, len0, val2, val3, val4, val5);
+    var v6 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+    return v6;
+}
+
+/**
+ * Linear colour of a material at points in the world (3 floats each), for land whose colour follows height and slope.
+ * @param {Float32Array | number[]} mat
+ * @param {Float32Array | number[]} pos
+ * @param {Float32Array | number[]} nrm
+ * @returns {Float32Array}
+ */
+export function material_colors(mat, pos, nrm) {
+    let ptr0, len0, ptr1, len1, ptr2, len2;
+    try {
+        ptr0 = passArrayF32ToWasm0(mat, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArrayF32ToWasm0(pos, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF32ToWasm0(nrm, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.material_colors(ptr0, len0, ptr1, len1, ptr2, len2);
+    var v4 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v4;
+}
+
+/**
+ * The sky of `set_atmosphere` as an equirectangular picture, RGBA floats in linear light, first row straight down,
+ * followed by the sun's light (rgb) and the average sky (rgb).
+ * @param {Float32Array | number[]} p
+ * @param {number} w
+ * @param {number} h
+ * @returns {Float32Array}
+ */
+export function sky_map(p, w, h) {
+    const val2 = +w;
+    const val3 = +h;
+    const ptr0 = passArrayF32ToWasm0(p, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.sky_map(ptr0, len0, val2, val3);
+    var v4 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+    wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+    return v4;
+}
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,

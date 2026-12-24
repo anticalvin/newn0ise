@@ -89,7 +89,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     return {env: new Float32Array([...L.h, ...L.z, ...L.g, L.k, ...sunDir, ...sunCol, 1.2]), key: 0, lights: new Float32Array(pts)};
   }
 
-  /* film: {name, bundle, shots:[{name, cam(aspect) , ...}]} from src/film-panel.js renders a film instead of the scene */
+  /* film: {name, bundle, shots:[{name, cam(aspect) , ...}]} from src/film-page.js renders a film instead of the scene */
   function open(opts = {}) {
     if (overlay) return;
     const film = opts.film || null;
@@ -129,7 +129,7 @@ export function createRender({THREE, scene, camera, controls, S, canvas, toast, 
     const kill = keep => { for (const w of workers) if (w !== keep) w.terminate(); workers = keep ? [keep] : []; };
     const finish = () => { go.hidden = false; go.textContent = made ? 'Render again' : 'Render'; stop.hidden = true; overlay.classList.remove('busy'); };
     const fail = msg => { kill(); made = null; stat.textContent = msg; finish(); };
-    const close = () => { kill(); clearTimeout(timer); document.removeEventListener('keydown', key, true); overlay.remove(); overlay = null; shown = null; delete document.body.dataset.rendering; before?.focus?.(); };
+    const close = () => { kill(); clearTimeout(timer); document.removeEventListener('keydown', key, true); overlay.remove(); overlay = null; shown = null; delete document.body.dataset.rendering; before?.focus?.(); opts.onClose?.(); };
     const key = e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
       else if (e.key === 'Tab') { const f = [...overlay.querySelectorAll('button:not([disabled]):not([hidden]),input')].filter(x => x.offsetParent), a = f[0], z = f.at(-1); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }

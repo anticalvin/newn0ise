@@ -11,6 +11,7 @@
 //!
 //! The scene arrives as flat typed arrays so JavaScript copies each buffer once.
 
+mod bake;
 mod bsdf;
 mod bvh;
 mod material;

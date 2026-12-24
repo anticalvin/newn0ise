@@ -43,6 +43,7 @@ try {
     for (const [k,v] of Object.entries(common)) if (v !== undefined) recipe[k] = v;
     /* pictures are files next to the recipe */
     const base = pos[0] === '-' ? process.cwd() : dirname(resolve(pos[0])); for (const s of recipe.steps || []) if (typeof s?.picture === 'string' && !s.picture.startsWith('data:')) s.picture = picture(resolve(base,s.picture));
+    if (recipe.steps?.some(s => s?.film !== undefined)) recipe = await (await import('./film/recipe.mjs')).filmSteps(recipe,pos[0] === '-' ? 'x' : pos[0],pictures,m => console.error(m)).catch(e => die(e.message));
   } else if (cmd === '3d') {
     if (!pos[0]) die('3d needs a part name, a script or a .pipe file. See: find --kind model');
     if (/\.json$/.test(pos[0])) { let sc; try { sc = JSON.parse(readFileSync(pos[0],'utf8')); } catch (e) { die('The scene could not be read: '+e.message); } recipe = {...common,size:common.size ?? sc.size ?? '1:1',seconds:common.seconds ?? sc.seconds,steps:[{id:'scene',background:one('background'),yaw:number('yaw'),pitch:number('pitch'),zoom:number('zoom'),...(Array.isArray(sc) ? {scene:sc} : (({size,seconds,...r}) => r)(sc))}]}; }

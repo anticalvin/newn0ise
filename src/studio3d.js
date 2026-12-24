@@ -2443,7 +2443,7 @@ function buildScenePane(){
   starts.append(starterActions);
   const gS=el('div','shape-grid');
   const sources=el('div','source-row');
-  sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()));
+  sources.append(btn('Import files','pri',()=>$('#file').click()),btn('Browse models','',()=>browseModels()),btn('World','',()=>window.__openWorlds()));
   s1.prepend(sources,gS);
   machiningPanel(s1);
   {const h=el('div','mod-h','Make'),w=el('div','mod-grid');for(const [k,G] of Object.entries(MX.GENS)){if(k==='path')continue;const b=el('button');b.type='button';b.title=G.hint;b.dataset.make=k;b.innerHTML=modIcon(k)+'<span>'+G.label+'</span>';b.onclick=()=>MX.start(k);w.append(b);}gS.after(h,w);}
@@ -4198,6 +4198,7 @@ if(/^#world/.test(location.hash)){S._wsChosen=true;setTab('world');worldEd.start
       build:()=>{close();setTab('build');if(!mqDesk.matches&&sheet.idx<2)sheet.setIdx(2);BLD&&BLD.show();},
       sculpt:()=>{close();const o=addPrimitive('Clay');selectObj(o.id);setTab('scene');if(!mqDesk.matches&&sheet.idx>1)sheet.setIdx(1);SCU.setOn(true);},
       character:()=>{location.href='character.html';},
+      film:()=>{close();window.__openWorlds();},
       scene:()=>{close();showPage(S.sel!=null?'edit':'add');},
       resume:()=>{close();setTab('scene');restoreLast();},
       knot:()=>{close();if(!S.objs.length){try{const o=addPrimitive('Knot');selectObj(o.id);}catch(e){}}setTab('scene');if(!mqDesk.matches)sheet.setIdx(1);}
@@ -4256,7 +4257,11 @@ async function openInEffects(){
 /* Render: the Rust path tracer in a worker, in a full-screen viewer (see render3d.js) */
 {const RND=createRender({THREE,scene,camera,controls,S,canvas,toast,handoffPut});const rb=document.getElementById('render-btn');if(rb)rb.addEventListener('click',()=>{if(!renderer){toast('Render needs WebGL 2, which this browser cannot start. '+NOGL_OMITS,9000);return;}RND.open();});
   addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='r'||e.metaKey||e.ctrlKey||e.altKey||(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]')))return;if(document.body.dataset.rendering)return;const L=document.getElementById('launch');if(L&&!L.hidden)return;RND.open();});
-  window.__render=RND;}
+  window.__render=RND;
+  /* Worlds: whole film scenes, live (src/film-page.js). Loaded on demand, closes back to this page */
+  let opening=null;window.__openWorlds=async spec=>{if(opening||document.querySelector('.worlds'))return;const card=document.getElementById('filmcard');opening=import(/* @vite-ignore */new URL(card.dataset.src,document.baseURI).href);toast('Opening worlds…');
+    try{const F=await opening;const L=document.getElementById('launch');if(L)L.hidden=true;window.__worlds=F.openWorlds({spec,toast,render:(film,done)=>RND.open({film,onClose:done}),onClose:()=>{window.__worlds=null;},
+      addObject:async(name,bytes)=>{const o=await importFiles([new File([bytes],name.replace(/[^\w -]+/g,'')+'.glb',{type:'model/gltf-binary'})]);bump();return o;}});}catch(e){toast('Worlds did not open: '+(e.message||e),5000);}finally{opening=null;}};}
 /* header cube: send the selected object to Studio (the link used to just open Studio empty) */
 {const sl=document.getElementById('studio-link');if(sl)sl.addEventListener('click',e=>{e.preventDefault();toStudio(objById(S.sel));});}
 async function toStudio(o,hash='#from=3d'){
