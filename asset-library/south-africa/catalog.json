@@ -2757,9 +2757,96 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "29-roadlife-three-cities",
+      "file": "packs/29-roadlife-three-cities.zip",
+      "source": "SA-ROADLIFE-WAVE-05.zip",
+      "description": "Roadside Life Wave 05: twelve city-specific street modules and three editable Film studies, placement rules",
+      "validation": "12 GLBs, 24,660 triangles, 9 strict clean, three decorative thin-wall warnings; 12/12 example fixture lane/path checks, three Film checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1867888,
+      "sha256": "cceb12d2017793707e14e2fb9ee888ea6c3ae8930af8dafbb9ecd80f2f646598",
+      "files": 78,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "ROADLIFE-WAVE-05/models/cape-cycle-separator.glb",
+          "sha256": "a36301a4ceaaeb6a3cfbf93f4be371197463286b5f68323fb763b21f18af2381",
+          "bytes": 53588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/cape-kerb-inlet.glb",
+          "sha256": "bdcf00fe5687ba09d97c5924b373a7cc8675193f2d2eecb5bf4e1713058ea74f",
+          "bytes": 30416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/cape-pay-and-display.glb",
+          "sha256": "76b66d39b5139ecc3ef61838c50fe8cadfdf3f22e1c01ca36ed6f16c3f796513",
+          "bytes": 52364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/cape-stainless-service-hoop.glb",
+          "sha256": "d667e35c963f963ebc3adc76f1e96061e6346fbf57b3bbafb1d9c4df7229e30e",
+          "bytes": 56400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/durban-commuter-perch.glb",
+          "sha256": "0b4c8769f1fe9b6c4177f62a7be837b41c0d67486dceab7dea5d4a9525a61187",
+          "bytes": 18604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/durban-covered-pavement-bay.glb",
+          "sha256": "181affe6d2d4607c842b4de7b00bab6bf1127a4e56db49b8fa91bac1741612a6",
+          "bytes": 61872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/durban-delivery-cage.glb",
+          "sha256": "352ce6a3b705fc195b07247bab190d0912f482034ac5c928f891610d0d59c28f",
+          "bytes": 48372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/durban-pavement-slot.glb",
+          "sha256": "a5a21778b3b512fe43a1d501da87b2f8acc4cc7120245446e4f9960633d56e77",
+          "bytes": 24832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/jozi-gabion-seat.glb",
+          "sha256": "8874e34d29a19cd6d296de2ac7abb285d152ba9d6f1dca40b99422e51d5ff64f",
+          "bytes": 640964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/jozi-loading-dolly.glb",
+          "sha256": "1ab175ced530a0ef9f733f791ccf98f65750c339e2d18ed930413c094488586b",
+          "bytes": 44696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/jozi-recessed-loading-stop.glb",
+          "sha256": "cde1bfe5b0b5ba0fb9c5ae2788b8f2d481118d5189fc7015dafade00c0e180d3",
+          "bytes": 47728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "ROADLIFE-WAVE-05/models/jozi-tree-grate.glb",
+          "sha256": "32382c5a45e0883b7e1bd7d21d57b5bc4ec9467f36bf675b0d39454b5c291fef",
+          "bytes": 21628,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 388,
+  "glbTotal": 400,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
