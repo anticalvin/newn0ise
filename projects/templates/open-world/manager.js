@@ -32,7 +32,7 @@ import { bridges, surface } from './railbridges.js';
 const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
-import { RoadGraph, carveRoads, meetDecks, roadGeometries, toGeometry, laneInfo, CLASSES } from './roads.js';
+import { RoadGraph, carveRoads, meetDecks, roadGeometries, layRoads, toGeometry, laneInfo, CLASSES } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
 import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
@@ -640,8 +640,8 @@ export class GeoWorld {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
     { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
     yield;
-    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); this.sim.populate(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker); yield;
-    const roads = roadGeometries(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
+    if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:2.6, this.profile ? null : this.walker); yield;
+    const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
@@ -655,7 +655,7 @@ export class GeoWorld {
       yield;
     }
     for(const shop of shops.values()){ const own=d.buildings.find(b=>b.id===shop.id); if (own) { const r = buildGeometry({ tx:d.tx, tz:d.tz, size:d.size, buildings: [own] }, H); if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.userData.kind = 'store'; t.group.add(m); shop.mesh=m; t.meshes.push(m); if(this.storeActive&&this.store.id===shop.id)m.visible=false; } } }
-    yield; t.street = this.streetOf(t); this.lightTile(t, t.street.lamps); yield;
+    yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.rectDist(t, this.focus().x, this.focus().z), true);
   }
@@ -722,8 +722,8 @@ export class GeoWorld {
     yield; if (t.props !== g) return;
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
-      t.places = this.places.build(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
-        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); if (t.places) g.add(t.places); }
+      const G = this.places.open(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
+        (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places); }
     yield; if (t.props !== g) return;
     (this.steeples ||= new Steeples(this)).build(t, H); yield; if (t.props !== g) return;
     if (this.surfaceOn && this.clutterOn !== false) { yield* (this.stage ||= new Stage(this, new URL('data/world/za/', document.baseURI).href)).plan(t, H); if (t.props !== g) return; for (const _ of (this.clutter ||= new Clutter(this)).lay(t, H)) { yield; if (t.props !== g) return; } yield; if (t.props !== g) return; this.graffiti.build(t, H); } t.lived = g; yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);

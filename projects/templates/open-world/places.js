@@ -142,17 +142,19 @@ export class Places {
   }
   /* storefronts for one tile: one atlas texture, one merged sign mesh, one merged awning mesh, instanced tables; fuel forecourts as a few boxes.
      H(x,z) tile-local ground. roadNear(x,z) -> {x,z,yaw} nearest drivable road in tile-local metres, or null. */
-  build(t, H, roadNear, free = null, pavement = null) {
+  build(...a) { const g = this.open(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+  /* the same a few shops at a time, for the loader */
+  *open(t, H, roadNear, free = null, pavement = null) {
     t.doors = []; t.seats = []; t.pumps = []; const g = new THREE.Group(); g.name = 'places'; const disp = []; g.userData.disp = disp; let n = 0;
     const add = (geo, mat, x, y, z, sx, sy, sz, yaw = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     const data = t.data, access=frontageRoads(data), ix=roadIndex(data,H), clear=(x,z)=>!ix.coverSame(x,z,.28,null,0,H(x,z)), cent = data._cent || (data._cent = data.buildings.map(b => { let cx = 0, cz = 0; const p = b.p; for (let i = 0; i < p.length; i += 2) { cx += p[i]; cz += p[i + 1]; } return [cx / (p.length / 2) / 10, cz / (p.length / 2) / 10]; }));
-    this.fuel(g, t, H, disp); n += t.pumps.length;
+    yield; this.fuel(g, t, H, disp); n += t.pumps.length; yield;
     const pois = (data.pois || []).filter(p => p.k === 'amenity:fuel' || (p.n && (p.k.startsWith('shop:') || /^amenity:(restaurant|cafe|fast_food|bar|pub|bank|pharmacy|ice_cream|nightclub|cinema|theatre|library|post_office|taxi|bus_station|clinic|dentist|doctors|gym|car_wash|community_centre|police|hospital|school|kindergarten|university|college|fire_station|townhall|courthouse|place_of_worship)$/.test(p.k) || /^(tourism:(hotel|guest_house|hostel|motel|museum)|craft:(winery|brewery))$/.test(p.k)))).sort((a, b) => PRIORITY(a.k) - PRIORITY(b.k));
     const atlas = document.createElement('canvas'); atlas.width = AW * COLS; atlas.height = AH * Math.max(1, Math.ceil(Math.min(MAX_SIGNS, pois.length) / COLS)); const taken = new Map(), fr = boxes(), wp = [], wu = [], wi = []; const ctx = atlas.getContext('2d');
     const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = []; let slot = 0;
     const quad = (P, U, I, c, ux, uz, nx, nz, hw, y0, y1, uv) => { const b = P.length / 3; P.push(c[0] - ux * hw + nx * 0.02, y0, c[1] - uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y0, c[1] + uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y1, c[1] + uz * hw + nz * 0.02, c[0] - ux * hw + nx * 0.02, y1, c[1] - uz * hw + nz * 0.02); if (U) U.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    for (const poi of pois) {
-      const k = poi.k, x = poi.x / 10, z = poi.z / 10;
+    let turn = 0; for (const poi of pois) {
+      if (++turn % 3 === 0) yield; const k = poi.k, x = poi.x / 10, z = poi.z / 10;
       if (k === 'amenity:fuel') { n++; continue; }
       if (slot >= MAX_SIGNS) continue;
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
@@ -177,8 +179,8 @@ export class Places {
         for (let q = 0; q < 6; q++) ac.push(c.r * (q > 3 ? 0.8 : 1), c.g * (q > 3 ? 0.8 : 1), c.b * (q > 3 ? 0.8 : 1)); ai.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 3, b + 2, b + 5, b + 3, b + 5, b + 4); }
       for (let i = 0; i < (st.tables || 0); i++) { const ox = (i - ((st.tables || 0) - 1) / 2) * 2.2, tx = f.px + f.nx * 2.7 + ux * ox, tz = f.pz + f.nz * 2.7 + uz * ox; if(pavement && [-.96,0,.96].every(a=>[-.4,.4].every(b=>pavement(tx+ux*a+f.nx*b,tz+uz*a+f.nz*b))))
           { tables.push([tx,H(tx,tz)+.13,tz,Math.atan2(-uz,ux)]); for (const q of [-1, 1]) t.seats.push([t.ox + tx + ux * .75 * q, t.oz + tz + uz * .75 * q, Math.atan2(-ux * q, -uz * q), t.seats.length]); } }
-      n++; this.stats.signs++;
-    }
+      n++;
+    } this.stats.signs += slot; yield;
     if (si.length) { const tex = new THREE.CanvasTexture(atlas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(su, 2)); geo.setIndex(si); geo.computeVertexNormals();
       const m = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide }); const mesh = new THREE.Mesh(geo, m); mesh.name = 'signs'; g.add(mesh); disp.push(tex, m, geo); }
     if (wi.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(wu, 2)); geo.setIndex(wi); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, this.mats.room ||= new THREE.MeshStandardMaterial({ map: rooms(), emissive: 0xffffff, emissiveMap: rooms(), emissiveIntensity: 0.32, roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide })); m.name = 'shop-windows'; m.receiveShadow = true; g.add(m); disp.push(geo); const fg = fr.done(), fm = new THREE.Mesh(fg, this.mats.awning); fm.name = 'shopfronts'; fm.castShadow = fm.receiveShadow = true; g.add(fm); disp.push(fg); }
