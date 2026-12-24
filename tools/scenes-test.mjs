@@ -1,0 +1,40 @@
+// Street scenes: every model exists, scenes keep to their size, and a planned tile leaves roads, paths, water and buildings clear.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { SCENES, LOTS, ZONES, wanted, zones, pick } from '../projects/templates/open-world/scenes.js';
+import { MORE, make } from '../projects/templates/open-world/kitmore.js';
+import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
+import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
+import { HeightField } from '../projects/templates/open-world/terrain.js';
+import { menu } from '../projects/templates/open-world/daily-rules.js';
+import { stock } from '../projects/templates/open-world/goods.js';
+import { LABEL, GAME, ring, haul, scrapPrice, patience } from '../projects/templates/open-world/errands.js';
+import { GOODS } from '../projects/templates/open-world/goods.js';
+import { split } from '../projects/templates/open-world/debris.js';
+const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Object.values(SCENES), ...Object.values(LOTS)], load = (r, k) => JSON.parse(fs.readFileSync(`data/world/za/${r}/t_${k}.json`));
+const run = g => { let r; do r = g.next(); while (!r.done); return r.value; };
+function planned(r, k) { const d = load(r, k), hf = new HeightField(d), S = rasterizeTile(d, 1000), cls = (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)]; return { d, cls, L: run(layout(d, r, (x, z) => hf.at(x, z), cls, () => true)) }; }
+
+test('every model a scene asks for exists', () => { for (const m of wanted()) assert.ok(K.models[m] || MORE.includes(m), m); });
+test('the extra models are small, stand on the ground and have sane colours', () => { for (const m of MORE) { const g = make(m); assert.ok(g.i.length / 3 < 1800, m + ' ' + g.i.length / 3); assert.ok(g.b[1] > -.2 && g.b[1] < .1, m + ' stands at ' + g.b[1].toFixed(2)); assert.ok(g.p.every(Number.isFinite), m); } });
+test('people and things stay on the plot, and nobody stands inside anything solid', () => { for (const q of all) { for (const p of q.parts) assert.ok(Math.abs(p[1]) <= q.size[0] + .6 && Math.abs(p[2]) <= q.size[1] + .6, `${q.name}: ${p[0]} at ${p[1]}, ${p[2]}`); for (const p of q.people) assert.ok(Math.abs(p[0]) <= q.size[0] + 1.2 && Math.abs(p[1]) <= q.size[1] + 1.2, `${q.name}: person at ${p}`); for (const z in q.zones) assert.ok(ZONES.includes(z), z); } });
+test('everything for sale is something the game knows how to sell', () => { for (const q of all) if (q.buy) assert.ok(menu(q.buy[0], 'WC') || stock(q.buy[0]), q.name + ' ' + q.buy[0]); });
+test('places are told apart by the size and spacing of their homes', () => {
+  const at = (x, z) => zones(load('capetown', `${Math.floor(x / 1000)}_${Math.floor(z / 1000)}`))(((x % 1000) + 1000) % 1000, ((z % 1000) + 1000) % 1000)?.zone;
+  assert.equal(at(8542, 6811), 'kasi', 'Langa'); assert.equal(at(3090, 3281), 'industrial', 'Paarden Eiland'); assert.equal(at(-1416, 4392), 'centre', 'the city'); for (const [x, z] of [[-4842, 7920], [-4700, 7800]]) assert.notEqual(at(x, z), 'kasi', 'Camps Bay');
+});
+test('nothing of a township anywhere in Camps Bay, Clifton or Sea Point', () => { for (const k of ['-5_7', '-5_6', '-4_3', '-5_4']) { let d; try { d = load('capetown', k); } catch { continue; } const at = zones(d, 'capetown'); for (let x = 25; x < 1000; x += 50) for (let z = 25; z < 1000; z += 50) assert.notEqual(at(x, z)?.zone, 'kasi', k + ' ' + x + ',' + z); } });
+for (const [r, k, few] of [['capetown', '3_3', 60], ['capetown', '8_6', 120], ['capetown', '-1_4', 60], ['capetown', '2_-9', 20], ['johannesburg', '0_0', 30], ['durban', '0_0', 20]]) test(`${r} ${k}: full, and clear of roads, paths, water and buildings`, () => {
+  const { cls, L } = planned(r, k); assert.ok(L.spots.length >= few, L.spots.length + ' scenes'); let bad = 0; for (const [m, x, , z, , , , wall] of L.items) { const c = cls(x, z); if (c === SURF.ROAD || c === SURF.BUILDING || c === SURF.WATER || c === SURF.PATH) { bad++; if (bad < 4) console.log(m, x | 0, z | 0, c, wall); } } assert.equal(bad, 0);
+  for (let i = 0; i < L.spots.length; i++) for (let j = i + 1; j < L.spots.length; j++) { const a = L.spots[i], b = L.spots[j]; assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > Math.min(...a.q.size) * .9, a.q.name + ' on ' + b.q.name); }
+  assert.deepEqual(planned(r, k).L.items.length, L.items.length, 'the same every visit');
+});
+test('many things weld into one mesh and one can be found in it again', () => { const kit = new Kit(''); const { g, from } = weld(kit, [['cone', 1, 0, 2, 0, 0xffffff], ['skip', 5, 0, 2, 1, 0xff0000]], false, 0, 0); assert.equal(from.length, 3); assert.equal(from[2], g.attributes.position.count); assert.equal(g.attributes.color.normalized, true); });
+
+test('every action a scene offers is one the game can carry out', () => { for (const q of all) if (q.do) assert.ok(LABEL[q.do], q.name + ' ' + q.do); });
+test('the timing ring runs empty to full and back, and every game can be won', () => { for (const k in GAME) { const [n, v, need] = GAME[k]; let best = 0, open = 0; for (let t = 0; t < 4; t += .01) { const r = ring(t, v); assert.ok(r >= 0 && r <= 1); best = Math.max(best, r); if (r >= need) open++; } assert.ok(best > need && open > 20, k); assert.ok(n > 1); } });
+test('a bin is not a bank, and a container is worth more than a bin', () => { let bin = 0, box = 0, none = 0; const worth = h => h.cash + h.goods.reduce((a, d) => a + scrapPrice({ def: d, cond: 2 }), 0); for (let s = 1; s < 400; s++) { const a = haul(s * 71, 3, 'search'), b = haul(s * 71, 3, 'crack'); for (const d of [...a.goods, ...b.goods]) assert.ok(GOODS[d], d); if (!a.cash && !a.goods.length) none++; bin += worth(a); box += worth(b); } assert.ok(none > 100 && none < 220, none + ' empty'); assert.ok(bin / 400 < 60, 'bin ' + bin / 400); assert.ok(box > bin * 4, box + ' ' + bin); });
+test('people in a camp ask first, and most of them never do more than that', () => { let bad = 0; for (let s = 1; s < 300; s++) { assert.equal(patience(10, s), 0); assert.equal(patience(30, s), 1); assert.equal(patience(60, s), 2); if (patience(200, s) === 3) bad++; } assert.ok(bad > 60 && bad < 150, bad); });
+
+test('a thing breaks into its own parts, and no triangle is lost', () => { for (const m of ['tyres', 'cone', 'barrier', 'goal', 'speaker', 'hedge']) { const g = make(m), P = split(g, 6); assert.ok(P.length > 1 && P.length <= 6, m + ' ' + P.length); assert.equal(P.reduce((a, q) => a + q.p.length, 0), g.i.length * 3, m); for (const q of P) assert.ok(q.half.every(h => h >= 0 && h < 8) && q.p.every(Number.isFinite), m); assert.equal(split(g, 1).length, 1); } });
