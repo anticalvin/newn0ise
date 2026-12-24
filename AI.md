@@ -19,10 +19,25 @@ Ask: "Build a small courtyard with four pillars and a fountain, add a sun with s
 ## Tools
 
 `n0_scene` read everything · `n0_add` shapes or glb/obj/ply/splat/photo from a URL · `n0_set` move/rotate/resize/recolour ·
-`n0_delete` · `n0_duplicate` · `n0_light` · `n0_environment` (sky, ground, fog, sun, shadows) · `n0_camera` · `n0_view` ·
+`n0_delete` · `n0_duplicate` · `n0_make` (3D text, lathe, coil, tube, terrain, rock) · `n0_modify` (a stack of modifiers that stays editable) · `n0_mesh` (extrude, inset, bevel faces) · `n0_scatter` · `n0_convert` · `n0_light` · `n0_environment` (sky, ground, fog, sun, shadows) · `n0_camera` · `n0_view` ·
 `n0_look` · `n0_walk` · `n0_sim` · `n0_render` (picture back to the AI) · `n0_export` (glb or project zip) · `n0_batch` · `n0_run` · `n0_describe` · `n0_sdf` (smooth-blended SDF shapes: add/get/set/outline/edit/measure/parts; see docs/SDF.md) · `n0_sdf_view` (a picture of the model from several angles: look after every few edits)
 
 `dims: [w, h, d]` gives an object an exact size in metres. `n0_scene` returns exact `bounds`, so align things with numbers instead of guessing.
+
+## Modelling
+
+Made shapes keep their settings and modifiers are never final, so change a number instead of rebuilding:
+
+```js
+await n0.run({cmd:'make', type:'text', params:{text:'RAW', font:'Black', depth:.4}, name:'word', color:'#ffffff'})
+await n0.run({cmd:'modify', name:'word', add:[{t:'bend', p:{angle:120, axis:'x'}}, {t:'noise', p:{amount:.03}}]})
+await n0.run({cmd:'modify', name:'word', edit:{index:0, params:{angle:60}}, shape:{text:'LOUD'}})
+await n0.run({cmd:'mesh', name:'Cube', op:'extrude', faces:'top', amount:.5})
+```
+
+`{cmd:'describe', topic:'modify'}` and `topic:'make'` list every setting with its range. Models built from parts need `convert` first.
+
+The same shapes and modifiers work without the page, in a recipe: `node tools/n0.mjs 3d scene.json --out scene.png` (or `.mp4`, `.glb`). `node tools/n0.mjs guide` has the format.
 
 ## Models, characters and scenes in Core (one call each)
 
