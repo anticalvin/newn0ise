@@ -3177,9 +3177,939 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "33-street-commerce-service-row",
+      "file": "packs/33-street-commerce-service-row.zip",
+      "source": "SA-STREET-COMMERCE-WAVE-07.zip",
+      "description": "Original Joburg barber, tailor, cellphone and shoe-repair shops, 20 fixtures and service-row assembly",
+      "validation": "25 native-backed outputs; 23 strict clean, 2 decorative warnings; 456/456 static ray tests; actual Film view",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1360563,
+      "sha256": "93bf15d09136aeef978191db93ca9ed55779f595a3999f04724f6f59b0812962",
+      "files": 136,
+      "glbCount": 25,
+      "glbs": [
+        {
+          "member": "street-commerce-wave07/models/barber_hydraulic_chair.glb",
+          "sha256": "51526589c63cf78d15d829d8ac4ec189b1f6c5200d92144348486c8a39f184c9",
+          "bytes": 19212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/barber_station.glb",
+          "sha256": "6ac20b3467f4ade0465f54c00c606093d98da1bd04c3af6f9bc1e721d54fb883",
+          "bytes": 34980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/barber_towel_tray.glb",
+          "sha256": "4be9c26bbab572f88052c33ca99e24225b2b5b4a751d7aba9f2be6925cba8597",
+          "bytes": 8680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/business_fascia_barber.glb",
+          "sha256": "91372a93ce12bce98af0e9b4a5c39f11d227721d18d10160f15b344749843430",
+          "bytes": 162384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/business_fascia_phone.glb",
+          "sha256": "98191f9e42d1bdff7d5d1110f67d13de036bc81282e18d28c3be722476c30402",
+          "bytes": 157340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/business_fascia_tailor.glb",
+          "sha256": "6d458207b6f58ffe21f4e78e5c5a6df1e232ddd97128dbbf6605e52ca9d4f2dd",
+          "bytes": 160224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/fresh_fade_open.glb",
+          "sha256": "19e16b410bbd4affa0062e4dac8165af74a24f6cbbdfe861ed5f7126fab410f9",
+          "bytes": 260176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/joburg_service_row_assembly.glb",
+          "sha256": "98311b88c3c0e6792d2a4b72db914c38b91adbf50463996de248a3b78f1fb544",
+          "bytes": 1074500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/pavement_fold_service_table.glb",
+          "sha256": "570bbbc8347de478cba58c9930345589cd7db94c41a00704750828d3c51ae25f",
+          "bytes": 19020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/pavement_service_board.glb",
+          "sha256": "9e4d8157ceb57ce0b7d63aa8df19da4aeea7c367dbdce47a35dd62e3a05aaa2d",
+          "bytes": 26336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/phone_case_pegboard.glb",
+          "sha256": "4fdad1e2414ae6674a76ccc0773eec1c6db72143e322485855975c07f8573bd6",
+          "bytes": 113160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/phone_repair_station.glb",
+          "sha256": "8d5941d5ed2cfa4b71b1719e75dc0b63039d5d1ed6f303077bce8f8407ef06dd",
+          "bytes": 24248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/phone_service_counter.glb",
+          "sha256": "064383c9d98ee5f2c5fd723b63b543eb9f3afa572f5c1847699d4b24c0c9bc49",
+          "bytes": 61340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/reboot_open.glb",
+          "sha256": "de0b1d30acdf1c4cdbf04c0f826e2ebc332a7c3222b95215d8293b5890c175ef",
+          "bytes": 385796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/second_stitch_open.glb",
+          "sha256": "90d02781888c5cef88352948d2e97e19cb41bcccc4070c177f54b95246bb9707",
+          "bytes": 346312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shoe_service_bench.glb",
+          "sha256": "2cbe3c58873aa703e858209c2c2de653266ceb1e3c25123b3af8f9cea56f6bdb",
+          "bytes": 25212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shop_awning_indigo.glb",
+          "sha256": "fc5c537fd8ae83508f35305dd67db724d0629041b4440c6ef1b955114364386e",
+          "bytes": 19352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shop_awning_striped.glb",
+          "sha256": "4fff71cf20196f3023f7d4ab14b82ba27d097c954ee0eb6944b0d4a344f178ea",
+          "bytes": 19356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shop_service_blade_sign.glb",
+          "sha256": "de33e077e0c79e52ed3fea306ff1a89878127f16a0839799c1d16553c5c684f6",
+          "bytes": 23432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shop_shutter_closed.glb",
+          "sha256": "a6d219f04ff9b22a1180445439e5fda798c8245ba483b252d62709bf77da21fc",
+          "bytes": 50260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/shop_shutter_open.glb",
+          "sha256": "94345b8265bc27d554ea61ece36bed0cd253cc494c81205cec80453d2fdb75c0",
+          "bytes": 7156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/sole_mate_open.glb",
+          "sha256": "e6043211e444c14f6f926cd49dbe8a3599eb636e4058bc31d3693045f1e14bec",
+          "bytes": 237204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/tailor_fabric_rack.glb",
+          "sha256": "85fda0aea6ec2ba554833656cd621c2b7a4d54c74ec31773a7254ac6dd23efbd",
+          "bytes": 86304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/tailor_garment_rail.glb",
+          "sha256": "007aaf49d0a63dca9a2552b393df9891238ac3c9bfd7c193df2d00f5af339afe",
+          "bytes": 42800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-commerce-wave07/models/tailor_sewing_station.glb",
+          "sha256": "68cca7f44ddcc0d05fd901635baa98959a0f0a0a97de46c4d7af7ba4beaf1931",
+          "bytes": 23872,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "34-public-parks-civic-life",
+      "file": "packs/34-public-parks-civic-life.zip",
+      "source": "SA-PUBLIC-PARKS-CIVIC-LIFE-WAVE-07.zip",
+      "description": "Cape wetland, Jozi family park and Durban recreation; 23 modules and three actual Film scenes",
+      "validation": "23 CLI exports, raw multipart-contact/near-gap warnings retained; 301 static checks pass; 3 warning-free scenes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1409429,
+      "sha256": "02d51070c9c1d78f05c5c26988670b1bd482160f260cc0b2c2c6c85a78b2b223",
+      "files": 108,
+      "glbCount": 23,
+      "glbs": [
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-biodiversity-lectern.glb",
+          "sha256": "8e6035181bf25c31535c6c6e197d482650f0c77d4d211fa8434b2383e5443c24",
+          "bytes": 49440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-bird-hide.glb",
+          "sha256": "adabf8a655538a273ab8b7770c19fd0b3fad4a78cc73907e60066d2f4e219b7b",
+          "bytes": 222844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-boardwalk-ramp.glb",
+          "sha256": "7f83bcca95b3150543423956fe48551bd51170368cb86b141b219d31985f387e",
+          "bytes": 177692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-waterwise-bed.glb",
+          "sha256": "9d29d09273fea9986c1ab8c69f296fdf9e0d7c4ea08b3ad8b9a9b53e9724e809",
+          "bytes": 360628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-wetland-boardwalk.glb",
+          "sha256": "efdccc9928949bc234eb92b3de27201bc5cecbf924656779545aa524d5775696",
+          "bytes": 187196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/cape-wetland-reeds.glb",
+          "sha256": "56c01674d7714badea8568f624370715b26bbee22821bd1c438764598781e901",
+          "bytes": 104288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/durban-play-carousel.glb",
+          "sha256": "39c31d2a0c652360a1220958a0c036526bda066576bffd114cf3ae7265c9d8d1",
+          "bytes": 107344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/durban-play-sensory-dome.glb",
+          "sha256": "e6c66a51c9f82745c3bdfe7f86cd30e0d8c526da55ae03554e8acd20e91a0da2",
+          "bytes": 169072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/durban-play-tower.glb",
+          "sha256": "2f9d73a5bcffd6c40e3d9c49f11830136657aec1498fb034ddfd4f5c2182f0ba",
+          "bytes": 114300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/durban-rec-bay-surface.glb",
+          "sha256": "f4da10882bf07f50760bf0f86af448a5648f179c527ffe03c114f955249e2c96",
+          "bytes": 22052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/durban-two-bay-swings.glb",
+          "sha256": "e037d5168ec65c2ffbde30fb14eedc99bc00feb9ba4affca5fc42f972a530d1e",
+          "bytes": 70632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/jozi-braai-bay.glb",
+          "sha256": "a2f2ed59eae32cb170ff3032e211465d9b8dd10682101f14f356fbcc80997690",
+          "bytes": 74596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/jozi-lapa-shelter.glb",
+          "sha256": "81d8bfc53e59e9ba76e87070fe5e0cb4b13bd7f531490c1071eb629bdc994eed",
+          "bytes": 323884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/jozi-netball-post.glb",
+          "sha256": "6d5db7be1ae77ebddf4908cac12ab0297b31855ef5740fd1e1f4cdbedb21b9b8",
+          "bytes": 52040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-entrance-map.glb",
+          "sha256": "d51f405e744153d6ef2350ef3438f9abb4534be1251e6540fd5afda771c19bee",
+          "bytes": 67960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-gym-dual-wheel.glb",
+          "sha256": "e475df870444806305e499420f18e9df06a42859434a2e502ab6181eb1290942",
+          "bytes": 72872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-gym-height-bars.glb",
+          "sha256": "d9fb7a56474bb0bcd572881fbf93aca8a75b23775e45291fff926457fa0e100b",
+          "bytes": 31360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-gym-seated-step.glb",
+          "sha256": "fe53880c5120b2fa81688eaab4283e2aff5eccc705dab11dcc18a83086e25c16",
+          "bytes": 35808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-gym-striders.glb",
+          "sha256": "98e0887c617dd9a93bab38817f59bbeb48e4c1363a07779a56917ebf69134370",
+          "bytes": 90588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-kickabout-goal.glb",
+          "sha256": "b80a8e17404ef64ab771cc108a78084c07e146a1b3aabf86562f54ffe83074ac",
+          "bytes": 90256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-post-and-rail-edge.glb",
+          "sha256": "2228c2efa084ccd10434843242950dd4a850fad97fe37b2e474f681e7d216f7f",
+          "bytes": 24048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-refill-point.glb",
+          "sha256": "14bd08587e64c5f33dc9445fbc98acdcc212efa0179cff4e9934d04d94bb1993",
+          "bytes": 64812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-public-parks-civic-life-wave07/models/park-story-circle-segment.glb",
+          "sha256": "3e1c2f3ada40edcd7a4d60c089be9db730922a204a98e99d53a83f7c476e80a0",
+          "bytes": 37524,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "35-working-water-harbours",
+      "file": "packs/35-working-water-harbours.zip",
+      "source": "SA-HARBOUR-WORKING-WATER-WAVE07.zip",
+      "description": "Cape and West Coast working quay: fish sales, landings, cleaning, fixtures and two scenes",
+      "validation": "22 outputs; 20 strict clean; 2 decorative warnings; 217 static checks; two zero-warning Film scenes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1149897,
+      "sha256": "5682665254f128b9cb4551de754fec74e98e35dee4e4f0c4f87da41af6d4b4f2",
+      "files": 123,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "models/01-cast-quay-bollard.glb",
+          "sha256": "cae7053b530ea237463848a5491562738a30a14253c55c283ebd4357d748eb1f",
+          "bytes": 19816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-double-horn-cleat.glb",
+          "sha256": "e1f457bfbf55ceddfa6e5476975b7f961e0347482b27d984bcbefb5a8c552017",
+          "bytes": 30436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-quay-rubber-fender.glb",
+          "sha256": "595d9eb61843e10c26678bb506039eec40a8622b972ae2666e006131352fef88",
+          "bytes": 62536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-quay-cap-ladder.glb",
+          "sha256": "1fd64d36a34d39b0e69f6525618b137abc54b8b9db052fb23eb47a61872f6dcf",
+          "bytes": 35360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-slipway-section.glb",
+          "sha256": "89c3e5bc521b91d045ae1e446ad2a8e554fc90627215c97041a6bed04047b15f",
+          "bytes": 8984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-boat-support-cradle.glb",
+          "sha256": "2d8edb6c7f0c6e21b7b85c5eb3f835613e9b2cc18311dba6efd00e2a1eb1e329",
+          "bytes": 22160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-washdown-point.glb",
+          "sha256": "16f0cde49d00292512246cb293c0b8dd12b74dba3c33af198f4359f351d0bf98",
+          "bytes": 67016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-vented-catch-tote.glb",
+          "sha256": "d4e478362230613aac22fe4c638af4f3933d114e90aa9e5aebb8e9ca31fe445c",
+          "bytes": 30604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stacked-catch-totes.glb",
+          "sha256": "cdf73fe81339dde1640636acdeef0c548063bfb6cdb84cab50fa45177d41fe1c",
+          "bytes": 90024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-insulated-catch-bin.glb",
+          "sha256": "da01c03f517a19e338d99e9eb0185dfc2be1e4422f0e9013da9dbdacb186d9b7",
+          "bytes": 11216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-catch-on-ice-display.glb",
+          "sha256": "61cf343bf8772509c8a861328a0968243596a6b501e11afb07360ed68147f47f",
+          "bytes": 82284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-counter-weighing-scale.glb",
+          "sha256": "4abd16861f9ee38ed56c4e490db28a2598cfe8848cf7d94cfb4a3383c8ff2f32",
+          "bytes": 11568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-wash-cleaning-counter.glb",
+          "sha256": "d6d56349558d122c26ee0e23b888dfeb1bbf90821596cae570aa38917a5c7e4f",
+          "bytes": 22016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-net-mending-workpile.glb",
+          "sha256": "64031a9c88677a34da42407adfaa174c1aa196ac23b4353e7ddbb4439c96ca11",
+          "bytes": 326140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-mooring-rope-coil.glb",
+          "sha256": "7246508cb873349976b4f7bc67a58dc50b4025fb0dfe45ae18001f7bd73e2428",
+          "bytes": 259656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-dock-handcart.glb",
+          "sha256": "5d9e27128a9d1f474c3942b20c1454a143ffbda0c7515ebaef113181bb9cc253",
+          "bytes": 33580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-dock-sort-station.glb",
+          "sha256": "ffbc991d3fc3aa23cc7f047386f34ede61aff681040da4e22ae2ddaa56ed579f",
+          "bytes": 17204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-channel-marker-buoy.glb",
+          "sha256": "5668d4adb7cec305019858c98f388f2118f6c527658e358fc1d6125d576c64fc",
+          "bytes": 34252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-prom-edge-rail.glb",
+          "sha256": "c9a20d7c5cbd2763db5418a25e926058897b3bfcd197db211f793addeb76988b",
+          "bytes": 15368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-dockside-fish-sale-bay.glb",
+          "sha256": "b43c8c5ecff3076d077a8db535bbb3b93416ea4f0fbb0b3adcd81312dd4b8ffb",
+          "bytes": 97680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-cold-room-facade.glb",
+          "sha256": "953401225572b37c6a4189b53ce1bb1d51b37b2f1aa41d24240febc7bdeeb572",
+          "bytes": 26684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-open-cleaning-shelter.glb",
+          "sha256": "62325657a0310fead163ee637aea8f8b8dcd725ad461e093e35199cd7bf19126",
+          "bytes": 31368,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "36-public-mobility-services",
+      "file": "packs/36-public-mobility-services.zip",
+      "source": "SA-PUBLIC-MOBILITY-WAVE-07.zip",
+      "description": "Cape feeder, Gauteng BRT and coach, Durban bus-cycle service modules and assemblies",
+      "validation": "24 outputs; zero errors or floating; multipart-contact/near-gap/thin warnings recorded; 43 static checks, 3 Film scenes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1955468,
+      "sha256": "f2b755227c29425195abcb29fd3d7521c2d24f0cbc0da0fb08b45b0156724ec6",
+      "files": 113,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "models/bus-route-information.glb",
+          "sha256": "e543fc3628e6efe34e4d16f7d3bdda62aaad164b654e1b6eb324d76a974122b7",
+          "bytes": 109948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cape-boarding-pocket.glb",
+          "sha256": "c2f2bc8f463bc446508943d2813c672e011aa3eccd075170a9b5c5bfe85b25c6",
+          "bytes": 206908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cape-feeder-cantilever.glb",
+          "sha256": "16c498d7ff0076088aa0710ae479aeffaa775fb2ecad005a8b85de5cdc44d36d",
+          "bytes": 87632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cape-feeder-full.glb",
+          "sha256": "38ecfbcf901e83186a19cbd4aeed44a08ead844f807c5850888d8d175f7eec3d",
+          "bytes": 190772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cape-lean-rail.glb",
+          "sha256": "9805fcdaf520c515f42780185b41199803b8c245ac7aa3ceed008b1cdd7fd6e7",
+          "bytes": 30284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cape-lit-totem.glb",
+          "sha256": "2262c8f4e22ebe223941784ee9f923f71c753225ccfe15825c57d416c332f7c4",
+          "bytes": 65688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coach-bay-marker.glb",
+          "sha256": "2b01723dae2b136eea5d5bb92f7a6ab59faaed38fb35f21dc0178e423e03b4cd",
+          "bytes": 71516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coach-departure-board.glb",
+          "sha256": "a61c5897cd6875130029e8182156acdd883651c5f78eba6cfd438ec7ffad85e5",
+          "bytes": 318080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coach-luggage-trolley.glb",
+          "sha256": "47fe2877b4579d5b4016954d9d5f4ade3ab809a77988999385eb3fabbd99bc56",
+          "bytes": 82560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coach-parcel-weigh-desk.glb",
+          "sha256": "6ba38f23a20b94ec90aa3448bcbc020cdf6a5e646cb1f9c27a8abfee84562ddb",
+          "bytes": 71004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coach-terminal-seats.glb",
+          "sha256": "4ce900c97786e447b42461173fe83d39fa7bf15e06f4195e0f77f30a9f9fea3e",
+          "bytes": 79972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cycle-air-column.glb",
+          "sha256": "2458fef5c6883591c65099a3d91487560828502bc56e8cd98b4344936e473905",
+          "bytes": 36240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cycle-repair-station.glb",
+          "sha256": "4fabc0d9a216526dc6bbd0996d77db6c69b6eb5243bae7827238db0d23028958",
+          "bytes": 77112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cycle-wheel-dock-four.glb",
+          "sha256": "94afdf79cdfea5bdab5001e1237ccf763626db8a0dd3ccacd4e5b9de9c8f2080",
+          "bytes": 106596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/durban-cycle-locker-pair.glb",
+          "sha256": "215d6aaf3ec8c6f3e530790095bd9b91809f5fd0483d5290130e5335a50bdb72",
+          "bytes": 145828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/durban-dappled-bus-shelter.glb",
+          "sha256": "753f606fd999e921c8ceb34492c17069c4afae44da181e3fbbd5283da38e83b1",
+          "bytes": 218872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/durban-walk-cycle-pylon.glb",
+          "sha256": "ad21a16a2cd7e67bfef2000f935b3e31cf8eac1f9120abf5736589832fe816f5",
+          "bytes": 107536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/jozi-brt-access-gates.glb",
+          "sha256": "3e64f99dd44245501cd57624ecfaeebe7537f99a79dbb7eef2943aea5d1ba737",
+          "bytes": 101836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/jozi-brt-low-entry-canopy.glb",
+          "sha256": "1d1377d664c2a6c50e2cb9ff38e212f0dff510d7a34500369a66498dd11be059",
+          "bytes": 249552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/jozi-stop-id-pole.glb",
+          "sha256": "bc1c109cd0d7fd17e292895cae41dc4efec37267b4ea87b9b642c6841a630cc4",
+          "bytes": 131156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/jozi-ticket-office.glb",
+          "sha256": "84aee030a8e471f4fd962b911799207a85e67ef0a264854c2550f871bda9dfe5",
+          "bytes": 74184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/scene-cape-feeder-street.glb",
+          "sha256": "5fa7f4c3df819e6f56cc2011c337dc6ebfa51ac689d32e9ac8f0d44c6430849c",
+          "bytes": 647044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/scene-durban-bike-bus.glb",
+          "sha256": "afb17ca4466704d8ec917f4fe1c3f1738728a329b3e5e5cf89b3bcf540b2325d",
+          "bytes": 751028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/scene-jozi-brt-interchange.glb",
+          "sha256": "b621baf5aa6dd8f54391c484e1a4f8b20dab68ee51bf98ab0dfca54ffca495eb",
+          "bytes": 1440372,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "37-small-town-public-services",
+      "file": "packs/37-small-town-public-services.zip",
+      "source": "SA-SMALL-TOWNS-WAVE-07.zip",
+      "description": "Karoo stoep shops, Free State civic square, Eastern Cape public services and Lowveld agricultural retail",
+      "validation": "22 outputs; 21 strict clean, one decorative warning; 328 static checks; four warning-free Film scenes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1583671,
+      "sha256": "8bb5670414435b13dde95a1ee1c3da6bdf8a856561b6ae5e13a7a0c20d1bdf73",
+      "files": 130,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "glb/civic-book-return.glb",
+          "sha256": "0f30abf61e56c5d01c49bed4b9bafbbdc1a53add87617257e733ea6a5d85305e",
+          "bytes": 48692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/civic-counter-desk.glb",
+          "sha256": "39272283c100184194fcc5283ffa4c022f9ec4db18465f2cf07b7f968296fe6d",
+          "bytes": 12316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/civic-threshold-step-ramp.glb",
+          "sha256": "ee59683f8f491c7d36ffc5f795f6c5b025d10b11f3cddea760f3f99cb3c479e3",
+          "bytes": 4908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/clinic-queue-marker.glb",
+          "sha256": "9f222ceaffd330c1596a0aa953af7c95804002634355535cd2fbf5642209ae06",
+          "bytes": 84700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/eastern-cape-community-clinic.glb",
+          "sha256": "4be1dad47e18e4aea9cc69ba5580727e3e5e6465a48da14afd5fd38249889ce3",
+          "bytes": 230464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/eastern-cape-masonry-dwelling.glb",
+          "sha256": "418c335c62972ab60529bcd6cfbf620732cea88922bf0334430785a737d22e70",
+          "bytes": 103520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/eastern-cape-standpipe.glb",
+          "sha256": "3170818295167ae9fa6210fe176be26c6486198b3ce82759a164fc1a0637503d",
+          "bytes": 25368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/eastern-cape-tank-and-stand.glb",
+          "sha256": "9c0a93e0462d1cc4589e859fb022d5b548eda70b3eae969761fe9440cccf54f0",
+          "bytes": 251308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/freestate-brick-library.glb",
+          "sha256": "d2392d60005052b1d055712b5d1e9a4f3ae078f1e11215c3788387a44ea2388c",
+          "bytes": 170800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/freestate-community-hall.glb",
+          "sha256": "0fd1c24409c7982e36841e9a47932cc20841f0af4dea30fb051881be8768563f",
+          "bytes": 172848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/karoo-panel-door-set.glb",
+          "sha256": "5d7eb31e15d39627a106c7659c982f34a1942b50292245326216c54d4124a79a",
+          "bytes": 22868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/karoo-parapet-shop.glb",
+          "sha256": "9d2491a56e7056e779124e57bdfe0b2a4bbe80be157a9f623fc83ef52239c969",
+          "bytes": 224092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/karoo-sash-shutters.glb",
+          "sha256": "faf795153a5bac56269ea3f00a8496ddfeedb9aa253de2c7e57282dbd462236d",
+          "bytes": 48140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/karoo-stoep-arcade.glb",
+          "sha256": "5f1d679b0f4ab15a2b1c2e4427bfa298b812fda0bd34f7a4c2a9b60adb5f511e",
+          "bytes": 82468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/lowveld-covered-stock-cage.glb",
+          "sha256": "ba7ebc1e8562820c7bd155abe704d66af0494b8f1281794a142166a721b888ea",
+          "bytes": 54424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/lowveld-farm-hardware.glb",
+          "sha256": "fab68065d442bc4c995e77be789d3b94b98fc99aa108042f9355db84c1326b46",
+          "bytes": 194416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/lowveld-pipe-stock-rack.glb",
+          "sha256": "05d4011f578851b500b4231785b5e2c7f18e4c2949fa9cc36d4c5192a9c3156f",
+          "bytes": 96480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/lowveld-wire-roll-display.glb",
+          "sha256": "83011c0d349468953d062db3af9c0ae205ad01bcecf7027b8460b27a6e622230",
+          "bytes": 152868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/municipal-noticecase.glb",
+          "sha256": "cd70914844a38b15241ec4b77b4f0ea96ba022cb4da518315b2802b67dab3be5",
+          "bytes": 65628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/smalltown-pickup-board.glb",
+          "sha256": "6856e99b8f4e6a9992198e86b4e68de0e8448570c86e2e5caa95b86cb85b6547",
+          "bytes": 83968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/village-service-wayfinding.glb",
+          "sha256": "77d60268044227b03e7bf286f67fea699ab4fc3553574e809c3a66d7acbeea48",
+          "bytes": 75996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/water-collection-container-set.glb",
+          "sha256": "3bdf105832b901ae75f866143d005c0a41fa57bc691af06ab41939cd340c25da",
+          "bytes": 40176,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "38-residential-thresholds",
+      "file": "packs/38-residential-thresholds.zip",
+      "source": "SA-RESIDENTIAL-THRESHOLDS-WAVE-07.zip",
+      "description": "Four regional residential entrances and yards; Cape, Gauteng, Durban, rural variants; 20 reusable modules and 4 assemblies",
+      "validation": "24 outputs; all strict contact/gap warnings documented; 5 ground-level disconnected flags verified; 178/178 static route samples, 4 warning-free scenes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2426103,
+      "sha256": "d606360b9e548c9b139816373cd30c39f3cc02bc244a12130cfb239574b44b14",
+      "files": 141,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "models/CT01-low-wall-iron-rail.glb",
+          "sha256": "1c0e5150e9477b1621b3c8403d06fc8436ea21733bc485a143417b13f0cc58d7",
+          "bytes": 151220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CT02-open-heritage-entry.glb",
+          "sha256": "f53c6cdca8f2cb946eccec7eb2d0428bf7cf786bd8599a577118acb290d2def3",
+          "bytes": 112428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CT03-tiled-stoep.glb",
+          "sha256": "a3631241c35c0826d8103b98f7d73790032d24c7392b77d52e821f1e993e90e2",
+          "bytes": 165216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CT04-stoop-entry-step.glb",
+          "sha256": "04f61488925a2925a42dbfba3b4ea07ed7c4047e63e96c8389fa34a4f6aa60dd",
+          "bytes": 15304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CT05-mail-and-number-pier.glb",
+          "sha256": "6546c4d3e9b1f49bf5c67339451bbed2b1121dbcd52c65f2da3dc16f239c71c9",
+          "bytes": 28860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FX01-cape-entry-assembly.glb",
+          "sha256": "21cbe5d62e3f73f4b4572290b9bf4bed882397ff80943059ea7a49b151a6fe26",
+          "bytes": 981184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FX02-gauteng-driveway-assembly.glb",
+          "sha256": "73c6a011fb1c6b0c3fb186c697977c9d419d46ad00415d4e84685cfeab8ec815",
+          "bytes": 2662172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FX03-durban-veranda-assembly.glb",
+          "sha256": "f0d49d89b5369e3346133a5e6d256f21c02f29ef182412f2888eb97713d2c132",
+          "bytes": 1364532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FX04-rural-homestead-yard.glb",
+          "sha256": "5fd631dd281dbac35d01e22ac071e2575991e0b1f0c05cea212aecdf117043db",
+          "bytes": 928488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/GP01-facebrick-boundary.glb",
+          "sha256": "94bca257e055b6560151b6d5b3d289ece3027db9eff9ee50a640d4b9e136e978",
+          "bytes": 959396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/GP02-open-driveway.glb",
+          "sha256": "cb0f1555a2877263f38607e2b096cc9adc1270a5fcae92096615ad7144fd8ffa",
+          "bytes": 119528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/GP03-paved-driveway.glb",
+          "sha256": "96db4d00e91916ebba230e6f8f936f2b580ff07b8d88f3d5719437cf11569aea",
+          "bytes": 590880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/GP04-shade-carport.glb",
+          "sha256": "65dc077a8f866dd2d16dc00c346a298cf955104a223720d26286e43b139b33b5",
+          "bytes": 75520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/GP05-service-wash-nook.glb",
+          "sha256": "d4c17fdfaf14a0574a20199be5f4a97263ec057cce45b74a618aeecf4a5ebf4d",
+          "bytes": 98876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN01-veranda-balustrade.glb",
+          "sha256": "860168cb9cb523bc2450b1331fe95313f3acc6755d12985ff126a25aa4857500",
+          "bytes": 91232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN02-veranda-roof.glb",
+          "sha256": "d8a95c70aa96c09a4677cc7d5a4f266025bb466a6925e9094c8928c60926f56e",
+          "bytes": 232772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN03-breeze-block-panel.glb",
+          "sha256": "b8c2a1c709afc5832444605300238d352a8a1239288de18f2926978963b6b8ac",
+          "bytes": 276248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN04-rainwater-utility.glb",
+          "sha256": "1d576f85c6d86f77c3cfbb2e3dfe86015f94313e6c46f798d18a8068d6cf53b9",
+          "bytes": 171596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN05-louvre-privacy-panel.glb",
+          "sha256": "038810f570a7e69a28adf4cdc6e9c9b7a924ec161f77f0a734d7c81b721b49f1",
+          "bytes": 63496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/KZN06-planted-porch-bed.glb",
+          "sha256": "64a61965399c38085744268c6362dd71f97cbb74f3b75217cd8bf0025d0e4a78",
+          "bytes": 131048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/RU01-homestead-stoep.glb",
+          "sha256": "bd9164c9f96c8ba8f21e5128dc0963cfcbe2bb590d2b6ca749412e816dc0386d",
+          "bytes": 30692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/RU02-kitchen-garden-bed.glb",
+          "sha256": "59ab4a4621f3f09564c5a7024acb273c28abb50ed5b13c4031855e4d93438ae0",
+          "bytes": 339928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/RU03-drying-line.glb",
+          "sha256": "f63c0d9997d9266e1e23ed62f8cb9c78b4bcaf4700b052447fbb79271786df94",
+          "bytes": 82664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/RU04-water-pail-shelf.glb",
+          "sha256": "cc37635d1a07369177d4db2061eb66f6acdc78a1e5ed273e0562c5cb2aa8d1e6",
+          "bytes": 71132,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 448,
+  "glbTotal": 588,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
