@@ -19,9 +19,9 @@ test('offline renders start clean; explicit film grain preserves the selected Lo
   const render=new Tracer(width,height);
   try {
     // A flat, already-converged patch makes any new per-pixel grain observable without changing light, geometry or samples.
-    const accumulated=new Float32Array(width*height*10);
+    const accumulated=new Float32Array(width*height*Tracer.band_stride());
     for(let i=0;i<width*height;i++){
-      accumulated.set([.16*samples,.16*samples,.16*samples, .16,.16,.16, 0,0,1, 4], i*10);
+      accumulated.set([.16*samples,.16*samples,.16*samples, .16*samples,.16*samples,.16*samples, 0,0,samples, 4*samples, .16*.16*samples, 0,0,0, samples], i*Tracer.band_stride());
     }
     render.put_band(0,accumulated);
     render.set_samples(samples);

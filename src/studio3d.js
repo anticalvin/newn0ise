@@ -1264,7 +1264,7 @@ function drawSceneColour(dst,view=camera){
 }
 function frame(ts){
   requestAnimationFrame(frame);
-  if(!renderer||document.hidden||spinRendering)return;
+  if(!renderer||document.hidden||spinRendering||document.body.dataset.rendering)return;
   const t=ts/1000,dt=clamp(t-lastT,.001,.1);lastT=t;
   try{
 

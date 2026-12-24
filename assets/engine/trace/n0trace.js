@@ -10,7 +10,93 @@ export class Tracer {
         wasm.__wbg_tracer_free(ptr, 0);
     }
     /**
-     * Raw accumulation for rows `y0..y1` (10 floats per pixel), so several workers can each draw a share and one of them finish the picture.
+     * Places copies of a mesh: 12 floats each (x axis, y axis, z axis, position). `look`: 4 floats per copy (tint rgb, a number
+     * 0..1 that varies patterns) or empty. `vel`: 3 floats per copy, how far it moves while the shutter is open, or empty.
+     * @param {number} mesh
+     * @param {Float32Array | number[]} m
+     * @param {Float32Array | number[]} look
+     * @param {Float32Array | number[]} vel
+     */
+    add_instances(mesh, m, look, vel) {
+        const val4 = +mesh;
+        let ptr0, len0, ptr1, len1, ptr2, len2;
+        try {
+            ptr0 = passArrayF32ToWasm0(m, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF32ToWasm0(look, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArrayF32ToWasm0(vel, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        wasm.tracer_add_instances(this.__wbg_ptr, val4, ptr0, len0, ptr1, len1, ptr2, len2);
+    }
+    /**
+     * Triangles in the mesh's own space, three corners each: `pos` 9 floats, `nrm` 9 or empty, `uv` 6 or empty,
+     * `col` 9 or empty (a tint), `tri_mat` one material index per triangle. Returns the mesh number.
+     * @param {Float32Array | number[]} pos
+     * @param {Float32Array | number[]} nrm
+     * @param {Float32Array | number[]} uv
+     * @param {Float32Array | number[]} col
+     * @param {Uint32Array | number[]} tri_mat
+     * @returns {number}
+     */
+    add_mesh(pos, nrm, uv, col, tri_mat) {
+        let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4;
+        try {
+            ptr0 = passArrayF32ToWasm0(pos, wasm.__wbindgen_malloc);
+            len0 = WASM_VECTOR_LEN;
+            ptr1 = passArrayF32ToWasm0(nrm, wasm.__wbindgen_malloc);
+            len1 = WASM_VECTOR_LEN;
+            ptr2 = passArrayF32ToWasm0(uv, wasm.__wbindgen_malloc);
+            len2 = WASM_VECTOR_LEN;
+            ptr3 = passArrayF32ToWasm0(col, wasm.__wbindgen_malloc);
+            len3 = WASM_VECTOR_LEN;
+            ptr4 = passArray32ToWasm0(tri_mat, wasm.__wbindgen_malloc);
+            len4 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr4) { wasm.__wbindgen_free(ptr4, len4 * 4, 4); }
+            if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 4, 4); }
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+            if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+            throw e;
+        }
+        const ret = wasm.tracer_add_mesh(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+        return ret >>> 0;
+    }
+    /**
+     * 8-bit RGBA, rows top to bottom. `srgb` for colour pictures, not for normal or roughness maps. Returns its slot.
+     * @param {number} w
+     * @param {number} h
+     * @param {Uint8Array | number[]} rgba
+     * @param {boolean} srgb
+     * @returns {number}
+     */
+    add_texture(w, h, rgba, srgb) {
+        const val2 = +w;
+        const val3 = +h;
+        const val4 = +srgb;
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.tracer_add_texture(this.__wbg_ptr, val2, val3, ptr0, len0, val4);
+        return ret;
+    }
+    /**
+     * The exposure `grade` would pick for this picture, so a whole shot can share one value.
+     * @param {number} key
+     * @returns {number}
+     */
+    auto_exposure(key) {
+        const ret = wasm.tracer_auto_exposure(this.__wbg_ptr, key);
+        return ret;
+    }
+    /**
+     * Raw accumulation for rows `y0..y1` (`band_stride` floats per pixel), so several workers can each draw a share and one of them finish the picture.
      * @param {number} y0
      * @param {number} y1
      * @returns {Float32Array}
@@ -21,8 +107,68 @@ export class Tracer {
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
     }
+    /**
+     * @returns {number}
+     */
+    static band_stride() {
+        const ret = wasm.tracer_band_stride();
+        return ret >>> 0;
+    }
+    /**
+     * Share of the picture that already stopped, 0..1.
+     * @returns {number}
+     */
+    calm_share() {
+        const ret = wasm.tracer_calm_share(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Forget meshes, copies, materials and textures.
+     */
+    clear() {
+        wasm.tracer_clear(this.__wbg_ptr);
+    }
+    /**
+     * Forget the copies but keep the meshes and their trees, for the next frame of a movie. Add copies again, then `commit`.
+     */
+    clear_instances() {
+        wasm.tracer_clear_instances(this.__wbg_ptr);
+    }
+    /**
+     * Call after the last mesh, copy, material and light: builds the tree over the copies and the lamp list.
+     */
+    commit() {
+        wasm.tracer_commit(this.__wbg_ptr);
+    }
+    /**
+     * Distance from the camera per pixel, metres (1e8 and more is sky).
+     * @returns {Float32Array}
+     */
+    depth_map() {
+        const ret = wasm.tracer_depth_map(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
     finish_pass() {
         wasm.tracer_finish_pass(this.__wbg_ptr);
+    }
+    /**
+     * The finished picture as RGBA. `g`: exposure in stops, automatic exposure key (0 is off, then exposure is on top of it),
+     * bloom, streak, vignette, grain, contrast, saturation, warmth -1..1, green -1..1, tone (0 ACES, 1 AgX, 2 none), fringe,
+     * bars (a ratio such as 2.39, 0 is none), shadow rgb, highlight rgb, sharpen, grain seed, fade 0..1, dither. Missing ones are neutral.
+     * @param {boolean} denoise
+     * @param {Float32Array | number[]} g
+     * @returns {Uint8Array}
+     */
+    grade(denoise, g) {
+        const val2 = +denoise;
+        const ptr0 = passArrayF32ToWasm0(g, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.tracer_grade(this.__wbg_ptr, val2, ptr0, len0);
+        var v3 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v3;
     }
     /**
      * @returns {number}
@@ -71,20 +217,21 @@ export class Tracer {
         return this;
     }
     /**
-     * Low-detail preview (no denoise) of rows `y0..y1`, as RGBA, for the live view while a render runs.
+     * Quick look (no denoise) at rows `y0..y1`, as RGBA, for the live view while a render runs.
      * @param {number} y0
      * @param {number} y1
      * @param {number} exposure
+     * @param {number} tone
      * @returns {Uint8Array}
      */
-    preview_rows(y0, y1, exposure) {
-        const ret = wasm.tracer_preview_rows(this.__wbg_ptr, y0, y1, exposure);
+    preview_rows(y0, y1, exposure, tone) {
+        const ret = wasm.tracer_preview_rows(this.__wbg_ptr, y0, y1, exposure, tone);
         var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
         return v1;
     }
     /**
-     * Adds raw rows from `band_data` taken at `samples` passes; call once per band, then `set_samples`.
+     * Puts rows from `band_data` in place.
      * @param {number} y0
      * @param {Float32Array | number[]} data
      */
@@ -121,6 +268,16 @@ export class Tracer {
         return ret >>> 0;
     }
     /**
+     * A physical sky, 22 floats: sun direction xyz, sun power (20 is midday), haze 1..12, cloud cover 0..1, cloud size,
+     * cloud seed, night (1 makes the sun a moon), horizon glow rgb, ground rgb, sun radius in degrees, sky strength, tint rgb, stars, high cloud.
+     * @param {Float32Array | number[]} p
+     */
+    set_atmosphere(p) {
+        const ptr0 = passArrayF32ToWasm0(p, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_atmosphere(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
      * position xyz, target xyz, up xyz, vertical fov (degrees), aperture radius, focus distance.
      * @param {Float32Array | number[]} c
      */
@@ -130,6 +287,15 @@ export class Tracer {
         wasm.tracer_set_camera(this.__wbg_ptr, ptr0, len0);
     }
     /**
+     * Camera movement while the shutter is open: how far the position and the target travel. Call after `set_camera`.
+     * @param {Float32Array | number[]} d
+     */
+    set_camera_motion(d) {
+        const ptr0 = passArrayF32ToWasm0(d, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_camera_motion(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
      * horizon rgb, zenith rgb, ground rgb, intensity, sun direction xyz (towards the sun), sun rgb (radiance), sun angular radius in degrees.
      * @param {Float32Array | number[]} e
      */
@@ -137,6 +303,22 @@ export class Tracer {
         const ptr0 = passArrayF32ToWasm0(e, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         wasm.tracer_set_env(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * density per metre (0 turns fog off), how fast it thins with height, base height, forward scattering 0..0.95, tint rgb, reach in metres.
+     * @param {Float32Array | number[]} f
+     */
+    set_fog(f) {
+        const ptr0 = passArrayF32ToWasm0(f, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_fog(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
+     * A different number gives a different noise pattern; use the frame number in a movie.
+     * @param {number} n
+     */
+    set_frame(n) {
+        wasm.tracer_set_frame(this.__wbg_ptr, n);
     }
     /**
      * 12 floats per light: position xyz, radiant intensity rgb, spot axis xyz (pointing away from the
@@ -149,10 +331,29 @@ export class Tracer {
         wasm.tracer_set_lights(this.__wbg_ptr, ptr0, len0);
     }
     /**
+     * `mats`: 32 floats per material, see src/film/materials.js.
+     * @param {Float32Array | number[]} mats
+     */
+    set_materials(mats) {
+        const ptr0 = passArrayF32ToWasm0(mats, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_materials(this.__wbg_ptr, ptr0, len0);
+    }
+    /**
      * @param {number} n
      */
     set_max_bounces(n) {
         wasm.tracer_set_max_bounces(this.__wbg_ptr, n);
+    }
+    /**
+     * Keep only these rows (`y0, y1` pairs, starting on multiples of 8), so several workers on a phone do not each hold a whole picture.
+     * `band_data` and `preview_rows` then work for these rows only; `grade` and `image` need a tracer that holds every row.
+     * @param {Uint32Array | number[]} pairs
+     */
+    set_rows(pairs) {
+        const ptr0 = passArray32ToWasm0(pairs, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.tracer_set_rows(this.__wbg_ptr, ptr0, len0);
     }
     /**
      * @param {number} n
@@ -161,6 +362,7 @@ export class Tracer {
         wasm.tracer_set_samples(this.__wbg_ptr, n);
     }
     /**
+     * One mesh, one copy, short materials: what the 3D page and older callers send.
      * `pos` and `nrm` hold 9 floats per triangle (three vertices, xyz). `tri_mat` has one index per triangle.
      * `mats` has 12 floats per material: albedo rgb, metallic, roughness, emissive rgb, transmission, clearcoat, ior, (spare).
      * @param {Float32Array | number[]} pos
@@ -193,11 +395,29 @@ export class Tracer {
         wasm.tracer_set_scene(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
     }
     /**
+     * Stop sampling 8 x 8 tiles whose noise is below this share of their brightness (0.02 is clean, 0 never stops).
+     * @param {number} noise
+     */
+    set_stop(noise) {
+        wasm.tracer_set_stop(this.__wbg_ptr, noise);
+    }
+    /**
+     * rain 0..1, share of windows that are lit 0..1, seconds (moves water), brightest single sample allowed.
+     * @param {number} wet
+     * @param {number} lit
+     * @param {number} time
+     * @param {number} clamp
+     */
+    set_weather(wet, lit, time, clamp) {
+        wasm.tracer_set_weather(this.__wbg_ptr, wet, lit, time, clamp);
+    }
+    /**
+     * Triangles as seen: a mesh placed 100 times counts 100 times.
      * @returns {number}
      */
     triangles() {
         const ret = wasm.tracer_triangles(this.__wbg_ptr);
-        return ret >>> 0;
+        return ret;
     }
     /**
      * @returns {number}
@@ -275,6 +495,13 @@ function getUint8ArrayMemory0() {
 function passArray32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
     getUint32ArrayMemory0().set(arg, ptr / 4);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }

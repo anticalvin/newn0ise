@@ -7,6 +7,7 @@
      node tools/n0.mjs 3d scene.json --out scene.glb     a scene of made shapes with modifiers, as a picture (.png), a movie (.mp4) or a model (.glb)
      node tools/n0.mjs fx photo.jpg newsprint --set cell=8 --out print.png
      node tools/n0.mjs sketch flow --set hue=20 --seconds 4 --out flow.mp4
+     node tools/n0.mjs film new street --out scene.json   whole scenes, camera shots and movies: film guide, film render scene.json --draft, --out film.mp4
      node tools/n0.mjs poster …      node tools/n0.mjs model …            the full design and modeling tools */
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {dirname,extname,resolve} from 'node:path';
@@ -16,6 +17,7 @@ const [cmd,...rest] = process.argv.slice(2), here = dirname(fileURLToPath(import
 const pass = file => process.exit(spawnSync(process.execPath,[resolve(here,file),...rest],{stdio:'inherit'}).status ?? 1);
 if (cmd === 'poster' || cmd === 'design') pass('design/cli.mjs');
 if (cmd === 'model') pass('model.mjs');
+if (cmd === 'film') { await (await import('./film/cli.mjs')).filmMain(rest); process.exit(0); }
 const flags = {}, pos = []; for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (!a.startsWith('--')) { pos.push(a); continue; } const k = a.slice(2); if (['json','no-shadow'].includes(k)) flags[k] = true; else { if (rest[i+1] === undefined) die(`--${k} needs a value.`); (flags[k] ||= []).push(rest[++i]); } }
 const one = k => flags[k]?.at?.(-1), number = k => { const v = one(k); if (v === undefined) return undefined; const n = Number(v); if (!Number.isFinite(n)) die(`--${k} must be a number.`); return n; };
 const {find,library,plan,runRecipe,createMaker,GUIDE} = {...await import('./design/make.mjs'),...await import('./design/guide.mjs')};
