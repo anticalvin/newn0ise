@@ -216,22 +216,25 @@
   /* ---- opening and closing ---- */
   for (const [id,name] of Object.entries(tabs)) { const b = btn('',name,() => { tab = id; hap(4); rebuild(); }); b.dataset.tab = id; b.setAttribute('role','tab'); q('.mo-tabs').append(b); }
   const bar = document.querySelector('.mobilebar [data-motion]');
+  let fromTimeline = false;
   function show(which) {
     if (which && tabs[which]) tab = which;
     if (open) { rebuild(); return; }
     if (stage.classList.contains('viewspatial')) { M().notice('Switch to Canvas to animate layers.'); return; }
-    M().sheet('canvas'); if (T().open) T().toggle();
-    open = true; panel.hidden = false; document.body.classList.add('motioning'); toggle.setAttribute('aria-expanded','true'); toggle.classList.add('nst-active'); key = signature(); rebuild(); requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    M().sheet('canvas'); if (T().open) { T().toggle(); fromTimeline = true; } else fromTimeline = false;
+    open = true; panel.hidden = false; document.body.classList.add('motioning'); toggle.setAttribute('aria-expanded','true');  key = signature(); rebuild(); requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
   function hide() {
-    if (!open) return; stopRun(); T().pause(); open = false; panel.hidden = true; document.body.classList.remove('motioning'); toggle.setAttribute('aria-expanded','false'); toggle.classList.remove('nst-active');
+    if (!open) return; stopRun(); T().pause(); open = false; panel.hidden = true; document.body.classList.remove('motioning'); toggle.setAttribute('aria-expanded','false'); 
     if (tileRaf) { cancelAnimationFrame(tileRaf); tileRaf = 0; }
     /* leave the artwork on a frame where nothing is half-way in */
     const s = A.settled(doc()); if ((doc().time || 0) < s) T().seek(s);
+    if (fromTimeline) { fromTimeline = false; if (!T().open) T().toggle(); }
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))); (M().mobile.matches && bar ? bar : toggle).focus({preventScroll:true});
   }
-  const toggle = btn('nst-toggle mo-toggle','Motion',() => open ? hide() : show()); toggle.title = 'Animate layers, set keyframes and add music'; toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-controls','motionPanel');
-  document.querySelector('.nst-toggle')?.before(toggle); if (bar) bar.onclick = () => show();
+  /* Motion belongs to the timeline: it opens from there (or from a layer's Animate) and hands back to it */
+  const toggle = btn('mo-toggle','Animate',() => open ? hide() : show()); toggle.title = 'Animate layers, set keyframes and add music'; toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-controls','motionPanel');
+  document.querySelector('#nst-timeline [data-nst=animate]')?.before(toggle); if (bar) bar.onclick = () => { if (open) hide(); T().toggle(); };
   q('[data-mo=done]').onclick = hide;
   q('[data-mo=play]').onclick = () => { hap(); if (run || T().playing) { stopRun(); T().pause(); paint(); } else { T().seek(0); T().play(); } };
   panel.addEventListener('keydown',e => { if (e.key === 'Escape') { e.stopPropagation(); hide(); } });

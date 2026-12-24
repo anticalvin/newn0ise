@@ -200,6 +200,8 @@ const StudioDocument = (() => {
         opacity:number(item.opacity,100,0,100),scale:number(item.scale,100,1,2000),
         blend:blends.has(item.blend) ? item.blend : 'source-over'
       });
+      /* Fill fades the layer's own pixels and leaves its styles (shadow, glow, outline) at full strength */
+      if (Number.isFinite(item.fillOpacity) && item.fillOpacity < 100) l.fillOpacity = clamp(item.fillOpacity,0,100);
       if (Number.isFinite(item.start) && Number.isFinite(item.dur) && item.dur > 0) { l.start = number(item.start,0,0,6000); l.dur = number(item.dur,1,.05,6000); }
       if (l.type === 'video') {
         if (typeof item.videoId !== 'string' || !item.videoId) throw new Error('This project contains an invalid video.');
@@ -294,6 +296,8 @@ const StudioDocument = (() => {
         l.font = typeof item.font === 'string' && /^[A-Za-z0-9 ]{2,40}$|^(sans-serif|serif|monospace)$/.test(item.font) ? item.font : 'sans-serif';
         if (Number.isFinite(item.fontWeight)) l.fontWeight = Math.max(100,Math.min(900,Math.round(item.fontWeight/100)*100));
         l.fontSize = number(item.fontSize,96,8,600);
+        if (['center','right'].includes(item.align)) l.align = item.align;
+        if (Number.isFinite(item.lineHeight)) l.lineHeight = clamp(item.lineHeight,.6,3);
         if (Number.isFinite(item.letterSpacing) && item.letterSpacing) l.letterSpacing = Math.max(-200,Math.min(1000,Math.round(item.letterSpacing)));
         /* editable warp: the text stays text; style and bend are just two numbers on the layer */
         if (item.warp && typeof item.warp === 'object' && ['arc','arch','bulge','flag','wave','rise','fisheye'].includes(item.warp.style)) l.warp = {style:item.warp.style,bend:number(item.warp.bend,30,-100,100)};
