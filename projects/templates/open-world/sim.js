@@ -69,7 +69,7 @@ export class Sim {
       return [id,mk(geometry,material)];
     }));
     { const {geometry,material}=trafficModel(false,true); this.fleet.distant=mk(geometry,material); this.fleet.distant.castShadow=false; }   // any car more than 110 m off
-    this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
+    this.cars=this.fleet.sedan;this.waiting=[];
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => inShadow(new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true })), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
     const P = this.parts = {
@@ -166,12 +166,12 @@ export class Sim {
   }
   /* how sharp the corner is between two streets at a node, as the cosine: 1 straight on, 0 a square corner */
   bend(e, o, at) { const n = this.graph.nodes.get(at), p = this.graph.nodes.get(e.a.k === at ? e.b.k : e.a.k), q = this.graph.nodes.get(o.a.k === at ? o.b.k : o.a.k); if (!n || !p || !q) return 1; const ax = n.x - p.x, az = n.z - p.z, bx = q.x - n.x, bz = q.z - n.z; return (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1); }
-  /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z] */
-  lane(e, from, d, dodge = 0) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = Math.hypot(B.x - A.x, B.z - A.z) || 1, hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = carSide(e.r) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
+  /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z]. Null when that street's end has been unloaded behind the traffic */
+  lane(e, from, d, dodge = 0) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = A && B ? Math.hypot(B.x - A.x, B.z - A.z) || 1 : 0; if (!L) return null; const hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = carSide(e.r) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
   /* round the corner instead of a jump from one lane to the next: a curve over the last and first few metres of the two streets */
   corner(a, e) {
     const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, gone = e.len - room, on = a.nx && room < 11, off = !on && a.pv && gone < 11; if (!on && !off) return false; const from = on ? e : a.pv.e, to = on ? a.nx.e : e, at = on ? a.nx.at : a.pv.at; if (off && (a.dir > 0 ? a.ak : a.bk) !== at) return false; const R = Math.min(9, from.len * .42, to.len * .42), d = on ? room : gone; if (d >= R || R < 1) return false;
-    const F = this.lane(from, from.a.k === at ? from.b.k : from.a.k, from.len - R, a.dodge || 0), T = this.lane(to, at, R, a.dodge || 0), x = F[2] * T[3] - F[3] * T[2], u = on ? .5 - d / R * .5 : .5 + d / R * .5; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const k = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (k > 0 && k < R * 3.2) { cx = F[0] + F[2] * k; cz = F[1] + F[3] * k; } }
+    const F = this.lane(from, from.a.k === at ? from.b.k : from.a.k, from.len - R, a.dodge || 0), T = this.lane(to, at, R, a.dodge || 0); if (!F || !T) return false; const x = F[2] * T[3] - F[3] * T[2], u = on ? .5 - d / R * .5 : .5 + d / R * .5; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const k = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (k > 0 && k < R * 3.2) { cx = F[0] + F[2] * k; cz = F[1] + F[3] * k; } }
     const v = 1 - u, dx = 2 * v * (cx - F[0]) + 2 * u * (T[0] - cx), dz = 2 * v * (cz - F[1]) + 2 * u * (T[1] - cz); a.x = v * v * F[0] + 2 * v * u * cx + u * u * T[0] + (a.ox || 0); a.z = v * v * F[1] + 2 * v * u * cz + u * u * T[1] + (a.oz || 0); if (dx || dz) a.yaw = Math.atan2(dx, dz) + (a.twist || 0); return true;
   }
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
@@ -315,14 +315,14 @@ export class Sim {
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.taxis, this.time, this.hour ?? 12);
+      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
       else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
-    this.cells = cells; this.taxis = taxis;
+    this.cells = cells; this.waiting = taxis;
     this.contacts(cells);
     for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get(cellOf(Math.floor(p.x / 14) + i, Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it

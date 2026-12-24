@@ -94,3 +94,12 @@ test('drivers brake for a corner and drive round it on a curve, with no jump and
   const c = sim.actors.get('t#c'); let last = null, jump = 0, turn = 0, slow = 99, fast = 0; run(sim, 22, () => { if (last) { jump = Math.max(jump, Math.hypot(c.x - last.x, c.z - last.z)); let d = Math.abs(c.yaw - last.yaw); if (d > Math.PI) d = 2 * Math.PI - d; turn = Math.max(turn, d); } last = { x: c.x, z: c.z, yaw: c.yaw }; if (c.x > 175 && c.z < 25) slow = Math.min(slow, c.v); fast = Math.max(fast, c.v); }, 180, 20);
   assert.ok(c.z > 30, 'got round: ' + c.x.toFixed(0) + ', ' + c.z.toFixed(0)); assert.ok(fast > 8 && slow < 5.2, 'slows down: ' + slow); assert.ok(jump < .9, 'no jump: ' + jump.toFixed(2)); assert.ok(turn < .25, 'no snap: ' + turn.toFixed(2));
 });
+test('people choose errands on the very first frame, before any taxi has been counted', () => {
+  const start = () => { const g = grid(), sim = new Sim(g), e = g.byTile.get('t')[0]; for (let k = 0; k < 40; k++) sim.actors.set('t#p' + k, { id: 't#p' + k, kind: 'ped', ak: e.a.k, bk: e.b.k, t: (k + 1) / 42, dir: 1, speed: 1, seed: k * 97 + 5, hue: k / 40, x: 0, z: 0, yaw: 0 }); sim.rng = () => 0; sim.doors = () => []; return sim; };
+  const sim = start(); assert.ok(Array.isArray(sim.waiting), 'the taxis waiting are a list from the start'); sim.update(.05, 60, 0);
+  const bad = start(); bad.waiting = bad.fleet.taxi; assert.throws(() => bad.update(.05, 60, 0), /not iterable/);   // the old fault: this proves the case above really reaches that line
+});
+test('a car on a corner carries on when the street behind it, or the one ahead, has been unloaded', () => {
+  for (const far of ['pv', 'nx']) { const g = grid(), sim = new Sim(g), l = g.byTile.get('t'), e = l[0], a = { id: 't#c0', kind: 'car', ak: e.a.k, bk: e.b.k, t: far === 'pv' ? .02 : .98, dir: 1, x: 0, z: 0, yaw: 0 }, at = far === 'pv' ? e.a.k : e.b.k, o = [...g.nodes.get(at).edges].find(q => q !== e); a[far] = { e: o, at };
+    assert.ok(sim.corner(a, e), 'curves while both streets are there'); g.nodes.delete(o.a.k === at ? o.b.k : o.a.k); assert.equal(sim.corner(a, e), false); assert.ok(sim.place(a)); assert.ok(Number.isFinite(a.x + a.z + a.yaw)); }
+});
