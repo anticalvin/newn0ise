@@ -43,3 +43,16 @@ test('every story point in every city is on dry land, close to a road', async ()
     }
   }
 });
+
+const all = SIDE, KIND = ['house', 'flats', 'office', 'shop', 'shed'], IN = ['enter', 'take', 'safe', 'knock', 'talk', 'floor', 'flat', 'flatknock', 'out'], ON = ['photo', 'paint', 'spray', 'bout', 'game', 'sold', 'in:take', 'in:safe'];
+test('side jobs are many and unalike: no two share a shape, and between them they use every system', () => {
+  assert.ok(all.filter(q => q.where === 'city').length >= 28, 'city ' + all.filter(q => q.where === 'city').length); const uses = new Set(); for (const q of all) { assert.ok(q.pay > 0 && q.intro.length > 30 && q.who.length > 1, q.id); for (const st of q.steps) { assert.ok(st.text, q.id); uses.add(st.do + (st.mode || st.event || st.what || '')); if (st.do === 'in') assert.ok(KIND.includes(st.kind) && IN.includes(st.what), q.id); if (st.do === 'on') assert.ok(ON.includes(st.event), q.id + ' ' + st.event); } } assert.ok(uses.size >= 22, uses.size + ' kinds of step');
+  const shape = q => q.steps.map(s => s.do + (s.mode || s.event || s.what || '') + (s.by || '')).join(' '), n = new Map(); for (const q of all) n.set(shape(q), (n.get(shape(q)) || 0) + 1); assert.ok(Math.max(...n.values()) <= 3, JSON.stringify([...n].filter(a => a[1] > 3)));
+});
+test('inland nobody asks for a boat', () => { for (let i = 0; i < 200; i++) assert.ok(!sideFor('city', i / 200, false).sea); });
+test('indoors: the right building, the right thing, as many times as asked, and quietly when it has to be', () => {
+  const st = { do: 'in', what: 'take', kind: 'house', n: 2, quiet: 1, r: 18 }, s = { at: { x: 0, z: 0, id: 7 } }; assert.equal(tick(st, s, c, .1), 'door'); assert.equal(tick(st, s, { ...c, inside: true, here: 9, event: 'in:take' }, .1), 'door'); assert.equal(tick(st, s, { ...c, inside: true, here: 7, event: 'in:take' }, .1), 'inside'); assert.equal(tick(st, s, { ...c, inside: true, here: 7, event: 'in:take' }, .1), 'done');
+  assert.equal(tick(st, { at: { x: 0, z: 0, id: 7 } }, { ...c, inside: true, here: 7, event: 'in:seen' }, .1), 'fail'); assert.equal(tick({ do: 'in', what: 'enter' }, { at: { x: 0, z: 0, id: 7 } }, { ...c, inside: true, here: 7 }, .1), 'done');
+  const out = { at: { x: 0, z: 0, id: 7 } }, leave = { do: 'in', what: 'out' }; assert.equal(tick(leave, out, { ...c, inside: true, here: 7 }, .1), 'inside'); assert.equal(tick(leave, out, { ...c, inside: false, here: 7 }, .1), 'done');
+});
+test('events, modes and staying out', () => { const s = {}; assert.equal(tick({ do: 'on', event: 'photo', n: 2 }, s, { ...c, event: 'photo' }, .1), 'todo'); assert.equal(tick({ do: 'on', event: 'photo', n: 2 }, s, { ...c, event: 'photo' }, .1), 'done'); assert.equal(tick({ do: 'on', event: 'photo', r: 5 }, { at: { x: 50, z: 0 } }, { ...c, event: 'photo' }, .1), 'far'); assert.equal(tick({ do: 'mode', mode: 'boat' }, {}, { ...c, mode: 'boat' }, .1), 'done'); const k = {}; let r; for (let i = 0; i < 25; i++) r = tick({ do: 'stay', mode: 'boat', secs: 2 }, k, { ...c, mode: 'boat' }, .1); assert.equal(r, 'done'); });

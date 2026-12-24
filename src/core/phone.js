@@ -110,7 +110,7 @@ export function createPhone(app) {
     if (!d.want) return; d.want = false;
     try {
       const src = app.renderer.domElement, w = 480, h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
-      st.addPhoto({ id: 'p' + Date.now().toString(36), t: st.time(), place: host.placeName(), selfie: !!d.selfie, url: c.toDataURL('image/jpeg', 0.72) }); ev.emit('phone.photo', { count: S.get('phone.photos') });
+      st.addPhoto({ id: 'p' + Date.now().toString(36), t: st.time(), place: host.placeName(), selfie: !!d.selfie, url: c.toDataURL('image/jpeg', 0.72) }); ev.emit('phone.photo', { count: S.get('phone.photos') }); if (app.geo?.life) app.geo.life.event = 'photo';
       const f = d.camEl && d.camEl.querySelector('#cam-flash'); if (f) { f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; }); } const th = d.camEl && d.camEl.querySelector('#cam-thumb'); if (th) th.style.backgroundImage = 'url(' + st.photos()[0].url + ')';
       host.cue('shutter'); host.hap(18);
     } catch (e) { app.ui && app.ui.toast('Could not save the photo: ' + (e.message || e)); }
