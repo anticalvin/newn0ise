@@ -87,7 +87,7 @@ export class StreetLife {
     for (const k in S.stalls) { const l = S.stalls[k], m = new THREE.InstancedMesh(stallShape(k), this.mat, l.length); m.name = 'stall ' + k; S.stands[k] = m; m.castShadow = m.receiveShadow = true; m.userData.shared = true; l.forEach(([x, z, yaw], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x - t.ox, w.groundAt(x, z), z - t.oz), q.setFromAxisAngle(up, yaw), one))); m.computeBoundingSphere(); S.group.add(m); }
     // the people of the street's scenes, and what they sell
     { const P = w.stage?.people(t); if (P) { S.vendors.push(...P.vendors); (S.fires ||= []).push(...P.fires); S.cast = P.people; } }
-    this.leisure.build(t, S); S.key = t.places; t.group.add(S.group); t.vendors = S.vendors; return S;
+    this.leisure.build(t, S); S.key = t.lived; t.group.add(S.group); t.vendors = S.vendors; return S;
   }
   /* somebody minds every spaza, behind the counter and facing the door side */
   keepers() {
@@ -102,8 +102,8 @@ export class StreetLife {
   boxes(x, z) { const out = []; for (const S of this.sets.values()) for (const k in S.stalls) for (const [a, b, yaw, gone] of S.stalls[k]) if (!gone && Math.abs(a - x) < 9 && Math.abs(b - z) < 9) { const [hw, hd, h, oz] = k === 'barber' ? [.3, .3, .6, .1] : k === 'clothes' ? [1.1, .12, .8, .3] : k === 'shoes' ? [1.05, .42, .6, .12] : [1.05, .4, .45, .05]; out.push({ c: [a + Math.sin(yaw) * oz, this.w.groundAt(a, b) + h, b + Math.cos(yaw) * oz], h: [hw, h, hd], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] }); } return out; }
   clear() { for (const S of this.sets.values()) this.drop(S); this.sets.clear(); this.kept?.clear(); this.leisure.clear(); }
   update(dt) {
-    this.leisure.update(dt, this.sets.values()); if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .4; const w = this.w, f = w.focus(); if (w.home || w.profile) return; this.keepers(); for (const [k, S] of this.sets) if (w.tiles.get(k) !== S.t || S.sim !== w.sim || S.key !== S.t.places) { this.drop(S); this.sets.delete(k); }
-    this.crowd(f); let best = null, bd = 900; for (const t of w.tiles.values()) { if (this.sets.has(t.key) || t.state !== 'ready' || !t.places || w.tilePending(t.ox + 500, t.oz + 500)) continue; const d = Math.hypot(t.ox + 500 - f.x, t.oz + 500 - f.z); if (d < bd) { bd = d; best = t; } } if (best) this.sets.set(best.key, this.build(best)); this.stats.people = [...this.sets.values()].reduce((n, S) => n + S.ids.length, 0);
+    this.leisure.update(dt, this.sets.values()); if ((this.slow = (this.slow || 0) - dt) > 0) return; this.slow = .4; const w = this.w, f = w.focus(); if (w.home || w.profile) return; this.keepers(); for (const [k, S] of this.sets) if (w.tiles.get(k) !== S.t || S.sim !== w.sim || S.key !== S.t.lived) { this.drop(S); this.sets.delete(k); }
+    this.crowd(f); let best = null, bd = 900; for (const t of w.tiles.values()) { if (this.sets.has(t.key) || t.state !== 'ready' || !t.lived || w.tilePending(t.ox + 500, t.oz + 500)) continue; const d = Math.hypot(t.ox + 500 - f.x, t.oz + 500 - f.z); if (d < bd) { bd = d; best = t; } } if (best) this.sets.set(best.key, this.build(best)); this.stats.people = [...this.sets.values()].reduce((n, S) => n + S.ids.length, 0);
   }
   /* someone standing or sitting within reach, to greet */
   /* the people of street scenes come to life within 230 m of you and go again past 300 m: far out of sight, so nobody pops up, and there can be plenty of them */
