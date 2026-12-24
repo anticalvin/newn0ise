@@ -33,6 +33,14 @@ export function makeLook(n, seed = 11, skins = SKIN, part = null) {
 
 const lowTier = () => typeof matchMedia === 'function' && (matchMedia('(pointer:coarse)').matches || innerWidth < 700);
 
+const MAPS = ['map', 'alphaMap', 'normalMap', 'roughnessMap'], drawn = t => !t || !!(t.image && (t.image.width || t.image.videoWidth) && t.image.complete !== false);
+/** Wait until every picture on a body has arrived. Clothes are cut out by their picture's alpha, so until it is here they are not drawn at all and the person stands there bare. A picture that never comes leaves plain, solid cloth. */
+export async function dressed(root, ms = 12000) {
+  const mats = new Set(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); }); const waiting = () => [...mats].some(m => MAPS.some(k => !drawn(m[k]))), t0 = performance.now();
+  while (waiting() && performance.now() - t0 < ms) await new Promise(r => setTimeout(r, 40));
+  let bare = 0; for (const m of mats) for (const k of MAPS) if (!drawn(m[k])) { m[k] = null; if (k === 'map' || k === 'alphaMap') { m.alphaTest = 0; m.alphaToCoverage = false; m.transparent = false; } m.needsUpdate = true; bare++; } return bare;
+}
+
 export class BuilderChars {
   constructor(app, o = {}) {
     this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 18); this.range = o.range || (lowTier() ? 24 : 34);
@@ -51,7 +59,7 @@ export class BuilderChars {
   makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
   async makeNow(look, name) {
     const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
-    h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name), T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
+    h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
   }
   async init() {

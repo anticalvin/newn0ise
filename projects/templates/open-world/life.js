@@ -19,7 +19,7 @@ import { GIVES, placeJob } from './daily-rules.js';
 import { palette } from './rig.js';
 import { boxPush } from './solid.js';
 import { Turf } from './turf.js';
-import { Finds } from './finds.js';
+import { Finds, KINDS } from './finds.js';
 import { dress, lookOf } from './looks.js';
 import { STARS } from './police.js';
 
@@ -225,6 +225,20 @@ export class Life {
     for (const o of this.folk?.values() || []) if (this.offer(o)) at(o.x, o.z, () => { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-16, -11, 32, 22, 11); c.fill(); c.fillStyle = '#121314'; for (const i of [-1, 0, 1]) { c.beginPath(); c.arc(i * 8, 0, 2.8, 0, 7); c.fill(); } });
     c.fillStyle = '#fff'; if (this.van?.x) at(this.van.x, this.van.z, () => { c.fillRect(-11, -8, 22, 16); c.fillStyle = '#121314'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText('R', 0, 5); });
     c.fillStyle = '#ff5a4d'; for (const f of this.foes) if (!f.out) at(f.ac.pos.x + w.origin.x, f.ac.pos.z + w.origin.z, () => { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); }); for (const u of w.police?.units || []) at(u.x, u.z, () => { c.fillStyle = '#5b8cff'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); });
+  }
+  /* what there is to do from here, for the phone: people with work, shops and workshops, things worth finding. Finds only say what kind of thing and roughly where */
+  around() {
+    const w = this.w, me = w.focus(), out = [], put = (id, name, sub, icon, tab, x, z, o) => { const dist = Math.hypot(x - me.x, z - me.z); if (dist < 4000) out.push({ id, name, sub, icon, tab, x, z, dist, ...o }); }; for (const o of this.folk?.values() || []) { const q = this.offer(o); if (q) put(o.id, q.name, o.name + ' · R ' + q.pay, 'person', 'work', o.x, o.z, { job: true }); }
+    const KIND = { spaza: 'Spaza shop', guns: 'Gun shop', jeweller: 'Jeweller', garage: 'Mechanic', gym: 'Gym' }, n = {}; for (const s of [...this.stalls.all()].sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))) { if ((n[s.kind] = (n[s.kind] || 0) + 1) > 3) continue; const p = this.stalls.front(s); put(s.id, s.name || KIND[s.kind], KIND[s.kind] || 'Shop', s.kind === 'garage' ? 'car' : 'market', 'shop', p.x, p.z); }
+    for (const [id, f] of this.finds.on) if (f.x !== undefined && !this.finds.me[id]) put('find-' + id, KINDS[f.kind][0], 'Somebody mentioned it', 'info', 'see', f.x, f.z); return out.sort((a, b) => a.dist - b.dist).slice(0, 24);
+  }
+  /* somebody brings your car to the nearest kerb */
+  valet(fee) {
+    const w = this.w, me = w.walker, c = w.car; if (w.driving || w.tour.mode || this.rides.on) return 'Get out first'; if (w.home) return 'Go outside first'; if (w.police?.stars) return 'Not with the police after you'; if (w.play.record.credits < fee) return 'Not enough money'; if (c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < 25) return 'It is right here'; const n = w.graph.nearest(me.x, me.z, 120, true); if (!n) return 'No road close enough';
+    const p = this.spot(n.edge, Math.max(.1, Math.min(.9, n.t)), 1, -1.3), e = n.edge; this.pay(-fee); w.shell.fade(() => { Object.assign(c, { x: p.x, z: p.z, yaw: Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), speed: 0, lat: 0, spin: 0, steer: 0, pitch: 0, roll: 0, air: false }); c.y = w.groundAt(p.x, p.z); c.root.visible = true; c.apply(w.origin.x, w.origin.z); w.save(); }); w.a.phone?.close(); w.say('Your car is at the kerb', 3000); return '';
+  }
+  log() {
+    const w = this.w, num = v => Math.round(v || 0).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' '), D = this.data, K = this.garages.kept.length, bag = this.daily.goods.in('bag').length; return [['Money', 'R ' + num(w.play.record.credits), 'In your pocket'], ['Jobs done', num(Object.keys(D.done).length), 'For people you met'], ['Finds', num(this.finds.count), 'Out in the country'], ['Cars kept', num(K), 'At the mechanic'], ['Things carried', num(bag), 'In your bag'], ['Places', num(Object.keys(D.towns).length + Object.keys(D.cities).length), 'Towns and cities seen']];
   }
   /* for the objective panel */
   brief() { const Q = this.quest; if (!Q || !Q.step) return null; const st = Q.step, s = Q.s, me = this.w.driving ? this.w.car : this.w.walker; return { name: Q.q.name, text: st.do !== 'ride' && WORD[s.word] && s.word !== 'ready' && s.word !== 'holding' ? st.text + ' · ' + WORD[s.word] : st.text, left: st.limit ? Math.max(0, Math.ceil((s.limit || st.limit) - s.t)) : null, d: s.at ? Math.hypot(s.at.x - me.x, s.at.z - me.z) : null }; }

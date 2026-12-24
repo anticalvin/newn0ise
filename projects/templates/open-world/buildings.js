@@ -206,12 +206,26 @@ export function farColours(b, area, region) {
 }
 /* buildings with a shape of their own elsewhere: the two cable stations (cableway.js). Their footprints stay solid here. */
 const OWN_SHAPE = new Set([28198399, 28198401]);
+/* Two walls in the same place flicker against each other: parts of one tower that share an outline, or one building mapped twice. Every piece that shares a stretch of wall with a taller one, facing the same way,
+   steps back a few centimetres behind it. Returns Map(points -> how many steps back). Points are in decimetres. */
+export function stepsBack(buildings) {
+  const L = [], out = new Map(), lines = new Map(); for (const b of buildings) for (const q of b.parts?.length ? b.parts : [b]) { let A = 0; const p = q.p, n = p.length; for (let i = 0; i < n; i += 2) A += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1]; L.push({ p, h: q.h || 0, mh: q.mh || 0, n: L.length, s: A > 0 ? 1 : -1 }); }
+  for (const q of L) for (let i = 0; i < q.p.length; i += 2) { const j = (i + 2) % q.p.length, ax = q.p[i], az = q.p[i + 1], l = Math.hypot(q.p[j] - ax, q.p[j + 1] - az); if (l < 12) continue; const ux = (q.p[j] - ax) / l * q.s, uz = (q.p[j + 1] - az) / l * q.s, t = ax * ux + az * uz, w = { q, ux, uz, o: ax * uz - az * ux, a: Math.min(t, t + l * q.s), b: Math.max(t, t + l * q.s) }, a = Math.round(Math.atan2(uz, ux) / .05), o = Math.round(w.o / 6); w.k = a * 1e5 + o; const k = w.k; (lines.get(k) || lines.set(k, []).get(k)).push(w); }
+  const behind = new Map(); for (const l of lines.values()) for (const w of l) for (let a = -1; a < 2; a++) for (let o = -1; o < 2; o++) for (const v of lines.get(w.k + a * 1e5 + o) || []) {
+    if (v.q === w.q || v.q.h < w.q.h || v.q.h === w.q.h && v.q.n > w.q.n) continue; if (Math.min(v.q.h, w.q.h) - Math.max(v.q.mh, w.q.mh) < .3 || Math.abs(v.o - w.o) > 1.2 || Math.min(v.b, w.b) - Math.max(v.a, w.a) < 6 || v.ux * w.ux + v.uz * w.uz < .998) continue; (behind.get(w.q) || behind.set(w.q, new Set()).get(w.q)).add(v.q); }
+  for (const q of [...behind.keys()].sort((a, b) => b.h - a.h || a.n - b.n)) out.set(q.p, Math.min(4, 1 + Math.max(...[...behind.get(q)].map(v => out.get(v.p) || 0)))); return out;
+}
+/* a ring moved inward by d metres */
+export function inset(xs, zs, d, sign) {
+  const n = xs.length, X = [], Z = [], N = xs.map((x, i) => { const j = (i + 1) % n, l = Math.hypot(xs[j] - x, zs[j] - zs[i]) || 1; return [-(zs[j] - zs[i]) / l * sign, (xs[j] - x) / l * sign]; }); for (let i = 0; i < n; i++) { const a = N[(i + n - 1) % n], b = N[i], k = d / Math.max(.35, 1 + a[0] * b[0] + a[1] * b[1]); X.push(xs[i] + (a[0] + b[0]) * k); Z.push(zs[i] + (a[1] + b[1]) * k); } return [X, Z];
+}
 export function buildGeometry(tile, height, filter, opt = {}) {
+  const back = tile.stepsBack ||= stepsBack(tile.buildings);
   const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3 || OWN_SHAPE.has(owner.id)) return;
-    const xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
-    const A = ringArea(xs, zs); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
+    let xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
+    const A = ringArea(xs, zs); if (back.has(p)) [xs, zs] = inset(xs, zs, back.get(p) * .07, A > 0 ? 1 : -1); if (Math.abs(A) < (b.post ? .05 : isPart ? 1.5 : 4)) return;
     let cx = 0, cz = 0, gmin = 1e9; for (let i = 0; i < n; i++) { cx += xs[i]; cz += zs[i]; gmin = Math.min(gmin, height(xs[i], zs[i])); } cx /= n; cz /= n;
     const gdense = footprintGroundMin(xs, zs, height, gmin);   // the foundation reaches the lowest ground under the whole footprint, so a building on a slope never hovers over its downhill side
     // Occupied floors sit uphill. Retaining walls reach the downhill edge.

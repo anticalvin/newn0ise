@@ -116,7 +116,7 @@ export class Device {
   syncSkin() { this.realHand(); const m = this.a.player && this.a.player.character && this.a.player.character.mats; if (m && m[0] && m[0].color && m[2] && m[2].color) { this.sleeve.color.copy(m[0].color).multiplyScalar(0.75); this.skin.color.copy(m[2].color); } }
   // ---- per frame ----
   update(dt) {
-    this.t += dt; const P = this.a.player, tgt = this.open && !this.full ? 1 : 0; this.amt += (tgt - this.amt) * Math.min(1, dt * 7);
+    this.t += dt; if (this.open) this.realHand(); const P = this.a.player, tgt = this.open && !this.full ? 1 : 0; this.amt += (tgt - this.amt) * Math.min(1, dt * 7);
     if (this.amt < 0.003 && !this.open) { this.amt = 0; this.root.visible = false; this.showBody(true); return; }
     if (this.open && (!P || !this.playing() || (!P.alive && !this.foreign()))) this.close();
     this.place();

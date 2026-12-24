@@ -395,6 +395,16 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 - **Petrol stations.** Measured: 509 of the 533 in the three detailed cities have a shop you can walk into. The other 24 have no room for one.
 - **Traffic.** Up to 130 cars per square in the cities (was 95) and 64 in the country (was 44).
 
+## Streets with habits, and a phone worth opening (24 December 2026)
+
+Working: 23 new street scenes from asset packs 39 to 44 (skips, wheelie bins, a tyre bay, café tables, a drinking point, a potjie on the coals and more; `scenes.js`, baked by `tools/world/bake_kit.py`). Drivers pick their next street before the junction, brake for the corner and drive round it on a curve (`sim.js`: `turn`, `corner`, `cornerSpeed`); after seven seconds behind something that will not move they pull out round it; minibus taxis stop at the kerb. People on foot go into shops and come out again, look in windows, get onto a taxi that has stopped, jog early and late, and walk faster in rain (`habits.js`).
+
+The phone's home screen shows the time, weather, place, what matters now and your money, every app by name, and four apps on a shelf. New apps: Nearby (work, shops and finds around you, one tap sets the route), Lift (a minibus to well-known places at the usual fares, or your own car brought to the kerb for R 120) and Logbook. A pin dropped in Maps now also sets the route on the road. Place names and key prompts stay off the screen while you read it.
+
+Fixed: walls that shared one place flickered against each other (`stepsBack` in `buildings.js` moves the lower one back 7 cm; 106 of 837 buildings in the square at the middle of Cape Town). A body was shown before the pictures on its clothes had arrived, so people stood bare for a few seconds (`dressed` in `builderchars.js`). The phone was held by the stand-in hand if your body loaded after you opened it.
+
+Approximated: people who go into a shop are simply not drawn until they come out; nobody follows a full day from home to work and back. Not measured: the effect of any of this on frame rate.
+
 ## Night crews, old cars and deep water (24 December 2026)
 - **Water you can swim in.** `tools/world/lakes.mjs` digs a bed under 714 mapped lakes, dams and vleis in the three cities, down to 6 m (the depths are **invented by rule**; the survey records only the surface). `lakes.js` holds the levels. Run it last of the ground tools.
 - **Lit windows.** `finish.js`: about 60% of house windows and 44% of office windows are lit after dark, and walls go darker around them.
