@@ -3,7 +3,7 @@
 // A place gets scenes by what the map says it is: how small and how close its homes are, where its shops, sheds, sea and bridges are. Never by who lives there, and never as a mark of danger.
 export const ZONES = ['centre', 'industrial', 'kasi', 'suburb', 'beach', 'under', 'rail'];
 
-/* parts: [model or [choices], x, z, yaw = 0, y = 0, chance = 1, tint]. people: [x, z, yaw, pose, kind]. buy: what the shop rules know it as. size: half width, half depth. flat: the most the ground may rise across it. */
+/* parts: [model or [choices], x, z, yaw = 0, y = 0, chance = 1, tint]. people: [x, z, yaw, pose, kind]. buy: what the shop rules know it as. size: half width, half depth. flat: the most the ground may rise across it. at: where you buy, in front; also: more such places [x, z]. */
 const S = {}, add = (name, size, zones, parts, people = [], more = {}) => { S[name] = { name, size, zones, parts, people, flat: .7, from: 7, to: 19, ...more }; }, PI = Math.PI;
 const chair = 'sa-plastic-chair', BOX = [0xffffff, 0xff9a80, 0x8ec5ff, 0xb8e09a, 0xffd980, 0xc9c9c9];
 
@@ -55,7 +55,7 @@ add('spazakiosk', [2.6, 1.9], { kasi: 7, industrial: 1.2 }, [['trade.spaza-kiosk
 add('kasibox', [3.4, 2.4], { kasi: 4, industrial: 2.4 }, [['kasi-container', 0, 0], [chair, 3, 1.4, -.8]], [[3, 1.45, -.8, 'sit'], [-.8, 2.5, PI, 'stand'], [.2, 2.6, PI + .2, 'phone']], { hard: 1, buy: ['shop:convenience', 'the container shop'], at: 2.4, from: 7, to: 22 });
 add('cornerspaza', [4.2, 5], { kasi: 3, centre: .5 }, [['SPAZA-CORNER-SHOP', 0, 0, 0, .1]], [[1.2, 5, PI, 'stand'], [2.2, 5, PI + .3, 'phone']], { hard: 1, buy: ['shop:convenience', 'the corner spaza'], at: 4.9 });
 /* the one you can walk into: a counter behind the hatch, an aisle round the freezer, shelves on three walls. walls in stage.js (ROOM) */
-add('shortleft', [3.7, 3.9], { kasi: 3.4, industrial: .8, centre: .5 }, [['short-left-spaza', 0, 0, 0, .07]], [[-.79, .92, 0, 'stand', 'keeper'], [-.6, 3.3, PI, 'stand'], [.5, 3.75, PI - .3, 'phone'], [2.05, -.9, -PI / 2, 'stand']], { hard: 1, flat: .16, most: 3, buy: ['shop:convenience', 'the spaza'], at: 3.2, from: 6, to: 21 });
+add('shortleft', [3.7, 3.9], { kasi: 3.4, industrial: .8, centre: .5 }, [['short-left-spaza', 0, 0, 0, .07]], [[-.79, .92, 0, 'stand', 'keeper'], [-.6, 3.3, PI, 'stand'], [.5, 3.75, PI - .3, 'phone'], [2.05, -.9, -PI / 2, 'stand']], { hard: 1, flat: .16, most: 3, buy: ['shop:convenience', 'the spaza'], at: 3.2, also: [[.35, .95]], from: 6, to: 21 });
 add('washing', [2, .8], { kasi: 7 }, [['washing-line', 0, -.2], ['washing-bench', -1.3, .4]], [[-1.2, .9, 2.6, 'stand']], { from: 7, to: 16 });
 add('standpipe', [1.8, 1.1], { kasi: 5 }, [['communal-standpipe', 0, 0], ['domestic.water-drum', 1.1, -.2], ['rainwater-drum', -1.1, -.3], ['trade.trolley', 1.3, .7, 1]], [[.1, .8, PI, 'stand'], [-.9, .8, 2.2, 'phone']], { do: 'drink' });
 add('cooking', [1.8, 1.2], { kasi: 5 }, [['yard-cooking-table', -.6, -.2], ['food.drum-braai', .8, 0], [chair, -1.4, .7, .8]], [[-.5, -.8, 0, 'stand', 'keeper'], [-1.4, .75, .8, 'sit'], [.8, .9, PI, 'stand']], { smoke: [.8, 0], buy: ['amenity:fast_food', 'the cooking table'], from: 10, to: 21 });

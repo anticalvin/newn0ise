@@ -92,7 +92,9 @@ export class Sim {
     const G = new Map(), C = 45; for (const p of places) { const k = Math.floor(p[0] / C) + ',' + Math.floor(p[1] / C); (G.get(k) || G.set(k, []).get(k)).push(p); }
     for (const e of this.graph.byTile.get(tk) || []) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, i = Math.floor(x / C), j = Math.floor(z / C); let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of G.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < C) n++; e.pull = Math.min(1, n / 8) ** 1.5; }
   }
-  populate(tk, density = 1, focus=null) {
+  populate(...a) { for (const _ of this.filling(...a)); }
+  /* the same a few at a time, for the loader */
+  *filling(tk, density = 1, focus=null) {
     const edges = this.graph.byTile.get(tk) || [], drive = edges.filter(e => e.cls.car && e.len > 12 && e.c !== 'service'), walk = edges.filter(e => e.len > 8 && onFoot(e));
     let km = 0; for (const e of drive) km += e.len;
     const cap = this.caps || { car: 14, ped: 18 }, nc = Math.min(cap.car, Math.floor(km / 260 * density)), np = Math.min(cap.ped, Math.floor(walk.length / 14 * density));
@@ -109,9 +111,9 @@ export class Sim {
     }):[];
     for(let i=0;i<np;i++){
       const local=i<Math.min(this.scheduled?11:5,nearby.length);
-      put('p',i,local?[nearby[i]]:walk);
+      put('p',i,local?[nearby[i]]:walk); if (i % 12 === 11) yield;
     }
-    for(let i=0;i<nc;i++)put('c',i,drive);
+    for(let i=0;i<nc;i++){ put('c',i,drive); if (i % 24 === 23) yield; }
   }
   edgeOf(a) {
     const A = this.graph.nodes.get(a.ak); if (!A) return null;

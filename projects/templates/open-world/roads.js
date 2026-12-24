@@ -200,10 +200,13 @@ export function roadIndex(tile, height) {
 
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 const DIRT = 0x9c7e59;
-export function roadGeometries(tile, height, closed, decks) {
+export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+/* the same a few roads at a time, for the loader */
+export function* layRoads(tile, height, closed, decks) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
-  const mitre = endMitres(tile), joins = new Map();
+  yield; const mitre = endMitres(tile), joins = new Map(); let turn = 0; yield;
   for (const r of tile.roads) {
+    if (++turn % 10 === 0) yield;
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
