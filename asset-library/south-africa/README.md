@@ -38,8 +38,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [30-country-roads-padstal](packs/30-country-roads-padstal.zip) | Country roads: padstal, rural shelter, picnic, produce and farm-edge modules | 12 |
 | [31-streetwork-national](packs/31-streetwork-national.zip) | Street maintenance, road repair and national shoulder details | 21 |
 | [32-construction-lifecycle](packs/32-construction-lifecycle.zip) | Concrete and masonry construction lifecycle, sites, scaffold, crane and supplies | 15 |
+| [33-street-commerce-service-row](packs/33-street-commerce-service-row.zip) | Original Joburg barber, tailor, cellphone and shoe-repair shops, 20 fixtures and service-row assembly | 25 |
+| [34-public-parks-civic-life](packs/34-public-parks-civic-life.zip) | Cape wetland, Jozi family park and Durban recreation; 23 modules and three actual Film scenes | 23 |
+| [35-working-water-harbours](packs/35-working-water-harbours.zip) | Cape and West Coast working quay: fish sales, landings, cleaning, fixtures and two scenes | 22 |
+| [36-public-mobility-services](packs/36-public-mobility-services.zip) | Cape feeder, Gauteng BRT and coach, Durban bus-cycle service modules and assemblies | 24 |
+| [37-small-town-public-services](packs/37-small-town-public-services.zip) | Karoo stoep shops, Free State civic square, Eastern Cape public services and Lowveld agricultural retail | 22 |
+| [38-residential-thresholds](packs/38-residential-thresholds.zip) | Four regional residential entrances and yards; Cape, Gauteng, Durban, rural variants; 20 reusable modules and 4 assemblies | 24 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 448 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 588 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -66,3 +72,5 @@ python3 asset-library/south-africa/append-pack.py /path/to/pack.zip 12-new-pack 
 ```
 
 The script rejects duplicate GLB hashes, unsafe paths, private identifiers and unapproved file formats, sanitizes host-specific report paths, hashes each new archive and geometry file, and updates catalog and README. This is manual design-time authoring only; do not add a build step invoking it.
+
+Read [Wave 07 national place systems](references/SA-NATIONAL-PLACE-SYSTEMS-WAVE07.md) for the six place families, regional coverage and shared deterministic placement contract.
