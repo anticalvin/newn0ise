@@ -5811,9 +5811,1764 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "45-everyday-care",
+      "file": "packs/45-everyday-care.zip",
+      "source": "SA-DIGNITY-OF-EVERYDAY-CARE-WAVE09.zip",
+      "description": "Clinic, pharmacy, access and community health reception props",
+      "validation": "44 GLBs; 26 strict clean, 18 thin detail; native round-trip exact, 53 static aperture tests; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1768567,
+      "sha256": "73fcd72ad2b8f4bca9d18e5b2867cef20e272c72ea81c4f8f0911eeeb160970d",
+      "files": 235,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "wave09-health/models/hc01-clinic-welcome-pylon.glb",
+          "sha256": "720dabd5f97e502c2279a8309eea9f09bc1867cf8363af832137f41bb6d58648",
+          "bytes": 382156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc02-facade-wellness-letterboard.glb",
+          "sha256": "cb5ae3a1448f0900693faa75a8f30cba5f4a6e7bdace2668e95613862e84310a",
+          "bytes": 109388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc03-direction-stack.glb",
+          "sha256": "44e4478aad2e629d4c4a29fa2de3d0a39cecec546f043fc35595d70f6a4ce641",
+          "bytes": 209600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc04-suspended-dispensary-blade.glb",
+          "sha256": "63dab5f88ac24f04898295aaa645517ad61a9da480d497e1d118e7614b13cf83",
+          "bytes": 150096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc05-room-number-sign.glb",
+          "sha256": "ed4e915d4bcedcd66d357c7fafcaf8f5e049dd56eff0f84d0caa0d5ee0e6f73c",
+          "bytes": 114176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc06-community-feedback-box.glb",
+          "sha256": "981dcdec889c7eff0421c167d5962e22dd02cde06d0d6318a3a400d63b5e5e35",
+          "bytes": 98724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc07-clinic-pinboard.glb",
+          "sha256": "98c047ce29caec51dfa7f15c3e67870147bcdf66b8511f860e39057d24b26582",
+          "bytes": 111916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc08-token-callboard.glb",
+          "sha256": "d7a5c18e83d9add010f2a055a6a140411e9d7b537ffa19a56e70d9d7115c6991",
+          "bytes": 93748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc09-room-status-indicator.glb",
+          "sha256": "f9991422af0bf61f42d7e36930ed9df9d28e8e1ecb39c04abf23d007974ae618",
+          "bytes": 60148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc10-take-number-stand.glb",
+          "sha256": "40e35654289da9ccf226ec5c37c884d24f56f0833508fecaed7a4a3af26cad82",
+          "bytes": 58668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc11-help-desk-two-height.glb",
+          "sha256": "6e14b5e2fe7630470386aa2d6e6d56feded1645835c93a1ce068db02f5ff16a1",
+          "bytes": 93212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc12-reception-visitor-window.glb",
+          "sha256": "b603896c1f39c186ed04cc415716fbd36503fbaa97c421aec8defbd2cdf953cc",
+          "bytes": 86536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc13-collection-handoff-counter.glb",
+          "sha256": "958d25eb5956c1a84456f3fea4205bfdc2d2910fee74e4404a1d71c8b51c4b80",
+          "bytes": 87472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc14-reception-belt-queue.glb",
+          "sha256": "a674ca6192e4ddbdf298de75d2115b03212ba0bd3aaec8bd713bb818134ce0a3",
+          "bytes": 22932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc15-privacy-panel.glb",
+          "sha256": "6c62b8a85348a73748fd11c71c8d46db593bfbf2dd2e596cfd15fea74b27fb43",
+          "bytes": 23356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc16-folding-linen-screen.glb",
+          "sha256": "41f031179597265c5daa51457aca7554686789b3bc472fd7a57f4291999c2327",
+          "bytes": 50592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc17-beam-three-seater.glb",
+          "sha256": "1b392ffea0057f65e06b65a9253940d2b190eba136d1cbfdc586a38e7a8f1dd7",
+          "bytes": 86160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc18-linked-four-shell-chairs.glb",
+          "sha256": "d9eb12a63b5d813562284558169c0eac2bb8902dda9c2884fec8d9947d2fff77",
+          "bytes": 98748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc19-timber-supportive-bench.glb",
+          "sha256": "48834e4dd05d4c15faf58ee6ea5f8b823381045691f1567854eadb28f24b5076",
+          "bytes": 52868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc20-support-armchair.glb",
+          "sha256": "8e97cae7b3e26f5907d72eb3cdc367f6eb232b68017fd58eb099e59d66f23c18",
+          "bytes": 43964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc21-small-child-chair.glb",
+          "sha256": "2b286f501daa7c589d3b5603d090126873f18c4efabd192f169f3d2cbedf9f0b",
+          "bytes": 15828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc22-child-play-table.glb",
+          "sha256": "87f4461158df581ef3cf60ed171adcc7c686a02e1ed067fee34cbf86e219704b",
+          "bytes": 28716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc23-sheltered-precast-seat.glb",
+          "sha256": "1ae53ae951ff4238928f7741f9920f2fa1e106754a7573b5fad52f4066a3ce7b",
+          "bytes": 29012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc24-public-wheelchair-visual.glb",
+          "sha256": "4bbaadb50f8a2113f26050ca2ac7850e7aa20385fba5ce786d954df048d0df05",
+          "bytes": 154752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc25-walker-aid-visual.glb",
+          "sha256": "8592e8a58ce4530ca62b9538605963906c8f4b3b02c59a782076038c87a152b5",
+          "bytes": 22464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc26-wheelchair-space-mark.glb",
+          "sha256": "4d93c1370dfe3e96a5cef5189f265a3fda5ffc1fea1df92e1dcc275a135d7be7",
+          "bytes": 38460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc27-walking-aid-pair.glb",
+          "sha256": "d2b9ce7cd3560e8de4468ba1ef55dafbb79964534c2eb4e07a5a7ee86e2e2300",
+          "bytes": 23428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc28-prewaiting-corrugated-cover.glb",
+          "sha256": "fbef8f36cbf0966b5656e5b9b9106800919bd38f4cf8318d1a48a19cc36f9fb2",
+          "bytes": 62076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc29-brise-soleil-screen.glb",
+          "sha256": "0ebf5416801f100b8eb57e9a2de0d916cded64824bc3698976202d0ebf3353e6",
+          "bytes": 56632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc30-public-water-cooler.glb",
+          "sha256": "96ffa14521cf852279a5447008d02dde3c52c212ac6519e3f412ed8518d8416f",
+          "bytes": 40192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc31-public-bag-cubby.glb",
+          "sha256": "508aac8ef4f6b1f4dbb0ab334a8f84669169bc8413f675fd497025625f6d13e5",
+          "bytes": 52684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc32-blank-records-shelf.glb",
+          "sha256": "eeaefda288577876023eec339cf6d2f15acc0f5d6055fe4447ee4aee036b246a",
+          "bytes": 176452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc33-reception-trio-intrays.glb",
+          "sha256": "33b4b9c5b9a70755c20f72e626f238a9219a9c795e5f97672bd87f20e1feb188",
+          "bytes": 60032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc34-blank-clipboard.glb",
+          "sha256": "aebbba52b7061eed5641bae1c793460632b87f98dda1a66b05fce939e16109a3",
+          "bytes": 32420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc35-collection-empty-tote.glb",
+          "sha256": "2ec415cb5da1a3146a0288f3135fc2bad22c98d0a0baac9d3e39a276d6ce8a8b",
+          "bytes": 32824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc36-blank-carton-dispensary-shelves.glb",
+          "sha256": "2d458cb1ee43e8c333381acf7f96e1c652360016ba9df07fd02492807c4494a1",
+          "bytes": 295148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc37-community-pharmacy-gondola.glb",
+          "sha256": "a4925a0649f7f3126de737e513d1a4a8c120b6b2230719473a6b34cc66687657",
+          "bytes": 131184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc38-hanging-fabric-divider.glb",
+          "sha256": "377ca97457818ac759e02a064c57b6f68e932d535eb80ea3c6e338463ec7a31c",
+          "bytes": 245860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc39-public-supply-trolley.glb",
+          "sha256": "501ffc14876ec9e4442ca58e349c054ae306935b49446f5ba8fc79b95b189355",
+          "bytes": 61068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc40-wall-cleaning-dispenser.glb",
+          "sha256": "98b4aed3d486c0fa6e30a101d7ffe57db7ee4fba45fbbb08fcb8621afad85da2",
+          "bytes": 52632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc41-stand-hygiene-visual.glb",
+          "sha256": "4633c8e6382fa7286a5a86f39108b739906e0878ea7264b123eb8ddbc222ab8f",
+          "bytes": 23336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc42-clinic-fast-dry-floor-mat.glb",
+          "sha256": "15ffd243e836e5bef40921766a9826457f81a3a098635fdf3c8e800b1ab0bede",
+          "bytes": 62312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc43-public-wall-clock.glb",
+          "sha256": "53b3d7529eb258b34a047f768e257ec1fa11255b1db455ef44c3f608de0062d0",
+          "bytes": 52264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-health/models/hc44-community-art-relief.glb",
+          "sha256": "6d89c0440bbf8235de5c7b2400fde4aae41c4beadfa82ca0c5b72cab02432bdd",
+          "bytes": 133524,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "46-learning-community",
+      "file": "packs/46-learning-community.zip",
+      "source": "SA-LEARNING-COMMUNITY-WAVE09.zip",
+      "description": "School, early learning, library, community sport and operations",
+      "validation": "44 GLBs; 28 strict clean, 16 thin detail; native exact, 151 static rays; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1333306,
+      "sha256": "f2048a07ee5d3b6661aaed9284204ead5e222081e043b92316a6fc2f23f4fe6f",
+      "files": 237,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "wave09-school/models/S01-single-pupil-desk.glb",
+          "sha256": "942947c4cb2e7a51b9a45d0d44ab0b032117011c78709342a4e0417c44d351c1",
+          "bytes": 25776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S02-double-learning-desk.glb",
+          "sha256": "ea4ad46a26fc4083561cb2b863ca09242996b72d89dea8127ab878a60ca7f229",
+          "bytes": 12280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S03-stackable-learner-chair.glb",
+          "sha256": "b61580ab309bc72ea2a818e93fdc6b7f897f961b364985cfc92515e9f3947992",
+          "bytes": 22924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S04-teacher-desk-drawers.glb",
+          "sha256": "94635612bcf6053ae723a0e04eeede0a570d44d2a7f0b732b220caa847873070",
+          "bytes": 11540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S05-chalk-writing-board.glb",
+          "sha256": "3239f0bae99b185ba2d4c70a190c716f950a40bd3e6eddde9f23512b9b2354d0",
+          "bytes": 54592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S06-magnetic-whiteboard.glb",
+          "sha256": "6aae80b5ab754e29486e1e79a58476364f54d2d26d1e1de11c6b40cb30aa655e",
+          "bytes": 57300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S07-portable-school-lectern.glb",
+          "sha256": "5ce2e1532f59b48e02b3adc71637c99306f370779fc5d79b5e26099cfc31d8bc",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S08-open-school-cubby-grid.glb",
+          "sha256": "d66251ce3b755ef3524dc0c79301c0c2cec53ccf412e61d6560ecd2ce0498c51",
+          "bytes": 24540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S09-classroom-material-cart.glb",
+          "sha256": "a60e40653e59b16143431c484e9b29f2e88bfb82115aa5da743d015a126b6c30",
+          "bytes": 40728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S10-painting-drying-rack.glb",
+          "sha256": "7d98baa78426b3dafd150d3ecb2213df32637878985a2dc2dcc9f3bddd5994a4",
+          "bytes": 170720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S11-exercise-book-stack.glb",
+          "sha256": "78abbf1d1a4e220ca017e11e152c556ac2a2ca44657a90d88370425eaa5952a0",
+          "bytes": 8304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S12-open-workbook-pencil.glb",
+          "sha256": "3887d66224d68fa1e28c3044366b6c89e6ada483e81b73c1351b021fdaed4d05",
+          "bytes": 16904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S13-zipper-pencil-pouch.glb",
+          "sha256": "7fee46e8c4a675e2c363079fe8ae5ffa7c4390730a771316f68433a2f412a39d",
+          "bytes": 19532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S14-day-school-satchel.glb",
+          "sha256": "5f3b0c0e7f30b4994135665eae826a2c7150bcde9130cd847dc5b4bab609938b",
+          "bytes": 31588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S15-abacus-counting-frame.glb",
+          "sha256": "2ab3155fcaac43c82263eae1d1a60cea173f305d808c6c06861dba737b3b4365",
+          "bytes": 125952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S16-shape-sorting-tray.glb",
+          "sha256": "b32d7e95d3e93531c4401e2ae4a6568a0cfdedc0e05f94423b1656adf58d99ee",
+          "bytes": 13564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S17-counting-blocks-set.glb",
+          "sha256": "58a36909145979d7747f30eee6ad24450c796b7a13d9b5845aa83e81c2854d66",
+          "bytes": 28428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S18-desk-marker-cup.glb",
+          "sha256": "164558860509847d87276e3f90d0015dda657a640b17ceae9aeacc3b2d373dd1",
+          "bytes": 21808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S19-low-ECD-activity-table.glb",
+          "sha256": "299185ef27a3f27c94205fd4bc9b99bf14b13bd4c43d7267c3794f68633ea7ea",
+          "bytes": 18444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S20-three-leg-ECD-stool.glb",
+          "sha256": "a2ee1b17a83653fe2c42acb9958224074c1c43f68bd8eaacb9e3b8070ccb6a80",
+          "bytes": 18796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S21-low-play-mat-caddy.glb",
+          "sha256": "c7844fe00dc08b6e9f307864e61d0511529a61a9d98433c55f6032a9980d5b72",
+          "bytes": 7580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S22-ECD-counting-floor-mat.glb",
+          "sha256": "11dcd8dd20075b46c98971d433327647d936ae1f68efcfd6181a59b2ed83b5d4",
+          "bytes": 25240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S23-story-circle-cushions.glb",
+          "sha256": "012b72671ad59ad62e8683a6458eb3427e7f0cae3c8af78e1535b1d90b1e8d54",
+          "bytes": 36668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S24-play-house-storage.glb",
+          "sha256": "e1ce092b2ea7ec18e8b2526421e29de24982a348132ce5c1a8b00e0807dce7de",
+          "bytes": 12996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S25-sensory-activity-table.glb",
+          "sha256": "78ad051f61e1789f84f8dcd71883a8c62f9b16df6f00697e7e300d0f582c9947",
+          "bytes": 24688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S26-stocked-library-shelf.glb",
+          "sha256": "4264a6ce8c689b7b9f056877ba8c7d30aac1b3f0c024a5ce03a0310a0fd84b56",
+          "bytes": 107052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S27-forward-facing-book-display.glb",
+          "sha256": "358b4cfcd639cbb2ddf6c8e05fe7187422bc0fdc5981a31d6782349c4fb52912",
+          "bytes": 37152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S28-library-reading-trolley.glb",
+          "sha256": "167a4d069308aee4e9ee0b54f45a7eedbc8612c504356308f8940e4980e6c0fc",
+          "bytes": 69588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S29-library-new-arrivals-podium.glb",
+          "sha256": "730caeaced3ec2675b3975c66be210df2b9b8656037151eaaad8ef7fba1c72a0",
+          "bytes": 43992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S30-library-issue-terminal.glb",
+          "sha256": "e3a01dd8e103012a017890b42dc45dd379ebedbb3b53e3b978ff63b72c17969f",
+          "bytes": 10484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S31-hall-chair-carrier.glb",
+          "sha256": "2ed8bb741cc240db05ee0075b09e79dc6f00c5fd65d3188c803e242abbdee05f",
+          "bytes": 28196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S32-school-awards-display.glb",
+          "sha256": "d28614fed82cfff3203e6e75e3b0a372a25c195b62f27fde40f748dfa8883ab8",
+          "bytes": 95140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S33-learning-centre-entrance-board.glb",
+          "sha256": "1a6204be5b60844fb92589142608d199b789c9a30f810355d5597014819a70c6",
+          "bytes": 82460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S34-meal-service-table.glb",
+          "sha256": "5bfca851bc609358f62b4f8819e644c5b493e418f711e9be0abd5479747bc82d",
+          "bytes": 23488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S35-insulated-meal-carrier.glb",
+          "sha256": "a7c36122cedeba4e50f37d5dbd39434a61c9bd743b1fd58542329e6cb542bc66",
+          "bytes": 50516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S36-nutrition-bowl-stack.glb",
+          "sha256": "6522b4ee1fb684cf53176163d32c518340e7c53b7ca1587512ff93eb0f93573f",
+          "bytes": 108380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S37-meal-tray-drying-rack.glb",
+          "sha256": "efd24f4d8492bd32bbe3fea7e5a3c57034586d5ad0588cee579d63174d2eb84d",
+          "bytes": 36448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S38-school-sideline-flipboard.glb",
+          "sha256": "103c10badcf6d7393b1f440e3226fe20e347e333af8c4d660a708a3fae525f36",
+          "bytes": 114220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S39-school-sports-ball-cart.glb",
+          "sha256": "d5905441a5c63d11bdb89768664c7a31f5f0917c2c9070fcd21249edd83c0ef9",
+          "bytes": 114612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S40-sports-team-bib-rack.glb",
+          "sha256": "05dab32e1ba7ac32127ad77fe4fccced921916bea2e6513595a59061fc4e6f5c",
+          "bytes": 25272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S41-training-marker-stack.glb",
+          "sha256": "dbed50e7636073a37e70bc9dcd49835397fda6cd269d8886d5cbeca9586f987d",
+          "bytes": 36272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S42-athletics-hurdle-prop.glb",
+          "sha256": "263ed32d922ac2b47559d9173a67d11c70c0ea44dff6db4b95451ca4b2756fd2",
+          "bytes": 11440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S43-folded-school-gym-mat.glb",
+          "sha256": "d649240e27786ad194e08c609313a723ab0841e991f5a0d2fb54979e6b2cf719",
+          "bytes": 12792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-school/models/S44-team-bottle-carrier.glb",
+          "sha256": "26096232ed53e48e4ca73fc552e75b3917eb235a3e131687dbb08492256da3aa",
+          "bytes": 66592,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "47-public-interiors",
+      "file": "packs/47-public-interiors.zip",
+      "source": "SA-PUBLIC-INTERIORS-WAVE09.zip",
+      "description": "Municipal public service, office, cinema and hospitality objects",
+      "validation": "44 GLBs; documented multipart contact and seam diagnostics; native exact, 41 static rays; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2040064,
+      "sha256": "686636c8c0015f6c97a5886971590a4d0094bc7eb39963f3c31a58e18b7bd3b3",
+      "files": 205,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "models/CC01-mesh-task-chair.glb",
+          "sha256": "346ccccd6fda3c6abe9c435eb480935b9a3d7caad82c4ffb682e3c9d3e588da7",
+          "bytes": 119028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC02-cantilever-visitor-chair.glb",
+          "sha256": "fd448ade3c650e35280787c3bf91e8e2090b9bf5aa3d91d90c8eb8bd429f4839",
+          "bytes": 73840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC03-acoustic-office-divider.glb",
+          "sha256": "cf5524a17c2b0280467c93cd8c6c18a940621c6c9614a43b22c00617dbb689b4",
+          "bytes": 31328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC04-mobile-pedestal.glb",
+          "sha256": "39f3cb9f613836f0246021949419b5def05f8ddb3994e1125a7868bd9d6c7a37",
+          "bytes": 100716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC05-tambour-records-cabinet.glb",
+          "sha256": "82dbead5ba54bbbacf0fe36ffcca2e2f371a32d74ded964dcabb52b961bad2c1",
+          "bytes": 86028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC06-file-box-lever-arch.glb",
+          "sha256": "97561d181bdeb69afacffae04e75c25a5a23a2dc5c1e044f2b0a4ec14e9d4515",
+          "bytes": 114792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC07-tiered-document-tray.glb",
+          "sha256": "6b63905339394b42e46bab8f68d340e67328b229b4b4c1905580512ec1e4f433",
+          "bytes": 61936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC08-switchboard-phone.glb",
+          "sha256": "db0a10b765e036055e962df61345d16760b60842f9276e98a2a97643af441c54",
+          "bytes": 286824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC09-dual-monitor-workstation.glb",
+          "sha256": "a1c229174962f09bf286c5f753236c56df8c81264c8583e5dd0f03113a5915c9",
+          "bytes": 76656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC10-network-multifunction-printer.glb",
+          "sha256": "a8dbabd564f10a9753dc6a31a8a4df9f67ae0b68e13b0e81453282cb0406b0d0",
+          "bytes": 61852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC11-crosscut-office-shredder.glb",
+          "sha256": "f7b425cc70f6d6e99785af5298fbf6ebe7f472743d04c1ea2fd9224b91cdbfd6",
+          "bytes": 27964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC12-folding-conference-flipchart.glb",
+          "sha256": "3f8c2f46fd67352fc8343eb024369fc55a6e134181acb091ec1dbebf0046e26e",
+          "bytes": 51276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC13-desk-presentation-speaker.glb",
+          "sha256": "16c306ecdb30a37aeba88d81eb9c6d52b357ce32a05dad1c9051b07e75caf2cf",
+          "bytes": 61740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC14-height-adjustable-office-desk.glb",
+          "sha256": "8e7e0aa207dda246960ba8679279b4fc1781db6d7c2e2004bcf805ddee8771e4",
+          "bytes": 52828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC15-conference-journal-caddy.glb",
+          "sha256": "f6b2a1cb137f146a0fddbd86403c3a35e3a43ad922d7f6458dd39261052acd6a",
+          "bytes": 52420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC16-belt-queue-stanchion.glb",
+          "sha256": "2738bc9322ee9ad7c9f9b8df624b18b97069961f8381abc748d8492aecd58123",
+          "bytes": 38332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC17-public-qms-terminal.glb",
+          "sha256": "bbb6a91916274386aaff4e2566be7a05e88504e060eb7e30824f4e5f49c68778",
+          "bytes": 34524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC18-queue-number-display.glb",
+          "sha256": "d5949cf36ce548ca4104628221c957506375d6797bc413d4c4e0f21952ea968b",
+          "bytes": 158676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC19-standing-forms-desk.glb",
+          "sha256": "eac02bfd9f2de1f53da4c6067a0ae2c66bf612b16734fabad9ab92facf04c68b",
+          "bytes": 29336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC20-accessible-counter-module.glb",
+          "sha256": "931d44bbba8d18a66b414d76401f6a304083537f6179bd605bf398e8e079e000",
+          "bytes": 23040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC21-service-desk-divider.glb",
+          "sha256": "9dc821a069a299962f7a0fbaa347ff278b17b8d33492302270fde4d3b8b34e23",
+          "bytes": 31544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC22-desk-counter-number.glb",
+          "sha256": "6c80d895534167de47e18930259dc52129ace87f53452341506991c092821a76",
+          "bytes": 41016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC23-document-pass-tray.glb",
+          "sha256": "1a7779e48b139b8863dae9374ee632bf1e7746c7144703e16518e402c68f2109",
+          "bytes": 22952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC24-public-bag-shelf.glb",
+          "sha256": "12fa0d19268c94a7a9ee8c49ff732175423109a9423437c6654e7ba40c16d2d6",
+          "bytes": 59860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC25-three-place-service-bench.glb",
+          "sha256": "659902b9d49be39d2fbe83ca26af656706d4b03d111dcf748db1ac82284e98c2",
+          "bytes": 231056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC26-visitor-privacy-sidestand.glb",
+          "sha256": "41b3f4c0cb2801a425176803c70938829fee73c9d2838aa6bb7e803e64afea5d",
+          "bytes": 19584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC27-cinema-ticket-kiosk.glb",
+          "sha256": "15cb6663431b2622d1aeb1d270d30e72a8fc31db5e6cfb0615d988a6e656f5be",
+          "bytes": 46240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC28-popcorn-display-warmer.glb",
+          "sha256": "eafe26dc537fe9780272d172999f0d8ff72689b80e77a94e933ec01dfae65a4c",
+          "bytes": 272848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC29-frozen-drink-dispenser.glb",
+          "sha256": "b8e53f4a483baf1d8a25233301b211cc05ffa7a74feaec5a21bcfcd1b33d9d5a",
+          "bytes": 64528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC30-striped-popcorn-bucket.glb",
+          "sha256": "5e03306a370f3bfc3708599190464eb39b0b0a0671e8efb8b0146523c669d0e8",
+          "bytes": 265876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC31-cinema-combo-tray.glb",
+          "sha256": "4ceed40aa6042f7618987508448a430c31432ca8491c7b56841571e2f79e482c",
+          "bytes": 54872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC32-auditorium-fold-up-seat.glb",
+          "sha256": "028c356e4dd535bbc906d404765fea96b91c3420b8047cf4e2866e881136bd44",
+          "bytes": 58772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC33-auditorium-aisle-row-light.glb",
+          "sha256": "6dc05d342eb896027f5b9499eb86ccb004a160626924001e4fa03f7cf9685178",
+          "bytes": 25424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC34-cinema-glasses-return.glb",
+          "sha256": "069f1390c8b36f7f2f4865eff8df8ff2f1891a9ba0cc78246abe5d51df3f8b3e",
+          "bytes": 242700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC35-concession-menu-lightbox.glb",
+          "sha256": "4f2bb846c1ce8983828509b4a59d5364b9855ff8ff2573337fec2068a2d62e4d",
+          "bytes": 160588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC36-birdcage-hotel-trolley.glb",
+          "sha256": "b05c6ac4f74f5f6e95e32931aa664d0909567eddeaef6c05ac23fde2bd30bf17",
+          "bytes": 155836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC37-folding-luggage-rack.glb",
+          "sha256": "84ebbdbdb36a5a5ddede70b963700eda3d79adc313cde0a2a950f972b39889b2",
+          "bytes": 52940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC38-housekeeping-service-cart.glb",
+          "sha256": "de5cf225eaee28e53183ec8f6c986b938ba84994a050f2132ba699d5340ba962",
+          "bytes": 157924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC39-hotel-towel-stack.glb",
+          "sha256": "1547a8ef35d12b32f7308f819bdba5333107714c03ade99949ca426bb9a6d7a7",
+          "bytes": 49412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC40-room-service-cloche.glb",
+          "sha256": "9cd7689a743edb31ce49483d1b758db50d808948fb50de0b3b9d553a40ddfccd",
+          "bytes": 98928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC41-guest-tea-caddy.glb",
+          "sha256": "0ebbdecaa89db2aac56e2946c90e875064e1ec29f1e2bab9d2c37fe1d788d64a",
+          "bytes": 78996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC42-reception-desk-bell.glb",
+          "sha256": "494bf2924f2acf4b2c17bcf17790f46d0ebdbadfe8fe4f743bf2de21281e5fe0",
+          "bytes": 41640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC43-banquet-stacker-dolly.glb",
+          "sha256": "58c6e345ef463fc3edc610952a9a3d6eb5c731427ce82298508b96cae162bc75",
+          "bytes": 125976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/CC44-luggage-weigh-platform.glb",
+          "sha256": "ace513063ec878b7467780b6d01328389eaa7117c6803bace55628105efad886",
+          "bytes": 59672,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "48-agrarian-routes",
+      "file": "packs/48-agrarian-routes.zip",
+      "source": "SA-AGRARIAN-ROUTES-WAVE09.zip",
+      "description": "Farm, produce, orchard, packhouse, grain, feed and wool objects",
+      "validation": "45 GLBs; 33 strict clean, 12 thin detail; native exact, 66 static rays; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2322682,
+      "sha256": "a0b7019da5d257790b68c6300dca6bc1785ff8c7e36d1275b75a2556799352f0",
+      "files": 249,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "agrarian-routes-wave09/models/01-orchard-vented-pallet-bin.glb",
+          "sha256": "9b7887a70eb8bb9c00695ccd01351061fc909262b97730ab1a11b67859b2acad",
+          "bytes": 43932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/02-timber-apple-bulk-bin.glb",
+          "sha256": "15526dcc3d24aa99088d19a022f5e98ce833f20aec7da5e1e86c156f3873b041",
+          "bytes": 28460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/03-loaded-citrus-orchard-bin.glb",
+          "sha256": "90ca8619d1830668ef37f4d07121ed4bbb5b4be1aa5396d20924bebb6cf12d40",
+          "bytes": 255440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/04-orchard-picking-apron-bag.glb",
+          "sha256": "f6f59eebe7bbb087da0b132562fd0e5d83b0cf86fdc0c313e906e06504177479",
+          "bytes": 60832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/05-tripod-orchard-ladder.glb",
+          "sha256": "44df9ba3a9783268c844aec7d6ed185972f8889a68643f9e199ef21d81293266",
+          "bytes": 15472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/06-orchard-two-bin-field-trailer.glb",
+          "sha256": "87fc1d317ea4b01ed9a0c7086b438231d0b49b1edd91d86fbb56fda0972c25ef",
+          "bytes": 55076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/07-wine-grape-lug-loaded.glb",
+          "sha256": "b9e5f79cb2a61be3eba60e2ffce43836b977d302579582624527a04ff101ca30",
+          "bytes": 150440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/08-table-grape-undertray-empty.glb",
+          "sha256": "31ec4357298fcd9f4006d5701062007b1bd581b929c3f5fc4843ce9a64b09f4a",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/09-opened-export-grape-carton.glb",
+          "sha256": "106324371978447ffaae59cc56a15f9c8aa6bc09fc4e83bb2aa6515314426796",
+          "bytes": 61976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/10-berry-punnet-transfer-tray.glb",
+          "sha256": "960ac0a32ef72491c081fef5833f54cc5dcefff062143925f5bd54ee4006e08e",
+          "bytes": 129340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/11-full-field-potato-net-sack.glb",
+          "sha256": "cd58391fb20263ab4c4de2a84abe7218bc9cc1acc59c169284878c1fe6282d84",
+          "bytes": 146912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/12-fruit-grading-roller-bench.glb",
+          "sha256": "24b50647f07e38403803b74e60a96442db8470c9b6fe95329f77f8ec9379d459",
+          "bytes": 39612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/13-packhouse-roller-transfer-section.glb",
+          "sha256": "8ec160cb13cd866c5744c27e584a5efea57f6a2453178d9463a1b490f989e043",
+          "bytes": 54128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/14-fruit-carton-packing-station.glb",
+          "sha256": "6be8ecfd458ac700a722b91c3a9e973dd0fccceed3aa3d0ec21313260a49334f",
+          "bytes": 77816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/15-export-fruit-carton-pallet-load.glb",
+          "sha256": "85bbe553d3d25950db48f61899a0cafa24435ddfc94cc79f650b88b67b25a893",
+          "bytes": 24508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/16-coldroom-strip-curtain-frame.glb",
+          "sha256": "5aae0021b1a086bcd4026c36e4362fc9989b5be879b36c5bff968ba92cfc9f86",
+          "bytes": 13728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/17-forced-air-cooler-fan-cabinet.glb",
+          "sha256": "acc466e42d7786fb47c0bf0afd043e41de9ec6b095bf8448a3c4daf1828599a3",
+          "bytes": 59864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/18-fruit-wash-flume-visual.glb",
+          "sha256": "0031b400fac6f904263d05682ea3d16f6f5e2434651a0bc4cee0b28eede9302b",
+          "bytes": 64664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/19-orchard-propagation-cell-tray.glb",
+          "sha256": "2c26e796b0d7767ba95bdd6d1e35c920b16376930c8fb90f5d8d495bee7f20be",
+          "bytes": 316880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/20-orchard-row-survey-marker.glb",
+          "sha256": "1b68100bee86079035dfc713fe327c288cd5cedff951a447fb2c0539f831afe4",
+          "bytes": 6024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/21-braced-vineyard-end-row-trellis.glb",
+          "sha256": "7738687823a9a9d1b3334f84dc6f23a1a7bedee4b4c7b30251a44d34f8402833",
+          "bytes": 33572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/22-orchard-hail-net-support-bay.glb",
+          "sha256": "79b2c019e7349c40b90036e1805131a56e9f914fcbcaf7b090a34289197f4921",
+          "bytes": 37908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/23-rolled-orchard-dripline-coil.glb",
+          "sha256": "ab17f5611503d31a0e4a0fb1c49fc1beb765047a5631207b0dd70a94fcb763dc",
+          "bytes": 148700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/24-field-irrigation-riser-visual.glb",
+          "sha256": "8637519f98043c7561a45d7c8b840bec66266c9dd358b838c230b643ca5cd696",
+          "bytes": 20512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/25-bundled-farm-shadecloth-roll.glb",
+          "sha256": "a0cbe92b5df92e880c6d9ddbea0bcb36532f1b3bf2220b0fdd057c1a4cccc655",
+          "bytes": 136360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/26-soil-sample-field-tray.glb",
+          "sha256": "07e35d8bef4397d79abb79ad383162bdb3d3329d7645ead8522ea0cbd1d919eb",
+          "bytes": 31868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/27-narrow-orchard-bin-transfer-trolley.glb",
+          "sha256": "0b0134e464b627561545c6d96de0f3084b8014f6d200621bf60da64fc4368f76",
+          "bytes": 40336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/28-raised-grain-hopper-visual.glb",
+          "sha256": "1deb53c8c5c2a93f05b79e4de1cc06e5697cd4f9834c2c9e72cf8dd6833a9a93",
+          "bytes": 16352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/29-compact-corrugated-farm-silo.glb",
+          "sha256": "590052e3d8ba349cfab531e14d94543d638dc4fe6288c138887facc6d815e33e",
+          "bytes": 348860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/30-filled-silo-bag-field-module.glb",
+          "sha256": "4db0d357aa705c0d2aa44140d16cacb13f7ec2ac6696090fbb69d1bbcb81efa4",
+          "bytes": 59752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/31-bagged-maize-pair-upright.glb",
+          "sha256": "5057a350eb8562116f4714bd3830fde46f035b4f59f6d1805da1eba5018abd82",
+          "bytes": 25912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/32-maize-cob-intake-bin.glb",
+          "sha256": "b28f9e852ba05525eac6fff3f6af8b2bbf93a4b24d589c55a863bf5c5f4678df",
+          "bytes": 86188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/33-grain-quality-sample-pan.glb",
+          "sha256": "9b7b2957b3b9997d2cf9dc786c41f4e3e72eeb1728911bc383ebf7cf846c149f",
+          "bytes": 137416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/34-covered-grain-bunker-end-module.glb",
+          "sha256": "25079863f9a140dd492cdc593e7d51c15974088e6f2ae2e4bcd640a7da10a20f",
+          "bytes": 15056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/35-round-dry-hay-bale.glb",
+          "sha256": "f691c1fb17ca42997c09f67532d0e37c2747712e3fab90895ad1e26c87a31935",
+          "bytes": 160468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/36-rectangular-straw-bale-twined.glb",
+          "sha256": "81c7b8165eda87e4902869586d4d610fe3a9f35d46f0462a4e88a3e328f015ed",
+          "bytes": 24128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/37-wrapped-silage-round-bale.glb",
+          "sha256": "aa1a3cb85955dc63093ce37018eed6158358b6009e78dbc67619c61c656acd9f",
+          "bytes": 77912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/38-v-hay-rack-with-dry-feed.glb",
+          "sha256": "97d97336bcca5404177ad1f174d577d250a1c2daf8871d571d66af43881bad39",
+          "bytes": 71048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/39-precast-concrete-field-trough.glb",
+          "sha256": "ecbb53c78766b8649c37b4c2944d24caec73bde62ac3d5059c55819275a0f47e",
+          "bytes": 9356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/40-plastic-sheep-water-trough.glb",
+          "sha256": "e3da5e9bad03046de252840ae5e2bb5114cf19863a26dc41ea49630dac11f42e",
+          "bytes": 12480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/41-round-livestock-hay-feeder.glb",
+          "sha256": "34368eda5df29627896fd0f4b54b2897e66cf11534de3ec040a611ad390c53e8",
+          "bytes": 162364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/42-wool-classing-slat-table-fleece.glb",
+          "sha256": "14c71875448414ba02485141eb01a348559c549a8c1a5dc8e6a5ff33a4405963",
+          "bytes": 78736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/43-compressed-tagged-wool-bale.glb",
+          "sha256": "568e62124f08160bebc0efc8c6caae34d0f66facf3177d8eeb7337478b7c2cb2",
+          "bytes": 11176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/44-open-classed-fleece-pack.glb",
+          "sha256": "462f02a757bfafb3a21d7da51d16d5650b002c5bc5066078316308be0716c23d",
+          "bytes": 49256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "agrarian-routes-wave09/models/45-partitioned-wool-shed-classing-bin.glb",
+          "sha256": "9c9c91c06169aac613189625b600bb2fb70637b2e3a4b473580e6f3a5328be89",
+          "bytes": 28112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part01",
+      "file": "packs/49-living-ground-part01.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART01.zip",
+      "description": "Living Ground flora, multipart archive 01 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3410328,
+      "sha256": "8463e9337c42a3c4890edba1e3c3e3a58e61f5997eccecbdceca2ca7a2688935",
+      "files": 32,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/V01-king-protea.glb",
+          "sha256": "634e8209e1438c03158ae9e1e41e07a1463dfad65a68352d6635f2d0faad2dc6",
+          "bytes": 307772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V02-pincushion-protea.glb",
+          "sha256": "137abbd47413e67a10ee6874ce1667ba8ff34caf6675b42be4c8acf5256ac3f3",
+          "bytes": 576552,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part02",
+      "file": "packs/49-living-ground-part02.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART02.zip",
+      "description": "Living Ground flora, multipart archive 02 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3471579,
+      "sha256": "6902fb6a4341356177d46480e452781a5c4fe384f106de18578e0d8f6a575b74",
+      "files": 46,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "models/V03-erica-tubular-heath.glb",
+          "sha256": "ceec3c2403ce43bde084caa81671d1e27405dd32afc7848698d789df64109bd7",
+          "bytes": 552076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V04-cape-thatching-restio.glb",
+          "sha256": "5a05f6018cefc9583c8daedff2ca9d988cb4d7d9ebfea702efbaf88a6a90b61f",
+          "bytes": 151080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V05-horsetail-restio.glb",
+          "sha256": "901ab3bd8fd2621051e19c64edf1d5712efd1076bcd2796e359ea5d3c6f0f5ab",
+          "bytes": 381340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V06-silver-tree-sapling.glb",
+          "sha256": "10ec1d0ed52d8b332c94883943fcc9aaac64cb5f28171f4443b99dd871035eb4",
+          "bytes": 238160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V07-common-conebush.glb",
+          "sha256": "024cea531704ad9990c06d4f57c9d64b310f233acdf980548dc3ba93302a4e0d",
+          "bytes": 277192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V08-pink-confetti-bush.glb",
+          "sha256": "f4efc338ba2c99dee934f7464084abffd472f961d3a712614eb9a714cbf93dc0",
+          "bytes": 290484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V09-snowbush-rosemary.glb",
+          "sha256": "26c23256999215a155463fcd99f2d7cc7c141c0539d0d58a45cb28aad1dc8a43",
+          "bytes": 281072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V10-sour-fig-mat.glb",
+          "sha256": "f8bcf8f4b2ce5c48225639d3edaa4a32a8d039e0a8351b6e07c4c5ae4526fdeb",
+          "bytes": 166500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V11-coastal-silver-arctotis.glb",
+          "sha256": "66bbeae3b70e3ac6bc714e5cf7139b53e650f4ec2c8a72ba817e9dae8ef6adc0",
+          "bytes": 91072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V12-coastal-dune-grass.glb",
+          "sha256": "c55ebf8e61b05093ea78ef7c5defe794b02015dc3133efb93b537c694cc441a9",
+          "bytes": 145416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V13-dune-crowberry.glb",
+          "sha256": "3d192748b1da2a1d6d61174ebd12e49817eb92a5f85162f067772957ecf39959",
+          "bytes": 524108,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part03",
+      "file": "packs/49-living-ground-part03.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART03.zip",
+      "description": "Living Ground flora, multipart archive 03 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3543360,
+      "sha256": "b42fbe47b41cecf6ce3e4e62a97e7393ef3c77d75be4b67747b44398d99deebf",
+      "files": 38,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/V14-trailing-coastal-daisy.glb",
+          "sha256": "d381d53e90b71b8da349765deb1078f4132798997fe0869689caefbc7f5214a4",
+          "bytes": 129176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V15-dune-spinach.glb",
+          "sha256": "17bda6e02bc03662b1ede45930180df1feb51f4e78b63f7c61c163e7dbe0dd0c",
+          "bytes": 111308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V16-red-oat-grass.glb",
+          "sha256": "95bce162e16b0b14af05cdd39b183943fe19b47c94990e5d9578a2a035fdc179",
+          "bytes": 130460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V17-weeping-lovegrass.glb",
+          "sha256": "9abf43513823606c3c6fc2ae365723949fa6ec813d88e239e7eb6b422b5ad895",
+          "bytes": 255128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V18-thatching-grass.glb",
+          "sha256": "435b870ad7f4b38332f85334748057a200340a4b964a5779fb77bce2b9e4638f",
+          "bytes": 139048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V19-savanna-sweet-thorn.glb",
+          "sha256": "151adcf32e1c57c99e67b9851a56003b29eed9e321e98f62eec850e70c9257f3",
+          "bytes": 517604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V20-fever-tree.glb",
+          "sha256": "e3cf0c7fca35e45f893bd1b0723305149a7a60b6cf06b69a698a864fc2aab1c6",
+          "bytes": 466728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V21-karee.glb",
+          "sha256": "5d63aca90031cdc6f8e7d95400fbe8cb35c0d1f5639a657bd5e70b6b7b6e3d7d",
+          "bytes": 464908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V22-river-bushwillow.glb",
+          "sha256": "e7db499692ca4fb1ce8d05e71de4722d1e7bd0c68244a58dad1970c968bcdf0a",
+          "bytes": 721892,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part04",
+      "file": "packs/49-living-ground-part04.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART04.zip",
+      "description": "Living Ground flora, multipart archive 04 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3187204,
+      "sha256": "883b8986294ec61cf689d5cec452ccd8290dcf350eeedca41fb57195d7ee70d6",
+      "files": 14,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/V23-wild-olive.glb",
+          "sha256": "45e1517e6aefa2a176e47fd0caa8ad7de1148ef6b45252f6c448469cf9c6db9c",
+          "bytes": 824960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V24-pompon-tree.glb",
+          "sha256": "c5668bce912fb9420835993acc05b53457aef400b3bdac97e51c2bca827862d0",
+          "bytes": 1027848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V25-jacaranda-bloom.glb",
+          "sha256": "000a39f08809cb174c5d45ac3298339fe99473dadc936371e0313a7f285b679b",
+          "bytes": 997352,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part05",
+      "file": "packs/49-living-ground-part05.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART05.zip",
+      "description": "Living Ground flora, multipart archive 05 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3478193,
+      "sha256": "5bd9f45820f26da212fe119a540567adbd733269f92592c1771f6e3deeb7bc28",
+      "files": 27,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "models/V26-wild-plum-tree.glb",
+          "sha256": "3222a2015daa9e5b17ecfa8b22207934bda1f88c7528352599cce43cef761f79",
+          "bytes": 725652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V27-natal-wild-banana.glb",
+          "sha256": "fd2abc0933a68c0cbc35734336a153f4076fc3864250e2c91110c3f4780b52d5",
+          "bytes": 78560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V28-natal-cycad.glb",
+          "sha256": "3b757e4bd939cd0bb2783d3b71fe07c9936c6027e89117168fce741e4da02f43",
+          "bytes": 362420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V29-wild-date-palm.glb",
+          "sha256": "c98d37ce0cfb41619fb1066e85958be7a2c29a668c274b090f8881ee14b6a955",
+          "bytes": 526136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V30-cabbage-tree.glb",
+          "sha256": "acce2e3f42f84f4cd2f555d316f4e68738319fe1253a6bbf2a799c7ca0eb85fa",
+          "bytes": 333576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V31-coral-tree-bloom.glb",
+          "sha256": "c9a5baf4820b845a767561559822d98a07ac0c5fef7b84fd056ace59ec6e4903",
+          "bytes": 689948,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "49-living-ground-part06",
+      "file": "packs/49-living-ground-part06.zip",
+      "source": "SA-LIVING-GROUND-WAVE09-PART06.zip",
+      "description": "Living Ground flora, multipart archive 06 of 06; extract all parts to same folder",
+      "validation": "44 GLBs across all 6 parts; native exact; documented foliage contact/thin/independent-group diagnostics; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2900687,
+      "sha256": "ea1f71816e04f57e22c19fe6493745b7ce15a47751103744261140f5b06a09b3",
+      "files": 55,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "models/V32-tree-fern.glb",
+          "sha256": "698b026e6f0de5ed915ccb9e0c3e630e9150fcbc36fc8312a2b0188e6e41ba55",
+          "bytes": 328772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V33-bird-of-paradise.glb",
+          "sha256": "999ef01a30bfac6bd90396e46a3a45131164c9f2dc529c18411523ba66d9451b",
+          "bytes": 59484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V34-blue-agapanthus.glb",
+          "sha256": "d2106d0b891a7efadd2cb6cb2709759aca2e2fa28dea43379c5de96a6c5978df",
+          "bytes": 186376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V35-wild-iris.glb",
+          "sha256": "eaeae126b1159e244a929c4360f7acdb2aeffe45664bcca6db41aa1e04b2ddcc",
+          "bytes": 47268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V36-wild-garlic.glb",
+          "sha256": "68167d99885acffc390ac1d212a71b5695053c574d749dcb48a11e5255bb5b28",
+          "bytes": 149640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V37-falling-stars.glb",
+          "sha256": "fbf3506dce1b5c7d85ae9914e4e5925cc77941dad039ec71db35d481e51e91a8",
+          "bytes": 100536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V38-red-hot-poker.glb",
+          "sha256": "7815593de7eb9665dc7db5de340b96230db957cc3ea0a9ecb1a7c62da87d2ab9",
+          "bytes": 273212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V39-spekboom.glb",
+          "sha256": "ec22be9ebf503de31394a57ed8cc9e36dffea62b46ba7cc31b4234d1abcf0877",
+          "bytes": 445108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V40-pencil-euphorbia.glb",
+          "sha256": "f36de9e6f5c76a6f012e336a7fe0240cf782c851c3cbcbd7d990459b1a3506f7",
+          "bytes": 365820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V41-quiver-tree.glb",
+          "sha256": "2854f24239859ece01453c3f2356eb5afabbe34b725c9cab83f5187948e769b2",
+          "bytes": 93748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V42-butter-tree.glb",
+          "sha256": "45d09c3069f5f5c9de029a4149599140bb35176dd905bbf584d1bbd8a9a607ce",
+          "bytes": 121740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V43-pink-vygie.glb",
+          "sha256": "b95ad7ad46919a14e8588540bfe32a09a8872a74265084480503acd034570469",
+          "bytes": 161128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/V44-namaqualand-gazania.glb",
+          "sha256": "14cd2a6fe0a0203458863f7f58cbf4b5fe5776a5e0dae87c8d9b41e73b881455",
+          "bytes": 101984,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "50-fields-watersides",
+      "file": "packs/50-fields-watersides.zip",
+      "source": "SA-FIELDS-AND-WATERSIDES-WAVE09.zip",
+      "description": "Outdoor leisure, accessible beach, trails, picnic, camping and waterside props",
+      "validation": "44 GLBs; 7 strict clean, 37 contact/seam/thin; native exact; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2091256,
+      "sha256": "1f50d11e28f46966cb25542e2bd0ec71fd2481e5fb33454b90d835d5ff10db6c",
+      "files": 206,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "wave09-leisure/models/L01-red-yellow-patrol-flag.glb",
+          "sha256": "91a89dcfe2983e5d57ff395bd1c931b651bb85ce6a3028d5a89f79f7531e85bc",
+          "bytes": 99248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L02-beach-rescue-ring-post.glb",
+          "sha256": "41a06a97ad9490b1ca5c2aa1802d84d405ffb6c791abe12e91725fd6e735f245",
+          "bytes": 64548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L03-rescue-tow-float.glb",
+          "sha256": "c8b5ada6f673c151c0b85d34195b8f96b1b8b8b4c436f56ea9ed9e7797ce5faf",
+          "bytes": 33464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L04-surf-rescue-board.glb",
+          "sha256": "9ea57269d9a85e431d430e481f12df8104961c98f20e5ef01bfe82b0159a58bd",
+          "bytes": 98180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L05-amphibious-beach-chair.glb",
+          "sha256": "81efdfbf323f95eb81a012c6d3b09a458a2319bf09e25bc22321e1cf73b2c670",
+          "bytes": 81008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L06-beach-folding-pull-wagon.glb",
+          "sha256": "1bb1aee1a9b00c9cdf33c8a4de73c0fb7e265d59062ee8b0d5c8d363674933f4",
+          "bytes": 94232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L07-panelled-beach-umbrella.glb",
+          "sha256": "e55ce0378b39181f3045e2d1799ccda467bb7fe79b74a2bb7a5759fa908fc7f1",
+          "bytes": 80260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L08-folded-beach-windbreak.glb",
+          "sha256": "9d82e78adc2867ee2557a0c2fbcb7d63250afaafe2412d899b1b780a64ebc96e",
+          "bytes": 92920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L09-half-dome-beach-shelter.glb",
+          "sha256": "2e60d332ee1f3a3896b6e3b1157d3b518e25bcd17915ad63d3d3963c29cedcdd",
+          "bytes": 206912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L10-low-folding-beach-chair.glb",
+          "sha256": "f5e843498e46080f11073f555455e7e4488aa7e84a4a4b81797bd3883307ca04",
+          "bytes": 50116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L11-fabric-beach-recliner.glb",
+          "sha256": "bbf2e2f38c6fdc82807b97def42eaac981a1f152d0d8146819e5b4ab28554574",
+          "bytes": 51752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L12-bound-beach-mat-roll.glb",
+          "sha256": "93cc09ae10c58843384ce9e179f100adecf5eabac95195f86199917e0fce649c",
+          "bytes": 126432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L13-child-sand-pail-set.glb",
+          "sha256": "e6ee99918b14c993fdbab6a41e8bbd5bdb2d002ef14cf2d35dbad76833b97309",
+          "bytes": 87836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L14-rounded-bodyboard.glb",
+          "sha256": "3164aafb68a3c429d7559f198599c000127b475d8fd9594a1b6884997fedce83",
+          "bytes": 60204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L15-surf-ski-shell.glb",
+          "sha256": "bca9628b36522a851733b133ffd7c17772438716bb3667a5e45b1887b3a7b7c3",
+          "bytes": 64844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L16-stand-up-paddleboard.glb",
+          "sha256": "9291f81d12f25f5dcceb16afa3cc828b983016865a38638f023d914b485b464f",
+          "bytes": 54008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L17-double-blade-paddle.glb",
+          "sha256": "ea503eb30a30d1b5c4719c948cf06a31e355b0d203609ba2785e9c32f8da0192",
+          "bytes": 39040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L18-buoyancy-vest-display.glb",
+          "sha256": "8baabc7b2842be99bfeeb586fc1ac507d33f639230574187c5d20807974b6103",
+          "bytes": 55720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L19-angler-tackle-box.glb",
+          "sha256": "699b2c005b01758f89c9978f6174a942333a2d0565b6c5ace385e4651f9e0ff9",
+          "bytes": 56100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L20-river-touring-kayak.glb",
+          "sha256": "5edcac68297979098cac84df7363d06345a070147e4367d47fd536eccd8e9f9a",
+          "bytes": 77344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L21-padded-kayak-transport-trolley.glb",
+          "sha256": "a8af249b1aa63e6eb198b0fba402c26e6f04bfbd3c4452dea6c7fb387c61c6d8",
+          "bytes": 65924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L22-dam-day-permit-stand.glb",
+          "sha256": "1d24fa85378fc0aa85dec984b5e98f98019cb9501aedf82dd5a4956d47987037",
+          "bytes": 49532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L23-reservoir-level-staff.glb",
+          "sha256": "ab9cf52712ebb296b3921e48cdb0dcb44f2881928a80d64286b24cef08e32858",
+          "bytes": 81804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L24-shore-fishing-rod-support.glb",
+          "sha256": "1be84f56e404584358c0f6074fdcc86c3b5d64f8cbdea5cd64cbfd349d99b8fc",
+          "bytes": 21540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L25-woven-picnic-hamper.glb",
+          "sha256": "7e493aa3c512579d0d6b13cfed16a66650f2c9e787c722e46dbc409e84a2af87",
+          "bytes": 141024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L26-patterned-picnic-blanket.glb",
+          "sha256": "56ac571f8e0fd8c118c48420416579e0216d96aa6eb3bf998a6da783c55cc053",
+          "bytes": 374760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L27-melamine-picnic-dish-stack.glb",
+          "sha256": "4f5cb221a5da628063e65ef4580a291b0771b22660259feee13eb1af0704498f",
+          "bytes": 89856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L28-vacuum-picnic-flask.glb",
+          "sha256": "f85ed75cd03d2659041133014cb51c44957862a1933817afd68e9735bcbc5207",
+          "bytes": 43048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L29-skottel-cooking-dish.glb",
+          "sha256": "62b69cdb200c4a5db5454591d6e58fdc652a2c0ff3ea635a4ea493ba6c5d9eee",
+          "bytes": 79796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L30-padded-picnic-oven-mitt.glb",
+          "sha256": "3bdb3979dc96e3f6d529f9559021a9c3da9892f2b2c0c66c3f90f0688395062a",
+          "bytes": 52444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L31-picnic-condiment-carrier.glb",
+          "sha256": "d445b3d3035b8c72730a01cd4705e3659c3266d251035c90bc17446d705ddbf1",
+          "bytes": 49584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L32-soft-thermal-lunch-bag.glb",
+          "sha256": "12a31dddd9f204bd0f1a46dc4b19a9e8368d30c6bad081fadebe29d0b968c698",
+          "bytes": 47044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L33-trail-day-backpack.glb",
+          "sha256": "1be5fde14eb0ac5a101e6955d6c0450f1729b0da01c2532c583da62b90161931",
+          "bytes": 60796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L34-collapsible-hiking-poles.glb",
+          "sha256": "5a959d6c1226669f299b6ce9d19f93a1e894553e9a5097d496cc1532c5b6086e",
+          "bytes": 53448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L35-weatherproof-trail-map-wallet.glb",
+          "sha256": "2428f1bf9a34b74b2043f8488d2958dcb8beb4806fc2384bc348dda2e44af59e",
+          "bytes": 73180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L36-low-trail-blaze-stake.glb",
+          "sha256": "89204c0ed22f4828ca8f67597889377ea17662a6434e1b5e0618a7daf8ec7347",
+          "bytes": 18072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L37-fixed-scenic-binocular-viewer.glb",
+          "sha256": "aedab7abb54a238b3a9e15fb351e7e10b929ae7a8ac134c7040ffe9ad8454210",
+          "bytes": 47328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L38-dome-campsite-tent.glb",
+          "sha256": "150fc904125f5aa5e9a2d410a748a4a5aa9ea037a65df9aebff7d11072afdbc9",
+          "bytes": 222208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L39-canvas-ridge-tent.glb",
+          "sha256": "0f4f7b7041cffbe37a5fe352e2573b3182f26ce8898ec7149c6e34084ebca782",
+          "bytes": 31848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L40-folding-camping-cot.glb",
+          "sha256": "534aa8047a1bf476189042a27247e9a48731ed11685c276e52b562d6f21455a6",
+          "bytes": 34216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L41-segmented-camping-mattress.glb",
+          "sha256": "f1a1090d4ffb674fea5585f4b708602667a213197e165e373f2aea323f3dbb59",
+          "bytes": 33468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L42-rechargeable-camp-lantern.glb",
+          "sha256": "2f42a65792ebaa46cc4a89615ee4ec7f531c22ff74f2f66c299a7a7b1bee8820",
+          "bytes": 59188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L43-camp-folding-side-table.glb",
+          "sha256": "b6492419281b6d43b00f87724c44fc9e0a95411b64710c122e0f60a9cdd30cf9",
+          "bytes": 61636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave09-leisure/models/L44-campsite-numbered-peg.glb",
+          "sha256": "fae5aae0302a4000867d069070f37d1d8d6199f20acbab6fcd39d127cccd1974",
+          "bytes": 23272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 857,
+  "glbTotal": 1122,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

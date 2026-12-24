@@ -50,8 +50,19 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [42-everyday-objects](packs/42-everyday-objects.zip) | 45 domestic, courtyard, cleaning, storage, garden and stoep-scale standalone props | 45 |
 | [43-urban-interfaces](packs/43-urban-interfaces.zip) | 46 standalone facade, loading, hospitality, civic, parking and retail interface props | 46 |
 | [44-workshop-reuse](packs/44-workshop-reuse.zip) | 45 workshop and reuse props: wheels, service furniture, sorting, racks and material piles | 45 |
+| [45-everyday-care](packs/45-everyday-care.zip) | Clinic, pharmacy, access and community health reception props | 44 |
+| [46-learning-community](packs/46-learning-community.zip) | School, early learning, library, community sport and operations | 44 |
+| [47-public-interiors](packs/47-public-interiors.zip) | Municipal public service, office, cinema and hospitality objects | 44 |
+| [48-agrarian-routes](packs/48-agrarian-routes.zip) | Farm, produce, orchard, packhouse, grain, feed and wool objects | 45 |
+| [49-living-ground-part01](packs/49-living-ground-part01.zip) | Living Ground flora, multipart archive 01 of 06; extract all parts to same folder | 2 |
+| [49-living-ground-part02](packs/49-living-ground-part02.zip) | Living Ground flora, multipart archive 02 of 06; extract all parts to same folder | 11 |
+| [49-living-ground-part03](packs/49-living-ground-part03.zip) | Living Ground flora, multipart archive 03 of 06; extract all parts to same folder | 9 |
+| [49-living-ground-part04](packs/49-living-ground-part04.zip) | Living Ground flora, multipart archive 04 of 06; extract all parts to same folder | 3 |
+| [49-living-ground-part05](packs/49-living-ground-part05.zip) | Living Ground flora, multipart archive 05 of 06; extract all parts to same folder | 6 |
+| [49-living-ground-part06](packs/49-living-ground-part06.zip) | Living Ground flora, multipart archive 06 of 06; extract all parts to same folder | 13 |
+| [50-fields-watersides](packs/50-fields-watersides.zip) | Outdoor leisure, accessible beach, trails, picnic, camping and waterside props | 44 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 857 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 1122 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -84,3 +95,9 @@ Read [Wave 07 national place systems](references/SA-NATIONAL-PLACE-SYSTEMS-WAVE0
 Read [Wave 08 street detail systems](references/SA-STREET-DETAIL-SYSTEMS-WAVE08.md) for object-first context, placement and runtime integration recommendations.
 
 [Wave 08 model index](references/SA-WAVE08-MODEL-INDEX.csv) provides conservative dimensions, triangle references and asset hashes.
+
+[Wave 09 model index](references/SA-WAVE09-MODEL-INDEX.csv) covers care, community learning, public interiors, agrarian routes, region-specific flora and leisure. Large vegetation source assets require LOD simplification before dense placement.
+
+[Next hyperlocal wave research](references/SA-NEXT-HYPERLOCAL-WAVE.md) provides source-linked Woodstock, Soweto and Johannesburg object priorities.
+
+Living Ground is split for transport into six ZIPs (49-living-ground-part01 through part06). Extract all six into the same local folder, then use the full manifest, editable sketches, generator, and previews in part 01. No duplicate GLBs or omitted files.
