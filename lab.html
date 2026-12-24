@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="ui/tokens.css"><link rel="stylesheet" href="ui/kit.css">
 <link rel="stylesheet" href="ui/ui.css">
 <link rel="stylesheet" href="ui/lab-vector.css">
-<link rel="stylesheet" href="ui/lab.css"><script src="touch-guard.js"></script></head><body>
+<link rel="stylesheet" href="ui/lab.css"><link rel="stylesheet" href="ui/dock.css"><script src="touch-guard.js"></script></head><body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/></symbol>
 <symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 6C13 6 11 12 16.8 12M7.2 18C13 18 11 12 16.8 12"/></symbol><symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></symbol>
@@ -56,7 +56,7 @@
     <div class="group"><h3>Add a slider</h3><div class="field"><input id="cname" placeholder="name, e.g. wobble" maxlength="16" aria-label="New slider name"><button class="pill" type="button" id="cadd">Add</button></div></div>
     <div class="group"><h3>Canvas size</h3><div id="canvas-size-host"></div><p class="hint">Applies the selected dimensions before setup draws. Sketch size leaves your own createCanvas alone.</p></div>
     <div class="group"><h3>Seed</h3><p class="hint">The same seed and the same code always make the same picture. Run keeps the seed. New seed changes the picture.</p><div class="field"><input id="seedv" inputmode="numeric" maxlength="9" aria-label="Seed number"><button class="pill" type="button" id="seed">New seed</button></div></div>
-    <div class="group"><h3>Photo in</h3><p class="hint">Load a picture and any sketch can read it. Try Halftone, Pixels or Text tones.</p><div class="field"><button class="pill" type="button" id="photo">Load photo</button><button class="pill" type="button" id="unphoto">Clear</button><input id="photof" type="file" accept="image/*" hidden></div></div>
+    <div class="group"><h3>Photo in</h3><p class="hint">Load a picture and any sketch can read it. Try Halftone, Pixels or Text tones.</p><div class="field"><button class="pill" type="button" id="photo">Load photo</button><button class="pill" type="button" id="unphoto">Clear</button><button class="pill" type="button" id="labcam" data-labcam aria-pressed="false">Live camera</button><button class="pill" type="button" id="labcamflip">Flip camera</button><input id="photof" type="file" accept="image/*" hidden></div></div>
     <button class="pill" type="button" id="random">Randomize parameters</button>
   </div>
   <div class="lab-drawer" id="lab-presets" hidden>
@@ -67,7 +67,7 @@
     <div class="group"><h3>Mood</h3><div id="moods" class="moods"></div></div>
   </div>
   <div class="lab-drawer" id="lab-export" hidden>
-    <div class="segment"><button class="pill" type="button" id="export">Download PNG</button><button class="pill" type="button" id="rec" title="Record the live sketch for 6 seconds"><svg><use href="#i-play"/></svg>Record live 6s</button><button class="pill" type="button" id="tostudio">Send PNG still to Studio</button><button class="pill" type="button" id="tofx" title="Send this frame to Effects">Send to Effects</button><button class="pill" type="button" id="totex3d" title="Use this frame as a texture on a 3D object">Send to 3D texture</button><button class="pill" type="button" id="dl">Download JavaScript</button><button class="pill" type="button" id="copy">Copy code</button></div>
+    <div class="segment"><button class="pill" type="button" id="export">Download PNG</button><button class="pill" type="button" id="rec" title="Record the live sketch for 6 seconds"><svg><use href="#i-play"/></svg>Record live 6s</button><button class="pill" type="button" id="tostudio">Send PNG still to Studio</button><button class="pill" type="button" id="tofxlive" title="The sketch keeps moving while you put effects on it">Play live in Effects</button><button class="pill" type="button" id="tofx" title="Send this frame to Effects">Send frame to Effects</button><button class="pill" type="button" id="totex3d" title="Use this frame as a texture on a 3D object">Send to 3D texture</button><button class="pill" type="button" id="dl">Download JavaScript</button><button class="pill" type="button" id="copy">Copy code</button></div>
     <p class="hint">Sketch stills open in Studio as a single image layer; p5 source and animation are not included. Download JavaScript to keep your code. For editable paths, switch to Vector.</p>
   </div>
   </div>
@@ -135,5 +135,5 @@
 <script type="module" src="ui/sound.js"></script>
 <script type="module" src="src/lab-extra.js"></script>
 <script type="module" src="ui/kit.js"></script>
-<script type="module" src="src/lab-gallery.js"></script>
+<script type="module" src="src/lab-live.js"></script><script type="module" src="src/lab-dock.js"></script><script type="module" src="src/lab-gallery.js"></script>
 </body></html>

@@ -1,11 +1,19 @@
 /* The preview is drawn by Studio itself: a headless Chromium opens the real studio-app.html, imports the compiled project through the same
    normalize/prepare/useDocument path as File > Open, and exports a PNG with Studio's own exporter. One page, one job at a time.
    Playwright is a tool, not a dependency of the site: point PLAYWRIGHT_MODULE at an installed copy (default: `playwright` resolved from node_modules). */
+import {existsSync} from 'node:fs';
 async function loadPlaywright(env) {
   const here = new URL('../../',import.meta.url);
   const tries = [env.PLAYWRIGHT_MODULE,'playwright',new URL('../node_modules/playwright/index.mjs',here).href].filter(Boolean);
   let err; for (const t of tries) { try { const m = await import(t); return m.chromium ? m : m.default; } catch (e) { err = e; } }
   throw Error('Playwright was not found. Run "npm i playwright" somewhere, or set PLAYWRIGHT_MODULE to its index.mjs. ('+err.message.slice(0,80)+')');
+}
+/* Without Playwright and its own browser, any installed Chrome does the same drawing through make.mjs. */
+export async function hasPlaywright(env = process.env) { try { const m = await loadPlaywright(env); return !!(env.N0_CHROME_CHANNEL || env.N0_CHROME_PATH) || existsSync(m.chromium.executablePath()); } catch { return false; } }
+export function chromeRenderer(maker) {
+  const render = (project,opts = {}) => maker.studio(project,opts);
+  render.sketch = async ({code,width,height,frames = 1}) => { const {images} = await maker.draw({steps:[{id:'art',kind:'sketch',code,params:{},frames}],width,height,seed:7,seconds:0,fps:24}); return images.art; };
+  render.close = async () => maker.close(); return render;
 }
 export function createRenderer({studioUrl,env = process.env}) {
   /* the bundled Chromium by default; N0_CHROME_CHANNEL=chrome (or N0_CHROME_PATH) uses an installed browser; the container image sets N0_NO_SANDBOX=1 */

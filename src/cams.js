@@ -106,7 +106,29 @@ export const CAMS=[
   {id:'viperc',cat:'Animal',name:'Pit viper',sub:'Heat only, blurred',sim:'viper',aspect:'4:3',ov:{},glyph:'dome'},
   {id:'sharkc',cat:'Animal',name:'Shark',sub:'Blue-grey, contrasty, tunnelled',sim:'shark',aspect:'16:9',ov:{},glyph:'dome'},
   {id:'owlc',cat:'Animal',name:'Owl',sub:'Seeing in the dark, a narrow bright tube',sim:'owl',aspect:'1:1',ov:{},glyph:'lens'},
-  {id:'mantisc',cat:'Animal',name:'Mantis shrimp',sub:'Too many colours at once',sim:'mantis',aspect:'4:3',ov:{},glyph:'lens'}
+  {id:'mantisc',cat:'Animal',name:'Mantis shrimp',sub:'Too many colours at once',sim:'mantis',aspect:'4:3',ov:{},glyph:'lens'},
+  {id:'silk',cat:'Art',name:'Screen print',sub:'Three flat inks pulled through a mesh',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'silkscreen'}]},
+  {id:'news',cat:'Art',name:'Front page',sub:'A coarse press screen on old newsprint',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'newsprint'}]},
+  {id:'codec',cat:'Art',name:'Bad codec',sub:'Starved video: blocks and smeared colour',sim:'clean',aspect:'4:3',ov:{},glyph:'lens',live:true,mods:[{module:'macroblock'}]},
+  {id:'loose',cat:'Art',name:'Loose cable',sub:'A half-connected lead that tears and rolls',sim:'clean',aspect:'4:3',ov:{},glyph:'lens',live:true,mods:[{module:'deadcable'}]},
+  {id:'feed',cat:'Art',name:'Feedback',sub:'A camera pointed at its own screen',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'feedback'}]},
+  {id:'type',cat:'Art',name:'Type wall',sub:'You, set in letters',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'lumatype'}]},
+  {id:'neonsign',cat:'Art',name:'Neon tube',sub:'Bent glass along every edge',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'neonsign'}]},
+  {id:'knitc',cat:'Art',name:'Knitwear',sub:'Every frame as a jumper',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'knit'}]},
+  {id:'flipd',cat:'Art',name:'Flip dots',sub:'A destination board that turns over as you move',sim:'clean',aspect:'4:3',ov:{},glyph:'lens',live:true,mods:[{module:'flipdots'}]},
+  {id:'holo',cat:'Art',name:'Foil sticker',sub:'Rainbow foil that slides with time',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'hologram'}]},
+  {id:'trails',cat:'Art',name:'Light trails',sub:'Highlights drawn along a curve',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'longexposure'}]},
+  {id:'glassc',cat:'Art',name:'Stained glass',sub:'Leaded panes with the sun behind',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'stainedglass'}]},
+  {id:'rain',cat:'Art',name:'Rainy window',sub:'Beads of water, each holding the scene',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'droplets'}]},
+  {id:'flow',cat:'Art',name:'Flow lines',sub:'Ink that follows the edges',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'flowink'}]},
+  {id:'cubist',cat:'Art',name:'Cubist',sub:'Several sides at once',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'cubist'}]},
+  {id:'planet',cat:'Art',name:'Tiny planet',sub:'Your surroundings rolled into a world',sim:'clean',aspect:'1:1',ov:{},glyph:'lens',live:true,mods:[{module:'tinyplanet'}]},
+  {id:'droste',cat:'Art',name:'Droste',sub:'You inside you inside you',sim:'clean',aspect:'1:1',ov:{},glyph:'lens',live:true,mods:[{module:'droste'}]},
+  {id:'stampc',cat:'Art',name:'Stamp sheet',sub:'A sheet of yourself, perforated',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'stamps'}]},
+  {id:'blue',cat:'Art',name:'Blueprint',sub:'Drafting lines on a blue sheet',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'blueprint'}]},
+  {id:'chromec',cat:'Art',name:'Liquid chrome',sub:'Everything poured in metal',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'chromepour'}]},
+  {id:'knife',cat:'Art',name:'Palette knife',sub:'Thick slabs of moving paint',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mods:[{module:'impasto'}]},
+  {id:'mine',cat:'Art',name:'My look',sub:'The last look you made in Effects, live',sim:'clean',aspect:'3:4',ov:{},glyph:'lens',live:true,mine:true}
 ];
 
 /* flat camera glyphs, 56x40, currentColor only */

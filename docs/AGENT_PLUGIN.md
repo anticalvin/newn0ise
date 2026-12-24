@@ -6,9 +6,21 @@ Ask an AI chat to make something; it calls n0ise, looks at the result, fixes it 
 |---|---|
 | `n0ise_list_tools` | Lists the Studio tool registry (`studio-app/registry.js`, 48 tools today: canvas, shapes, text, images, layer styles, every adjustment), the 3D script functions, the Lab runner. Generated, so new tools appear with no plugin change. |
 | `n0ise_studio_apply` | Runs `{tool,args}` commands on a new or given project (all or nothing). Returns PNG, layers with stable ids, layout warnings, `links.open_in_n0ise`, project JSON, `preview_url`. |
+| `n0ise_make` | One recipe chains Lab sketches, lit 3D models, Effects looks, pictures and a Studio layout. Returns a PNG, an MP4 (`seconds`) or an editable design. Format: `node tools/n0.mjs guide`. |
 | `n0ise_lab_sketch` | p5.js sketch to PNG, run in `<iframe sandbox="allow-scripts">` (no `allow-same-origin`) with a CSP that blocks all network. |
 | `n0ise_model_3d` | 3D model script to four-view PNG, report, GLB (base64), model bundle. |
 | `create_studio_design`, `revise_studio_design` | The earlier spec-based design API ([design-api.md](design-api.md)), kept. |
+
+## From a terminal: one command
+```bash
+node tools/n0.mjs find glass                                   # search effects, sketches and 3D parts
+node tools/n0.mjs guide                                        # the recipe format, for an agent
+node tools/n0.mjs make recipe.json --out art.png               # everything chained; .mp4 when the recipe has seconds
+node tools/n0.mjs 3d "torus(1,0.3)" --look chrome --out ring.png
+node tools/n0.mjs fx photo.jpg newsprint --out print.png
+node tools/n0.mjs sketch flow --seconds 4 --out flow.mp4
+```
+Needs `npm ci` and an installed Chrome (or `CHROME=/path`). Playwright is optional: without it the MCP server draws with the same Chrome. Effects that keep history between frames, need a face mask, or come from the CRT Lab are not available in recipes. Movies have no sound, and `layout` works on stills only.
 
 ## Architecture: what was chosen and why
 The site is static (GitHub Pages), so a chatbot cannot reach a live browser tab on its own.

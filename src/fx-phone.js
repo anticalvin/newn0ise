@@ -81,7 +81,7 @@ export function createPhone(X){
   }
   /* called after every change; only touches what is different */
   function render(host){
-    if(!S.root||S.root.parentNode!==host){S.root=el('div','fxp','');S.root.innerHTML='<div class="fxp-ctl"></div><div class="fxp-strip" role="group" aria-label="Looks"></div><div class="fxp-fams" role="group" aria-label="Collections"></div>';host.replaceChildren(S.root);S.sig='';S.lid='';}
+    if(!S.root||S.root.parentNode!==host){S.root=el('div','fxp fxp-dock','');S.root.innerHTML='<div class="fxp-ctl"></div><div class="fxp-strip" role="group" aria-label="Looks"></div><div class="fxp-fams" role="group" aria-label="Collections"></div>';host.replaceChildren(S.root);S.sig='';S.lid='';}
     const sig=[Object.keys(MODULES).length,JSON.stringify(lsGet('n0ise.fav',[])),recipes().length].join('|'),moved=S.lid!==layer().uid+cur();
     if(S.sig!==sig){S.sig=sig;S.ver=version();strip();}
     else if(S.ver!==version()){S.ver=version();for(const t of S.root.querySelectorAll('.fxt'))S.io.unobserve(t),S.io.observe(t);}

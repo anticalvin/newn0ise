@@ -23,6 +23,11 @@
       "description": "Runs Studio tool commands (see n0ise_list_tools) on a project and returns a PNG preview, the layer list with stable ids, an \"Open in n0ise\" link (the editable project lives inside the link, nothing is uploaded) and the project JSON. With no project it starts a blank canvas (canvas.width/height, background colour), so one call can build a whole design: commands run in order, all or nothing, and a bad command changes nothing and says how to fix it. To keep editing, pass back draft_id, or project / project_link from the last result. LOOK at the preview, read warnings, fix, and call again. Images come in as assets:{id:{base64}} (PNG/WebP/JPEG up to 8 MB) and are placed with image.add. Positions are canvas pixels from the top-left, x,y is the layer centre."
     },
     {
+      "name": "n0ise_make",
+      "title": "Make art from a recipe",
+      "description": "The quickest way to make something striking. One recipe chains p5 sketches, lit 3D models, hundreds of effects, your pictures and a Studio text layout, and returns a PNG, an MP4 (when the recipe has seconds) or an editable design. Example: {\"size\":\"4:5\",\"steps\":[{\"id\":\"back\",\"sketch\":\"truchet\"},{\"id\":\"ring\",\"model\":\"torus(1,0.32) | rot(x=60)\",\"look\":\"chrome\"},{\"id\":\"mix\",\"stack\":[\"back\",\"ring\"]},{\"id\":\"print\",\"effect\":\"newsprint\"}]}. Call n0ise_list_tools with domain \"make\" for the full format and to search effects, sketches and 3D parts by word."
+    },
+    {
       "name": "n0ise_lab_sketch",
       "title": "Run a p5.js sketch",
       "description": "Runs a p5.js sketch (global mode with setup() and draw()) in a sandboxed frame (no network, no access to the page) and returns a PNG of the result after the given number of frames. Use it for generative art, patterns and textures; paste the code into n0ise Lab to keep working."
