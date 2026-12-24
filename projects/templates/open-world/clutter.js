@@ -1,6 +1,7 @@
 // What fills a street: cars parked along the kerb, power poles with their wires, trees in the pavement, bins, benches and bollards, billboards for brands that do not exist, and painted gables.
 // Where things may stand comes from the mapped roads (roads.js) and the surface raster (surface.js); which thing stands there is worked out from the OSM id, so a street is the same every visit.
 // plan() is pure and node can test it. Everything is drawn in 200 m cells: full models close by, simple ones further off, nothing beyond that.
+import { doorway } from './homeplan.js';
 import { BRANDS } from './brands.js';
 import { stallShape } from './market.js';
 import * as THREE from 'three';
@@ -129,7 +130,7 @@ export class Clutter {
   gap(x, z, id) { const G = this.w.graph, cx = Math.floor(x / 128), cz = Math.floor(z / 128); let d = 99; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const e of G.cells.get((cx + i) + ',' + (cz + j)) || []) { if (!e.cls.car || e.way === id) continue; const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (e.len * e.len || 1))); d = Math.min(d, Math.hypot(x - e.a.x - dx * t, z - e.a.z - dz * t) - carriageWidth(e.r) / 2); } return d; }
   build(t, H) {
     this.mats(); const w = this.w, ox = t.ox, oz = t.oz, doors = (t.places?.userData?.fronts || []), lamps = t.lampPoints || [], car = w.car;
-    const free = (x, z, veh, r = .5) => { const X = x + ox, Z = z + oz; if (w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
+    const free = (x, z, veh, r = .5) => { const X = x + ox, Z = z + oz; if (doorway(X, Z, .4) || w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
     const L = plan(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
     L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
     for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);

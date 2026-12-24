@@ -146,7 +146,7 @@ export class Daily {
   /* the flat's street door: the kerb point nearest the building, once its streets are in */
   door() { return this.w.homes.L ? this.w.homes.door : null; }
   aim() {
-    const w = this.w; if (this.l.rides.on) return this.l.rides.label(); const arm = this.law.aim(); if (arm) return arm; if (w.home) return !w.play.panel && !w.a.ui.modalOpen() ? this.homeAim() : null; if (!this.l.ready() || w.tour.mode || w.walker.swimming) return null; const me = w.walker;
+    const w = this.w; if (this.l.rides.on) return this.l.rides.label(); const arm = this.law.aim(); if (arm) return arm; if (w.homes?.ride) return null; if (w.home) return !w.play.panel && !w.a.ui.modalOpen() ? this.homeAim() : null; if (!this.l.ready() || w.tour.mode || w.walker.swimming) return null; const me = w.walker;
     if (w.driving) { if (this.pump) return { kind: 'pumping', text: this.pump.litres.toFixed(1) + ' L · R ' + Math.round(this.pump.paid), hold: this.pump.litres / this.pump.want }; if (Math.abs(w.car.speed) > 1.5) return null; const p = this.at(11); if (p) return { kind: 'pump', p, text: 'Petrol at ' + p.name }; if (this.dry) return { kind: 'dry', text: 'Wave someone down for petrol' }; return null; }
     return null;
   }

@@ -20,7 +20,8 @@ test('surveyed suite has reachable side galleries, door apertures, interaction a
     }
     const spots=[['bed',5.27,-3.3],['fridge',-5,-6.2],['wardrobe',2.9,-6.6],['shelf',3.05,1.25],['desk',5.45,2.2],['music',.4,2.2],['view',0,7],['lift',0,-6.9],['left gallery',-7.5,-6.5],['right gallery',7.5,-6.5],['couch approach',-2.85,1.0],['basin',4.5,-.2],['shower',5.0,-1.2],['braai',6,5.6]];
     for(const [name,x,z] of spots) assert(Math.min(...todo.map(([u,v])=>distance(u,v,x,z)))<.21,name+' reachable');
-    for(const [u,v] of [[-9,3],[9,3],[0,9],[7.5,-9]]) {const [x,z]=resolve(u,v);assert(Math.abs(x)<=7.981&&Math.abs(z)<=7.511,'bounded roof');}
+    for(const [u,v] of [[-9,3],[9,3],[7.5,-9]]) {const [x,z]=resolve(u,v);assert(Math.abs(x)<=7.981&&Math.abs(z)<=7.511,'bounded roof');}
+    {const [x,z]=resolve(0,9);assert(distance(x,z,0,9)<.02,'the terrace gate opens onto the roof garden');const [a,b]=resolve(30,40);assert(Math.abs(a)<=9.5&&b<=18.5,'bounded roof garden');}
     for(const x of [-6.6,6.6])assert(distance(...resolve(x,0),x,0)>.35,'side glass blocks walking');
     assert(distance(...resolve(0,4.87),0,4.87)<.016,'front opening is unblocked');
     assert(s.tvScreen.isMesh && s.tvScreen.material===s.tvMaterial);
