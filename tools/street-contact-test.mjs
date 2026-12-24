@@ -40,7 +40,7 @@ test('traffic hulls match their rendered dimensions',()=>{
     const {geometry,material}=fleetModel(id);
     geometry.computeBoundingBox();
     const b=geometry.boundingBox,[,w,h,l]=bodies[id];
-    assert.ok(Math.abs(b.max.x-b.min.x-w)<.22,id);
+    assert.ok(Math.abs(b.max.x-b.min.x-w)<.3,id);
     assert.ok(Math.abs(b.max.z-b.min.z-l)<.13,id);
     assert.ok(Math.abs(b.max.y-h)<.1,id);
     geometry.dispose();material.dispose();

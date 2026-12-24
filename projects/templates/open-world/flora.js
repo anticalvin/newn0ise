@@ -58,7 +58,7 @@ export class Flora {
       const kind = L.g[Math.min(L.n - 1, Math.floor(z / CELL)) * L.n + Math.min(L.n - 1, Math.floor(x / CELL))];
       if (kind === KIND.built || kind === KIND.pitch) continue; const h = H(x, z);
       if (h < 0.6) {   // boulders standing in the shallows, in outcrops with open sand between them
-        if (h > -2.4 && dense >= 1 && !wild && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
+        if (h > -2.4 && dense >= 1 && !wild && !t.data.quay && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
         continue;
       }
       if (kind === KIND.water || kind === KIND.crop) continue;
