@@ -4107,9 +4107,1713 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "39-waste-works",
+      "file": "packs/39-waste-works.zip",
+      "source": "SA-WASTE-WORKS-WAVE-08.zip",
+      "description": "44 optional refuse and recycling hardware models: AJax-inspired skips, roll-offs, wheelies, banks, cages, lids and bins",
+      "validation": "44/44 native and GLB exported; 5 strict clean, 39 contact/thin/gap warnings; all grounded and 270/270 cavity/control rays pass",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1720603,
+      "sha256": "a746d0bc3e078c29cea8c3892127a680a5c297d78dc626f655407b86c2d4d89c",
+      "files": 232,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "waste-works-wave08/models/01-mini-builder-skip.glb",
+          "sha256": "83685d79b1e6460362785fcd10f5f7492db435053b53800250c9fd12cc4d1682",
+          "bytes": 121208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/02-site-skip-four.glb",
+          "sha256": "ea3f3f7023f0f09d2a049e9a02953d1633b220d1e6fd84eaf7b7c9afb92a40bd",
+          "bytes": 127256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/03-heavy-gusset-skip.glb",
+          "sha256": "070e98870637962811b5a79941459ad54a6876f68cd8e33e736b1a8ba2bec64b",
+          "bytes": 127280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/04-rel-service-skip.glb",
+          "sha256": "1b957df56f8e27e0123453bf23562ac6df7cd00177bea268b71211d924ba5b08",
+          "bytes": 147428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/05-enclosed-skip.glb",
+          "sha256": "d0c8cc25e6342b5458b62c8ac9ccf101579dccc6eeb2662aa918df02e59d83cb",
+          "bytes": 161920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/06-tall-leakproof-skip.glb",
+          "sha256": "00bfdff3f49a01c3214f4a94ef053690aa792aecf409659e192c083c963f5873",
+          "bytes": 139376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/07-fel-two.glb",
+          "sha256": "a894282bd8e908dfd4e313858bcad2a633eca4420e79abd752bb04c1836da946",
+          "bytes": 55080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/08-fel-four-open.glb",
+          "sha256": "bfaea81929dde5b1b3ec6fd7d94ffd47f3a45316bb898e8a969bf48346156ab8",
+          "bytes": 54356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/09-fel-six.glb",
+          "sha256": "3265e8aa7953b56a1295dd4538c6922429034539ba0327a5e73bd5b5ca597e7f",
+          "bytes": 55052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/10-roro-ten-low.glb",
+          "sha256": "7b72c0a1346e7a26987c06c7af8a655069d2d8a6db850d85e6340ee3769abf8b",
+          "bytes": 127756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/11-roro-eighteen.glb",
+          "sha256": "0d345eab0c50ab8a3949af6d39e6d08ab82d26afff0719a88160fb075349d464",
+          "bytes": 116172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/12-roro-thirty.glb",
+          "sha256": "6e4c463834bbb01e8a9acb26c2e940375fcc78c82fbd6904131aac7f74d18113",
+          "bytes": 147420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/13-workshop-hopper.glb",
+          "sha256": "fcac07b16cc7d5848604ffaed3852b003f936ded6c6e3ef13760d3094383bee9",
+          "bytes": 40260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/14-fabrication-rocker.glb",
+          "sha256": "6283336bab7aa529c7f549baecc8dd870091e9e5d23993103b75cf6bb82f8c48",
+          "bytes": 42952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/15-long-recycle-skip.glb",
+          "sha256": "edbca57120b6b73e6dd1919135fb6758ca49381576179178a29e6ab5034c4d54",
+          "bytes": 83820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/16-wheelie-small-120.glb",
+          "sha256": "ff7a1a5c0eb8652ef5c7a91857b674468e4464dd92905e8d1628fb0b3d312ddb",
+          "bytes": 60472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/17-wheelie-recycle-140.glb",
+          "sha256": "755436a9ed53525005a301636e0d6e68b531cda8cc30b8c784e2e283c7948349",
+          "bytes": 60800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/18-wheelie-open-240.glb",
+          "sha256": "9bb7bb51a600a127eb509ebf739505071cd538ce01c84181be2126532d04171a",
+          "bytes": 60244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/19-wheelie-lid-missing.glb",
+          "sha256": "a45e4bad1b9e2b9975b3768823729fcaa29ed911d86e9fb2a4c68455d79467ba",
+          "bytes": 55788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/20-wheelie-secure-240.glb",
+          "sha256": "ca67aafa60daae01df9707c8ed7c82e26d94a7d1a92f187f6669c26d3b410564",
+          "bytes": 63708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/21-round-business-bin.glb",
+          "sha256": "a6a9e23cbe6df3033543f6fc17d7d3ec7dde5b03918f9f8ade753a3819dded8b",
+          "bytes": 61608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/22-trader-roll-bin-660.glb",
+          "sha256": "4441d9fe0f1a6fb8ee0b468d120b141e4956debac095ef40f29d81bb0297953c",
+          "bytes": 86056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/23-domed-roll-bin-770.glb",
+          "sha256": "b6a94603c8eb845d42418db9ea93e17f30e7d812364dcd938a753dc0c5df94cf",
+          "bytes": 84536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/24-bulk-roll-bin-1100.glb",
+          "sha256": "79c3af5ce35e1a1b5fbe584076f92fdba120a9b462dcc660daa5dc0bd8f21e49",
+          "bytes": 92232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/25-wheelie-hinged-lid-part.glb",
+          "sha256": "497bb8b9cf75a68d5293cc181e1d47ef3c86d15145d93481d64e9d0ad9a5cdaf",
+          "bytes": 15504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/26-commercial-caster-assembly.glb",
+          "sha256": "a8f827e4d1728d08de8244da91edb56041e33a63e9d4bd610766a49dd2cd52ee",
+          "bytes": 20052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/27-commercial-hood-leaf.glb",
+          "sha256": "39d554a84087ffb77d84dd9fac849fa7d2e285dd870ad79c5d132927f8a8de11",
+          "bytes": 15856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/28-glass-bank-triple.glb",
+          "sha256": "b5a682e71c7521321d9fb60b093b3e013b0ca3e546f6553f4c4061372d9b1516",
+          "bytes": 84000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/29-paper-bank-slot.glb",
+          "sha256": "bc7d99fd45e24f8cd6ab787301f1c824119ccb1354dbe327273f41b311b26481",
+          "bytes": 47964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/30-can-pet-bank.glb",
+          "sha256": "882f305208e67ef6631848bfec87e856e2db8c8c390efe782a82941ebaef344a",
+          "bytes": 66268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/31-electronics-return-bank.glb",
+          "sha256": "916a804ad38f108e089accd4ddadf135936a3f281d98c0eb88be49083fd66834",
+          "bytes": 47972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/32-paper-drop-cage.glb",
+          "sha256": "13592126f46b2e7fe262bc62de629bebf49a446b57184c4a44dc1c45f82eacc2",
+          "bytes": 90540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/33-pet-mesh-depot.glb",
+          "sha256": "93550a733c2f5f959d9c6be18f54e99c297ba41090d02e3294115ed29f5d1883",
+          "bytes": 90576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/34-recycler-handcart.glb",
+          "sha256": "16d95d63010beaa9e714a159ebe5add275cba3b73c4ef6695ff4c6a906501737",
+          "bytes": 91316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/35-post-green-litter.glb",
+          "sha256": "30f589458ac49d87e4382a3ceb9b22c147c88107c1cfceb6627aa9cdde37ee05",
+          "bytes": 72432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/36-free-standing-litter.glb",
+          "sha256": "84444d36cbaf8d6b128c641b4a289722c57f182fb0c2c7b505eb1d4c55cee8e5",
+          "bytes": 65588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/37-dual-public-waste.glb",
+          "sha256": "d2a86e4238249ad2a811cd34b373378aca0ded155aff44782aac04468634e7d6",
+          "bytes": 46664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/38-communal-waste-bay.glb",
+          "sha256": "0a2aa3f94707c0cd3876ad20478add14903f609e5e6025fe2fc47190ad32c9be",
+          "bytes": 102764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/39-sorted-cardboard-bale.glb",
+          "sha256": "9bf49c311726786f7f4a37323870e12a78465c3a6ff0e8748e4c5341904bd331",
+          "bytes": 55348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/40-pet-recycling-bale.glb",
+          "sha256": "bd88d34ae4f3acaa6fc7e42e1e0e24e5d0c8fc9f0c77e13c22f73ffa2102c658",
+          "bytes": 125236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/41-aluminium-can-bale.glb",
+          "sha256": "9f279048096be959b06cfab03402fe19e34c14829d1ecabff9497979fabab81d",
+          "bytes": 156644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/42-aerated-composter.glb",
+          "sha256": "395c5600723fcecd11e0ab9e50ea38c51aad6b07252aa2d62aa7f68df54fa8b2",
+          "bytes": 104500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/43-bag-ring-collection-holder.glb",
+          "sha256": "769669918b8cf0b50516110be20811d86771050499fc6d1cc8c416a4d3320965",
+          "bytes": 57048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "waste-works-wave08/models/44-low-recycling-dolly.glb",
+          "sha256": "4fff140e70b2d239158af763dffd96093bc50e5f87e7bdcc7e53661b3f7d2fc2",
+          "bytes": 44956,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "40-street-litter",
+      "file": "packs/40-street-litter.zip",
+      "source": "SA-STREET-WASTE-LITTER-WAVE08.zip",
+      "description": "44 original ground props: beverage containers, crushed packaging, glass cullet, sacks, paper, rubble and optional sort/closing groups",
+      "validation": "44/44 exports; 9 strict clean/35 thin-detail warnings, no build errors or detached component candidates; all sources native exact",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1570450,
+      "sha256": "9460c6a426713f0f25414218ecf9f8c86732c59697572ee62f77cd47d2a3b205",
+      "files": 187,
+      "glbCount": 44,
+      "glbs": [
+        {
+          "member": "wave08-litter/models/01-cooldrink-can-upright.glb",
+          "sha256": "9e46cdaf542f009d5f0ed0a811c667b06e85864cb72c2f84a34a469f1afb5ff5",
+          "bytes": 86772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/02-energy-tall-can-lying.glb",
+          "sha256": "39d805a1a675be457d26be5feee7fa361f6304b36efe43a372d788cb236a85aa",
+          "bytes": 87176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/03-crushed-can-accordion.glb",
+          "sha256": "dab2f1242caa1a45801ec9481a53819e4d7f604601a52b3ac4ed0beaeb2aa5c9",
+          "bytes": 56688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/04-flattened-can.glb",
+          "sha256": "e47cfc3520583131bd0220715577942035886f60fa97cd8a4ea9f83ab5cc7886",
+          "bytes": 36216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/05-pet-water-bottle.glb",
+          "sha256": "200ffa9aec4d6416651ebc5a5c1bcb43015ced2c1a0f300649d870913e762ec8",
+          "bytes": 182580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/06-pet-bottle-crushed-open.glb",
+          "sha256": "2cf00e2cb7a71bc439496a530056eecd7bf2a1267837eb5628e59f770c42c39e",
+          "bytes": 73124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/07-hdpe-milk-bottle.glb",
+          "sha256": "ee391caffac30b5847bde96fc09c09f7449e77c41b0cf943605d60d83bb1c3f9",
+          "bytes": 52464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/08-returnable-cooldrink-bottle.glb",
+          "sha256": "835147d1e439c42491aeb59f1263735060f31f8ec25a6440e64cdc98f98b4ad3",
+          "bytes": 65740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/09-glass-base-and-cullet.glb",
+          "sha256": "f22c525aea971fbca3b74ede06223f4cd55d25c27342c2002724f4015959e0b7",
+          "bytes": 38632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/10-rounded-sea-glass.glb",
+          "sha256": "bd38830fc1f1b1d4868de9a722b326eb75b26f72601a8f2c5cdb6b92d2b7f956",
+          "bytes": 30132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/11-pet-screw-cap.glb",
+          "sha256": "e51f295105835e3ec38644707afa66389813fa6a4f26d067c305b854e0e0feb7",
+          "bytes": 29248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/12-crown-cap-upturned.glb",
+          "sha256": "a6996ef363294ba777e6e11ae194f12f8b32a4b4b2c4ae3d77f104c42e7709a9",
+          "bytes": 35864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/13-discarded-chip-packet.glb",
+          "sha256": "dc08af6bf05015f5d3a23a31ee4140e2e6baf15c74a2c13292bf75382508c807",
+          "bytes": 84388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/14-crushed-chips-foil-exposed.glb",
+          "sha256": "be88bebf1b294472873ff172e9829888be568e26bd757cbc9ec06f45a95533bd",
+          "bytes": 76132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/15-torn-sweet-wrapper.glb",
+          "sha256": "2825d867048a5b4d55b9137b185a7de16fbd5a8d0d366c0a3f4d09aac783514f",
+          "bytes": 5272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/16-empty-bread-bag.glb",
+          "sha256": "fc897f1f9e75cbaa4eba1be523a4dd8056b5d72b6ac6ea79a6a85c121ca213b8",
+          "bytes": 10244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/17-worn-shopping-carrier.glb",
+          "sha256": "5a3574765381ad7194c245fb8f469b32b15720a254f1988a0927c6dd886ab514",
+          "bytes": 39360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/18-tied-refuse-sack.glb",
+          "sha256": "d5f2059fe93b5155f0a5faa8c077362bcc541434cb3d5dc029ccc50af3056745",
+          "bytes": 27732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/19-open-spilled-refuse-sack.glb",
+          "sha256": "42bd3c26fa678504a9497fbb01192f65e4fd50925a856f75ad3c94dfe4ca8856",
+          "bytes": 16076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/20-paper-cup-on-side.glb",
+          "sha256": "f0cdb9131b39cb4cc6e90bbb908704ca252ff1a384b900fc1c7392e1de5e83cb",
+          "bytes": 37536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/21-cup-sipper-lid.glb",
+          "sha256": "60b3fe22eb619a8085c4c8cfec4ab3e834f72a54d33b56f32f83a90a08935361",
+          "bytes": 27160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/22-paper-cup-crumpled.glb",
+          "sha256": "e3330f87f5880eb2d8c8b4384734ead79a1ce0a04736ec52be069ec1daba87d3",
+          "bytes": 23148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/23-open-foam-takeaway-box.glb",
+          "sha256": "63499ca5ebcfa2d003b4baac121b073c8ce3788d75fae121a1664510629da4aa",
+          "bytes": 22324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/24-fried-food-tray-remnant.glb",
+          "sha256": "7ea193768320d180ced7e4595289d3d1f2e7bfd092e4fbb399fe46d9b0a4ec6d",
+          "bytes": 17448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/25-folded-fried-chicken-carton.glb",
+          "sha256": "fe2f2f5a9859704672202e861f7ceb24862d28cdd804ed6b5b70feea52829533",
+          "bytes": 7852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/26-collapsed-juice-carton.glb",
+          "sha256": "f5f94683a627787a1c8958c024063ad85b7ca18a599bc13f4371ed157ba699b5",
+          "bytes": 20232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/27-torn-corrugated-food-box.glb",
+          "sha256": "8f05d9d9ab37b22d1dcc4a6a1614391a3f29a342b8fb56f6c01af912ea3198dc",
+          "bytes": 14396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/28-biscuit-sleeve-wrapper.glb",
+          "sha256": "17be512c661823ea2b2cda0d44f6764e3d5a149598bd2c1f9a38e843f26657b4",
+          "bytes": 9192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/29-newspaper-paper-stack.glb",
+          "sha256": "e34b19bcc7d91e5d28b04e775255adfab96ec204101bf66e9e59958531c41e91",
+          "bytes": 24524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/30-crumpled-newsprint-ball.glb",
+          "sha256": "88462db98cc42090158150f5635e576196a4b4ea7207906df978de2d53aafa25",
+          "bytes": 8668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/31-curled-till-slip.glb",
+          "sha256": "15287fce715dad18748517335579876cf6307fd07f4d6f3f28fd4ab490eb4907",
+          "bytes": 12612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/32-crumpled-napkin.glb",
+          "sha256": "76faf7df822fbf08816b6848ed9b6310989b0ce03fb7c04de8bc0dcb2756ca0d",
+          "bytes": 6488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/33-filter-butt-scatter.glb",
+          "sha256": "67564546ab40b58a15ad1a0a9daf0d3f647d61ced0b6758400c0d4b4c0cf2553",
+          "bytes": 22704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/34-fishing-line-tangle.glb",
+          "sha256": "b4aa39d59cbd98606f817572a537a98b34a106749a45a373de57b6fc3db47691",
+          "bytes": 55684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/35-cable-offcut-loop.glb",
+          "sha256": "be4bbacbbd147373b228e465951d82bf2ac1e09bce385cf989c6333939769e23",
+          "bytes": 34292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/36-rubber-tread-offcut.glb",
+          "sha256": "2e34f055e72b31012d14a3e020ea5fdd7417b16ee96018e6032df3a757a1c6b8",
+          "bytes": 12680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/37-brick-plaster-rubble.glb",
+          "sha256": "0305571af2a3ab9425ca8cabc274ff4f142061ef867a8ed58c68b85e4c86d34c",
+          "bytes": 13380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/38-tile-offcut-shards.glb",
+          "sha256": "82000dc1dc09de42e0db3a15b30088c97242a362f8713ef50a4c6735ee8b7e51",
+          "bytes": 11464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/39-worn-cleaning-rag.glb",
+          "sha256": "82b45085dfac3bd073709587b8bf1b2852fd4b0eac97e8a2e3148ad784bafb8c",
+          "bytes": 8672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/40-damaged-flip-flop.glb",
+          "sha256": "69c7e8f187e89dab4539b50989e0a275d76f83dd45f637272b968387d25105b9",
+          "bytes": 10792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/41-flattened-corrugated-carton.glb",
+          "sha256": "d1c3e09068135630469e73742652dbabfba835088a48e8d478af53bf4d453fc5",
+          "bytes": 12952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/42-folded-produce-sack.glb",
+          "sha256": "6bb0858a95120a07231c03addb9802e1ec97576478f137d7a85b59de44e54acd",
+          "bytes": 25036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/43-sorted-aluminium-carton.glb",
+          "sha256": "1a1da001496cf740eb12a3550811cd0047fe29951f2f03d70830b69da8638712",
+          "bytes": 528456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-litter/models/44-market-close-litter-cluster.glb",
+          "sha256": "0de48e15f3f4fdc86b34c0fdacc535f7f209dc9925e47ca1cec1466fd7cdf19d",
+          "bytes": 196392,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "41-municipal-hardware",
+      "file": "packs/41-municipal-hardware.zip",
+      "source": "SA-MUNICIPAL-HARDWARE-WAVE-08.zip",
+      "description": "45 municipal street hardware props: hydrants, utility cases, street signs, protection and surface fixtures",
+      "validation": "45/45 native and GLB exported; 26 strict clean, 19 thin decorative warnings; grounded bounds and Film preview verified",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1481799,
+      "sha256": "18c7c4f7149400b538a4e340e8226509eb93059e807fd1c947e503a6febe5912",
+      "files": 237,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "wave08-municipal/models/mh01-jozi-post-hydrant.glb",
+          "sha256": "4bdec915acd6fffd787aa63f8d9c45d492ec9f81d7a866945f82c2505d0929b8",
+          "bytes": 47776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh02-twin-outlet-street-hydrant.glb",
+          "sha256": "b168650d0694973c6b5cb3dbabdf8cc17c0ede8cf6f5e44534672326ca006933",
+          "bytes": 56236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh03-fire-service-marker.glb",
+          "sha256": "0503a52faa9a81aae0c06415a4079feb5c5691674e039b9c0f0b2be8181c2d91",
+          "bytes": 23112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh04-fire-point-wall-cabinet.glb",
+          "sha256": "0a212954ad8cd0cae7e08ff2945b91db5fbf2623e3a6e9f34c5cc9f8dbc406eb",
+          "bytes": 41492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh05-single-communal-tap-apron.glb",
+          "sha256": "b43e012771fa1992b3b632502760fe2d8d5468e68da5675ead9efb871eb33ef4",
+          "bytes": 31872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh06-two-tap-community-apron.glb",
+          "sha256": "f4815caec10f1681fe602035f957fe2368848db285fbe18341621281fdfae9f0",
+          "bytes": 56884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh07-public-drinking-pedestal.glb",
+          "sha256": "aef99b7253b416df9f4e8259860c7decdf306f68fecc2efd3bf50e59b363ab6d",
+          "bytes": 67960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh08-water-point-backing-pier.glb",
+          "sha256": "8b60b31997e8a100af6a7d20d5aee92da9112f561af1029c242dd3c8471cc93e",
+          "bytes": 26428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh09-gauteng-slim-kiosk.glb",
+          "sha256": "b9a39a0ce3619f40e4317cd67e6306c6b2f22af6f4b9e8f174574bac799abd8e",
+          "bytes": 55136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh10-twin-meter-cabinet.glb",
+          "sha256": "c7fd1a0bdde503932a6032d98d243e7c3fe128046f39fecf9b37fcb10777d30a",
+          "bytes": 74764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh11-poly-roadside-enclosure.glb",
+          "sha256": "c765f8528f0a146af56283234767ac839e85f99b9d17d831fac6098da1d45e27",
+          "bytes": 61556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh12-pole-utility-enclosure.glb",
+          "sha256": "be17875ca07348efe6000b8e73a72b77a5d6fed1dababc07994ee8ad7a05ddad",
+          "bytes": 57392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh13-wall-service-shell.glb",
+          "sha256": "71d2a659d749ff68fce5b4dfd6eec8ef5310207460c408d10dbaccdb76172b0c",
+          "bytes": 49356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh14-signal-controller-shell.glb",
+          "sha256": "061e5ab12b3442e9a3a9fbe3f680a16e8fb4e882ff676bd555bec2f244e98728",
+          "bytes": 80488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh15-protected-service-enclosure.glb",
+          "sha256": "1f1d74131aaad1a49e0c6c56d3ce4f6b0cbc4327d19bac8c60bd7694b0020ccf",
+          "bytes": 87768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh16-heritage-cast-street-post.glb",
+          "sha256": "b65b658e07d7aa09fad7195d0cdf4501d144e465ba3e7aa7092134007c59de5b",
+          "bytes": 36008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh17-flexible-cycle-post.glb",
+          "sha256": "617b5a83392db39b4e4c13dbca218dfed4172f43d71b381a43f18717c5bd6814",
+          "bytes": 22688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh18-concrete-forecourt-sphere.glb",
+          "sha256": "ffa240eef2f7770391d995a0638d2bda4b81b54b147a2f5d66409edbb1caa4ac",
+          "bytes": 23668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh19-brushed-metal-pavement-post.glb",
+          "sha256": "b8da2af75a286ba5dbf6cdaf0ca92ac386b58d9315b918d5958d1c56ddac5269",
+          "bytes": 35556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh20-chamfered-hazard-bollard.glb",
+          "sha256": "38935716f53040c61099ac4c501da190f5dd4598060a045b7c17f5dd230dbafb",
+          "bytes": 16472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh21-low-service-protection-rail.glb",
+          "sha256": "44a9e032207a9c70e1cd0abf607f11a502f0ad853846b340f9d8c0ec1a900b48",
+          "bytes": 37356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh22-ring-tree-guard.glb",
+          "sha256": "436298b869cd51c07c1e6b217a75b6658f80febd7e1b58bf9c90c38b23a66773",
+          "bytes": 112056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh23-stop-octagon.glb",
+          "sha256": "85c4e9817ceb7ba51002404142869260fbb26f3fb24d5f1bca3fa5148c3973d3",
+          "bytes": 36464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh24-yield-inverted-triangle.glb",
+          "sha256": "a174f2a254b6e595c6dd4c747723ac5fa91182cf97c7ed9326e2f1cc43d46dee",
+          "bytes": 8360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh25-pedestrian-crossing-warning.glb",
+          "sha256": "37488920f439b4c503f898e06453433d412e669a07e5db6d034c2fe479761726",
+          "bytes": 23532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh26-speed-hump-warning.glb",
+          "sha256": "d002b147a895cfdb003cf4b9bb048361be1af0d8bb683f00ee104a88a115c2a4",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh27-no-entry-disc.glb",
+          "sha256": "d943f19727cc9c106274e19a159754cad2513515067df79f9e2faea69ee585f2",
+          "bytes": 22724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh28-speed-40-disc.glb",
+          "sha256": "744d5d2ddea449b89f474708a0220dbd2bea8952c5c122f4f7ce83c471480b7b",
+          "bytes": 35976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh29-no-parking-disc.glb",
+          "sha256": "cf41f38d6f726e6994bd4627615f171e9ba538f4eec7f533a77f2cdbd6a2e059",
+          "bytes": 21196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh30-directional-lane-disc.glb",
+          "sha256": "09e51affbfa7daccf02295d616aade6e758ddb8ecb5062e8e40c216adb142dfb",
+          "bytes": 21724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh31-one-way-blade.glb",
+          "sha256": "792d6b670bdc1b4eec1f43c412068601538e52224378db5abb21f232e3dc2baa",
+          "bytes": 16300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh32-civic-route-board.glb",
+          "sha256": "75f29da34cd0965967d8ebb9b751bcc12d1dff4d148a38fbdbe54e611488da5d",
+          "bytes": 45828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh33-dual-street-name-blades.glb",
+          "sha256": "9f5805383daec35a17055690f52f62436d396ae60b4fbb34362b3c2659579748",
+          "bytes": 105400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh34-city-bus-stop-timetable-post.glb",
+          "sha256": "5e334f13f2af9151bce121884ae4336722a1cdd84ce951628c7866ad8b31460a",
+          "bytes": 55636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh35-parking-zone-indicator.glb",
+          "sha256": "aace087f9ce1867214053fb526024e17be4462ea8424ee8632c2a42716d5607f",
+          "bytes": 23340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh36-pedestrian-interface-post.glb",
+          "sha256": "ff1a2bd4a6bca5280130e4ad376de236a09fc182e776050e3fcb9c5503ef8940",
+          "bytes": 27800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh37-square-polymer-access-cover.glb",
+          "sha256": "82dddb556fcda4e1697c352dbece2684e1c121190d99d6481bfd5cb7a46dfc45",
+          "bytes": 133688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh38-side-channel-rectangular-grate.glb",
+          "sha256": "c3526aff1c0f21f3724c364c9f14beae8dd0e7bf10d743d42e8acf2366ba8d9e",
+          "bytes": 14928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh39-double-concrete-telecom-cover.glb",
+          "sha256": "4d7bfb31fbe999ca997ef7a08e515424610c9d9fa2b1e131cf669b4d81b3434b",
+          "bytes": 38436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh40-square-diagonal-gully-grate.glb",
+          "sha256": "69f28cb2d9fc156bd0c02d06cc0be220986c0f7b922d9cdedff8ea09a37bd9a7",
+          "bytes": 12908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh41-round-water-utility-disc.glb",
+          "sha256": "18279f98fb2eb5d04d4986c424976ec28b4bfc859bd65e85c5d342176d8bc33e",
+          "bytes": 22788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh42-segmented-granite-corner.glb",
+          "sha256": "18148914e4ff8b4145315b703f1b1fc979e7e7945f9739f8af96b31015d37228",
+          "bytes": 7540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh43-stone-gutter-margin.glb",
+          "sha256": "dc434c1bb20050b530231593ac980556b3834635d3b39833f3a88800c5453f86",
+          "bytes": 95956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh44-rough-gutter-repair-strip.glb",
+          "sha256": "21dd56f75ccf97c4fedad04174dbcb39881da8b2c71c609de8827a2e44f0754e",
+          "bytes": 14576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-municipal/models/mh45-raised-service-warning-paving.glb",
+          "sha256": "5926bcd4d4cdfa4774a7d1f37ad7bf336b9616b9572b4f72b08ccaa32e49a899",
+          "bytes": 97936,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "42-everyday-objects",
+      "file": "packs/42-everyday-objects.zip",
+      "source": "SA-EVERYDAY-OBJECTS-WAVE08.zip",
+      "description": "45 domestic, courtyard, cleaning, storage, garden and stoep-scale standalone props",
+      "validation": "45/45 exported; native source exact, footing within 1.001mm; 1 strict clean/44 multipart contact or decorative warnings; actual Film preview",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1855389,
+      "sha256": "cea04c0203da55c39c76d14c2ee259f9035ee5fd01d963fb1d34e7374c57284f",
+      "files": 201,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E01-polycan-handle.glb",
+          "sha256": "35c949ee38b2d163a852bc05b27bf710f660e9357221f7c5938c71639f1b00c0",
+          "bytes": 98068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E02-cube-dispenser.glb",
+          "sha256": "fc2e8daaaa223184db1651da87010a34b0e45fc8df8fa747883882d54fa87122",
+          "bytes": 43744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E03-ribbed-closed-steel-drum.glb",
+          "sha256": "14862ffbe646817605b7204c59dae4be02d5da3d1b22cf554042e124ac36d29c",
+          "bytes": 137984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E04-open-garden-barrel.glb",
+          "sha256": "3688d532136eb18e12cf7d99452c42b93360da14a6225e48172f841d0c1739e5",
+          "bytes": 118856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E05-paint-pail-lidded.glb",
+          "sha256": "55adda87f20cb1ea472603923a0277c3d2d9131abb9d95121331851a4678aa94",
+          "bytes": 102288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E06-oval-zinc-waskom.glb",
+          "sha256": "5834664091ed792b1f1810920f79bef628f24381d39154cc80a43b0186926b1c",
+          "bytes": 58600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E07-enamel-basin.glb",
+          "sha256": "6e04791efcec3698d5d167aee937a0e01d7d43763221e769fc91d404136b1912",
+          "bytes": 66544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E08-rectangular-soaking-tub.glb",
+          "sha256": "9ad70ac9ce230e56b6ef2ac8d8f9bd8830c789c58aaaa2f1c7300d4419a826f1",
+          "bytes": 82912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E09-tall-bucket-with-pouring-spout.glb",
+          "sha256": "22c89d487571b335bd522f2d339f2b1d4184adbd33e76a34ecdbdd57a0b2af2a",
+          "bytes": 63236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E10-folding-clothes-airer.glb",
+          "sha256": "5af8898c2a17f069354233393719cd657312388e5bbeb17f2eac6faa27fdd772",
+          "bytes": 69396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E11-wooden-washboard.glb",
+          "sha256": "28da4a3bf8b340cc9564e4fc9f85e36c7a7e9caac66aedb516c96e7ca074c625",
+          "bytes": 61348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E12-woven-rectangle-hamper.glb",
+          "sha256": "513b9a9abc9575ca10765cb1c463a63feeea481dc055a3a123aa89698c9d8c30",
+          "bytes": 473220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E13-zinc-laundry-trough-stand.glb",
+          "sha256": "647e576d027970b51b46be81549a1a9a61284611dbc4ec3542a5486c69bb8406",
+          "bytes": 57168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E14-soap-dish-bar.glb",
+          "sha256": "be3d88b773605cf2a473df5676b2594761fecc335b313d6745fb289c168f84af",
+          "bytes": 32816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E15-garden-hose-coil.glb",
+          "sha256": "8cc7fc6d59e07db9fad9f3c1eb37aac8ad40e5350ecaf8b3b749330accd36857",
+          "bytes": 300988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E16-galvanised-watering-can.glb",
+          "sha256": "7c10f09eaec09485e6a93785e1e1d4a2df28e44210e18a5337757b6996449c78",
+          "bytes": 76576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E17-trigger-spray-bottle.glb",
+          "sha256": "770d49938f5afcd91953e5b51ce9e07d6f1e0183d8870eef9fe744de2b0442ce",
+          "bytes": 32236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E18-coir-geometric-doormat.glb",
+          "sha256": "74fa955d01b5a684c5811e1e18a8fe68ce52ec2f2db9af5187474dd4d8d6c2e8",
+          "bytes": 149588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E19-boot-scraper.glb",
+          "sha256": "0c872443518ea1093550cff7a9e1d60a7375e0cc73d265b40589c0dc5a289213",
+          "bytes": 93572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E20-short-dustpan.glb",
+          "sha256": "68bb5f4bd9f90ded8586e819924e54cdcc8a3064bd441016542235d8c824fe6b",
+          "bytes": 25368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E21-rush-hand-broom.glb",
+          "sha256": "47783d2463d822441349e944b9a553eac08958195ae954fd5f28ca25f61dcfd6",
+          "bytes": 94336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E22-floor-squeegee.glb",
+          "sha256": "144388d9ae744934547860c4ee97592f558a330ff40f3616e568862934211835",
+          "bytes": 17180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E23-deck-scrubber.glb",
+          "sha256": "e785bbe195dac254e4817d2c43b136efbad7ab3515e240a33ea94b660e2e133e",
+          "bytes": 74044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E24-cotton-string-mop.glb",
+          "sha256": "2a5c0a2e0111c12f124d5f369c27d71815ea2e755327a7463b266d49d124eb1f",
+          "bytes": 164704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E25-wringer-mop-bucket.glb",
+          "sha256": "d4f62102ed4b9e996407d2c650fa7475191cc89d97aceab4a7d2226bc32d88c9",
+          "bytes": 76748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E26-vented-produce-tote.glb",
+          "sha256": "c3cdb456eb323016393109305668aa19ceaa7b62017895b6dd434d67dc96d2e5",
+          "bytes": 167548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E27-wire-bottle-caddy.glb",
+          "sha256": "3ab031f41877454dab562714f36d6ca3555f6cad10b1e219a9c189b4b0a248bc",
+          "bytes": 84360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E28-low-three-leg-stool.glb",
+          "sha256": "95caa3b43700c803fe320f1017d3ecf3d7a81fe40b28c73184607bc0b9f73318",
+          "bytes": 37836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E29-folding-canvas-armchair.glb",
+          "sha256": "25e3719494aaa2a4d098d4c32b9cb6ff3c7c4a470d52ae33d56c682f868557ff",
+          "bytes": 55560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E30-painted-tyre-stool.glb",
+          "sha256": "bc0ba612828d59bae21024b8a45415224da5b2fbf2be4030421228b145f11aaa",
+          "bytes": 123456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E31-concrete-sleeper-bench.glb",
+          "sha256": "94cc99300bb000c6f7a1ee86e3e3acd383ddb76bcdcf9604b3e9c347543563e6",
+          "bytes": 39212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E32-slatted-utility-box.glb",
+          "sha256": "96f188ca09dd14cf375072af4db9a1ab4a29158b161bf7c4a9f99346f2550082",
+          "bytes": 119168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E33-weathered-corrugated-offcut.glb",
+          "sha256": "3bf1e97b0f55bf29c37ceedab2f37cff87c7661d63d1b9ac5d8c6e27fee038c4",
+          "bytes": 15504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E34-folded-galvanised-sheet-stack.glb",
+          "sha256": "5f340a4222779e25a655d95ea8a0c3feb29dad415b4f4f4c25a71a1d3528c0f2",
+          "bytes": 37968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E35-sandbag-sewn-bundle.glb",
+          "sha256": "db1d27642f693c8e22dc3647e7f84d72f39d59f171b88d2cc7e658aae5a901db",
+          "bytes": 58068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E36-enamel-kettle.glb",
+          "sha256": "cde93bec21467d52544a1bfc518ce4b4051213da1f724154239172f0285edd74",
+          "bytes": 76104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E37-three-leg-potjie.glb",
+          "sha256": "a6af08a7dd97cf77687b0deb66f78897c00360dc9fcf120605907f2d5a1ad577",
+          "bytes": 107008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E38-potjie-low-stand.glb",
+          "sha256": "dbfb03e6064942c8ad51469b3dc7bc31732c364729b99a56adb98c534d4cd826",
+          "bytes": 71792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E39-clay-kerky-pot.glb",
+          "sha256": "7b60fb44baae6855f4670cdbfbe661d6ae1ce1640ab2b0cd6b00eda6dd2ecc04",
+          "bytes": 184596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E40-bucket-red-aloe.glb",
+          "sha256": "7d45ed8e05ef7e8b25e9565fc7472f2dc86e5af3fc2f3c4358633f204a3b9b2f",
+          "bytes": 98880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E41-pelargonium-window-box.glb",
+          "sha256": "94ecd19a6e6a679276c5f3b9d3a743c430d7f2149204482eb4f48128cb7b4c92",
+          "bytes": 235736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E42-empty-seedling-tray.glb",
+          "sha256": "ac16f915b47bdd7d092ea39e7e0cbaa46b5af5b3cc177cf9c65fc9345f6bdf92",
+          "bytes": 130156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E43-ten-litre-camping-jug.glb",
+          "sha256": "4e38d96a718a534cb1049632b74d827e72a3b92bbd2eec1942f330373da02ef4",
+          "bytes": 99628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E44-slatted-shoe-rest.glb",
+          "sha256": "29c8c5676472483e31a2f163e70cb4e20b2a3591097c8da3dbf47f1ef01dbf83",
+          "bytes": 101520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-EVERYDAY-OBJECTS-WAVE08/models/E45-folded-canvas-shelter-roll.glb",
+          "sha256": "475026f3c88a335ada960efa8db6601430d1460eda01c513d8d00d963887d008",
+          "bytes": 72120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "43-urban-interfaces",
+      "file": "packs/43-urban-interfaces.zip",
+      "source": "SA-URBAN-INTERFACES-WAVE-08.zip",
+      "description": "46 standalone facade, loading, hospitality, civic, parking and retail interface props",
+      "validation": "46/46 exports, 32 strict clean/14 thin detail warnings; 25/25 ground pivots, 429/429 doorway and aperture rays, 6 Film checks pass",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1616756,
+      "sha256": "7162855d1641f327765299d4dbec139198a6962a71497a6753b5dbb59112ffda",
+      "files": 260,
+      "glbCount": 46,
+      "glbs": [
+        {
+          "member": "wave08-urban/models/angled_fresh_produce_display_rack.glb",
+          "sha256": "f7936e46ada145c09fbb96d3cfe21d39b7ab71f7b5b7ff76865a8a7432043b2b",
+          "bytes": 216024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/back_soon_window_card.glb",
+          "sha256": "95415cbaaf519d7a8247e938fbfac3ac16d41b00aedea09bcdd45dc5d9c84b36",
+          "bytes": 70008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/bistro_folding_slatted_chair.glb",
+          "sha256": "b1b8285d958a5baf9b26d1d32e9670ab9ef7a14084d2587e1e49e8fc594edff8",
+          "bytes": 27660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/bistro_round_cafe_table.glb",
+          "sha256": "a76f78d064ecb695f373465fc12598b2861c598236aafa596e885bbc02548f95",
+          "bytes": 32856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/bistro_square_slatted_table.glb",
+          "sha256": "8efc8e92df0a713971f447193420664211e5eb47088b339f0960a90d87af6fe6",
+          "bytes": 21052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/civic_sandstone_cap_bench.glb",
+          "sha256": "722f26a2bfacd36de3f51417c6b1017532e76503411aea19a3bda8f228ac6535",
+          "bytes": 6508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/commercial_ac_condenser_box.glb",
+          "sha256": "6b8959d625c0918b2c9363eb717675b37646cb25d7306e6fbc868242156bf8fb",
+          "bytes": 129644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/community_pinned_noticeboard.glb",
+          "sha256": "789ccd1c5b6bbdaf32fc0b3ee82af405473f6b5063872be186b2d464c068a283",
+          "bytes": 23300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/delivery_platform_trolley.glb",
+          "sha256": "8ef71dd0e741163dfefc95bd885f7eb9d1b268d9ebaa79efeb9f9eb5be32aa4e",
+          "bytes": 30796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/generic_exterior_camera_shape.glb",
+          "sha256": "13f6b322980cba98441c58b3d8123508b8656fdc963fc06ccfc6087ba0a973af",
+          "bytes": 12460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/gooseneck_shop_wall_light.glb",
+          "sha256": "3bbfecb77bf27f6d93b8fc8e7065e8ebfb3401ac70861e2bc9159fa9d2e504ba",
+          "bytes": 19708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/heritage_steel_boundary_bollard.glb",
+          "sha256": "54837583d7c178b16874ff5cd162e0ebf641c3331358f7449675b1ba487212c8",
+          "bytes": 15552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/koffie_double_chalkboard.glb",
+          "sha256": "ef2aeb67178cca11cecfcf2ea50b74877d9677d1eebe35028199292244bc1966",
+          "bytes": 99048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/laminated_dock_bumper.glb",
+          "sha256": "e3917d1054fd6c78661137a0456a0a540290d091b83e4126d99485c4deaed7ad",
+          "bytes": 28160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/long_concrete_frontage_planter.glb",
+          "sha256": "3ecaab1684c7f79cdda3883f322134192ef0ebb74c13719a1aabd8c6d88d9138",
+          "bytes": 287504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/marshal_paid_parking_sign.glb",
+          "sha256": "b92cc5db616a885b72cd52bb381123d7d1015bb07577ae8fe66419026480e4a2",
+          "bytes": 77548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/masonry_shopfront_sill.glb",
+          "sha256": "13f633926e6d6e7698c5cce8a93356eb9c6509c47795ad3ab007e18674f2786d",
+          "bytes": 5432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/moulded_dock_bumper.glb",
+          "sha256": "bab332b399fa83e1e9f6e3ea5050f47b47a41dd16bf1b0d55715a749407a8ee6",
+          "bytes": 16116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/municipal_event_banner.glb",
+          "sha256": "9ef00985776587f063e0fcaadbfde0914e1ff06faf7b66e6601782b31e78ede8",
+          "bytes": 56592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/octagonal_street_tree_guard.glb",
+          "sha256": "6a2d7641bd8fee18c0d9f2ba7d58be0c6f193670f51e3993f3eed653ae6b0dbe",
+          "bytes": 42928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/offstreet_parking_pay_kiosk.glb",
+          "sha256": "d9d252e99f017e5f98bfe7515094177e1817da1c7ba006bd0d84a3671dbc59d5",
+          "bytes": 43688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/parkade_ticket_entry_terminal.glb",
+          "sha256": "8cdcda672212648de41217774d682c1c5c09af8f476a5c7ac04adcda7032cf49",
+          "bytes": 45176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/parking_marshal_handheld_prop.glb",
+          "sha256": "b2643c8d37d48d87094768f2310e5a8e626eed70a6c5025d4c92938cbbac69dd",
+          "bytes": 13036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/pedestal_menu_display.glb",
+          "sha256": "102ec257f7df127a6806c8a280f5c2b340f3333a61f7f506f992978c2121e9f7",
+          "bytes": 11968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/pedestrian_wayfinding_directory.glb",
+          "sha256": "99012d93c9cada554da243749574ebea0622c41020e470661ddb9561d1de560a",
+          "bytes": 80364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/portable_cafe_terrace_screen.glb",
+          "sha256": "f878252a73e687e826afc0d07cd83b8b3645242e7ee3803d0c1eb1684530e888",
+          "bytes": 52632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/portable_leaflet_display_rack.glb",
+          "sha256": "4e94da91203ffceb1ad4290f510779f98db88d7554b3d213b6306bbfeaf9f4bd",
+          "bytes": 54776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/precast_aggregate_single_seat.glb",
+          "sha256": "9b277b3950bb8a1dc6a24c5da4529c94761fc34cdaf94c6fbd6011b83d01b6f8",
+          "bytes": 19904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/precast_concrete_tapered_bollard.glb",
+          "sha256": "0a1d9c714e0bb58ea150238bc8d1867f8a5d0bc94617e97799cebf2ddef81186",
+          "bytes": 13528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/projecting_open_flag_sign.glb",
+          "sha256": "fddc9db02e8f9c4d8fa341b583a9d17ea01144ba5279f0b083fabe07643ac705",
+          "bytes": 44992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/promenade_seawall_seat_module.glb",
+          "sha256": "c3f12a13f231584e075553d78de8c939ff5dfec7fd5244744ef40a0eebbe16f0",
+          "bytes": 7572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/public_plaza_ledge_seat.glb",
+          "sha256": "389ee250b8b32345f82237b3c6c3d8e85654b1f669c61deff7c6789b522e8328",
+          "bytes": 7952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/recessed_delivery_dock_shelter.glb",
+          "sha256": "5bbc5caf7964236c1fd1696843c3c6015434b5691df9b3982b7c127d508330ea",
+          "bytes": 14780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/recycled_plastic_composite_bench.glb",
+          "sha256": "44c04f04abd780f1bc9192d4b9b3815b642fcf7db86f87a05d7292fb513cffb7",
+          "bytes": 24908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/ribbed_metal_service_canopy.glb",
+          "sha256": "4db56da4151a3acfb0c1c6ea800561e0ae5005108f8d65ddec80b0120c3cb6cd",
+          "bytes": 31932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/round_resin_coastal_planter.glb",
+          "sha256": "4636b9d47b9ad7bc47f8eb35764754fbe728d5005214506b093090879a960e79",
+          "bytes": 264276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/sectional_service_bay_door.glb",
+          "sha256": "81cd753c467dc0126ccb3299b704a73fce2ce51708f349f4c338b127ffb38364",
+          "bytes": 19500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/square_tree_root_grate.glb",
+          "sha256": "a1ffb786fa38f98ae25a71d9f86b482b3f29239c34eeed025e04eb9f2564f26a",
+          "bytes": 20196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/street_poster_display_case.glb",
+          "sha256": "55c57d2e06ccd1ab52066c606d0b3aafb66c07ce15eae023a66042ba9b2370c8",
+          "bytes": 72696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/wall_horizontal_louvre.glb",
+          "sha256": "426373492ba4a754d3752e12bfa61cbd81d7751aa93b1b369e8c48b1d2dc451b",
+          "bytes": 13704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/wall_rainwater_hopper_downpipe.glb",
+          "sha256": "2e40ce893bda56aeb683e0385ae36f5508ba56f2a7d0703d4760b867362cb7d3",
+          "bytes": 19844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/warehouse_rub_rail.glb",
+          "sha256": "284233a8b69ed5ea899cce92f99de96ba345cc40da560cf093b2c0b8e07be0a4",
+          "bytes": 10852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/warehouse_shutter_curtain_raised.glb",
+          "sha256": "f8f9901e2724b9a367ec00f1d972988bb0986e0dda0343239f271f41ba8a424d",
+          "bytes": 29064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/welded_terrace_armchair.glb",
+          "sha256": "ac9678dae2862b396584cfd070d9ff117d2b65ab368a9908ce91ae818c52bbae",
+          "bytes": 31392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/wide_retail_openwork_shutter_closed.glb",
+          "sha256": "cff4c07c54eeae3f02b64f461c356b2ce0b3d521009cc8353bcb59b7c9dc1789",
+          "bytes": 170196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-urban/models/wide_retail_shutter_high_open.glb",
+          "sha256": "327970a62f9f183b7a93fa842405058890ceed662359c6a2fab927d593789d79",
+          "bytes": 16820,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "44-workshop-reuse",
+      "file": "packs/44-workshop-reuse.zip",
+      "source": "SA-WORKSHOP-REUSE-WAVE08.zip",
+      "description": "45 workshop and reuse props: wheels, service furniture, sorting, racks and material piles",
+      "validation": "45/45 exported; 22 strict clean, 23 thin decorative warnings; indexed geometry and five native roundtrips verified",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2479283,
+      "sha256": "55362563f8d900ba4bc4a4ec72314c9bcf5790b478fd9c376f5e6ed6a6a9cecc",
+      "files": 238,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "wave08-workshop/models/01-passenger-tyre-casing.glb",
+          "sha256": "ecdd45698462c41b0068926e6472af0e673b10758f9ac37281f464adca6208b2",
+          "bytes": 118464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/02-minibus-duty-wheel.glb",
+          "sha256": "7db4d8a07b99078a82a39da540926b8e3624d0cf0a1aae121c08d3f65c94b2e2",
+          "bytes": 193084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/03-bakkie-all-terrain-tyre.glb",
+          "sha256": "f8cfa02745751c4ce019e9eca390332de63cb558a5f79a18c8581ea7a4a44574",
+          "bytes": 103196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/04-commercial-truck-casing.glb",
+          "sha256": "574ddd41c8c5b95d306894aab4c9446c6990e3a2b60a362e0bc5ebf69c95091c",
+          "bytes": 143616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/05-delivery-scooter-wheel.glb",
+          "sha256": "6d4a2524bdeb06caa72974123c25eddbf0d792168c317855cd0c777f93e1f77b",
+          "bytes": 122228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/06-worn-casing-lying.glb",
+          "sha256": "289cf6b7248b668452eee7c4516480dcde51407cb109ae604d457b65e1c34a94",
+          "bytes": 77764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/07-used-tyre-stack.glb",
+          "sha256": "f9b1569e8c09420795bb3dd6c26232f41121e8928c58d20039a38887a2bb31e2",
+          "bytes": 270340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/08-loaded-tyre-stock-rack.glb",
+          "sha256": "8f2d6fc40a0ce2c1200b99ea3e259a18a98fbf234f0690e39f8e6500e2e39c9a",
+          "bytes": 1272980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/09-steel-rim-upright.glb",
+          "sha256": "2d7924097f28c265de7e9ea7512a65a5c790dec11893f9c184ce0d32ac64f684",
+          "bytes": 51708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/10-split-spoke-mag.glb",
+          "sha256": "fc3e138e0703d1246ef742e7a9190d3505c97b81fcb807258d518cd4d7c36204",
+          "bytes": 43444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/11-wheel-transport-dolly.glb",
+          "sha256": "1cb7ada294e586c12088d0de33df29a6368d17c9803a0183ead765ce042a6fa4",
+          "bytes": 184628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/12-mag-display-pedestal.glb",
+          "sha256": "7c63307c69d65d284df46fcf27b39550e213fc6ece53185e34bbcebc3540b636",
+          "bytes": 54260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/13-mechanic-open-tool-trolley.glb",
+          "sha256": "817be4daaac01c18553cfb42cc20e390f41f486cfd44db9f3cb2dfb96e82f85e",
+          "bytes": 61848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/14-rolling-drawer-cabinet.glb",
+          "sha256": "2af30a9ab97df7d398d59e11e38cef5671487e57ab743ef889d7ef3724586983",
+          "bytes": 34216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/15-open-carry-toolbox.glb",
+          "sha256": "f36c60181ee25332f489d49181b3eaf94b66a62296298c591f6c7389a3a489c2",
+          "bytes": 22928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/16-wall-backed-repair-bench.glb",
+          "sha256": "f69df10494e82fb0462a0557315590ad124772958932589e4a656edb13bc5ab6",
+          "bytes": 54836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/17-sorted-fastener-tray.glb",
+          "sha256": "21c0dc520d32fb65929422e6623da7691987214bb583e0aae349547a2a49712b",
+          "bytes": 19492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/18-rolling-workshop-stool.glb",
+          "sha256": "94758e96233193b4107a95d323e868f01fd3932f99c512d2f92cdb646ce40446",
+          "bytes": 39688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/19-low-mechanic-creeper.glb",
+          "sha256": "6091d43adba3f5f553a09b76c633668669a8ad333550c38a4d50c88f88bea04a",
+          "bytes": 44256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/20-enclosed-tyre-station.glb",
+          "sha256": "bb58fece87ca32d51a94690fcf61652f674c0845ced8754f23c1ee0a7c361f0b",
+          "bytes": 18720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/21-wheel-check-console.glb",
+          "sha256": "7bd4743ec810a3f0e2262bca7be640ce2d060545d54c72af0fa8786d9d9d23ab",
+          "bytes": 54808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/22-closed-compressor-shell.glb",
+          "sha256": "ea7510af005988eec6b5b1d746306b6ba75aa35284f479b25842a101e0b4a314",
+          "bytes": 44580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/23-bench-vise-lookalike.glb",
+          "sha256": "6246c505127bac46d518bae6b5c9f5751443e2164137900d49ae650718b71daa",
+          "bytes": 8672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/24-mobile-workshop-screen.glb",
+          "sha256": "5423f707b2a6725b702afab15da0a3c831931ce58c8573180cc50433c2c3238e",
+          "bytes": 29836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/25-gooseneck-inspection-light.glb",
+          "sha256": "a5208afb12c6598e4ee0225d412332be2693eb9ecb80928d979453fbb622e2f4",
+          "bytes": 28980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/26-drip-tray-and-funnel-prop.glb",
+          "sha256": "aee29b84cddb34f169bd47bd24e29d61c891e582563d59075431f31aeab1e780",
+          "bytes": 19584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/27-sealed-fluid-drum-cart.glb",
+          "sha256": "6cdaab7d365aa9a7955fd53692d2722337749999d7c0560bcc7ef0fe91b577c6",
+          "bytes": 55156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/28-unbranded-service-bottle-set.glb",
+          "sha256": "a897f4ada01ffa0bbd1340e851a005e2f449497dbd1a78505f78cb6e48b591fc",
+          "bytes": 36704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/29-small-parts-stock-rack.glb",
+          "sha256": "c65dd0918c0c8e04d2c3fe774a334dbfb5b54bb80995913c536c2f63971f0874",
+          "bytes": 248336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/30-rim-inspection-stand.glb",
+          "sha256": "60b86e36e6680b759201ceca298cd44d7aec99da716ec468f03a2552e7087b11",
+          "bytes": 13768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/31-steel-offcuts-heap.glb",
+          "sha256": "18fcce0ec98320c5dc77bff86f22847085c4897df81b6b41771e18aa268350bb",
+          "bytes": 10088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/32-folded-sheet-metal-stack.glb",
+          "sha256": "6e8568f17cdd147460b45703b8109611a2073eb238b64c57b9b6187c0292e45b",
+          "bytes": 10460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/33-sorted-aluminium-stillage.glb",
+          "sha256": "826353b41081e02714e5b9a9cbbe94c3e993e3cd96f7e12bc51c83d9f80282bd",
+          "bytes": 39620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/34-empty-service-stillage.glb",
+          "sha256": "9dd7e9893cb0c8bd91dc71a75d913dc41b021841e837d405e1e376570f5d02be",
+          "bytes": 29160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/35-wrapped-spare-cable-reel.glb",
+          "sha256": "aeea25d3b90a4a4a9a13ede20370a659514c032148292b94e2540c2d6aa2cbad",
+          "bytes": 168040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/36-empty-timber-cable-reel.glb",
+          "sha256": "d54265419d05f5764db4d1b65eb6a211f523ca7c8b6f6585e4305374ce3131b9",
+          "bytes": 37392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/37-corrugated-offcut-panel.glb",
+          "sha256": "edaf036643a6c60440b38d71c882f3fb7bc7d5b7cc4ed634c0c1fd5756c54559",
+          "bytes": 14404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/38-weathered-wooden-trestle.glb",
+          "sha256": "7e8b92d74215fb3481657748333d2df43c979814975c1933e03c07cee67504bc",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/39-returnable-pallet-stack.glb",
+          "sha256": "36343389b807eda0f21fef2e082f8de6f36ff2e44241af5b1398a6deb08a3c8a",
+          "bytes": 27368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/40-tied-reuse-sack-pile.glb",
+          "sha256": "3a1e078dece84a871c8d541c42cfde17c265183f03ff8a45c108596deece11c3",
+          "bytes": 93268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/41-sealed-steel-drum.glb",
+          "sha256": "3af1eafe27b7d8eb6691e02bd774f33b2dc981cdec143af550fc86f409868520",
+          "bytes": 115900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/42-bundled-flat-cardboard.glb",
+          "sha256": "b22428b5ca2028d0f8377d6c2316ff7a03544ce7933d06823530e8fb95158218",
+          "bytes": 12240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/43-material-collection-handcart.glb",
+          "sha256": "082a35e82ffd33cdd7a8178f178d57824fd608683a5ca19fbe1865054297f710",
+          "bytes": 74328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/44-reuse-sorting-table.glb",
+          "sha256": "d7011ac7d700ad2cbdee725fc7e6b71379616b4be4c951ff6a1fc9f63837ca2a",
+          "bytes": 29984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave08-workshop/models/45-floor-platform-scale-visual.glb",
+          "sha256": "1268e6b9d29a83812bc0e93e481de06d19f9c826847ce978fa8bfa7093b20cfd",
+          "bytes": 28420,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 588,
+  "glbTotal": 857,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
