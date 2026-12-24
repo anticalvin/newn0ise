@@ -11,7 +11,13 @@ const StudioDocument = (() => {
     nodes:[{id:'source',type:'source',x:35,y:55},{id:'output',type:'output',x:450,y:55}],
     edges:[{from:'source',to:'output'}]
   });
-  const copy = value => structuredClone(value);
+  /* documents are plain data. Copying them by hand shares the picture strings instead of duplicating them, so fifty undo steps of a photo cost one photo */
+  function copy(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return value.map(copy);
+    const proto = Object.getPrototypeOf(value); if (proto && Object.getPrototypeOf(proto)) return structuredClone(value);
+    const out = {}; for (const key of Object.keys(value)) out[key] = copy(value[key]); return out;
+  }
   const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
   const number = (value,fallback,min,max) => Number.isFinite(value) ? clamp(value,min,max) : fallback;
   const id = () => globalThis.crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -379,7 +385,7 @@ const StudioDocument = (() => {
     return effects;
   }
 
-  function history() {
+  function history(limit = 2.4e8) {
     const past = [], future = [];
     return {
       get canUndo() { return past.length > 0; },
@@ -387,6 +393,9 @@ const StudioDocument = (() => {
       push(before) {
         past.push(before);
         if (past.length > 50) past.shift();
+        /* retouched pictures are heavy: keep as many steps as fit, never fewer than the last six */
+        const heavy = new Set(); let size = 0;
+        for (let i = past.length-1; i >= 0; i--) { for (const l of past[i]?.doc?.layers || []) for (const s of [l.src,l.mask?.src]) if (typeof s === 'string' && !heavy.has(s)) { heavy.add(s); size += s.length; } if (size > limit && past.length-i > 6) { past.splice(0,i+1); break; } }
         future.length = 0;
       },
       step(direction,current) {

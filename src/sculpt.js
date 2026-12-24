@@ -25,7 +25,7 @@ export function createSculpt(c){
     ng.setIndex(idx);ng.computeVertexNormals();return ng;
   }
   function prep(mesh){
-    let d=P.get(mesh.uuid);if(d)return d;
+    let d=P.get(mesh.uuid);if(d&&d.g===mesh.geometry)return d;
     let g=mesh.geometry;
     if(g.boundsTree)g.boundsTree=undefined; // a stale hierarchy would give wrong hits once vertices move
     if(!g.attributes.position||mesh.isSkinnedMesh||g.attributes.position.count>160000){toast('This mesh is too heavy or animated to sculpt.');return null;}
@@ -144,9 +144,9 @@ export function createSculpt(c){
   function setOn(v){
     if(v&&!ui)build();
     if(v&&(S.sel==null||!objById(S.sel))){toast('Pick an object first, or add Clay from the menu.',3000);return false;}
-    B.on=v;if(ui){ui.hidden=!v;sync();}canvas.style.cursor=v?'crosshair':'';
+    if(v&&!B.on&&c.begin)c.begin(objById(S.sel));const was=B.on;B.on=v;document.body.toggleAttribute('data-sculpt',!!v);if(ui){ui.hidden=!v;sync();}canvas.style.cursor=v?'crosshair':'';
     if(v)toast('Sculpt: drag on the model. Orbit from empty space or the right stick.',3200);
-    else end(true);
+    else{end(true);if(was&&undo.length&&c.commit)c.commit(objById(S.sel));}
     bump();return true;
   }
   return {B,dbg(){const u=undo[undo.length-1];if(!u)return -1;const c=u.d.g.attributes.position.array;let m=0;for(let i=0;i<c.length;i++)m=Math.max(m,Math.abs(c[i]-u.a[i]));return m;},get on(){return B.on;},setOn,toggle(){return setOn(!B.on);},undo:doUndo,cycleBrush(d){const i=BR.findIndex(x=>x[0]===B.brush);B.brush=BR[(i+d+BR.length)%BR.length][0];sync();toast('Brush: '+BR.find(x=>x[0]===B.brush)[1],900);},size(d){B.size=Math.max(10,Math.min(240,Math.round(B.size*(d>0?1.2:.83))));sync();toast('Brush size '+B.size,700);}};

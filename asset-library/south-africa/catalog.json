@@ -1419,9 +1419,216 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "16-blouberg-ridge",
+      "file": "packs/16-blouberg-ridge.zip",
+      "source": "BLOUBERG-RIDGE-01-KIT.zip",
+      "description": "Blouberg ridge coastal residence: street gate, hillside parcel, stepped living, terrace/pool and 9 modules",
+      "validation": "10/10 CLI strict clean; 44,340 integrated triangles, 76/76 direct GLB route rays; runtime integration untested",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 1626276,
+      "sha256": "c8badad195f9279032cc025a06cee5ecc494548ecd93d205e483cf1224b07da1",
+      "files": 49,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/BLOUBERG-RIDGE-01.glb",
+          "sha256": "672d96b8ff0e2211159aa1e3b964a3fdd4d309f524a34d6f4dea43f8b596195f",
+          "bytes": 2063420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/coastal-planters.glb",
+          "sha256": "7cf7fe8326d5b33e9c5104f912fbb32529432c3e75ff3b1d13416abd2d23718f",
+          "bytes": 581836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/details.glb",
+          "sha256": "de24b2aba70ca4f34556ee082ebefdac8f5a433747bff9263e85ac45516bb693",
+          "bytes": 948076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/facade.glb",
+          "sha256": "b8054251e417cf8acf58c69fc93d7c43e248938ffea51a57635ca7d80e171a65",
+          "bytes": 126632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-ground.glb",
+          "sha256": "31869bed71d661a703e20c86af42d811f451ab51b931ae90cb5eede081fcf16d",
+          "bytes": 106216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/street-gate.glb",
+          "sha256": "97814c69f893000d1d4cb9c798770d10386454cc4c74ac435a6718bfc2a36c9d",
+          "bytes": 98032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/structure.glb",
+          "sha256": "fdf4a09dd13f6bc50e9eb1970ac0ae7acd7916b7e8a887e706968f4b70334dc2",
+          "bytes": 16936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/terrace-furniture.glb",
+          "sha256": "66f4c58bb05e15c0357e88d6b281325b34defb6fae648d0e943d867852fb5c7a",
+          "bytes": 57228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/terraces-pool.glb",
+          "sha256": "290941d71e5344f8e8173ba258d50813bcb7da7f8bc4a7ed3f1301d43ec37397",
+          "bytes": 106232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/walkable-stairs.glb",
+          "sha256": "03caa060cc6355c836d6800cd66d070e94af4b9052806e3124d6bddb924fa185",
+          "bytes": 37440,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "17-blouberg-coastal",
+      "file": "packs/17-blouberg-coastal.zip",
+      "source": "BLOUBERG-01-COASTAL-KIT.zip",
+      "description": "Blouberg windward promenade and shoreline scene; 14 modular beach/coast assets",
+      "validation": "12/14 CLI strict clean (bike rack and steps thin-wall warnings, exports valid); runtime collision/navigation untested",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 2401861,
+      "sha256": "c6c87cc9b8d478215ef8f2580d838436524c85e7d13b3687d6a9e035718fb2fc",
+      "files": 77,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "blouberg-beach-kit/models/beach-shower.glb",
+          "sha256": "0ded7c195120e67ddd6b9232355aeca705a8b0e9a0ba4f453ea0bc23477a4424",
+          "bytes": 32280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/bike-rack.glb",
+          "sha256": "a63229bf91becd12782206e28d47d54023d5e918624ef7a8a2f9abb4a73fa31a",
+          "bytes": 58104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/boardwalk-4m.glb",
+          "sha256": "1c5b0f9de7e9f22977c0f3e7d1364106fb865b4862fbea651827a3f1907e42ca",
+          "bytes": 154940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/coastal-litter-bin.glb",
+          "sha256": "71978db90e46bd9aa1df668c476d3527d2fd174c25911a95dab56daa39214e40",
+          "bytes": 20456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/coastal-railing-4m.glb",
+          "sha256": "ba40deac689b82bb17355628a877d233e0abda9e341f1ebcd8d1008fdabeb94c",
+          "bytes": 43832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/coastal-wayfinding.glb",
+          "sha256": "dd6c1bbb039356a4f2a31c35cfaf68a4217ec6640a5a65754254ee8a963ed82a",
+          "bytes": 30324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/dune-bollard.glb",
+          "sha256": "42efb761c8d13ba480633ee62eff63245073dec8afb182bc5c9a6cc74e843bf1",
+          "bytes": 10944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/dune-stairs.glb",
+          "sha256": "1430071a29b9220cb67202427c630f04c145c99d4046ba8f854612f8d0dd2fcf",
+          "bytes": 72728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/low-stone-seawall.glb",
+          "sha256": "c938bd957f3b126fb9a6f478fa215416835f8e633cb8689dcb2e216ed822d99f",
+          "bytes": 29924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/parking-bay.glb",
+          "sha256": "3000e44291f7678a91774923eebcc1320b2738e9b5094dfdb7d0f677009ebc05",
+          "bytes": 7628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/promenade-bench.glb",
+          "sha256": "a0f04e84685f78361c1ebd597ee2aeac9fceb54860d0673294b99b64165c1851",
+          "bytes": 58808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/promenade-light.glb",
+          "sha256": "5ec82c5ea00f36b94798886d28e1d9c5ca874149c7a531e86aa4c7f2ae066727",
+          "bytes": 20816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/surf-kiosk.glb",
+          "sha256": "3b06a253f13ca79a43bdbcbcdd8fe3c24fad630fd518e5ae124541502fc5e17d",
+          "bytes": 51816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "blouberg-beach-kit/models/surfboard-rental-rack.glb",
+          "sha256": "77bb99e049b79a22d3da5d693718ddddccd3fb9a22e67ade6b1b2c5c1ffa747f",
+          "bytes": 66772,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false,
+      "editableBlenderScenes": [
+        "blouberg-beach-kit/BLOUBERG-BEACH-STUDY.blend"
+      ]
+    },
+    {
+      "id": "18-woodstock-hillside",
+      "file": "packs/18-woodstock-hillside.zip",
+      "source": "WOODSTOCK-HILLSIDE-HOUSE.zip",
+      "description": "Woodstock heritage-inspired hillside residence: street threshold, internal stair and lower living, backyard and gate",
+      "validation": "39/39 static rays passed; 1,642 Blender mesh objects and 87,616 instance triangles; GLB PBR base values only, runtime nav/door/collision untested",
+      "provenance": "Original fictional architecture/environment art; public reference links only; no reference photographs, external models or audio",
+      "bytes": 1233533,
+      "sha256": "76f0d8f5d8445bd8fb20615f0bb99ab8242af84551f34eb9197d67f1c837023d",
+      "files": 13,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "woodstock-hillside-house/WOODSTOCK-HILLSIDE-HOUSE.glb",
+          "sha256": "7ac80cf22ba992cbfd0916a4d72bfc4278e4b675fe8a0491a1eecdef0c0cb7f6",
+          "bytes": 458164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "woodstock-hillside-house/threshold.glb",
+          "sha256": "5086344e8fcb18e86af7f532e6ba7711f264858493aa4df99501e30021dc154c",
+          "bytes": 15464,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false,
+      "editableBlenderScenes": [
+        "woodstock-hillside-house/WOODSTOCK-HILLSIDE-HOUSE.blend"
+      ]
     }
   ],
-  "glbTotal": 199,
+  "glbTotal": 225,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

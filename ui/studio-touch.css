@@ -1,0 +1,63 @@
+/* 3D, touch first. Loaded after studio.css. On a phone the scene is the whole screen: the header, the object bar and the panel float over it.
+   studio3d.js reads the panel's height (sheet.coverPx) and shifts the camera, so what you are working on stays in the open part. */
+.hchip{display:grid;justify-items:center;align-content:center;gap:4px;flex:none;min-width:56px;height:50px;padding:0 6px;border:0;border-radius:14px;background:transparent;color:var(--n-ink);font:500 10.5px/1 var(--f-ui);white-space:nowrap}
+.hchip svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hchip.danger{color:#ff6961}
+@media (max-width:599px),(max-width:899px) and (orientation:portrait){
+  html,body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
+  .app{display:block}
+  .app>.main{position:absolute;inset:0;display:block}
+  #stage:not(.expanded){position:absolute;inset:0;height:auto!important;max-height:none;min-height:0;margin:0;border-radius:0;transition:none;background:#0b0b0c}
+  .stage-grip,.widebar,#stage #expand,#stage .camera-strip{display:none!important}
+
+  .studiopage>.header{position:absolute;z-index:12;top:0;left:0;right:0;height:auto;min-height:0;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 0;display:flex;align-items:center;gap:6px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+  .studiopage>.header>*{pointer-events:auto}
+  .studiopage>.header .nav,.studiopage>.header :is(#studio-link,#nodes-link){display:none}
+  .studiopage>.header>.wordmark{margin:0;width:46px;height:46px;min-width:46px;border-radius:50%;display:grid;place-items:center;overflow:hidden}
+  .studiopage>.header>.wordmark,.studiopage>.header .header-end,#stage #bTools,#stage .camera-strip{border:1px solid var(--g-edge);background:var(--g-fill-strong);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff1f,0 4px 18px #0005}
+  .studiopage>.header .header-end{margin-left:auto;height:46px;padding:0 1px 0 3px;gap:0;border-radius:23px;display:flex;align-items:center}
+  .header .header-end .round,.header .header-end .ghost{width:44px;height:44px;min-width:44px;border:0;background:none}
+  .header .header-end .round::before{display:none}
+  .header .header-end .ghost svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .header .header-end .render-btn{order:9;min-height:42px;height:42px;padding:0 16px;border-radius:21px}
+  .header .header-end #menubtn{order:8}
+  #stage:not(.expanded) #bTools{top:calc(env(safe-area-inset-top,0px) + 6px);left:60px;height:46px;border-radius:23px;padding:0 14px;font:600 13px var(--f-ui)}
+  .app>.restore{position:absolute;z-index:11;top:calc(env(safe-area-inset-top,0px) + 60px);left:8px;right:8px;margin:0}
+
+  /* the panel: tabs always in reach, its content rises over the scene */
+  #sheet{position:absolute;z-index:9;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));height:var(--sheet-h,56px);max-height:calc(100dvh - 150px);padding:0;border:1px solid var(--g-edge);border-radius:25px;background:var(--g-fill-strong);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff1f,0 8px 26px #0006;transition:height .38s cubic-bezier(.2,.9,.25,1.04);overflow:hidden auto}
+  #sheet.dragging{transition:none}
+  body[data-stage-idx="0"] #sheet{overflow:hidden}
+  body[data-stage-idx="0"] #sheet>:not(#quick){visibility:hidden}
+  #sheet #quick{height:54px;padding:4px 6px;gap:2px;border-radius:0;background:none;touch-action:none;align-items:center}
+  body:not([data-stage-idx="0"]) #sheet #quick{background:#232325f2}
+  #sheet #quick .qk{height:46px;border-radius:21px;font-size:13px;background:none;color:var(--n-mute)}
+  #sheet #quick .qk:is([aria-pressed=true],[aria-expanded=true]){background:none;color:var(--n-ink)}
+  body:not([data-stage-idx="0"]) #sheet #quick .qk:is([aria-pressed=true],[aria-expanded=true]){background:var(--n-sel);color:var(--n-on-sel)}
+  .tabs.dock{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;position:static}
+  .panes{padding-bottom:20px}
+  #pane_scene .shape-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:0}
+  #pane_scene .shape-grid button{min-height:64px;gap:5px;padding:4px 0;font-size:10.5px;border-radius:13px}
+  #pane_scene .shape-grid svg{width:28px;height:28px}
+  #pane_scene .mod-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #pane_scene .mod-h{margin:10px 0 6px}
+
+  /* what you can do to the object you tapped */
+  html body #stage #objbar:not([hidden]){display:flex!important;left:50%;bottom:16px;height:58px;max-width:calc(100% - 16px);padding:3px!important;gap:0;border:1px solid var(--g-edge)!important;border-radius:20px!important;background:var(--g-fill-strong)!important;-webkit-backdrop-filter:blur(28px) saturate(1.8)!important;backdrop-filter:blur(28px) saturate(1.8)!important;box-shadow:inset 0 1px 0 #ffffff1f,0 8px 26px #0006!important;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x}
+  html body #stage #objbar>.hchip{display:grid;min-height:50px;border-radius:14px}
+  html body:is([data-walk],[data-sgs],[data-tab=build],[data-tab=draw],[data-tab=world],[data-tab=scan],[data-tab=export],[data-edit]) #stage #objbar{display:none!important}
+  body:is([data-walk],[data-sgs],[data-rendering]) :is(#sheet,.studiopage>.header){visibility:hidden}
+  body #n-toasts{top:calc(env(safe-area-inset-top,0px) + 62px)!important;bottom:auto!important;pointer-events:none}
+}
+@media (prefers-reduced-motion:reduce){#sheet{transition:none!important}}
+@media (max-width:599px),(max-width:899px) and (orientation:portrait){
+  /* editing a mesh: only its own tools */
+  body:is([data-edit],[data-sculpt]) #sheet{visibility:hidden}
+  html body[data-sculpt] #stage #objbar{display:none!important}
+  body #sctb{top:auto!important;left:8px!important;right:8px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:none!important;width:auto!important;max-width:none!important;border-radius:25px!important;border:1px solid var(--g-edge)!important;background:var(--g-fill-strong)!important;-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8)}
+  #pane_draw,#pane_build{padding-inline:14px}
+  #stage .ed-bar{bottom:max(8px,env(safe-area-inset-bottom))!important;border-radius:25px;border-color:var(--g-edge);background:var(--g-fill-strong);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8)}
+  /* the tallest panel (materials, looks) needs the room */
+  html body[data-stage-idx="3"] #stage #objbar{display:none!important}
+  .studiopage>.header .header-end>:is(#bPhotoCmp,#bSnap,#bShot,a.round){display:none}
+}
