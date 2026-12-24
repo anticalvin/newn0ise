@@ -17,7 +17,7 @@ COMMANDS
   n0 film render scene.json --draft           one sheet with every shot, quick. Look at it, fix, repeat
   n0 film render scene.json --shot car --quality high --out car.png
   n0 film render scene.json --out film.mp4    all shots cut together, with motion blur
-  n0 film export scene.json --out scene.glb   the scene as a model with cameras, for any 3D program (procedural surfaces become plain colours)
+  n0 film export scene.json --out scene.glb   the scene as a model with cameras, for any 3D program; --compact and --size 256 make it smaller
   n0 film list [materials|places|kit|car|...] everything there is, and the settings of one piece
 
 RULES
