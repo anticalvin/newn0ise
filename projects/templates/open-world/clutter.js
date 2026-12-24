@@ -17,6 +17,7 @@ import { MOTELS, LOT, WALLS, SIGN, motels, lightMotels } from './motels.js';
 
 export const CELL = 100, FULL = 90, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
+const MINIBUS = [0xf3eee1, 0xeceae4, 0xf3eee1, 0xb9bcbe, 0xe7dfc8, 0x7b1f26, 0x9fb4c4];   // most minibus taxis are white, some silver, sand, maroon or pale blue
 const MODELS = [['sedan', 2], ['metro', 4], ['hatch', 6], ['suv', 4], ['bakkie', 3], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
 export const modelFor = r => { let q = r * MW; for (const [m, w] of MODELS) if ((q -= w) <= 0) return m; return 'sedan'; };
 /* how busy the kerbs are and what stands on the pavement, by place */
@@ -134,7 +135,7 @@ export class Clutter {
     const L = plan(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
     L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
     for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);
-    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) L.cars.push([x, H(x, z), z, yaw, m || modelFor(r), PAINTS[Math.floor(r * 977 % 1 * PAINTS.length)]]);   // car parks, ranks and the car wash
+    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = m || modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z), z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };
     for (const c of L.cars) cell(c[0], c[2]).cars.push(c); for (const c of L.small) cell(c[0], c[2]).small.push(c);

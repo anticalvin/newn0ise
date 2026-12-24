@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { Stalls, h1 } from './stalls.js';
 import { Fauna } from './fauna.js';
 import { Rides } from './rides.js';
-import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, till, RESTOCK, VAN_CASH } from './quests.js';
+import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, sidesFrom, fair, till, RESTOCK, VAN_CASH } from './quests.js';
 import { carriageWidth } from './roads.js';
 import { Daily } from './daily.js';
 import { nextTurn, far } from './router.js';
@@ -24,6 +24,7 @@ const SAVE = 'n0ise.za.life.v1', CREW = { Nightjars: 0x4b3a5c, 'Glass Tide': 0x1
 const say = q => q[Math.floor(Math.random() * q.length)];
 const KEEPER = ['Eish. Not again.', 'Take it. Take it and go.', 'My cousin is a policeman, you know.'], THANKS = ['Sharp sharp.', 'You are a good one.', 'Next time I pay double. Maybe.'];
 
+const REACH = 4000;   // how far a job looks for a gym or a mechanic, in metres
 export class Life {
   constructor(world) {
     this.w = world; this.group = new THREE.Group(); this.group.name = 'life'; this.stalls = new Stalls(world); this.smith = new Gunsmith(world); this.gyms = new Gyms(this); for (const n of ['keydown', 'keyup']) addEventListener(n, e => world.law?.theft.key(e), true); this.garages = new Garages(this); this.fauna = new Fauna(world); this.group.add(this.stalls.group); world.group.add(this.group, this.fauna.group);
@@ -79,7 +80,9 @@ export class Life {
     const w = this.w, x = t.tx * 1000 + 500, z = t.tz * 1000 + 500, all = w.land.pois(x, z, 4600).filter(p => p.n).map(p => ({ id: p.id, k: p.k, n: p.n, x: p.x, z: p.z, ...w.frame.toLatLon(p.x, p.z) })); t.work = [];
     const doors = t.doors.filter(d => GIVES(d)).sort((a, b) => h1(a.id % 1e6, 3, 1) - h1(b.id % 1e6, 3, 1)); for (const d of doors) { if (t.work.length > 2) break; if (t.work.some(j => Math.hypot(j.x - d.x, j.z - d.z) < 140) || w.bi.inside(d.x, d.z)) continue; const q = placeJob(d, all, h1(d.id % 1e6, t.tx, t.tz)); if (!q) continue; t.work.push({ id: 'r#' + d.id, x: d.x + Math.cos(d.yaw) * 1.7, z: d.z - Math.sin(d.yaw) * 1.7, yaw: d.yaw, where: 'place', q, name: q.who[0], at: d.n }); }
   }
-  offer(o) { if (o.where === 'pump') return null; return o.where === 'boss' ? nextStory(this.w.regionKey, this.data.done) : this.data.done[o.id] ? null : o.q; }
+  offer(o) { if (o.where === 'pump') return null; return o.where === 'boss' ? nextStory(this.w.regionKey, this.data.done) : this.data.done[o.id] ? null : o.where === 'place' ? o.q : this.suits(o); }
+  /* a job that needs a gym, a mechanic or a shop is only given where one stands; otherwise this person has another job for you */
+  suits(o) { if (!o.q || o.fits && this.t - o.fitT < 20) return o.fits || o.q; o.fitT = this.t; const h = this.w.a.env.p.time, late = h >= 22.5 || h < 4; return o.fits = sidesFrom(o.q).find(q => (!q.night || late) && q.steps.every(st => { const k = st.find || (st.do === 'buy' ? 'spaza' : null); return (!k || this.stalls.near(o.x, o.z, st.find ? REACH : 900, k)) && (st.do !== 'in' || st.what !== 'enter' && st.what !== 'knock' || this.built(st.kind, o.x, o.z, st.at.near[1] + 200)); })) || o.q; }
   talk(o) {
     if (o.where === 'pump') { const f = Math.atan2(this.w.walker.x - o.x, this.w.walker.z - o.z); o.yaw = f; return this.daily.forecourt(o.p); }
     const w = this.w, q = this.offer(o), sh = w.shell, role = o.where === 'place' ? o.at : o.where === 'boss' ? this.hub().role : { city: 'On the corner', trail: 'On the trail', road: 'At the roadside' }[o.where]; const face = Math.atan2(w.walker.x - o.x, w.walker.z - o.z); if (o.ac) o.ac.yaw = face; o.yaw = face;
@@ -139,9 +142,13 @@ export class Life {
     w.shell.card(q.name, STORY[w.regionKey]?.includes(q) ? w.region.name + ' · mission' : giver?.name || ''); this.next(); return true;
   }
   next() {
-    const Q = this.quest, w = this.w; Q.i++; const st = Q.step = Q.q.steps[Q.i]; this.route = null; this.routeT = 0; if (!st) return this.win(); Q.s = { t: 0, at: st.at ? this.resolve(st.at) : null }; this.event = null;
+    const Q = this.quest, w = this.w; Q.i++; const st = Q.step = Q.q.steps[Q.i]; this.route = null; this.routeT = 0; if (!st) return this.win(); Q.s = { t: 0, at: st.at ? this.resolve(st.at) : null }; Q.s.limit = st.limit && Q.s.at ? fair(st, this.metres(Q.s.at)) : st.limit; this.event = null;
     if (st.do === 'heat') { w.police && (w.police.heat = Math.max(w.police.heat, STARS[st.stars - 1] + 0.3)); w.say(st.text, 3200); }
   }
+  /* is there a building of this kind you can go into round here? */
+  built(kind, x, z, R) { const w = this.w, I = w.indoors; let n = 0; for (const rec of w.bi.near(x, z, R)) { const k = rec.kind ??= I.kind(rec); if (k !== kind) continue; if (I.info(rec)?.kind === kind) return true; if (++n > 40) return false; } return false; }
+  /* how far it is by road, or a good guess when the streets in between are not loaded */
+  metres(p) { const w = this.w, me = w.driving ? w.car : w.walker, d = Math.hypot(p.x - me.x, p.z - me.z), r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 4000, walk: !w.driving }); return r && r.length > 1 ? r.reduce((n, q, i) => i ? n + Math.hypot(q.x - r[i - 1].x, q.z - r[i - 1].z) : 0, 0) : d * 1.7; }
   win() { const Q = this.quest, w = this.w, story = Object.values(STORY).some(l => l.includes(Q.q)); this.data.done[story ? Q.q.id : Q.giver] = 1; this.pay(Q.q.pay); w.play.record.completed++; w.play.save(); this.end(); this.save(); if (!story && h1(Object.keys(this.data.done).length, 5) > .45) this.daily.own.gift(w.shell.place(), Object.keys(this.data.done).length); w.shell.card('Mission passed', Q.q.name + ' · R ' + Q.q.pay, true); }
   /* you went down for good: whatever you were on is off, and the clinic wants paying */
   floored() { if (this.gyms.floored()) return; const w = this.w; if (this.downAt > w.sim.time) return; this.downAt = w.sim.time + 6; if (this.quest) this.fail('You went down'); const bill = Math.min(150, Math.max(0, w.play.record.credits)); if (bill) this.pay(-bill); w.say(bill ? 'You went down · the clinic took R ' + bill : 'You went down', 3600); for (const f of this.foes) if (!f.out && f.owner !== 'quest' && f.ac.brain) f.ac.brain.aggro = false; }
@@ -156,14 +163,14 @@ export class Life {
     if (st.park && !s.parked && p.snapped && d < 300) { const n = w.graph.nearest(p.x, p.z, 80, true); if (n) { const id = 'job#' + Q.q.id, _ = 0; w.sim.actors.set(id, this.carRecord(id, st.vc, n.edge, n.t, { stopT: 1e12, v: 0, kerb: 1.2 })); s.parked = true; s.parkedAs = id; void _; } }
     if (s.parkedAs) { const a = w.sim.actors.get(s.parkedAs); if (a && a.x) { s.at.x = a.x; s.at.z = a.z; } if (!a || a.gone) s.parkedAs = null; }
     if (st.van && this.van?.x) s.at = this.van; else if (st.do === 'loot' && this.van?.x) s.at = this.van; else if (st.do === 'rob') s.at = this.stalls.near(me.x, me.z, 1500, st.kind) || null; else if (st.do === 'buy') { const o = this.stalls.near(me.x, me.z, 900, 'spaza'); s.at = o ? this.stalls.front(o) : null; }
-    if (st.do === 'in' && p && !p.id && p.snapped) this.building(st, p); if (st.find && (s.lookT = (s.lookT || 0) - dt) < 0) { s.lookT = 2; const o = this.stalls.near(me.x, me.z, 1500, st.find); s.at = o ? this.stalls.front(o) : null; }
+    if (st.do === 'in' && p && !p.id && p.snapped) this.building(st, p); if (st.find && (s.lookT = (s.lookT || 0) - dt) < 0) { s.lookT = 2; const o = this.stalls.near(me.x, me.z, REACH, st.find); s.at = o ? this.stalls.front(o) : null; }
     const I = w.indoors, r = tick(st, s, { inside: !!I.H, here: I.H?.I.id ?? I.for?.I.id, mode: w.launch.root.visible ? 'boat' : w.driving ? 'car' : w.tour.mode === 'plane' ? 'air' : w.tour.mode || (w.walker.swimming ? 'swim' : 'foot'), x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out).length, event: this.event }, dt); this.event = null; s.word = r;
     if (r === 'fail') return this.fail(s.why || 'Out of time'); if (r === 'done') { if (st.crime) w.brawl.report('theft', me.x, me.z, st.crime, 80, 25); s.parkedAs = null; w.a.hap?.(); this.next(); }
   }
   /* which building a job means: the nearest of its kind to the spot, that you can go into and that suits the job. Wider and wider, and in the end any house will do. */
   building(st, p) {
-    const w = this.w, I = w.indoors; for (const [R, kinds, strict] of [[90, [st.kind], true], [230, [st.kind], true], [430, [st.kind], false], [430, ['house', 'flats', 'office', 'shop', 'shed'], false]]) { let best = null, bd = R; for (const rec of w.bi.near(p.x, p.z, R)) { const d = Math.hypot((rec.x0 + rec.x1) / 2 - p.x, (rec.z0 + rec.z1) / 2 - p.z); if (d >= bd) continue; const o = I.info(rec); if (!o || !kinds.includes(o.kind)) continue; if (strict) { const who = I.who(o); if (st.empty && who.home || st.home && !who.home || st.safe && !I.safes(o)) continue; } bd = d; best = o; } if (best) { const f = best.f; Object.assign(p, { id: best.id, x: f.x + f.nx * 1.1, z: f.z + f.nz * 1.1 }); Object.assign(p, w.frame.toLatLon(p.x, p.z)); return; } }
-    this.quest.s.why = 'Nobody could find the address'; this.quest.step = { ...st, limit: .01 }; this.quest.s.t = 1;
+    const w = this.w, I = w.indoors; for (const [R, kinds, strict] of [[90, [st.kind], true], [230, [st.kind], true], [430, [st.kind], false], [1000, [st.kind], false], [430, ['house', 'flats', 'office', 'shop', 'shed'], false]]) { let best = null, bd = R; for (const rec of w.bi.near(p.x, p.z, R)) { const d = Math.hypot((rec.x0 + rec.x1) / 2 - p.x, (rec.z0 + rec.z1) / 2 - p.z); if (d >= bd) continue; const o = I.info(rec); if (!o || !kinds.includes(o.kind)) continue; if (strict) { const who = I.who(o); if (st.empty && who.home || st.home && !who.home || st.safe && !I.safes(o)) continue; } bd = d; best = o; } if (best) { const f = best.f; Object.assign(p, { id: best.id, x: f.x + f.nx * 1.1, z: f.z + f.nz * 1.1 }); Object.assign(p, w.frame.toLatLon(p.x, p.z)); return; } }
+    this.quest.s.why = 'Nobody could find the address'; this.quest.step = { ...st, limit: .01 }; this.quest.s.limit = .01; this.quest.s.t = 1;
   }
   /* the line from you to the objective along real streets, refreshed every few seconds */
   /* a destination you picked on the map: { lat, lon, n } or null. Finds the way on real roads; resolves with { ...place, r } (r is null when no road goes there). */
@@ -217,7 +224,7 @@ export class Life {
     c.fillStyle = '#ff5a4d'; for (const f of this.foes) if (!f.out) at(f.ac.pos.x + w.origin.x, f.ac.pos.z + w.origin.z, () => { c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fill(); }); for (const u of w.police?.units || []) at(u.x, u.z, () => { c.fillStyle = '#5b8cff'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); });
   }
   /* for the objective panel */
-  brief() { const Q = this.quest; if (!Q || !Q.step) return null; const st = Q.step, s = Q.s, me = this.w.driving ? this.w.car : this.w.walker; return { name: Q.q.name, text: st.do !== 'ride' && WORD[s.word] && s.word !== 'ready' && s.word !== 'holding' ? st.text + ' · ' + WORD[s.word] : st.text, left: st.limit ? Math.max(0, Math.ceil(st.limit - s.t)) : null, d: s.at ? Math.hypot(s.at.x - me.x, s.at.z - me.z) : null }; }
+  brief() { const Q = this.quest; if (!Q || !Q.step) return null; const st = Q.step, s = Q.s, me = this.w.driving ? this.w.car : this.w.walker; return { name: Q.q.name, text: st.do !== 'ride' && WORD[s.word] && s.word !== 'ready' && s.word !== 'holding' ? st.text + ' · ' + WORD[s.word] : st.text, left: st.limit ? Math.max(0, Math.ceil((s.limit || st.limit) - s.t)) : null, d: s.at ? Math.hypot(s.at.x - me.x, s.at.z - me.z) : null }; }
   state() { return { quest: this.quest && { id: this.quest.q.id, step: this.quest.i, word: this.quest.s.word, at: this.quest.s.at && [Math.round(this.quest.s.at.x), Math.round(this.quest.s.at.z)] }, people: [...this.people.values()].map(o => ({ id: o.id, name: o.name, x: Math.round(o.x), z: Math.round(o.z), on: !!o.ac })), shops: [...this.stalls.all()].length, van: this.van && { x: Math.round(this.van.x), z: Math.round(this.van.z), open: !!this.van.open }, animals: this.fauna.n, foes: this.foes.length, target: this.target?.text || null, done: Object.keys(this.data.done).length }; }
 }
 void SIDE;

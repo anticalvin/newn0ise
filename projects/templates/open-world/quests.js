@@ -54,7 +54,7 @@ export const STORY = {
   ]
 };
 const N = (a, b) => ({ near: [a, b] });
-/* small jobs from people you meet. `where`: city, trail or road. {name} is the person. */
+/* small jobs from people you meet. `where`: city, trail or road. `sea`: only near a coast. `night`: only while the city sleeps, from half past ten to four. */
 export const SIDE = [
   { id: 'dog', where: 'city', name: 'Find Vetkoek', pay: 180, who: ['Sipho', 'Tannie Bets', 'Lwazi'], intro: 'My dog ran after a guinea fowl again. Brown, one ear, answers to nothing.', steps: [hold(N(140, 320), 'Look for the dog', 1.6), go('giver', 'Bring Vetkoek home')] },
   { id: 'trolley', where: 'city', name: 'My trolley, my office', pay: 220, who: ['Razor', 'Lucky', 'Oom Dawie'], intro: 'They took my trolley. Everything I own has wheels, chief. Had wheels.', steps: [go(N(160, 340), 'Find the trolley', { r: 30 }), fight(N(160, 340), 2, 'Corner boys', 'Get it back'), hold(N(160, 340), 'Take the trolley', 1.2), go('giver', 'Return the trolley')] },
@@ -67,7 +67,7 @@ export const SIDE = [
   // ---- indoors
   { id: 'locked', where: 'city', name: 'My own front door', pay: 340, who: ['Mr Abrahams', 'Nomsa', 'Gavin'], intro: 'I am locked out. The key is inside, the stove is on, and my mother-in-law lands at four. You look like somebody who understands doors.', steps: [inside('enter', 'house', N(90, 320), 'Get into the house', { empty: 1 }), inside('take', 'house', N(90, 320), 'Look in the drawers for the key', { n: 2 }), go('giver', 'Bring the key back', { limit: 200 })] },
   { id: 'numbers', where: 'city', name: 'Oupa’s numbers', pay: 700, who: ['Riana', 'Kabelo', 'Mrs Moodley'], intro: 'He never told anybody the combination. He just winked. The house is standing empty until the lawyers finish shouting.', steps: [inside('enter', 'house', N(120, 460), 'Get into the empty house', { empty: 1, safe: 1 }), inside('safe', 'house', N(120, 460), 'Find the safe and open it', { safe: 1 }), go('giver', 'Bring what was in it')] },
-  { id: 'tiptoe', where: 'city', name: 'Socks only', pay: 620, who: ['Whisper', 'Dudu', 'Leon'], intro: 'My cousin borrowed a thing in 2019. He sleeps lightly and he holds a grudge. Three drawers. Do not wake him.', steps: [inside('enter', 'house', N(120, 420), 'Get in without a fuss', { home: 1 }), inside('take', 'house', N(120, 420), 'Go through three places, quietly', { n: 3, quiet: 1 }), inside('out', 'house', N(120, 420), 'Leave the way you came', { quiet: 1 }), go('giver', 'Hand it over')] },
+  { id: 'tiptoe', where: 'city', night: 1, name: 'Socks only', pay: 620, who: ['Whisper', 'Dudu', 'Leon'], intro: 'My cousin borrowed a thing in 2019. He sleeps lightly and he holds a grudge. Three drawers. Do not wake him.', steps: [inside('enter', 'house', N(120, 420), 'Get in without a fuss', { home: 1 }), inside('take', 'house', N(120, 420), 'Go through three places, quietly', { n: 3, quiet: 1 }), inside('out', 'house', N(120, 420), 'Leave the way you came', { quiet: 1 }), go('giver', 'Hand it over')] },
   { id: 'parcels', where: 'city', name: 'Signature required', pay: 420, who: ['Themba', 'Chantel', 'Ishaan'], intro: 'Four parcels, one bakkie with no bakkie in it, and a manager who counts in minutes. Knock. That is the whole job. Knock.', steps: [inside('knock', 'house', N(90, 220), 'First door', { limit: 110 }), inside('knock', 'house', N(230, 360), 'Second door', { limit: 120 }), inside('knock', 'house', N(300, 480), 'Third door', { limit: 130 }), inside('knock', 'house', N(420, 640), 'Last door', { limit: 160 })] },
   { id: 'upstairs', where: 'city', name: 'The lift is moody', pay: 360, who: ['Aunty Fatiema', 'Cebo', 'Hilda'], intro: 'Soup for my sister. She is up in the flats and she does not come down for anybody, not even the king.', steps: [inside('enter', 'flats', N(140, 700), 'Find the block of flats'), inside('floor', 'flats', N(140, 700), 'Take the lift up'), inside('flatknock', 'flats', N(140, 700), 'Knock at a flat'), go('giver', 'Tell them she ate')] },
   { id: 'memo', where: 'city', name: 'Severance', pay: 800, who: ['Desmond', 'Palesa', 'Craig'], intro: 'Eleven years. They gave me a mug. My file is still in that office, and tonight the file wants to go home with me.', steps: [inside('enter', 'office', N(120, 900), 'Get into the offices'), inside('take', 'office', N(120, 900), 'Search the desks and cabinets', { n: 3 }), inside('out', 'office', N(120, 900), 'Walk out like you work there'), lose('Make sure nobody followed'), go('giver', 'Hand over the file')] },
@@ -110,9 +110,14 @@ export const TOWNS = {
   'Loxton': 'A church, pepper trees and a great deal of sky.', 'Merweville': 'A Karoo village at the end of its own road.', 'Warden': 'Grain silos on the N3, seen half an hour before you reach them.', 'Villiers': 'Where the N3 crosses the Vaal.', 'Carnarvon': 'Radio telescopes listen from the plains nearby.', 'Kakamas': 'Green vineyards along the Orange River, desert on both sides.'
 };
 
+/* the seconds a step really gets: what it says, or longer where the streets make it further. `m` is the way there in metres; a brisk drive through town or a run on foot, and a little to spare. */
+export const fair = (step, m) => !step.limit ? 0 : Math.max(step.limit, Math.ceil((m || 0) / (step.by === 'car' || step.do === 'bring' ? 13 : 5) + 12));
+/* the jobs for one sort of place, starting at this person's own, so that one that cannot be done here can hand over to the next */
+export function sidesFrom(q) { const l = SIDE.filter(o => o.where === q.where && !o.sea), i = Math.max(0, l.indexOf(q)); return [q, ...l.slice(i + 1), ...l.slice(0, i)].filter((o, k, a) => a.indexOf(o) === k); }
+
 /* one frame of one step. c: { x, z, driving, vc, speed, stars, holding, foes, event }. s: running state { t, h }. Returns 'done', 'fail' or a word for the hud. */
 export function tick(step, s, c, dt) {
-  s.t = (s.t || 0) + dt; if (step.limit && s.t > step.limit) return 'fail';
+  s.t = (s.t || 0) + dt; if (step.limit && s.t > (s.limit || step.limit)) return 'fail';
   const p = s.at, d = p ? Math.hypot(p.x - c.x, p.z - c.z) : Infinity, r = step.r || 14;
   switch (step.do) {
     case 'go': if (d > r) return 'far'; if (step.by === 'car' && !c.driving) return 'car'; if (step.by === 'foot' && c.driving) return 'foot'; return step.stop && Math.abs(c.speed) > 1.2 ? 'stop' : 'done';

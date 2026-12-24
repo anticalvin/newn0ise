@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { STORY, SIDE, HUBS, TOWNS, tick, nextStory, progress, sideFor, goods, till } from '../projects/templates/open-world/quests.js';
+import { STORY, SIDE, HUBS, TOWNS, tick, nextStory, progress, sideFor, sidesFrom, fair, goods, till } from '../projects/templates/open-world/quests.js';
 import { readFileSync } from 'node:fs';
 const man = JSON.parse(readFileSync(new URL('../data/world/za/manifest.json', import.meta.url)));
 const c = { x: 0, z: 0, driving: false, vc: null, speed: 0, stars: 0, holding: false, foes: 0, event: null };
@@ -56,3 +56,10 @@ test('indoors: the right building, the right thing, as many times as asked, and 
   const out = { at: { x: 0, z: 0, id: 7 } }, leave = { do: 'in', what: 'out' }; assert.equal(tick(leave, out, { ...c, inside: true, here: 7 }, .1), 'inside'); assert.equal(tick(leave, out, { ...c, inside: false, here: 7 }, .1), 'done');
 });
 test('events, modes and staying out', () => { const s = {}; assert.equal(tick({ do: 'on', event: 'photo', n: 2 }, s, { ...c, event: 'photo' }, .1), 'todo'); assert.equal(tick({ do: 'on', event: 'photo', n: 2 }, s, { ...c, event: 'photo' }, .1), 'done'); assert.equal(tick({ do: 'on', event: 'photo', r: 5 }, { at: { x: 50, z: 0 } }, { ...c, event: 'photo' }, .1), 'far'); assert.equal(tick({ do: 'mode', mode: 'boat' }, {}, { ...c, mode: 'boat' }, .1), 'done'); const k = {}; let r; for (let i = 0; i < 25; i++) r = tick({ do: 'stay', mode: 'boat', secs: 2 }, k, { ...c, mode: 'boat' }, .1); assert.equal(r, 'done'); });
+test('a time limit is never shorter than the road there, and never shorter than written', () => {
+  assert.equal(fair({ do: 'go', by: 'car' }, 900), 0); assert.equal(fair({ do: 'go', by: 'car', limit: 55 }, 200), 55); assert.ok(fair({ do: 'go', by: 'car', limit: 55 }, 1728) >= 1728 / 13); assert.ok(fair({ do: 'go', by: 'foot', limit: 85 }, 673) >= 673 / 5);
+  const st = { do: 'go', at: 'x', limit: 5 }, s = { t: 6, limit: 20, at: { x: 100, z: 0 } }; assert.equal(tick(st, s, c, .1), 'far'); assert.equal(tick(st, { t: 6, at: { x: 100, z: 0 } }, c, .1), 'fail');
+});
+test('a job that cannot be done here hands over to another of the same sort, never to one that needs the sea', () => {
+  for (const q of SIDE) { const l = sidesFrom(q); assert.equal(l[0], q); assert.equal(new Set(l).size, l.length); assert.ok(l.length > 1 && l.every(o => o.where === q.where && (o === q || !o.sea)), q.id); }
+});
