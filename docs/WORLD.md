@@ -383,3 +383,10 @@ Verified (headless Chrome, software GL, `node tools/core-smoke.mjs "world: green
 Not done yet: the surface data does not drive the Core (island) grass scatter or any shader; roads still have no junction geometry, lanes, markings, crossings or kerbs; the importer drops `width`, parking, railways and entrances, so those classes do not exist; no adaptive terrain LOD; Studio's Map-to-Core GLB import (`src/core/mapimport.js`) is a separate path that bakes geometry with no semantics and was not changed. Nothing here was run on a phone.
 
 Junction patches (slice 2, `roads.js: junctionNodes`): a vertex shared by 3+ drivable segments gets a round asphalt patch as wide as its widest road, so square ribbon ends no longer leave corner wedges. 2,587 junctions across the first 40 committed tiles. Verified: renders without errors and road tests pass; one frame in `docs/city/junction-after.png` (shadowed, no matched before frame, so the visual improvement is NOT measured). Still no markings, crossings, kerbs or turn geometry.
+
+### Each city's own kerbs, and a spaza you can walk into
+
+Scenes in `scenes.js` can name a `city` (they appear nowhere else) and a `most` (how many a square kilometre may have). Cape Town has parking terminals and bicycle hoops, Johannesburg stone-filled benches round a street tree and hand deliveries, Durban covered pavement bays with fruit sellers and delivery cages. Models are from asset pack 29.
+
+`shortleft` is the furnished shop of asset pack 28, baked into one model by `spaza()` in `tools/world/bake_kit.py` from the maker's own layout, with the goods simplified. Its walls and fittings are listed in `ROOM` in `stage.js`, so the doorway is open and the aisle can be walked. You buy at the hatch; there is no separate till inside, the fridges do not open, and every one carries the same name board.
+

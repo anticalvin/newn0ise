@@ -51,3 +51,9 @@ test('ranks stand on concrete and braais on bare earth, and laying it never touc
   const cells = g.reduce((a, c) => a + (c === SURF.APRON), 0); assert.ok(Math.abs(cells * 4 - 24 * 14) < 40, 'the area of the plot, not of its square: ' + cells * 4); assert.ok(!M.vegetationOk(202, 206, .3), 'nothing grows through it'); assert.equal(M.pave('0_0', 202, 202, .6, 12, 7, SURF.APRON), false, 'laying it twice changes nothing');
   M.pave('0_0', 600, 600, 0, 6, 5, SURF.YARD); const px = M.groundPixels('0_0').data, at = (x, z) => [...px.slice((Math.floor(z / 2) * n + Math.floor(x / 2)) * 4).slice(0, 3)]; assert.deepEqual(at(600, 600), [0, 255, 0]); assert.deepEqual(at(202, 206), [255, 0, 255]);
 });
+test('you can walk into the spaza by its door, round the freezer, and nowhere else', async () => {
+  const { ROOM } = await import('../projects/templates/open-world/stage.js'), walls = ROOM['short-left-spaza'], hit = (x, z) => walls.some(([a, b, X, Z, h, y = 0]) => y < 1.7 && Math.abs(x - a) < X + .28 && Math.abs(z - b) < Z + .28), way = pts => { for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 40; k++) { const u = k / 40; if (hit(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u)) return false; } return true; };
+  assert.ok(way([[2.24, 3.6], [2.05, 1.2], [1.8, -1.9], [-.8, -2]]), 'from the street to the fridges'); for (let x = -3; x <= 3; x += .1) if (Math.abs(x - 2.24) > .3) assert.ok(!way([[x, 3.6], [x, 1.2]]), 'through the wall at ' + x.toFixed(1));
+  const [x, z] = SCENES.shortleft.people[0]; assert.ok(!hit(x, z), 'the keeper stands clear');
+});
+test('a scene of one city stays there', () => { for (const [r, k] of [['capetown', '-1_4'], ['johannesburg', '0_0'], ['durban', '0_0']]) { const l = planned(r, k).L.spots.filter(s => s.q.city); assert.ok(l.length > 8, r + ' ' + l.length); for (const s of l) assert.equal(s.q.city, r, s.q.name); } });
