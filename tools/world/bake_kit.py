@@ -18,6 +18,9 @@ USE = {
   '10': ['swallow-table-set'], '12': None, '13': None, '14': None, '15': None, '16': ['street-gate'], '17': None, '18': ['threshold'],
   '19': ['maize-meal-sack'], '21': ['SPAZA-CORNER-SHOP'], '22': None,
   '23': ['brick-step-stoep', 'cedar-sage-backyard-room', 'household-service-basin', 'molded-water-tank', 'sheltered-cook-nook', 'two-line-laundry-rack', 'zinc-terracotta-backyard-room', 'BACKYARD-02-COHESIVE-PARCEL'],
+  '27': ['cape-pti-ribbed-shelter', 'cape-pti-queue-panel', 'cape-pti-robust-seating', 'cape-pti-bay-totem', 'cape-pti-route-notice', 'cape-pti-rain-service',
+    'jeppe-linear-boarding-island', 'jozi-rank-dispatch-station', 'jeppe-hawker-storage-bank', 'bara-mosaic-terrace-divider', 'jozi-route-diagram-stand',
+    'warwick-rank-truss-shelter', 'warwick-covered-deck-bay', 'warwick-transfer-wayfinding', 'warwick-public-washpoint', 'warwick-produce-lockup', 'warwick-mealie-display'],
 }
 SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
