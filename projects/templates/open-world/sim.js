@@ -3,6 +3,7 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import { WORN } from './looks.js';
 import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
 import {impact,respond} from './contacts.js';
@@ -397,7 +398,7 @@ export class Sim {
     else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
     P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.foreL.setColorAt(i, c); P.foreR.setColorAt(i, c); if (beach) { P.armL.setColorAt(i, c); P.armR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c); } P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
-    P.torso.setColorAt(i, c.setHex(SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); if (beach) { P.torso.setColorAt(i, c.setHex(SWIM[Math.floor(h('s') * SWIM.length)])); P.legL.setColorAt(i, c.setHex(SWIM[Math.floor(h('t') * SWIM.length)])); P.legR.setColorAt(i, c); return; } P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
+    const rough = a.still?.kind === 'rough'; P.torso.setColorAt(i, c.setHex(rough ? WORN.jacket[Math.floor(h('s') * 5)] : SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); if (beach) { P.torso.setColorAt(i, c.setHex(SWIM[Math.floor(h('s') * SWIM.length)])); P.legL.setColorAt(i, c.setHex(SWIM[Math.floor(h('t') * SWIM.length)])); P.legR.setColorAt(i, c); return; } P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
     const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c);
   }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }

@@ -14,25 +14,31 @@ export function loose(kind, dress) { const g = new THREE.Group(); loadGun(kind).
 /* how likely one shot is to land: nearer is worse for you, moving across the line of fire is better, a roll is best. Pure, so it can be tested. */
 export function hitChance(d, across, rolling, skill = .5) { if (rolling || d > 40) return 0; return clamp((.62 + skill * .3) * (1 - d / 46) * (1 - clamp(across / 7, 0, .72)), .04, .85); }
 
+/* a round that finds the car goes into the car first: a little of it reaches you, and a car that has taken enough starts to smoke */
+export function struck(w, dmg) { const P = w.a.player; if (w.driving) { const D = w.car.harm ||= { hp: 100, toe: 0 }; D.hp = Math.max(0, D.hp - dmg * .7); P.hp = Math.max(1, P.hp - dmg * .3); } else P.receiveHit?.(null, { dmg, kb: .6, stun: .1, hs: .02, trauma: .1, zone: 'chest' }, { x: 0, z: 1 }, { kind: 'bullet', unblockable: true, impulse: 30, zone: 'chest' }); w.a.camera.userData.shake = Math.min(1.2, (w.a.camera.userData.shake || 0) + .25); }
+
 /* The brain of somebody with a pistol: keep a distance, bring it up where you can see it, then shoot in short strings. Close in they fight with their hands. */
 export class Shooter {
-  constructor(world, ac, kind = 'pistol') { Object.assign(this, { w: world, ac, kind, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3() }); hold(ac.character, kind); ac.sentry = (dt, P) => this.think(dt, P); }
+  constructor(world, ac, kind = 'pistol', law = false) { Object.assign(this, { w: world, ac, kind, law, at: { pos: new THREE.Vector3() }, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3() }); hold(ac.character, kind); ac.sentry = (dt, P) => this.think(dt, P); }
+  rearm() { hold(this.ac.character, this.kind); this.t = .9; }
   /* nothing solid between two people */
   sees(a, b) { const w = this.w, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (w.bi.inside(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return true; }
   think(dt, P) {
     const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   // beaten people can stay on their feet for a moment this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
-    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d; if (!B.aggro || d > 44 || w.driving || !P.alive) { it.mx = it.mz = 0; e.weaponPose = { mode: 'ready' }; e.faceTarget = false; if (!B.aggro && d < 11) B.aggro = true; return; }
-    if (d < 2.6 || B.combo.length) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun
+    const inCar = this.law && w.driving; if (inCar) { P = this.at; P.alive = w.a.player.alive; P.pos.set(w.car.x - w.origin.x, (w.car.y || 0) - .1, w.car.z - w.origin.z); } if (this.law && B) B.aggro = true;
+    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d; if (!B.aggro || d > (this.kind === 'rifle' ? 62 : 44) || w.driving && !inCar || !P.alive) { it.mx = it.mz = 0; e.weaponPose = { mode: 'ready' }; e.faceTarget = false; if (!B.aggro && d < 11) B.aggro = true; return; }
+    if (!inCar && (d < 2.6 || B.combo.length)) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
     const see = this.sees(e.pos, P.pos); if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .75); return; }
     this.dir.set(dx, P.pos.y + 1.2 - e.pos.y - 1.4, dz).normalize(); e.weaponPose = { mode: this.kick > .2 ? 'fire' : 'aim', direction: this.dir, recoil: this.kick, reload: 0 }; if ((this.t -= dt) > 0) return;
-    if (this.left <= 0) this.left = 1 + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .34 + Math.random() * .16 : 1.3 + Math.random() * 1.1;
+    if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .34 + Math.random() * .16 : 1.3 + Math.random() * 1.1;
   }
   shoot(P, d, nx, nz) {
-    const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), across = Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill); this.kick = 1;
+    const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill); this.kick = 1;
     const at = P.pos.clone(); at.y += 1.2; if (!hit) { const s = (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .7); at.x += -nz * s + nx * 8; at.z += nx * s + nz * 8; at.y += Math.random() * .5; }
     w.a.fx?.play?.('pistol', clamp(1 - d / 60, .2, .8), e.pos); w.brawl.tracer(m, at); w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8); this.shots = (this.shots || 0) + 1;
+    if (hit && inCar) { w.brawl.spark(at.x, at.y - .3, at.z, 0xffd090); return struck(w, 9); }
     if (hit) P.receiveHit(e, { dmg: 9, kb: .8, stun: .14, hs: .02, trauma: .12, zone: 'chest' }, { x: nx, z: nz }, { kind: 'bullet', unblockable: true, impulse: 40, point: at, zone: 'chest' });
   }
 }

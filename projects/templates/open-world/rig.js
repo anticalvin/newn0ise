@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { LIVELY, seatOf } from './sim.js';
 import { fold } from './seats.js';
+import { dress, lookOf, tagOf, WORN } from './looks.js';
 const SKIN = [0xb98363, 0x8d5a3c, 0x6b4430, 0xd2a07c, 0x4e3324], HAIR = [0x1a120d, 0x2a1d14, 0x0c0a09, 0x3a2a1c], TOP = [0x7d2f2a, 0x2d3b4a, 0xd9d2c6, 0x3f5a3c, 0xc9a24a, 0x1f2933, 0xa44a3f, 0x5b6f86, 0xe7e1d4, 0x6a4a7a], BOT = [0x1e2024, 0x2c3340, 0x4a4036, 0x15171a, 0x3b4a5c];
 const h32 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pick = (arr, h, sh) => arr[(h >>> sh) % arr.length];
@@ -71,11 +72,11 @@ export class WorldRig {
     };
   }
   spawn(s) {
-    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: palette(s.id) });
+    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id) }); if (!s.still?.beach) dress(ac, lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }));
     // Foot IK uses the full-resolution street, including the selected bridge deck.
     ac.groundFn=()=>ac.streetFloor;
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);
-    ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; this.stats.promoted++; return ac;
+    ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.simId = s.id; ac.lookTag = tagOf(s.still); ac.hp = ac.maxHp = 70; this.map.set(s.id, ac); s.rig = ac; this.stats.promoted++; return ac;
   }
   drop(id) { const ac = this.map.get(id), s = this.w.sim.actors.get(id); if (s) s.rig = null; if (ac) this.w.a.combat.remove(ac); this.map.delete(id); this.stats.demoted++; }
   update(dt) {

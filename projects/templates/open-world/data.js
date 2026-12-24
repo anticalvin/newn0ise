@@ -19,7 +19,7 @@ export class DataProvider {
       fetch(this.base + 'n3.json?v=2').then(r=>r.json()).catch(()=>null),
       fetch(this.base + 'localities.json').then(r => r.json()).catch(() => null),
       fetch(this.base + 'destinations.json?v=n3-1').then(r => r.json()).catch(() => null),
-      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file + '?v=' + d.sha256.slice(0, 10)).then(r => r.arrayBuffer()), this.relief.open()]);
+      fetch(this.base + m.national.file + '?v=' + m.national.sha256.slice(0,10)).then(r => r.json()), fetch(this.base + d.file + '?v=' + d.sha256.slice(0, 10)).then(r => r.arrayBuffer()), this.relief.open(), fetch(this.base + 'lakes.json?v=1').then(r => r.json()).then(q => { this.lakes = q; }).catch(() => null)]);
     if(n3?.roads){
       this.n3=n3;
       j.roads=j.roads.filter(r=>!r.n?.split(';').includes('N3')).concat(n3.roads,n3.local||[]);

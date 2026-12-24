@@ -1,6 +1,7 @@
 // The rest of South Africa: country-scale ground outside the detailed regions. Ground comes from the national DEM (about 1.3 km grid, and 55 to 110 m in the mountains: relief.js) plus deterministic fractal detail
 // that is tied to latitude and longitude (so it never changes when the frame moves), trunk and primary roads come from OSM, towns become small settlements sized by population.
 // Everything here is generated, not surveyed: it makes the whole country walkable and drivable at true scale while only the detailed regions have real streets and buildings.
+import { bedAt } from './lakes.js';
 import * as THREE from 'three';
 import { buildTown, setNight } from './dorp.js';
 import { clipLine } from './country.js';
@@ -24,6 +25,8 @@ class GridField { constructor(h) { this.n = G + 1; this.size = S; this.step = ST
 GridField.prototype.at = HeightField.prototype.at;
 
 /* The survey stops at the water: the sea is 0 m everywhere, level with the waves, and its sand showed through. Below one metre the ground now falls away six times as fast, so there is a beach and then real water. */
+/* how much deeper the middle of a river is than its edges */
+export const RIVER = 1.5;
 export const seabed = h => h >= 1 ? h : Math.max(-30, 1 - (1 - h) * 6);
 export class Wilds {
   constructor(world) {
@@ -144,10 +147,10 @@ export class Wilds {
     const land = this.w.land; if (!this.roads && !land?.on) return false; c.carved = true; const N = (n + 1) * (n + 1), ox = c.ox, oz = c.oz, st = S / n;
     if (land?.on) {
       const riv = land.lines(ox - 60, oz - 60, ox + S + 60, oz + S + 60, k => k === 15), segs = []; for (const r of riv) if (!r.tunnel) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push([r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], 0]);
-      if (segs.length) { const best = new Float32Array(N).fill(1e9), y = new Float32Array(N); this.stamp(ox, oz, n, segs, 42, (k, d, x, z) => { if (d < best[k]) { best[k] = d; y[k] = this.riverY(x, z) - 1.2; } }); for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(Math.min(v[k], y[k]), v[k], sm(11, 42, best[k])); }
+      if (segs.length) { const best = new Float32Array(N).fill(1e9), y = new Float32Array(N); this.stamp(ox, oz, n, segs, 42, (k, d, x, z) => { if (d < best[k]) { best[k] = d; y[k] = this.riverY(x, z) - 1.2; } }); for (let k = 0; k < N; k++) if (best[k] < 1e8) v[k] = lerp(Math.min(v[k], y[k]) - RIVER * sm(10, 2, best[k]), v[k], sm(11, 42, best[k])); }   // a bank, then a channel over your head
       for (const w of land.water(ox - 40, oz - 40, ox + S + 40, oz + S + 40)) { const y = this.waterY(w), i0 = Math.max(0, Math.floor((w.box[0] - 40 - ox) / st)), i1 = Math.min(n, Math.ceil((w.box[2] + 40 - ox) / st)), j0 = Math.max(0, Math.floor((w.box[1] - 40 - oz) / st)), j1 = Math.min(n, Math.ceil((w.box[3] + 40 - oz) / st));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = ox + i * st, z = oz + j * st, k = j * (n + 1) + i; let ins = false, d = 1e9; const p = w.p; for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) { if ((p[a + 1] > z) !== (p[b + 1] > z) && x < (p[b] - p[a]) * (z - p[a + 1]) / (p[b + 1] - p[a + 1]) + p[a]) ins = !ins; const ex = p[a] - p[b], ez = p[a + 1] - p[b + 1], t = Math.max(0, Math.min(1, ((x - p[b]) * ex + (z - p[b + 1]) * ez) / (ex * ex + ez * ez || 1))); d = Math.min(d, Math.hypot(x - p[b] - ex * t, z - p[b + 1] - ez * t)); }
-          if (ins) v[k] = y - 0.25 - Math.min(0.9, d * 0.05); else if (d < 40) v[k] = lerp(Math.max(v[k], y + 0.35) > y + 3 ? lerp(y + 0.35, v[k], d / 40) : Math.max(v[k], y + 0.35), v[k], sm(14, 40, d)); } }
+          if (ins) v[k] = bedAt(y, d); else if (d < 40) v[k] = lerp(Math.max(v[k], y + 0.35) > y + 3 ? lerp(y + 0.35, v[k], d / 40) : Math.max(v[k], y + 0.35), v[k], sm(14, 40, d)); } }
     }
     if (land?.on && v.some(y => y < 1.3)) {   // a building is on land, whatever the survey says of the water's edge
       const low = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [q, t] of land.parts(Math.floor(ox / S) + a, Math.floor(oz / S) + b)) for (const i of t.blds) { const x = q.blds.p[i * 2], z = q.blds.p[i * 2 + 1]; if (x < ox - 45 || z < oz - 45 || x > ox + S + 45 || z > oz + S + 45 || this.smooth(x, z) > 1.5) continue; low.push([x, z, x + .01, z, 24]); }
@@ -166,7 +169,7 @@ export class Wilds {
   freshAt(x, z) {
     const land = this.w.land; if (!land?.on) return null; let top = null;
     for (const p of land.water(x - 1, z - 1, x + 1, z + 1)) { const q = p.p; let c = false; for (let a = 0, b = q.length - 2; a < q.length; b = a, a += 2) if ((q[a + 1] > z) !== (q[b + 1] > z) && x < (q[b] - q[a]) * (z - q[a + 1]) / (q[b + 1] - q[a + 1]) + q[a]) c = !c; if (c) top = Math.max(top ?? -1e9, this.waterY(p)); }
-    for (const r of land.lines(x - 10, z - 10, x + 10, z + 10, k => k === 15)) { if (r.tunnel) continue; const q = r.p; for (let i = 0; i + 3 < q.length; i += 2) { const ex = q[i + 2] - q[i], ez = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * ex + (z - q[i + 1]) * ez) / (ex * ex + ez * ez || 1))), px = q[i] + ex * t, pz = q[i + 1] + ez * t; if (Math.hypot(x - px, z - pz) < 10) top = Math.max(top ?? -1e9, this.w.heightAt(px, pz) + .75); } }
+    for (const r of land.lines(x - 10, z - 10, x + 10, z + 10, k => k === 15)) { if (r.tunnel) continue; const q = r.p; for (let i = 0; i + 3 < q.length; i += 2) { const ex = q[i + 2] - q[i], ez = q[i + 3] - q[i + 1], t = Math.max(0, Math.min(1, ((x - q[i]) * ex + (z - q[i + 1]) * ez) / (ex * ex + ez * ez || 1))), px = q[i] + ex * t, pz = q[i + 1] + ez * t; if (Math.hypot(x - px, z - pz) < 10) top = Math.max(top ?? -1e9, this.riverY(px, pz) - .45); } }
     return top;
   }
   /* ground of one country tile on an n x n grid: the same land as the wild chunks, sampled finer so streets and river banks are crisp */

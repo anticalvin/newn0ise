@@ -395,6 +395,17 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 - **Petrol stations.** Measured: 509 of the 533 in the three detailed cities have a shop you can walk into. The other 24 have no room for one.
 - **Traffic.** Up to 130 cars per square in the cities (was 95) and 64 in the country (was 44).
 
+## Night crews, old cars and deep water (24 December 2026)
+- **Water you can swim in.** `tools/world/lakes.mjs` digs a bed under 714 mapped lakes, dams and vleis in the three cities, down to 6 m (the depths are **invented by rule**; the survey records only the surface). `lakes.js` holds the levels. Run it last of the ground tools.
+- **Lit windows.** `finish.js`: about 60% of house windows and 44% of office windows are lit after dark, and walls go darker around them.
+- **Police ranks.** `police.js: RANK`. One star: a car and officers on foot. Two: more of them. Three: they shoot. Four: rifles and road blocks. Five: a helicopter with a searchlight. Towns without a mapped station send a patrol from two stars up.
+- **Crews.** `turf.js`: three made-up crews hold corners in industrial and commercial land, mostly after dark, shown as a red ring on the small map. Pay, walk on, or fight; win and their stash is yours and the corner stays quiet for 40 minutes. Corners come from mapped land use and the clock, never from who lives nearby.
+- **Finds.** `finds.js`: about six in ten 3 km patches of country hide one thing, always the same one: a shed with an old car, a strongbox (R9,000 to R70,000), a crate, a crashed plane or a diamond claim. Cities have fewer. Each can be emptied once; a question mark shows on the small map within 420 m. All invented.
+- **Old cars.** Karoo GT, Kewer 1300 and Ouma 62: original shapes, found in sheds, worth R28,000 to R74,000 to a mechanic, never in ordinary traffic.
+- **People.** `looks.js: CAST`: 22 bodies dressed from the Character page's wardrobe instead of random suits. Officers, workers, crews and people who live outside each have their own. Bags and heights vary per person.
+- **People who live outside** have bedding, a trolley and a name. Money or food gets you a tip about the nearest find. They are never hostile.
+- **Animals.** Eleven more kinds, more groups at once, and flocks overhead (`fauna.js: Sky`).
+
 ## WorldTruth (buildings)
 Each imported building keeps sourced facts and their provenance apart from the mesh. Fields: `h`/`hs` (tag, levels, inferred), `mh` min height, `rs`/`rh`/`rd` roof shape, height, direction, `col`/`rc`/`mat`/`rm` appearance, `parts` (OSM `building:part`, which replace the outline's massing), `ps` per-field source, `tt` tier. Tiers: T1 real footprint (height inferred), T2 real footprint + sourced height or parts, T3 T2 + appearance tags, T4 authored landmark (`GeoWorld.landmarks` holds OSM ids whose procedural mesh is skipped; the asset is placed by those coordinates). `world.building.inspect` returns `truth` with every field's source. Roofs: flat, pyramidal, hipped, skillion and a true gabled form for four-corner footprints; with no roof tag only small houses get the old inferred pyramid.
 

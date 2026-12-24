@@ -13,6 +13,10 @@ export const SPECIES = {
   baboon: { s: 0.62, l: 0.55, w: 0.28, n: 0.12, na: 0.8, h: 0.26, c: 0x6d5f44, b: 0x8a7a5a, run: 7, tail: 0.5, group: [4, 9], bold: 1 }, vervet: { s: 0.4, l: 0.36, w: 0.16, n: 0.08, na: 0.6, h: 0.14, c: 0x9a9a88, b: 0xe8e6da, leg: 0x3a3632, run: 7, tail: 0.5, group: [4, 8], bold: 1 },
   ostrich: { bird: 1, s: 1.25, l: 0.95, w: 0.55, n: 1.05, na: 0.1, h: 0.22, c: 0x1e1c1b, b: 0xf0ece2, leg: 0xc9a894, neck: 0xcdb0a0, run: 16, group: [2, 6] }, guinea: { bird: 1, s: 0.26, l: 0.34, w: 0.2, n: 0.12, na: 0.2, h: 0.08, c: 0x3a3e4a, b: 0x4a5060, neck: 0x4c7fae, run: 6, group: [6, 14] },
   hadeda: { bird: 1, s: 0.3, l: 0.42, w: 0.18, n: 0.18, na: 0.5, h: 0.24, c: 0x5e5a4e, b: 0x6b6658, run: 7, fly: 1, group: [2, 5] }, gull: { bird: 1, s: 0.2, l: 0.34, w: 0.14, n: 0.06, na: 0.5, h: 0.1, c: 0xf2f2ef, b: 0xffffff, back: 0x6a7076, leg: 0xd2a23a, run: 9, fly: 1, group: [5, 12] },
+  kudu: { s: 1.35, l: 1.35, w: 0.42, n: 0.62, na: 0.5, h: 0.36, c: 0x9a7f63, b: 0xc9b59a, run: 13, horn: 0.8, group: [3, 7] }, wildebeest: { s: 1.3, l: 1.4, w: 0.5, n: 0.34, na: 1.0, h: 0.5, c: 0x5b5754, b: 0x3f3c3a, run: 14, horn: 0.3, tail: 0, group: [6, 14] },
+  buffalo: { s: 1.5, l: 1.9, w: 0.8, n: 0.3, na: 1.15, h: 0.52, c: 0x37312d, b: 0x2b2724, run: 10, horn: 0.4, thick: 1.4, group: [5, 12] }, rhino: { s: 1.6, l: 2.4, w: 1.05, n: 0.3, na: 1.25, h: 0.75, c: 0x8b857d, b: 0x7a746c, run: 9, horn: 0.34, thick: 1.9, group: [1, 3] },
+  horse: { s: 1.5, l: 1.45, w: 0.45, n: 0.7, na: 0.65, h: 0.52, c: 0x6a3f26, b: 0x7a4c30, run: 12, group: [2, 5] }, donkey: { s: 1.05, l: 1.1, w: 0.38, n: 0.42, na: 0.7, h: 0.42, c: 0x8d847a, b: 0xd8d0c4, run: 6, group: [1, 4] }, dassie: { s: 0.2, l: 0.36, w: 0.2, n: 0.03, na: 1.1, h: 0.13, c: 0x7a6449, b: 0x9a8566, run: 5, group: [4, 10] }, cat: { s: 0.24, l: 0.34, w: 0.12, n: 0.07, na: 0.7, h: 0.11, c: 0x4a4440, b: 0xd8d0c4, run: 7, tail: 0.3, group: [1, 2] },
+  crane: { bird: 1, s: 0.8, l: 0.5, w: 0.24, n: 0.55, na: 0.15, h: 0.12, c: 0x9fb2c4, b: 0xb6c5d2, neck: 0xd4dde4, leg: 0x4a4744, run: 8, fly: 1, group: [4, 10] }, pigeon: { bird: 1, s: 0.1, l: 0.2, w: 0.11, n: 0.05, na: 0.4, h: 0.05, c: 0x6f7680, b: 0x8d949c, neck: 0x4f6f68, leg: 0xb8605a, run: 6, fly: 1, group: [8, 18] }, weaver: { bird: 1, s: 0.07, l: 0.12, w: 0.07, n: 0.02, na: 0.4, h: 0.03, c: 0xd9b52e, b: 0xe6cc55, back: 0x7d7a33, run: 6, fly: 1, group: [6, 14] },
   penguin: { bird: 1, s: 0.22, l: 0.2, w: 0.2, n: 0.16, na: 0.1, h: 0.09, up: 1, c: 0x191b1e, b: 0xf4f3ee, run: 1.6, group: [8, 16], bold: 1 }, flamingo: { bird: 1, s: 0.75, l: 0.42, w: 0.2, n: 0.7, na: 0.2, h: 0.14, c: 0xf0a8a4, b: 0xf6cfc8, leg: 0xd9838a, run: 8, fly: 1, group: [8, 20] }
 };
 export function animalGeometry(q) {
@@ -35,14 +39,29 @@ export function animalGeometry(q) {
 }
 /* what lives here. lat/lon in degrees, h in metres above the sea, green: open ground share, city: inside a detailed region */
 export function habitat({ lat, lon, h, city, region, coast }) {
-  if (city) { const out = region === 'capetown' ? ['guinea', 'dog', 'gull', 'hadeda'] : region === 'durban' ? ['vervet', 'hadeda', 'dog', 'goat'] : ['hadeda', 'guinea', 'dog', 'goat']; if (coast) return region === 'capetown' ? ['gull', 'penguin', 'gull'] : ['gull', 'gull', 'vervet']; if (region === 'capetown' && h > 130) return ['baboon', 'guinea', 'baboon']; return out; }
-  if (coast) return ['gull', 'gull', 'flamingo']; if (lon > 30.8 && lat > -25.7) return ['impala', 'elephant', 'giraffe', 'zebra', 'warthog', 'impala']; if (lon > 31.5 && lat > -28.6) return ['zebra', 'giraffe', 'warthog', 'impala', 'cow'];
-  if (lon < 25 && lat < -28) return ['sheep', 'springbok', 'ostrich', 'springbok', 'sheep']; if (lon > 28.5) return ['cow', 'goat', 'sheep', 'hadeda']; return ['cow', 'springbok', 'sheep', 'guinea', 'zebra'];
+  if (city) { const out = region === 'capetown' ? ['pigeon', 'guinea', 'dog', 'gull', 'hadeda', 'cat', 'pigeon'] : region === 'durban' ? ['vervet', 'hadeda', 'pigeon', 'dog', 'goat', 'cat', 'weaver'] : ['hadeda', 'pigeon', 'guinea', 'weaver', 'dog', 'goat', 'cat']; if (coast) return region === 'capetown' ? ['gull', 'penguin', 'gull'] : ['gull', 'gull', 'vervet']; if (region === 'capetown' && h > 130) return ['baboon', 'dassie', 'guinea', 'dassie']; return out; }
+  if (coast) return ['gull', 'gull', 'flamingo']; if (lon > 30.8 && lat > -25.7) return ['impala', 'elephant', 'giraffe', 'zebra', 'warthog', 'kudu', 'buffalo', 'wildebeest', 'rhino']; if (lon > 31.5 && lat > -28.6) return ['zebra', 'giraffe', 'warthog', 'impala', 'rhino', 'buffalo', 'cow'];
+  if (lon < 25 && lat < -28) return ['sheep', 'springbok', 'ostrich', 'springbok', 'sheep', 'kudu', 'crane', 'horse', 'donkey']; if (lon > 28.5) return ['cow', 'goat', 'sheep', 'hadeda', 'horse', 'crane', 'weaver']; return ['cow', 'springbok', 'sheep', 'guinea', 'zebra', 'wildebeest', 'horse', 'crane', 'weaver'];
 }
-const MAX = 40;
+const MAX = 90;
+/* Birds overhead: flocks that wheel round a point and drift with it, and a few big ones circling alone. One mesh for all of them; the wings beat in the shader. */
+const BIRDS = 150;
+class Sky {
+  constructor(w) {
+    this.w = w; this.flocks = []; this.t = 0; this.next = 0; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .5, .07, 0, -.1, -.07, 0, -.1, 0, 0, -.55, .09, 0, -.12, -.09, 0, -.12, .05, 0, .16, 1, 0, -.12, .05, 0, -.16, -.05, 0, .16, -.05, 0, -.16, -1, 0, -.12], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array(12).fill([0, 1, 0]).flat(), 3)); g.setAttribute('beat', new THREE.InstancedBufferAttribute(new Float32Array(BIRDS * 2), 2));
+    const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec2 beat;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float r = abs(transformed.x); transformed.y += r * (sin(beat.x) * beat.y + .12); transformed.x *= 1. - .18 * abs(sin(beat.x)) * beat.y; }'); };
+    this.mesh = new THREE.InstancedMesh(g, m, BIRDS); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.name = 'birds'; this.c = new THREE.Color();
+  }
+  clear() { this.flocks.length = 0; this.mesh.count = 0; }
+  update(dt, f, day) {
+    const w = this.w; this.t += dt; this.flocks = this.flocks.filter(q => Math.hypot(q.x - f.x, q.z - f.z) < 620); if ((this.next -= dt) < 0 && day > .12 && this.flocks.length < 6) { this.next = 1.6; const a = Math.random() * 6.28, d = 60 + Math.random() * 260, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d, sea = w.heightAt(x, z) < 6, big = Math.random() < .28; this.flocks.push({ x, z, h: big ? 60 + Math.random() * 60 : 16 + Math.random() * 34, n: big ? 1 + Math.floor(Math.random() * 3) : 9 + Math.floor(Math.random() * 20), r: big ? 26 : 9 + Math.random() * 16, k: big ? 1.25 : sea ? .62 : .34 + Math.random() * .16, col: big ? 0x2e2620 : sea ? 0xf0f1ee : [0x2b2d31, 0x5e5a4e, 0x8d949c][Math.floor(Math.random() * 3)], dx: (Math.random() - .5) * 5, dz: (Math.random() - .5) * 5, s: Math.random() * 99, big, y: null }); }
+    const b = this.mesh.geometry.attributes.beat, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(); let n = 0; for (const q of this.flocks) { q.x += q.dx * dt; q.z += q.dz * dt; const g = Math.max(0, w.heightAt(q.x, q.z)) + q.h; q.y = q.y === null ? g : q.y + (g - q.y) * Math.min(1, dt * .5); for (let i = 0; i < q.n && n < BIRDS; i++) { const u = h1(i, 7, Math.floor(q.s * 50)), v = h1(i, 11, Math.floor(q.s * 50)), w0 = (q.big ? 7 : 8.5) / q.r, a = this.t * w0 + q.s + (q.big ? u * 6.28 : u * 1.7), r = q.r * (.75 + v * .5), slow = q.big || Math.sin(this.t * .8 + u * 9) > .55; M.compose(P.set(q.x + Math.cos(a) * r - w.origin.x, q.y + (v - .5) * q.r * .5 + Math.sin(this.t * .7 + u * 6) * 1.2, q.z + Math.sin(a) * r - w.origin.z), Q.setFromEuler(E.set(0, -a, -.32, 'YXZ')), S.setScalar(q.k * (.85 + v * .3))); this.mesh.setMatrixAt(n, M); this.mesh.setColorAt(n, this.c.setHex(q.col)); b.setXY(n, this.t * (q.big ? 3 : 15) + u * 6.28, slow ? .08 : .62); n++; } }
+    this.mesh.count = n; this.mesh.visible = n > 0 && day > .06; if (n) { this.mesh.instanceMatrix.needsUpdate = this.mesh.instanceColor.needsUpdate = b.needsUpdate = true; }
+  }
+}
 export class Fauna {
   constructor(world) {
-    this.w = world; this.group = new THREE.Group(); this.group.name = 'fauna'; this.herds = []; this.batches = new Map(); this.t = 0; this.cool = 0; this.n = 0;
+    this.w = world; this.group = new THREE.Group(); this.group.name = 'fauna'; this.herds = []; this.batches = new Map(); this.t = 0; this.cool = 0; this.n = 0; this.sky = new Sky(world); this.group.add(this.sky.mesh);
     this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
     this.mat.onBeforeCompile = sh => { sh.vertexShader = 'attribute float leg; attribute vec3 gait;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { float a = leg * sin(gait.x) * gait.y; float k = gait.z - transformed.y; if (leg != 0.0) { transformed.z += sin(a) * k; transformed.y += (1.0 - cos(a)) * k; } else transformed.y += abs(sin(gait.x)) * gait.y * .05 * gait.z; }`); };
@@ -52,9 +71,9 @@ export class Fauna {
   spawn(id, x, z) { const q = SPECIES[id], n = q.group[0] + Math.floor(Math.random() * (q.group[1] - q.group[0] + 1)), R = Math.sqrt(n) * (0.8 + q.l * 1.3), list = []; for (let i = 0; i < n * 3 && list.length < n; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * R, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (this.free(X, Z)) list.push({ x: X, z: Z, y: 0, yaw: Math.random() * 6.28, v: 0, ph: Math.random() * 6, k: 0.86 + Math.random() * 0.26, t: Math.random() * 6, up: 0, want: 0 }); } if (list.length) this.herds.push({ id, x, z, list, scare: 0 }); return list.length; }
   update(dt) {
     const w = this.w, f = w.focus(), T = w.sim.time; this.t += dt; this.cool -= dt; const day = w.a.env.day;
-    if (this.cool < 0 && !w.god) { this.cool = 1.6; this.herds = this.herds.filter(h => Math.hypot(h.x - f.x, h.z - f.z) < 260 && h.list.length);
-      if (this.herds.length < (w.regionKey ? 3 : 4)) { const a = Math.random() * 6.28, d = 45 + Math.random() * 110, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d; if (this.free(x, z)) { const ll = w.frame.toLatLon(x, z), h = w.heightAt(x, z), l = habitat({ ...ll, h, city: !!w.regionKey || !!w.tileAt(x, z)?.data?.town, region: w.regionKey, coast: h < 5 }), id = l[Math.floor(Math.random() * l.length)]; if (!this.herds.some(q => q.id === id) && !(id === 'penguin' && ll.lat > -33.95)) this.spawn(id, x, z); } } }
-    const speed = w.driving ? Math.abs(w.car.speed) : w.walker.speed, loud = w.sim.events.near(f.x, f.z, ['shot', 'crash']); for (const b of this.batches.values()) b.count = 0; const M = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(); this.n = 0;
+    if (this.cool < 0 && !w.god) { this.cool = .8; this.herds = this.herds.filter(h => Math.hypot(h.x - f.x, h.z - f.z) < 290 && h.list.length);
+      if (this.herds.length < (w.regionKey ? 6 : 9)) { const a = Math.random() * 6.28, d = 45 + Math.random() * 150, x = f.x + Math.cos(a) * d, z = f.z + Math.sin(a) * d; if (this.free(x, z)) { const ll = w.frame.toLatLon(x, z), h = w.heightAt(x, z), l = habitat({ ...ll, h, city: !!w.regionKey || !!w.tileAt(x, z)?.data?.town, region: w.regionKey, coast: h < 5 }), id = l[Math.floor(Math.random() * l.length)]; if (!this.herds.some(q => q.id === id) && !(id === 'penguin' && ll.lat > -33.95)) this.spawn(id, x, z); } } }
+    this.sky.update(dt, f, day); const speed = w.driving ? Math.abs(w.car.speed) : w.walker.speed, loud = w.sim.events.near(f.x, f.z, ['shot', 'crash']); for (const b of this.batches.values()) b.count = 0; const M = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(); this.n = 0;
     for (const herd of this.herds) { const q = SPECIES[herd.id], b = this.batch(herd.id), g = b.geometry.attributes.gait;
       for (const o of herd.list) { const dx = o.x - f.x, dz = o.z - f.z, d = Math.hypot(dx, dz) || 1, fear = (q.bold ? 4 : 13) + speed * (w.driving ? 1.2 : 1.6);
         if (d < fear || (loud && loud.d < 90 && d < 90)) { o.flee = T + 2.5 + Math.random() * 2; o.want = Math.atan2(dx, dz) + (h1(Math.round(o.ph * 1e3)) - 0.5) * 0.9; }
@@ -67,5 +86,5 @@ export class Fauna {
     }
     for (const b of this.batches.values()) { b.visible = b.count > 0; b.instanceMatrix.needsUpdate = true; b.geometry.attributes.gait.needsUpdate = true; }
   }
-  clear() { this.herds.length = 0; for (const b of this.batches.values()) b.count = 0; }
+  clear() { this.sky.clear(); this.herds.length = 0; for (const b of this.batches.values()) b.count = 0; }
 }

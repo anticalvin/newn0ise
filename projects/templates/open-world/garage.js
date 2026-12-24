@@ -9,7 +9,7 @@ export const GHALF = [4, 5.6], GNAMES = ['Kwela Motors', 'Second Gear Mechanics'
 export const GSOLID = [[-3.9, 0, .1, 5.6, 2, 2], [3.9, 0, .1, 5.6, 2, 2], [0, -5.5, 4, .1, 2, 2], [-3.15, 5.45, .85, .12, 2, 2], [3.15, 5.45, .85, .12, 2, 2], [-3.35, -3.6, .4, 1.3, .5, .5], [3.45, -4.4, .3, .8, .9, .9]], GDOOR = [0, 5.45, 2.3, .08, 1.7, 1.7];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), hex = n => '#' + n.toString(16).padStart(6, '0'), num = n => Math.round(n).toLocaleString('en-ZA');
 /* what a mechanic pays for a car: the model, its condition, less for one with no papers, and less again for each one brought in lately. 0: they will not touch it. */
-export const PAYS = { hatch: 1400, metro: 1900, sedan: 2300, van: 2800, bakkie: 3300, taxi: 3400, suv: 3700, truck: 4300, sports: 5400 };
+export const PAYS = { hatch: 1400, metro: 1900, sedan: 2300, van: 2800, bakkie: 3300, taxi: 3400, suv: 3700, truck: 4300, sports: 5400, kewer: 28000, ouma: 46000, karoogt: 74000 };
 export const worth = (cls, hp = 100, taken = false, lately = 0) => Math.round((PAYS[cls] || 0) * (.35 + .65 * Math.max(0, Math.min(100, hp)) / 100) * (taken ? .5 : 1) * Math.max(.4, 1 - .15 * lately) / 10) * 10;
 let G = null; function parts() {
   if (G) return G; const [W, D] = GHALF, wall = 0xcfcabd, dado = 0x355a5e, dark = 0x24282c, steel = 0x8d9497, inn = 0xe7e4da;

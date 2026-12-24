@@ -161,21 +161,21 @@ export const facadeFinish = `
             vec3 paint=mix(vec3(.46,.42,.36),vec3(.36,.42,.44),seed2); vec3 room=t==tt.y?(rd.y>0.?vec3(.58):vec3(.17,.12,.08)):paint*(t==tt.z?.82:1.); if(t==tt.z&&hit.y<1.15+.7*seed2&&abs(hit.x-BW*(.25+.5*seed))<.55) room=mix(vec3(.12,.08,.06),vec3(.22,.24,.27),seed2);
             float trade=fract(sd*19.7+floor(id.x/3.)*.37); if(shop&&trade>=.45&&t==tt.z){ float bx2=fract(hit.x*.9), bn=floor(hit.x*.9); vec3 cloth=mix(vec3(.55,.20,.14),vec3(.16,.30,.36),fract(bn*.37+sd*5.)); room=hit.y<1.62&&abs(bx2-.5)<.13+.05*step(hit.y,1.2)&&hit.y>.35?cloth:paint*.8; }
             if(shop&&trade<.45&&t!=tt.y){ float along2=t==tt.z?hit.x:hit.z+3.; vec2 sh=vec2(along2*5.2,hit.y*2.6); vec2 sf=fract(sh), si=floor(sh); float gd=fract(sin(dot(si+floor(sd*97.),vec2(27.6,57.1)))*9137.3), g2=fract(gd*31.7); if(hit.y<2.35&&hit.y>.18){ vec3 goods=mix(mix(vec3(.46,.12,.07),vec3(.62,.50,.24),step(.33,gd)),mix(vec3(.10,.24,.34),vec3(.20,.32,.16),step(.5,g2)),step(.62,gd)); room=sf.y<.10?vec3(.26,.20,.15):sf.x>.10&&sf.y<.45+.45*g2&&gd>.10?goods:vec3(.10,.085,.07); } }
-            float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.70:.58)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
+            float dim=exp(-hit.z*.55); bool lit=(shop?seed>.22:seed>(st==0||st==1?.56:.40)); vec3 lamp=mix(vec3(1.,.70,.38),vec3(.86,.94,1.),step(st==0||st==1?.45:.82,seed2))*(.35+1./(1.+dot(hit-vec3(BW*.5,H-.5,1.7),hit-vec3(BW*.5,H-.5,1.7))));
             vec3 inside=room*(.05+.30*dim)*shade; if(solid) inside=vec3(.030,.040,.046); if(shut){ float slat=.72+.28*smoothstep(-.6,.6,sin(g.y*62.))*(1.-smoothstep(.02,.07,px))+.2*smoothstep(.02,.07,px); inside=mix(vec3(.30,.32,.33),mix(vec3(.16,.24,.30),vec3(.34,.17,.12),sd),.6)*slat*shade; lit=false; }
             // blinds and curtains, most of them half open
             float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
             float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
             float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); if(shut){ R=0.; sees=0.; fres=0.; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
             vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln);
-            if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?.72:.46)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
+            if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?1.25:1.05)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
           }
         }
       }
       if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
       float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7||st==8?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.92,pane,gf),settle); glz*=1.-settle; glzMetal*=1.-settle; if(settle>.0){ glz=max(glz,settle*gf*.55); glzMetal=max(glzMetal,settle*gf*(st==1?.42:.18)); }
-      winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.028*gf/.5,settle);
+      winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.075*gf/.5,settle); diffuseColor.rgb*=1.-.5*uNight;
     } else if(uDetail<=.5 && height>=0. && abs(vFacade.w)>.5){
       /* a few hundred metres off: plain windows, which run together into bands and bays as they shrink to a pixel, so a tower never turns into a bare box */
       float hw=st<2?.52:st==4||st==5?.36:st==6?.2:st==7?.12:st==8?.16:.24, lo=st==1?.12:.27, hi=st==1?.9:.74; vec2 fp=vec2(px/BW,px/H)*.6, off=abs(fract(vec2(cell.x/3.+sd*3.,cell.y/2.))-.5), big=floor(vec2(cell.x/3.+sd*3.,cell.y/2.));
@@ -183,7 +183,7 @@ export const facadeFinish = `
       float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
       float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
       vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); diffuseColor.rgb=mix(diffuseColor.rgb,pane,clamp(cover,0.,1.)*.82); diffuseColor.rgb*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); glz=cover*.5; glzMetal=cover*(st==1?.35:.12);
-      float night=step(st<2?.66:.7,seed)*(.35+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); diffuseColor.rgb*=1.-.6*uNight; winLit=uNight*mix(w*night*.42,mix(mix(share*.09,band*group*.2,tall),share*.1,lost),away); winTint=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
+      float night=step(st<2?.54:.5,seed)*(.45+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); diffuseColor.rgb*=1.-.6*uNight; winLit=uNight*mix(w*night*.85,mix(mix(share*.2,band*group*.42,tall),share*.2,lost),away); winTint=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
     }
   } else if(vFacade.w>1.5) {
     diffuseColor.rgb = vec3(.30,.36,.39); glz=.7; glzMetal=.45;

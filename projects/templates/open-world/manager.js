@@ -1,6 +1,8 @@
+import { CAST } from './looks.js';
 import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
+import { Lakes } from './lakes.js';
 import { Contact } from './contact.js';
 import { lightCars } from './carfinish.js';
 import {board,finishDoor,poseDoor} from './boarding.js';
@@ -189,6 +191,15 @@ export class GeoWorld {
   }
   /* a square with streets of its own: a city tile, or anywhere in the country with something mapped on it */
   hasTile(k) { if (this.region?.tiles[k]) return true; if (!this.land.on) return false; const [x, z] = k.split('_'); return this.land.has(+x, +z); }
+  /* the top of the dam, vlei or river over a spot, or null: asked several times a frame, so the last answer is kept for as long as you stand still */
+  freshAt(x, z) {
+    const c = this.freshK ||= []; for (const q of c) if (q.g === this.heightGen && Math.abs(q.x - x) < .15 && Math.abs(q.z - z) < .15) return q.y;
+    const list = this.regionKey && this.provider.lakes?.[this.regionKey]; if (list && this.lakesOf !== list) { this.lakesOf = list; this.lakes = new Lakes(list); }
+    let y = list ? this.lakes.at(x, z) : null; if (y === null && !this.region?.tiles?.[Math.floor(x / (this.T || 1000)) + '_' + Math.floor(z / (this.T || 1000))]) y = this.wilds.freshAt(x, z) ?? null;
+    const q = { x, z, y, g: this.heightGen }; if (c.length < 8) c.push(q); else c[this.freshN = ((this.freshN || 0) + 1) % 8] = q; return y;
+  }
+  /* whatever water is over a spot: fresh, or the sea with its waves */
+  waterTop(x, z) { return this.freshAt(x, z) ?? this.ocean.heightAt(x, z); }
   /* walkable ground: terrain, never below the shallows, the floor of the store when inside it */
   pavement(x,z,h){
     const t=this.tileAt(x,z);
@@ -216,7 +227,7 @@ export class GeoWorld {
   groundAt(x, z, last) {
     const cb = this.summit?.cable?.at; if (cb && Math.hypot(x - cb.x, z - cb.z) < 2.6) return cb.y + .06;   // the floor of the cable car you ride
     const hm = this.home; if ((hm?.lobby || hm?.visit) && hm.groundAt && Math.abs(x - this.walker.x) < 3 && Math.abs(z - this.walker.z) < 3) return hm.groundAt(x, z);   // indoors the hill outside does not count
-    let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame;
+    let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame, wet = this.freshAt(x, z); if (wet !== null && h < wet - 1.6) h = wet - 1.6;   // deep enough to swim or to lose a car in; diving reads the real bed
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
     const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y;
@@ -280,7 +291,7 @@ export class GeoWorld {
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
     this.entHidden = []; a.entities.rt.forEach((rt, id) => { this.entHidden.push([rt.object, rt.object.visible]); rt.object.visible = false; });
-    if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.want = Math.max(a.bchars.want, a.bchars.max + 2); }   // roughly who lives here
+    if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.cast = CAST; a.bchars.want = CAST.length; }   // roughly who lives here
     this.saved = { far: a.camera.far, near: a.camera.near, fog: a.scene.fog && a.scene.fog.density, fogColor:a.scene.fog?.color.clone(), shadow: a.env.sun.shadow.camera.right, time: a.env.p.time, mode: a.mode, post: a.post && { on: a.post.on, strength: a.post.strength, threshold: a.post.threshold, radius: a.post.radius, vignette: a.post.vignette, grain: a.post.grain, grade: a.post.grade, ao: a.post.ao } };
     if (this.look) this.applyGrade();
     this.prevName = a.name; a.name = 'SOUTH AFRICA'; a.ui.brand();
@@ -655,7 +666,7 @@ export class GeoWorld {
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
-    if (d.country || d.rails) for (const m of [d.country && waters(d, H), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 220; t.bld = [];
@@ -870,7 +881,7 @@ export class GeoWorld {
         this.strokeTimer = .52 / Math.max(1,w.speed*.7);
         this.strokeSide = -(this.strokeSide || 1);
         const side = this.strokeSide*.38;
-        { const ax=w.x+side*Math.cos(w.yaw)+Math.sin(w.yaw)*.7,az=w.z-side*Math.sin(w.yaw)+Math.cos(w.yaw)*.7; this.ocean.water.splash(ax-this.origin.x,az-this.origin.z,.12); this.afloat.toss(ax,this.ocean.heightAt(ax,az),az,2+Math.round(w.speed*2),.8+w.speed*.3,.5,w.vx*.4,w.vz*.4,.05); }
+        { const ax=w.x+side*Math.cos(w.yaw)+Math.sin(w.yaw)*.7,az=w.z-side*Math.sin(w.yaw)+Math.cos(w.yaw)*.7; this.ocean.water.splash(ax-this.origin.x,az-this.origin.z,.12); this.afloat.toss(ax,this.waterTop(ax,az),az,2+Math.round(w.speed*2),.8+w.speed*.3,.5,w.vx*.4,w.vz*.4,.05); }
       }
       if(!swimming&&w.swimming){
         this.afloat.splash(w.x,w.z,Math.min(2.4,.8+Math.max(0,-w.vy)*.25));
@@ -946,7 +957,7 @@ export class GeoWorld {
     const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
     if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
-    if(w.swimming || this.launch.root.visible){const sea=this.ocean.heightAt(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
+    if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
     if(this.home&&this.shell.tv.focusCamera(cam)){
       // Television-only camera: same world mesh/video, no avatar obstruction.
