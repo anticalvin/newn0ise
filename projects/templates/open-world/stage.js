@@ -1,0 +1,158 @@
+// Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
+// Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
+// Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import * as THREE from 'three';
+import { inShadow } from './ground.js';
+import { h1 } from './stalls.js';
+import { CLASSES, carriageWidth } from './roads.js';
+import { SCENES, LOTS, YARDS, SAND, BUSY, FILL, pick, zones } from './scenes.js';
+import { MORE, make, coarse } from './kitmore.js';
+
+export const CELL = 100, NEAR = 62, FAR = 330;
+const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
+/* things you can walk under or over, or that are too slight to stop anyone */
+export const SOFT = /canopy|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|station-entrance|yard-gate|domino/;
+/* too big to give way: a car stops at these */
+export const FIRM = /container|dwelling|wreck|skip|lorry|boat$|^shed|swings|slide|truck|vehicle|sa-arch|low-stone|jojo|warwick|tannie|cape-fish|woodstock|spaza|bus-shelter|court|station|bridge|kiosk|plaster|vibracrete|facebrick|spiked|railing|palisade|clearfence|sandpile|pipes|bollard|workshop|shed|boat|slab|goal|hoop/;
+const SHOP = /^(kasi-container|warwick|tannie|cape-fish|woodstock-spare|trade\.spaza)/;
+/* boundary walls of a suburb: [model, metres long]. A house keeps to one kind. */
+const FENCE = { capetown: ['plaster', 'spiked', 'vibracrete', 'hedge', 'picket', 'facebrick', 'sa-arch-privacy-slats'], johannesburg: ['facebrick', 'spiked', 'plaster', 'vibracrete', 'sa-arch-palisade-bay', 'hedge'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-retaining-bay', 'spiked', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'wirefence', 'poles', 'plaster', 'zinc'], industrial: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete', 'clearfence'] };
+/* one owner, one tin of paint */
+const PAINT = { 'zinc': [0x9fb0b5, 0x7f9a86, 0xb98a6a, 0x7d93b0, 0xc9b27a, 0xa8685a], plaster: [0xffffff, 0xf6e3c0, 0xe8c9b0, 0xd3dfd6, 0xf0d9d0, 0xdfe3ea], spiked: [0xffffff, 0xf2e2c8, 0xe3d3c6] };
+const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-arch-retaining-bay': 2, 'trackside-fence-panel': 3.1, 'zinc': 2.4, clearfence: 3, 'coastal-railing-4m': 4, 'low-stone-seawall': 4 };
+export const long = m => LONG[m] || 3;
+
+/* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
+export function* layout(tile, region, H, cls, free, columns = [], limit = 2600, most = 5200) {
+  const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
+  const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
+  const claim = (x, z) => { const k = key(x, z); (seen.get(k) || seen.set(k, []).get(k)).push([x, z]); };
+  /* four metres clear of the middle of every track */
+  const lines = (tile.rails || []).map(r => r.p), track = (x, z) => lines.some(p => { for (let i = 2; i < p.length; i += 2) { const ax = p[i - 2] / 10, az = p[i - 1] / 10, bx = p[i] / 10, bz = p[i + 1] / 10; if (Math.min(ax, bx) > x + 14 || Math.max(ax, bx) < x - 14 || Math.min(az, bz) > z + 14 || Math.max(az, bz) < z - 14) continue; const L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); if (Math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z) < 4) return true; } return false; });
+  /* does a plot fit here? ways: may it stand on a paved way (a pavement scene never does) */
+  const fits = (x, z, yaw, w, d, flat, soft = 0) => {
+    const s = Math.sin(yaw), c = Math.cos(yaw), nx = Math.max(2, Math.ceil(w * 2 / 1.5)), nz = Math.max(2, Math.ceil(d * 2 / 1.5)); let lo = 1e9, hi = -1e9;
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const a = -w + i / nx * w * 2, b = -d + j / nz * d * 2, X = x + a * c + b * s, Z = z - a * s + b * c; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) return null; const k = cls(X, Z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || k === PAVEMENT && !soft || busy(X, Z)) return null; const y = H(X, Z); if (y < .7 || lines.length && (i === 0 || j === 0 || i === nx || j === nz) && track(X, Z)) return null; lo = Math.min(lo, y); hi = Math.max(hi, y); if (hi - lo > flat) return null; if ((i & 1) === 0 && (j & 1) === 0 && !free(X, Z)) return null; }
+    return [lo, hi];
+  };
+  const put = (q, x, z, yaw, seed, zone, level) => {
+    const s = Math.sin(yaw), c = Math.cos(yaw), P = (a, b) => [x + a * c + b * s, z - a * s + b * c], id = spots.length;
+    q.parts.forEach((p, i) => { const [m, a, b, r = 0, y = 0, chance = 1, tint] = p; if (chance < 1 && h1(seed, i, 401) > chance) return; const [X, Z] = P(a, b), name = Array.isArray(m) ? m[Math.floor(h1(seed, i, 403) * m.length)] : m; if (name === 'tree') { trees.push([X, Z, .95 + h1(seed, i, 405) * .75, Math.abs(seed) % 7]); return; } items.push([name, X, (q.hard ? level[1] - .04 : H(X, Z)) + y, Z, yaw + r, tint ? tint[Math.floor(h1(seed, i, 407) * tint.length)] : 0xffffff, id, 0]); });
+    const [w, d] = q.size; for (let a = -w; a <= w + .01; a += Math.min(1.5, w)) for (let b = -d; b <= d + .01; b += Math.min(1.5, d)) claim(...P(a, b));
+    for (const v of q.cars || []) { const [X, Z] = P(v[0], v[1]); if (h1(seed, X * 10 | 0, 409) < .86) cars.push([X, Z, yaw + v[2], v[3], h1(seed, Z * 10 | 0, 411)]); }
+    spots.push({ q, x, z, yaw, seed, zone, r: Math.hypot(w, d) });
+  };
+  const R = tile.roads || []; let n = 0;
+  // under the bridges, between the columns
+  { const last = []; for (const [x, , z, yaw, h] of columns) { if (h < 3 || last.some(q => Math.hypot(q[0] - x, q[1] - z) < 16)) continue; const r = h1(Math.round(x), Math.round(z), 421); if (r > BUSY.under[1]) continue; const q = pick(SCENES, 'under', h1(Math.round(x), Math.round(z), 423)); for (const side of [1, -1]) { const X = x + Math.sin(yaw) * (q.size[1] + 1.2) * side, Z = z + Math.cos(yaw) * (q.size[1] + 1.2) * side, L = fits(X, Z, yaw + (side < 0 ? PI : 0), ...q.size, .9, 1); if (!L) continue; last.push([x, z]); put(q, X, Z, yaw + (side < 0 ? PI : 0), Math.floor(r * 1e6), 'under', L); break; } } } yield;
+  // big plots first, on open ground that has a street to face
+  const roads = []; for (const r of R) { const c = CLASSES[r.c]; if (!c?.car || r.p.length < 4 || r.tunnel === 'yes' || r.deck || r.mole || r.bridge && r.bridge !== 'no' || /motorway|trunk|_link|track/.test(r.c)) continue; const hw = carriageWidth(r) / 2; let s = 0; const p = []; for (let i = 0; i < r.p.length; i += 2) { const x = r.p[i] / 10, z = r.p[i + 1] / 10; if (i) s += Math.hypot(x - p.at(-1)[0], z - p.at(-1)[1]); p.push([x, z, s]); } if (s > 14) roads.push({ r, hw, p, L: s, seed: r.id % 1000003 }); }
+  const along = (o, s) => { const p = o.p; let k = 0; while (k < p.length - 2 && p[k + 1][2] < s) k++; const a = p[k], b = p[k + 1], L = b[2] - a[2] || 1, u = (s - a[2]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz]; };
+  const recent = []; let plots = 0;
+  for (const o of roads) for (let s = 14 + 12 * h1(o.seed, 431); s < o.L - 10; s += 23) {
+    if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > (zone.zone === 'suburb' ? .16 : .72) || plots > 46) continue;
+    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-3)), q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
+  } yield;
+  // then the edges of every street
+  for (const o of roads) { const home = /residential|living_street|service/.test(o.r.c); for (const sd of [1, -1]) {
+    let zone0 = at(...along(o, o.L / 2)), step = BUSY[zone0?.zone]?.[0] || 14, last = ''; for (let s = 6 + 5 * h1(o.seed, sd, 441); s < o.L - 5; s += step) {
+      if (++n % 30 === 0) yield; if (items.length > limit) break; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone) continue; let kind = zone.zone; step = BUSY[kind][0]; if (h1(o.seed, s | 0, 443 + sd) > BUSY[kind][1] * (o.r.c === 'service' ? .6 : 1)) continue; if (home && kind === 'centre' && h1(o.seed, 445) > .85) kind = 'suburb';
+      const yaw = Math.atan2(dz * sd, -dx * sd), ban = new Set([last]); for (let t = 0; t < 4; t++) { const q = pick(SCENES, kind, h1(o.seed, s | 0, 447 + t * 2 + sd), ban); if (!q) break; if (q.dense && zone.dense < q.dense) { ban.add(q.name); continue; } const off = (o.hw + 2.2 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, L = fits(X, Z, yaw, ...q.size, q.hard ? .4 : q.flat); if (!L) { ban.add(q.name); continue; } last = q.name; put(q, X, Z, yaw, o.seed + (s | 0) + (sd > 0 ? 7 : 0), kind, L); break; }
+    }
+  } } yield;
+  // the ground between the buildings: yards, back lots, small parks. Backs to a wall where there is one, facing out.
+  { const G = 9, N = Math.floor(T / G), DIR = Array.from({ length: 8 }, (_, i) => [Math.sin(i * PI / 4), Math.cos(i * PI / 4), i * PI / 4]); let last = '', last2 = ''; for (let c = 0; c < N * N; c++) { const g = c * 7 % (N * N); if (++n % 40 === 0) yield; if (items.length > most) break; const i = g % N, j = Math.floor(g / N), seed = Math.abs((tile.tx || 0) * 7919 + (tile.tz || 0) * 104729) + g, x = (i + .5 + (h1(seed, 471) - .5) * .7) * G, z = (j + .5 + (h1(seed, 473) - .5) * .7) * G, k = cls(x, z); if (k === ROAD || k === BUILDING || k === WATER || k === PATH || busy(x, z)) continue;
+    let zone = at(x, z)?.zone; if (!zone) for (const [a, b] of DIR) if ((zone = at(x + a * 55, z + b * 55)?.zone)) break; if (!zone || h1(seed, 475) > FILL[zone] || k === BEACH && zone !== 'beach') continue;
+    let back = null, bd = 99; for (const q of DIR) for (let d = 3; d < 15; d += 3) if (cls(x + q[0] * d, z + q[1] * d) === BUILDING) { if (d < bd) { bd = d; back = q[2]; } break; } const yaw = back === null ? h1(seed, 477) * 6.28 : back + PI, ban = new Set([last, last2]);
+    for (let t = 0; t < 4; t++) { const q = k === BEACH ? h1(seed, 479) > .12 ? null : SAND.volley : pick(YARDS, zone, h1(seed, 481 + t * 2), ban); if (!q) break; const L = fits(x, z, yaw, ...q.size, q.flat, 1); if (!L) { ban.add(q.name); continue; } last2 = last; last = q.name; put(q, x, z, yaw, seed, zone, L); break; }
+  } } yield;
+  // boundary walls: a house on a suburban street has one, with a gate; a yard with sheds has a fence; the sea side of a beach road has a rail or a low wall
+  let walls = 0; for (const o of roads) { if (/service/.test(o.r.c)) continue; for (const sd of [1, -1]) {
+    let plot = -1, kind = '', gate = 0, skip = false; for (let s = 5; s < o.L - 5;) {
+      if (++n % 60 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z)?.zone, p = Math.floor((s + 40 * h1(o.seed, sd, 451)) / 17); let step = 3;
+      if (p !== plot) { plot = p; const r = h1(o.seed, p, 453 + sd), set = FENCE[zone === 'kasi' || zone === 'industrial' ? zone : region] || FENCE.capetown; kind = zone === 'beach' ? h1(o.seed, 455) > .5 ? 'coastal-railing-4m' : 'low-stone-seawall' : set[Math.floor(r * set.length)]; gate = Math.floor(h1(o.seed, p, 457) * 4); skip = !zone || zone === 'centre' || h1(o.seed, p, 459 + sd) > (zone === 'suburb' ? .84 : zone === 'beach' ? .8 : .5); }
+      step = long(kind); const i = Math.floor(((s + 40 * h1(o.seed, sd, 451)) % 17) / step); s += step; if (skip || walls > 2600 || zone !== 'beach' && i === gate) continue;
+      const off = (o.hw + (zone === 'beach' ? 2.5 : 2.3)) * sd, X = x + dx * step / 2 - dz * off, Z = z + dz * step / 2 + dx * off; if (X < PAD || Z < PAD || X > T - PAD || Z > T - PAD) continue;
+      const side = (a, b) => cls(X + dx * a - dz * sd * b, Z + dz * a + dx * sd * b), h = step / 2; if ([[-h, 0], [0, 0], [h, 0], [0, .7]].some(([a, b]) => { const k = side(a, b); return k === ROAD || k === BUILDING || k === WATER || k === PATH; }) || busy(X, Z) || !free(X, Z)) continue;
+      if (zone === 'beach') { if (![5, 12, 20].some(b => side(0, b) === BEACH)) continue; } else if (![6, 11, 16, 22].some(b => side(0, b) === BUILDING)) continue;
+      const a = H(X - dx * h, Z - dz * h), b = H(X + dx * h, Z + dz * h); if (Math.abs(a - b) > step * .3) continue; walls++; items.push([kind, X, Math.min(a, b) - .03, Z, Math.atan2(dz * sd, -dx * sd), PAINT[kind]?.[Math.floor(h1(o.seed, plot, 463) * PAINT[kind].length)] ?? 0xffffff, -1, 1]);
+    }
+  } } yield;
+  return { items, spots, cars, trees, at };
+}
+const PI = Math.PI;
+
+/* The packed models, fetched once. */
+export class Kit {
+  constructor(base) { this.base = base; this.m = {}; this.extra = {}; this.ready = null; }
+  load() {
+    return this.ready ||= Promise.all([fetch(this.base + 'kit.json').then(r => r.json()), fetch(this.base + 'kit.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
+      const P = new Int16Array(b, 0, j.n * 3), I = new Uint16Array(b, j.n * 6, j.i), o = j.n * 6 + j.i * 2, N = new Int8Array(b, o, j.n * 3), C = new Uint8Array(b, o + j.n * 3, j.n * 3), G = new Uint16Array(256); for (let i = 0; i < 256; i++) G[i] = Math.round((i / 255) ** 2.2 * 65535);
+      const cut = (v, i, s) => { const p = new Float32Array(v[1] * 3), n = new Float32Array(v[1] * 3), c = new Uint16Array(v[1] * 3); for (let k = 0; k < v[1] * 3; k++) { p[k] = P[v[0] * 3 + k] * s; n[k] = N[v[0] * 3 + k] / 127; c[k] = G[C[v[0] * 3 + k]]; } return { p, n, c, i: I.subarray(i[0], i[0] + i[1]) }; };
+      for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, get full() { const g = cut(r.v, r.i, r.s); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
+    });
+  }
+  get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (!MORE.includes(name)) return null; const g = make(name); return this.extra[name] = { b: g.b, full: g, get far() { const q = coarse(g); Object.defineProperty(this, 'far', { value: q }); return q; } }; }
+}
+/* what a wall looks like from far away: its box */
+const slab = b => { const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], Math.max(.1, b[5] - b[2])).translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array }; };
+const mean = g => { const s = [0, 0, 0], n = g.c.length / 3; for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) s[a] += g.c[i * 3 + a] / n; return s; };
+/* many things as one geometry. list: [model, x, y, z, yaw, tint]; notes where each begins, so one can be taken away. */
+export function weld(kit, list, far, cx, cz) {
+  let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7] && !/palisade|railing|fence|slats/.test(q[0])) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; return { ...s, c: k }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
+  const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Uint16Array(nv * 3), ix = new Uint32Array(ni), from = []; let v = 0, i = 0; const col = new THREE.Color();
+  list.forEach((q, k) => { const g = G[k]; from.push(v); if (!g) return; const s = Math.sin(q[4]), o = Math.cos(q[4]), X = q[1] - cx, Y = q[2], Z = q[3] - cz, N = g.p.length / 3, tint = q[5] !== 0xffffff; if (tint) col.setHex(q[5]);
+    for (let j = 0; j < N; j++) { const a = j * 3, d = (v + j) * 3, x = g.p[a], z = g.p[a + 2], u = g.n[a], w = g.n[a + 2]; p[d] = X + x * o + z * s; p[d + 1] = Y + g.p[a + 1]; p[d + 2] = Z - x * s + z * o; n[d] = u * o + w * s; n[d + 1] = g.n[a + 1]; n[d + 2] = w * o - u * s; c[d] = tint ? g.c[a] * col.r : g.c[a]; c[d + 1] = tint ? g.c[a + 1] * col.g : g.c[a + 1]; c[d + 2] = tint ? g.c[a + 2] * col.b : g.c[a + 2]; }
+    for (let j = 0; j < g.i.length; j++) ix[i++] = g.i[j] + v; v += N; }); from.push(v);
+  const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(p, 3)); B.setAttribute('normal', new THREE.BufferAttribute(n, 3)); B.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); B.setIndex(new THREE.BufferAttribute(ix, 1)); B.computeBoundingSphere(); return { g: B, from };
+}
+
+export class Stage {
+  constructor(world, base) { this.w = world; this.kit = new Kit(base); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })); }
+  /* plan one tile; clutter.js asks taken() before it puts anything down */
+  *plan(t, H) {
+    const w = this.w; if (!w.surfaceOn || t.data.country && !t.data.town) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [];
+    const free = (x, z) => !w.life.stalls.near(x + ox, z + oz, 3) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
+    const L = yield* layout(t.data, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || []); if (!t.props) return;
+    const S = { t, L, cells: new Map(), boxes: new Map(), group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
+    for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
+    for (const q of L.items) { const a = Math.floor(q[1] / CELL), b = Math.floor(q[3] / CELL), k = a + ',' + b; let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (a + .5) * CELL, z: (b + .5) * CELL, things: [], walls: [] }); (q[7] ? c.walls : c.things).push(q); }
+    this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) this.solid(S); }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
+    this.count();
+  }
+  count() { let s = 0, n = 0, v = 0; for (const S of this.sets.values()) { s += S.L.spots.length; for (const q of S.L.items) q[7] ? v++ : n++; } Object.assign(this.stats, { scenes: s, things: n, walls: v }); }
+  /* what you cannot walk or drive through, sorted into 16 m squares */
+  solid(S) {
+    for (const q of S.L.items) { if (SOFT.test(q[0])) continue; const m = this.kit.get(q[0]); if (!m) continue; const b = m.b, hx = (b[3] - b[0]) / 2, hz = (b[5] - b[2]) / 2, hy = (b[4] - b[1]) / 2; if (b[4] < .4) continue;
+      const s = Math.sin(q[4]), c = Math.cos(q[4]), mk = (mx, mz, X, Z, y = q[2] + hy, h = hy) => { const x = q[1] + mx * c + mz * s + S.t.ox, z = q[3] - mx * s + mz * c + S.t.oz, o = { c: [x, y, z], h: [X, h, Z], q: [0, Math.sin(q[4] / 2), 0, Math.cos(q[4] / 2)], of: q }, k = Math.floor(x / 16) + ',' + Math.floor(z / 16); (S.boxes.get(k) || S.boxes.set(k, []).get(k)).push(o); };
+      if (SHOP.test(q[0])) { mk(0, -hz * .45, hx * .94, hz * .5); continue; } if (/dwelling/.test(q[0])) { mk(0, -.3, hx * .9, hz * .72); continue; } mk((b[0] + b[3]) / 2, (b[2] + b[5]) / 2, hx * .95, Math.max(.06, hz * .92)); }
+  }
+  boxes(x, z, r = 9) { const out = []; for (const S of this.sets.values()) { if (x < S.t.ox - r || z < S.t.oz - r || x > S.t.ox + 1000 + r || z > S.t.oz + 1000 + r) continue; for (let a = Math.floor((x - r) / 16); a <= Math.floor((x + r) / 16); a++) for (let b = Math.floor((z - r) / 16); b <= Math.floor((z + r) / 16); b++) for (const o of S.boxes.get(a + ',' + b) || []) if (!o.gone && Math.abs(o.c[0] - x) < r && Math.abs(o.c[2] - z) < r) out.push(o); } return out; }
+  /* does a scene stand on this spot? tile metres */
+  taken(t, x, z, pad = .3) { const S = this.sets.get(t.key); if (!S) return false; for (const s of S.grid.get(Math.floor(x / 16) + ',' + Math.floor(z / 16)) || []) { const dx = x - s.x, dz = z - s.z, a = dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw), b = dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw); if (Math.abs(a) < s.q.size[0] + pad && Math.abs(b) < s.q.size[1] + pad) return true; } return false; }
+  /* what a moving body reaches and can knock over: [{ S, q, weight }], weight 0..2 by size */
+  touch(x, z, yaw, r, l) { const s = Math.sin(yaw), c = Math.cos(yaw), out = []; if (!this.kit.ok) return out; for (const S of this.sets.values()) { const X = x - S.t.ox, Z = z - S.t.oz; if (X < -5 || Z < -5 || X > 1005 || Z > 1005) continue; for (const C of S.cells.values()) { if (Math.abs(C.x - X) > CELL / 2 + 5 || Math.abs(C.z - Z) > CELL / 2 + 5) continue; for (const L of [C.things, C.walls]) for (const q of L) { if (q.gone) continue; const dx = q[1] - X, dz = q[3] - Z, f = dx * s + dz * c, e = Math.abs(dx * c - dz * s); if (f < -2.2 || f > l + 1 || e > r + 1 || FIRM.test(q[0])) continue; const m = this.kit.get(q[0]); if (!m) continue; const b = m.b, w = Math.min(1.2, (b[3] - b[0] + b[5] - b[2]) / 4); if (f > l + w * .5 || e > r + w * .6 || b[4] - b[1] < .12) continue; out.push({ S, q, weight: Math.min(2, (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2])) }); } } } return out; }
+  /* the people of a tile's scenes and what they sell, for streetlife.js: region metres */
+  people(t) {
+    const S = this.sets.get(t.key), out = { people: [], vendors: [], fires: [] }; if (!S) return out; S.L.spots.forEach((s, i) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), P = (a, b) => [s.x + a * c + b * n + t.ox, s.z - a * n + b * c + t.oz], q = s.q;
+      q.people.forEach(([a, b, yaw, pose, kind], k) => { if (h1(s.seed, k, 461) > (kind ? .94 : .8)) return; const [x, z] = P(a, b); out.people.push({ id: `${t.key}#w${i}_${k}`, x, z, yaw: s.yaw + yaw, pose, kind: kind || q.name, from: q.from, to: q.to, seed: s.seed + k * 7, scene: i }); });
+      if (q.buy) { const [x, z] = P(0, q.at || 1); out.vendors.push({ id: `${t.key}w${i}`, k: q.buy[0], n: q.buy[1], x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
+  }
+  /* the scene you are standing at, or null: { q, x, z, yaw, i, t } in region metres */
+  near(x, z, pad = 1) { const t = this.w.tileAt(x, z), S = t && this.sets.get(t.key); if (!S) return null; const X = x - t.ox, Z = z - t.oz; let best = null, bd = 1e9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const s of S.grid.get((Math.floor(X / 16) + a) + ',' + (Math.floor(Z / 16) + b)) || []) { const dx = X - s.x, dz = Z - s.z, u = Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) - s.q.size[0], v = Math.abs(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)) - s.q.size[1], d = Math.max(u, v); if (d < pad && d < bd) { bd = d; best = s; } } return best && { q: best.q, x: best.x + t.ox, z: best.z + t.oz, yaw: best.yaw, s: best, i: S.L.spots.indexOf(best), key: t.key, d: bd }; }
+  build(S, c, far) { const list = far ? [...c.things, ...c.walls].filter(q => { const b = this.kit.get(q[0])?.b; return b && Math.max(b[3] - b[0], b[4], b[5] - b[2]) > 1.15; }) : [...c.things, ...c.walls], W = weld(this.kit, list, far, c.x, c.z), m = new THREE.Mesh(W.g, this.mat); m.position.set(c.x, 0, c.z); m.castShadow = !far; m.receiveShadow = true; m.name = far ? 'scenes far' : 'scenes'; m.userData.shared = true; S.group.add(m); for (const [i, q] of list.entries()) { if (q.gone) this.blank(m, W.from, i); } c[far ? 'farM' : 'fullM'] = m; c[far ? 'farAt' : 'fullAt'] = W.from; c[far ? 'farL' : 'fullL'] = list; }
+  blank(m, from, i) { const p = m.geometry.attributes.position; p.array.fill(0, from[i] * 3, from[i + 1] * 3); p.needsUpdate = true; }
+  /* one thing is gone */
+  hide(S, q) { q.gone = true; for (const c of S.cells.values()) { for (const k of ['full', 'far']) { const i = c[k + 'M'] ? c[k + 'L'].indexOf(q) : -1; if (i >= 0) this.blank(c[k + 'M'], c[k + 'At'], i); } } for (const l of S.boxes.values()) for (const o of l) if (o.of === q) o.gone = true; }
+  free(c, k) { const m = c[k]; if (!m) return; m.removeFromParent(); m.geometry.dispose(); c[k] = null; }
+  update(dt) {
+    if ((this.t += dt) < .12 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(), h = CELL / 2; let cells = 0, next = null, nd = 1e9;
+    for (const S of this.sets.values()) for (const c of S.cells.values()) { const d = Math.hypot(Math.max(0, Math.abs(f.x - c.x - S.t.ox) - h), Math.max(0, Math.abs(f.z - c.z - S.t.oz) - h)), full = d < NEAR, far = d < FAR;
+      if ((full && !c.fullM || far && !full && !c.farM) && d < nd) { nd = d; next = [S, c, !full]; } if (d > NEAR + 60) this.free(c, 'fullM'); if (d > FAR + 80) this.free(c, 'farM');
+      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) this.build(...next);   /* one a turn, the nearest first */
+    this.stats.cells = cells;
+  }
+  drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.group.removeFromParent(); this.count(); }
+  clear() { for (const S of [...this.sets.values()]) this.drop(S.t); }
+}
+
