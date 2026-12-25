@@ -22,6 +22,13 @@ export const FLATS = {
     things: [['durban-bed', -2.15, -1.45, 0, 1], ['durban-kitchen', -2.6, .85, 90, 1], ['durban-fridge', -2.65, 2.18, 90, 1], ['durban-fan', -.85, -2.3, 0, 1], ['durban-gear-rack', .55, -2.45, 0, 1], ['durban-shower', 2.46, -2.19, 0, 0], ['durban-basin', 1.45, -1.25, 90, 0], ['durban-toilet', 1.58, -2.25, 0, 0], ['durban-veranda-chair', 1.91, 3.55, 0, 1], ['durban-veranda-chair', -1.91, 3.55, 0, 1]],
     lamps: [[-.4, 2.5, .4, 1.5], [2.1, 2.3, -1.7, .7], [0, 2.4, 3.7, .6]], spots: [[-1.1, -1.4, 1.1, 'Sleep', 'bed'], [-2, 2.1, .85, 'Open the fridge', 'fridge'], [.55, -1.7, .9, 'Change clothes', 'wardrobe'], [2.35, -1.5, .8, 'Take a shower', 'shower'], [0, 3.8, 1.3, 'Look at the sea', 'view'], [2.6, 1.3, .8, 'Take the lift down', 'lift']] },
 };
+/* what makes a flat somebody's: [model from the household kit, x, z, turned, solid, height of its middle when it hangs]. `bulbs`: a string of small lights [x, y, z] to [x, y, z] */
+export const DRESS = {
+  jozi: { things: [['sofa~7', -2.5, 1.62, 90, 1], ['coffee~2', -1.42, 1.62, 90, 1], ['night~1', -1.42, -3.0, 0, 1], ['books~2', .42, 3.2, 180, 1], ['plant~1', .55, -3.05, 0, 1], ['plant~4', -2.75, .92, 0, 0], ['art~6', -2.9, -2.1, 90, 0, 1.62], ['art~1', -2.9, 1.62, 90, 0, 1.62]], bulbs: [[-2.8, 2.4, -3.2], [.8, 2.4, -3.2]],
+    boards: [[0x8a6242, 0x7d573a, 0x946b49], -2.98, 2.98, -3.42, 3.42, .96, -1.06], wall: 0x44584e, skirt: 0xe9e2d3, drapes: [[-2.24, -1.0], -3.4, 1.62, 1.75, 0xb7873c] },
+  salt: { things: [['sofa~3', 1.86, 2.28, 180, 1], ['rug~0', -.35, .55, 0, 0], ['plant~4', .78, 2.45, 0, 1], ['plant~2', 2.68, 4.05, 0, 1], ['plant~0', -2.68, 4.05, 0, 1], ['art~0', -2.88, -1.45, 90, 0, 1.68], ['art~5', 1.95, -.55, 0, 0, 1.6]], bulbs: [[-2.8, 2.42, 4.2], [2.8, 2.42, 4.2]],
+    boards: [[0xcdb48e, 0xc2a780, 0xd6bf9b], -2.96, 2.96, -2.68, 2.72, 1.18, -.6], wall: 0x7ba3a3, skirt: 0xf4efe2, drapes: [[-.78, .78], 2.66, 1.3, 2.3, 0xe8d9bd] },
+};
 /* the roof garden in front of the penthouse: past the terrace gate, round a raised pool with steps up to it. Heights are from the suite's own floor. */
 export const ROOF = {
   gate: 1.15, near: 8.35, far: 18.5, half: 9.5, deck: -.35, rim: .54, water: .46, bed: -.3,
@@ -40,7 +47,9 @@ export const toHome = (h, x, z) => { const c = Math.cos(h.yaw ?? h.angle), s = M
 export const landing = (u, v) => { const f = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); return v < -.4 ? 0 : f((4.6 - v) / 2.8) * f((8 - Math.abs(u)) / 2.6); };
 /* the lift: seconds for the doors, seconds on the way, and what the panel says */
 /* the ground in front of a home's street door, from the glass to the kerb: nothing is ever put there */
-export const doorway = (x, z, r = 0) => { for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r) return true; } return false; };
+/* ground that is spoken for by something bigger than a doorway (icons.js), for every kind of planting and furniture */
+export const KEEP = { taken: null };
+export const doorway = (x, z, r = 0) => { if (KEEP.taken?.(x, z)) return true; for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r) return true; } return false; };
 export const RIDE = { doors: .9, up: 3.2 };
 export const floorAt = (t, top, down) => { const k = Math.max(0, Math.min(1, (t - RIDE.doors) / (RIDE.up - .5))); return Math.round((down ? 1 - k : k) * top); };
 export const POST = ['Nothing with your name on it. Two flyers for a car wash.', 'A water bill for the flat above. You put it back.', 'A postcard with no signature. It says: nice view, hey.', 'A menu for a place that closed last year.', 'A church bazaar invitation. There will be cake.', 'Your bank would like to talk about your future. You would not.'];

@@ -1,0 +1,92 @@
+// What is on a piece of land (lots.js): the garden in front, the yard behind, and the alleys between the business buildings. Every yard has a character, and nothing in it is there twice.
+// A yard is chosen by its size and its house, never by who might live there. No drawing here: stage.js batches the items and makes them solid.
+import { h1 } from './stalls.js';
+import { HOMES } from './scenes.js';
+import { SURF } from './surface.js';
+import { pieces } from './lots.js';
+import { CORNERS, ALSO, FRONTS, COURTS } from './yardpacks.js';
+
+const PI = Math.PI, SEAT = 'patio-armchair-teal', chair = 'sa-plastic-chair', H = {}, G = SURF.GREEN, Y = SURF.YARD, P = SURF.PLAZA;
+const own = (name, size, parts, people = [], more = {}) => { H[name] = { name, size, zones: {}, parts, people, flat: 1.1, from: 7, to: 20, yard: 1, home: 1, ...more }; };
+own('swingcorner', [1.7, 1.3], [['BY46-small-folding-swing-seat', -.8, -.3], ['BY45-child-yard-sandpit', .9, .2], ['BY48-courtyard-ball-and-bucket', .1, .9]]);
+own('potbench', [1.6, .9], [['BY38-slatted-wood-corner-bench', -.3, -.2], ['terracotta-stoep-succulent', .7, -.4], ['terracotta-stoep-succulent', 1.2, .1]], [[-.3, -.15, 0, 'sit']]);
+own('birdlawn', [1.5, 1.5], [['birdbath', 0, 0], ['nature.fynbos-shrub', -1, -.9], ['nature.fynbos-shrub', 1, .8]]);
+own('glasshouse', [1.4, 1.8], [['greenhouse', 0, 0]], [], { flat: .5 });
+own('projectcar', [2.6, 2.5], [['wreck', -.6, 0, .08, 0, 1, [0xffffff, 0xb7c7d6, 0xd9a58c, 0x9fae86, 0xe3c46a]], ['tyres', 1.7, -1.4], ['portable-toolbox', 1.4, .3, .5], ['oldfridge', 2.1, -2.1, 0, 0, .5]], [[1.1, .9, -PI / 2, 'hold', 'worker']], { flat: .6 });
+own('leftovers', [1.8, 1.1], [['mattress', -.9, -.6], ['oldfridge', .3, -.5, .15], ['cartons', 1.2, .1]]);
+own('binrow', [1.3, .6], [['wheelie-bin', -.7, 0], ['street.wheelie-bin', .1, 0, .1], ['cartons', .9, 0, 0, 0, .5]]);
+own('compost', [1.1, .8], [['BY27-small-weathered-compost-bin', -.5, -.1], ['BY26-garden-wheelbarrow-leaves', .5, 0, .4]]);
+own('washday', [1.8, .8], [['paintedline', 0, 0], ['vented-laundry-basket', .6, .5]], [[-.3, .6, PI, 'hold']], { from: 7, to: 16 });
+own('bush', [1.2, .8], [['thicket', 0, 0]], [], { flat: 1.6, hide: 1 });
+own('bushes', [2.2, .9], [['thicket', -1, 0], ['thicket', 1, .1, .9]], [], { flat: 1.6, hide: 1 });
+own('wendy', [1.6, 1.4], [['shed', 0, 0]], [], { flat: .5, hide: 1 });
+own('treecorner', [1.4, 1.3], [['tree', 0, 0], ['nature.fynbos-shrub', .9, .6]], [], { flat: 1.8 });
+own('firepit', [1.9, 1.8], [['firedrum', 0, 0], [chair, -1.2, -.6, 1.1], [chair, 1.2, -.6, -1.1], [chair, 0, -1.4], ['insulated-cooler', 1.4, .6]], [[-1.15, -.6, 1.1, 'sit'], [1.15, -.6, -1.1, 'sit']], { from: 16, to: 23, smoke: [0, 0] });
+own('homeboat', [1.5, 2.9], [['boat', 0, 0]], [], { flat: .5 });
+own('cornertank', [1, 1], [['jojo', 0, 0]], [], { flat: .5 });
+own('stepup', [.7, .5], [['wallstep', 0, 0]], [], { step: 1 });
+own('ladder', [.4, .5], [['wallladder', 0, 0]], [], { step: 1 });
+own('vegbeds', [1.8, .9], [['BY16-cabbage-row-planter', -1, 0], ['RU02-kitchen-garden-bed', .7, 0]], [[-.2, .7, PI, 'work', 'gardener']], { from: 7, to: 17 });
+own('longtable', [1.5, 1.3], [['picnic', 0, 0], ['bree-parasol', 0, 0, 0, 0, .5]], [[0, -.75, 0, 'bench'], [.4, .75, PI, 'bench']], { from: 11, to: 21 });
+for (const [name, size, parts, people = [], more = {}] of CORNERS) own(name, size, parts, people, more);
+Object.assign(H, HOMES);
+export const YARDKIT = H;
+/* [name, how likely, smallest yard, ground, the one thing it is about, the rest] */
+export const THEMES = [
+  ['poolside', 5, 130, G, ['poolhouse'], ['patiobraai', 'potbench', 'bushes', 'treecorner', 'binrow', 'shadeyard']],
+  ['braai', 9, 45, G, ['patiobraai', 'longtable'], ['shadeyard', 'bush', 'binrow', 'treecorner', 'potbench', 'wendy', 'birdlawn', 'firepit']],
+  ['garden', 8, 24, G, ['foodgarden', 'vegbeds', 'glasshouse'], ['vegpatch', 'compost', 'cornertank', 'treecorner', 'bush', 'birdlawn', 'potbench', 'washday']],
+  ['family', 8, 34, G, ['kidsyard', 'swingcorner'], ['washday', 'laundry', 'bush', 'treecorner', 'binrow', 'kitchendoor', 'patiobraai']],
+  ['mechanic', 5, 46, Y, ['projectcar'], ['workshopyard', 'leftovers', 'stepup', 'binrow', 'bush', 'carport', 'cornertank']],
+  ['tenant', 5, 62, Y, ['gardenroom'], ['washday', 'washnook', 'kitchendoor', 'foodgarden', 'binrow', 'bush']],
+  ['paved', 7, 10, P, ['laundry', 'washday', 'potbench', 'kitchendoor'], ['binrow', 'potbench', 'stepup', 'cornertank', 'compost', 'basin']],
+  ['forgotten', 4, 14, Y, ['leftovers', 'bushes'], ['bush', 'bushes', 'stepup', 'ladder', 'treecorner', 'workshopyard']],
+  ['tidy', 6, 20, G, ['shadeyard', 'birdlawn'], ['bush', 'potbench', 'treecorner', 'birdlawn', 'compost']],
+  ['sociable', 4, 40, Y, ['firepit', 'cookyard'], ['longtable', 'binrow', 'washday', 'cornertank', 'stepup', 'treecorner']],
+  ['skipper', 2, 60, P, ['homeboat'], ['binrow', 'wendy', 'cornertank', 'bush', 'potbench']],
+];
+for (const t of THEMES) { const a = ALSO[t[0]]; if (a) { t[4].push(...a[0]); t[5].push(...a[1]); } }
+const FRONT = ['potbench', 'birdlawn', 'treecorner', 'bush', 'vegbeds', 'porch', ...FRONTS], COURT = [...COURTS, 'longtable', 'washday', 'laundry', 'shadeyard', 'binrow', 'swingcorner', 'bushes', 'potbench', 'treecorner', 'binrow'], WORKS = ['stacks', 'binrow', 'leftovers', 'projectcar', 'cornertank'];
+export const themeOf = l => { const r = l.land * .8, ok = THEMES.filter(t => t[2] <= r); if (!ok.length) return null; let s = 0; for (const t of ok) s += t[1]; let q = h1(l.seed, 851) * s; for (const t of ok) if ((q -= t[1]) <= 0) return t; return ok[0]; };
+/* wall kinds: what you see from the street, and what keeps people out at the back. Every one of them can be climbed */
+const SHOW = { suburb: ['plaster', 'spiked', 'hedge', 'picket', 'facebrick', 'sa-arch-palisade-bay', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'plaster', 'facebrick', 'hedge', 'poles', 'spiked', 'picket'], works: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete'], town: ['plaster', 'facebrick', 'spiked'], country: ['poles', 'wirefence', 'hedge', 'picket'] }, KEEP = { capetown: ['vibracrete', 'plaster', 'vibracrete', 'facebrick', 'sa-arch-privacy-slats', 'poles'], johannesburg: ['facebrick', 'plaster', 'facebrick', 'vibracrete', 'spiked'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-privacy-slats', 'plaster'], works: ['vibracrete', 'clearfence', 'zinc'], kasi: ['vibracrete', 'zinc', 'vibracrete', 'poles', 'plaster'] };
+export const wallKind = (w, L, region, rural) => { const a = L.lots[w.a - 1], b = w.b ? L.lots[w.b - 1] : a, works = a.kind === 'works' && b.kind === 'works', town = a.kind !== 'home' && a.kind !== 'works', set = w.street ? SHOW[works ? 'works' : town ? 'town' : rural ? 'country' : a.zone === 'kasi' ? 'kasi' : 'suburb'] : works ? KEEP.works : a.zone === 'kasi' ? KEEP.kasi : KEEP[region] || KEEP.capetown; return set[Math.floor(h1(w.street ? a.seed : w.seed, 853) * set.length)]; };
+
+/* shops stand open to the street: no wall runs out past their front, and in the middle of town no house has a garden wall on the pavement either */
+export const shopfront = (w, lots) => { const L = [lots[w.a - 1], w.b ? lots[w.b - 1] : null].filter(Boolean); return L.some(l => l.kind === 'shop' || l.kind === 'public' || l.kind === 'flat' && l.zone === 'centre') || L.every(l => l.zone === 'centre' && l.kind !== 'works'); };
+
+/* Fill one square's land. S: from survey(). d: { H, put, fits, items, paint, long, paint tins, region, rural, most }. Yields now and then. */
+export function* furnish(S, d) {
+  const { N, own: who, hard, lots, walls, lanes } = S, { H: ground, put, fits, items } = d, stats = { yards: 0, things: 0, walls: 0, lanes: 0 }; let n = 0;
+  const on = (x, z, o) => { const i = Math.floor(x), j = Math.floor(z); return i > 4 && j > 4 && i < N - 5 && j < N - 5 && who[j * N + i] === o && hard[j * N + i] !== 3; };
+  const inside = (x, z, yaw, w, l, o) => { const s = Math.sin(yaw), c = Math.cos(yaw), a = Math.ceil(w), b = Math.ceil(l); for (let i = -a; i <= a; i++) for (let j = -b; j <= b; j++) { const u = i / a * w, v = j / b * l; if (!on(x + u * c + v * s, z - u * s + v * c, o)) return false; } return true; };
+  /* the walls */
+  for (const w of walls) { if (++n % 30 === 0) yield; const kind = wallKind(w, S, d.region, d.rural), step = d.long(kind), seed = w.street ? lots[w.a - 1].seed : w.seed, tint = d.tins[kind]?.[Math.floor(h1(seed, 855) * d.tins[kind].length)] ?? 0xffffff; w.kind = kind; for (const [x, z, yaw, l] of pieces(w, step, ground)) if (d.wall(kind, x, z, yaw, l, step, tint, shopfront(w, lots))) stats.walls++; }
+  const edge = new Map(); for (const w of walls) if (!w.side && !w.street && w.L > 1.6) for (const o of [w.a, w.b]) if (o) (edge.get(o) || edge.set(o, []).get(o)).push(w); yield;
+  /* the yards */
+  for (let o = 1; o <= lots.length; o++) {
+    const l = lots[o - 1]; if (++n % 5 === 0) yield; if (items.length > d.most || l.land < 9 || l.kind === 'public' || l.kind === 'shed' || l.kind === 'shop') continue; const F = l.front, behind = (x, z) => !F || (x - F.x) * F.nx + (z - F.z) * F.nz < -.9, T = l.kind === 'home' ? themeOf(l) : null; l.theme = T?.[0] || l.kind;
+    if (l.gate && l.kind === 'home' && !d.street(l.gate.x, l.gate.z)) items.push(['yard-gate', l.gate.x, ground(l.gate.x, l.gate.z), l.gate.z, l.gate.yaw + 1.35, 0xffffff, -1, 0, 1, 1]); if (l.sideGate && !d.street(l.sideGate.x, l.sideGate.z)) items.push(['yard-gate', l.sideGate.x, ground(l.sideGate.x, l.sideGate.z), l.sideGate.z, l.sideGate.yaw + 1.2, 0xffffff, -1, 0, 1, 1]);
+    /* where things can go: along the walls looking in, along the house looking out, and the open middle */
+    const A = [], B = [], C = []; for (const w of edge.get(o) || []) { const ux = (w.x1 - w.x0) / w.L, uz = (w.z1 - w.z0) / w.L, mx = (w.x0 + w.x1) / 2, mz = (w.z0 + w.z1) / 2; let nx = -uz, nz = ux; if (!on(mx + nx * .9, mz + nz * .9, o)) { nx = -nx; nz = -nz; if (!on(mx + nx * .9, mz + nz * .9, o)) continue; } const k = Math.max(1, Math.round(w.L / 2.2)); for (let i = 0; i < k; i++) { const u = w.L * (i + .5) / k; A.push([w.x0 + ux * u, w.z0 + uz * u, nx, nz, behind(w.x0 + ux * u + nx, w.z0 + uz * u + nz)]); } }
+    const p = l.b.p; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = (p[j] - p[i]) / 10, dz = (p[j + 1] - p[i + 1]) / 10, len = Math.hypot(dx, dz); if (len < 1.8) continue; const nx = dz * l.sign / len, nz = -dx * l.sign / len, k = Math.max(1, Math.round(len / 2.6)); for (let q = 0; q < k; q++) { const u = (q + .5) / k; B.push([p[i] / 10 + dx * u, p[i + 1] / 10 + dz * u, nx, nz, F ? nx * F.nx + nz * F.nz < .5 && behind(p[i] / 10 + dx * u + nx * 1.5, p[i + 1] / 10 + dz * u + nz * 1.5) : true]); } } for (const [x, z] of l.pts) C.push([x, z, 0, 0, behind(x, z)]);
+    const mix = (L, e) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(h1(l.seed, e, i) * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }; mix(A, 857); mix(B, 859); let tries = 0;
+    const set = (name, back, order) => { const q = H[name]; if (!q) return false; for (const L of order) for (const a of L) { if (a[4] !== back) continue; if (++tries > 150) return false; const [w, dd] = q.size, mid = L === C, yaw = mid ? (F ? Math.atan2(-F.nx, -F.nz) + (h1(l.seed, 861) > .5 ? 0 : PI) : h1(l.seed, 861) * 6.28) : Math.atan2(a[2], a[3]), off = mid ? 0 : dd + (q.step ? .16 : .42), x = a[0] + (mid ? 0 : a[2] * off), z = a[1] + (mid ? 0 : a[3] * off); if (!inside(x, z, yaw, w, dd, o)) continue; const at = fits(x, z, yaw, w, dd, q.flat, 1); if (!at) continue; put(q, x, z, yaw, l.seed + tries, l.zone || 'suburb', at, o); return true; } return false; };
+    let made = 0; const want = T ? Math.min(9, 1 + Math.floor(l.land / 24)) : Math.min(7, Math.floor(l.land / 60)), used = new Set();
+    if (T) { for (const name of mix([...T[4]], 863)) if (set(name, true, [B, A, C])) { used.add(name); made++; break; }
+      for (const name of mix([...T[5], ...(l.land > 170 ? THEMES[Math.floor(h1(l.seed, 865) * THEMES.length)][5] : [])], 867)) { if (made >= want || tries > 150) break; if (used.has(name)) continue; used.add(name); const q = H[name]; if (set(name, true, q.step || q.hide ? [A] : h1(l.seed, made, 869) < .4 ? [B, A, C] : [A, C, B])) made++; }
+      let f = 0; for (const name of mix([...FRONT], 871)) { if (f >= (l.land > 120 ? 2 : 1)) break; if (set(name, false, [A, C])) f++; } made += f; }
+    else for (const name of mix([...(l.kind === 'works' ? WORKS : COURT)], 873)) { if (made >= want || tries > 150) break; if (H[name] && (set(name, true, [A, B, C]) || set(name, false, [A, C]))) made++; }
+    stats.things += made; if (l.land > 14 && l.kind !== 'works') stats.yards++; l.ground = T ? T[3] : l.kind === 'flat' ? (h1(l.seed, 875) > .5 ? G : P) : 0;
+  }
+  /* the alleys: bins, boxes and whatever else was put out the back, always with a way through; a fence across some of them, and washing or a fire escape overhead */
+  for (const a of lanes) { if (++n % 4 === 0) yield; stats.lanes++; const w = a.w / 2, trade = lots[a.a - 1].kind !== 'home' && lots[a.b - 1].kind !== 'home'; let run = 0, side = h1(a.seed, 877) > .5 ? 1 : -1, fenced = false, k = 0; for (let i = 1; i < a.p.length; i++) { const [x0, z0] = a.p[i - 1], [x1, z1] = a.p[i], L = Math.hypot(x1 - x0, z1 - z0); if (L < 1) continue; const ux = (x1 - x0) / L, uz = (z1 - z0) / L; for (let u = 1.2; u < L - .6; u += 2.1 + h1(a.seed, k, 879) * 2.2) { k++; run += 2; const r = h1(a.seed, k, 881), x = x0 + ux * u, z = z0 + uz * u;
+      if (!fenced && a.L > 13 && run > a.L * .4 && h1(a.seed, 883) < .55) { fenced = true; const Lw = Math.min(5.4, a.w + .5); d.wall('clearfence', x, z, Math.atan2(-ux, -uz) + 0, Lw, 3, 0xffffff); continue; }
+      side = -side; const nx = -uz * side, nz = ux * side; let D = .3; while (D < 3.4 && !(hard[Math.floor(z + nz * D) * N + Math.floor(x + nx * D)] === 3)) D += .2; if (D > 3.3) continue; const face = Math.atan2(-nx, -nz), at = (m, back, yaw = face, y = 0) => { const X = x + nx * (D - back), Z = z + nz * (D - back); if (!d.street(X, Z)) items.push([m, X, ground(X, Z) + y, Z, yaw, 0xffffff, -1, 0, 1, 1]); };
+      const big = a.w > 3; if (r < .16 && big && trade) at('dumpster', .62); else if (r < .3) at('wheelie-bin', .4); else if (r < .42) at('cartons', .4); else if (r < .5) at('sa-stacked-crates', .35); else if (r < .57) at('mattress', .3); else if (r < .63) at('oldfridge', .42); else if (r < .72) at('wallstep', .5); else if (r < .8 && trade) at('aircon', .05); else if (r < .87 && big && lots[a.a - 1].b.h > 6.5 && lots[a.b - 1].b.h > 6.5) at('fireescape', 0); else if (r < .93) at('prepaid-meter-cabinet', .22); else at('street.wheelie-bin', .4); stats.things++; } } }
+  return stats;
+}
+/* what the ground of a yard is made of: every two metres of the surface map that belongs to somebody. at(o) gives the lot's ground, or 0 to leave it. */
+export function groundOf(S, x, z) { const o = S.own[Math.floor(z) * S.N + Math.floor(x)]; return o && S.hard[Math.floor(z) * S.N + Math.floor(x)] !== 3 ? S.lots[o - 1].ground || 0 : 0; }
+/* the way from the gate to the front door, and from the drive to the house: [[x, z], ...], width */
+export function paths(S) { const out = []; for (const l of S.lots) { if (!l.gate || !l.door || l.kind === 'shop') continue; const g = l.gate, D = l.door, a = [D.x + D.nx * .1, D.z + D.nz * .1], b = [D.x + D.nx * 1.4, D.z + D.nz * 1.4], c = [g.x, g.z]; if (Math.hypot(a[0] - c[0], a[1] - c[1]) > 24) continue; out.push({ p: [a, b, c], w: .62, tone: Math.floor(h1(l.seed, 885) * 4) }); if (l.drive) { const q = l.drive, s = Math.sin(q.yaw), k = Math.cos(q.yaw); let e = [-s, -k]; if ((D.x - q.x) * e[0] + (D.z - q.z) * e[1] < 0) e = [s, k]; let r = 1; while (r < 9 && S.own[Math.floor(q.z + e[1] * (r + 1)) * S.N + Math.floor(q.x + e[0] * (r + 1))] === l.o && S.hard[Math.floor(q.z + e[1] * (r + 1)) * S.N + Math.floor(q.x + e[0] * (r + 1))] !== 3) r++; if (r > 3) { if (r > 5.4 && h1(l.seed, 887) < .7) l.parked = [q.x + e[0] * (r - 2.7), q.z + e[1] * (r - 2.7), Math.atan2(e[0], e[1]), r]; out.push({ p: [[q.x, q.z], [q.x + e[0] * r, q.z + e[1] * r]], w: 1.35, tone: 4 }); } } } return out; }

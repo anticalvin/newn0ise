@@ -1,6 +1,9 @@
 // People who shoot back, and the gun in anybody's hand. The models are Core's own (src/core/gunmodels.js); until one has loaded the simple stand-in is shown.
 import * as THREE from 'three';
 import { loadGun, makeGun } from '../../../src/core/gunmodels.js';
+import { carried, shape } from './variants.js';
+import { firstBox, madeOf } from './cover.js';
+import { flankAt, hideOut, part } from './chase.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* put a real gun in a character's hand; dress(rig) may repaint it or add parts */
@@ -18,11 +21,33 @@ export function hitChance(d, across, rolling, skill = .5) { if (rolling || d > 4
 export function struck(w, dmg) { const P = w.a.player; if (w.driving) { const D = w.car.harm ||= { hp: 100, toe: 0 }; D.hp = Math.max(0, D.hp - dmg * .7); P.hp = Math.max(1, P.hp - dmg * .3); } else P.receiveHit?.(null, { dmg, kb: .6, stun: .1, hs: .02, trauma: .1, zone: 'chest' }, { x: 0, z: 1 }, { kind: 'bullet', unblockable: true, impulse: 30, zone: 'chest' }); w.a.camera.userData.shake = Math.min(1.2, (w.a.camera.userData.shake || 0) + .25); }
 
 /* The brain of somebody with a pistol: keep a distance, bring it up where you can see it, then shoot in short strings. Close in they fight with their hands. */
+const solid = w => w.solidAt ? (x, z) => w.solidAt(x, z) : (x, z) => w.bi.inside(x, z);
 export class Shooter {
-  constructor(world, ac, kind = 'pistol', law = false) { Object.assign(this, { w: world, ac, kind, law, at: { pos: new THREE.Vector3() }, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3() }); hold(ac.character, kind); ac.sentry = (dt, P) => this.think(dt, P); }
-  rearm() { hold(this.ac.character, this.kind); this.t = .9; }
+  constructor(world, ac, kind = 'pistol', law = false) { Object.assign(this, { w: world, ac, kind, law, at: { pos: new THREE.Vector3() }, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3() }); this.model = law ? 'std' : carried(kind, Math.random()); this.dress = r => shape(r, kind, this.model); hold(ac.character, kind, this.dress); ac.sentry = (dt, P) => this.think(dt, P); }
+  rearm() { hold(this.ac.character, this.kind, this.dress); this.t = .9; }
   /* nothing solid between two people */
-  sees(a, b) { const w = this.w; if (w.home?.visit && w.indoors.H) return !w.indoors.wall(a.x + w.origin.x, a.z + w.origin.z, b.x + w.origin.x, b.z + w.origin.z); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (w.bi.inside(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return true; }
+  sees(a, b) { const w = this.w, at = solid(w); if (this.hidden(a, b)) return false; if (w.home?.visit && w.indoors.H) return !w.indoors.wall(a.x + w.origin.x, a.z + w.origin.z, b.x + w.origin.x, b.z + w.origin.z); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (at(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return !this.walled(a, b); }
+  /* a wall, a container or a parked car in the way, higher than the part of you that shows. Looked at a few times a second */
+  walled(a, b) { const w = this.w, c = w.cover, T = w.sim.time; if (!c) return false; if (T < (this.lookT || 0) && this.lookB === b) return this.lookR; this.lookT = T + .16; this.lookB = b; const y = b === w.a.player.pos && w.walker.duck ? .72 : 1.3, ox = w.origin.x, oz = w.origin.z; return this.lookR = !!c.between({ x: a.x + ox, y: a.y + 1.45, z: a.z + oz }, { x: b.x + ox, y: b.y + y, z: b.z + oz }); }
+  /* you are down behind a car: it stands between you and them */
+  hidden(a, b) {
+    const w = this.w; if (!w.walker.duck || w.driving || w.home || b !== w.a.player.pos) return false; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, ox = w.origin.x, oz = w.origin.z; if (d < 4) return false;
+    const over = (x, z) => { const X = b.x + ox - x, Z = b.z + oz - z, f = X * ux + Z * uz; return f > .4 && f < 4.2 && Math.abs(X * uz - Z * ux) < 1.5; }; if (w.car?.root.visible && over(w.car.x, w.car.z)) return true; for (const c of w.sim.actors.values()) if (c.kind === 'car' && c.tier === 'near' && !c.gone && over(c.x, c.z)) return true; return false;
+  }
+  /* a clear way on foot between two places in region metres, a step at a time */
+  open(ax, az, bx, bz) { const w = this.w, at = solid(w), d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (at(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; const y = w.groundAt(ax, az) + .7; return !w.cover?.between({ x: ax, y, z: az }, { x: bx, y: w.groundAt(bx, bz) + .7, z: bz }); }
+  /* run at a place (region metres), gun down */
+  dash(x, z, run = true) { const e = this.ac, w = this.w, dx = x - w.origin.x - e.pos.x, dz = z - w.origin.z - e.pos.z, d = Math.hypot(dx, dz) || 1, it = e.intent; it.mx = dx / d; it.mz = dz / d; it.run = run && d > 1.2; it.walk = !it.run; e.faceTarget = false; e.yaw += wrap(Math.atan2(dx, dz) - e.yaw) * .2; e.weaponPose = { mode: it.run ? 'run' : 'ready' }; return d; }
+  /* what they do when they are not simply standing and shooting: out of sight they follow, hit they get behind something, and in a group they take turns to go round you. True while they are on the move. */
+  manoeuvre(dt, P, d, nx, nz, see) {
+    const e = this.ac, w = this.w, T = w.sim.time, x = e.pos.x + w.origin.x, z = e.pos.z + w.origin.z, px = P.pos.x + w.origin.x, pz = P.pos.z + w.origin.z; if (w.home) return false;
+    if (e.hp < (this.hp0 ?? e.hp) && !(T < (this.duckT || 0)) && d > 5) { this.duckT = T + 5; const y = e.pos.y; this.hide = hideOut(x, z, px, pz, (X, Z) => !!w.cover?.between({ x: px, y: P.pos.y + 1.3, z: pz }, { x: X, y: y + .9, z: Z }), (X, Z) => !w.bi.inside(X, Z) && this.open(x, z, X, Z)); this.hideT = T + 3.2; } this.hp0 = e.hp;
+    if (this.hide && T < this.hideT) { if (Math.hypot(this.hide.x - x, this.hide.z - z) > .5) { this.dash(this.hide.x, this.hide.z); return true; } if (T < this.hideT - 1.2) { e.intent.mx = e.intent.mz = 0; e.weaponPose = { mode: 'ready' }; return true; } this.hide = null; }
+    if (!see) { const L = this.law && w.police?.trail; if (!L) return false; if (T > (this.wayT || 0)) { this.wayT = T + .35; this.way = L.next(x, z, (X, Z) => this.open(x, z, X, Z)); } if (!this.way || Math.hypot(this.way.x - x, this.way.z - z) < .45) return false; this.dash(this.way.x, this.way.z); this.t = Math.max(this.t, .55); return true; }
+    if (d > 26) { this.dash(px, pz); this.t = Math.max(this.t, .45); return true; }
+    const J = part(this.slot || 0); if (J.role === 'flank' && d > 6) { if (T > (this.legT || 0)) { this.legT = T + (this.going ? 2.2 + Math.random() : 1.7); this.going = !this.going; if (this.going) { const q = flankAt(px, pz, nx, nz, J.side, Math.min(11, Math.max(7, d * .75))); this.goal = !w.bi.inside(q.x, q.z) && this.open(x, z, q.x, q.z) ? q : null; } } if (this.going && this.goal && this.dash(this.goal.x, this.goal.z) > .8) { this.t = Math.max(this.t, .4); return true; } }
+    return false;
+  }
   think(dt, P) {
     const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   /* beaten people can stay on their feet for a moment */
     this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
@@ -30,14 +55,15 @@ export class Shooter {
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d; if (!B.aggro || d > (this.kind === 'rifle' ? 62 : 44) || w.driving && !inCar || !P.alive) { it.mx = it.mz = 0; e.weaponPose = { mode: 'ready' }; e.faceTarget = false; if (!B.aggro && d < 11) B.aggro = true; return; }
     if (!inCar && (d < 2.6 || B.combo.length)) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
-    const see = this.sees(e.pos, P.pos); if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
+    const see = this.sees(e.pos, P.pos); if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .75); return; }
     this.dir.set(dx, P.pos.y + 1.2 - e.pos.y - 1.4, dz).normalize(); e.weaponPose = { mode: this.kick > .2 ? 'fire' : 'aim', direction: this.dir, recoil: this.kick, reload: 0 }; if ((this.t -= dt) > 0) return;
     if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .34 + Math.random() * .16 : 1.3 + Math.random() * 1.1;
   }
   shoot(P, d, nx, nz) {
-    const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill); this.kick = 1;
+    const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill) * (p.duck ? .7 : p.slide ? .4 : 1); this.kick = 1;
     const at = P.pos.clone(); at.y += 1.2; if (!hit) { const s = (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .7); at.x += -nz * s + nx * 8; at.z += nx * s + nz * 8; at.y += Math.random() * .5; }
+    const ox = w.origin.x, oz = w.origin.z; if (!hit && w.cover && !w.home) { const A = { x: m.x + ox, y: m.y, z: m.z + oz }, D = { x: at.x + ox - A.x, y: at.y - A.y, z: at.z + oz - A.z }, L = Math.hypot(D.x, D.y, D.z) || 1; D.x /= L; D.y /= L; D.z /= L; const q = firstBox(w.cover.solids(A.x, A.z, at.x + ox, at.z + oz), A, D, L, .3); if (q) { at.set(A.x + D.x * q.t - ox, A.y + D.y * q.t, A.z + D.z * q.t - oz); w.cover.mark(at.x + ox, at.y, at.z + oz, q.n, madeOf(q.b.of?.[0]), false); } }   /* a miss goes into whatever is behind you or in front of you */
     w.a.fx?.play?.('pistol', clamp(1 - d / 60, .2, .8), e.pos); w.brawl.tracer(m, at); w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8); this.shots = (this.shots || 0) + 1;
     if (hit && inCar) { w.brawl.spark(at.x, at.y - .3, at.z, 0xffd090); return struck(w, 9); }
     if (hit) P.receiveHit(e, { dmg: 9, kb: .8, stun: .14, hs: .02, trauma: .12, zone: 'chest' }, { x: nx, z: nz }, { kind: 'bullet', unblockable: true, impulse: 40, point: at, zone: 'chest' });

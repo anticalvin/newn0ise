@@ -144,10 +144,11 @@ export class Phys {
     // Walking city pedestrians more than 9 m from the player (and all of sim tier 1+) follow the ground analytically: the character controller costs ~0.3 ms per actor per step and nobody can see the difference at 24 m+. They keep their collider so shots still hit.
     let cheap = false;
     if (a.cityLod && !a.isPlayer) { if (a.cityLod.tier >= 1) cheap = true; else if (a.state === 'free' && !a.fall) { const P = this.a.player; cheap = !!P && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) > 9; } }
-    if (cheap && Math.abs(a.pos.y - T.hAt(a.pos.x, a.pos.z)) > 0.7) cheap = false;   // not on the terrain (a roof, a stair, a fall): the analytic ground would snap it down, so it gets the real controller
+    const led = !!a.guided && !a.fall && a.state === 'free' && a.vel.y <= 0;   // somebody on a route that already keeps clear of walls (the streamed world, rig.js): the pavement under them is all that matters
+    if (led) cheap = true; else if (cheap && Math.abs(a.pos.y - T.hAt(a.pos.x, a.pos.z)) > 0.7) cheap = false;   // not on the terrain (a roof, a stair, a fall): the analytic ground would snap it down, so it gets the real controller
     if (!this.ready || !a.body || cheap) {
       a.wasGround = a.onGround; const nx = a.pos.x + a.vel.x * dt, nz = a.pos.z + a.vel.z * dt; a.pos.x = nx; a.pos.z = nz; a.pos.y += a.vel.y * dt;
-      const g = a.groundAt ? a.groundAt(a.pos.x, a.pos.z) : T.hAt(a.pos.x, a.pos.z);   // (the no-Rapier fallback: flat ground only, even with voxel ground on)
+      const g = led ? a.streetFloor(a.pos.x, a.pos.z) : a.groundAt ? a.groundAt(a.pos.x, a.pos.z) : T.hAt(a.pos.x, a.pos.z);   // (the no-Rapier fallback: flat ground only, even with voxel ground on)
       if (a.pos.y <= g + 0.01 || (a.onGround && g - a.pos.y < 0.75 && a.vel.y <= 0)) { a.pos.y = g; a.vel.y = 0; a.onGround = true; } else a.onGround = false;
       for (const c of a.circles || []) { const dx = a.pos.x - c.x, dz = a.pos.z - c.z, L = Math.hypot(dx, dz), m = c.r + 0.4; if (L < m && L > 1e-4) { a.pos.x = c.x + dx / L * m; a.pos.z = c.z + dz / L * m; } }
       if (cheap && a.body) a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });

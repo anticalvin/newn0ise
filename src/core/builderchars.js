@@ -80,7 +80,7 @@ export class BuilderChars {
   }
   attach(actor, T, user = false) {
     if (!actor || !actor.character || actor.modelAsset === 'builder') return false;
-    const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; const flash = [];
+    const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = true; for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; return true;
   }

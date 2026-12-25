@@ -246,7 +246,7 @@ export class Wilds {
     const mid = c.mask[Math.floor((G + 1) * (G + 1) / 2)], dryness = mid === 'dry' ? 2 : mid === 'lush' ? 0.7 : 1;
     const nearRoad = (x, z, clearance = 4) => { const X = x + c.ox, Z = z + c.oz; for (const s of c.segs) { const ex = s[2] - s[0], ez = s[3] - s[1], L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((X - s[0]) * ex + (Z - s[1]) * ez) / L2)); if (Math.hypot(X - s[0] - ex * t, Z - s[1] - ez * t) < (CLASSES[s[4]] ? CLASSES[s[4]].w / 2 : 4) + clearance) return true; } return false; };
     c.town = w.land?.on ? null : this.town(c, H);   // real streets and buildings arrive with the country tiles; designed villages only stand in when there is no country data
-    c.floraArgs = [H, c.town ? (x, z) => nearRoad(x, z) || c.town.busy(x, z, 1) : nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
+    c.floraArgs = [H, c.town ? (x, z, m) => nearRoad(x, z, m) || c.town.busy(x, z, Math.max(1, (m || 4) - 3)) : nearRoad, dryness]; c.floraD = 0;   // built by distance in update(): full near, trees and rocks only further out
     // settlements: a town or city centred in this chunk becomes a cluster of simple buildings sized by population
     const houses = [];
     for (const pl of w.land?.on ? [] : this.places || []) {

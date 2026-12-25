@@ -88,7 +88,7 @@ export class Touring {
   start(mode) {
     const g = this.world, w = g.walker;
     if (this.mode) return this.stop();
-    if (!g.ready || g.driving || g.god || g.storeActive || g.home || g.knocked || g.launch.root.visible ||
+    if (!g.ready || g.driving || g.god || g.inStore() || g.home || g.knocked || g.launch.root.visible ||
         w.swimming || w.m || g.mode !== 'play' || g.ui_blocked) return g.say('Start outdoors on foot');
     const flight = mode === 'plane';
     if (!this[mode]) {
@@ -119,7 +119,7 @@ export class Touring {
   }
   /* Take a parked craft (venues.js): an aeroplane or helicopter flown from the ground, or a bike from a track. It stays where you leave it. */
   board(item) {
-    const g = this.world, w = g.walker, c = item.c; if (this.mode || !g.ready || g.driving || g.home || g.knocked || g.storeActive) return false; this.hold = false;
+    const g = this.world, w = g.walker, c = item.c; if (this.mode || !g.ready || g.driving || g.home || g.knocked || g.inStore()) return false; this.hold = false;
     this.item = item; item.busy = true; this.mode = c.kind === 'bike' ? 'bike' : 'plane'; this.camera = { dist: g.a.cam.dist, pitch: g.a.cam.pitch, yaw: g.a.cam.yaw }; g.brawl.holster();
     item.mesh ||= craftMesh(item.id, item.paint); g.group.add(item.mesh); this.yaw = w.yaw = item.yaw; this.speed = this.bank = this.pitch = w.speed = w.vx = w.vz = w.vy = 0; w.x = item.x; w.z = item.z; w.y = item.y; this.startPoint = { x: w.x, y: w.y, z: w.z, yaw: w.yaw };
     g.a.cam.dist = c.dist; g.a.cam.pitch = c.kind === 'bike' ? .16 : .2; g.a.cam.yaw = item.yaw + Math.PI;

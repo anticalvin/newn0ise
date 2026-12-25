@@ -48,11 +48,27 @@ USE = {
   '66': ['DUR01-promenade-rickshaw-cart', 'DUR02-golden-mile-photo-frame', 'DUR04-curved-deck-seat-arc', 'DUR05-beach-rental-tariff', 'DUR06-promenade-pedal-buggy', 'DUR10-promenade-changing-cubicle', 'DUR14-seaside-open-snack-hatch', 'DUR15-beach-icebox-cart', 'DUR16-promenade-event-ticket-booth', 'DUR19-promenade-ribbon-planter', 'DUR22-beach-rental-drying-rack', 'DUR25-spice-pyramids-counter', 'DUR26-bulk-spice-bin-row', 'DUR28-dried-chilli-hanging-display', 'DUR29-sweetmeat-display-case', 'DUR34-flatbread-stack-baskets', 'DUR36-turned-brass-kettle-display', 'DUR43-standing-bordered-fabric-bolts', 'DUR45-collared-tunic-retail-form'],
   '68': ['RW01-steel-flower-windpump', 'RW02-heritage-timber-windwheel', 'RW03-round-corrugated-reservoir', 'RW11-painted-thatch-rondavel', 'RW12-modern-ribbed-rondavel', 'RW16-portable-solar-home-service-visual', 'RW19-lodge-curved-low-seat', 'RW21-dry-stone-kraal-return', 'RW22-round-timber-kraal-panel', 'RW23-sandstone-farm-entry-piers', 'RW26-livestock-auction-shade-platform', 'RW35-clay-potter-worktable-wares', 'RW38-cane-market-basket-squared', 'RW39-vertical-reed-mat-display', 'RW41-cane-stool-3-leg', 'RW44-mountain-hamlet-slat-map-shelter', 'RW45-book-town-outdoor-book-box', 'RW46-hamlet-antique-crate-suitcase-stack', 'RW47-country-stone-communal-postbox-bank', 'RW48-lowveld-roadside-water-cooler-stall'],
   '29': ['cape-pay-and-display', 'cape-stainless-service-hoop', 'durban-commuter-perch', 'durban-covered-pavement-bay', 'durban-delivery-cage', 'jozi-gabion-seat', 'jozi-loading-dolly', 'jozi-recessed-loading-stop', 'jozi-tree-grate'],
+  # wave 13: freight, the reef, studios, halls, places to stay
+  '69': ['MH01-reef-headgear-monument', 'MH03-mining-museum-wheel-plinth', 'MH05-rock-sample-courtyard', 'MH06-heritage-silhouette-relief', 'MH09-archive-courtyard-map-table', 'MH10-retired-ore-wagon-exhibit', 'MH11-reef-brick-admin-corner', 'MH12-industrial-canteen-serving-window', 'MH13-reef-sawtooth-clerestory', 'MH18-canteen-sandwich-counter', 'MH20-industrial-shift-notice-kiosk', 'MH21-communal-clothes-line-court', 'MH22-worker-changing-bench', 'MH23-worker-locker-row-courtyard', 'MH26-industrial-laundry-trough', 'MH27-industrial-braai-meal-bench', 'MH29-payday-street-vendor-crates', 'MH30-industrial-alley-handcart-stall', 'MH31-main-reef-wayfinding-obelisk', 'MH32-reef-brick-pedestrian-bollard', 'MH34-industrial-brick-planter-seat', 'MH38-public-brick-mosaic-seat', 'MH42-yard-painted-drum-planter', 'MH48-reclaimed-yard-spool-table', 'MH49-retired-brick-yard-cistern-shell'],
+  '70': ['FR01-quayside-portal-crane', 'FR02-rubber-tyred-yard-portal', 'FR03-straddle-carrier-silhouette', 'FR04-heavy-yard-handler-silhouette', 'FR05-terminal-yard-tractor', 'FR06-skeletal-trailer-parked', 'FR07-empty-open-top-container', 'FR08-refrigerated-cargo-container', 'FR09-tank-frame-container', 'FR10-flat-rack-stack', 'FR13-rolled-paper-reel-rack', 'FR14-bulk-sacks-on-skid', 'FR15-steel-coil-skid', 'FR16-industrial-cable-reel', 'FR17-pipe-bundle-cradle', 'FR18-industrial-pump-crate-shape', 'FR19-returnable-metal-stillage', 'FR20-mesh-pallet-cage', 'FR21-wrapped-carton-stack', 'FR22-drum-tray-pair', 'FR23-empty-bin-hopper-skid', 'FR24-timber-shipping-skid', 'FR25-dock-bay-sealed-door', 'FR27-dock-shelter-awning', 'FR29-warehouse-louvre-vent-panel', 'FR32-freight-shed-corrugated-end', 'FR33-depot-staff-break-cover', 'FR35-dock-door-framed-pedestrian', 'FR36-curtain-side-trailer', 'FR37-insulated-box-trailer', 'FR38-bulk-tip-trailer', 'FR39-covered-flatdeck-trailer', 'FR40-slatted-livestock-trailer', 'FR44-trailer-storage-stand', 'FR45-yard-towable-cargo-dolly', 'FR46-freight-canteen-window', 'FR47-freight-scale-office-exterior', 'FR48-shift-change-timeboard', 'FR49-freight-forecourt-trolley-return', 'FR50-cargo-yard-shade-rack'],
+  '71': ['FOOD07-flat-grill-counter', 'FOOD08-twin-chips-fryer', 'FOOD10-hot-display-pass', 'FOOD32-pap-chakalaka-plate', 'FOOD36-roosterkoek-board', 'FOOD38-fish-chips-paper-plate', 'FOOD39-canteen-pedestal-table', 'FOOD41-stackable-canteen-chair', 'FOOD46-three-stream-tray-sort', 'FOOD47-pickup-sign-low'],
+  '72': ['ART02-cratewood-clad-panel', 'ART03-open-creative-container-front', 'ART06-diamond-air-screen', 'ART08-curved-mosaic-seat', 'ART10-unfired-tile-worktable', 'ART11-tile-drying-rack', 'ART13-artist-floor-easel', 'ART14-angled-drafting-table', 'ART15-silk-screen-frame-table', 'ART17-pigment-palette-cart', 'ART22-print-drying-trolley', 'ART25-sculpture-rising-colour', 'ART26-sculpture-orbit-discs', 'ART27-gallery-display-wall', 'ART35-portable-fold-exhibition', 'ART36-print-portfolio-browse', 'ART37-dance-mirror-bank', 'ART38-double-rehearsal-barre', 'ART40-rehearsal-shoe-cubbies', 'ART41-theatre-painted-flat', 'ART49-zine-worktable'],
+  '73': ['HALL29-brick-hall-planter', 'HALL31-modular-raised-stage-front', 'HALL33-stage-curtain-wing', 'HALL34-hall-recessed-speaking-podium', 'HALL35-trestle-event-folding-table', 'HALL36-folding-padded-hall-chair', 'HALL38-timber-communal-pew', 'HALL44-community-catering-trolley', 'HALL45-hall-catering-serving-well', 'HALL47-event-registration-desk', 'HALL49-portable-hall-activity-sign'],
+  '74': ['LG02-resort-chalet-veranda', 'LG03-surf-kit-draining-rack', 'LG04-chalet-sand-rinse', 'LG05-coastal-booking-kiosk', 'LG06-caravan-site-marker', 'LG07-pitch-service-pedestal', 'LG09-camp-scullery-trough', 'LG10-camp-family-picnic-table', 'LG11-karoo-windbreak-nook', 'LG12-karoo-shower-screen', 'LG13-karoo-star-deck', 'LG14-karoo-cottage-doorway', 'LG15-karoo-veranda-reed-ceiling', 'LG16-berg-boot-drying-rack', 'LG17-berg-round-timber-hut', 'LG18-berg-trail-storage-locker', 'LG20-berg-covered-trail-shelter', 'LG21-lowveld-raised-safari-veranda', 'LG23-lowveld-viewing-hide', 'LG24-lowveld-trip-display-board', 'LG29-lowveld-bottle-refill-shelf', 'LG30-canvas-lodge-open-entry', 'LG36-wildcoast-roundhouse-veranda', 'LG37-wildcoast-rainwater-pot-stand', 'LG38-coastal-veranda-hammock', 'LG39-coastal-lodge-sand-shoe-rack', 'LG45-camp-site-map-lectern', 'LG46-coastal-chalet-window-seat', 'LG47-karoo-cottage-braai-alcove', 'LG49-lowveld-deck-coolbox', 'LG50-visitor-reception-welcome-bench'],
+  # wave 14: bikes and scooters, car washes and tyre shops, whole house plots, blocks of flats
+  '77': ['TW01-workhorse', 'TW03-road', 'TW04-mtb', 'TW05-bmx', 'TW06-cruiser', 'TW08-cargo', 'TW09-scooter', 'TW10-delivery', 'TW11-roadster', 'TW12-adventure', 'TW13-retro', 'TW28-staple-loop', 'TW29-three-wave', 'TW30-leaning-rail', 'TW34-bike-bay-sign', 'TW35-courier-bay-sign', 'TW36-bike-cover', 'TW37-work-stand', 'TW39-display-wheel', 'TW41-spare-helmet-shelf', 'TW42-parcel-locker', 'TW48-delivery-wait-bench', 'TW50-charging-cabinet', 'TW51-stacked-bins', 'TW52-storefront-display'],
+  '78': ['AUTO01-handwash-canopy-double', 'AUTO02-tyre-fitment-shop', 'AUTO03-detail-studio', 'AUTO04-compact-valet-bay', 'AUTO05-panel-paint-front', 'AUTO06-wash-menu', 'AUTO07-service-quote-board', 'AUTO08-pay-counter', 'AUTO09-waiting-bench', 'AUTO10-waiting-armchair', 'AUTO11-bay-trench-grate', 'AUTO15-pylon-wash', 'AUTO16-exit-marker', 'AUTO17-wash-bucket', 'AUTO23-three-tier-cart', 'AUTO24-vac-cart', 'AUTO25-vac-pedestal', 'AUTO27-display-wheel-rack', 'AUTO28-showroom-mag', 'AUTO29-tyre-pallet', 'AUTO30-cased-stockrack', 'AUTO32-service-drawer', 'AUTO33-fitment-reception-desk', 'AUTO34-tyre-price-board', 'AUTO42-valet-roof-sign', 'AUTO44-cleaning-waste', 'AUTO46-towel-rail'],
+  '79': ['parcel-%s' % n for n in ('01-soweto-four-room', '02-soweto-expanded', '03-delft-gable', '04-mitchells-plain-duplex', '05-langa-row', '06-woodstock-paired-villas', '07-woodstock-workers-cottage', '08-jozi-clinker', '09-jozi-art-deco', '10-cape-flats-infill')],
+  '80': None,
 }
+# waves 17 and 18, the back yards: whatever yardpacks.js names, under the short number it has there
+YARDS = set(str(n) for n in range(93, 105)); YARD = set(__import__('re').findall(r"\['([A-Z]+\d+)'", open(os.path.join(ROOT, 'projects', 'templates', 'open-world', 'yardpacks.js')).read())); GROWN = {'95', '102'}
 SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
   'scene-cape-feeder-street', 'scene-durban-bike-bus', 'scene-jozi-brt-interchange', 'FX02-gauteng-driveway-assembly', 'civic-counter-desk', 'karoo-panel-door-set', 'karoo-sash-shutters', '05-slipway-section', 'cape-boarding-pocket', 'cape-boardwalk-ramp', 'durban-rec-bay-surface', 'GP01-facebrick-boundary', 'GP02-open-driveway', 'KZN01-veranda-balustrade', 'KZN03-breeze-block-panel', 'CT01-low-wall-iron-rail',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
-LEAN = {'33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68'}
+OPEN = {'AUTO01-handwash-canopy-double', 'AUTO02-tyre-fitment-shop', 'AUTO03-detail-studio', 'AUTO04-compact-valet-bay', 'AUTO05-panel-paint-front', 'AE13-highveld-garden-pergola-entry', 'AE14-resident-shade-net-double-carport', 'AE15-apartment-visitor-intercom-porch', 'AE18-durban-apartment-round-entrance-awning', 'AE19-shared-courtyard-drying-terrace', 'AE20-apartment-perimeter-refuse-bay'}   # you walk in under these
+HOUSE = set()   # whole buildings: walls worked out from their shape, and a finer look from far off
+LEAN = {'33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -110,6 +126,22 @@ def simple(P, N, C, I, cell):
     s = np.sort(T, 1); _, f = np.unique(s, axis=0, return_index=True); T = T[np.sort(f)]; t = Q[T]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); L = np.linalg.norm(g, axis=1); ok = L > 1e-5; T, g, L = T[ok], g[ok], L[ok]
     return weld(Q[T].reshape(-1, 3), np.repeat(g / L[:, None], 3, 0), D[T].reshape(-1, 3), np.arange(len(T) * 3))
 
+def thin(P, N, C, I, most):
+    """A shrub is hundreds of loose leaves. Keep every so many of them, a little bigger, and all of the wood."""
+    _, at = np.unique(np.round(P, 4), axis=0, return_inverse=True); at = at.reshape(-1); T = I.reshape(-1, 3); V = at[T]; lab = np.arange(at.max() + 1)
+    while True:   # every corner takes the lowest number among its neighbours until nothing changes
+        low = lab[V].min(1); new = lab.copy()
+        for q in range(3): np.minimum.at(new, V[:, q], low)
+        new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    _, lab = np.unique(lab, return_inverse=True); lab = lab.reshape(-1); k = lab.max() + 1; of = lab[V[:, 0]]; size = np.bincount(of, minlength=k); leaf = size <= 60
+    loose = int(size[leaf].sum()); room = most - (len(T) - loose)
+    if room <= 0 or loose <= room: return P, N, C, I
+    ids = np.nonzero(leaf & (size > 0))[0]; rng = np.random.default_rng(7); ids = ids[rng.permutation(len(ids))]; keep = np.zeros(k, bool); keep[~leaf] = True; keep[ids[:max(1, int(np.searchsorted(np.cumsum(size[ids]), room)))]] = True; grow = min(1.7, (loose / room) ** .5)
+    vl = lab[at]; w = np.maximum(1, np.bincount(vl, minlength=k)); mid = np.stack([np.bincount(vl, P[:, q], k) / w for q in range(3)], 1); Q = np.where(leaf[vl][:, None], mid[vl] + (P - mid[vl]) * grow, P); lo, hi = P.min(0), P.max(0); Q = np.clip(Q, lo, hi); J = T[keep[of]].ravel(); u, inv = np.unique(J, return_inverse=True)
+    return Q[u], N[u], C[u], inv.reshape(-1)
+
 def box(x, y, z, w, h, d, c):
     """a plain box, middle at x y z"""
     P, N, I = [], [], []
@@ -146,29 +178,49 @@ def spaza(Z):
 def main():
     models = {}
     for z in sorted(os.listdir(PACKS)):
-        want = USE.get(z[:2], False)
-        if not z.endswith('.zip') or want is False: continue
+        want = USE.get(z.split('-')[0], False)   # the whole number: pack 120 is not pack 12
+        no = z.split('-')[0]; yard = no in YARDS
+        if not z.endswith('.zip') or want is False and not yard: continue
         with zipfile.ZipFile(os.path.join(PACKS, z)) as Z:
             for n in sorted(Z.namelist()):
-                m = os.path.basename(n)[:-4]
+                m = os.path.basename(n)[:-4]; m = m.split('-')[0] if yard else m
+                if yard and m not in YARD: continue
                 if not n.endswith('.glb') or m in SKIP or m in models or (want and m not in want): continue
                 g = weld(*flat(*glb(Z.read(n)))); size = float((g[0].max(0) - g[0].min(0)).max())
                 for d in (260, 180, 130, 90):   # a shop front with thousands of small goods on its shelves: keep the look, lose the hidden parts
-                    if len(g[3]) <= 21000: break
+                    if len(g[3]) <= 21000 or yard and no in GROWN: break
                     g = simple(*g, size / d) or g
-                if z[:2] in LEAN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
+                if no in LEAN and m not in OPEN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
                     most = 2600 if size > 4 else 1300 if size > 1.6 else 800; full = g
                     for d in (110, 80, 60, 46, 34, 26):
                         if len(g[3]) <= most * 3: break
                         g = simple(*full, size / d) or g
+                if yard:
+                    most = 3000 if no in GROWN else 3600 if size > 3 else 2000 if size > 1.4 else 1100; full = g
+                    for d in (130, 100, 80, 64, 50, 40, 32, 26):
+                        if len(g[3]) <= most * 3: break
+                        g = simple(*full, size / d) or g
+                    if len(g[3]) > most * 3 and no in GROWN: g = thin(*full, most)
+                if no == '77' and size > 1.3:   # a bike is all thin tubes: enough triangles left to keep them
+                    full = g
+                    for d in (150, 120, 96, 78):
+                        if len(g[3]) <= 7200: break
+                        g = simple(*full, size / d) or g
+                if no in ('79', '80') and size > 7 or m in OPEN: HOUSE.add(m)
                 models[m] = g
+    gone = YARD - set(models)
+    if gone: raise SystemExit('not in the packs: ' + ' '.join(sorted(gone)))
     with zipfile.ZipFile(os.path.join(PACKS, '28-short-left-spaza.zip')) as Z:
         models['short-left-spaza'] = spaza(Z)
         for m in ('hero-spaza-return-crate',): models[m] = weld(*flat(*glb(Z.read(next(n for n in Z.namelist() if n.endswith('/' + m + '.glb'))))))
+    wood, white, steel = (.23, .13, .07), (.72, .7, .66), (.32, .34, .36)   # plain things for inside a small house
+    models['home.bed'] = weld(*join([box(0, .2, 0, 1.44, .16, 1.96, wood), box(0, .36, 0, 1.4, .18, 1.9, white), box(0, .47, .28, 1.44, .07, 1.36, (.12, .2, .32)), box(-.34, .5, -.72, .56, .12, .36, white), box(.34, .5, -.72, .56, .12, .36, white), box(0, .5, -.99, 1.5, .84, .05, wood)]))
+    models['home.kitchen'] = weld(*join([box(-.45, .43, 0, 1.5, .86, .56, (.5, .46, .38)), box(-.45, .88, 0, 1.56, .05, .6, steel), box(-.8, .92, 0, .5, .03, .4, (.03, .03, .03)), box(-.1, .905, 0, .44, .02, .34, (.55, .57, .6)), box(-.1, 1.06, -.2, .03, .3, .03, (.55, .57, .6))] + [box(-.82 + k * .5, .44, .285, .46, .74, .02, (.6, .56, .47)) for k in range(3)] + [box(.68, .82, 0, .6, 1.64, .58, white), box(.68, 1.18, .3, .57, .02, .02, steel), box(.45, 1.3, .31, .03, .3, .03, steel)]))
+    models['home.tv'] = weld(*join([box(0, .24, 0, 1.3, .44, .4, wood), box(0, .8, 0, .98, .58, .05, (.02, .02, .025)), box(0, .8, .028, .92, .52, .01, (.05, .08, .11)), box(0, .48, 0, .3, .08, .16, (.02, .02, .025))]))
     pack(models, 'kit')
     rooms = {}
     for z in sorted(os.listdir(PACKS)):
-        if not z.endswith('.zip') or z[:2] not in ROOMS: continue
+        if not z.endswith('.zip') or z.split('-')[0] not in ROOMS: continue
         with zipfile.ZipFile(os.path.join(PACKS, z)) as Z:
             for n in sorted(Z.namelist()):
                 m = os.path.basename(n)[:-4]
@@ -178,12 +230,78 @@ def main():
                     if g: rooms[m + tag] = weld(*g)
     pack(rooms, 'rooms', False)
 
+def walls(P, I, G=.125):
+    """Where a body cannot go, as boxes [x, z, half width, half depth, height]: everything that stands between knee and head, seen from above. What is closed all round is solid; an open gate or bay stays open."""
+    T = P[I].reshape(-1, 3, 3); lo = P.min(0); nx, nz = int((P[:, 0].max() - lo[0]) / G) + 3, int((P[:, 2].max() - lo[2]) / G) + 3; on = np.zeros((nx, nz), bool); top = np.zeros((nx, nz))
+    for t in T[(T[:, :, 1].max(1) > .55) & (T[:, :, 1].min(1) < 1.7)]:
+        q = [v for v in t]   # the part of the triangle between knee and head
+        for lim, sg in ((.55, 1), (1.7, -1)):
+            r = []
+            for a, b in zip(q, q[1:] + q[:1]):
+                A, B = (a[1] - lim) * sg >= 0, (b[1] - lim) * sg >= 0
+                if A: r.append(a)
+                if A != B: r.append(a + (b - a) * (lim - a[1]) / (b[1] - a[1]))
+            q = r
+            if not q: break
+        if len(q) < 2: continue
+        q = np.array(q); e = max(np.linalg.norm(q[i] - q[i - 1]) for i in range(len(q))); k = max(2, int(e / (G * .5)) + 1); h = t[:, 1].max()
+        for i in range(1, len(q)):
+            for u in np.linspace(0, 1, k):
+                p = q[0] + (q[i] - q[0]) * u; w = q[0] + (q[(i + 1) % len(q)] - q[0]) * u
+                for v in np.linspace(0, 1, k): c = p + (w - p) * v; X, Z = int((c[0] - lo[0]) / G) + 1, int((c[2] - lo[2]) / G) + 1; on[X, Z] = True; top[X, Z] = max(top[X, Z], h)
+    out = np.zeros_like(on); todo = [(0, 0)]; out[0, 0] = True
+    while todo:
+        x, z = todo.pop()
+        for a, b in ((x + 1, z), (x - 1, z), (x, z + 1), (x, z - 1)):
+            if 0 <= a < nx and 0 <= b < nz and not out[a, b] and not on[a, b]: out[a, b] = True; todo.append((a, b))
+    full = ~out; tall = float(P[:, 1].max()); high = np.where(on, top, tall); kind = np.where(full, np.where(high > 1.9, 2, 1), 0); L = []
+    w = kind == 2; seen = lambda a: np.maximum.accumulate(a, 0); room = ~w & seen(w) & seen(w[::-1])[::-1] & seen(w.T).T & seen(w.T[::-1])[::-1].T; at = np.argwhere(room); R = None   # a wall on every side: indoors
+    if len(at) * G * G > 6: (x, z), (x1, z1) = np.percentile(at, 2, 0), np.percentile(at, 98, 0); R = [round(float(v), 2) for v in (lo[0] + ((x + x1) / 2 - .5) * G, lo[2] + ((z + z1) / 2 - .5) * G, (x1 - x + 1) * G / 2, (z1 - z + 1) * G / 2)]
+    while kind.any():   # the biggest rectangle first
+        x, z = np.argwhere(kind)[0]; k = kind[x, z]; best = None; zz = nz
+        for x1 in range(x, nx):
+            if kind[x1, z] != k: break
+            e = z
+            while e < zz and kind[x1, e] == k: e += 1
+            zz = e; a = (x1 - x + 1) * (zz - z)
+            if best is None or a > best[0]: best = (a, x1 + 1, zz)
+        _, x1, z1 = best; hh = tall if k == 2 else float(high[x:x1, z:z1].max()); kind[x:x1, z:z1] = 0
+        if k == 1 and hh < 1.15 and (x1 - x) * (z1 - z) * G * G < .4: continue   # a window sill, a tap: nothing you would bump into
+        L.append([round(float(v), 2) for v in (lo[0] + ((x + x1) / 2 - 1) * G, lo[2] + ((z + z1) / 2 - 1) * G, max(.05, (x1 - x) * G / 2 - .03), max(.05, (z1 - z) * G / 2 - .03), hh)])
+    return L, R
+
+def floors(P, I, G=.25):
+    """What you stand on inside: [x, z, half width, half depth, height] for the paths, stoeps and rooms, no higher than a few steps"""
+    T = P[I].reshape(-1, 3, 3); c = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); T = T[(c[:, 1] > .9 * np.linalg.norm(c, axis=1)) & (T[:, :, 1].max(1) < .62) & (T[:, :, 1].max(1) > .02)]; lo, hi = P.min(0), P.max(0); nx, nz = int((hi[0] - lo[0]) / G) + 1, int((hi[2] - lo[2]) / G) + 1; H = np.zeros((nx, nz))
+    X, Z = np.meshgrid(lo[0] + (np.arange(nx) + .5) * G, lo[2] + (np.arange(nz) + .5) * G, indexing='ij')
+    for a, b, d in T:
+        D = (b[2] - d[2]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[2] - d[2])
+        if abs(D) < 1e-9: continue
+        u = ((b[2] - d[2]) * (X - d[0]) + (d[0] - b[0]) * (Z - d[2])) / D; v = ((d[2] - a[2]) * (X - d[0]) + (a[0] - d[0]) * (Z - d[2])) / D; q = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1.000001); H = np.where(q, np.maximum(H, u * a[1] + v * b[1] + (1 - u - v) * d[1]), H)
+    K = np.round(H * 50).astype(int); L = []
+    while K.any():
+        x, z = np.argwhere(K)[0]; k = K[x, z]; best = None; zz = nz
+        for x1 in range(x, nx):
+            if K[x1, z] != k: break
+            e = z
+            while e < zz and K[x1, e] == k: e += 1
+            zz = e; a = (x1 - x + 1) * (zz - z)
+            if best is None or a > best[0]: best = (a, x1 + 1, zz)
+        _, x1, z1 = best; K[x:x1, z:z1] = 0
+        if best[0] * G * G > .15: L.append([round(float(v), 2) for v in (lo[0] + (x + x1) / 2 * G, lo[2] + (z + z1) / 2 * G, (x1 - x) * G / 2, (z1 - z) * G / 2, k / 50)])
+    return L
+
 def pack(models, name, centre=True):
     pos, nor, col, idx, out = [], [], [], [], {}; nv = ni = 0; total = [0, 0]
     for m in sorted(models):
         P, N, C, I = models[m]; lo, hi = P.min(0), P.max(0); mid = np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2]) * centre; P = P - mid; lo, hi = P.min(0), P.max(0); s = float(np.abs(P).max() / 32000); rec = {'s': round(s, 9), 'b': [round(float(v), 3) for v in (*lo, *hi)]}
         far = None
-        if len(I) > 360 and centre:
+        if m in HOUSE and centre:
+            rec['k'], room = walls(P, I); rec.update(r=room) if room and not m.startswith('AUTO') else None; rec['f'] = floors(P, I); size = float((hi - lo).max())
+            for d in (64, 52, 42, 34, 26):
+                far = simple(P, N, C, I, size / d)
+                if far is None or len(far[3]) <= 5400: break
+        elif len(I) > 360 and centre:
             size = float((hi - lo).max())
             for d in (26, 18, 12, 8):
                 far = simple(P, N, C, I, size / d)
@@ -195,5 +313,5 @@ def pack(models, name, centre=True):
         out[m] = rec
     p, n, c, i = (np.concatenate(a) for a in (pos, nor, col, idx)); blob = p.tobytes() + i.tobytes() + n.tobytes() + c.tobytes()
     d = os.path.join(ROOT, 'data', 'world', 'za'); open(os.path.join(d, name + '.bin'), 'wb').write(blob); json.dump({'v': 1, 'n': nv, 'i': ni, 'models': out}, open(os.path.join(d, name + '.json'), 'w'), separators=(',', ':'))
-    print(len(out), 'models', nv, 'vertices', total, 'triangles near/far', len(blob) // 1024, 'kB'); print(' '.join(f"{k}:{r['i'][1] // 3}/{r.get('I', [0, 0])[1] // 3}" for k, r in out.items() if r['i'][1] > 2400))
-main()
+    print({m: (len(r['k']), len(r['f']), r.get('r')) for m, r in out.items() if 'k' in r}); print(len(out), 'models', nv, 'vertices', total, 'triangles near/far', len(blob) // 1024, 'kB'); print(' '.join(f"{k}:{r['i'][1] // 3}/{r.get('I', [0, 0])[1] // 3}" for k, r in out.items() if r['i'][1] > 2400))
+if __name__ == '__main__': main()

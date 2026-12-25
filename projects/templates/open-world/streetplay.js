@@ -3,7 +3,7 @@ import {Contracts} from './contracts.js';
 import {INK,paintGround,roadRank} from './mapink.js';
 import * as THREE from 'three';
 import {Hud,HTML as HUD_HTML,CSS as HUD_CSS} from './hud.js';
-import {Wheel,RING} from './wheel.js';
+import {Wheel} from './wheel.js';
 import {WEAPONS,PRICES,names,routeFor,advance,result,purchase} from './dispatch.js';
 
 const SAVE='n0ise.za.dispatch.v1';
@@ -130,7 +130,9 @@ export class StreetPlay {
       const next=k==='q'?'wheel':'jobs';
       if(this.panel===next)this.close();else this.show(next);
     }else if(this.panel==='wheel'){
-      if(/^[1-9]$/.test(k)){if(RING[+k-1])this.ring.take(+k-1);}
+      if(/^[1-9]$/.test(k)){if(this.ring.ids[+k-1])this.ring.take(+k-1);}
+      else if(k==='z'||k==='x')this.ring.flip();
+      else if(k==='['||k===']')this.ring.kind(k===']'?1:-1);
       else if(k==='arrowright'||k==='arrowdown')this.ring.step(1);
       else if(k==='arrowleft'||k==='arrowup')this.ring.step(-1);
       else if(k==='enter'||k===' ')this.ring.take();
@@ -184,10 +186,12 @@ export class StreetPlay {
     if(id==='jobs')return this.show('jobs');
     this.close();
     if(id==='map')return this.w.a.map.toggle(true);
+    if(id==='phone')return this.w.a.phone?.toggle?.();
+    if(id==='torch')return this.w.indoors?.house?.toggle?.()||this.w.say('The torch is for dark rooms. Take it out inside',2400);
     const b=this.w.brawl;
     if(!b.canAttack())return this.w.say('Equip weapons on foot');
     if(id==='hands')b.equip('fists');
-    else if(id==='spray')b.equip('spray');
+    else if(id==='spray'||id==='ball')b.equip(id);
     else if(b.arsenal.has(id))b.equipGun(id);
     else this.show('jobs');
   }

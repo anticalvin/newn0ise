@@ -40,7 +40,7 @@ export function footAnkle(f, a, out) {
 export function gaitAt(sp, leg = 0.81) {
   const run = sstep((sp - 2) / 1.3), walkCad = 1.3 + 0.62 * Math.min(sp, 2.2), runCad = 2.68 + 0.19 * Math.max(0, sp - 3);
   const cad = (walkCad + (runCad - walkCad) * run) * Math.sqrt(0.81 / Math.max(0.2, leg));
-  const duty = (0.66 - 0.045 * Math.min(sp, 2.4)) * (1 - run) + (0.355 - 0.034 * clamp(sp - 3, 0, 4)) * run;
+  const duty = (0.66 - 0.045 * Math.min(sp, 2.4)) * (1 - run) + (0.27 - 0.026 * clamp(sp - 3, 0, 4)) * run;
   return { cad, duty, run };
 }
 const mkFoot = () => ({ p: new V(), p0: new V(), p1: new V(), mode: 0, t: 0, T: 0.4, u: 0, planted: 9, yaw: 0, yaw0: 0, pitch: 0, pitch0: 0, gy: 0, clr: 0 });
@@ -149,8 +149,8 @@ export class Gait {
     // On a hill the floor keeps moving away: without its speed the eased floor trailed almost a metre behind a sprint up a mountain, the hips sank under the feet and the legs whirled round.
     const jump = Math.abs(gy0 - this.gyLast) > 0.35 + 0.02 * sp, climb = this.gyLast == null || jump ? this.climb : clamp((gy0 - this.gyLast) / dt, -9, 9); this.gyLast = gy0; this.climb += (climb - this.climb) * (1 - Math.exp(-9 * dt)); if (sp < 0.3) this.climb = 0;
     if (Math.abs(gy0 - this.gy) > 0.9) { this.hipY += gy0 - this.gy; this.gy = gy0; this.gv = 0; } damp(this, 'gy', 'gv', gy0 + this.climb * 0.17, 0.17, dt); this.gy = clamp(this.gy, gy0 - 0.34, gy0 + 0.34);
-    const amp = moving * Math.min(1, sp / 1.4) * (0.016 * (1 - k.run) - 0.019 * k.run), osc = Math.cos(4 * Math.PI * (this.phase - k.duty / 2)); this.amp += (amp - this.amp) * (1 - Math.exp(-9 * dt));
-    const tall = Math.min(Lc * 0.985, Math.sqrt(Math.max(0.01, Lc * Lc - fwd * fwd)) + 0.016 - amp * Math.cos(2 * Math.PI * k.duty)) - 0.026 * k.run;   // tall enough that the landing leg just reaches
+    const amp = moving * Math.min(1, sp / 1.4) * (0.016 * (1 - k.run) - 0.018 * k.run), osc = Math.cos(4 * Math.PI * (this.phase - k.duty / 2)); this.amp += (amp - this.amp) * (1 - Math.exp(-9 * dt));
+    const tall = Math.min(Lc * 0.985, Math.sqrt(Math.max(0.01, Lc * Lc - fwd * fwd)) + 0.016 - amp * Math.cos(2 * Math.PI * k.duty)) + 0.006 * k.run;   // tall enough that the landing leg just reaches; a runner is up on their legs, not sitting between them
     this.base = (this.base === undefined || this.base === null || !Number.isFinite(this.base) ? tall : this.base) + (tall - (this.base ?? tall)) * (1 - Math.exp(-10 * dt));
     let want = this.gy + G.ankle + this.base + this.amp * osc - drop;
     // the legs that carry weight set the ceiling (a step down, a wide stance) and stairs above the hip's own floor set the floor

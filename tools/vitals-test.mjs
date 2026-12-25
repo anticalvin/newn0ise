@@ -18,4 +18,4 @@ test('a near miss leans to the person, a wide one does not, and less along the s
   let [w, a] = go(.04, 0); assert.equal(w, at); assert.ok(a < .025); [w, a] = go(.04, 1); assert.equal(w, null); assert.equal(+a.toFixed(3), .04); assert.equal(go(.1, 0)[0], null); assert.equal(lean({ x: 0, y: 0, z: -1 }, [at], 0), null, 'not behind you');
 });
 test('the camera glides in without a jolt and arrives', () => { const s = [0, 0]; let last = 0, most = 0; for (let i = 0; i < 40; i++) { glide(s, 1, .15, 1 / 60); assert.ok(s[0] >= last - 1e-9 && s[0] < 1.001); most = Math.max(most, s[0] - last); last = s[0]; } assert.ok(s[0] > .99); assert.ok(most < .12, 'no step bigger than 12%: ' + most); });
-test('every gun has its own mark', () => { const m = Object.entries(FEEL).map(([, f]) => mark(f.mark, 12, 0, null)); assert.equal(new Set(m).size, m.length); assert.ok(mark('ring', 20, 1, 'down').includes('#ff5a4d')); });
+test('every gun has its own mark', () => { const m = Object.entries(FEEL).filter(([k]) => k !== 'ball').map(([, f]) => mark(f.mark, 12, 0, null)); assert.equal(new Set(m).size, m.length); assert.ok(mark('ring', 20, 1, 'down').includes('#ff5a4d')); });

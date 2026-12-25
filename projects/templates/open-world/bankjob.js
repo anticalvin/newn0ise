@@ -27,7 +27,7 @@ export class BankJob {
     for (const q of I.people) if (q.role === 'public' || q.role === 'teller') { q.talk = null; q.drop = .15 + h1(q.seed, 2, 679) * 1.1; }
   }
   /* your gun on somebody: the seconds it has been there */
-  aimed(q, dt) { const w = this.w, B = w.brawl, c = w.a.camera, p = q.ac.pos, v = c.getWorldDirection(this.v ||= c.position.clone()), x = p.x - c.position.x, y = p.y + 1.1 - c.position.y, z = p.z - c.position.z, L = Math.hypot(x, y, z) || 1, on = B.aiming && B.weapon !== 'fists' && B.weapon !== 'spray' && (x * v.x + y * v.y + z * v.z) / L > Math.cos(Math.max(.07, .5 / L)) && !this.i.wall(w.walker.x, w.walker.z, q.x, q.z); q.held = on ? (q.held || 0) + dt : Math.max(0, (q.held || 0) - dt * 2); return q.held; }
+  aimed(q, dt) { const w = this.w, B = w.brawl, c = w.a.camera, p = q.ac.pos, v = c.getWorldDirection(this.v ||= c.position.clone()), x = p.x - c.position.x, y = p.y + 1.1 - c.position.y, z = p.z - c.position.z, L = Math.hypot(x, y, z) || 1, on = B.aiming && B.gunOut && (x * v.x + y * v.y + z * v.z) / L > Math.cos(Math.max(.07, .5 / L)) && !this.i.wall(w.walker.x, w.walker.z, q.x, q.z); q.held = on ? (q.held || 0) + dt : Math.max(0, (q.held || 0) - dt * 2); return q.held; }
   update(dt, u, v) {
     const I = this.i, H = I.H, w = this.w, me = w.walker, P = H.plans[0], armed = w.brawl.weapon !== 'fists' && w.brawl.weapon !== 'spray'; if (!this.on) {
       let held = 0; if (armed && w.brawl.aiming) for (const q of I.people) if (q.role && q.ac) held = Math.max(held, this.aimed(q, dt)); if (held > .12 || armed && w.brawl.stats.shots !== this.shots && this.shots !== undefined) this.start('gun'); this.shots = w.brawl.stats.shots;

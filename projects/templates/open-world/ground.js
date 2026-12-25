@@ -108,6 +108,15 @@ export function inShadow(m) {
   m.onBeforeCompile = function (sh, r) { before?.call(m, sh, r); Object.assign(sh.uniforms, GROUND); sh.fragmentShader = shadeFragment(sh.fragmentShader); };
   m.customProgramCacheKey = () => (key ? key() : '') + '|mountain' + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
+/* the box of the room you are standing in, in the world as it is drawn: middle x and z, half width, half depth. Rooms are bigger than the house looks from outside, so what stands in the yard is left out inside the box */
+export const HOLE = { uHole: { value: new THREE.Vector4() }, uHoleYaw: { value: 0 }, uHoleY: { value: new THREE.Vector2() } };
+const pierced = new WeakSet();
+export function pierce(m) {
+  if (!m?.isMeshStandardMaterial || pierced.has(m)) return m; pierced.add(m); inShadow(m); const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = function (sh, r) { before.call(m, sh, r); Object.assign(sh.uniforms, HOLE); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uHole.z > 0.) { vec3 hp = cameraPosition - vViewPosition * mat3(viewMatrix); vec2 hd = hp.xz - uHole.xy; float hc = cos(uHoleYaw), hs = sin(uHoleYaw); if (hp.y > uHoleY.x && hp.y < uHoleY.y && abs(hd.x * hc - hd.y * hs) < uHole.z && abs(hd.x * hs + hd.y * hc) < uHole.w) discard; }`); };
+  m.customProgramCacheKey = () => key() + '|room'; m.needsUpdate = true; return m;
+}
 export const inShadowAll = root => { root.traverse(o => { for (const m of [].concat(o.material || [])) inShadow(m); }); return root; };
 export const ROAD_GLSL = `
 precision highp sampler2DArray;

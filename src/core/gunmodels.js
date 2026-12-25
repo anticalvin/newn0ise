@@ -15,7 +15,7 @@ export const SPECS = {
   smg:      { file: 'smg',      axis: 'x', len: 0.46, hand: [0.39, 0.45], fore: [0.60, 0.60, 0], muz: [1, 0.79], sight: [0.58, 1.0], style: 'mag', cut: { mag: [0.59, 0.70, 0, 0.52] } },
   rifle:    { file: 'rifle',    axis: 'x', len: 0.85, hand: [0.315, 0.47], fore: [0.68, 0.70, 0], muz: [1, 0.78], sight: [0.40, 1.0], style: 'mag', cut: { mag: [0.39, 0.53, 0, 0.56] } },
   repeater: { file: 'repeater', axis: 'x', len: 0.88, hand: [0.31, 0.45], fore: [0.70, 0.62, 0], muz: [1, 0.88], sight: [0.49, 1.0], style: 'mag', cut: { mag: [0.45, 0.60, 0, 0.5] } },
-  shotgun:  { file: 'shotgun',  axis: 'x', len: 1.0, hand: [0.33, 0.45], fore: [0.56, 0.18, 0], muz: [1, 0.8], sight: [0.30, 1.0], style: 'pump', cut: { pump: [0.46, 0.66, 0, 0.5] } },
+  shotgun:  { file: 'shotgun',  axis: 'x', len: 1.0, hand: [0.33, 0.45], fore: [0.56, 0.4, 0], muz: [1, 0.8], sight: [0.30, 1.0], style: 'pump', cut: { pump: [0.46, 0.66, 0, 0.5] } },
   machete:  { file: 'machete',  axis: 'y', len: 0.5, hand: [0.12, 0.5], fore: null, muz: [1, 0.5], sight: [0.5, 1], style: 'melee', cut: {} },
 };
 export const GUN_IDS = Object.keys(SPECS);
@@ -86,7 +86,7 @@ export function makeGun(id) {
   const ej = new THREE.Object3D(); ej.position.set(0.02, Math.max(0.01, muz[1] - 0.03), (T.anchors.sight[2] || 0) * 0.5); group.add(ej); parts.eject = ej;
   const sight = T.anchors.sight, fore = T.anchors.fore || [0, 0, 0], magBox = parts.mag ? new THREE.Box3().setFromObject(parts.mag) : null, lmag = magBox && !parts.proxyMag ? magBox.getCenter(new THREE.Vector3()).setY(magBox.min.y).toArray() : [0, -0.14, 0.02];
   group.updateMatrixWorld(true);
-  const out = { id: key, style: spec.style, melee: spec.style === 'melee', group, parts, rhand: [0, 0, 0.012], lhand: [fore[0] + (spec.fore ? spec.fore[2] : 0), fore[1] - 0.026, fore[2]], lmag, len: spec.len, sight: [sight[0], sight[1] + 0.006, sight[2]], sightY: sight[1],
+  const out = { id: key, style: spec.style, melee: spec.style === 'melee', group, parts, rhand: [0, 0, 0.012], lhand: [fore[0] + (spec.fore ? spec.fore[2] : 0), fore[1] - 0.026, fore[2]], lmag, len: spec.len, butt: spec.hand[0] * spec.len, sight: [sight[0], sight[1] + 0.006, sight[2]], sightY: sight[1],
     hip: [0.14, -0.12, -0.42], ads: [0, -(sight[1] + 0.012), -0.28 - sight[2] * 0 ], shell: { color: key === 'shotgun' ? 0xb23a2a : 0xc9a24a, len: key === 'shotgun' ? 0.07 : key === 'revolver' ? 0.04 : 0.03, r: key === 'shotgun' ? 0.01 : 0.005 }, proxyMag: !!parts.proxyMag };
   // ADS: the sight line over the camera axis, a comfortable distance behind the near plane
   out.ads = [-sight[0], -(sight[1] + 0.012), -0.3 - sight[2]];

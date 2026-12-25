@@ -123,7 +123,7 @@ export class Actor {
     const hp3 = A.hitphys, ho = hp3 && { from, dir: extra.dir3 || dir, impulse: extra.impulse ?? atk.kb * TUNE.kb * 0.35 * 70 * this.scale ** 3, point: extra.point, zone: extra.zone || atk.zone, limb: atk.limb, kind: extra.kind || (atk.snd === 'kick' || atk.snd === 'heavy' && /foot/.test(atk.limb || '') ? 'kick' : 'fist'), lethal: this.hp <= 0, armored };
     if (knock) {
       const r = hp3 ? hp3.hit(this, { ...ho, knock: true }) : null;
-      if (r === 'knock') { A.fx.play(this.hp <= 0 ? 'ko' : 'thud', 0.9); A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.9, [0.78, 0.66, 0.5], 1.6); if (this.hp <= 0) { A.combat.onKO(this); A.slowmo(0.28, 0.45); } }
+      if (r === 'knock') { A.fx.play(this.hp <= 0 ? 'ko' : 'thud', 0.9); A.fx.dustPuff(this.pos.x, this.pos.y, this.pos.z, 5, 0.9, [0.78, 0.66, 0.5], 1.6); if (this.hp <= 0) { A.combat.onKO(this); if (!from || from.isPlayer || this.isPlayer) A.slowmo(0.28, 0.45); } }
       else this.startDown(dir, atk.kb * TUNE.kb * 1.15, this.hp <= 0);
     }
     else if (!armored) {

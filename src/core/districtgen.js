@@ -148,7 +148,7 @@ export function genTower({ w, d, h, shaft = null, sill = 6, seed = 3 }) {
 // furnished for its use (ground floor a shop, upper floors flats). Nothing here is decoration over a solid block: collision is the same boxes that are drawn.
 // Local frame like genBuilding: centre, y = 0 ground, front = +1 faces +z (-1 is the same building turned 180 degrees).
 // Returns {S, door:{x,z,w,h}, floors, fh} (door is where the interact.door entity belongs, in the front wall plane).
-export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, kind = 'shop', roof = null, models = false }) {
+export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, kind = 'shop', roof = null, models = false, goods = '' }) {
   const K = KINDS[kind] || KINDS.shop, st = styleFor(rng(seed + 77), KINDS[kind] ? kind : 'shop');
   const S = new BoxSet(models), rand = rng(seed), T = .3, floors = Math.max(2, Math.round(h / 3.3)), fh = h / floors, H = fh * floors;
   const DW = 1.5, DH = 2.35, ops = [];   // ops[f] = openings per wall for storey f, heights relative to that storey's floor (wallBoxes assumes openings do not overlap along x)
@@ -214,7 +214,7 @@ export function genEnterable({ w, d, h, front = 1, wall = 'stucco1', seed = 1, k
   const rx0 = xb + 1.2, rx1 = x1 - .15;
   const doorways = [], f0 = S.list.length;   // furnish reports every partition doorway it cuts; [f0, f1) is the furniture, so tests can tell it from the structure
   const zFoot = z0 + LD + LF;   // front end of the stair flights: the landing strip in front of them is reserved on every storey, and the street door's swing and approach on the ground floor
-  for (let f = 0; f < floors; f++) furnish(S, { kind, f, rand, floors, room: { x0: rx0, x1: rx1, zb: z0 + .15, zf: z1 - .15, y: f * fh, fh, lane: 1.0, doorways, reserve: [{ x0: xa - .575 - .3, x1: xb + .575 + .3, z0: zFoot, z1: zFoot + 1.3 }, ...(f === 0 ? [{ x0: -(DW / 2 + .35 + .3), x1: DW / 2 + .35 + .3, z0: z1 - 1.8, z1: z1 + .01 }] : [])] } });
+  for (let f = 0; f < floors; f++) furnish(S, { kind, f, rand, floors, goods, room: { foot: zFoot, x0: rx0, x1: rx1, zb: z0 + .15, zf: z1 - .15, y: f * fh, fh, lane: 1.0, doorways, reserve: [{ x0: xa - .575 - .3, x1: xb + .575 + .3, z0: zFoot, z1: zFoot + 1.3 }, ...(f === 0 ? [{ x0: -(DW / 2 + .35 + .3), x1: DW / 2 + .35 + .3, z0: z1 - 1.8, z1: z1 + .01 }] : [])] } });
   const f1 = S.list.length;
   // street face: sign, awning and roof of this kind (all in the +z frame, flipped with the rest below)
   if (K.sign) signage(S, { kind, x: 0, w: Math.min(w - 1.2, 7), y: 2.9, z: d / 2 + .06, rand, bladeX: Math.min(w / 2 - .5, Math.min(w - 1.2, 7) / 2 + .35) });

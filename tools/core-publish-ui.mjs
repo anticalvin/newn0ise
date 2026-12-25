@@ -1,7 +1,7 @@
 // Real UI: build and save editable project, then publish and play it on a fresh offline profile.
 // CHROME=/path/to/chrome node tools/core-publish-ui.mjs
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, readdir, rm, stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -30,9 +30,10 @@ async function openEditor(b) {
   assert(await b.open('/core.html?start=blank',ready));
   await b.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:dir});
 }
+// Chrome reserves the final name with an empty file before it moves the download in: wait for one that has something in it and has stopped growing.
 async function awaitFile(ext) {
-  for(let i=0;i<300;i++) {const f=(await readdir(dir)).find(p=>p.endsWith(ext));if(f)return join(dir,f);await new Promise(r=>setTimeout(r,100));}
-  throw Error('No completed '+ext+' download');
+  for(let i=0,was=0;i<900;i++) {const f=(await readdir(dir)).find(p=>p.endsWith(ext));if(f){const n=(await stat(join(dir,f))).size;if(n&&n===was)return join(dir,f);was=n;}await new Promise(r=>setTimeout(r,100));}
+  throw Error('No completed '+ext+' download after 90 s: '+JSON.stringify(await readdir(dir)));
 }
 async function xmbItem(b,label) {
   const q=await b.eval(`[...document.querySelectorAll('.x-col.cur .x-item')].find(x=>x.querySelector('.x-lb')?.textContent===${JSON.stringify(label)})?.dataset.j`);

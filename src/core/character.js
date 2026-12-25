@@ -263,7 +263,7 @@ export class Character {
     // ---- locomotion ----
     const idle = 1 - k, br = Math.sin(this.t * 1.7), sway = Math.sin(this.t * 0.6);
     const bob = -(0.5 - 0.5 * Math.cos(this.ph * 2)) * 0.05 * k * (1 + rn) * (1 - gl);
-    const lean = Math.max(-0.1, Math.min(0.15, 0.015 * k + rn * 0.085 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a slight, capped forward lean: upright at a walk, a hint of drive at a sprint
+    const lean = Math.max(-0.1, Math.min(0.24, 0.015 * k + rn * 0.17 + s.leanF * 0.08)) - (s.depth > 0.6 ? 0.05 : 0);   // a capped forward lean: upright at a walk, driving forward at a sprint
     const sway1 = gl > 0.01 && this.gait ? this.gait.sway * gl : 0;   // the weight travels over the standing foot, the pelvis drops a touch on the free side
     set('bpos', sway1 * 0.022 * k, bob - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06) + br * 0.004 * idle, 0);
     set('body', 0, 0, s.leanR * 0.3 + sway * 0.008 * idle);
@@ -292,12 +292,13 @@ export class Character {
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
     const snA = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
     const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.86 + 0.12 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
+    const up = sstep((sp - 2.3) / 1);   // from a jog on, the elbows are bent and stay bent: only the shoulder swings
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.95 * Math.min(1, rn * 1.5) * k) + br * 0.01;
+      const tx = -snA * armAmp * sg * dA * (0.9 - .22 * up) + 0.05 + .1 * up + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 + 0.06 * Math.min(1, rn * 1.5) * k - 0.03 * Math.abs(sn) * k * (1 - rn)) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k * (1 - up) + 1.42 * up) + br * 0.01;   // running: elbows folded to about a right angle, hands swinging straight ahead
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
-      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = j === 2 ? .58 : .62; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
+      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = lerp(j === 2 ? .58 : .62, 1, up); AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.3 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
       if (this.gun && (this.handedness === 'right') === (i === 0)) {
@@ -317,7 +318,7 @@ export class Character {
         // swing dominant and attenuate imported sideways rotations in gait.
         const gait = this.model && s.onGround && !s.crouch && !s.act && b >= 6 ? k : 0;
         for (let q = 0; q < 3; q++) {
-          const blend = kw * (arm && s.onGround ? 1 - .55*k - .25*gl*rn : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
+          const blend = kw * (arm && s.onGround ? 1 - up : 1) * (arm && s.onGround ? 1 - .55*k - .25*gl*rn : 1) * (1 - gait * (q ? .9 : arm ? .8 : .55)) * (b >= 10 ? 1 - gl : 1 - 0.65 * gl);
           L[i + q] = lerp(L[i + q], C[i + q], blend);
         }
       }
@@ -325,6 +326,8 @@ export class Character {
       L[bp + 1] = (C[bp + 1] * (s.crouch ? 1 : 1 - gl)) - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
       L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
     }
+    // a hop is a hop: arms and knees go half as far as the clip throws them
+    if (clipOn && !s.onGround && !s.act && !s.riding && !s.swim && s.vy > -7) for (const [n, f] of [['uaR', .5], ['uaL', .5], ['thR', .72], ['thL', .72], ['shR', .8], ['shL', .8]]) { const i = BI[n] * 3; L[i] *= f; L[i + 1] *= f; L[i + 2] *= f; }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {
@@ -336,8 +339,8 @@ export class Character {
     // air
     if (this.airW > 0.001 && !clipOn) {
       const w = this.airW, up = s.vy > 0 ? 1 : 0, mix = (b, x, y, z) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      mix('thR', up ? -0.7 : -0.25, 0, -0.18); mix('shR', up ? 1.1 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
-      mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
+      mix('thR', up ? -0.5 : -0.22, 0, -0.08); mix('shR', up ? .8 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
+      mix('uaR', -0.3, 0, -0.28); mix('uaL', -0.1, 0, 0.28); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
       L[BI.bpos * 3 + 1] += (up ? 0.0 : 0.02) * w;
     }
     if (!s.onGround && !s.act && !s.riding && !s.swim) {
@@ -347,7 +350,7 @@ export class Character {
       add('thR', -.32 * fall, 0, -.12 * fall);
       add('thL', -.24 * fall, 0, .12 * fall);
       add('shR', .46 * fall, 0, 0); add('shL', .38 * fall, 0, 0);
-      if (!this.gun) for (const side of ['R','L']) add('ua'+side, -.4*fall, 0, (side==='R' ? -1 : 1)*fall*.45);
+      if (!this.gun) for (const side of ['R','L']) add('ua'+side, -.25*fall, 0, (side==='R' ? -1 : 1)*fall*.24);
     }
     if (s.riding) {
       const bend=.38+.32*s.landT+(s.crouch ? .38 : 0);
@@ -456,6 +459,8 @@ export class Character {
     { const h = s.hands, hw = h ? h.w : 0; this.handW = h ? hw : (this.handW || 0) * Math.exp(-14 * dt); if (h && !this.gun) { if (h.R) reachTo(this, this.armR, h.R, hw); if (h.L) reachTo(this, this.armL, h.L, hw); } }
     if (!this.gun || (this.aimW || 0) < 0.002) armsAvoidTorso(this);   // an arm never passes through the trunk (soma/limbs.js); with a gun the pose solver calls it before the item is oriented
     void prevPh;
+    /* looking at somebody without turning the body: the head goes first and the chest follows a little */
+    { const g = this.glance || 0; if (g || this.glanceW) { this.glanceW = (this.glanceW || 0) + (g - (this.glanceW || 0)) * Math.min(1, dt * 6); if (!g && Math.abs(this.glanceW) < .004) this.glanceW = 0; if (!this.poser) { this.headG.rotation.y += this.glanceW * .75; this.chest.rotation.y += this.glanceW * .22; } } }
     if (this.poser) { this.gaitLegW = 0; if (this.gait) this.gait.live = false; this.poser(this, dt); }   // sitting, dancing, working: somebody else holds the limbs (the streamed world's rig.js)
     if (this.model) this.model.sync();
   }

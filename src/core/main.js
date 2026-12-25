@@ -526,9 +526,12 @@ function frame(now) {
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
   if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;   // streets still arriving: that hitch says nothing about this machine
   acc += elapsed; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
-    if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
-    else if (fps < 44 && pr > floorPr) { pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
-    else if (fps < 24 && pr <= floorPr + 1e-6 && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
+    /* fewer pixels only help when the graphics card is what is slow. Each step down is checked a moment later: if it bought nothing the picture is made sharp again and left alone for a while */
+    const tried = app.prTry; app.prTry = null;
+    if (tried && fps < tried.fps * 1.07) { pr = tried.pr; app.prKeep = now + 9e4; renderer.setPixelRatio(pr); resize(); }
+    else if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
+    else if (fps < 44 && pr > floorPr && now > (app.prKeep || 0)) { app.prTry = { fps, pr }; pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
+    else if (fps < 24 && (pr <= floorPr + 1e-6 || now < (app.prKeep || 0)) && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
       app.perfLevel = (app.perfLevel || 0) + 1; app.env.shadow.level(app.perfLevel);
       const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }

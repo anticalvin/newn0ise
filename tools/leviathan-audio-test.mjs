@@ -119,7 +119,7 @@ test('game radio plays until an online station is really started, and online sta
   assert.equal(r.connectLive('uct', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url+'?layout=mini'); assert.equal(r.activeStation(), STATIONS[2], 'game radio goes on until Play is pressed');
   globalThis.document = { activeElement: null }; assert.equal(r.listenIn(), false); document.activeElement = r.liveFrame; assert.equal(r.listenIn(), true); assert.equal(r.activeStation(), null, 'one radio at a time'); delete globalThis.document;
   assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1);
-  w.shell.paused = true; r.checkLive(); assert.equal(removed, 0, 'the menu does not cut a station off'); w.shell.paused = false; w.driving = false; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null); r.preferredLive = null;
+  w.shell.paused = true; r.checkLive(); assert.equal(removed, 0, 'the menu does not cut a station off'); w.shell.paused = false; w.driving = false; r.checkLive(); assert.equal(removed, 0, 'it goes with you when you get out'); r.phone = false; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null); r.preferredLive = null;
   w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1); assert.equal(r.activeStation(), STATIONS[2], 'resume falls back to game music');
   assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini'); assert.equal(r.me.radio, 2);
   w.driving = false; r.checkLive(); assert.equal(r.liveFrame, null); w.driving = true;

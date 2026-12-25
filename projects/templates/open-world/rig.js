@@ -74,7 +74,7 @@ export class WorldRig {
     };
   }
   spawn(s) {
-    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: w.sim.palette(s) || (s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id)) }), body = w.sim.bodyOf(s); if (body) { ac.face = s.face0; ac.faceId = s.id; } if (!s.still?.beach) dress(ac, { ...lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }), ...(body ? { hat: body.hat, hatCol: body.hatCol, vest: body.tag === 'work' } : null) });
+    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: w.sim.palette(s) || (s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id)) }), body = w.sim.bodyOf(s); if (body) { ac.face = s.face0; ac.faceId = s.id; } if (!s.still?.beach) dress(ac, { ...lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }), ...(body ? { hat: body.hat, hatCol: body.hatCol, vest: body.tag === 'work' } : null), ...(s.carry ? { bag: s.carry } : null) });
     // Foot IK uses the full-resolution street, including the selected bridge deck.
     ac.groundFn=()=>ac.streetFloor;
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);
@@ -94,7 +94,7 @@ export class WorldRig {
       const s = sim.actors.get(id); if (!s) { this.drop(id); continue; }
       const d = Math.hypot(s.x - P.x, s.z - P.z), bz = busy(ac);
       if (w.tilePending(s.x,s.z) || d > this.far * (bz ? 1.8 : 1) || s.tier === 'far') { this.drop(id); continue; }
-      if ((bz || s.dead) && ac.posed) { ac.posed = null; ac.character.poser = null; }
+      ac.guided = false; if ((bz || s.dead) && ac.posed) { ac.posed = null; ac.character.poser = null; }
       if (ac.state === 'dead' || ac.hp <= 0) s.dead = true;
       if (bz || s.dead) {                                      // down, staggering or dead: the sim follows the body, and keeps the person still
         if (s.still) { ac.poseOverride = null; s.panic = Math.max(s.panic || 0, T + 8); w.sim.leave(s); }
@@ -103,7 +103,7 @@ export class WorldRig {
         continue;
       }
       const st = s.still || (s.trip?.go === 0 && s.trip.pose && Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) < .16 ? s.trip : null); if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
-      const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
+      ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
       else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = (s.panic > T || dd > 1.6) && !(s.injured && !gait(s.injured).run); ac.rock = s.injured ? gait(s.injured).rock * Math.sin(T * 6.2 + s.seed % 7) * Math.min(1, dd * 2) : 0; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
       else { ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; }
@@ -139,7 +139,9 @@ export class WorldRig {
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
     }
     if (P && P.ready) P.interp(al);
-    for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue; ac.render(al, dt); }
+    for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
+      /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */
+      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
     // the player's own body: out of health is out cold, until you get up (ko.js)
     const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }

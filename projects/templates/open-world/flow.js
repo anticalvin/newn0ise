@@ -11,14 +11,16 @@ export const footHour = (h, zone) => { const day = sm(5, 7.5, h) * (1 - sm(18.5,
 /* cars on the road by hour: two rushes, and a road that is never quite empty */
 export const roadHour = h => .14 + .62 * sm(5, 7, h) * (1 - sm(18.5, 23, h)) + .24 * Math.max(sm(6, 7, h) * (1 - sm(9, 10, h)), sm(15, 16.5, h) * (1 - sm(18, 19.5, h)));
 /* walkers to a kilometre of pavement, by zone, before the pull of the shops */
-const FEET = { centre: 62, kasi: 48, beach: 40, industrial: 18, rail: 16, suburb: 15 };
+const FEET = { centre: 88, kasi: 74, beach: 56, industrial: 48, rail: 30, suburb: 40, harbour: 36, under: 24 };
 export const feetOn = (zone, pull, hour) => (FEET[zone] || 6) * (1 + 1.6 * (pull || 0)) * footHour(hour, zone);
 /* cars to a kilometre of road, by class: what a lane carries without standing still */
-const WHEELS = { motorway: 34, trunk: 32, primary: 30, secondary: 25, tertiary: 17, residential: 5, unclassified: 6, living_street: 3 };
+const WHEELS = { motorway: 38, trunk: 36, primary: 36, secondary: 32, tertiary: 24, residential: 7, unclassified: 9, living_street: 3 };
 export const wheelsOn = (cls, hour) => { const link = /_link$/.test(cls || ''), k = (cls || '').replace('_link', ''); return (WHEELS[k] || 0) * (link ? .4 : 1) * roadHour(hour); };
-export const REACH = { foot: 230, car: 330 }, MOST = { foot: 250, car: 120 };
+/* a square whose plan is still being made: the shops on the street say what kind of street it is, so nobody waits for the plan to have company */
+export const guess = e => (e.pull || 0) > .3 ? 'centre' : /^(primary|secondary|tertiary|pedestrian)$/.test(e.c) ? 'kasi' : 'suburb';
+export const REACH = { foot: 230, car: 330 }, MOST = { foot: 300, car: 120 };
 /* the street you are on matters most: how much more, or less, a street this far off should hold */
-export const nearer = d => d < 70 ? 2.4 : d < 130 ? 1.6 : .75;
+export const nearer = d => d < 70 ? 3.1 : d < 130 ? 1.7 : .7;
 /* may somebody appear at this distance? At first, anywhere but on top of you; after that only where you are not looking, or far enough off to be small. ahead: -1 behind you to 1 in front */
 export const unseen = (kind, d, ahead, first) => first ? d > (kind === 'car' ? 26 : 9) : kind === 'car' ? d > 215 || ahead < .1 && d > 95 : d > 165 || ahead < .1 && d > 45;
 
@@ -27,11 +29,11 @@ export class Flow {
   clear() { const A = this.sim?.actors; if (A) for (const id of this.ids) { const a = A.get(id); if (a && !a.rig) A.delete(id); } this.ids.clear(); this.sim = null; this.last = null; }
   /* the streets within reach, each with the number it should carry */
   streets(f, hour) {
-    const w = this.w, G = w.graph, foot = [], car = [], seen = new Set(), R = REACH.car, at = (x, z) => { const t = w.tileAt(x, z); if (!t || t.state !== 'ready') return null; const p = w.stage?.sets.get(t.key)?.L.at; return p ? p(x - t.ox, z - t.oz)?.zone ?? 'open' : w.region ? null : 'open'; };
+    const w = this.w, G = w.graph, foot = [], car = [], seen = new Set(), R = REACH.car, at = (x, z) => { const t = w.tileAt(x, z); if (!t || t.state !== 'ready') return null; const p = w.stage?.sets.get(t.key)?.L.at; return p ? p(x - t.ox, z - t.oz)?.zone ?? 'open' : w.region ? '' : 'open'; };
     for (let i = Math.floor((f.x - R) / 128); i <= Math.floor((f.x + R) / 128); i++) for (let j = Math.floor((f.z - R) / 128); j <= Math.floor((f.z + R) / 128); j++) for (const e of G.cells.get(i + ',' + j) || []) {
       if (seen.has(e)) continue; seen.add(e); if (e.len < 6 || G.closed.has(e.way)) continue; const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, d = Math.hypot(x - f.x, z - f.z); if (d > R) continue;
       if (e.cls.car && e.len > 18 && e.c !== 'service' && e.c !== 'track') { const n = wheelsOn(e.c, hour) * e.len / 1000 * (direction(e.r) ? .8 : 1) * (d < 150 ? 1.5 : 1); if (n > 0) car.push([e, n, d]); }
-      if (d < REACH.foot && pedestrianRoad(e) && !(e.r.deck || e.r.tunnel === 'yes')) { const zone = at(x, z); if (zone && walkable(G, e)) foot.push([e, feetOn(zone, e.pull, hour) * e.len / 1000 * (e.cls.car ? 1 : .6) * nearer(d), d]); }
+      if (d < REACH.foot && pedestrianRoad(e) && !(e.r.deck || e.r.tunnel === 'yes')) { const known = at(x, z), zone = known === '' ? guess(e) : known; if (zone && walkable(G, e)) foot.push([e, feetOn(zone, e.pull, hour) * e.len / 1000 * (e.cls.car ? 1 : .6) * nearer(d), d]); }
     }
     return { foot, car };
   }

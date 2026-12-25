@@ -25,7 +25,7 @@ export const CAST = [
   { sex: 'female', suit: ['mindfront_f_dress_03', '#b5442f'], shoes: ['toigo_flats', '#2a2420'], hair: ['afro01', '#17130f'] },
   { sex: 'male', also: 'crew', top: ['elvs_crude_t-shirt_male', '#d9d2c6'], bottom: ['punkduck_male_classic_jeans', '#34455c'], shoes: ['punkduck_running_shoes_01', '#e4e4e0'] },
   { sex: 'female', tag: 'rough', years: .74, build: .36, dyes: WORNOUT, outer: ['mindfront_cardigan_long_open_front', '#5a4c40'], top: ['janexx_old_female_sweater', '#5c6470'], bottom: ['toigo_long_full_skirt', '#47402f'], shoes: ['punkduck_winter_boots', '#2f2a26'], head: ['mindfront_knitted_hat_01', '#6d3f3b'] },
-  { sex: 'male', tag: 'law', years: .5, top: ['elvs_male_shirt_tie_tucked1', '#26364d'], bottom: ['elvs_emt_uniform_pants_male', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_male', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short01', '#17130f'], dyes: ['#26364d'] },
+  { sex: 'male', tag: 'law', years: .5, top: ['elvs_male_shirt_tie_tucked1', '#4d6a96'], bottom: ['elvs_emt_uniform_pants_male', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_male', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short01', '#17130f'], dyes: ['#4d6a96'] },
   { sex: 'male', also: 'crew', outer: ['elvs_hooded_sweat_jacket1', '#3a3f48'], top: ['elvs_crude_t-shirt_male', '#c9c4b8'], bottom: ['elvs_jeans_straight_leg', '#26303f'], shoes: ['punkduck_tennis_shoes', '#e8e6e0'] },
   { sex: 'female', top: ['joepal_crude_t-shirt_female', '#d9a72e'], bottom: ['elvs_jeans_bootcut', '#3a4f6c'], shoes: ['punkduck_running_shoes_01', '#c9c4b8'], hair: ['ponytail01', '#1d1712'] },
   { sex: 'male', years: .72, top: ['elvs_male_shirt_untucked_bd1', '#c4d0d8'], bottom: ['toigo_wool_pants', '#4c4a46'], shoes: ['mindfront_shoes_oxford_male', '#2a2018'], head: ['elvs_male_flat_cap1', '#6a6152'], hair: ['short01', '#8d8a84'] },
@@ -37,7 +37,7 @@ export const CAST = [
   { sex: 'male', suit: ['male_worksuit01', '#c8641c'], tag: 'work', dyes: ['#c8641c', '#2b4f7a'], shoes: ['shoes06', '#2a2420'], head: ['mindfront_patrol_cap', '#23415f'] },
   { sex: 'female', suit: ['female_elegantsuit01', '#5a4a6a'], shoes: ['toigo_flats', '#1c1814'], hair: ['bob02', '#1a1410'] },
   { sex: 'male', also: 'crew', top: ['toigo_fisherman_sweater', '#39556b'], bottom: ['mindfront_male_trousers_2', '#4a4234'], shoes: ['mindfront_shoes_biker_boots_male', '#2a2420'], head: ['elvs_slouchy_beanie1', '#8e2f28'] },
-  { sex: 'female', tag: 'law', years: .46, top: ['toigo_basic_tucked_t-shirt', '#26364d'], bottom: ['elvs_emt_uniform_pants_female', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_female', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short03', '#17130f'], dyes: ['#26364d'] },
+  { sex: 'female', tag: 'law', years: .46, top: ['toigo_basic_tucked_t-shirt', '#4d6a96'], bottom: ['elvs_emt_uniform_pants_female', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_female', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short03', '#17130f'], dyes: ['#4d6a96'] },
   { sex: 'female', years: .78, top: ['mindfront_knitted_sweater_02', '#8a5f78'], bottom: ['toigo_long_full_skirt', '#4c4438'], shoes: ['elvs_flatshoe_plain1', '#2f2a26'], hair: ['short03', '#a29d94'] },
   { sex: 'male', suit: ['male_casualsuit04', '#39556b'], shoes: ['punkduck_comfortable_sneakers', '#dcdad2'], hair: ['afro01', '#120f0c'] },
 ];

@@ -13,8 +13,8 @@ test('dashboard radio remains compact on automatic entry, expands only explicitl
  assert.equal(q('.z-live-panel').hidden,true,'automatic entry never expands the provider');
  assert.equal(q('.z-live-title').textContent,'UCT Radio');assert.equal(q('.z-live-state').textContent,'Live player · open');
  assert.equal(q('[data-z-live=player]').attrs['aria-expanded'],'false');
- shell.radioExpanded=true;shell.liveRadio();assert.equal(q('.z-live-panel').hidden,false);assert.match(q('.z-live-status').textContent,/if unavailable choose Game radio/i);assert.equal(q('[data-z-live=player]').attrs['aria-expanded'],'true');
+ shell.radioExpanded=true;shell.liveRadio();assert.equal(q('.z-live-panel').hidden,false);assert.match(q('.z-live-status').textContent,/if unavailable choose Offline music/i);assert.equal(q('[data-z-live=player]').attrs['aria-expanded'],'true');
  shell.radioPicker=true;shell.liveRadio();assert.equal(q('.z-live-panel').hidden,true,'station cards do not overlap expanded player');
- shell.radioPicker=false;radio.liveFallback=true;radio.liveFrame=null;shell.liveRadio();assert.equal(q('.z-live-title').textContent,'Goldreef FM');assert.equal(q('.z-live-state').textContent,'Game fallback · tune');
+ shell.radioPicker=false;radio.liveFallback=true;radio.liveFrame=null;shell.liveRadio();assert.equal(q('.z-live-title').textContent,'Goldreef FM');assert.equal(q('.z-live-state').textContent,'Offline music · tune');
  w.ready=false;shell.liveRadio();assert.equal(shell.$.liveRadio.hidden,true);assert.equal(q('.z-live-panel').hidden,true);
 });

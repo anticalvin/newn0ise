@@ -41,7 +41,7 @@ export class Hotels {
   answer(v) {
     const i = this.i, w = this.w, H = i.H, g = this.guard(); if (!H || !g) return; const L = i.log(H.I.id);
     if (v === 'pay') { if (!w.life.daily.spend(120)) return; L.pass = 1; return w.say('“I saw nothing. I am looking at the plant.”', 3400); }
-    const ok = bluff(h1(H.I.seed + +v * 7, i.day * 9 + (L.tries || 0), 815), { armed: w.brawl.weapon !== 'fists', tries: L.tries || 0 }); L.tries = (L.tries || 0) + 1; if (ok) { L.pass = 1; return w.say('“Go on up, then.”', 2800); }
+    const ok = bluff(h1(H.I.seed + +v * 7, i.day * 9 + (L.tries || 0), 815), { armed: w.brawl.gunOut, tries: L.tries || 0 }); L.tries = (L.tries || 0) + 1; if (ok) { L.pass = 1; return w.say('“Go on up, then.”', 2800); }
     if (L.tries < 2) return w.say('“No. Try the truth, or try the door.”', 3400); L.guardOut = 1; i.alert(g);
   }
   /* the person behind the desk */

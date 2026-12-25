@@ -1,0 +1,13 @@
+// Quiet takedowns, counters and the last hit. Run: node tools/takedown-test.mjs
+import assert from 'node:assert';
+import { behind, sees, Takedown, OPEN } from '../projects/templates/open-world/takedown.js';
+let n = 0; const test = (name, f) => { f(); n++; console.log('  ok  ' + name); };
+const man = (x, z, yaw, calm = true) => { const ac = { hp: 70, state: 'free', pos: { x, y: 0, z }, yaw, hit: null, receiveHit(f, A, d, e) { this.hp -= A.dmg; this.hit = e; return 'knock'; } }; return { calm, ac, who: { x, z } }; };
+const world = foes => { const said = [], rep = [], slow = [], w = { walker: { x: 0, z: 0, y: 0, duck: true }, life: { foes }, sim: { time: 100 }, a: { player: {}, slowmo: (...q) => slow.push(q) }, say: s => said.push(s) }, b = { w, weapon: 'fists', report: (...q) => rep.push(q) }; return { w, b, t: b.down = new Takedown(b), said, rep, slow }; };
+test('behind means at their back and close', () => { assert(behind({ x: 0, z: 0 }, { x: 0, z: 1.2, yaw: 0 })); assert(!behind({ x: 0, z: 0 }, { x: 0, z: 1.2, yaw: Math.PI })); assert(!behind({ x: 0, z: 0 }, { x: 0, z: 1.2, yaw: Math.PI / 2 })); assert(!behind({ x: 0, z: 0 }, { x: 0, z: 3, yaw: 0 })); });
+test('crouched behind a man who has not noticed: he goes down and nobody hears', () => { const m = man(0, 1.2, 0), q = world([m]); assert(q.t.quiet()); assert(m.ac.hp <= 0 && m.who.dead); assert(m.ac.hit.unblockable); assert.equal(q.rep.length, 0); assert.equal(q.said[0], 'Nobody heard'); });
+test('not standing up, not from the front, not once he is fighting, not with a gun out', () => { let q = world([man(0, 1.2, 0)]); q.w.walker.duck = false; assert(!q.t.quiet()); q = world([man(0, 1.2, Math.PI)]); assert(!q.t.quiet()); q = world([man(0, 1.2, 0, false)]); assert(!q.t.quiet()); q = world([man(0, 1.2, 0)]); q.b.weapon = 'pistol'; assert(!q.t.quiet()); });
+test('a mate looking that way sees it, one looking away does not', () => { assert(sees({ x: 0, z: 8, yaw: Math.PI }, { x: 0, z: 1 })); assert(!sees({ x: 0, z: 8, yaw: 0 }, { x: 0, z: 1 })); const q = world([man(0, 1.2, 0), man(0, 8, Math.PI)]); q.t.quiet(); assert.equal(q.rep.length, 1); });
+test('a counter counts once and runs out', () => { const q = world([]); assert.equal(q.t.counter(), null); q.t.turned(); assert(q.t.counter().dmg > 1.5); assert.equal(q.t.counter(), null); q.t.turned(); q.t.update(OPEN + .1); assert.equal(q.t.counter(), null); });
+test('only the last one still fighting gets the slow end', () => { const a = man(1, 1, 0, false), b = man(2, 2, 0, false), q = world([a, b]); a.ac.hp = 0; assert(!q.t.fell(a.who)); b.ac.hp = 0; assert(q.t.fell(b.who)); assert.equal(q.slow.length, 1); assert(!q.t.fell({})); });
+console.log(n + ' passed');

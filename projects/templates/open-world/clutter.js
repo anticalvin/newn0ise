@@ -5,7 +5,7 @@ import { doorway } from './homeplan.js';
 import { BRANDS } from './brands.js';
 import { stallShape } from './market.js';
 import * as THREE from 'three';
-import { inShadow } from './ground.js';
+import { pierce } from './ground.js';
 import { h1, kit } from './stalls.js';
 import { CLASSES, carriageWidth, parkingOffset } from './roads.js';
 import { facadeStyle } from './buildings.js';
@@ -18,7 +18,7 @@ import { MOTELS, LOT, WALLS, SIGN, motels, rooms, floorOf, lightMotels } from '.
 export const CELL = 100, FULL = 90, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
 const MINIBUS = [0xf3eee1, 0xeceae4, 0xf3eee1, 0xb9bcbe, 0xe7dfc8, 0x7b1f26, 0x9fb4c4];   // most minibus taxis are white, some silver, sand, maroon or pale blue
-const MODELS = [['sedan', 2], ['metro', 4], ['hatch', 6], ['suv', 4], ['bakkie', 3], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
+const MODELS = [['sedan', 2], ['metro', 3], ['hatch', 4], ['citi', 3], ['cross', 3], ['suv', 3], ['estate', 1], ['mpv', 2], ['exec', 1], ['bakkie', 2], ['dcab', 2], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
 export const modelFor = r => { let q = r * MW; for (const [m, w] of MODELS) if ((q -= w) <= 0) return m; return 'sedan'; };
 /* how busy the kerbs are and what stands on the pavement, by place */
 const PLACE = { capetown: { cars: .62, trees: .30, poles: .55 }, johannesburg: { cars: .5, trees: .5, poles: .6 }, durban: { cars: .52, trees: .5, poles: .6 }, other: { cars: .3, trees: .22, poles: .8 } };
@@ -43,7 +43,7 @@ export function* planning(tile, region, H, near, ok) {
       let lo = 1e9, hi = -1e9, fit = true; for (let a = -4; a <= 4 && fit; a++) for (let b = -3; b <= 3 && fit; b++) { const X = x + p.dx * a / 4 * LOT[0] + nx * b / 3 * LOT[1], Z = z + p.dz * a / 4 * LOT[0] + nz * b / 3 * LOT[1], y = H(X, Z); lo = Math.min(lo, y); hi = Math.max(hi, y); fit = on(X, Z) && hi - lo < 1.1 && ok(X, Z, false, 1.4) && near(X, Z, r.id) > .5; } if (!fit) continue; out.inns.push([x, hi, z, Math.atan2(nx, nz), Math.floor(h1(seed, n, 197) * MOTELS.length)]); break; } }
     if (open) continue;   // the rest is for streets
     if (park != null) for (const sd of [-1, 1]) { const bias = .55 + .9 * h1(seed, sd, 3); for (let s = 9, n = 0; s < at - 8; s += 5.9, n++) { const q = h1(seed, n, 11 + sd); if (q > P.cars * bias * (home ? .72 : 1)) continue; const p = pos(s), [x, z] = side(p, park * sd); if (!on(x, z) || near(x, z, r.id) < 5.5) continue;
-      const m = modelFor(h1(seed, n, 17 + sd)), flip = r.oneway === 'yes' || h1(seed, n, 19) > .12 ? sd : -sd; if (!ok(x + -p.dz * sd * .7, z + p.dx * sd * .7, true)) continue;
+      const m = modelFor(h1(seed, n, 17 + sd)), flip = r.oneway === 'yes' || h1(seed, n, 19) > .12 ? sd : -sd; if (!ok(x + -p.dz * sd * .7, z + p.dx * sd * .7, true, .5, Math.atan2(p.dx, p.dz))) continue;
       out.cars.push([x, H(x, z), z, Math.atan2(p.dx, p.dz) + (flip < 0 && r.oneway !== 'yes' ? 0 : flip > 0 && r.oneway !== 'yes' ? Math.PI : 0) + (h1(seed, n, 23) - .5) * .07, m, PAINTS[Math.floor(h1(seed, n, 29) * PAINTS.length)]]); } }
     // wires run down one side of a street; the city centre has them underground
     const sdP = h1(seed, 5) > .5 ? 1 : -1; if (h1(seed, 7) < P.poles * (home ? 1 : main ? .35 : .6)) { let last = null; for (let s = 6; s < at - 3; s += 42) { const p = pos(s), [x, z] = side(p, (hw + 1.62) * sdP); if (!on(x, z) || near(x, z, r.id) < .8 || !ok(x, z)) { last = null; continue; } const y = H(x, z), yaw = Math.atan2(p.dx, p.dz), c = [x, y, z, yaw]; out.poles.push(c); if (last && Math.hypot(last[0] - x, last[2] - z) < 48) out.wires.push([last, c]); last = c; } }
@@ -139,18 +139,22 @@ const ROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1,
 
 export class Clutter {
   constructor(world) { this.w = world; this.sets = new Map(); this.t = 0; this.stats = { cars: 0, poles: 0, trees: 0 }; }
-  mats() { if (this.m) return; this.m = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); this.fleet.sports = fleetModel('sports'); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
+  mats() { if (this.m) return; this.m = pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); this.fleet.sports = fleetModel('sports'); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
   /* distance past the kerb of the nearest car road that is not `id` */
   gap(x, z, id) { return roadGap(this.w.graph.cells, x, z, id); }
   build(t, H) { const g = this.lay(t, H); let r; do r = g.next(); while (!r.done); return r.value; }
   /* the same a little at a time, for the loader */
   *lay(t, H) {
     this.mats(); const w = this.w, ox = t.ox, oz = t.oz, doors = (t.places?.userData?.fronts || []), lamps = t.lampPoints || [], car = w.car;
-    const free = (x, z, veh, r = .5) => { const X = x + ox, Z = z + oz; if (doorway(X, Z, .4) || w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
+    /* the whole car has to fit, nose, tail and doors, not only its middle */
+    const fits = (X, Z, yaw, y) => { const s = Math.sin(yaw), c = Math.cos(yaw); for (const v of [-2.35, -1.1, 0, 1.1, 2.35]) for (const u of [-.98, .98]) if (w.bi.resolve(X + u * c + v * s, Z - u * s + v * c, .08, null, y).moved) return false; return true; };
+    const free = (x, z, veh, r = .5, yaw = null) => { const X = x + ox, Z = z + oz; if (veh && yaw !== null && !fits(X, Z, yaw)) return false; if (doorway(X, Z, .4) || w.stage?.taken(t, x, z, veh ? .2 : .6) || w.bi.resolve(X, Z, veh ? .25 : r).moved || (w.surfaceOn && w.surface.classAt(X, Z) === 2) || w.life.stalls.near(X, Z, veh ? 4.5 : 3.4)) return false; if (!veh && lamps.some(l => Math.abs(l[0] - x) < 1.1 && Math.abs(l[2] - z) < 1.1)) return false; void doors; return true; };
     const L = yield* planning(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
+    /* no car stands through somebody's fence: the whole length of it is looked at, and a car that would touch one is not there */
+    { const st = w.stage, walls = st ? c => st.boxes(c[0] + ox, c[2] + oz, 3.6).filter(q => q.wall || q.of?.[7]) : null, hits = (c, l) => { const n = Math.sin(c[3]), k = Math.cos(c[3]); return l.some(q => { const a = 2 * Math.atan2(q.q[1], q.q[3]), hl = Math.max(q.h[0], q.h[2]), y = q.h[0] >= q.h[2] ? a : a + Math.PI / 2; for (let t = -1; t <= 1; t += .25) { const X = q.c[0] + Math.cos(y) * hl * t - ox - c[0], Z = q.c[2] - Math.sin(y) * hl * t - oz - c[2]; if (Math.abs(X * k - Z * n) < 1.12 && Math.abs(X * n + Z * k) < 2.3) return true; } return false; }); }; if (walls) L.cars = L.cars.filter(c => { const l = walls(c); return !l.length || !hits(c, l); }); }
     yield; L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
     yield; for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);
-    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = this.fleet?.[m] ? m : modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z), z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
+    for (const [x, z, yaw, m, r, up = 0] of w.stage?.sets.get(t.key)?.L.cars || []) { if (!up && !fits(x + ox, z + oz, yaw)) continue; const model = this.fleet?.[m] ? m : modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z) + up, z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };
     for (const c of L.cars) cell(c[0], c[2]).cars.push(c); for (const c of L.small) cell(c[0], c[2]).small.push(c);

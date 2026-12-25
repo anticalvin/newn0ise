@@ -1,10 +1,10 @@
 // The way home: a lit lobby cut into each building's own street wall, a lift you walk into, and flats in Johannesburg and Durban. The penthouse itself is penthouse.js. Numbers live in homeplan.js.
 import * as THREE from 'three';
 import { Kit, weld } from './stage.js';
-import { inShadow } from './ground.js';
+import { inShadow, HOLE } from './ground.js';
 import { suite } from './penthouse.js';
 import { parking } from './parking.js';
-import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
+import { HOMES, LOBBY, FLATS, DRESS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
 /* each city's own finish: colours in the lobby kit and what they become */
 const PAINT = {
@@ -46,7 +46,7 @@ function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map)
 export function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
 
 export class Homes {
-  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = { uHole: { value: new THREE.Vector4() }, uHoleYaw: { value: 0 }, uHoleY: { value: new THREE.Vector2() } }; this.at = null; }
+  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = HOLE; this.at = null; }
   get here() { return HOMES[this.w.regionKey] || null; }
   get door() { const h = this.here; if (!h) return null; const p = toWorld(h, 0, 1.3); return { x: p.x, z: p.z }; }
   ready() { const h = this.here, t = h && this.w.tiles.get(h.tile); return !!(t?.hf && t.data && !this.w.tilePending(h.x, h.z)); }
@@ -78,7 +78,7 @@ export class Homes {
   wall() { const L = this.L; if (!L) return; this.cut(L, L.angle, [0, 0, 5, 5.7], L.y - 1, L.y + 3.2); const P = this.w.pitU; if (!this.w.storeActive) { const c = toWorld(L, 0, -1.2); this.pit = { x: c.x, z: c.z }; P.uPitYaw.value = L.angle; } this.move(); }
   staff() { const w = this.w, L = this.L, p = toWorld(L, -3.1, -3.05), pal = { bree: { jacket: 0x2d3b36, pants: 0x20242a, trim: 0xb08b51, skin: 0x6e452e }, jozi: { jacket: 0x34506b, pants: 0x2a2c30, trim: 0xc9b26a, skin: 0x553422 }, salt: { jacket: 0xb0563f, pants: 0x34313a, trim: 0xe2c25c, skin: 0x9a6a48 } }[L.h.look], ac = w.a.combat.add('civilian', p.x - w.origin.x, p.z - w.origin.z, L.angle, { y: L.y + .016, palette: pal }); ac.brain = null; ac.noRespawn = ac.civilian = true; ac.name = L.h.host[0]; ac.streetFloor = () => L.y + .016; ac.groundFn = () => ac.streetFloor; this.host = ac; }
   unstaff() { if (this.host) this.w.a.combat.remove(this.host); this.host = null; }
-  drop() { this.unstaff(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
+  drop() { this.unstaff(); this.ride?.next?.dispose?.(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
   leave() { this.drop(); }
   /* ---- in and out of the front door, without a cut ---- */
   enter() { const w = this.w, L = this.L; if (!L || w.home) return false; if (w.storeActive) w.deactivateStore(); w.home = L; w.a.camera.near = .06; w.a.camera.updateProjectionMatrix(); w.hud.querySelector('#ghome').textContent = 'Street'; return true; }
@@ -89,8 +89,11 @@ export class Homes {
   stand(h, u, v, face) { const w = this.w, p = toWorld(h, u, v), a = (h.yaw ?? h.angle) + face; Object.assign(w.walker, { ...p, y: h.y + .02, vx: 0, vy: 0, vz: 0, speed: 0, yaw: a }); w.a.cam.yaw = a + PI; w.a.cam.pitch = .06; }
   /* you turn round to watch the doors, as everybody does */
   face(yaw, dt) { const w = this.w, c = w.a.cam, d = Math.atan2(Math.sin(yaw + PI - c.yaw), Math.cos(yaw + PI - c.yaw)), k = 1 - Math.exp(-5 * dt); c.yaw += d * k; c.pitch += (.02 - c.pitch) * k; w.walker.yaw = c.yaw - PI; }
+  room(L) { return L.h.flat === 'suite' ? suite(this.w) : this.flat(L.h); }
+  /* the rooms upstairs are built while the lift is moving, and their materials readied, so the doors open on them and not on a black screen */
+  prepare(R) { R.asked = true; const w = this.w, h = R.next = this.room(this.L); if (h) try { w.a.renderer.compileAsync?.(h.group, w.a.camera, w.a.scene)?.catch?.(() => {}); } catch {} }
   up() {
-    const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = L.h.flat === 'suite' ? suite(w) : this.flat(L.h); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
+    const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = this.ride?.next || this.room(L); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
       h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); });
   }
   /* the stairs down the back to where your cars are, and the ramp out of it */
@@ -101,7 +104,15 @@ export class Homes {
     if (jozi) { R.box(0, 2.62, 0, 6.4, .12, 7.2, 0xe9e4d8); R.box(2.01, 1.08, 3.5, 1.06, 2.16, .06, 0x6a4a35); R.box(1.62, 1.05, 3.45, .05, .14, .05, 0xc9c4b8); R.box(-.6, 2.5, .3, .3, .06, .3, 0xffedc8, true); R.box(-1.9, .02, 1.1, 1.9, .02, 1.5, 0x8a4f3a); }
     else { R.box(0, 2.77, .85, 6.5, .12, 7.5, 0xf1eee2); R.box(0, .43, 4.47, 1.3, .86, .1, 0xbacdc1); R.box(0, .89, 4.47, 1.3, .06, .16, 0x547975); R.box(3.03, 1.06, 1.3, .05, 2.12, .95, 0x547975); R.box(2.98, 1.05, .95, .05, .14, .05, 0xc9c4b8); R.box(-.4, 2.66, .4, .34, .06, .34, 0xffedc8, true); R.box(-.4, .02, .5, 2.3, .02, 1.6, 0x5b8a92); }
     R.finish(F.lamps); const solid = [...F.solid, ...R.solid]; this.cut({ x: o.x, z: o.z }, angle, F.hole, y - .1, y + F.high + .1); R.g.position.set(o.x - w.origin.x, y, o.z - w.origin.z); R.g.rotation.y = angle;
-    const me = { x: o.x, z: o.z, y, angle, name: h.name, small: true, group: R.g, spots: F.spots, enter: F.enter, face: F.face, groundAt: () => y + .01, dispose: () => R.dispose() }; me.resolve = (X, Z) => { let [u, v] = toHome(me, X, Z); [u, v] = clear(u, v, solid, .26); u = Math.max(-F.half + .26, Math.min(F.half - .26, u)); v = Math.max(F.back + .26, Math.min(F.front - .26, v)); const p = toWorld(me, u, v); return { ...p, moved: Math.hypot(p.x - X, p.z - Z) > 1e-4 }; }; return me;
+    const me = { x: o.x, z: o.z, y, angle, name: h.name, small: true, group: R.g, spots: F.spots, enter: F.enter, face: F.face, groundAt: () => y + .01, dispose: () => { me.gone = true; me.extra?.dispose(); R.dispose(); } }; this.dress(me, h.flat, F, solid); me.resolve = (X, Z) => { let [u, v] = toHome(me, X, Z); [u, v] = clear(u, v, solid, .26); u = Math.max(-F.half + .26, Math.min(F.half - .26, u)); v = Math.max(F.back + .26, Math.min(F.front - .26, v)); const p = toWorld(me, u, v); return { ...p, moved: Math.hypot(p.x - X, p.z - Z) > 1e-4 }; }; return me;
+  }
+  /* the things that make it yours come from the same kit as every other house. That kit may still be on its way when you wake up, so they are set down when it arrives. */
+  dress(me, name, F, solid) {
+    const D = DRESS[name], I = this.w.indoors; if (!D || !I?.furnish) return; const set = () => { if (me.gone || me.extra || !I.furn.ok) return; const R = new Room(this.kit, 'dressing'); for (const [m, x, z, r, b, hang] of D.things) { const q = I.furn.m[m]; if (!q) continue; this.kit.extra[m] ||= q; R.put(m, x, z, r, !!b, hang ? hang - (q.b[4] + q.b[1]) / 2 : 0); }
+      const [a, b] = D.bulbs, n = 15; for (let i = 0; i < n; i++) { const t = i / (n - 1), sag = Math.sin(t * PI * 3) ** 2 * .1; R.box(a[0] + (b[0] - a[0]) * t, a[1] - sag, a[2] + (b[2] - a[2]) * t, .045, .06, .045, i % 3 ? 0xffd89a : 0xffb765, true); }
+      { const [cols, x0, x1, z0, z1, bx, bz] = D.boards, W = .24; for (let x = x0, i = 0; x < x1 - .02; x += W, i++) { const w = Math.min(W, x1 - x), from = x + w > bx ? bz : z0, cut = from + (z1 - from) * (.28 + .44 * ((i * 7 % 5) / 5)); R.box(x + w / 2, .006, (from + cut) / 2, w - .008, .012, cut - from - .008, cols[i % 3]); R.box(x + w / 2, .006, (cut + z1) / 2, w - .008, .012, z1 - cut - .008, cols[(i + 1) % 3]); }
+        R.box(x0 - .005, 1.3, (z0 + z1) / 2, .012, 2.58, z1 - z0, D.wall); R.box(x0 + .012, .06, (z0 + z1) / 2, .025, .12, z1 - z0, D.skirt); R.box(x1 - .012, .06, (bz + z1) / 2, .025, .12, z1 - bz, D.skirt); const [xs, z, y, h, col] = D.drapes; for (const x of xs) for (let k = -2; k < 3; k++) R.box(x + k * .06, y, z + (k & 1 ? .025 : 0), .062, h, .05, k & 1 ? col : new THREE.Color(col).multiplyScalar(.86).getHex()); R.box((xs[0] + xs[1]) / 2, y + h / 2 + .02, z, xs[1] - xs[0] + .5, .03, .03, 0x3a332c); }
+      R.finish(F.lamps); solid.push(...R.solid); me.extra = R; me.group.add(R.g); }; if (I.furn.ok) set(); else I.furnish()?.then(set);
   }
   /* ---- what E does in the lobby ---- */
   use(id) {
@@ -115,7 +126,7 @@ export class Homes {
     if (d > 260 && !w.home) return this.drop(); this.move(); const L = this.L, me = w.walker, P = w.pitU; L.group.position.set(L.x - w.origin.x, L.y, L.z - w.origin.z); if (!w.storeActive && this.pit) { P.uPit.value.set(this.pit.x - w.origin.x, this.pit.z - w.origin.z, 5, 6.1); P.uPitYaw.value = L.angle; }
     L.group.visible = !w.home || !!w.home.lobby; const want = d < 45 && L.group.visible; if (want && !this.host) this.staff(); else if (!want && this.host) this.unstaff();
     const [u, v] = toHome(L, me.x, me.z), foot = !w.driving && !w.tour.mode && !w.god; if (!w.home && foot && Math.abs(me.y - L.y) < 1.2 && Math.abs(u) < .95 && v > 4 && v < 5.62) { const s = Math.sin(L.angle), c = Math.cos(L.angle); if (me.vx * s + me.vz * c < -.2 || v < 5) this.enter(); } else if (w.home === L && v > 5.66) this.out();
-    const R = this.ride; let to = 0; if (R) { R.t += dt; if (!R.down && R.t < 1.3) this.face(L.angle, dt); if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
+    const R = this.ride; let to = 0; if (R) { R.t += dt; if (!R.down && R.t < 1.3) this.face(L.angle, dt); if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > 1.35 && !R.asked) this.prepare(R); else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
     this.open += Math.max(-dt / RIDE.doors, Math.min(dt / RIDE.doors, to - this.open)); const e = this.open * this.open * (3 - 2 * this.open); this.leaves.forEach((o, i) => { o.position.x = (i ? 1 : -1) * (.36 + .62 * e); });
   }
 }

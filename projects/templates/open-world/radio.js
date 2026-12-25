@@ -104,7 +104,7 @@ export class Radio {
   /* what an online station needs to stay on: opening the phone, the map or the menu does not cut it off, since only you can press Play again */
   canStay() { const w = this.w, fx = w.a.fx; return !!(w.active && w.ready && w.mode === 'play' && !w.god && !w.profile && this.has() && !w.home && fx?.sound && fx.audio?.state === 'running' && globalThis.navigator?.onLine !== false); }
   /* The official player cannot start by itself, so nobody gets silence on getting in: game radio plays until you press Play in it. */
-  listenIn() { if (this.liveFrame && !this.heard && document.activeElement === this.liveFrame) { this.heard = true; this.hush(); return true; } return false; }
+  listenIn() { if (this.liveFrame && !this.heard && document.activeElement === this.liveFrame) { this.heard = true; this.phone = true; this.hush(); return true; }   /* it goes with you when you get out */ return false; }
   // A station you chose online comes back with the next car you enter. Each cabin
   // entry tries once; a pause/map/mute/disconnect never triggers an auto-retry.
   maybeAutoLive(host) {
