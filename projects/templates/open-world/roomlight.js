@@ -45,3 +45,6 @@ export function tune(m, lamps, windows, u, y, v, env, yaw, high = 2.6) {
   for (let i = 0; i < PANES; i++) { const q = B[i]?.[1]; if (q) { U.uPane.value[i].set(q.x, q.y, q.z, q.w); U.uPaneN.value[i].set(q.nx, q.nz, q.h, 0); U.uPaneR.value[i].set(...q.r.slice(0, 4)); } else U.uPane.value[i].set(0, 0, 0, 0); }
   const day = env.day ?? 1, c = Math.cos(yaw), s = Math.sin(yaw), d = env.lightDir, over = env.p?.cloud ?? .3, k = env.sun; U.uSkyIn.value.set(.86, .92, 1).multiplyScalar(.05 + .95 * day); const f = Math.min(1, k.intensity / 5) * (day > .3 ? 2.3 : .16) * (1 - .6 * over); U.uSunIn.value.set(k.color.r * f, k.color.g * f, k.color.b * f); U.uSunTo.value.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
 }
+
+/* how bright it is for a person who stands here: the lamps of the same room and a little of the rooms beside it, and your torch */
+export const fill = (lamps, u, y, v, torch) => { let k = .16; for (const [x, h, z, a, r] of lamps) { if (!(a > 0) || Math.abs(h - y) > 2.2) continue; const own = r && u > r[0] && u < r[1] && v > r[2] && v < r[3], d2 = (x - u) ** 2 + (z - v) ** 2; k += a * (own ? 2.2 / (1 + d2 * .05) : .7 / (1 + d2 * .3)); } return Math.min(2.6, k + (torch ? .9 : 0)); };

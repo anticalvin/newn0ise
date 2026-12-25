@@ -14,7 +14,7 @@ import { h1 } from './stalls.js';
 import { BankJob } from './bankjob.js';
 import { Hotels, isHotel, hotelName } from './hotel.js';
 import { Deeds } from './deeds.js';
-import { roomLit, panes, rectAt, lampOn, tune } from './roomlight.js';
+import { roomLit, panes, rectAt, lampOn, tune, fill } from './roomlight.js';
 import { styles, faces, decor } from './roomstyle.js';
 
 const PI = Math.PI, pick = (l, r) => l[Math.floor(r * l.length) % l.length], FLOOR = 3.1;
@@ -189,7 +189,7 @@ export class Indoors {
   stand(u, v, face, y = this.H.base) { const w = this.w, H = this.H, p = toWorld(H, u, v), a = H.yaw + face; Object.assign(w.walker, { ...p, y: y + .02, vx: 0, vy: 0, vz: 0, speed: 0, yaw: a }); w.a.cam.yaw = a + PI; w.a.cam.pitch = .05; }
   /* through the front door on foot: no cut */
   leave() { const w = this.w, H = this.H; if (!H || w.home !== H) return; const bank = H.I.bank; w.home = null; const c = H.camera, yaw = w.a.cam.yaw; this.shut(); Object.assign(w.a.cam, { ...c, yaw }); w.a.camera.near = .4; w.a.camera.updateProjectionMatrix(); w.a.character.root.visible = true; w.hud.querySelector('#ghome').textContent = 'Home'; w.life.event = 'in:out'; if (bank) this.job.out(H); }
-  shut() { const H = this.H; if (!H) return; this.house.left(H); if (H.I.bank) this.job.clear(); if (H.I.back) this.w.stage?.leaf(H.I.back.x, H.I.back.z, false); this.unstaff(); this.slab(true); H.room?.dispose(); this.H = null; const P = this.w.pitU; P.uPit.value.set(0, 0, 0, 0); this.w.homes.uncut(); this.w.nearK = null; if (H.siren !== undefined && !H.stopped) this.crime(H.x, H.z, .8, true); }
+  shut() { const H = this.H; if (!H) return; this.house.left(H); if (H.I.bank) this.job.clear(); if (H.I.back) this.w.stage?.leaf(H.I.back.x, H.I.back.z, false); this.unstaff(); this.slab(true); H.room?.dispose(); this.H = null; this.w.a.env.inner = 0; this.w.a.env.set({}); const P = this.w.pitU; P.uPit.value.set(0, 0, 0, 0); this.w.homes.uncut(); this.w.nearK = null; if (H.siren !== undefined && !H.stopped) this.crime(H.x, H.z, .8, true); }
   get L() { const H = this.H; return H.plans.length > 1 && this.w.walker.y > H.base + RISE * .55 ? 1 : 0; }
   floor(x, z) { const H = this.H, S = H.plans[0].stair, l = this.L; if (S) { const [u, v] = toHome(H, x, z); if (u > S.x0 - .05 && u < S.x1 + .05 && v > S.lo && v < S.hi) return H.base + RISE * Math.max(0, Math.min(1, (v - S.lo) / (S.hi - S.lo))); } return H.base + l * RISE; }
   push(x, z) { const H = this.H, F = H.I.F, P = H.plans[this.L]; let [u, v] = toHome(H, x, z); const R = .27, door = !H.level && !this.L && Math.abs(u - F.door) < (P.lift ? .7 : .48); const rear = !H.level && !this.L && F.back !== undefined && Math.abs(u - F.back) < .48; if (rear && v < -F.d / 2 + .4) u = Math.max(F.back - .22, Math.min(F.back + .22, u)); else { if (!(door && v > F.d / 2 - .4)) [u, v] = clear(u, v, P.solid, R); else u = Math.max(F.door - .22 - (P.lift ? .25 : 0), Math.min(F.door + .22 + (P.lift ? .25 : 0), u)); } u = Math.max(-F.w / 2 + R, Math.min(F.w / 2 - R, u)); v = Math.max(rear ? -F.d / 2 - 1.4 : -F.d / 2 + R, Math.min(door ? F.d / 2 + 1.4 : F.d / 2 - R, v)); const p = toWorld(H, u, v); return { ...p, moved: Math.hypot(p.x - x, p.z - z) > 1e-4 }; }
@@ -245,7 +245,7 @@ export class Indoors {
     const w = this.w, H = this.H; this.house.tick(dt); if (!H) return; if (w.home !== H) { if (this.H) this.shut(); return; } const F = H.I.F, me = w.walker, P = w.pitU; this.sit(); w.homes.move(); P.uPit.value.set(F.x - w.origin.x, F.z - w.origin.z, F.w / 2 + .12, F.d / 2 + .3); P.uPitYaw.value = F.yaw;
     const [u, v] = toHome(H, me.x, me.z); if (!H.level && !this.L && v > F.d / 2 + .5) return this.leave(); if (H.I.back && !H.level && !this.L && v < -F.d / 2 - .5) { const B = H.I.back; this.leave(); Object.assign(me, { x: B.x + B.nx * .7, z: B.z + B.nz * .7 }); me.y = w.groundAt(me.x, me.z); return; }
     /* the eight lamps nearest to you are the ones that are worked out */
-    if ((this.t -= dt) < 0) { this.t = .2; tune(H.room.mat, H.lamps, H.panes, u, me.y - H.base + 1.5, v, w.a.env, F.yaw, H.plans[0]?.high); }
+    if ((this.t -= dt) < 0) { this.t = .2; tune(H.room.mat, H.lamps, H.panes, u, me.y - H.base + 1.5, v, w.a.env, F.yaw, H.plans[0]?.high); w.a.env.inner = fill(H.lamps, u, me.y - H.base + 1.5, v, H.torch); w.a.env.hemi.intensity = Math.max(w.a.env.hemi.intensity, w.a.env.inner); }
     if (H.siren > 0 && !H.stopped) { const was = Math.ceil(H.siren * 2); H.siren -= dt; if (Math.ceil(H.siren * 2) !== was) w.a.fx?.play?.('click', .5); if (H.siren <= 0) { w.say('The siren goes. Time to leave', 3200); w.law.theft.alarms.push({ c: { x: H.x, z: H.z, y: H.base }, t: 24, n: 0 }); this.crime(H.x, H.z, 1.4, true); } }
     if (H.I.bank) this.job.update(dt, u, v); this.house.update(dt, u, v); if (this.H !== H) return;
     for (const q of this.people) {
