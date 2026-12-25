@@ -3,6 +3,7 @@
 // the pistol uses the shared weapon table (weapondata.js) and the one Arsenal state machine (magazine, reserve, reload). Targets are the living-world
 // pedestrians and cars (sim.js): a hit pedestrian falls and gets up, people near a fight or a shot panic and run, a shot car stops, then speeds off.
 // Controls (on foot): 1 fists, 2 pistol, J or a left click to punch / fire, hold the right mouse button to aim (pistol), R to reload.
+import { Takedown } from './takedown.js';
 import * as THREE from 'three';
 import { Arsenal } from '../../../src/core/arsenal.js';
 import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
@@ -22,7 +23,7 @@ const base = id => { const w = ALL_WEAPON_STATS[id]; return w ? { ...w, cooldown
 
 export class Brawl {
   constructor(world) {
-    this.w = world; this.weapon = 'fists'; this.act = null; this.actT = 0; this.combo = 0; this.comboT = 0; this.hitDone = false; this.aiming = false; this.recoil = 0; this.stance = 0;
+    this.w = world; this.down = new Takedown(this); this.weapon = 'fists'; this.act = null; this.actT = 0; this.combo = 0; this.comboT = 0; this.hitDone = false; this.aiming = false; this.recoil = 0; this.stance = 0;
     this.arsenal = new Arsenal(id => this.def(id), (t, d) => this.w.a?.events?.emit?.(t, d)); this.pickups = []; this.spawnN = 0; this.held = false; this.mdown = null;
     this.stats = { punches: 0, shots: 0, hits: 0, knockdowns: 0 };
     // effects: tracers and impact sparks in one pool each, flash as a short point light
@@ -106,7 +107,7 @@ export class Brawl {
   }
   camYaw() { const c = this.w.a.camera; c.getWorldDirection(this.dir); return Math.atan2(this.dir.x, this.dir.z); }
   punch() {
-    if (this.reel > 0 || this.roll) return; if (this.act && this.actT < this.move.cancel) { if (this.actT > this.move.hit[0]) this.next = true; return; }               // too early to chain: a press after the hit is remembered
+    if (this.reel > 0 || this.roll) return; if (!this.act && this.down.quiet()) return; if (this.act && this.actT < this.move.cancel) { if (this.actT > this.move.hit[0]) this.next = true; return; }               // too early to chain: a press after the hit is remembered
     this.next = false;
     this.combo = this.comboT > 0 ? (this.combo + 1) % MAX_CHAIN : 0; this.actT = 0; this.hitDone = false; this.comboT = 0.75; this.stance = 2.5;
     const tg = this.target(3.2, 0.2, this.camYaw()) || this.target(2.2, -0.5, this.w.walker.yaw), p = this.w.walker;
@@ -165,13 +166,13 @@ export class Brawl {
   /* a fist or a boot on a real body: Core's own strike result, so they flinch where they were hit, stagger, block, parry or go down */
   struck(a, A, yaw, fell) {
     const ac = a.rig, W = this.w, P = W.a.player, T = W.sim.time, d = { x: Math.sin(yaw), z: Math.cos(yaw) }, weak = ac.hp < (ac.maxHp || 70) * .35 ? .3 : 0; this.report('fight', a.x, a.z, .6, 35, 12);
-    P.comboN = this.combo + 1; const r = ac.receiveHit(P, { ...A, dmg: A.dmg * 1.4, kb: A.kb * 1.4 }, d, { knock: Math.random() < fell + weak }); a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; if (ac.brain) { ac.brain.aggro = true; ac.target = P; }
-    if (r === 'knock') this.stats.knockdowns++; if (ac.hp <= 0 && !a.dead) { a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); } return r;
+    P.comboN = this.combo + 1; const cx = this.down.counter(), r = ac.receiveHit(P, { ...A, dmg: A.dmg * 1.4 * (cx?.dmg || 1), kb: A.kb * 1.4 * (cx?.kb || 1) }, d, { knock: !!cx || Math.random() < fell + weak, unblockable: !!cx }); a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; if (ac.brain) { ac.brain.aggro = true; ac.target = P; }
+    if (r === 'knock') this.stats.knockdowns++; if (ac.hp <= 0 && !a.dead) { a.dead = true; this.down.fell(a); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); } return r;
   }
   /* what it does to you when they land one: you reel, slide back, lose the punch you were throwing. A block takes most of it, a block at the last moment turns it round. */
   taken(r, from, atk, dir) {
     const W = this.w, p = W.walker, P = W.a.player, kb = Math.min(6, atk.kb || 2); if (r === 'ignore' || r === 'dodge') return; this.stance = 4; const who = from && [...this.targets()].find(t => t.rig === from); if (who) this.lock = who;
-    if (r === 'parry') { this.stats.parries = (this.stats.parries || 0) + 1; this.stop = .1; return; }
+    if (r === 'parry') { this.stats.parries = (this.stats.parries || 0) + 1; this.stop = .1; this.down.turned(); return; }
     const k = r === 'block' ? .35 : .8; p.vx = dir.x * kb * k; p.vz = dir.z * kb * k; this.stop = Math.min(.09, atk.hs || .05); W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + (r === 'block' ? .06 : .22); if (r === 'block') return;
     this.act = null; this.next = false; this.roll = null; this.reel = Math.min(.5, P.stunT || .3); this.reelAct = P.hitAnim || 'hitF'; this.reelT = 0; this.stats.taken = (this.stats.taken || 0) + 1; try { W.a.hap?.(); } catch (e) { void e; }
   }
@@ -225,7 +226,7 @@ export class Brawl {
   /* per frame, after the walker moved */
   update(dt) {
     const W = this.w; this.confirm=Math.max(0,(this.confirm||0)-dt); this.arsenal.step(dt); this.comboT = Math.max(0, this.comboT - dt); this.stance = Math.max(0, this.stance - dt); this.recoil = Math.max(0, this.recoil - dt * 6);
-    this.listen(); this.stop = Math.max(0, (this.stop || 0) - dt); const slow = this.stop > 0 ? .06 : 1; if (this.reel > 0) { this.reel -= dt; this.reelT += dt * slow; }   // the moment of contact: everything in the blow holds still for a few hundredths
+    this.down.update(dt); this.listen(); this.stop = Math.max(0, (this.stop || 0) - dt); const slow = this.stop > 0 ? .06 : 1; if (this.reel > 0) { this.reel -= dt; this.reelT += dt * slow; }   // the moment of contact: everything in the blow holds still for a few hundredths
     { const P = W.a.player, g = this.guarding(); if (g) this.stance = Math.max(this.stance, .6); P?.setBlock?.(g); if (g && !(this.lock && !this.lock.dead && Math.hypot(this.lock.x - W.walker.x, this.lock.z - W.walker.z) < 5)) this.lock = this.target(5, .1, this.camYaw()); }
     if (this.roll) { const R = this.roll, p = W.walker; R.t += dt; const v = 7.2 * Math.max(0, 1 - R.t / .55), r = W.resolve(p.x + R.x * v * dt, p.z + R.z * v * dt, .38, null); p.x = r.x; p.z = r.z; if (R.t >= .5) this.roll = null; }
     const D = this.weapon !== 'fists' && this.def(this.weapon); if (D && D.auto && this.canAttack() && this.held) this.fire();
