@@ -27384,9 +27384,864 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "117-secondhand-storefronts-wave21",
+      "file": "packs/117-secondhand-storefronts-wave21.zip",
+      "source": "SA-SECONDHAND-STOREFRONTS-WAVE21.zip",
+      "description": "16 original public-facing fictional secondhand shops: 5 representative regional storefronts and 11 contextual facade/door/awning modules",
+      "validation": "16 native exact; 7 strict clean, 9 thin-wall advisories; 141/141 clearance probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1496766,
+      "sha256": "5e86dbe1e49918eacafcdd95ba8f77a716efef9443f269e5fa863914502a48d1",
+      "files": 88,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "wave21-retail-storefronts/models/CF01-strip-mall-study.glb",
+          "sha256": "ca1493a9b5d757c8c283e1c6a5d520a566a80361056565cbcb94af611a45820d",
+          "bytes": 425060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF02-cape-street-study.glb",
+          "sha256": "fb5d950a7cdf0057d0258d5fb2d0e3676b18fa53889d58ba06821bf13641d551",
+          "bytes": 378624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF03-durban-arcade-study.glb",
+          "sha256": "2619a46733f78befab4195c7cb4cc657a471c1987e5b3eecf72a0ffbcf45c06c",
+          "bytes": 544212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF04-small-town-study.glb",
+          "sha256": "6293bb9923787a43a63a74605212477c5206d1c62f1ec7ee0f95f07029243d27",
+          "bytes": 519064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF05-gauteng-showroom-study.glb",
+          "sha256": "31bf710660a5478ed9e2e1fa8547562dc105bc87d326c49d9974f9a91df77f10",
+          "bytes": 483756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF06-brick-storefront.glb",
+          "sha256": "b17a3e300cbe96ad10b5f473f9249767f0e7074a0dcb08f240e5f0b88b8b2acb",
+          "bytes": 370220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF07-heritage-storefront.glb",
+          "sha256": "24edce1f3d2172a076af91b526617bcf2ac451a4cbf97fcbf40497e0bde69a2a",
+          "bytes": 233748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF08-arcade-storefront.glb",
+          "sha256": "224b863584846ed367812c08cb3089cf197480cefc4a1febb19ec44186d3de4d",
+          "bytes": 281628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF09-glazed-window-insert.glb",
+          "sha256": "e13cc0ac2fc66697bb20050277def8d316e8f017f09b1c2bbde85b7f1f7e4040",
+          "bytes": 11200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF10-open-portal-frame.glb",
+          "sha256": "d80f768ec17e6b7c31faec4d2c4a6f7cd5abb13e9e3020859faa007e00812355",
+          "bytes": 5048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF11-long-fascia-sign.glb",
+          "sha256": "0594b170ccbf3baedca34b6045d088324c37c5f1fd32a615918de247b615663a",
+          "bytes": 186484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF12-projecting-sign.glb",
+          "sha256": "043ae44a443fe2754928848af895e11d363f97f615364662cec1d70e1c7a2ad3",
+          "bytes": 106212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF13-emblem-panel.glb",
+          "sha256": "d232cddb77e6018004995b18233d5f82ff2107ac2c380f5892fe5350c8e0d62d",
+          "bytes": 8936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF14-shade-ribbed-awning.glb",
+          "sha256": "b437ae4b68f630389ad7454181d56a86e1100f74167129b8f0b48cfc855fac0e",
+          "bytes": 10456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF15-shade-striped-awning.glb",
+          "sha256": "bc7f8b5e72a5c98c53db633506a47cfaf9fc6b93dd70cf9e5921152c155f1139",
+          "bytes": 11884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-storefronts/models/CF16-threshold-transition-panel.glb",
+          "sha256": "91fe9263956f51d0059a86767f5711272f0f1150b4bba74f514b013e9ae5dcdf",
+          "bytes": 3972,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "118-secondhand-retail-fixtures-wave21",
+      "file": "packs/118-secondhand-retail-fixtures-wave21.zip",
+      "source": "SA-SECONDHAND-RETAIL-FIXTURES-WAVE21.zip",
+      "description": "48 original publicly accessible retail counters, display shelving, tables, plinths, seating and fixture groups",
+      "validation": "48 native exact; 4 strict clean, 44 documented advisories; 165/165 exported support/route probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 956451,
+      "sha256": "9ec77c4fd4d569c7036a06c2e4d4525b28662d0368d2a4aeba9512f4be43d252",
+      "files": 206,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave21-retail-fixtures/models/RF01-straight-amber-service-counter.glb",
+          "sha256": "0df6fea26b6d07fa7a7a211bbb0ab8a7eac805a62e4d8fb6dec55df85c153bd6",
+          "bytes": 19584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF02-l-return-service-counter.glb",
+          "sha256": "bbce5eb5a8c46cf87626149343cf2c75342882a744df0032c0f33bf1e683e674",
+          "bytes": 34392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF03-open-front-consult-table.glb",
+          "sha256": "4bb1bc8c8bff155ae8b5fce9bff9452d5a062309dabc9d057c4eb442dc52b5a7",
+          "bytes": 34172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF04-two-height-customer-desk.glb",
+          "sha256": "d71250510c817e80d821c473473c0f0ecad44fe666e8bd6468b5dbb3f516dece",
+          "bytes": 60328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF05-rounded-panel-service-desk.glb",
+          "sha256": "a3d351ded90fab84d36651ca0abc02aef3a0b79e7d5695a2fe3387cb11efe74c",
+          "bytes": 15660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF06-slatted-high-display-counter.glb",
+          "sha256": "7d822f7d2ccdda27973645eb53053ad23debec6f5377e827874b503b230ecb8d",
+          "bytes": 67780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF07-compact-counter-plinth.glb",
+          "sha256": "bb2d48755e6a04af64faa86cb4969a84e77e12bd57a770d6effec705f6e3c0aa",
+          "bytes": 19628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF08-compact-four-shelf-wallrack.glb",
+          "sha256": "b539097941bdc87ddf5bb10088d758b6173b0f79aac27aee5f0140ff7b24ab42",
+          "bytes": 60276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF09-wide-five-level-rack.glb",
+          "sha256": "3427806c5ad0984835555be19af57f7ccd34df6dc83decc1577d7ce7a8efca89",
+          "bytes": 59796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF10-low-media-open-shelf.glb",
+          "sha256": "60a2d6399d57144fb418c5f58ae45e6c73655cf8b05c5217992799abc190db31",
+          "bytes": 44928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF11-sloped-books-record-stand.glb",
+          "sha256": "ff22480e409a1f963e938f7fc792c5feb27209137f7c6046de36fa7903c5d007",
+          "bytes": 67520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF12-wheeled-open-display-cart.glb",
+          "sha256": "67983be0dbecac5effe02072ade2828357d1f0d836637bf567ff3d49b1271b76",
+          "bytes": 43384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF13-open-nine-cubby-display.glb",
+          "sha256": "dbe182eede2e9e746cffa375824679801e8fba6d78d388a9d758ff2e5220825c",
+          "bytes": 37792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF14-double-sided-island-shelf.glb",
+          "sha256": "6b8aa7e23e84c7a2110643097e5b5dd81eff3c17536862b1f5dcc6a17812caec",
+          "bytes": 52552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF15-tapered-ladder-display.glb",
+          "sha256": "69c66a32992cbba8b3ac5fc7d47c8502d8e26555e47de62ebfb7e2a3e113c5c3",
+          "bytes": 23764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF16-round-promotional-pedestal.glb",
+          "sha256": "466018e69e7040961956a2da2a0dadd8acad3b816555752768f6e8b4334d4ab6",
+          "bytes": 15688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF17-three-level-display-plinths.glb",
+          "sha256": "0ffd1c6f9b2f1637afaca0d29eeb923ce5e4d784859303d65579ec2b6e8080d4",
+          "bytes": 34476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF18-a-frame-open-display.glb",
+          "sha256": "a037920620a622ed6336435b8500dedc25bddbdeb307fd1eafd4c428871b3950",
+          "bytes": 19984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF19-slat-panel-halfwall-display.glb",
+          "sha256": "5a1f159e35e8ef930583eb78d716eba0b45bf6d5063aa5cd3506d6f3e7ceab03",
+          "bytes": 76032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF20-freestanding-open-goods-rail.glb",
+          "sha256": "562c96f87d44e27b80f00a5164eb32af8f7cd72a35ee10c819bad8c3dcba4a1d",
+          "bytes": 18064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF21-open-acrylic-display-bridge.glb",
+          "sha256": "7eaa7ab91744a434ada9b85340d0ad55f5737389fa8ed2bf53e0b8f50f34efb7",
+          "bytes": 11504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF22-stepped-three-display-risers.glb",
+          "sha256": "956d2e79830faa07700b32bcb28e45341d1bcdc0d68b2adfdf5525f2c5f911dc",
+          "bytes": 22756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF23-blank-device-cradle.glb",
+          "sha256": "051f5265f1a2edcf99fd096a4401c6412dc251df3713ef6083fd51976f245ba5",
+          "bytes": 11700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF24-paired-headset-display-stands.glb",
+          "sha256": "2e7a306ba5a2d4d88c345459efc5278f1c69e8e0c7aa463b4b60573767b5aba4",
+          "bytes": 20512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF25-tilted-notebook-display-stand.glb",
+          "sha256": "c7bf991811d7308aa315d8db74b66d940f25494af11c5545f344285f2d3ef5d3",
+          "bytes": 16012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF26-wide-media-display-pedestal.glb",
+          "sha256": "cbc1234bea9b7c90745a15bbaaccb5f04a1b01addbe3ec37f1b3a0a1668801ee",
+          "bytes": 34196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF27-paired-narrow-display-pillars.glb",
+          "sha256": "4afff8fa821b69d32c1fd9dc1b810ffa34c549bc4eaaefae27f40b54481cfb66",
+          "bytes": 31188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF28-small-object-angled-display-plates.glb",
+          "sha256": "6cbe937d84a70dd8d9bb2cf89d64a9fa79e251530d3783c4bfa5c1ac9f97a29e",
+          "bytes": 15420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF29-countertop-blank-placard.glb",
+          "sha256": "b677baa9d94fab8b58a35ffce2ed8911e160c0dd03440bcedb53315448eb4138",
+          "bytes": 11888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF30-illustrated-a-board.glb",
+          "sha256": "f5677fadb62030f1780257c786feb150dbac19a8fb73b7aa4b8ab6673eaba204",
+          "bytes": 19384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF31-blank-overhead-category-panel.glb",
+          "sha256": "e4feffead1ce7b9b80c248ab53390f4f5bb741baaeba688643378c47c07f9e15",
+          "bytes": 16200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF32-abstract-counter-display.glb",
+          "sha256": "2b6ef3e5864eab7dcf01757f35288eeb5ad51ca0ba9d63215fcc2edc12322696",
+          "bytes": 14140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF33-blank-small-angled-terminal.glb",
+          "sha256": "3f930a4ad14efb0a37912bf4380ec0ff59d215612a47aa3d0f05bba27d1c378a",
+          "bytes": 8012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF34-counter-paper-organizer.glb",
+          "sha256": "01d0c8bed45f742bad7aeaa75dce713200f695ab8ac89608a264f88f0a80cc85",
+          "bytes": 30376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF35-empty-public-browse-basket.glb",
+          "sha256": "da7e4b1d0868c3d4c5d73316522beb9ef9eacb39c6a8c2f89ca771557df6610d",
+          "bytes": 110932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF36-blank-counter-card-tray.glb",
+          "sha256": "9048ad184742c422f7bb6db889a229d3af7abe0a9a79340d53f8df4f99c3b95a",
+          "bytes": 22972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF37-compact-retail-stool.glb",
+          "sha256": "9758aed5e70dce312af2065bf0ab0546651a7004d0d73245bb833d0f36fced96",
+          "bytes": 26580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF38-laminate-waiting-bench.glb",
+          "sha256": "a2ee321b59d97939fb7838032333c10f11f66b8a192ed7626660d040ef3e3794",
+          "bytes": 42268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF39-three-seat-public-waiting-unit.glb",
+          "sha256": "549beab64fd53cb846c8d9be4f2ce7ce363463d84ddccb2b0c11a81eb5add727",
+          "bytes": 38260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF40-slim-diffuser-pendant.glb",
+          "sha256": "bd748334bdb752d985c511f70d0ae2f03ba8df7706e732c1c86c024490988a6e",
+          "bytes": 16044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF41-square-opal-ceiling-panel.glb",
+          "sha256": "cb45df5290c104dafb03f5891b90c93280d581ef915b55b367badd1d8eec86e1",
+          "bytes": 7972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF42-three-cylinder-track-light.glb",
+          "sha256": "53c39f02a58d01a99d52e51866cdb99e2ba43065ce8968df82b5f294bd77f893",
+          "bytes": 35260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF43-amber-cream-entry-mat.glb",
+          "sha256": "2ffe69fb7f877c5fb008d3a73b2000936e3e4c3853ab0e323c1501a32949774a",
+          "bytes": 23044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF44-hardy-public-floor-planter.glb",
+          "sha256": "42a4cb904b33adf04aeb04726e33a3598561b188841ca4592769622774f19c62",
+          "bytes": 65100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF45-service-counter-art-study.glb",
+          "sha256": "5e02029aa02c244efdf891eb1f422a13c287dc3f1c9d3a93212bbd0f70447a76",
+          "bytes": 68548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF46-device-fixture-art-study.glb",
+          "sha256": "ce91ba17536b4685573b1eefefe9b55fa5a8aaab3c61158d04034a3727c78671",
+          "bytes": 75532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF47-shelving-media-art-study.glb",
+          "sha256": "4aed4ad4aa55b32ac81fd34b97542fff811bff53c7df6fa044a9c11a325f0de5",
+          "bytes": 148172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-fixtures/models/RF48-short-public-browse-and-waiting-study.glb",
+          "sha256": "e8ad0add4c309d15d1a1476b20c124da3e2020552aa45f55ec9087ad9a179563",
+          "bytes": 109320,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "119-preowned-display-goods-wave21",
+      "file": "packs/119-preowned-display-goods-wave21.zip",
+      "source": "SA-PREOWNED-DISPLAY-GOODS-WAVE21.zip",
+      "description": "48 original generic preowned display art and household props for fictional ordinary retail",
+      "validation": "48 native exact; 1 strict clean, 47 documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1297603,
+      "sha256": "1e2393b070b04868c851bee2e7f304dcf1bdcad4b709998a8616c3974ab345fe",
+      "files": 205,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave21-preowned-goods/models/PG01-wood-case-radio.glb",
+          "sha256": "322a659a98ab1d30e3d03e8c6e67f140742749ccc8769eeffcf4edd99471acd3",
+          "bytes": 95076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG02-handle-portable-radio.glb",
+          "sha256": "a01caa82067f6a3d434fd35856257267227bb389af02bcc9b46bc09a4cde7204",
+          "bytes": 65092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG03-clock-radio.glb",
+          "sha256": "12dda420c66512f0baa691bb1d1b2ef922a14a0e4a3a774a76a9453cdf18a229",
+          "bytes": 49492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG04-curve-face-radio.glb",
+          "sha256": "d4894a60661b92fc76ec707eeab5906a90f68050d3c1bfc274db6098a0cb3c7f",
+          "bytes": 73764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG05-silver-hifi-receiver.glb",
+          "sha256": "205174509630575bbc0371a65654c5f0810fa88b3cd5ae1fc9de334774f731f2",
+          "bytes": 72612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG06-timber-hifi-receiver.glb",
+          "sha256": "a7bbac8def95ff671219f84441e929ac079b4173d1bd7625b2d9acf75d2bc618",
+          "bytes": 59360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG07-round-disc-player.glb",
+          "sha256": "09e1fc276213df63554b374e2c60abfbf4d2540030c7ba025877f7014ef5f8d8",
+          "bytes": 32424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG08-timber-record-deck.glb",
+          "sha256": "27383dba4a7577f9e1850d6c9de912d9180243eafc052ea7e5ede3848a3856d9",
+          "bytes": 125648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG09-cassette-case-selection.glb",
+          "sha256": "109f2073202801c338e6fb6c6427c5a28916e4d940e4ae0166148ac6891df43c",
+          "bytes": 89276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG10-cream-tube-television.glb",
+          "sha256": "a5cc4aed8a04c89bff74d588ffa16c5c2ec9e9bc62969b4bd2203f735702d275",
+          "bytes": 53324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG11-portable-picture-screen.glb",
+          "sha256": "2e8866e3335a327d8076c604c2a41798ebaac79e268f184e94e16d47e9d03695",
+          "bytes": 19624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG12-rounded-projector.glb",
+          "sha256": "d04b39c782ba05ce6200a3200e4781cec639aa2444d97bb8d44c03ab4da65cfe",
+          "bytes": 70028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG13-desktop-alarm-timer.glb",
+          "sha256": "b6467489e18369f6cc8343f4d984c90c515c80bf8b36e3075a80e6a13b76f397",
+          "bytes": 45672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG14-small-media-control-tray.glb",
+          "sha256": "662e1cf6bc574454f26324f8bba99418ccd16d6a5114bce6115baac7c4bf3c34",
+          "bytes": 66044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG15-old-table-fan.glb",
+          "sha256": "2c99cc21d7449ad674ec4c30fb6b7711ce316d59ea03f3968d1561fa7e4d7dfc",
+          "bytes": 203484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG16-pedestal-fan-shell.glb",
+          "sha256": "8f9ba4e78332798fda374224a27f41c6908c5b1709af819fbe8d0170007d0b2a",
+          "bytes": 208464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG17-radiator-shell.glb",
+          "sha256": "d22887413d56039a49ad25d0c629f570b2d90e644f9ce0a08aa306d9ed397311",
+          "bytes": 45612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG18-table-humidifier-shell.glb",
+          "sha256": "48a63d91064bdabc84f316f226a92312091a38a33f50c011d61c9386f444c4a2",
+          "bytes": 29436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG19-vacuum-body-shell.glb",
+          "sha256": "ec70f6a0547aad0111bb518c5c4241657981f2f5b085e78639f7e84470575309",
+          "bytes": 36984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG20-stick-cleaner-stand.glb",
+          "sha256": "cfff05c8b0a9f2fb5164ebd60e8cca0fdb7c3ddd983471b84078a79468adbce4",
+          "bytes": 33544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG21-hand-mixer-shell.glb",
+          "sha256": "fb09ef99be9e925db3200f5535ab602bb334e48d52edf11ea578ff6b8886663b",
+          "bytes": 27096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG22-counter-hand-blender-shell.glb",
+          "sha256": "b9643a136c76f53ddbf3b910927995b202dfa0562c7838f681367e35dc1c2b36",
+          "bytes": 30036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG23-round-racket.glb",
+          "sha256": "306737e959115a3bb8dfac94681e1e1cea57cf27be08fdb1ef682012ca9bd791",
+          "bytes": 67656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG24-racket-cover.glb",
+          "sha256": "a35e0b95fc310be7b1b3b1f0f118e8e738940a3e7a158a809dda28da0d5a2823",
+          "bytes": 27732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG25-trail-daypack.glb",
+          "sha256": "09aae2fe174d52697e348ee78786b0a98b9cff64d30307fcca9badea22c650d6",
+          "bytes": 52620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG26-cycle-helmet.glb",
+          "sha256": "c2b77a46ad897f34c2c8fa867f622e2dc2555547e8be168e3634ca9a21d29b19",
+          "bytes": 25148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG27-folded-camping-mat.glb",
+          "sha256": "4b67bc929a98b60bc7c06db52c4a8ea495b0c3b4bcb4be4efad9e51a6c375ff6",
+          "bytes": 74376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG28-soft-outdoor-duffel.glb",
+          "sha256": "1c191a7076d3c328df1afb30154a410c4bc2aefb3141b608527859cebdf230db",
+          "bytes": 24576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG29-roller-skate-pair.glb",
+          "sha256": "9ed8d248d5425f50f927d9e53165e4f67dcc680a85a3d6a644bcd5878cc56609",
+          "bytes": 103160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG30-folded-travel-blanket.glb",
+          "sha256": "6c16c73cf36bf8412fdceff25fc0b93ce2b7c19e206622f622d559416027c6dc",
+          "bytes": 30436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG31-hobby-binocular-display.glb",
+          "sha256": "791e264db29a8873f6f620fa17a6aadee7c6067380ded231024fbb87f5044981",
+          "bytes": 48016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG32-art-portfolio-case.glb",
+          "sha256": "4a9b26b5b7af890e54733fa1f5daed593361631f0d805b5b8ec442a4dfcb8cc3",
+          "bytes": 37872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG33-wood-and-brass-clock.glb",
+          "sha256": "4f1eaa0b7d355add8c94b909dac34c9acee0e56b2fbc7e30496c46f0dc8b4c0b",
+          "bytes": 67676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG34-scalloped-ceramic-bowl.glb",
+          "sha256": "4e929a337de3805f5d4c8acf29f4a4334aa7e2f8e455fbde23b5b94f27f5ab07",
+          "bytes": 61724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG35-pressed-glass-decanter.glb",
+          "sha256": "4535750f2e3865b982465ae8e440b1c0c23cb05dd4dd9d191522ee1317574750",
+          "bytes": 10676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG36-inlaid-tray.glb",
+          "sha256": "a0b3461f8e0d911e595322de7e7a91bce35e6a04bd069237b9ab761ab2752dc1",
+          "bytes": 86412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG37-dry-earth-pot.glb",
+          "sha256": "18c819bcbe3d92f8c5249ab907647f985f72cd0ac24f054d01aaa154d6a2802a",
+          "bytes": 47072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG38-boat-sculpture.glb",
+          "sha256": "29277afe4cc3794b7bf07a5b33b7c7320497953ba94a44bfc50ffbfc532ef4ca",
+          "bytes": 16804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG39-stone-look-balanced-sculpture.glb",
+          "sha256": "0f004262de7a949f7d8804d88f6ad43f980e3ca251f740a422fce21815bbf244",
+          "bytes": 30600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG40-reed-tall-basket-set.glb",
+          "sha256": "1a98a327e0965d6b05fc703409547222f29196ed72137de9ec7c4995ec056b21",
+          "bytes": 224336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG41-book-and-sleeve-quartet.glb",
+          "sha256": "4ec3e11b08db023087b5ab27b3220e7032b33d7b2ae6ef7a75b328eb25cb9557",
+          "bytes": 60580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG42-record-cover-selection.glb",
+          "sha256": "944097ee06dd94830e0ed22d8dc68ce3786d36aaeaf32daf521caec9392accfe",
+          "bytes": 39476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG43-blank-postcard-collection.glb",
+          "sha256": "be8dbccf4f4c831ae9377073c0727e96cac11105b541034be72b87333b6348c4",
+          "bytes": 53236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG44-boxed-tabletop-ornament.glb",
+          "sha256": "0e336267857d2f1a538c9d27a96143e7f9a6c17e380c2ee2a2f53b229b78ec7d",
+          "bytes": 45456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG45-boxed-media-display.glb",
+          "sha256": "05a59d4649b50d586d218a1d542b13752a426af7ea03b0eb65fe264e8c207988",
+          "bytes": 37900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG46-boxed-decor-collection.glb",
+          "sha256": "5c98ad736268a5099bf3e74a0c2bba769896cd3aaea1ec279b0f425e4636a6b6",
+          "bytes": 42456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG47-radio-display-composition.glb",
+          "sha256": "cb81fc843d5c2886a55f83303f800c5ea2870f75be7e5f8946b588832d12ea6a",
+          "bytes": 163024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-preowned-goods/models/PG48-keepsake-display-composition.glb",
+          "sha256": "fb2ced86743701fbb0f9c5b83fa36c87e7fd4fd2856da9a82d914cfa0d5079a3",
+          "bytes": 119288,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "120-cash-confusers-brand-wave21",
+      "file": "packs/120-cash-confusers-brand-wave21.zip",
+      "source": "SA-CASH-CONFUSERS-BRAND-WAVE21.zip",
+      "description": "Original Cash Confusers fictional brand: 16 sign GLBs and 22 editable SVG assets",
+      "validation": "16 native exact; 1 strict clean, 15 documented trim/lettering advisories; 22 XML/renderer-validated vectors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1499778,
+      "sha256": "cfa342fb5e6fca9a2c4b4c98306f6fb052e0a0b371d140ef04922fed3fe7f11e",
+      "files": 115,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "wave21-retail-brand/models/CC01-horizontal-store-fascia.glb",
+          "sha256": "3e0585adeddc16f823db2aae2e7607e802fc6faf89a5eecb06b2b5850fcf59af",
+          "bytes": 132952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC02-cream-fascia-rail.glb",
+          "sha256": "a71965990fb581196eb76a7e1091f128aef105f0aa397eea9366485813ba35f5",
+          "bytes": 133380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC03-blade-square.glb",
+          "sha256": "ab25246c763283e751866f8b1aff87b2f3ef77ed22ebef48b4fd31aa3c96e9ac",
+          "bytes": 125712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC04-circular-marker.glb",
+          "sha256": "1b580f3d446b2522bf83644c2fac33950605e537da18905a3bc47fbb30ae8288",
+          "bytes": 21304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC05-store-pylon.glb",
+          "sha256": "d338a028c8ac3fa05c622f2bce5dc4a1a2717a910d6442c4c2e76c614e1eefaa",
+          "bytes": 181168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC06-sidewalk-board-a-frame.glb",
+          "sha256": "a9eb06b17907b3646c889f44724fd67e818fe2a68137ea8c3703c2d445a92174",
+          "bytes": 136924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC07-counter-top-placard.glb",
+          "sha256": "b94a63ec5cef07a0f0d603576fcecf215007963c4a5238e2d1b09971bf22bf0f",
+          "bytes": 118524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC08-window-strip.glb",
+          "sha256": "c78bdd718ed081a48d7721ffe986ec37896752e0cb552358d4cd4a111f29907d",
+          "bytes": 115012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC09-poster-wall-frame.glb",
+          "sha256": "fa682fb2dad05ac5aa1113536bc6598efa0efe9e9b5fedd4c8db05edf7e06c94",
+          "bytes": 227192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC10-shelf-header-home.glb",
+          "sha256": "dc692cedaf6894626318be4455c9974118c2726a16b5275314e196e42536a7ab",
+          "bytes": 36392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC11-category-standing-media.glb",
+          "sha256": "3cc22ffb273a9a5e0a8df7b8d1a06dd32934ec57239c24c0867b398a4ebeab60",
+          "bytes": 46744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC12-shelf-pennant-play.glb",
+          "sha256": "cfe010db8f8fc228b02345ef2a7552241e658b795465511218d6dc7f0dda0277",
+          "bytes": 32572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC13-public-directory-panel.glb",
+          "sha256": "d3b68f8c971430f44bee4ffcfa7d9cc961f590ffc109deb5d6a19fd06b4e9235",
+          "bytes": 286308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC14-floor-marker-visual.glb",
+          "sha256": "fe46f819bd15812ae59cac0a09979caad6fa57870b00c400f45833fd5c47677c",
+          "bytes": 13624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC15-counter-front-brand-panel.glb",
+          "sha256": "3126a51c78cbb5cd5c5376404fee9f62a46d553cda005395ecf040d6197fd00d",
+          "bytes": 121916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-brand/models/CC16-mini-public-ad-badge.glb",
+          "sha256": "fa5b2a8e9d9da0472f276d818f21bfe97521fd3368bad25958990027758cb76c",
+          "bytes": 28848,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "121-secondhand-showroom-studies-wave21",
+      "file": "packs/121-secondhand-showroom-studies-wave21.zip",
+      "source": "SA-SECONDHAND-SHOWROOM-STUDIES-WAVE21.zip",
+      "description": "2 richly furnished public fictional retail studies, 105 display object instances",
+      "validation": "2 exact native, zero errors; 72/72 aisle and 105/105 shelf probes, documented cosmetic advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1908220,
+      "sha256": "847ff4dddc5a643add7cc4487a78588dafe90c54a3a9c82cfad091856a29bf15",
+      "files": 24,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "wave21-retail-showrooms/models/CS01-compact-browse-study.glb",
+          "sha256": "45922d1e88b989cb6f2de19e219d66f644b661b80b8c3efbf3cc619032f129cc",
+          "bytes": 2743432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave21-retail-showrooms/models/CS02-coastal-arcade-study.glb",
+          "sha256": "58fcf876c0c6de38dd050d920ce9a96b30f5af574d78d2110861db89695f81a7",
+          "bytes": 3454804,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4225,
+  "glbTotal": 4355,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

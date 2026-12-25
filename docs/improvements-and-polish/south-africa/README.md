@@ -16,6 +16,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 10. [Rock-road clearance](2026-12-25-rock-road-clearance.md) — real mesh scale vs fixed radius, reproduced synthetic intrusion, shared geometry and streaming acceptance tests.
 
+11. [Second-hand item life and Cash Confusers](2026-12-25-secondhand-item-life.md) — fictional store flow, finite carry, persistent physical possessions and home display, reusing Goods/market; original art in Wave21.
+
 ## How to use
 - Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
 - Preserve user-approved experiences: real terrain and road feel, instant first-person interiors and darker lighting, TV/radio, controller mapping, established save and economy, recent regional asset variation. Fix systemic defects instead of bypassing or flattening them.
