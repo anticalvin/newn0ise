@@ -40,7 +40,7 @@ export class Car {
     if ((this.wadeT = (this.wadeT || 0) - dt) <= 0) { this.wadeT = .12; const top = onRoad && !loose ? null : w.freshAt?.(this.x, this.z); this.wade = top == null ? 0 : Math.max(0, Math.min(1.5, top - this.y)); }   // how deep the car stands in a river or dam
     const wade = this.wade > .12 ? this.wade : 0;
     this.terrain = wade ? 'Water' : sand ? 'Sand' : loose ? 'Gravel' : onRoad ? 'Road' : 'Off-road';
-    const utility = this.clsId === 'bakkie', rough = !onRoad || loose;
+    const utility = this.clsId === 'bakkie' || this.clsId === 'dcab', rough = !onRoad || loose;
     const targetGrip = sand ? .56 : loose ? .81 : rough ? .72 : 1;
     const blend = 1 - Math.exp(-6 * dt);
     this.traction = (this.traction ?? 1) + (targetGrip + (rough && utility ? .09 : 0) - (this.traction ?? 1)) * blend;

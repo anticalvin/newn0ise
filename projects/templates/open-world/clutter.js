@@ -18,7 +18,7 @@ import { MOTELS, LOT, WALLS, SIGN, motels, rooms, floorOf, lightMotels } from '.
 export const CELL = 100, FULL = 90, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
 const MINIBUS = [0xf3eee1, 0xeceae4, 0xf3eee1, 0xb9bcbe, 0xe7dfc8, 0x7b1f26, 0x9fb4c4];   // most minibus taxis are white, some silver, sand, maroon or pale blue
-const MODELS = [['sedan', 2], ['metro', 4], ['hatch', 6], ['suv', 4], ['bakkie', 3], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
+const MODELS = [['sedan', 2], ['metro', 3], ['hatch', 4], ['citi', 3], ['cross', 3], ['suv', 3], ['estate', 1], ['mpv', 2], ['exec', 1], ['bakkie', 2], ['dcab', 2], ['taxi', 1]], MW = MODELS.reduce((a, m) => a + m[1], 0);
 export const modelFor = r => { let q = r * MW; for (const [m, w] of MODELS) if ((q -= w) <= 0) return m; return 'sedan'; };
 /* how busy the kerbs are and what stands on the pavement, by place */
 const PLACE = { capetown: { cars: .62, trees: .30, poles: .55 }, johannesburg: { cars: .5, trees: .5, poles: .6 }, durban: { cars: .52, trees: .5, poles: .6 }, other: { cars: .3, trees: .22, poles: .8 } };

@@ -7,7 +7,7 @@ import { newDial, spin, feel, stop as stopDial } from './insides.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = v => ((v % 1) + 1) % 1;
 /* how hard each kind is: how many turns, how wide the gap (of a full ring), how fast (rings a second) */
-export const LOCKS = { sedan: [3, .15, .42], hatch: [3, .15, .42], bakkie: [3, .14, .46], metro: [4, .13, .5], taxi: [4, .13, .5], van: [4, .13, .5], suv: [5, .115, .56], sports: [6, .1, .64], house: [3, .15, .4], flat: [3, .14, .44], shed: [3, .15, .42], shop: [4, .13, .48], office: [4, .12, .5], panel: [3, .15, .46] };
+export const LOCKS = { sedan: [3, .15, .42], hatch: [3, .15, .42], citi: [3, .16, .4], cross: [4, .13, .5], estate: [4, .13, .5], mpv: [4, .13, .5], exec: [6, .11, .6], dcab: [5, .12, .54], courier: [4, .13, .5], bakkie: [3, .14, .46], metro: [4, .13, .5], taxi: [4, .13, .5], van: [4, .13, .5], suv: [5, .115, .56], sports: [6, .1, .64], house: [3, .15, .4], flat: [3, .14, .44], shed: [3, .15, .42], shop: [4, .13, .48], office: [4, .12, .5], panel: [3, .15, .46] };
 export const newLock = (vc, skill = 0) => { const [n, gap, v] = LOCKS[vc] || LOCKS.sedan, k = clamp(skill, 0, 20) / 20; return { n, gap: gap * (1 + k * .45), v: v * (1 - k * .15), at: 0, dir: 1, gapAt: .5, done: 0, miss: 0 }; };
 export function turn(L, dt) { L.at = wrap(L.at + L.dir * L.v * (1 + L.done * .09) * dt); }
 /* a press: 'hit', 'open' (that was the last), 'miss' or 'alarm' (the third miss) */

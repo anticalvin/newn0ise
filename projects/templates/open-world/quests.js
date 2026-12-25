@@ -11,6 +11,8 @@
 //           on      something happened: a photo, paint on a wall, a respray, a sale, a won bout, a game (`event`), `n` times
 //           mode    be in a boat, in the water, on a bike or in the air
 // step.limit seconds for this step. quest.pay in rand.
+/* a double cab is a bakkie, whatever it says on the papers */
+const KIN = { citi: 'hatch', dcab: 'bakkie', courier: 'van' }, same = (a, b) => a === b || KIN[a] === b;
 export const HUBS = {
   capetown: { name: 'Cape Town', line: 'The mountain, the harbour, the wind', lat: -33.9226, lon: 18.4203, boss: 'Shireen', role: 'Runs a taxi rank off the Grand Parade' },
   johannesburg: { name: 'Johannesburg', line: 'Gold under the streets, storms over them', lat: -26.2018, lon: 28.0316, boss: 'Bra Vusi', role: 'Knows every panel beater south of the ridge' },
@@ -123,8 +125,8 @@ export function tick(step, s, c, dt) {
     case 'go': if (d > r) return 'far'; if (step.by === 'car' && !c.driving) return 'car'; if (step.by === 'foot' && c.driving) return 'foot'; return step.stop && Math.abs(c.speed) > 1.2 ? 'stop' : 'done';
     case 'hold': if (d > r) { s.h = 0; return 'far'; } if (c.driving) return 'foot'; if (!c.holding) { s.h = 0; return 'ready'; } s.h = (s.h || 0) + dt; return s.h >= step.secs ? 'done' : 'holding';
     case 'fight': return s.spawned && c.foes === 0 ? 'done' : d > r ? 'far' : 'fight';
-    case 'ride': return c.driving && (!step.vc || c.vc === step.vc) ? 'done' : 'car';
-    case 'bring': if (step.vc && !(c.driving && c.vc === step.vc)) return 'car'; if (d > r) return 'far'; return Math.abs(c.speed) > 1.2 ? 'stop' : 'done';
+    case 'ride': return c.driving && (!step.vc || same(c.vc, step.vc)) ? 'done' : 'car';
+    case 'bring': if (step.vc && !(c.driving && same(c.vc, step.vc))) return 'car'; if (d > r) return 'far'; return Math.abs(c.speed) > 1.2 ? 'stop' : 'done';
     case 'lose': return c.stars === 0 ? 'done' : 'hot';
     case 'heat': return 'done';
     case 'rob': return c.event === 'rob:' + step.kind ? 'done' : 'far';
