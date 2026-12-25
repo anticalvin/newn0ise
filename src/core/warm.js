@@ -22,6 +22,8 @@ function casters() {
   g.userData.end = () => { g.removeFromParent(); g.traverse(m => { m.material?.dispose(); m.isInstancedMesh && m.dispose(); }); geo.dispose(); tex.dispose(); };
   return g;
 }
+/* the person (or other thing marked `whole`) this mesh is a part of: it is seen when every part is ready, never a body still waiting for its clothes */
+const wholeOf = o => { for (let p = o; p; p = p.parent) if (p.userData.whole) return p; return null; };
 export class Warm {
   constructor(app) { this.a = app; this.q = new Set(); this.known = new WeakMap(); this.used = new WeakSet(); this.wait = []; this.todo = []; this.building = new Set(); this.on = false; this.stats = { built: 0, waited: 0, late: 0, longest: 0 }; }
   start() { if (this.on || this.no) return this.on; const c = this.a.renderer.getContext?.(); if (this.no = !this.a.renderer.isWebGLRenderer || !c?.getExtension('KHR_parallel_shader_compile'))  return false; hook(); listeners.add(this.q); this.a.scene.add(this.kinds = casters()); this.kindsT = 90; return this.on = true; }
@@ -38,7 +40,9 @@ export class Warm {
   update(target = null) {
     if (!this.on) return; if (this.kinds && --this.kindsT < 0) { this.kinds.userData.end(); this.kinds = null; } const { renderer: R, scene, camera } = this.a, now = performance.now();
     if (this.q.size) {
-      for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material); if (this.fresh(o, mats)) { this.todo.push({ o, mats, mask: o.layers.mask, t: now }); o.layers.mask = 0; } }); } this.q.clear();
+      const news = [], same = [];
+      for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material), whole = wholeOf(o), n = this.fresh(o, mats); if (n || whole) (n ? news : same).push({ o, mats, mask: o.layers.mask, t: now, whole }); }); } this.q.clear();
+      const part = new Set(news.map(w => w.whole).filter(Boolean)); for (const w of news.concat(same.filter(w => part.has(w.whole)))) { this.todo.push(w); w.o.layers.mask = 0; }
     }
     // a few at a time: the driver answers every other question late while it is building many
     let busy = 0; for (const p of this.building) if (this.used.has(p) || p.isReady()) this.building.delete(p); else busy++;
@@ -47,7 +51,7 @@ export class Warm {
       const keep = R.getRenderTarget(), fake = { traverseVisible() {}, traverse(fn) { for (const w of list) { fn(w.o); w.l = w.mats.map(m => R.properties.get(m).currentProgram).filter(p => p && !this.used.has(p)); } } }; fake.traverse = fake.traverse.bind(this);
       try { R.setRenderTarget(target); R.compile(fake, camera, scene); } catch (e) { console.warn('warm: ' + e.message); } finally { R.setRenderTarget(keep); }
       const has = t => R.properties.get(t).__version === t.version;
-      for (const w of list) { this.stats.built++; w.l ||= []; w.pics = pictures(w.mats, has); w.has = has; for (const p of w.l) this.building.add(p); if (w.l.length || w.pics.length) { this.wait.push(w); w.o.layers.mask = 0; this.stats.waited++; } else this.show(w); }
+      for (const w of list) { this.stats.built++; w.l ||= []; w.pics = pictures(w.mats, has); w.has = has; for (const p of w.l) this.building.add(p); if (w.l.length || w.pics.length || w.whole) { this.wait.push(w); w.o.layers.mask = 0; this.stats.waited++; } else this.show(w); }
     }
     // finished work is taken over a little at a time: reading a new program's inputs and sending a picture both hold up the frame
     const left = () => performance.now() - now < BUDGET; let sent = false;
@@ -58,7 +62,9 @@ export class Warm {
         while (w.pics.length && (w.has(w.pics[0]) || !sent && left())) { const t = w.pics.shift(); if (!w.has(t)) { R.initTexture(t); sent = true; } }
         if (w.l.length || w.pics.length) continue;
       }
-      if (late) this.stats.late++; this.stats.longest = Math.max(this.stats.longest, now - w.t); this.show(w); this.wait.splice(i--, 1);
+      w.ok = true; if (w.whole && !late && (this.todo.some(v => v.whole === w.whole) || this.wait.some(v => v.whole === w.whole && !v.ok))) continue;
+      if (late) this.stats.late++; this.stats.longest = Math.max(this.stats.longest, now - w.t); if (!w.whole) { this.show(w); this.wait.splice(i--, 1); continue; }
+      this.wait = this.wait.filter(v => v.whole !== w.whole || (this.show(v), false)); this.todo = this.todo.filter(v => v.whole !== w.whole || (this.show(v), false)); i = -1;   // everybody arrives dressed
     }
   }
 }

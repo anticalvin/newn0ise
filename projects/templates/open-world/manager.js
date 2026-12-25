@@ -21,7 +21,7 @@ import { KEEP } from './homeplan.js';
 import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
 import { Wits } from './wits.js';
-import { ShopFolk } from './shopfolk.js';
+import { ShopFolk, eats, sells } from './shopfolk.js';
 import { Lives } from './lives.js';
 import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
@@ -70,6 +70,7 @@ import { LAMPS, lampMap, lampGeometry, lampMaterial, bulbCloud, bulbMaterial } f
 import { Sim } from './sim.js';
 import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { materialsFor } from '../../../src/core/boxbatch.js';
+import { propModels } from '../../../src/core/propmodels.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
@@ -546,13 +547,13 @@ export class GeoWorld {
     // Keep individual shell draw calls bounded. Retail takes priority.
     let homes=0;
     for(const b of d.buildings){
-      const kind=['restaurant','cafe'].includes(b.am)?b.am:guess(b);
+      const g0=guess(b), kind=(g0==='shop'||!g0||/restaurant|cafe/.test(b.am||'')?eats(b.am,b.n||''):null)||g0;
       if(kind==='home' || kind==='flats') continue;   // homes and flats have furnished rooms of their own (indoors.js)
       if(kind && (kind==='restaurant'||kind==='cafe'||homes++<40))cand.set(b.id,{b,name:b.n,kind});
     }
      for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(b.n)) cand.set(b.id, { b, name: b.n });
       for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(p.n)) continue;
-        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || b.n,kind:/^amenity:(restaurant|cafe)$/.test(p.k)?p.k.split(':')[1]:null }); } }
+        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || b.n,kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
       for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
@@ -575,7 +576,8 @@ export class GeoWorld {
     return best;
   }
   activateStore() {
-    const a = this.a, S = this.store; if (!S || this.storeActive || !a.entities.prefabs.has('retail.convenience')) return;
+    const a = this.a, S = this.store; propModels(a);   // real chairs, tables and sofas, fetched the first time a shop is near
+    if (!S || this.storeActive || !a.entities.prefabs.has('retail.convenience')) return;
     this.rebase(S.cx, S.cz);                                   // the store sits at the scene origin, well inside the entity registry's ±1000 m
     const road = this.graph.nearest(S.cx, S.cz, 80, true), to = S.face || road, yaw = squareTo(S.obb, to ? Math.atan2(to.x - S.cx, to.z - S.cz) : 0);
     const deep = Math.abs(Math.cos(yaw - (Math.PI / 2 - S.obb.a))) > .7, W = deep ? S.obb.d : S.obb.w, D = deep ? S.obb.w : S.obb.d;   // the room fills the real walls: width along the front, depth behind it
@@ -587,7 +589,7 @@ export class GeoWorld {
       const spec = { prefab: 'retail.convenience', id: 'geo.store', parameters: { width: w, depth: d, height: 3, seed: Math.abs(S.id) % 1000, front: 'glass', sign: S.name === 'Store' ? 'SHOP' : S.name, accent: '#' + (S.livery ?? [0x1d4f91, 0x7a2430, 0x245a3c, 0x2b2f36, 0xa8541f][Math.abs(S.id) % 5]).toString(16).padStart(6, '0') }, position: [0, y + 0.02, 0], rotation: [0, yaw, 0], tags: ['building', 'osm'] };
       if(S.kind){
         spec.prefab='district.building';
-        spec.parameters={size:[w,clamp(S.height||7,6.5,13),d],kind:S.kind,enterable:true,seed:Math.abs(S.id)%1000};
+        spec.parameters={size:[w,clamp(S.height||7,6.5,13),d],kind:S.kind,enterable:true,seed:Math.abs(S.id)%1000,models:true,goods:S.kind==='shop'?sells(S.shop,S.name):''};
       }
       const state=this.storeStates[S.id]||this.storeState; if(state)spec.state=structuredClone(state); this.storeState=null;
       a.entities.create(spec); this.storeActive = true; this.buildDoor(S,w,d,yaw,y+0.02);
@@ -1109,7 +1111,8 @@ export class GeoWorld {
     if(this.home || this.god || this.tour.mode)return;
     const {x,z}=this.walker;
     if(this.storeActive){
-      if(!this.driving && Math.hypot(x-this.store.cx,z-this.store.cz)<23)return;
+      const near=Math.hypot(x-this.store.cx,z-this.store.cz), next=!this.driving && near<23 && !this.inStore(.8) && this.nearestStore(x,z,near-2.5);   // next door opens as soon as you are out of this one and nearer to it
+      if(!this.driving && near<23 && !next)return;
       this.deactivateStore();
     }
     if(this.driving)return;

@@ -2,6 +2,10 @@
 // counters() and post() are pure: they read the shop's own solid boxes, so any shop layout gets its cashier behind its own counter.
 import { h1 } from './stalls.js';
 const HANDS = 26;
+/* what a mapped shop sells, from its tag or its name; '' lets the building's own number decide */
+export const sells = (tag = '', name = '') => { const t = (tag + ' ' + name).toLowerCase(); return /cloth|shoe|boutique|fashion|tailor|sport|jean|wear/.test(t) ? 'clothes' : /hardware|doityourself|paint|car_parts|tyre|build|tool|electr|trade/.test(t) ? 'tools' : /chemist|pharmac|cosmetic|beauty|medical|optic/.test(t) ? 'chemist' : /supermarket|convenience|grocer|butcher|bakery|greengrocer|deli|alcohol|bottle|liquor|spaza|spar\b|checkers|foods?\b|mart\b/.test(t) ? 'food' : ''; };
+/* a building on the map that is really somewhere to eat */
+export const eats = (am = '', name = '') => /^(restaurant|cafe)$/.test(am) ? am : /^(fast_food|food_court|pub|bar)$/.test(am) || /\b(kfc|steers|nando|wimpy|spur|debonairs|chicken|pizza|burger|grill|fisheries|fish & chips|kitchen|diner)/i.test(name) ? 'restaurant' : /\b(coffee|roast|cafe|café|tea room)/i.test(name) ? 'cafe' : null;
 /* boxes in shop metres: { x, z, hx, hz, y0, y1 } with the door at +z. The ones that are counters: waist high, long, and not a table */
 export const counters = l => l.filter(b => b.y0 < .15 && b.y1 > .88 && b.y1 < 1.12 && Math.max(b.hx, b.hz) > .6 && Math.min(b.hx, b.hz) > .28 && Math.min(b.hx, b.hz) < .56);
 const free = (l, x, z, r, F) => Math.abs(x) < F.w / 2 - .3 - r && Math.abs(z) < F.d / 2 - .3 - r && !l.some(b => b.y1 > .3 && b.y0 < 1.6 && Math.abs(x - b.x) < b.hx + r && Math.abs(z - b.z) < b.hz + r);
