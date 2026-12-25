@@ -171,9 +171,16 @@ export function adoptLooseParts(scene, bones, figureH) {
 }
 // a driver for one Character. `ch` is the procedural Character the actor owns (its nodes are the animation source).
 const lerp0 = (a, b, t) => a + (b - a) * t;
+/* cloning a body gives every garment a skeleton of its own over the very same bones, and each of those is worked out again every frame. Where the bones and their rest pose agree, they share one. Returns how many were saved. */
+export function shareSkeletons(root) {
+  const kept = []; let saved = 0; root.traverse(m => { const k = m.isSkinnedMesh && m.skeleton; if (!k) return;
+    const twin = kept.find(q => q !== k && q.bones.length === k.bones.length && q.bones.every((b, i) => b === k.bones[i]) && q.boneInverses.every((v, i) => v.elements.every((e, j) => Math.abs(e - k.boneInverses[i].elements[j]) < 1e-5)));
+    if (twin) { m.skeleton = twin; k.dispose(); saved++; } else if (!kept.includes(k)) kept.push(k); });
+  return saved;
+}
 export function instantiate(T, ch) {
   const scene = skClone(T.root), wrapper = new THREE.Group(), fit = new THREE.Group(); fit.add(scene); wrapper.add(fit); wrapper.name = 'importedCharacter'; wrapper.userData.imported = true;
-  scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
+  shareSkeletons(scene); scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
   wrapper.rotation.set(0, 0, 0);
   fit.rotation.y = T.facing; fit.updateMatrixWorld(true);
   // measuring every skinned point of a body takes 10 to 25 ms, and it comes out the same for everybody who wears this template
