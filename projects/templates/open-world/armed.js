@@ -24,7 +24,8 @@ export class Shooter {
   /* nothing solid between two people */
   sees(a, b) { const w = this.w, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (w.bi.inside(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return true; }
   think(dt, P) {
-    const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   // beaten people can stay on their feet for a moment this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
+    const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   /* beaten people can stay on their feet for a moment */
+    this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
     const inCar = this.law && w.driving; if (inCar) { P = this.at; P.alive = w.a.player.alive; P.pos.set(w.car.x - w.origin.x, (w.car.y || 0) - .1, w.car.z - w.origin.z); } if (this.law && B) B.aggro = true;
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d; if (!B.aggro || d > (this.kind === 'rifle' ? 62 : 44) || w.driving && !inCar || !P.alive) { it.mx = it.mz = 0; e.weaponPose = { mode: 'ready' }; e.faceTarget = false; if (!B.aggro && d < 11) B.aggro = true; return; }
     if (!inCar && (d < 2.6 || B.combo.length)) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun

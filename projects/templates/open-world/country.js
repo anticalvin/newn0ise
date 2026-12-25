@@ -2,6 +2,7 @@
 // cells near you and turns each square kilometre into the same tile record the cities use, so roads, traffic, people, shops, police and missions work in Upington exactly as they do in
 // Cape Town. Streets, footprints, names and land use are mapped data. Ground height comes from the national relief, storeys are inferred where nobody mapped them, and houses are filled in
 // (hs: 'infill') along streets whose houses nobody has drawn yet. No three.js here, so node can test it.
+import { invent } from './invented.js';
 import { CLASSES, resample } from './roads.js';
 import { span } from './railbridges.js';
 
@@ -44,7 +45,7 @@ export class Cell {
     const B = this.blds = raw.blds; if (B.n) { B.p = place(B.x, B.y, B.n); B.x = B.y = null; } for (let i = 0; i < B.n; i++) tile(Math.floor(B.p[i * 2] / S), Math.floor(B.p[i * 2 + 1] / S)).blds.push(i);
     // the grid turns slightly between longitude and the frame's north: footprint angles turn with it
     const o = [0, 0], e = [0, 0]; at(0, 32768, o); at(65535, 32768, e); this.turn = Math.atan2(e[1] - o[1], e[0] - o[0]);
-    this.pois = raw.pois.map((p, i) => { at(p[2], p[3], q); const r = { id: this.base + 9e6 + i, k: p[0], n: p[1] || '', x: q[0], z: q[1], e: p[4] || '' }; tile(Math.floor(q[0] / S), Math.floor(q[1] / S)).pois.push(r); return r; });
+    this.pois = raw.pois.map((p, i) => { at(p[2], p[3], q); const r = { id: this.base + 9e6 + i, k: p[0], n: invent(p[0], p[1] || ''), x: q[0], z: q[1], e: p[4] || '' }; tile(Math.floor(q[0] / S), Math.floor(q[1] / S)).pois.push(r); return r; });
   }
 }
 /* Sutherland-Hodgman against one square; flat [x, z, ...] in and out, frame metres */

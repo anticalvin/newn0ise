@@ -19,6 +19,7 @@ import { GIVES, placeJob } from './daily-rules.js';
 import { palette } from './rig.js';
 import { boxPush } from './solid.js';
 import { Turf } from './turf.js';
+import { Guards } from './guards.js';
 import { Finds, KINDS } from './finds.js';
 import { dress, lookOf } from './looks.js';
 import { STARS } from './police.js';
@@ -36,7 +37,7 @@ export class Life {
     this.dotMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(dot), depthWrite: false, transparent: true });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 12, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float vY;void main(){gl_FragColor=vec4(vec3(1.),.55*(1.-vY)*(1.-vY));}' }));
     beam.scale.set(1, 46, 1); this.ring = ring; this.beacon = new THREE.Group(); this.beacon.add(ring, beam); this.beacon.visible = false; this.group.add(this.beacon);
-    this.load(); this.turf = new Turf(this); this.finds = new Finds(this); this.rides = new Rides(this); this.daily = new Daily(this);
+    this.load(); this.turf = new Turf(this); this.guards = new Guards(this); this.finds = new Finds(this); this.rides = new Rides(this); this.daily = new Daily(this);
   }
   load() { this.data = { done: {}, towns: {}, cities: {}, me: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
@@ -48,7 +49,7 @@ export class Life {
   ready() { const w = this.w; return w.active && w.ready && !w.god && !w.home && !w.prompting && w.mode === 'play' && !w.profile && !w.play.panel && !w.play.job?.cases && !w.a.ui.modalOpen() && !w.a.map?.el?.classList.contains('on'); }
   leave() { this.rides.cancel(); this.daily.leave(); this.gyms.leave(); this.drop(); this.clear(); this.save(); }
   /* everything tied to the current frame; the running quest survives a move because its places are kept in degrees */
-  clear() { this.gyms.stop(true); this.gyms.drop(); for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.turf?.clear(); this.finds?.clear(); this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; this.arrows.clear(); }
+  clear() { this.guards.clear(); this.gyms.stop(true); this.gyms.drop(); for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.turf?.clear(); this.finds?.clear(); this.stalls.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; this.arrows.clear(); }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
   boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...(this.w.clutter?.boxes(x, z) || []), ...(this.w.stage?.boxes(x, z) || []), ...(this.w.police?.boxes(x, z) || []), ...(this.finds?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
@@ -116,7 +117,7 @@ export class Life {
       ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); ac.lookTag = crew === 'Guards' ? 'law' : 'crew'; if (crew !== 'Guards') dress(ac, { ...lookOf(crew + i + at.x), hat: i % 3 === 1 ? null : i % 2 ? 'cap' : 'beanie', bag: null }); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); if (crew !== 'Keeper' && (n === 1 ? angry : i % 2 === 1)) this.foes[this.foes.length - 1].gun = new Shooter(w, ac); }
   }
   stepFoes(dt) {
-    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out && f.gun && !f.dropped) { f.dropped = true; w.brawl.lay('pistol', me2.x, me2.z, 0, 4 + Math.floor(Math.random() * 9)); ac.character.setGun(null); } if (f.out) f.t += dt; else if (ac.brain && d < 17 && !f.calm) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
+    const w = this.w, me = w.walker; for (const f of [...this.foes]) { const ac = f.ac, me2 = f.who; me2.x = ac.pos.x + w.origin.x; me2.z = ac.pos.z + w.origin.z; me2.dead = ac.hp <= 0 || ac.state === 'dead'; const d = Math.hypot(ac.pos.x + w.origin.x - me.x, ac.pos.z + w.origin.z - me.z); f.out = ac.hp <= 0 || ac.state === 'dead'; if (f.out && f.gun && !f.dropped) { f.dropped = true; w.brawl.lay(f.gun.kind || 'pistol', me2.x, me2.z, 0, 4 + Math.floor(Math.random() * 9)); ac.character.setGun(null); } if (f.out) f.t += dt; else if (ac.brain && d < 17 && !f.calm) { ac.brain.aggro = true; ac.target = w.a.player; } if (d > 170 || f.t > 25) { w.a.combat.remove(ac); this.foes.splice(this.foes.indexOf(f), 1); } }
   }
 
   // ---------- cash vans ----------
@@ -213,7 +214,7 @@ export class Life {
   }
   update(dt) {
     const w = this.w; if (w.god || w.profile) { this.beacon.visible = false; return; } this.t += dt; const f = w.focus();
-    if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.daily.update(dt); this.gyms.update(dt); this.garages.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.turf.update(dt); this.finds.update(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
+    if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.plan(); this.arrive(); } this.daily.update(dt); this.gyms.update(dt); this.garages.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.turf.update(dt); this.guards.update(dt); this.finds.update(dt); this.stepVan(dt); this.stepQuest(dt); this.guide(dt); this.aim();
     if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;
     for (const o of this.people.values()) if (o.dot) { const a = o.ac.pos; o.dot.position.set(a.x, a.y + 2.15 + Math.sin(this.t * 2) * 0.03, a.z); o.dot.visible = !!this.offer(o) && o.ac.state !== 'dead'; if (o.ac.state === 'free' && !o.ac.fall) { o.ac.yaw = o.yaw; o.ac.intent.mx = o.ac.intent.mz = 0; } }
     this.arrows.update(dt, this.route, w.dark || 0); const pin = this.quest?.s.at ? null : this.nav?.x !== undefined && Math.hypot(this.nav.x - f.x, this.nav.z - f.z) < 1500 ? this.nav : null, at = this.quest?.s.at || pin, b = this.beacon; b.visible = !!at; if (at) { const k = pin ? 4 : Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }

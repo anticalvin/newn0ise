@@ -89,6 +89,7 @@ export class Brawl {
   *targets(){
     yield* this.w.play?.contracts?.crew||[];
     for (const f of this.w.life?.foes || []) yield f.who;
+    for (const o of this.w.police?.officers || []) if (o.who) yield o.who;
     yield* this.w.sim.actors.values();
   }
   /* everybody you could be pointing at, measured from the eye */

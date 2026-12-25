@@ -245,7 +245,7 @@ export class Sim {
   hitByVehicle(car, brawl) {
     const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
-    for (const a of this.actors.values()) {
+    for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {   /* guards, crews and officers can be run down like anybody */
       if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T || a.kind === 'car' && this.crash) continue;
       const force=impact(car,a,this.origin);
       if(force<2.5 || a.down>T)continue;
