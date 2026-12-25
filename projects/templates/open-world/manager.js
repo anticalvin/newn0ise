@@ -349,7 +349,7 @@ export class GeoWorld {
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.2, threshold: 1.15, radius: 0.55, vignette: 0.16, grain: 0.008, grade: gradeAt(this.look, this.a.env.day, this.film ||= {}), ao: 0.85 }); }
   /* how much grass belongs here: 0 none, under 0.5 a mown lawn, 1 veld */
   grassKind(x, z) {
-    const h = this.heightAt(x, z); if (h < 2.4 || this.storeActive || this.life.stalls.near(x, z, 3.6)) return 0; const t = this.tileAt(x, z);
+    const h = this.heightAt(x, z); if (h < 2.4 || this.inStore(1, x, z) || this.life.stalls.near(x, z, 3.6)) return 0; const t = this.tileAt(x, z);
     if (!t || !t.data) return this.region || this.wilds.surface(x, z) !== undefined || this.wilds.townBusy(x, z) ? 0 : 0.8;
     if (this.surfaceOn && !this.surface.vegetationOk(x, z, 0.35)) return 0; const L = t.land; if (!L) return 0; const k = L.g[Math.min(L.n - 1, Math.floor((z - t.oz) / LAND_CELL)) * L.n + Math.min(L.n - 1, Math.floor((x - t.ox) / LAND_CELL))];
     if (k === KIND.beach || k === KIND.water || k === KIND.rock) return 0; if (Math.abs(this.heightAt(x + 1.5, z) - h) + Math.abs(this.heightAt(x, z + 1.5) - h) > 1.7) return 0;
@@ -575,6 +575,8 @@ export class GeoWorld {
       this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
     } catch (e) { this.say('Store interior unavailable: ' + e.message, 4000); this.store.failed = true; }
   }
+  /* are you in the shop itself (or this spot, region metres)? A shop is built once you are near it; that says nothing about the street round it */
+  inStore(pad = .3, x = this.walker.x, z = this.walker.z) { const f = this.storeActive && this.storeFrame; if (!f) return false; const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw); return Math.abs(dx * c - dz * s) < f.w / 2 + pad && Math.abs(dx * s + dz * c) < f.d / 2 + pad; }
   deactivateStore() {
     const a = this.a; if (!this.storeActive) return;
     try { this.storeStates[this.store.id]=structuredClone(a.entities.get('geo.store').state); a.entities.remove('geo.store'); } catch {}
@@ -982,7 +984,7 @@ export class GeoWorld {
     if (this.driving) c.dist = Math.min(11, Math.max(6.4, c.dist)); if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
     const cp = Math.cos(c.pitch), cam = a.camera; const V = this.driving || this.god ? { side: 0, up: 0, zoom: 0 } : this.view, eye = (this.eye ||= new THREE.Vector3()).set(c.target.x + V.side * Math.cos(c.yaw), c.target.y + V.up, c.target.z - V.side * Math.sin(c.yaw)); cam.position.set(eye.x + Math.sin(c.yaw) * cp * dist, eye.y + Math.sin(c.pitch) * dist, eye.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
-    if (!this.god && !this.storeActive) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); }
+    if (!this.god && !this.inStore(1)) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); }
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
     cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7; if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }

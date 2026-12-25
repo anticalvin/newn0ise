@@ -162,7 +162,7 @@ export class Graffiti {
   update(dt) {
     const w = this.w; this.paintAtlas(); if (!this.group.parent) w.group.add(this.group); const ox = w.origin.x, oz = w.origin.z; let spraying = false;
     if (this.on) {
-      if (!w.brawl.canAttack() || w.home || w.storeActive) { if (w.driving || w.home) w.brawl.holster(); } else {
+      if (!w.brawl.canAttack() || w.home || w.inStore()) { if (w.driving || w.home) w.brawl.holster(); } else {
         const ch = w.a.character; if (ch?.gun && !ch.gun.userData.can) { ch.setGunModel(this.can(), .2, -1); ch.gun.userData.can = true; }
         const cam = w.a.camera, d = cam.getWorldDirection(this.dir ||= new THREE.Vector3()), o = { x: cam.position.x + ox, y: cam.position.y, z: cam.position.z + oz }, p = w.walker, hit = wallHit([...w.bi.near(p.x, p.z, REACH + 1), ...boxWalls(w.stage?.boxes(p.x, p.z, REACH + 2) || [])], o, d, 13), far = hit ? Math.hypot(hit.x - p.x, hit.z - p.z) : 99, near = far < REACH && hit.y > p.y - .2 && hit.y < p.y + 3.2 ? hit : null; if (near) near.far = far;
         this.near = near; w.brawl.aiming = !!(w.brawl.held || w.brawl.mdown || w.aim.r); if (near && (w.brawl.held || w.brawl.mdown)) { spraying = true; this.put(near, dt); if ((this.sprayed = (this.sprayed || 0) + dt) > 4) { this.sprayed = 0; w.life.event = 'paint'; } const from = ch?.gun ? ch.muzzleWorld(this.from ||= new THREE.Vector3()) : this.from; if (from) this.mist(from, { x: near.x - ox, y: near.y, z: near.z - oz }); }

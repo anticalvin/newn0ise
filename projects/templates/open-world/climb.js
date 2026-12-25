@@ -81,7 +81,7 @@ export class Roofs {
   near(x, z, r) { const out = []; for (const rec of this.w.bi.near(x, z, r)) if (x > rec.x0 - r && x < rec.x1 + r && z > rec.z0 - r && z < rec.z1 + r) out.push(rec); return out; }
   /* a wall to hold in this direction, or null */
   grip(x, y, z, dx, dz, reach) {
-    let best = null; if (this.w.home || this.w.storeActive && this.w.store) { const s = this.w.store; if (this.w.home || Math.hypot(x - s.cx, z - s.cz) < 30) return null; }
+    let best = null; if (this.w.home || this.w.inStore?.(2, x, z)) return null;   /* the shop you can walk into has walls of its own */
     for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
     if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; return new Climb(best.s, best.h, x, y, z);
   }
