@@ -9294,9 +9294,1977 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "57-service-lanes",
+      "file": "packs/57-service-lanes.zip",
+      "source": "SA-SERVICE-LANES-WAVE11.zip",
+      "description": "Weathered city service alleys: loading thresholds, drainage, returns, utility housings and repair details",
+      "validation": "52 unique originals; 42 strict-clean, 10 cosmetic thin findings; 258/258 static geometry checks, byte-identical native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1490705,
+      "sha256": "e7fed4a0321840a0adbc14da275a5778b440f7545f685079f4e4ba2c69be57dc",
+      "files": 274,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL01-stone-channel-grate-strip.glb",
+          "sha256": "b6574f3f14a3acec49f089fc19788a7ea0100d6b62f58123edf849b547b27f2c",
+          "bytes": 23088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL02-brick-loading-threshold.glb",
+          "sha256": "1e885834fd90a8612a12f92a67e7804281d384689ed55656bc022fb439174135",
+          "bytes": 33516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL03-silt-fan-apron.glb",
+          "sha256": "bdad53e3843fa6b282e8c6abdff99d778e643f9ed74c5e641739f2cb213a5e6b",
+          "bytes": 36660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL04-checker-plate-cosmetic-landing.glb",
+          "sha256": "a8aba6ae61b3dd5d268bfc4f7f389506ae75ed1f69f1b83fee0e14d7ee827f57",
+          "bytes": 35288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL05-washdown-lip.glb",
+          "sha256": "7e1dedc9bbb9f609a058efea22b4213386515189a19a4f67a42df0136182bfb9",
+          "bytes": 13528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL06-sealed-paver-rut.glb",
+          "sha256": "7ad76fa81948c0242880dc8ad2194deda1ee901f2ecc611cad4d87137483d370",
+          "bytes": 27036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL07-old-timber-threshold.glb",
+          "sha256": "486c9c1b97bb566f4a9530749a2d7b1d9b4aaf2ed37d5b4eb45fc7baecc2dae9",
+          "bytes": 13336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL08-terrazzo-repair-landing.glb",
+          "sha256": "9b7b5c849d183ad5b247fc5ded251ea9c92c583bdd6838233e4cbc8cd02d88cb",
+          "bytes": 52772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL09-paired-scuffed-dock-buffers.glb",
+          "sha256": "f619fd8761d16e217182a0b533faa1705e642dacc2509011b437a7dffc820a1b",
+          "bytes": 9084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL10-worn-service-apron-line.glb",
+          "sha256": "b24ae1d17877aeba4d3427e15f00775c4d5798ffcc41614a3e7bd3873839ea39",
+          "bytes": 19460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL11-loading-alcove-frame.glb",
+          "sha256": "62ad49bf93dc2c61e6382131f4f0bb3ad995a51eeec93d2810369016ac39090e",
+          "bytes": 22352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL12-warehouse-clerestory-slot.glb",
+          "sha256": "9d40a0e5c649a83e581596377bf5405af79c6f1d1a8e521970cc9310a00fe5c9",
+          "bytes": 20588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL13-cast-concrete-dock-canopy.glb",
+          "sha256": "42b7f05856e16db6a70a7ddfba0e4c2d92b46260d561f8e49c58ee68b32d9e54",
+          "bytes": 17156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL14-narrow-gabled-canopy.glb",
+          "sha256": "1d23bf64b1d3af3b68aed7fb2e64543820b5a74fa87692287aaa6c42155035b9",
+          "bytes": 11800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL15-industrial-mezzanine-edge.glb",
+          "sha256": "b07924142f96a8d47779ffb330ca335c4068cf618db67366be8d055d789bec79",
+          "bytes": 22724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL16-external-workshop-stair.glb",
+          "sha256": "a48ada92cf21fdf515114cdaf9e8b08e40c7da2840265e36cd23af05cdf5f28e",
+          "bytes": 29368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL17-old-bracket-overhead.glb",
+          "sha256": "44bc156b34eb7854cbf9f55c6e86018357ddb3f78e4134f39c923039b170fe2a",
+          "bytes": 12064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL18-perforated-screen-parapet.glb",
+          "sha256": "e306cf75a68e8e6d9fd222aa3cce42517c44978fef3116f517ed8a22e2a1b96f",
+          "bytes": 35300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL19-timber-rear-transom-frame.glb",
+          "sha256": "20c7df7a60f3d5555550916d038753578453266716da02958704154900587a90",
+          "bytes": 10124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL20-brick-blind-arched-recess.glb",
+          "sha256": "7bf2b0bb0a5039e8fe5fcf368fdced4027852b5195923ef2142f4f2dd31e8da1",
+          "bytes": 21272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL21-warehouse-stairwell-glazing.glb",
+          "sha256": "3bfeaacdddb450516265d0775e21f9f02517c6c839bc9cffb09a99344516e448",
+          "bytes": 19868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL22-rectangular-elbow-duct-housing.glb",
+          "sha256": "546a7348d0b5dc6df5b38aaa5f4119a081539a6f7b57aac1bf558fc5358215fc",
+          "bytes": 10120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL23-hooded-vent-stack-casing.glb",
+          "sha256": "4fa44580f0704e8bb92f3fc673d061bdd3f5672f4f7aef3bec44c9fadfa876ed",
+          "bytes": 8664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL24-triple-perforation-strip.glb",
+          "sha256": "e00f8f167a795e5c8f0f3458ea942314ddc5f546f1411a6942f684d609f73a34",
+          "bytes": 43584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL25-rain-collector-hood.glb",
+          "sha256": "5d9b60ca7505705772741dd22f99882bb2ab4891e3e8180030aec4f527772ab6",
+          "bytes": 7948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL26-looped-cosmetic-conduit-art.glb",
+          "sha256": "dbed3eaab61901c1f6f9946076454ecf923fba067dfb2487a6bbc43abf56e71a",
+          "bytes": 23300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL27-dummy-raceway-strip.glb",
+          "sha256": "246a327c24cbb424058a2b65f1832ca4a9fe67deecb43f7e634c150943ef8baf",
+          "bytes": 11404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL28-round-caged-vent-cover.glb",
+          "sha256": "c9ed49c1ddf227083fb6ae788eb4bbb8c96f55a2daa7c5d50993de66dc0b188d",
+          "bytes": 21788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL29-bulkhead-caged-lamp.glb",
+          "sha256": "6f3e75e46c75fb35f313bf58fe99f966a0ef681401fd734a5b375e038a60ab48",
+          "bytes": 7932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL30-closed-utility-visor-case.glb",
+          "sha256": "d1875c73ef9736451b335610aaa3af523b981e19d6e751eb9211828d2de35035",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL31-sloped-equipment-shelf.glb",
+          "sha256": "16927768486e2b0e28293f13a6963049add6876bd62a8b2baefc694fe9424612",
+          "bytes": 10056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL32-ribbed-corner-scuff-guard.glb",
+          "sha256": "be2273898f4e6fc8c218f8cec0b77db53c4c3843e5e0cfbd528fd0f93639d67e",
+          "bytes": 17664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL33-deliveries-sign.glb",
+          "sha256": "ed6fab5c313c7d739a3248882fc3157b7a52a2e9fa601e48cb5c45087788bba7",
+          "bytes": 112196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL34-layered-delivery-board.glb",
+          "sha256": "ac9c29f8de74ce10fbee1d89b8d530c88199d7d23e5638995ba88f68e7bd6771",
+          "bytes": 25092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL35-packing-placard.glb",
+          "sha256": "7b818db4e37f30ba25dff97ef910f9d1b9642a84f9bf1df573b65847a0a511e4",
+          "bytes": 102312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL36-chalk-repair-menu.glb",
+          "sha256": "56d37abdd6d2f90abc271fd0c8f277cf90a26be013dc3d6164cbcab3d95b3f65",
+          "bytes": 74924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL37-geometric-wall-art-original.glb",
+          "sha256": "631f7c744d6aec6b01dce48b01934898c47363a1bfb97b430268ff928b22bcba",
+          "bytes": 26568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL38-maker-yard-direction-panel.glb",
+          "sha256": "baf720f946880d398cf91b787e776119dd9c09857aa6f1ec9ca541d61f425df9",
+          "bytes": 131268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL39-projecting-yard-blade.glb",
+          "sha256": "e97457ca8a78d5e1a0b83deb9218fe4dc284c681ad02da43cde2487f1e5de5d4",
+          "bytes": 70596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL40-painted-stockroom-sign.glb",
+          "sha256": "6d01cde12bae164c495a7a0a76953389a2eb5bc74461fac0efd7ab98c99d9a79",
+          "bytes": 76552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL41-bakery-return-tray-rack.glb",
+          "sha256": "e01db97cbdf738a8cf838a10af3762407d44bc46fe13dc81deafec50d6dd74b1",
+          "bytes": 20724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL42-worn-florist-return-rack.glb",
+          "sha256": "dcd4be07cb7279fbcf4373537558d2ee7a503fd1fe302566d39fa5643a7bce9a",
+          "bytes": 58552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL43-returned-floor-mat-bundle.glb",
+          "sha256": "276d7e40729b30cc0ddda6325d703d30b24a6c93d0351be8ebcaf8cc32008528",
+          "bytes": 46084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL44-tall-mixed-return-case-stack.glb",
+          "sha256": "4cd2806a76035f4bfffdbf00efcc11df68f45c200caee551ff4c90a120a238c9",
+          "bytes": 34224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL45-linen-return-cage.glb",
+          "sha256": "26ada13d75215d2b13ca3eb55c90b2a799bc9c287d85ff870a0c6c6d5eb18417",
+          "bytes": 30620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL46-produce-sort-table-rear.glb",
+          "sha256": "b0d28ee48fa8e858874b79193f27fa585061ff94f09de4d9ce6bfd359828d9c5",
+          "bytes": 24252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL47-folded-placard-return-cart.glb",
+          "sha256": "e6d22151f9a3173fb4637befde1492c17cd38d56317bcc57e0ba8b77b03921c0",
+          "bytes": 17568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL48-tied-empty-sack-bundles.glb",
+          "sha256": "cf1e3af1505870c1823034f0e306d3f1d82d941ee826fa110b4dfa7cee79d12f",
+          "bytes": 30556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL49-flat-carton-recycle-bale.glb",
+          "sha256": "c1ff51ac007d82703bd7795d703aa8d55871dbe1d9bd7d1ffcfecd0eac7082b5",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL50-cleaning-bucket-station.glb",
+          "sha256": "8752af4b2a31a2e059fc3eea72f1935d5629c47c1d5961d2d9385265603f8c96",
+          "bytes": 32536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL51-sorting-bay-crate-pair.glb",
+          "sha256": "7d9ac1629d6ee0c2f2374628c88501ba30a65a83e658e370f482f5b8bb736867",
+          "bytes": 12984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SERVICE-LANES-WAVE11/models/AL52-repurposed-parcel-cage-shelf.glb",
+          "sha256": "7a95612185541b63cc5ef83464ecd1aba04f0aee64b6426ad557ef9e5085ceca",
+          "bytes": 27372,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "58-trading-edges",
+      "file": "packs/58-trading-edges.zip",
+      "source": "SA-TRADING-EDGES-WAVE11.zip",
+      "description": "Local commercial and civic frontage props for Woodstock, Jozi, Jeppestown and Warwick Junction",
+      "validation": "48 unique originals; 33 strict-clean, 15 decorative thin findings; 6 static ray checks, byte-identical native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2156477,
+      "sha256": "8fb7223e467d44d2b18746b3805bbcff349048c24e36bcbf8c59ed0725d577f3",
+      "files": 221,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "trading-edges-wave11/models/CITY01-jeans-half-forms.glb",
+          "sha256": "97ae35cc1259f314a43cd4ef702ac8ef32e53447ed14cf910fac909ebbac57f0",
+          "bytes": 81212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY02-radial-shoe-carousel.glb",
+          "sha256": "d3aa2e0fc30eb6b8f75ff7181559608fb44677c5ef21c61e8c5d0b5cf47300ea",
+          "bytes": 157248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY03-spectacle-tower.glb",
+          "sha256": "efdb9209b7311ecc8f81a0d13660b51b5bd585d489a715ed0b0ff688da138935",
+          "bytes": 64588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY04-cap-tier-rack.glb",
+          "sha256": "a6f621e04a4f403c3bbad4bb8680de7a5a2aff876e7a58dc20436fe9a0f06979",
+          "bytes": 69924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY05-scarf-display-wall.glb",
+          "sha256": "16fb616174cc59e3813b9c08484b81b50c5accec4bce056f0bd66b5d88e3f5df",
+          "bytes": 26712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY06-handbag-ladder-display.glb",
+          "sha256": "64b96f3e1c43a54b15c50bc035a398278b8e079d69abe44b2ae6add4db5f17bc",
+          "bytes": 62920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY07-salvaged-window-sales-rack.glb",
+          "sha256": "17eb6b1fba9bf9374a09378155b893323a10491ce2fe4890c496721491c7b31a",
+          "bytes": 15148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY08-print-flip-crate.glb",
+          "sha256": "e53972a13aa8b695134dd61bd730eb2f2bc7503ab30a7c3bd4c8c750a771fa99",
+          "bytes": 38816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY09-secondhand-cookware-display.glb",
+          "sha256": "d9e080fd5a2ebab72db1eadb9bc9274d64c11f0ec0a029ba633b7348c0cfe4f5",
+          "bytes": 43600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY10-hardware-packet-display.glb",
+          "sha256": "1137fd0f484cb1e06c564411ab270d881b3c595114e1b028aeeac2d8a3e7e717",
+          "bytes": 38256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY11-tile-flip-sample-cart.glb",
+          "sha256": "d7cd46a608e6e10894b5ab1d2fa89d61bd25e510da08310fef032e5ed3ce7dd9",
+          "bytes": 23988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY12-mirror-sample-tower.glb",
+          "sha256": "591b9bd5e2b45ba8a638966f17cdb400af2f77cb105271ae93dc8f12a70c0af3",
+          "bytes": 76392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY13-cast-scroll-canopy-bracket.glb",
+          "sha256": "1a7ae447b297bfc249f1686683a80d4095cbc66c79a2a4616b4d8f994b844109",
+          "bytes": 14032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY14-fluted-shopfront-pier.glb",
+          "sha256": "2fd216270fb5d10bf4ba854ced9556f3c3aad1b7782edcd3cf49a23858748857",
+          "bytes": 11384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY15-terrazzo-door-recess-step.glb",
+          "sha256": "61b4b73228bba86cf47895b358026c27888ccddd618765475277934689d0601d",
+          "bytes": 30988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY16-market-tile-transom.glb",
+          "sha256": "84e7c6176e61ef8f0254430744685f094d288ef1bde2488470ef68051db4b9cf",
+          "bytes": 56904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY17-art-deco-frieze-base.glb",
+          "sha256": "966f66108f84768430321c7aeb03ae6a10fd862ba713520f5a6f74da54e40876",
+          "bytes": 9680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY18-recessed-shoe-scrape-mat.glb",
+          "sha256": "3342bfa259b76bdfa19b5ba795f5bf87d95040f7460cb41083bcd0d64e939290",
+          "bytes": 15508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY19-apartment-mail-flap.glb",
+          "sha256": "7869ca397fa2521d207ced942be3b69f680fe3c36382ad8f49cb0deefcef3bd8",
+          "bytes": 30280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY20-round-deco-bulkhead.glb",
+          "sha256": "e1f8200607fafa00cef823b692ea60f1c588458bc93ebc0dfdf95821a096913d",
+          "bytes": 10440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY21-ticket-speak-grille.glb",
+          "sha256": "bb593ba2c82cf828e35ff05064fa3d81db7d0c429812336819bcf8cad8613f49",
+          "bytes": 24840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY22-round-coffee-medallion.glb",
+          "sha256": "42393ea25e307acf7b3979c0cab67ed2a33ea5946dac9ddc17672c1f1e6ded43",
+          "bytes": 15392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY23-enamel-unit-plate.glb",
+          "sha256": "279a46e07ca58315ee3df28e2ffe837ff70c5e8bcd40be8681b8c78293afeb60",
+          "bytes": 10796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY24-arcade-under-canopy-ribs.glb",
+          "sha256": "380d8f56ed9647d40463cda829079fca39c7c235737115882f79960d7580b337",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY25-trolley-return-bay.glb",
+          "sha256": "417ec85f35156f9921bfbdd876384e6a796b096d4b3d56730a51932c59426938",
+          "bytes": 63736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY26-parking-twin-wheel-stops.glb",
+          "sha256": "9257e1ef921ad702828ac9a35b21169eb6a8b78d400f713fd2604ed6789e15ff",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY27-parkade-open-indicator.glb",
+          "sha256": "dd73fea388b32183920823f3ad07b85314fded426e98c0b9283efb7398fe1e8d",
+          "bytes": 34228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY28-parkade-overhead-stripe.glb",
+          "sha256": "87cd11db65d4fec7b1aa5f4cb8c698774ddd926522076ef6cf73933ba0241954",
+          "bytes": 7556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY29-carwash-a-frame-info.glb",
+          "sha256": "dbc2a5ce95899289a64e73cf1d931572faeada677294655ae666607e88e43644",
+          "bytes": 40344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY30-carwash-floor-mat-drying-rack.glb",
+          "sha256": "1a2768b4c6ea67c48a52457f7ddf806173872b2676ec46cac68924236cea0b02",
+          "bytes": 19960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY31-parcel-roll-cage.glb",
+          "sha256": "90291f747cc1542471cff80f2f7d019750d5b06504946f3bccf6e919374e934c",
+          "bytes": 28280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY32-parcel-pickup-cubbies.glb",
+          "sha256": "f422d4c31125d60ffba6636691c6817f68fa917b7d0b57db3b11b0543624a7fe",
+          "bytes": 14064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY33-street-newspaper-display.glb",
+          "sha256": "622b778865a555e4108dfb6d590ef1c98dbba1a41650e39e6952049c4052fdb2",
+          "bytes": 50820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY34-postcard-spinner.glb",
+          "sha256": "8e82c04b7003d7cdb31c9384e90106f54eae68b3d27bcc6412f17fdd8fe86d63",
+          "bytes": 27716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY35-tripod-info-marker.glb",
+          "sha256": "9f70fb024ac5e510b16d41e94371ee54c7ea9e957587cc9071bf5a012eae68b8",
+          "bytes": 37996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY36-cardboard-reuse-cart.glb",
+          "sha256": "f5591b9ab6c7af360d44cc78bf4ec0b3c5d0f6fc7d565dc70cb612ee20a4d7a0",
+          "bytes": 18212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY37-bead-strand-counter-rack.glb",
+          "sha256": "9c01f4ea283c7ca31f43f81b9473020d0c30ee8b9a0139f287759e5f495e80d5",
+          "bytes": 113464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY38-nested-basket-display.glb",
+          "sha256": "442aacc29b881ded95fb38d3fd855c20ae75a3529d6cd69d4585a21a2f0fead1",
+          "bytes": 72256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY39-folded-print-textile-stack.glb",
+          "sha256": "d526d1341fe729466233789546bf82d6c8f61ef72f31e7cb505fac52ed71f6f6",
+          "bytes": 20568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY40-rolled-textile-tray.glb",
+          "sha256": "4de9f2aacd8d115d9ee7eb95ed16b92018e0d42ea38eff51bd54566b5ba6a9ba",
+          "bytes": 64752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY41-bead-sorting-tray.glb",
+          "sha256": "846d918044d976ab945595e08d69d5935a2669013071c614ad94c487d8dc9b4a",
+          "bytes": 164968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY42-woven-hat-head-form.glb",
+          "sha256": "f26b7789ee5ca9c0ecb0b065b5f052542653203e091067b4395c2b4979d63a30",
+          "bytes": 34636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY43-ceramic-sample-two-step.glb",
+          "sha256": "5b4bf8dc6a21687728b85cc14299ff6ab9849eb15aca244bb9245ccb90e1c406",
+          "bytes": 45924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY44-abstract-pendant-display.glb",
+          "sha256": "3fa3c0beee4bef610de72aaa19b05fd8470518503ce9d6e026bc87b61b693117",
+          "bytes": 22548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY45-seedling-retail-stand.glb",
+          "sha256": "8b755fc57546a31a843eb396392dd278bd6fc82e8f3684286ead3fef218dc4de",
+          "bytes": 70148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY46-flower-tube-rack.glb",
+          "sha256": "7e9b915e1185cc86e4ef3b02df7c4278c396fca96e9c7ea6931ec28362949b57",
+          "bytes": 82084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY47-bakery-basket-riser.glb",
+          "sha256": "96ce4c79122ad034d4502a26a181cb35bd5f1b6f30f298be4e1e0c452e3070b7",
+          "bytes": 106880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "trading-edges-wave11/models/CITY48-luggage-sales-display.glb",
+          "sha256": "b4604bcb34b658379c06a4d9d1074ec62111857dab328136719d5561a813c92f",
+          "bytes": 31392,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "59-street-shelter-care",
+      "file": "packs/59-street-shelter-care.zip",
+      "source": "SA-STREET-SHELTER-CARE-WAVE11.zip",
+      "description": "Distinct temporary shelter silhouettes, fabric, bedding, possessions and outreach service props",
+      "validation": "56 unique originals; all have documented conservative lint advisories, no compiler errors, all grounded and native byte-identical; 81 footprint controls pass",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3410608,
+      "sha256": "27b0a6b1e012341dabe98501737fb687884d9bbb4ba587da1a9ff60dd6729d14",
+      "files": 303,
+      "glbCount": 56,
+      "glbs": [
+        {
+          "member": "street-shelter-care-wave11/models/ST01-low-patched-wedge.glb",
+          "sha256": "f2aee8fb3d06c562f6daa89805e2c8afd9eb2b26820af870bc2db01842f11e78",
+          "bytes": 118064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST02-sloped-street-cover.glb",
+          "sha256": "4064c971beef57db24c927abbd107fa0d6a74fa036af5dcd9031fd6e4b231c59",
+          "bytes": 122068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST03-short-tunnel-cover.glb",
+          "sha256": "1056daea9aac52ec4b1027e36082217b5e038b48bf94bade72f94de9a3429c07",
+          "bytes": 173840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST04-two-peak-canvas.glb",
+          "sha256": "670682fd68a3a1df82e9fd80ddada06f03c25b2b4e75ad12c5dcaa1b2019d256",
+          "bytes": 122776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST05-squashed-bivy-cover.glb",
+          "sha256": "84d6ac0fe4bb4e4161e5b3214803ee913eb8b802f64b18a3c9eb9f86df3058eb",
+          "bytes": 150804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST06-extended-vestibule-cover.glb",
+          "sha256": "29e9995d870e700fc9a245771d9061aa3214b6dd23d4eb37219a6e7521346faf",
+          "bytes": 122380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST07-tall-corrugated-textile-screen.glb",
+          "sha256": "57ce296d3cfbeb5c6dd29687483690b2ee9e96e7be2cbd698ca980ffb73d14ca",
+          "bytes": 37904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST08-irregular-stacked-tarp-curtain.glb",
+          "sha256": "742fa678d1788fecf7710a7f31cbed7563f8fe6829dcc7a77434adc6422ffc8b",
+          "bytes": 45340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST09-weather-wrapped-personal-bundle.glb",
+          "sha256": "050a1bde5dc6548cc81cf0b43ce36bd19564cef1cb5c547e5254ef603de4f9a8",
+          "bytes": 41628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST10-low-draped-ground-canopy.glb",
+          "sha256": "d3dc6ef2fe141852a0cf4e1ee70a3db3ad447275293cb2eb73371866bfe0f6d3",
+          "bytes": 41616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST11-folded-rain-cowl.glb",
+          "sha256": "dd5893476ae1eed6489c485f5938f8a46361392ac2d9b55092361e5bdca9a5fd",
+          "bytes": 41620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST12-weathered-fabric-entrance-panel.glb",
+          "sha256": "cd84597a52514a07df285d1f13462f6e1e2af27b0b55a7ec0dc399ed38950d00",
+          "bytes": 37904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST13-upright-shelter-bag-pack.glb",
+          "sha256": "3bdcb9f2674c6109c21a360b6ff18baf5edb5cceedc9353db57af21c1eff475d",
+          "bytes": 30376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST14-flattened-sleeping-envelope.glb",
+          "sha256": "9730d6d9f1efaf9dfd053d09117031d4b39836200c2ca6b79e5204b923f23222",
+          "bytes": 23308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST15-padded-hood-blanket.glb",
+          "sha256": "f747c734b6e2312bcfb896a5c1cb9188eb6cf9f34efa6d124754b5f9cd6eea4f",
+          "bytes": 44860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST16-compressed-cardboard-bed-surface.glb",
+          "sha256": "81bdb6d0cf53a9ce4a81ae84733b443f17abdf592fdda997aa2f73a64da7e32e",
+          "bytes": 30416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST17-padded-square-seat-cushion.glb",
+          "sha256": "f547dccaf02e73c1d8e7d0bba82029b72da716c07ac7a3f93125a7753ef8c66a",
+          "bytes": 15680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST18-quilted-compact-roll-cased.glb",
+          "sha256": "00ce7cedccab15877baebb5aec810e4606bdc4c9b80f2f96805645c3ee805e9b",
+          "bytes": 56644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST19-narrow-squared-rucksack.glb",
+          "sha256": "a411612b74cf832dd3d2f5f4d93fb82bf530a9928d878a9922b357d1f34dc823",
+          "bytes": 51884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST20-wide-rounded-knapsack.glb",
+          "sha256": "9c9af28a8033e35c83945878446e95285aa27b21996de27fb7b58c12db0c59b4",
+          "bytes": 39432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST21-striped-woven-shopper.glb",
+          "sha256": "7f8111bf56839d053b719ae5b444534f369dc56b051b7b076af1158b5ed6a578",
+          "bytes": 74836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST22-long-worn-duffel.glb",
+          "sha256": "28833db57c1b1ebc84a8af7fc508e6ea546319291ce41d0c9178519a4d123ed5",
+          "bytes": 43244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST23-shallow-canvas-tote.glb",
+          "sha256": "d95e840ba65ac9fe8bc9e18639ace9b4620877565e330e991b245a191e1ec251",
+          "bytes": 40580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST24-patched-cloth-satchel.glb",
+          "sha256": "7f36c13842eb29cb40caeafa128500308a46473d8cdacb95a6effd33cf178d70",
+          "bytes": 25028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST25-double-personal-pouch.glb",
+          "sha256": "9d0fb60bfccccf64b1c3e70ed6e3937d4878a65f42b459041b51de791903c4ed",
+          "bytes": 24440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST26-cloth-bundle-wrapped.glb",
+          "sha256": "7b0021da63d38171c85dea28961db48149176230351f18e4307168c44ba07237",
+          "bytes": 21064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST27-weathered-suitcase-open-impression.glb",
+          "sha256": "5cb344954e943915bda2c0999551b4c0a25fc57bca7a592e155a75156511da85",
+          "bytes": 37148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST28-small-soft-zip-case.glb",
+          "sha256": "f5c2e4e6087d9bfe7ea972d585183c7572f4013b3e8c6146ef382d3b64820c18",
+          "bytes": 28396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST29-slumped-textile-shoe-pair.glb",
+          "sha256": "702c955ee4a86615d6e02b9f6774fb483c849e1337b649ec6f3705369fabb4ff",
+          "bytes": 49832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST30-single-worn-sandal.glb",
+          "sha256": "a38ca8db71a4b73b10e2350c697f339c4b6c7ee3dde5d6ffe7019244283996f8",
+          "bytes": 22624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST31-paired-knitted-cap-scarf.glb",
+          "sha256": "9456fdea649e38f258a245bb0fbc9c79dfc12fedb0e261baea7d27b6b1fda953",
+          "bytes": 52976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST32-folded-denim-jacket.glb",
+          "sha256": "d95f50a5bc16354e203aaec951b958a313ddde7b02f8d521449e513e6c68d92d",
+          "bytes": 29184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST33-cloth-filled-open-basin.glb",
+          "sha256": "8d7fd81dd3c7dd5bc2b4308390e874d5bdc9e14c0a7a352504152f9b915923ae",
+          "bytes": 22916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST34-covered-wash-jug-and-cup.glb",
+          "sha256": "3ff4968e734fe3b298a96b2e7b490d9df66b7c3426e6c74770a67ffae23af90f",
+          "bytes": 46852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST35-folding-mirror-and-comb.glb",
+          "sha256": "fa9ab6fee87256b1837c3dcf9bace14df83ee9f943fc64b371b7cf1cabc65a28",
+          "bytes": 63812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST36-cloth-towel-and-soap-case.glb",
+          "sha256": "41619e2313d1a3d8ed1e8b61d0b3329472180b33e83ccb87d3d9806d8c58d993",
+          "bytes": 26976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST37-reused-document-envelope.glb",
+          "sha256": "22cfb471c711f9fcb8d59cec92733882c384f4c49bb62d67e42fde425d966f28",
+          "bytes": 15740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST38-small-cloth-utility-tray.glb",
+          "sha256": "2dc7f1c37c5965e25f629ba3c1a36ebe0b272a127c5e0c11ffc3b936a54475b8",
+          "bytes": 82704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST39-reused-small-insulated-lunchbag.glb",
+          "sha256": "dfaf494b3132aa518febb13cf017465d9814d48a15fbfc08d48df64278875e71",
+          "bytes": 40424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST40-repair-patches-folded-textiles.glb",
+          "sha256": "3af35b0d2bda4986777960884bf2177b82e023fc068ed1b97273545fccc775d3",
+          "bytes": 30788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST41-outreach-folding-bench.glb",
+          "sha256": "b01172fef3bfa0e17bf03661e697922d8ad2d1ccee9d5aa86601422cd95bd426",
+          "bytes": 31328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST42-outreach-donation-box-stack.glb",
+          "sha256": "09820c04f81ad93b08d8a9043282ce7bdc1a7e3d6c050399897c55519a848a2f",
+          "bytes": 58124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST43-care-pack-sealed-caddy.glb",
+          "sha256": "ebed5e7b1812c486bc7a505498f6773ca15dc98849a16a5d4bd58f181f38feb2",
+          "bytes": 37820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST44-wellness-station-tray.glb",
+          "sha256": "8d49410712f911d772e06734a69e12f64a7b4ac75797703b0819f03e17fb82ed",
+          "bytes": 67312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST45-folding-supply-cart.glb",
+          "sha256": "058e7942a85c058a834c3d36b6db75f4915dd81d6cfd0a6ba9f39f1935ab7153",
+          "bytes": 37460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST46-dormitory-locker-sidebank.glb",
+          "sha256": "75be378ff5819c8b3c57d16385309cfd8048fa29da029df0acf813b58028aeab",
+          "bytes": 95584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST47-folded-care-bed-linen-basket.glb",
+          "sha256": "39e6edd8b77263c117b1f3e96eea215e1b5f41fa7322bcded549a16db58a5750",
+          "bytes": 45500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST48-portable-ablution-service-sign.glb",
+          "sha256": "34f3191a609c452fb34d41129290f67a36d6e3690953e1a3ab301802354ac821",
+          "bytes": 38684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST49-community-donation-crate-small.glb",
+          "sha256": "762f18a2d6d8effff0bb9ec6af20f3de9fa4fc1428cdc690c51ef633f1f20cd0",
+          "bytes": 97408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST50-sealed-donation-paper-parcel.glb",
+          "sha256": "f0d31d82e1f5e54b1c5e0614a4cc2525937f7492c5628b2d5808b134a91b60d4",
+          "bytes": 23184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST51-community-water-container-trolley.glb",
+          "sha256": "c8e5b3ff8ee3e629a6f7864328f8e46a5d74d490bde8f719fbf94b5818cd5d63",
+          "bytes": 43516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST52-stacked-sealed-care-kits.glb",
+          "sha256": "dff5a7ae7c2762ce2115cd21eb05e03a08a4d213db57a969078325597d5e1c5c",
+          "bytes": 47352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST53-leaning-folded-cover-corner.glb",
+          "sha256": "3af885cac2f104b3cfe1cd23e9f51cad045348e6a851964d88893ca316dd4522",
+          "bytes": 50524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST54-rounded-low-weather-cover.glb",
+          "sha256": "019ed6cb808512ec3ac55bd22e7487558674d58b64dd763c590c650df6580efc",
+          "bytes": 500384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST55-patchwork-curved-folded-cover.glb",
+          "sha256": "7f09bfdf77546f8bda5754fc81a5c10ae78cd8ba06f3d89906386a02a785ac7f",
+          "bytes": 82108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-shelter-care-wave11/models/ST56-nested-tarpaulin-personal-bundle.glb",
+          "sha256": "d1bead4008f96fdfa9e5fcb82c2a5b92a3bda840e5d7772a90c7b9acffceed0c",
+          "bytes": 35968,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "60-repair-afterlife",
+      "file": "packs/60-repair-afterlife.zip",
+      "source": "SA-REPAIR-AFTERLIFE-WAVE11.zip",
+      "description": "Cobbler, tailor, bicycle stock, salvage electronics, reused furniture and visual material-condition props",
+      "validation": "50 originals; 1 strict-clean, 49 documented cosmetic/contact advisory; zero compiler errors, 42 static checks and exact native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2374628,
+      "sha256": "a01f8bbb910c2887ae33b974849f9304c841a9126d939eed07063c064049221f",
+      "files": 269,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave11-scrap/models/RS01-worn-takkies-pair.glb",
+          "sha256": "eb69654a7dd6669e895cd1ca88e149e00de76533d634a1fc2fd5034fb6afe5d3",
+          "bytes": 99796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS02-resole-loafer.glb",
+          "sha256": "18b52362f6af399a01dec43c6515eef80ca6c1ff3957c21abbf08c93d9d8b96b",
+          "bytes": 52520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS03-scuffed-work-boot.glb",
+          "sha256": "3fd90378f740f8bb0af7eddaf6c03d7a9dfdcb9d5479dc74b82ec6d0f30ed033",
+          "bytes": 62352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS04-twin-strap-sandals.glb",
+          "sha256": "3befd54350675ea59442185f5fd41981055bfb8335857c6c0ecb32f1c05b6bb5",
+          "bytes": 32984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS05-cobbler-last-display.glb",
+          "sha256": "fe7ca7af61026c37d62086ef410514ad8e949f1cbd12b1d5a02b2dffbc7ce1ac",
+          "bytes": 22052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS06-sole-offcut-basket.glb",
+          "sha256": "bb017ba8382cfbdad3dd6b4e076c65684d5fc706551ce3433d6c6411dd34d0ea",
+          "bytes": 66560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS07-shoe-dropoff-rack.glb",
+          "sha256": "efb6dd8cde641349773e96a2a4e9038503f847a5b832fc659a0ea93db7ef2fa8",
+          "bytes": 184912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS08-polish-display-tray.glb",
+          "sha256": "115bf718507eb225eb51130e8727fb00b1860bf988895a9808de878db77f7ab1",
+          "bytes": 54832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS09-repaired-school-satchel.glb",
+          "sha256": "f2c6af50392b2eae3d47862119c3c8b3a012ba8a4a0828b281b012901c9562e4",
+          "bytes": 44816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS10-patched-tog-bag.glb",
+          "sha256": "c77d6c4cca41772f03d93baab2ebea46864a73a1f989facb8d3295ed7d367170",
+          "bytes": 33192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS11-rolled-canvas-scraps.glb",
+          "sha256": "89d5896f102c69a9ef4908267546f1421d82b3197737bc3c6dccdaa7c66d811c",
+          "bytes": 27236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS12-zipper-repair-spools.glb",
+          "sha256": "ef64d9fd60433f71ac9730c6a45616c9848e353a30bf1f3a9de586279608b82b",
+          "bytes": 175348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS13-thread-spool-spinner.glb",
+          "sha256": "d441c1351204dfef07b77bbd9c1d7982d2e0d9a88a4462a4c794d8dfe6700bcb",
+          "bytes": 72840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS14-folded-african-print-alternation.glb",
+          "sha256": "53686525792d8a86e07330ecef698b41d72ada0e8b8dbad96e0fe9b285113bce",
+          "bytes": 17664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS15-seat-foam-panel-tray.glb",
+          "sha256": "7cbd374811ac701cf8931ff35a5b2c37b798b10a49d4afb883033f091c3b3f1b",
+          "bytes": 15376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS16-vinyl-seat-pad.glb",
+          "sha256": "c7ed732390b6aebd41f00125aac70018986afe6679ad9b7b0f34a7f8bc288f37",
+          "bytes": 30304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS17-foot-pedal-tailor-base.glb",
+          "sha256": "f6fd7c71d72f47d3ea222de84873631bb8b0d457e76db0d12fe969a62a456fca",
+          "bytes": 49252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS18-alteration-order-shelf.glb",
+          "sha256": "bd552b43e6f24c48c65ff4df56bfd3c5a4a729471983f1760724cbae01002cfa",
+          "bytes": 68164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS19-bicycle-rim-floor.glb",
+          "sha256": "86cb7d86ffaf44d2084b93ea8be997aa57c57db2ae33d0683f9cb1ebea7cf454",
+          "bytes": 76296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS20-bicycle-rim-wall-stand.glb",
+          "sha256": "f658b4d5a3d1c5352483d51a05d080297a3432d8fb25569a38f753e9c1c48677",
+          "bytes": 83792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS21-children-cycle-rim-pair.glb",
+          "sha256": "3fc8cffd30506e1af092a9b6629576b892af77a461b1082d271376269994ce44",
+          "bytes": 130332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS22-bicycle-saddle-padded.glb",
+          "sha256": "02348ff29a896f70b99de859c2648ecfd87bf31cf04b5ea03015f30612ba9fef",
+          "bytes": 11700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS23-pump-silhouette-display.glb",
+          "sha256": "38ced6098458893979f1ab42b373eac085b47ca369f6ea2a6a969b445c832d0c",
+          "bytes": 26312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS24-bicycle-saddle-rack.glb",
+          "sha256": "658b4c3e933cffb1531534de024f267cd26e69e26d57f8fbbdfcef1a1376751d",
+          "bytes": 28104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS25-pedal-parts-display.glb",
+          "sha256": "fd0c4005c6496c3d005d319220b8a0a7c29d826446ba25782e4c7dd54660e2f7",
+          "bytes": 70468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS26-bike-scrap-oval-bundle.glb",
+          "sha256": "1c645566bb83d15c1830f885ac2b8646e327ae5e8e32d8c85930c9db19257877",
+          "bytes": 96168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS27-bicycle-parts-bin.glb",
+          "sha256": "dbccbcc5acfa7f412c32cb7af2533ba4ebf8816b05fc042d8e49fbdcb5ea06f4",
+          "bytes": 93556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS28-aluminium-offcut-bin.glb",
+          "sha256": "da23263cf28add78d7fba34a59ff0f9a7e5c1ddb6d347f6375ef2a040c2d971e",
+          "bytes": 82592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS29-scrap-scale-silhouette.glb",
+          "sha256": "5094359d5c20dc45bb0b955fb74d6a70f4feead95bca801ec4c63c6255390588",
+          "bytes": 67348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS30-flattened-can-bundles.glb",
+          "sha256": "190d88fb693082b44bac2d1bd7df25d772aea9f833230196937c58df03205302",
+          "bytes": 88184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS31-rolled-sheet-bundle.glb",
+          "sha256": "d05eaa5d6cd441eb73497b5a643388892b619ca4fa51ccc0ab3910b3901afd58",
+          "bytes": 28744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS32-sorted-soft-tubing-offcuts.glb",
+          "sha256": "11647a3bc517a7d5d3f5469eb062727f2447ed8a379d1db2c71ce8f3a8b8daec",
+          "bytes": 77008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS33-retired-keyboard-shell.glb",
+          "sha256": "be0be9863e8150f953cf3f1fe84e388eb553ca160d9a9f013838fd65646054b3",
+          "bytes": 223036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS34-retired-stereo-shell.glb",
+          "sha256": "7a4b5060deb3384d1cc3e9f98d731c7c3aa9bd1d7cfb6d3925cfced2ed17aa00",
+          "bytes": 56040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS35-broken-retro-printer-case.glb",
+          "sha256": "c2ac453f0ffd1957fb5243b275da29259be938a0c484ec7ae859eb022d7add0a",
+          "bytes": 30760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS36-old-stationery-register-case.glb",
+          "sha256": "93908c7b0d65ab469222dda710bac20eaf61c49b19197620c2205c74507e63f2",
+          "bytes": 86136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS37-obsolete-speaker-pair.glb",
+          "sha256": "ae0367c46bff923c35bbc2785db928c47b3c2373e1aeec26a8f20214365ab05b",
+          "bytes": 51952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS38-crate-counter-organiser.glb",
+          "sha256": "86bc1e3647d73440849e700649b0e5af7c09eaea525e0d7360251a48d62552dc",
+          "bytes": 41388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS39-tyre-side-table-rounded.glb",
+          "sha256": "fcd127133e1fddc68447bade6f265fabef562ef526d9695522291ca3a55d66f7",
+          "bytes": 33652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS40-reclaimed-tyre-planter-squat.glb",
+          "sha256": "7d5aaa4c87181eccf2c24ad35c75ef7e8842aaa625b472e319270c306340cc71",
+          "bytes": 114044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS41-oilcloth-folding-camp-chair.glb",
+          "sha256": "4d5035c9542a7887451b44d6f6858486214e27a25331954c6fc6e0e89f90f852",
+          "bytes": 35764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS42-spindle-stool-woven-rest.glb",
+          "sha256": "3d147c94c57c38e0c85ce1e41e021caeb6355c1944de13a53fd04bfd9e336c06",
+          "bytes": 123328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS43-reclaimed-drawer-plant-crate.glb",
+          "sha256": "33caf8deaaebf79e7cb31c7028528599b15cceec5b51681519b0c04de9664ec8",
+          "bytes": 95284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS44-painted-repair-trunk.glb",
+          "sha256": "d9d804ef2b602bc26d1d4533bd62e74aa3db4247f898eae8e6fb87c8c9e17fb8",
+          "bytes": 40408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS45-recovered-cable-reel-stand.glb",
+          "sha256": "b54cc59a86d9f47413139f7df1127151582ea1b67366d567487f25087e5a6ed1",
+          "bytes": 48972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS46-soot-surface-decal-mesh.glb",
+          "sha256": "02eab3811a6e2a5fe300f74fc51888ff4a93471b8a8325bfbbdbf09ebcb54a0e",
+          "bytes": 6700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS47-abstract-embers-color-sculpture-low.glb",
+          "sha256": "8729e7b70ef2be5da13a25f86fa19dab9c9c057a82be9875e360157c09c70bb8",
+          "bytes": 18684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS48-abstract-embers-color-sculpture-high.glb",
+          "sha256": "319a203bda4ec251f00382f4079f451134a0ce13d5d590a3223c491dcf2f0923",
+          "bytes": 21516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS49-scorched-enamel-look-panel.glb",
+          "sha256": "7f46d58d8e3a4c66548da4bc1f36aba416126d08b0dcee9ffdd0060820490bef",
+          "bytes": 33660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave11-scrap/models/RS50-weathered-fabric-offcut-box.glb",
+          "sha256": "786fabea18a9533f14860e77ce430009c03c32f71f469c545e0e74500661b51e",
+          "bytes": 66864,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "61-courtyard-homes",
+      "file": "packs/61-courtyard-homes.zip",
+      "source": "SA-COURTYARD-HOMES-WAVE11.zip",
+      "description": "Nine distinct housing shells, modular patched and maintained walls, openings, stoep and shared services",
+      "validation": "55 originals; documented cladding and decorative contact warning-only; zero compiler errors; 200 entrance geometry controls and exact native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2829763,
+      "sha256": "e1eee267f8031df7f6877e72f815a246a1029752e5a26c321fb5921fffc9762a",
+      "files": 295,
+      "glbCount": 55,
+      "glbs": [
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH01-painted-vertical-zinc-bay.glb",
+          "sha256": "eaa65d82eff6bd60523c5b65e2d23ec3f7414f234bfa9777d2489bcb746afe4c",
+          "bytes": 72556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH02-mixed-zinc-living-wall.glb",
+          "sha256": "0efcf18ac11c8ce725742a1717d237f3edeb0d007dfd7b74955a835547ed9ce2",
+          "bytes": 125568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH03-horizontal-cladding-window-panel.glb",
+          "sha256": "d14723816031bc7fbcd7852c41b3dfa33b4c1109cb8b7b0f5f4cef37d19215c2",
+          "bytes": 129244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH04-lapped-timber-yard-room-wall.glb",
+          "sha256": "c5a44785deedc36570bd9d2ce1c766043f9c9f07f50a80a48f47524104185d8b",
+          "bytes": 108512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH05-painted-board-joint-wall.glb",
+          "sha256": "a0b6edd8e5482a2099bf833882bb50a65bd710f3a256cd4897c645233f66125a",
+          "bytes": 48816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH06-board-and-metal-two-tone-wall.glb",
+          "sha256": "3535d7a3cadb7aec0390efa510f4d2cbf8fe667f00b89a22c8ad9ca03171eca4",
+          "bytes": 141628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH07-cement-block-plinth-zinc-wall.glb",
+          "sha256": "5a9564b23012dbcd67e7bf5868dd5e937b35dd3f4f7151717b67655c6df80fab",
+          "bytes": 189676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH08-zinc-wall-painted-repair-window.glb",
+          "sha256": "d53d6f78c458c9b1f3806a959ed3ec66c447d78324637c03d6c6c86b134c4c63",
+          "bytes": 83964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH09-zinc-room-corner-return.glb",
+          "sha256": "3a0926ef2c285b8f1a1d9ca7b1430991a2b18a45cca7a22139df9cbfbfdbaef3",
+          "bytes": 85340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH10-low-wooden-panel-partition.glb",
+          "sha256": "394448e19ed8dfcbabb295fea5be740d6308c441c42a3086560361764705be8e",
+          "bytes": 89956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH11-painted-cement-extension-wall.glb",
+          "sha256": "659b3bfd8e07e7737535ed8c62f65febfedc07463217553abb1ba93ed5dd91a8",
+          "bytes": 74920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH12-brick-infill-with-window.glb",
+          "sha256": "457e2020b91758a31beab4f3e5d8ed82fe1ffdffe6ce733f25eea4e342b372c1",
+          "bytes": 669572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH13-window-two-panel-timber.glb",
+          "sha256": "7538bbf0e182387c3bd67f27fd232063dec499c2abae7e912bcbfff8bfa6b269",
+          "bytes": 26672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH14-window-curtains-and-fascia.glb",
+          "sha256": "0c6ea17bd52f993ed0e69bf926e0ccf051c0c667a8716c7688cbaf0799cd90a3",
+          "bytes": 71612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH15-high-awning-zinc-window.glb",
+          "sha256": "58345179997cee3ac1d3e46e39cf26bee55af5b75aba16db293f4adbc03e02d2",
+          "bytes": 30564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH16-high-louvre-privacy-slot.glb",
+          "sha256": "0a08430d788ca409df338673218ba6dfcd3e1fc201c0b98a72a259f0075c2972",
+          "bytes": 49032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH17-home-window-open-reveal.glb",
+          "sha256": "d9255a4b2abb2472ec8c96b20986a4571ee4ed5c614c1cc2e2f9f103227c9a12",
+          "bytes": 26684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH18-door-painted-ribbed.glb",
+          "sha256": "0c48afed9fefcb6cf028947b3145b13579e8600f81409885d921ed7dc780e86b",
+          "bytes": 58012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH19-door-varied-wood-leaf.glb",
+          "sha256": "ee066bc020210a174a69cdc494e6f95f5ba5bb390ef8bd3b0f8c0c94e68ef970",
+          "bytes": 68016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH20-door-mint-panel-leaf.glb",
+          "sha256": "b7bee9cf35e7e40af4335e8dd8aa91b6aa80d4bf806eaa54070eb058cc248bb7",
+          "bytes": 34232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH21-door-sunlit-halfglass.glb",
+          "sha256": "af64374ff54ea3fa872300b6ce5c887b40c8a859d61f03668bf2e996f5a3efd0",
+          "bytes": 52908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH22-door-open-home-entry.glb",
+          "sha256": "57dfffaeed01732e18ed9ad92d5c95494e3a5c51170b1db18c90d3ad4be927e5",
+          "bytes": 15264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH23-threshold-uneven-stone-and-cement.glb",
+          "sha256": "e4216be92e6d12c6a5edcfa147faec6a693e4c88099e78d4a5cbcc5743bdfbd3",
+          "bytes": 26684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH24-two-level-painted-stoop.glb",
+          "sha256": "6f01cd8700c1038d9268b0acc2558e812c6b6b21007bff6a83dcfb97b798109a",
+          "bytes": 11848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH25-porch-sun-shade-ribbed.glb",
+          "sha256": "915fa1f25843d70693a484e8cafbf262d0091a21774bf0dfc35a81968799fe4e",
+          "bytes": 79008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH26-porch-long-mixed-metal-leanto.glb",
+          "sha256": "84de6ee87b0d343fe7e53366a076582588b7dab4eb56ed84eac4d970b34bbe7f",
+          "bytes": 112260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH27-covered-cement-wash-porch.glb",
+          "sha256": "c1deb05bfcf31132ddc325f42d88ace5161785ff1cf7626e22b719dbddcd4100",
+          "bytes": 90180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH28-stoep-seated-front-lip.glb",
+          "sha256": "e8c6aceab901180c49b884ac58117a438fbb05d8d6631bc53acf7d1cdf89cbd1",
+          "bytes": 64180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH29-porch-fabric-short-side.glb",
+          "sha256": "c6b5c9a81600d579713b1ee3dd1eb0f4c7e46f7d7c3afb91834ca8e990d9c7d3",
+          "bytes": 90180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH30-deep-window-metal-visor.glb",
+          "sha256": "c2b8aad42d1f7ceb31843ce884dc2084e54722b2822ba1283e785b3cff521523",
+          "bytes": 49064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH31-one-room-silver-timber.glb",
+          "sha256": "9e130a77a712d0f7501be68f4a0b67956d6334814238c46a6943dc92acad8d51",
+          "bytes": 459952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH32-pink-cream-room-cottage.glb",
+          "sha256": "25d20d267c4abba63bea41511e19a5b7dbd95bb98fbb601b94f75859b36c9eae",
+          "bytes": 545624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH33-blue-grey-long-backyard-room.glb",
+          "sha256": "447fa2490fb214e85cb43bc4e7acb3a197b4f56e74021d436c04ffd64fe59f40",
+          "bytes": 517080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH34-mixed-material-workaday-room.glb",
+          "sha256": "c431db38a125f2e845c1597da035e126ba2cbbee2733e28ab077588f99791f84",
+          "bytes": 505168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH35-narrow-room-add-on.glb",
+          "sha256": "f315367dcd02409ba676388d782ebf46463170aaae19dcaed7f7893e1e0be654",
+          "bytes": 408068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH36-l-shaped-courtyard-room.glb",
+          "sha256": "6ba6928c54f5ad0f26aef773a23bb30274e47d54e58fe2a390e2d64a480126b8",
+          "bytes": 676220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH37-two-tone-repaired-gable-home.glb",
+          "sha256": "a9e973fc1939aeb8e21ffcce698c58567e1799da5d0e0ff149b3dfc3f6fc61ad",
+          "bytes": 646432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH38-colourful-upgraded-two-level-home.glb",
+          "sha256": "4e16c7cb4ba8efb3c8c12768ba09c2363e3ecd29dedd16c5083eac40b7c157bb",
+          "bytes": 516204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH39-cement-backyard-room-front.glb",
+          "sha256": "45affd6cc6d9c6264113db7cfa0324ca7a6f63d22863afb67ea846c9a9eab751",
+          "bytes": 179900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH40-shared-yard-water-courtyard.glb",
+          "sha256": "74835171a22c778a937d62db460e35c771eb5bccb76bc541211e97bd73439699",
+          "bytes": 35372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH41-shared-courtyard-concrete-drain.glb",
+          "sha256": "6d1256c2c48f0de96fbb8f2b7821aa2c4550aac0c172cefbf21aa1ba2712dc18",
+          "bytes": 34404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH42-community-ablution-exterior.glb",
+          "sha256": "b2dedde645ae866228a9c28961eed37cc204649ad960bc5ffebd5031877ff62b",
+          "bytes": 109120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH43-sanitation-cubicle-pair-front.glb",
+          "sha256": "c6263f6582a0315392525d54fde56b7a20ad52f55fc337185836074b5e29fc41",
+          "bytes": 220184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH44-community-courtyard-step-corner.glb",
+          "sha256": "f14c8f86ce06d0a36958e15cfa2dc5c363c589903ab99c92e2c439467908bbbd",
+          "bytes": 67656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH45-walking-plank-over-sealed-mud.glb",
+          "sha256": "8a811cece6fe361570847bd5529f7faf77b84443f713a6a7facaabad877a2571",
+          "bytes": 38040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH46-painted-step-path-pavers.glb",
+          "sha256": "4ca70a07f1e63c7c81cac07e46d2279952ac962a752040b0083d5bfa32d4f817",
+          "bytes": 71360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH47-service-wall-annex-cupboard.glb",
+          "sha256": "d743c599e96c7cfb0469ec4ea35ca54b2777617696c441291f27bf827a72fbdd",
+          "bytes": 19400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH48-small-resident-address-plaque.glb",
+          "sha256": "275909546e4c17325fbfa1b0b497f20c50f4ff0d9172e0020d639001470c133d",
+          "bytes": 23024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH49-meter-cup-cover-art.glb",
+          "sha256": "7d4fd0414a0c2c7fa067a4b1086f657853e853e6ed397be8a0671e7b489488dd",
+          "bytes": 15744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH50-rain-sill-wide-window-protector.glb",
+          "sha256": "2d1af21cbf707f2141c78a260b9950748f69b7cba78dce9eee89f091af31a655",
+          "bytes": 11720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH51-painted-door-side-planters.glb",
+          "sha256": "922f6f4f2abe92067470a72465ce4ad112176008e3833a472ff87af8a12b7db4",
+          "bytes": 98420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH52-outside-home-community-notice.glb",
+          "sha256": "2bf820fa258cf9238c0732b15f8e3e773bd477e1703159e30df7aa0097ec102c",
+          "bytes": 83496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH53-home-takeaway-window-counter.glb",
+          "sha256": "d8278c7ce7cdebfe1c7001b575d2f59f84bc3805b5277920b953876945bd2a6b",
+          "bytes": 148188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH54-repair-counter-shutter-home.glb",
+          "sha256": "641e2144fc4be80668a7c1e4eefd2e269f14fba0574245188e9392f3ba5c9105",
+          "bytes": 124036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-COURTYARD-HOMES-WAVE11/models/IH55-clay-pot-entry-step-cluster.glb",
+          "sha256": "38e46a4da74b0ef201d7de10a6ac9a8af396861a20fe5d578d5997de2b8b3973",
+          "bytes": 66072,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "62-everyday-backyards",
+      "file": "packs/62-everyday-backyards.zip",
+      "source": "SA-EVERYDAY-BACKYARDS-WAVE11.zip",
+      "description": "Lived-in South African laundry, food gardens, yard storage, courtyard life and play objects",
+      "validation": "52 unique originals; 42 strict clean/10 documented decorative-contact warnings, 71 static geometry controls, zero compiler errors and byte-identical native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3037453,
+      "sha256": "42a543fe8f309bf0a53fb34e8d99ccf4a59b8e86a0bbe8b38a670c46c572bfd4",
+      "files": 240,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "everyday-backyards-wave11/models/BY01-rotary-drying-loaded.glb",
+          "sha256": "277ba24cde9a34ecc223973b19e2e4b7e36155e0c11306ed03a12e2729c6e8f1",
+          "bytes": 198516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY02-wall-drying-rail.glb",
+          "sha256": "e53600a976f30fe75a81b6cadcd99f94862f25767abe8e5be65b07a1813700de",
+          "bytes": 94944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY03-clipped-blanket-fence.glb",
+          "sha256": "4f46db9ff28cf563bb6428fd5187abe93d338b7b89c2c32e2fc2fbd9b5b24a18",
+          "bytes": 112420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY04-laundry-sorting-folded.glb",
+          "sha256": "7a9254e6c77cfc9410185e1e9040b0f6d7a5d926123673366e7d530c771eed98",
+          "bytes": 86452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY05-ironing-board-folding.glb",
+          "sha256": "0658412c15cb2465f345454ea0f75aa709190ff41c5b9a947827d8aac6705539",
+          "bytes": 32576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY06-peg-apron-on-hook.glb",
+          "sha256": "fcca6f4f247dd18ff304eb03b1218f18bddabade0ff0b6856850234b025e7578",
+          "bytes": 59032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY07-wall-supplies-caddy.glb",
+          "sha256": "1df20c91e4c54d359055ed4bbc308a1ccd3e8e38fab32f2a37da3fedf7d3d4a2",
+          "bytes": 82308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY08-broom-wall-stand.glb",
+          "sha256": "028ab1a9aa708a500b27d8e19dbf648e5fb512eab21c6d67b988e496fa54fdc7",
+          "bytes": 170904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY09-laundry-step-station.glb",
+          "sha256": "05b7472bcf1a1130bd6f8395d01009ec03579d63d9e2944efc7e33168d90bf2a",
+          "bytes": 123356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY10-covered-wet-service-cupboard.glb",
+          "sha256": "717a5c204e3a6f7e41ea0f1645fdb8dd9c77be2e5b32c41bc07d7d58c0de8de5",
+          "bytes": 49436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY11-covered-wringer-frame.glb",
+          "sha256": "8fc6a2f0f5adc5e14f3881c06e4063edcff3eee36a17b9ba5be1d01b0848355c",
+          "bytes": 45148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY12-slatted-boot-tray.glb",
+          "sha256": "fb19d57a956ddf1f9ad575185147dd19ef586a54b87307305113ab1d20827d54",
+          "bytes": 91080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY13-brick-kale-bed.glb",
+          "sha256": "b4246ec1ea2e8bc5d87705bd1afcb74fe15c71a32782e4d639b3feac0caea5fd",
+          "bytes": 203872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY14-timber-beetroot-bed.glb",
+          "sha256": "f2b2b914553d457d50dbf2f123133a1c5b6ba7ffa581a1d8eb42a8566e50cb90",
+          "bytes": 304292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY15-low-spinach-container.glb",
+          "sha256": "b5a9f781adce0c83b2eaea3982c8628656ee0b7b0faa72df670482c9c7d82ed4",
+          "bytes": 194352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY16-cabbage-row-planter.glb",
+          "sha256": "859da162934edf406be787963777632ca20e260988d3340738169a6535168dce",
+          "bytes": 147380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY17-spring-onion-border.glb",
+          "sha256": "a0b73c40d4062ab45bd3b834693d45c35c4e616f4dc0dff66621655fa5a96276",
+          "bytes": 126388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY18-tomato-cage-courtyard.glb",
+          "sha256": "e02f6936115f3a281fd45d480da5566a774fea6f4bc42a759ddd52a168a08b43",
+          "bytes": 190036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY19-chilli-patio-pot.glb",
+          "sha256": "8ad4b78ff4c1d5b8bf45e07eca5478203baa830b5a7754135a73191fceac433d",
+          "bytes": 200316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY20-herb-crate-trio.glb",
+          "sha256": "849b63a1ce0097bba27fd816a21283b1c573bd689877041742160f9f9e385f91",
+          "bytes": 177664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY21-three-stage-seedlings.glb",
+          "sha256": "ecfc13d83dbd427944ba815181436943bbd16ce6634d91b207f0bbce77895a85",
+          "bytes": 332668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY22-terrace-grapevine-trellis.glb",
+          "sha256": "d4c770138fda8ba2b18bf46de94fa6f6a1e5b55376dd6a55b79a739b44ce7619",
+          "bytes": 219288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY23-jasmine-lattice-pot.glb",
+          "sha256": "cbbc1e3a89a59148763dd9068203e13096f36ebfd8f11bcbd49d64d7868852fe",
+          "bytes": 308140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY24-wall-hanging-fern.glb",
+          "sha256": "4ee815cb0bfa8ab71366e5a9fdb16ccc89d9c42d4006011b2be3078225855bc6",
+          "bytes": 374488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY25-three-pot-stoep-rack.glb",
+          "sha256": "da33200168723b6b9c060fc2504601ca06c486ef66b3c9bdde52f7be3bf18081",
+          "bytes": 245060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY26-garden-wheelbarrow-leaves.glb",
+          "sha256": "93a288371e06dcec32f1b7607363700b2d583f57e79c985e4ff2ac715fd01ddb",
+          "bytes": 101900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY27-small-weathered-compost-bin.glb",
+          "sha256": "8b9c53d6626fd4aecafb18597cc02e2233c0faf10a6b13e47c3f558a696042fd",
+          "bytes": 168020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY28-soil-and-labels-tray.glb",
+          "sha256": "da659672ee19f6909e4fdec840adf31418634cf0d54bda3cfbbc9de7bdab8814",
+          "bytes": 105860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY29-wall-hose-reel.glb",
+          "sha256": "12d3f78a7a8f71b720b0701f071a0ca7e470dc7887551b940f914ce3cc79fec1",
+          "bytes": 114576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY30-garden-tap-apron.glb",
+          "sha256": "1b67883bb68cda599c642fe77401f6ab9a9a73f47fbf48dd5da2462e2b2082a1",
+          "bytes": 92532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY31-folded-garden-kneeler.glb",
+          "sha256": "5ed426d085e387ed2c266e2927881a2e403bb74cd513644e284570b8547f9a20",
+          "bytes": 42848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY32-gardening-gloves-and-apron.glb",
+          "sha256": "1a36e270dfa7b1f3af6ecf6b9c376adfd91b3cf2c0803e7edde7f51c3efb17f4",
+          "bytes": 70316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY33-garden-hand-tools-rack.glb",
+          "sha256": "5dc1f2a0707c317e41c926582a182d78eeec489f72a814782916fb3850b8bd0a",
+          "bytes": 47164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY34-reclaimed-yard-sink-counter.glb",
+          "sha256": "a676ebe610ec0797838cdbace8f047300c867264c6423ae6cff61b273b4cc65a",
+          "bytes": 55884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY35-suspended-patio-lantern.glb",
+          "sha256": "c710e2fada0fd76a76e2ad83980b239f545a1e3ac72f7f669923832e74135ccb",
+          "bytes": 53304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY36-courtyard-drain-gravel-gutter.glb",
+          "sha256": "60da5187f09a674345ce0fc8ff025841de3be7aa2e675e393f63d1b6baedea3d",
+          "bytes": 178728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY37-mosaic-courtyard-bistro.glb",
+          "sha256": "c260268b7c0531efb0d139f663b58d9863880606a6818262d1d396bac239122b",
+          "bytes": 309268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY38-slatted-wood-corner-bench.glb",
+          "sha256": "b1fc925b5983cff1f7a5a5984b540af964b7182d1e13168b8bd99f7481d82ed5",
+          "bytes": 74696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY39-metal-garden-dining-chair.glb",
+          "sha256": "2818574cf690b217bffd21b2bedb0e48f75ccc2e237dfc4419f031410bbd40bb",
+          "bytes": 72336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY40-built-in-seat-corner.glb",
+          "sha256": "6d957c3266a4af994f0de911e818cbab431a50a3f65decd66e4401074b9d435a",
+          "bytes": 30652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY41-folding-lawn-lounger.glb",
+          "sha256": "c1bfa6c826f67bd12e99bdd523fa54a7bad3a218d43e09df11d89b8cd2e0ac82",
+          "bytes": 104156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY42-stoep-serving-tray-set.glb",
+          "sha256": "fd33e8e1953a2f46bc93887546f48756d3f1b470ae706edbaffc0569f3f8243a",
+          "bytes": 84012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY43-outdoor-floor-cushion-set.glb",
+          "sha256": "ea3dc0f1b5bf4bea41075e3f17385f24ae7fc0764bc059c712921a26187b9897",
+          "bytes": 56856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY44-weathered-picnic-crate-seat.glb",
+          "sha256": "8d5ea35fd7baaf1de739d55b9bfbb9fdeb779a510549f12afddc0cf90b53f8e2",
+          "bytes": 111956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY45-child-yard-sandpit.glb",
+          "sha256": "f710de1a192f36baaf6925fd79a1b51176db238bb15a65aec87a45731d0fbe59",
+          "bytes": 46608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY46-small-folding-swing-seat.glb",
+          "sha256": "0ff158caf95fa00ded29f6467fe0699c8260cc1cb72fdcde00db14ebb2825185",
+          "bytes": 35260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY47-yard-chalk-hopscotch.glb",
+          "sha256": "8c0ea22677490e4e0f8b507d1d1a04ab7e550f61e095815f86903491e0485727",
+          "bytes": 176764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY48-courtyard-ball-and-bucket.glb",
+          "sha256": "057f209a650c40f0b1394927c3bb99f3444ab3c52cd02729d999a1252d859267",
+          "bytes": 70916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY49-dog-kennel-yard.glb",
+          "sha256": "f24cc4f64095359b5ff8723dc044547b8c08923d1f2e9edefe2ae9cfec968736",
+          "bytes": 41956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY50-pet-bowls-rubber-base.glb",
+          "sha256": "0bedf2f0ccbb60f0eabebf10d90b27b0e1285c29e893894650a36c12ce8fe85d",
+          "bytes": 29528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY51-small-wall-mail-slot.glb",
+          "sha256": "22b01639d4a899fc9e3407942aa755b5bc080f9d06e2cc83546b18e7fc01a8d8",
+          "bytes": 19588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "everyday-backyards-wave11/models/BY52-freestanding-folded-parasol.glb",
+          "sha256": "e22a3885d88eb532fd2202473dbaf350a655e31700a8ad46b25b71d162dbff53",
+          "bytes": 90160,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 1395,
+  "glbTotal": 1708,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
