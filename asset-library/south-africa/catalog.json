@@ -31986,9 +31986,624 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "138-warehouse-stages-part01",
+      "file": "packs/138-warehouse-stages-part01.zip",
+      "source": "138-warehouse-stages-part01.zip",
+      "description": "Fictional warehouse cinematic stages (part 01 of 02; extract together)",
+      "validation": "18 originals across parts, exact native; 114/114 geometry probes, 12 strict, six decorative advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2505622,
+      "sha256": "f674dab6ac460a4bb6099a6f2bcbe351f3ab3d9efa96a532119bd31f15d63ea2",
+      "files": 82,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "wave24b-warehouse-stages/models/01-violet-brick-theatrical-stage.glb",
+          "sha256": "03c8656e7c6ac7d81c1528c8dc4a0fd138bf1fe47c0a3112384775bd05492037",
+          "bytes": 1567624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/02-lilac-plaster-warehouse-stage.glb",
+          "sha256": "6aa416c2e203ffa942a03ca6a6e355e10bf14ee032fb601b672800e96ddf1da3",
+          "bytes": 1591560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/05-violet-disconnected-ceiling-strip.glb",
+          "sha256": "54b70ba310f41ef6834d0af7b20b38db7c29992d96e2ce2d78044ba0e526085f",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/06-lilac-disconnected-ceiling-strip.glb",
+          "sha256": "bf0b255f1550634b872cff04f409057eb32f7d8f4c627039a7bf3f62a2c74820",
+          "bytes": 5416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/07-wide-utilitarian-cream-diffuser-housing.glb",
+          "sha256": "3bedf11d8121bca44fce310f721f5e4268f56e33fa5550dfd6d4f7aea5abdf13",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/08-irregular-broadleaf-scenic-clump-a.glb",
+          "sha256": "d32fd67871029156fc2cfb53996fb785d89ea79980529eb0894181e8541b1b5b",
+          "bytes": 152908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/09-irregular-broadleaf-scenic-clump-b.glb",
+          "sha256": "aa0b16a16977d938dfad15ed8026237e11bbcf36a466a1242d704f54912a5229",
+          "bytes": 152908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/10-low-broadleaf-scenery-and-stems.glb",
+          "sha256": "fa7a612d2d75f355863289b8d5e3b7b08c8eafcfea38788b2898d90d2cdb4708",
+          "bytes": 152912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/11-broad-aged-lilac-plaster-brick-facing.glb",
+          "sha256": "1de8e2be46d36c9561ce93ce26453b27cefcf8884e8353ac3282a2d0aeb922ab",
+          "bytes": 55784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/12-deep-brick-painted-facing.glb",
+          "sha256": "dfd1a59831e363e313387a4a2a3c58af22694e7229a2101cae7a012b6021cdf9",
+          "bytes": 53560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/13-rough-whitewashed-industrial-pier.glb",
+          "sha256": "759d46c8a466388b52eccc22aa2a3740e76d33ae590dfc307d4783b245d8065e",
+          "bytes": 31632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/14-decorative-steel-paired-portal.glb",
+          "sha256": "6133b00f5ac0bbd7187a6e1034ccbfe10de3fcd0153f4d3f0c840e4d5f62d6b7",
+          "bytes": 4320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/15-worn-industrial-floor-finish-module.glb",
+          "sha256": "b8928dcd7816fa425ebfdefbbaa02760cf4c675c08bb25eda82e82d7de003d9c",
+          "bytes": 8884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/16-empty-ordinary-work-stool-variation.glb",
+          "sha256": "87add6b20224087bff86d2af0d46176cd1c1c36ca986f1425fc76fb834bdd35d",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/17-plain-carton-everyday-clutter-cluster.glb",
+          "sha256": "fa0529906115e5636f3ab8a190b7fe78cbc5a1b199d14222e868efa255ba4374",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/18-weathered-board-and-offcut-cluster.glb",
+          "sha256": "c0aa7715acb4adecaeebd9784e614d6fe283a0958ab0c16529c92c581fe2ba63",
+          "bytes": 5784,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "138-warehouse-stages-part02",
+      "file": "packs/138-warehouse-stages-part02.zip",
+      "source": "138-warehouse-stages-part02.zip",
+      "description": "Fictional warehouse cinematic stages (part 02 of 02; extract together)",
+      "validation": "18 originals across parts, exact native; 114/114 geometry probes, 12 strict, six decorative advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1888404,
+      "sha256": "753e4fcb05ced5d193e8cd4904ee288c2a1ecbe96381b8411fcde14bdf7898c5",
+      "files": 12,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "wave24b-warehouse-stages/models/03-coal-and-rose-mill-backdrop.glb",
+          "sha256": "dbdfce58d2a60478bc68827178cedf8718e75151b597e664f9af0fd616e3c7ac",
+          "bytes": 1579964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/04-wide-whitewashed-warehouse-stage.glb",
+          "sha256": "2c4814754406e682e45e8b31d8c5b50e72b6530b15e03a753215c17672ce082d",
+          "bytes": 1615864,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "139-abandoned-room-studies",
+      "file": "packs/139-abandoned-room-studies.zip",
+      "source": "139-abandoned-room-studies.zip",
+      "description": "24 original abandoned residential stage and architecture studies",
+      "validation": "24 exact native exports; 306/306 geometry probes; 15 strict and 9 decorative advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1541490,
+      "sha256": "92f2257f786f1c1d9a69e1ed0a66117088887ea22c5dc775940fc0f588507ff8",
+      "files": 120,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "wave24b-abandoned-homes/models/AR01-damp-skirting-and-fracture-wall.glb",
+          "sha256": "810e66bfcc8477767e58427adf8f7a80e913451a9bb355b697fb4e8604ab63f4",
+          "bytes": 75860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR02-two-tone-overpainted-room-wall.glb",
+          "sha256": "2c301e7798631ee9169709e143e816190310839666e12877d7cb937b944dacf4",
+          "bytes": 107968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR03-partial-cracked-ceramic-wall-cladding.glb",
+          "sha256": "db027af976bba203443015adac55b7cab248e7993c3ed9c4a3b74290849bf008",
+          "bytes": 130076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR04-worn-plaster-to-brick-wash-wall.glb",
+          "sha256": "bef240021326af5600bd68a8ce53ac71ba46768f5772f79838ee234a27eb0fa3",
+          "bytes": 80872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR05-old-painted-panel-door-scenic-insert.glb",
+          "sha256": "08aa846269c5d9a7590cef456b6f7062dc6a515a7f3abca9f37b7b47d24a94a9",
+          "bytes": 47540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR06-damaged-trim-doorway-surround.glb",
+          "sha256": "0e1008ed92df84a97d750d92e13ea68e45fbd9b02e298986d84b71f2a59195fd",
+          "bytes": 28720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR07-scuffed-spare-timber-boards.glb",
+          "sha256": "6b381a112b1ac299868086a7fe7f529c4e5e73e3ef535804685ed82dfa69af3c",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR08-cracked-ivory-ceramic-floor-insert.glb",
+          "sha256": "5033d9a04fc1cf96dd5655f9885110a72c9eae83f395c459996e86d514f293a3",
+          "bytes": 100588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR09-mixed-damaged-blue-grey-floor-insert.glb",
+          "sha256": "42affb601609298fe5955de745c0805136299cd717fbce9d92c1d54338e9ad9c",
+          "bytes": 101844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR10-weathered-timber-floorboards-insert.glb",
+          "sha256": "fd84f7645f37ffdc42a043bfcf9e7794365c1b0d0612ae4245e8f79f3c931bd4",
+          "bytes": 42508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR11-torn-three-seat-lounge-couch.glb",
+          "sha256": "03a88489ce8fce046ff4df79f985c42a24f45876719c48ada8c7087d5eed8741",
+          "bytes": 17448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR12-thin-discoloured-single-mattress.glb",
+          "sha256": "57f92b79fd363286bd6f94b579cdbb022a365e6bbd49d1b9a94b6cecaf9a1783",
+          "bytes": 20952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR13-bent-legged-side-table-with-scratches.glb",
+          "sha256": "78115456ff03eaf1bca9bcbde444462b5f3b68ce21f1c1a9c1af310c77c99df2",
+          "bytes": 7212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR14-uneven-sweeping-faded-drape.glb",
+          "sha256": "2e1df887a6328c899d8c813ab0e8541099ce8f1cfbc1ef6b0f2e2f8bb317e111",
+          "bytes": 38464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR15-violet-cinematic-ceiling-fascia.glb",
+          "sha256": "2e5c45701a061e53e1762f691c7bcb70bad1fa8bde97668d78f6c7d9e056daac",
+          "bytes": 7948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR16-purple-tinted-decorative-transom.glb",
+          "sha256": "95fffefe5c0b0d233cd8dba00c637accff6cb4c3b2464e1e0ebdb82540f8d7bc",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR17-faded-botanical-framed-illustration.glb",
+          "sha256": "9ce5c4f4b15dcbe28649027ec2a3453f31bce44125aea42282579f12470250b3",
+          "bytes": 31344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR18-dusty-folded-cloth-pile.glb",
+          "sha256": "44981421118c44356f2700e5a127e8c5a1092d1a077c36396d771b80151f2626",
+          "bytes": 6780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR19-discarded-paper-filled-cardboard-carton.glb",
+          "sha256": "c3b05d6b72dd87bbeb6b212e80e0fc50c46c3ac84707861c9795e7df870a6b04",
+          "bytes": 12016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR20-loose-old-timber-drawer-scenic-prop.glb",
+          "sha256": "4fb9a40fe15d1bc570bd74e3da2b1e42a2ce10b2cccdc929bd0188cce17ad439",
+          "bytes": 7184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR21-violet-hour-worn-lounge-cutaway.glb",
+          "sha256": "cb5fb64478f01529fdab40040e17d62903cb5f31d9c6a3cc43c9a76d5b21cc77",
+          "bytes": 324416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR22-old-tiled-room-with-floor-mattress-cutaway.glb",
+          "sha256": "73990d7782e4b391deca0cf5e8c93d22ce350e4648662a52e79b1978a86cdc42",
+          "bytes": 391484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR23-rain-worn-threshold-room-cutaway.glb",
+          "sha256": "0da1ed1f9bba9a43f50ab042db4825fbd056c7c349e1e3a9b685d2b812922159",
+          "bytes": 363436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR24-faded-brick-and-violet-wall-lounge-cutaway.glb",
+          "sha256": "e2ae524cbfdaa264a264c0c8d404bd796fba34f495da3262a246a278290bd44a",
+          "bytes": 408568,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "140-fictional-story-evidence",
+      "file": "packs/140-fictional-story-evidence.zip",
+      "source": "140-fictional-story-evidence.zip",
+      "description": "32 original abstract fictional story props and decorative fixture designs",
+      "validation": "32 native exact; 64/64 geometry checks; 15 strict, 17 cosmetic thin-wall advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 884527,
+      "sha256": "4a1c366c3b6c0c2eaa2108733fa7ee7b3b9f66cb1f0c91aaeec66f24eca9431b",
+      "files": 154,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "wave24b-story-evidence/models/SE01-pale-story-sculpture-1.glb",
+          "sha256": "2f8ccb459e52b15656fb201dcc8ea7af7c4d503f1b28615d48d4d75a17f37e86",
+          "bytes": 32940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE02-pale-story-sculpture-2.glb",
+          "sha256": "58cf3f0b3506308d590b801db17829cb6377ca8a01ba74f558ad76f7256c2b05",
+          "bytes": 32992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE03-pale-story-sculpture-3.glb",
+          "sha256": "1ddb0e87be42730bbd56984f4774b3e6a71854189db1ed97a0d989b8233357fa",
+          "bytes": 32984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE04-pale-story-sculpture-4.glb",
+          "sha256": "3c77d37780c71099c181ca417877a7e94c0bc4e34c89d9f73886447bab80aa25",
+          "bytes": 33036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE05-pale-story-sculpture-5.glb",
+          "sha256": "faeefac6054e2a9a4dc957688baba8d70633c78d3e151601be0596cd8b4c095b",
+          "bytes": 33088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE06-pale-story-sculpture-6.glb",
+          "sha256": "9b0d87930106aa8f8009f4843a6b72705f434dc489405c4d428d760394130848",
+          "bytes": 33032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE07-pale-story-sculpture-7.glb",
+          "sha256": "ae56917abbf3e4d5d6d46f497fdfc320f3f955f0a3341d03a51c20c127a520bf",
+          "bytes": 32988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE08-pale-story-sculpture-8.glb",
+          "sha256": "342daac10390f8266735e40a66f856e82a707fd5f22b9faf2d00cfe36fb63292",
+          "bytes": 32940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE09-decorative-paper-fragment-1.glb",
+          "sha256": "e721b8b2b93c349b5a5d771e3e6d3a91a08dd569671108f38b5f9966e8a38a1b",
+          "bytes": 5720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE10-decorative-paper-fragment-2.glb",
+          "sha256": "ab9b9ba536454b1efb93ce1f0ad745b4647221911deb769dd247dacf53f528e7",
+          "bytes": 4184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE11-decorative-paper-fragment-3.glb",
+          "sha256": "f462b399ac55d7a2f0dfb6f259fc7758e7649f4250f0bbe5896f319cf15b6098",
+          "bytes": 5716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE12-decorative-paper-fragment-4.glb",
+          "sha256": "3769e1e5def4f1af501a0efdcaba8e36a7d9afe5fe090d07afd52dfcef439b53",
+          "bytes": 4232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE13-decorative-paper-fragment-5.glb",
+          "sha256": "86e848ef953f57a0a254c590672708c053d502c51da22e253746888c843e60b1",
+          "bytes": 5672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE14-decorative-paper-fragment-6.glb",
+          "sha256": "32f0b2c985c5d394d9f60252e4038d2128d1f6988b070e153f279011e491092f",
+          "bytes": 4176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE15-fiction-archive-token-1.glb",
+          "sha256": "7a9ca487fc4ba2fccce752a8324fbf21a2d0e02d51de0dcb7ad1276d3d6e17a3",
+          "bytes": 34196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE16-fiction-archive-token-2.glb",
+          "sha256": "4b5fe239f96e9f0b205058492d17423e2e33fcd827c6a92491ed10ed90eebb4a",
+          "bytes": 38516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE17-fiction-archive-token-3.glb",
+          "sha256": "60a9a0ed4adb5c98c8ff9d6b3fcbdde11920a71cba462d26becf100ab694fa5e",
+          "bytes": 31984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE18-fiction-archive-token-4.glb",
+          "sha256": "7dcf9bd0f0a50618d965e36d6ca7895e889a2b20b3bd8d14c9e28163532663d1",
+          "bytes": 30592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE19-fiction-archive-token-5.glb",
+          "sha256": "8cc685ebda009af235828e15993033d3f48d2215d80ccdc5cf9f403f64e96fc2",
+          "bytes": 40624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE20-fiction-archive-token-6.glb",
+          "sha256": "453c15e7fbd679cf411d74dc3c2adec98df6cf5a68c4216fd958237050065b11",
+          "bytes": 31940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE21-old-closed-case-1.glb",
+          "sha256": "f8940e7705dfb6a99b8a905559db973d72cbb9a80c0119b9bb6427d717242a32",
+          "bytes": 11532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE22-old-closed-case-2.glb",
+          "sha256": "bf50452804c1192a4784791f3ef3ece980c5422db383122b8f60631c2def235e",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE23-old-closed-case-3.glb",
+          "sha256": "e6b0c1d9bb476323aac3e114ee9ba1c12e7db61a26fe899840ea94168c132f41",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE24-old-closed-case-4.glb",
+          "sha256": "87d20e7066852ed0c9309924d274ef0b782d40e6699d89959a0d858b309a8972",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE25-old-closed-case-5.glb",
+          "sha256": "6f20b7287201e3250effcf7110f0baf1cd638bdbbac4d96fbcd7c9395acf9541",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE26-old-closed-case-6.glb",
+          "sha256": "2df92abea2f4b82990eccebfd4abcf4635dd57889058a2ed1e2db1c5d179a694",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE27-decorative-light-art-1.glb",
+          "sha256": "0906bfb0baa10953ee4bed471985d57c558c14222a2802ed516a6b3e72e03694",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE28-decorative-light-art-2.glb",
+          "sha256": "edd309285d4dbdffec9c7ec3407127ca99c37fc5cb2a9cf2ce76f82df4dc1972",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE29-decorative-light-art-3.glb",
+          "sha256": "0d5fee43a0fb7fcd1ea8828c4a095906bf56958d05ec48b01d157d6d4ce7223b",
+          "bytes": 4324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE30-decorative-light-art-4.glb",
+          "sha256": "3e0627f31b158bf704fec2678cbdb231855b579db3cad4625756460c8bff8b75",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE31-decorative-light-art-5.glb",
+          "sha256": "cfc2fa25af7fde9bac9f8c443a445eda7b0c7bd5964dbcfd97323ce56a95d58c",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE32-decorative-light-art-6.glb",
+          "sha256": "63107625392885ae83106caa5f71b22a1ebcafad321445d17a7686945e868fea",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "141-noir-industrial-vignettes",
+      "file": "packs/141-noir-industrial-vignettes.zip",
+      "source": "141-noir-industrial-vignettes.zip",
+      "description": "16 original violet noir scene fragments and visual pieces",
+      "validation": "16 native exact; 31/31 geometry probes; eight strict, eight cosmetic thin-wall advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1573330,
+      "sha256": "a1882008aaf573c69d793af56c115899a31c54eda9df7dfa0f62433858c59664",
+      "files": 82,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/NV08-brick-fragments.glb",
+          "sha256": "8be4c2faf6f873537a854733691ed66999fe3d5a5a9b90b1d6d37a12552ba47f",
+          "bytes": 23432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV13-arch-shadow.glb",
+          "sha256": "f887357addaa0f369d4798b89e22eda57e965a4f7e6eb7aa84ea4ed0302258f2",
+          "bytes": 516176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV02-ornamental-sculpture.glb",
+          "sha256": "cbb48b51c38cf3e4216607137f24a4861f5e9fae4f603e79f9dcfdb26c001205",
+          "bytes": 144296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV01-violet-lantern.glb",
+          "sha256": "41992253dd8cd82d096f13b59f1cee6d2ed2a376e6bc599fb7b2fba95cda8e0a",
+          "bytes": 7676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV03-distressed-sofa.glb",
+          "sha256": "65125855afc2c3d6f47dd31a11ee58dcac10c881948e42727f69e6010aabbbc0",
+          "bytes": 11904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV15-brick-silhouette.glb",
+          "sha256": "5874dfde1fdd3548ce5b3403bf708dfd4a64a03c627090e1285a3844e5f38889",
+          "bytes": 660264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV11-broken-frame.glb",
+          "sha256": "7d3e0fd1cdef99bde819ff8519e2b931db6e2f1a92228647c56c30f366c2b123",
+          "bytes": 9692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV16-midnight-room.glb",
+          "sha256": "4791174050c95b5f750d7f4c86ec95484b919b3fb0d88ee276aac0b8152a1a7b",
+          "bytes": 495300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV12-textile-hall.glb",
+          "sha256": "216d440c8a6c3569cae706d35387dac80004722006043887a2adb8ad1a50b63b",
+          "bytes": 577824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV06-closed-story-prop.glb",
+          "sha256": "b9d92193054cca2cfc477b32933ad2755a490fc2bce2564196dbee9f468a48ae",
+          "bytes": 5792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV07-arched-infill.glb",
+          "sha256": "b979a941a5fe7cf9d03fa6ed237708d6fdfc516af326dbee1a1146091256cb3b",
+          "bytes": 123016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV04-weathered-cabinet.glb",
+          "sha256": "323fdf2bbd89e8d27d9bb4d6dd773c61468ce21e22664ff3a321412d0d846b2b",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV09-distressed-stool.glb",
+          "sha256": "f5cfa3ddb86b3e50e6bae88dc43f13ea3c8bd8bbfa91b9ce69a3609b76eca6f9",
+          "bytes": 9500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV10-frayed-drape.glb",
+          "sha256": "7e422b8c4bfcfdf6a2da67dc17d4aad574b3dfec625edddbf2c0f86bc95764ef",
+          "bytes": 11540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV14-window-room.glb",
+          "sha256": "6caa49f7a8e30b0016546f90d73f0f187206dc0a67df7bbc2d20ba68850f318d",
+          "bytes": 370264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV05-plain-debris-bundle.glb",
+          "sha256": "d66753a57bad147ddd2509515bb39bbc0e089d57714915754097299c1e2d19c4",
+          "bytes": 9376,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4927,
+  "glbTotal": 5017,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
