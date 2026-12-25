@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit, weld } from './stage.js';
 import { inShadow } from './ground.js';
 import { suite } from './penthouse.js';
+import { parking } from './parking.js';
 import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
 /* each city's own finish: colours in the lobby kit and what they become */
@@ -63,10 +64,12 @@ export class Homes {
     const h = this.here, w = this.w, base = toWorld(h, 0, -LOBBY.front), y = this.level(h) + .014, R = new Room(this.kit, h.name + ' lobby'), P = PAINT[h.look];
     for (const [m, x, z, r] of [['bree-lobby-shell', 0, 0, 0], ['bree-reception', -3, -2.24, 0], ['bree-mail-wall', -3.25, -4.52, 0], ['bree-waiting-sofa', 3.15, -1.9, 0], ['bree-waiting-sofa', 3.15, 2.8, 180], ['bree-coffee-table', 3.15, .48, 0], ['bree-planter', -3.8, 3.6, 0], ['bree-planter', 4.2, -3.7, 0], ['bree-lift-frame', 0, -4.78, 0], ['bree-lift-cab', 0, -6.06, 0], ['bree-rug', 0, 1.55, 0], ['bree-ceiling', 0, 0, 0], ['bree-lift-ceiling', 0, -6.06, 0]]) R.put(m, x, z, r);
     R.box(0, 3.3, 0, 10, .12, 10, 0xefe9dc); R.box(0, 2.92, -4.91, 1.7, .6, .18, 0xb7a38c); R.box(0, 2.52, -6.1, 2.3, .08, 2.5, 0x849196); R.box(0, 2.44, -6.06, .9, .02, .9, 0xfff0d2, true); for (const [x, z] of [[-3, -1.8], [3, -1.6], [-3, 2.2], [3, 2.2], [0, 0]]) R.box(x, 3.21, z, .5, .02, .5, 0xfff0d2, true);
+    /* the door to the parking level, beside the lift */ R.box(2.7, 1.08, -4.79, .98, 2.16, .05, 0x2f5550); R.box(2.7, 1.1, -4.8, 1.12, 2.26, .04, 0x4a4f52); R.box(3.08, 1.05, -4.74, .05, .16, .06, 0xc9c4b8);
     R.box(0, 2.71, 5.17, 2.2, .02, .5, 0xffe6b8, true); R.box(0, -.35, 5.35, 2.6, .7, .7, 0x8f8a80);
     R.finish([[-3, 2.8, -1.4, 1.1], [3, 2.8, -1.4, .9], [-3, 2.8, 2.4, .8], [3, 2.8, 2.4, .8], [0, 2.8, 0, .9], [0, 2.2, -6, .8], [0, 2.5, 5.6, .8], [0, 2.4, -4, .5]], P);
     this.apron(R, h, y);
     this.leaves = [-1, 1].map(s => R.leaf('bree-lift-door', s * .36, LOBBY.leaf)); this.panel = plate('G', .4, .12, '#ffe2ad', '#12191e'); this.panel.position.set(0, 2.56, -4.6); R.g.add(this.panel); this.inside = plate('G', .5, .2, '#ffe2ad', '#12191e'); this.inside.position.set(0, 2.28, -4.98); this.inside.rotation.y = PI; R.g.add(this.inside);
+    const level = plate('Parking', .7, .15, '#fff1d6', '#2f5550'); level.position.set(2.7, 2.4, -4.77); R.g.add(level);
     const sign = plate(h.name, 2.3, .3, '#fff1d6', '#1b2022'); sign.position.set(0, 2.98, 5.03); R.g.add(sign); R.g.position.set(base.x - w.origin.x, y, base.z - w.origin.z); R.g.rotation.y = h.yaw; w.group.add(R.g);
     this.L = { key: w.regionKey, R, h, x: base.x, z: base.z, y, angle: h.yaw, lobby: true, name: h.name, group: R.g, groundAt: () => y + .016, spots: LOBBY.spots, dispose() {} }; const L = this.L; L.resolve = (x, z) => { const [u, v] = toHome(L, x, z), q = inLobby(u, v, this.open > .85 && !this.ride), p = toWorld(L, ...q); return { ...p, moved: Math.hypot(p.x - x, p.z - z) > 1e-4 }; };
     L.returnTo = { ...this.door, y: w.groundAt(this.door.x, this.door.z), vx: 0, vz: 0, vy: 0, yaw: h.yaw }; this.wall();
@@ -90,6 +93,9 @@ export class Homes {
     const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = L.h.flat === 'suite' ? suite(w) : this.flat(L.h); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
       h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); });
   }
+  /* the stairs down the back to where your cars are, and the ramp out of it */
+  park() { const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = parking(this); h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); this.stand(h, ...h.enter, h.face); w.life.event = 'home:parking'; w.say(w.life.garages.kept.length ? 'Your cars' : 'Six bays, all yours', 2600); }); }
+  drive(said) { const w = this.w, L = this.L, h = w.home; w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = L; this.out(true); this.wall(); w.life.valet(0); w.life.save(); w.life.event = 'home:drive'; if (said) w.say(said + '. It is at the kerb', 3400); }); }
   flat(h) {
     const w = this.w, F = FLATS[h.flat], R = new Room(this.kit, h.name + ' flat'), jozi = h.flat === 'jozi', angle = jozi ? h.yaw + PI : h.yaw, o = toWorld(h, 0, jozi ? -3.62 : -4.56), y = this.L.y + h.up; R.put(jozi ? 'jhb-flat-shell' : 'durban-shell', 0, 0); for (const [m, x, z, r, b] of F.things) R.put(m, x, z, r, b);
     if (jozi) { R.box(0, 2.62, 0, 6.4, .12, 7.2, 0xe9e4d8); R.box(2.01, 1.08, 3.5, 1.06, 2.16, .06, 0x6a4a35); R.box(1.62, 1.05, 3.45, .05, .14, .05, 0xc9c4b8); R.box(-.6, 2.5, .3, .3, .06, .3, 0xffedc8, true); R.box(-1.9, .02, 1.1, 1.9, .02, 1.5, 0x8a4f3a); }
@@ -99,7 +105,7 @@ export class Homes {
   }
   /* ---- what E does in the lobby ---- */
   use(id) {
-    const w = this.w, L = this.L, sh = w.shell; this.n = (this.n || 0) + 1; if (id === 'up') { this.go(); return true; } if (id === 'rest') { w.life.daily.errands?.use({ s: { q: { do: 'sit' }, s: { seed: 1 }, x: L.x, z: L.z } }); return true; }
+    const w = this.w, L = this.L, sh = w.shell; this.n = (this.n || 0) + 1; if (id === 'up') { this.go(); return true; } if (id === 'park') { this.park(); return true; } if (id === 'rest') { w.life.daily.errands?.use({ s: { q: { do: 'sit' }, s: { seed: 1 }, x: L.x, z: L.z } }); return true; }
     if (id === 'post') { w.say(POST[(this.n * 5 + w.life.daily.me.nights) % POST.length], 4200); return true; }
     if (id === 'host') { const l = TALK[L.h.look]; sh.talk(L.h.host[0], L.h.host[1], l[this.n % l.length], [['close', 'Thank you']], L.name); return true; } return false;
   }

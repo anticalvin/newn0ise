@@ -10,7 +10,7 @@ export const LOBBY = {
   front: 5, half: 4.82, back: -7.2, door: .98, lift: [0, -6.06], leaf: -4.92,
   solid: [[-3, 4.91, 1.98, .09], [3, 4.91, 1.98, .09], [-2.91, -4.91, 2.09, .09], [2.91, -4.91, 2.09, .09], [-1.05, -6.1, .05, 1.2], [1.05, -6.1, .05, 1.2], [-3, -2.24, 1.36, .42], [-3.25, -4.6, 1.5, .25], [3.15, -1.9, 1.1, .48], [3.15, 2.8, 1.1, .48], [3.15, .48, .62, .4], [-3.8, 3.6, .42, .42], [4.2, -3.7, .42, .42]],
   shut: [0, -4.92, .74, .06],
-  spots: [[-3, -1.3, 1.6, 'Talk to reception', 'host'], [-3.1, -3.75, 1, 'Check your post', 'post'], [3.15, -1, 1.2, 'Sit for a while', 'rest'], [0, -6.06, 1, 'Go up', 'up']],
+  spots: [[-3, -1.3, 1.6, 'Talk to reception', 'host'], [-3.1, -3.75, 1, 'Check your post', 'post'], [3.15, -1, 1.2, 'Sit for a while', 'rest'], [0, -6.06, 1, 'Go up', 'up'], [2.7, -4.2, 1, 'Go to the parking level', 'park']],
 };
 export const FLATS = {
   jozi: { half: 3, front: 3.4, back: -3.4, high: 2.55, enter: [2.0, 2.7], face: Math.PI, hole: [0, -3.6, 3, .9],
