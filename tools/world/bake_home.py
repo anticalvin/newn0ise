@@ -29,13 +29,21 @@ P = {
   'shower': [[('BW22', 0, 0, 0, 0, 1), ('BW51', 0, .95, -.25, 0, 1), ('BW23', 0, .08, .42, 0, 1)]], 'sewing': [[('HW07', 0, 0, 0, 0, 1), ('HW18', .2, .76, 0, 0, 1)]], 'easel': ['HW26'], 'bench': ['EH08', 'EH09', 'LR23'],
   'table': [table('DL02', 'DL11'), table('DL03', 'DL12', .36), table('DL01', 'DL15', .2, .6), table('DL06', 'DL17', .36), table('DL08', 'DL16'), table('DL09', 'DL13', .45, .68), table('DL05', 'DL14', .34, .66)], 'coffee': ['LR24', 'LR25', 'LR26', 'HI42'],
 }
-MID = {'table', 'coffee', 'rug', 'plant'}   # stands in the middle of its place, not against a wall
-FACE = {'bed', 'single', 'sofa', 'chair', 'loo'}   # the high end is the back
+# what is left in a building nobody looks after: w + the kind it stands for, cases of things somebody took, and rubbish
+SIZE.update({'w' + k: SIZE[k] for k in ('sofa', 'bed', 'single', 'cot', 'chair', 'night', 'side', 'coffee', 'table', 'wardrobe', 'dresser', 'books', 'files', 'desk', 'bench')}); SIZE.update({'wcrate': (.95, .95), 'wboxesup': (1.4, .8), 'wrack': (2.4, .7), 'case': (.66, .56), 'litter': (1.2, .95)})
+P.update({
+  'wsofa': ['AR11', 'NV03'], 'wbed': [[('AR12', 0, 0, 0, 90, 1), ('AR18', .5, 0, .6, 20, 1)], [('AR12', .1, 0, .05, 84, 1)]], 'wsingle': [[('AR12', 0, 0, 0, 90, 1)]], 'wcot': ['AR12'], 'wchair': ['FV09', 'NV09'], 'wnight': ['FV07', [('AR19', 0, 0, 0, 0, 1), ('AR19', .02, .17, 0, 6, .9)]], 'wside': ['FV10', [('FV10', 0, 0, 0, 0, .95), ('AR20', .3, .52, 0, 8, .8)]], 'wcoffee': [[('FV06', 0, 0, 0, 0, 1), ('AR19', .02, .36, 0, 15, .8)], 'FV08'],
+  'wtable': [[('FV08', 0, 0, 0, 0, 1), ('FV09', .2, 0, .62, 180, 1), ('FV09', -.3, 0, -.6, 8, 1), ('FV07', .3, .79, 0, 10, .6)], [('FV08', 0, 0, 0, 0, 1), ('NV09', .5, 0, .6, 0, 1)]], 'wwardrobe': ['NV04'], 'wdresser': ['NV04'], 'wbooks': [[('AR19', -.24, 0, 0, 0, 1), ('AR19', .24, 0, 0, 0, 1), ('AR19', -.2, .17, 0, 0, 1), ('AR19', .02, .34, 0, 0, .9)]], 'wfiles': ['NV04'], 'wdesk': [[('FV08', 0, 0, 0, 0, 1), ('AR19', -.3, .79, 0, 8, 1), ('AR20', .3, .79, 0, -14, .9)]], 'wbench': ['FV10'],
+  'wcrate': [[('FV06', 0, 0, 0, 0, 1), ('FV07', .05, .36, 0, 20, 1)], [('FV07', -.2, 0, 0, 0, 1), ('FV07', .24, 0, .1, 25, .9), ('AR19', 0, .32, 0, 5, 1)]], 'wboxesup': [[('FV06', -.35, 0, 0, 0, 1), ('FV07', .3, 0, .05, 14, 1), ('FV07', -.3, .36, 0, -9, 1), ('AR19', .3, .32, .05, 30, 1)]], 'wrack': [[('FV06', -.75, 0, 0, 0, 1), ('FV06', 0, 0, .05, 6, 1), ('FV06', -.4, .36, 0, 3, 1), ('FV07', .7, 0, 0, 20, 1), ('NV11', 1, 0, -.2, 0, .5)]],
+  'case': ['SE21', 'SE22', 'SE23', 'SE24', 'SE25', 'SE26'], 'litter': ['AR18', 'NV05', 'NV08', 'FV12', 'AR19', 'AR20', [('NV05', 0, 0, 0, 0, 1), ('AR19', .3, 0, .2, 40, 1), ('FV12', -.2, .005, -.1, 0, .8)]],
+})
+MID = {'table', 'coffee', 'rug', 'plant', 'wtable', 'wcoffee', 'case', 'litter', 'wbed', 'wsingle'}   # stands in the middle of its place, not against a wall
+FACE = {'bed', 'single', 'sofa', 'chair', 'loo', 'wsofa', 'wchair'}   # the high end is the back
 
 def main():
     want = {q if isinstance(q, str) else None for l in P.values() for q in l} | {a[0] for l in P.values() for q in l if not isinstance(q, str) for a in q}; want.discard(None); src = {}
     for z in sorted(os.listdir(K.PACKS)):
-        if not z.endswith('.zip') or not 81 <= int(z.split('-')[0]) <= 116: continue
+        if not z.endswith('.zip') or not (81 <= int(z.split('-')[0]) <= 116 or z.split('-')[0] in ('137', '139', '140', '141')): continue
         with zipfile.ZipFile(os.path.join(K.PACKS, z)) as Z:
             for n in Z.namelist():
                 m = os.path.basename(n); k = m.split('-')[0]
