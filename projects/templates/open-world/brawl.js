@@ -11,7 +11,7 @@ import { STRIKES, choose, vary, MAX_CHAIN } from '../../../src/core/moves.js';
 import { mulberry } from '../../../src/core/charmotion.js';
 import { SPECS } from '../../../src/core/gunmodels.js';
 import { sample as reloadSample } from '../../../src/core/weaponanim.js';
-import { hold, loose } from './armed.js';
+import { pressed, hold, loose } from './armed.js';
 import { fit } from './gunkit.js';
 import { numbers, of as modelOf, shape } from './variants.js';
 import { lean, spreadOf } from './aim.js';
@@ -133,7 +133,7 @@ export class Brawl {
     // everybody a pellet could reach, once per shot
     const inn = W.home?.visit && W.indoors.H ? W.indoors : null, reach=[]; for(const a of this.targets()){
       if(a.tier!=='near'||a.gone||a.dead&&!a.rig?.fall)continue; const at=a.rig?.rpos, x=at?at.x+ox:a.x, z=at?at.z+oz:a.z; if((x-o.x)*aim.x+(z-o.z)*aim.z<0||Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>(a.kind==='car'?1.9:1.2)+sp*D.range)continue;
-      reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
+      reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.rig?.crouching?1.2:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
     }
     const cov = inn ? null : W.cover, walls = cov?.solids(o.x, o.z, o.x + aim.x * Math.min(90, D.range), o.z + aim.z * Math.min(90, D.range));
     for (let n = 0; n < (D.pellets || 1); n++) {
@@ -152,7 +152,7 @@ export class Brawl {
       }
       if (cov) { if (!hp && stop) hp = cov.hit(stop, o, d); else if (shell) cov.shell(hp, o, d); if (n < 3) cov.small(o, d, hp ? Math.hypot(hp[0] - o.x, hp[1] - o.y, hp[2] - o.z) : D.range); if (hit?.kind === 'car') { cov.mark(hp[0], hp[1], hp[2], [-d.x, 0, -d.z], 'glass'); W.smash?.burst(hp[0], hp[1] - .4, hp[2], 5, .05, [0xcfe6ee, 0xa8c8d4], d.x * 1.5, d.z * 1.5, 1.4, true); } }
       const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];
-      this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz));
+      this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz)); if (!n) pressed(W, mz.x + ox, mz.z + oz, d.x, d.z, Math.hypot(end[0] - mz.x - ox, end[2] - mz.z - oz));
       if (hp) this.spark(hp[0] - ox, hp[1], hp[2] - oz, hit && hit.kind === 'ped' ? 0x8c241f : 0xffc070);
       if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') { const was = hurt.get(hit); if (!was || !vital(was.zone) && vital(zone)) hurt.set(hit, { zone, n: (was?.n || 0) + 1, at: hp, d }); else was.n++; } else { W.aim.struck('hit'); hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
