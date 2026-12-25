@@ -18,6 +18,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 11. [Second-hand item life and Cash Confusers](2026-12-25-secondhand-item-life.md) — fictional store flow, finite carry, persistent physical possessions and home display, reusing Goods/market; original art in Wave21.
 
+12. [Woodstock street grit & industrial afterlife](2026-12-25-woodstock-grit.md) — new player feedback, source-only graffiti coverage probe, layered wall and gutter dressing, fictional encounter separation and runtime acceptance. [Probe](graffiti-coverage-probe.mjs), [result](GRAFFITI-PROBE.json).
+
 ## How to use
 - Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
 - Preserve user-approved experiences: real terrain and road feel, instant first-person interiors and darker lighting, TV/radio, controller mapping, established save and economy, recent regional asset variation. Fix systemic defects instead of bypassing or flattening them.

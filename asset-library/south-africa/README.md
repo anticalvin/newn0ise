@@ -152,8 +152,15 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [125-durban-civic-wave22](packs/125-durban-civic-wave22.zip) | Durban coastal and civic destinations | 30 |
 | [126-dorp-destinations-wave22](packs/126-dorp-destinations-wave22.zip) | Winelands Karoo and inland dorp public architecture | 28 |
 | [127-provincial-destinations-wave22](packs/127-provincial-destinations-wave22.zip) | Regional public destinations and landscape thresholds | 28 |
+| [128-paper-city-part01](packs/128-paper-city-part01.zip) | Paper City part 01 of two; extract into same folder | 42 |
+| [128-paper-city-part02](packs/128-paper-city-part02.zip) | Paper City part 02 of two; extract into same folder | 10 |
+| [129-woodstock-graffiti-wave23](packs/129-woodstock-graffiti-wave23.zip) | Original graffiti and weathered wall art plus transparent textures | 48 |
+| [130-woodstock-street-litter-wave23](packs/130-woodstock-street-litter-wave23.zip) | Woodstock gutter litter and street-edge clusters | 50 |
+| [131-woodstock-frontage-patina-wave23](packs/131-woodstock-frontage-patina-wave23.zip) | Weathered and repaired Woodstock street frontage | 45 |
+| [132-industrial-afterlife-wave23](packs/132-industrial-afterlife-wave23.zip) | Fictional industrial shell and reusable weathered warehouse detail | 40 |
+| [133-fictional-story-inventory-wave23](packs/133-fictional-story-inventory-wave23.zip) | Nonfunctional fictional story inventory and neutral visual props | 40 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4527 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4802 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -218,3 +225,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Cash Confusers Wave 21](references/SA-SECONDHAND-ITEM-LIFE.md), [illustrated item-life concept](references/SA-CASH-CONFUSERS-LOOP.svg) and [model index](references/SA-WAVE21-MODEL-INDEX.csv) describe an original fictional retail chain, five representative public shop layouts and two furnished studies, public fixtures and ordinary preowned display art, plus canonical signage/brand vectors. 130 editable GLBs and 22 editable SVGs. Fiction-only gameplay design; reuse existing Goods and home storage, preserve single item identity, finite carry and one-time transactions; no gameplay integration. Do not treat real stores as buyers of illicit items.
 
 [Places to Go Wave 22](references/SA-PUBLIC-DESTINATIONS.md) and [model index](references/SA-WAVE22-MODEL-INDEX.csv): six regional public-destination and architectural threshold packs, 172 original editable GLBs. Use mapped public place function, actual parcel/road access, coherent public approach and regional material styles. Select individual candidates for existing placement/streaming systems; not runtime integration.
+
+[The Layers of a Street Wave 23](../../docs/improvements-and-polish/south-africa/2026-12-25-woodstock-grit.md) and [model index](references/SA-WAVE23-MODEL-INDEX.csv) respond to player feedback about sparse main roads, particularly Woodstock. 275 original GLBs: paper posters, layered graffiti, street litter, weathered facades, fictional industrial shells and nonfunctional fictional inventory art. Graffiti includes original optional transparent textures. Paper City is two transport ZIP parts (128-paper-city-part01–02), extract both into the same directory; common manifest is part01. This is a design-time candidate set and source-only density diagnostic, not gameplay or real-world crime guidance.
