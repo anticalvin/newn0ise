@@ -73,7 +73,7 @@ export class Aim {
   struck(what) { const rank = { hit: 1, hurt: 2, down: 3 }; if (this.hitT > 0 && rank[what] < rank[this.hit]) return; this.hit = what; this.hitT = what === 'down' ? .34 : .22; }
   /* every frame, before the camera is placed */
   update(dt) {
-    const w = this.w, B = w.brawl, c = w.a.cam; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && !w.home;
+    const w = this.w, B = w.brawl, c = w.a.cam; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
     glide(this.out, foot && this.armed && !w.walker.swimming ? 1 : 0, .28, dt); glide(this.in, foot && this.armed && B.aiming ? 1 : 0, B.aiming ? .15 : .22, dt); this.hitT = Math.max(0, this.hitT - dt); this.over = Math.max(0, this.over - dt);
     /* the kick goes into the view quickly and three quarters of it comes back by itself */
     const F = FEEL[B.weapon] || FEEL.pistol, q = 1 - Math.exp(-26 * dt); for (const i of [0, 1]) { const d = this.kick[i] * q; this.kick[i] -= d; if (i) c.yaw += d; else c.pitch = Math.max(this.low(), c.pitch - d); this.back = this.back || [0, 0]; this.back[i] += d * .75; const r = this.back[i] * (1 - Math.exp(-F.settle * dt)); this.back[i] -= r; if (i) c.yaw -= r; else c.pitch += r; }

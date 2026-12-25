@@ -90,6 +90,7 @@ export class Brawl {
     yield* this.w.play?.contracts?.crew||[];
     for (const f of this.w.life?.foes || []) yield f.who;
     for (const o of this.w.police?.officers || []) if (o.who) yield o.who;
+    if (this.w.home?.visit) for (const q of this.w.indoors.people) if (q.who?.rig) yield q.who;
     yield* this.w.sim.actors.values();
   }
   /* everybody you could be pointing at, measured from the eye */
@@ -122,7 +123,7 @@ export class Brawl {
     const ch = W.a.character, mz = new THREE.Vector3(); if (ch && ch.gun && ch.muzzleWorld) ch.muzzleWorld(mz); else mz.set(p.x - ox, p.y + 1.4, p.z - oz);
     const sp = Math.tan(spreadOf(D, { aim: k, speed: p.speed, bloom })), hurt = new Map(), right = new THREE.Vector3(-aim.z, 0, aim.x).normalize(), above = new THREE.Vector3().crossVectors(right, aim);
     // everybody a pellet could reach, once per shot
-    const reach=[]; for(const a of this.targets()){
+    const inn = W.home?.visit && W.indoors.H ? W.indoors : null, reach=[]; for(const a of this.targets()){
       if(a.tier!=='near'||a.gone||a.dead&&!a.rig?.fall)continue; const at=a.rig?.rpos, x=at?at.x+ox:a.x, z=at?at.z+oz:a.z; if((x-o.x)*aim.x+(z-o.z)*aim.z<0||Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>(a.kind==='car'?1.9:1.2)+sp*D.range)continue;
       reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
     }
@@ -130,7 +131,7 @@ export class Brawl {
       const turn = Math.random() * 6.283, off = Math.sqrt(Math.random()) * sp, d = aim.clone().addScaledVector(right, Math.cos(turn) * off).addScaledVector(above, Math.sin(turn) * off).normalize();
       let hit = null, hp = null, zone = null;
       walk: for (let s = start; s < D.range; s += 0.2) {
-        const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = W.groundAt(x, z, y + 1);
+        const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = inn ? inn.H.base : W.groundAt(x, z, y + 1);
         for(const t of reach){
           if(t.a.kind==='car'){ if(y>=t.base&&y<=t.base+1.5&&(x-t.x)**2+(z-t.z)**2<3.4){hit=t.a;hp=[x,y,z];break walk;} continue; }
           if(t.parts){ for(const [m,q] of t.parts){ if((x-ox-q.x)**2+(y-q.y)**2+(z-oz-q.z)**2<(m==='torso'?.075:.034)){hit=t.a;zone=PART[m];hp=[x,y,z];break walk;} } continue; }
@@ -138,7 +139,7 @@ export class Brawl {
           const at=zoneAt(y-t.base,side,t.tall); if(at&&dx*d.x+dz*d.z>-.12){hit=t.a;zone=at;hp=[x,y,z];break walk;}
         }
         if (y <= g) { hp = [x, g + 0.04, z]; break; }
-        const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
+        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
       }
       const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];
       this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz));
@@ -224,7 +225,7 @@ export class Brawl {
     { const P = W.a.player, g = this.guarding(); if (g) this.stance = Math.max(this.stance, .6); P?.setBlock?.(g); if (g && !(this.lock && !this.lock.dead && Math.hypot(this.lock.x - W.walker.x, this.lock.z - W.walker.z) < 5)) this.lock = this.target(5, .1, this.camYaw()); }
     if (this.roll) { const R = this.roll, p = W.walker; R.t += dt; const v = 7.2 * Math.max(0, 1 - R.t / .55), r = W.resolve(p.x + R.x * v * dt, p.z + R.z * v * dt, .38, null); p.x = r.x; p.z = r.z; if (R.t >= .5) this.roll = null; }
     const D = this.weapon !== 'fists' && this.def(this.weapon); if (D && D.auto && this.canAttack() && this.held) this.fire();
-    for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, W.heightAt(k.x, k.z) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
+    for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, (W.home?.visit ? W.groundAt(k.x, k.z) : W.heightAt(k.x, k.z)) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
     if (this.flash.intensity > 0) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 90);
     if (this.act) {
       const A = this.move; this.actT += dt * slow;

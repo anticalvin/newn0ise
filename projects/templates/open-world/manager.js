@@ -976,6 +976,10 @@ export class GeoWorld {
       const H=this.home,D=Math.max(2.6,Math.min(3.8,c.dist)),ux=px+this.origin.x+Math.sin(c.yaw)*D*cp-H.x,uz=pz+this.origin.z+Math.cos(c.yaw)*D*cp-H.z,ca=Math.cos(H.angle),sa=Math.sin(H.angle),lx=Math.max(-5.15,Math.min(1.1,ux*ca-uz*sa)),lz=Math.max(-7.2,Math.min(5.7,ux*sa+uz*ca));
       cam.position.set(H.x-this.origin.x+lx*ca+lz*sa,Math.max(w.y+1.35,Math.min(H.y+3.1,w.y+1.55+Math.sin(c.pitch)*D)),H.z-this.origin.z-lx*sa+lz*ca);
       c.target.set(px-Math.sin(c.yaw)*2.2,w.y+1.12,pz-Math.cos(c.yaw)*2.2);cam.lookAt(c.target);a.character.root.visible=true;
+    }else if(this.home?.visit&&this.aim.armed&&this.indoors.H){   /* with a gun out you see yourself, over the shoulder, and never through a wall */
+      const o=Math.min(1,this.aim.out[0]*1.4),i=this.aim.in[0],R=.42*o,B=(1.75-.55*i)*o,sy=Math.sin(c.yaw),cy=Math.cos(c.yaw),ex=px+R*cy,ez=pz-R*sy,f0=this.indoors.reach(px,pz,ex,ez),x1=px+(ex-px)*f0,z1=pz+(ez-pz)*f0,x2=x1+sy*cp*B,z2=z1+cy*cp*B,f1=this.indoors.reach(x1,z1,x2,z2);
+      cam.position.set(x1+(x2-x1)*f1,Math.min(this.home.base+this.indoors.head()-.12,w.y+1.62+Math.max(-.4,Math.sin(c.pitch)*B*f1*.6)),z1+(z2-z1)*f1);
+      c.target.set(cam.position.x-sy*cp*3,cam.position.y-Math.sin(c.pitch)*3,cam.position.z-cy*cp*3);cam.lookAt(c.target);a.character.root.visible=f1*B>.75;
     }else if(this.home||this.inShop){
       a.character.root.visible=false;
       cam.position.set(px,w.y+1.61,pz);

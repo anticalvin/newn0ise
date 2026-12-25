@@ -25,7 +25,7 @@ export function front(pts, pick = null) {
 /* how far a point is inside a ring of points, less than nothing outside it */
 export function depth(p, x, z) { let ins = false, d = 1e9; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) { const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) ins = !ins; const dx = xj - xi, dz = zj - zi, t = Math.max(0, Math.min(1, ((x - xi) * dx + (z - zi) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - xi - dx * t, z - zi - dz * t)); } return ins ? d : -d; }
 
-const CAP = { house: [15, 14], flats: [27, 17], office: [27, 20], shop: [16, 15], shed: [26, 24] };
+const CAP = { house: [15, 14], flats: [27, 17], office: [27, 20], shop: [16, 15], shed: [26, 24], bank: [14, 13] };
 /* the biggest plain rectangle behind the front door that fits the real walls: { x, z, yaw, w, d, door } or null */
 export function fit(pts, f, kind) {
   const [mw, md] = CAP[kind], s = .4, c = Math.cos(f.yaw), q = Math.sin(f.yaw), at = (u, v) => depth(pts, f.x + u * c + v * q, f.z - u * q + v * c) > .1, M = Math.ceil(mw / s), N = Math.ceil(md / s); let L = -M, R = M, best = null, top = 0;
@@ -36,10 +36,11 @@ export function fit(pts, f, kind) {
 // ---------- furniture: half the width along the wall, how deep, how tall, what can be in it ----------
 export const THINGS = {
   bed: [1.5, 2.05, .9], single: [1, 2, .9], night: [.45, .4, .5, 'small'], wardrobe: [1.2, .6, 2, 'clothes'], dresser: [1.1, .48, 1.5, 'jewels'], sofa: [2, .88, .85], chair: [.8, .8, .85], tv: [1.5, .45, 1.3, 'tech'], books: [1, .34, 1.9, 'books'], desk: [1.2, .6, 1.2, 'papers'], counter: [2.2, .62, 1, 'kitchen'], fridge: [.7, .68, 1.75, 'food'], bath: [1.65, .75, .6], loo: [.45, .7, .85], basin: [.6, .45, .95, 'cabinet'], shower: [.95, .95, 2.1], washer: [.62, .6, .9], safe: [.62, .55, .8, 'safe'], plant: [.42, .42, 1.3], side: [1.3, .42, .85, 'small'],
+  teller: [1.8, .75, 1.3, 'drawer'], cash: [.9, .6, 1.1, 'cash'], boxes: [1.4, .45, 2, 'boxes'], atm: [.8, .6, 1.8],
   rack: [2.4, .7, 2.1, 'stock'], shelf: [2, .5, 1.7, 'stock'], crate: [.95, .95, .95, 'stock'], till: [1.8, .7, 1.05, 'till'], cooler: [.4, .4, 1.3], files: [.9, .5, 1.35, 'papers'], bench: [1.6, .5, .5], mail: [1.6, .25, 1.6, 'post'], front: [2.6, .75, 1.15], pool: [1.5, 2.6, .85], piano: [1.5, .62, 1.2], cot: [1.9, .8, .5],
 };
 /* a thing that stands in the middle: half width, half depth */
-export const ISLES = { table: [.8, .5, .76], coffee: [.55, .32, .42], meet: [1.3, .6, .76], desks: [1.5, .8, 1.15], rug: [1.1, .8, 0], gondola: [1.6, .42, 1.6], pallet: [.9, .7, 1.4] };
+export const ISLES = { table: [.8, .5, .76], coffee: [.55, .32, .42], meet: [1.3, .6, .76], desks: [1.5, .8, 1.15], rug: [1.1, .8, 0], gondola: [1.6, .42, 1.6], pallet: [.9, .7, 1.4], queue: [1.3, .55, 1] };
 
 /* one floor being drawn up */
 class Plan {
@@ -160,6 +161,20 @@ function shed(W, D, door, seed, see) {
   r = P.room('store', x0, x1, z0, z1); P.lamps.length = Math.min(P.lamps.length, 1); for (let x = x0 + 3; x < x1; x += 6) for (let z = z0 + 3; z < z1; z += 6) P.lamps.push([x, z, 1.1]); for (let i = 0; i < Math.min(9, (W + D) / 3); i++) P.add(r, P.r() > .3 ? 'rack' : 'crate'); for (let x = x0 + 3; x < x1 - 2.6; x += 3.7) for (let z = z0 + 3; z < z1 - 2.6; z += 3.6) if (P.r() > .4) P.isle(r, 'pallet', { x, z, turn: P.r() > .5 }); return P;
 }
 
+/* a bank: a hall with a queue, a row of tellers with a gate at one end, and behind them the strongroom and an office */
+function bank(W, D, door, seed, see) {
+  const P = new Plan(W, D, seed), x0 = -W / 2, x1 = W / 2, z0 = -D / 2, z1 = D / 2, s = door > .6 ? -1 : door < -.6 ? 1 : h1(seed % 1000003, 2, 671) > .5 ? 1 : -1; P.high = 3.1;
+  for (const [ax, az, bx, bz, o] of [[x0, z1, x1, z1, [0, 1]], [x0, z0, x1, z0, [0, -1]], [x0, z0, x0, z1, [-1, 0]], [x1, z0, x1, z1, [1, 0]]]) P.wall(ax, az, bx, bz, o[1] === 1 ? [...lights(P, see, ax, az, bx, bz, o, [door - x0]), [door - x0, DOOR, 'front']] : [], { outer: true });
+  const zc = z0 + Math.max(3.9, D * (.42 + .06 * h1(seed % 1000003, 3, 671))), zv = zc - 1.75, gate = 1.15, a = s > 0 ? x0 + gate : x0, b = s > 0 ? x1 : x1 - gate, n = Math.max(2, Math.floor((b - a) / 1.75)), w = (b - a) / n; P.counter = { z: zc, a, b, gate: s > 0 ? x0 + gate / 2 : x1 - gate / 2 };
+  /* the strongroom is on the far side from the gate, so you walk past everybody to get to it */
+  const vw = Math.max(2.5, Math.min(4.2, W * .42)), va = s > 0 ? x1 - vw : x0, vb = va + vw, V = P.room('vault', va, vb, z0, zv), edge = s > 0 ? va : vb; P.wall(va, zv, vb, zv, [[vw / 2, 1.05, 'vault']]); P.wall(edge, z0, edge, zv); P.vault = { x: va + vw / 2, z: zv, w: 1.05 };
+  const oa = s > 0 ? x0 : vb, ob = s > 0 ? va : x1; if (ob - oa > 2.4) { P.wall(oa, zv, ob, zv, [[(ob - oa) / 2, DOOR, 'in']]); const r = P.room('boss', oa, ob, z0, zv); furnish(P, r); }
+  P.room('tellers', x0, x1, zv, zc);
+  for (let i = 0; i < n; i++) { const x = a + w * (i + .5), id = P.things.length; P.things.push({ k: 'teller', x, z: zc, yaw: 0, w, d: .75, h: 1.3, room: 'tellers', tone: P.r(), loot: 'drawer', id }); P.solid.push([x, zc, w / 2, .375, 1]); P.spots.push({ x, z: zc - .8, r: .85, k: 'drawer', id, thing: 'teller' }); P.solid.push([x, zc - .8, .34, .3, 2]); }
+  P.spots.push({ x: P.vault.x, z: zv + .62, r: .9, k: 'vault', id: 'vault' }); P.add(V, 'cash', { side: 0, mid: true }); P.add(V, 'boxes', { side: 1, mid: true }); P.add(V, 'boxes', { side: 3, mid: true }); for (let i = 0; i < 2; i++) P.add(V, 'cash', { side: 0 });
+  const H = P.room('hall', x0, x1, zc + .4, z1); P.solid.push([P.counter.gate, zc + .6, gate / 2 + .15, 1.7, 2]); P.isle(H, 'queue', { z: (zc + z1) / 2 }); P.add(H, 'atm', { side: 2 }); P.add(H, 'atm', { side: 2 }); P.add(H, 'bench'); P.add(H, 'desk', { empty: true }); P.add(H, 'plant'); P.add(H, 'plant'); P.add(H, 'cooler'); P.picture(H, false); return P;
+}
+
 /* everywhere a person can walk on this floor from a point: gives can(u, v, r) */
 export function reach(P, W, D, x, z, R = .25, S = .16) {
   const nx = Math.ceil(W / S) + 1, nz = Math.ceil(D / S) + 1, seen = new Uint8Array(nx * nz), shut = new Uint8Array(nx * nz); for (const [a, b, w, d, f] of P.solid) { if (f === 2) continue; for (let j = Math.max(0, Math.ceil((b - d - R + D / 2) / S)); j <= Math.min(nz - 1, Math.floor((b + d + R + D / 2) / S)); j++) for (let i = Math.max(0, Math.ceil((a - w - R + W / 2) / S)); i <= Math.min(nx - 1, Math.floor((a + w + R + W / 2) / S)); i++) shut[j * nx + i] = 1; }
@@ -178,7 +193,7 @@ function tidy(P, W, D, from) {
 export const storeys = (kind, h, W, D) => kind === 'house' ? h >= 5.2 && W >= 6.6 && D >= 8.4 ? 2 : 1 : kind === 'flats' || kind === 'office' ? (W >= 5.6 && D >= 6.4 ? Math.max(1, Math.floor((h - .4) / 3.1)) : 1) : 1;
 /* one floor of a building. see(u, v): is there daylight outside at this point? */
 export function floorPlan(kind, R, seed, level = 0, h = 4, see = () => true) {
-  const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, R.motel ? () => false : see, !!R.motel); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : shop)(R.w, R.d, R.door, seed, see);
+  const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, R.motel ? () => false : see, !!R.motel); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : kind === 'bank' ? bank : shop)(R.w, R.d, R.door, seed, see);
   P.kind = kind; P.level = level; P.floors = n; const C = P.lift && core(R.w, R.d); return tidy(P, R.w, R.d, P.stair && level ? [(P.stair.x0 + P.stair.x1) / 2, P.stair.hi + .45] : P.lift && level ? [C.x, C.back + .6] : [R.door, R.d / 2 - .5]);
 }
 export const flatPlan = (U, see = () => true) => { const P = unit(U.w, U.d, U.seed, (x, z) => see(U.cx + x * U.s, U.cz + z * U.s), U.sides); return tidy(P, U.w, U.d, [P.door, U.d / 2 - .5]); };
@@ -190,11 +205,13 @@ const LOOT = {
 /* what is in one thing: { goods: [ids], cash }. room: a number for this very drawer; day: it fills up again when the people come home */
 export function contents(k, seed, day = 0) {
   const r = i => h1(seed % 1000003, i + day * 13, 617); if (k === 'safe' || k === 'hidden') return { cash: 600 + Math.round(r(0) ** 2 * 64) * 100, goods: [r(1) > .35 ? 'chain' : 'watch', ...(r(2) > .5 ? ['goldcoin'] : []), ...(r(3) > .75 ? ['stamps'] : [])] };
+  if (k === 'cash') return { cash: 2400 + Math.round(r(0) * 52) * 100, goods: [] }; if (k === 'drawer') return { cash: 300 + Math.round(r(0) * 110) * 10, goods: [] }; if (k === 'boxes') return { cash: Math.round(r(0) * 9) * 100, goods: ['goldcoin', ...(r(1) > .4 ? ['watch'] : []), ...(r(2) > .6 ? [r(3) > .5 ? 'brooch' : 'stamps'] : [])] };
   if (k === 'till') return { cash: 120 + Math.round(r(0) * 90) * 10, goods: [] }; if (k === 'picture') return { cash: 0, goods: r(0) > .8 ? ['painting'] : [] }; const L = LOOT[k]; if (!L) return { cash: 0, goods: [] };
   const some = k === 'post' ? .12 : k === 'food' ? .75 : .62; return { cash: r(1) > .72 && k !== 'food' ? 10 + Math.round(r(2) ** 2 * 40) * 10 : 0, goods: r(3) < some ? [L[Math.floor(r(4) * L.length)], ...(r(5) > .82 ? [L[Math.floor(r(6) * L.length)]] : [])] : [] };
 }
 /* who is in at this hour: { home, asleep, brave, alarm }. The same people keep the same habits. */
 export function dweller(seed, kind, hour, day = 0) {
+  if (kind === 'bank') { const open = hour >= 8 && hour < 17; return { home: open, asleep: false, brave: true, alarm: true, open }; }
   const r = i => h1(seed % 1000003, i, 619), night = hour >= 22.5 || hour < 6, evening = hour >= 18 && !night, d = h1(seed % 1000003, day, 621); if (kind === 'shop' || kind === 'shed' || kind === 'office') { const open = hour >= 7.5 && hour < 18; return { home: open || r(1) > .72, asleep: false, brave: !open || r(2) > .7, alarm: !open && r(3) > .35, open }; }
   return { home: d < (night ? .72 : evening ? .66 : .3 + r(4) * .2), asleep: night, brave: r(2) > .74, alarm: r(3) > .6, open: false };
 }

@@ -88,6 +88,7 @@ export class Police {
   look(dt, me) {
     const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), clear = (x, z) => { const dx = me.x - x, dz = me.z - z, d = Math.hypot(dx, dz), n = Math.ceil(d / 1.6); for (let i = 1; i < n; i++) if (w.bi.inside(x + dx * i / n, z + dz * i / n)) return false; return true; }, night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
     this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night && clear(u.x, u.z)));
+    if (hid && w.home?.visit && w.home.siren !== undefined && !w.home.stopped && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* the alarm told them where you are: they wait at the door */
     if (this.seen) { if ((this.unseen || 0) > LOST) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost sight of you · stay hidden', 2600); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
   }
   /* a car whose officers are all down brings nobody: another one is sent */
