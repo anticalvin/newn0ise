@@ -50,8 +50,37 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [42-everyday-objects](packs/42-everyday-objects.zip) | 45 domestic, courtyard, cleaning, storage, garden and stoep-scale standalone props | 45 |
 | [43-urban-interfaces](packs/43-urban-interfaces.zip) | 46 standalone facade, loading, hospitality, civic, parking and retail interface props | 46 |
 | [44-workshop-reuse](packs/44-workshop-reuse.zip) | 45 workshop and reuse props: wheels, service furniture, sorting, racks and material piles | 45 |
+| [45-everyday-care](packs/45-everyday-care.zip) | Clinic, pharmacy, access and community health reception props | 44 |
+| [46-learning-community](packs/46-learning-community.zip) | School, early learning, library, community sport and operations | 44 |
+| [47-public-interiors](packs/47-public-interiors.zip) | Municipal public service, office, cinema and hospitality objects | 44 |
+| [48-agrarian-routes](packs/48-agrarian-routes.zip) | Farm, produce, orchard, packhouse, grain, feed and wool objects | 45 |
+| [49-living-ground-part01](packs/49-living-ground-part01.zip) | Living Ground flora, multipart archive 01 of 06; extract all parts to same folder | 2 |
+| [49-living-ground-part02](packs/49-living-ground-part02.zip) | Living Ground flora, multipart archive 02 of 06; extract all parts to same folder | 11 |
+| [49-living-ground-part03](packs/49-living-ground-part03.zip) | Living Ground flora, multipart archive 03 of 06; extract all parts to same folder | 9 |
+| [49-living-ground-part04](packs/49-living-ground-part04.zip) | Living Ground flora, multipart archive 04 of 06; extract all parts to same folder | 3 |
+| [49-living-ground-part05](packs/49-living-ground-part05.zip) | Living Ground flora, multipart archive 05 of 06; extract all parts to same folder | 6 |
+| [49-living-ground-part06](packs/49-living-ground-part06.zip) | Living Ground flora, multipart archive 06 of 06; extract all parts to same folder | 13 |
+| [50-fields-watersides](packs/50-fields-watersides.zip) | Outdoor leisure, accessible beach, trails, picnic, camping and waterside props | 44 |
+| [51-distressed-boundaries](packs/51-distressed-boundaries.zip) | Broken mesh, palisades, rails, masonry, patched gates and screens | 44 |
+| [52-transit-after-hours](packs/52-transit-after-hours.zip) | Closed/damaged transit shelters, glazing, seating, signs and repair states | 52 |
+| [53-left-behind-restored](packs/53-left-behind-restored.zip) | Distressed refuse, tipped or damaged hoppers, matching fragments, static fictional VFX visuals | 44 |
+| [54-weathered-frontages](packs/54-weathered-frontages.zip) | Distressed shopfronts, broken glazing, masonry, signage and corrugated exterior pieces | 44 |
+| [55-road-scars](packs/55-road-scars.zip) | Cracked asphalt, footways, kerbs, sealed visual plates and damaged marker shells | 45 |
+| [56-reclaimed-living](packs/56-reclaimed-living.zip) | Weather-beaten roofing, fabric, reclaimed furniture and retired appliance details | 44 |
+| [57-service-lanes](packs/57-service-lanes.zip) | Weathered city service alleys: loading thresholds, drainage, returns, utility housings and repair details | 52 |
+| [58-trading-edges](packs/58-trading-edges.zip) | Local commercial and civic frontage props for Woodstock, Jozi, Jeppestown and Warwick Junction | 48 |
+| [59-street-shelter-care](packs/59-street-shelter-care.zip) | Distinct temporary shelter silhouettes, fabric, bedding, possessions and outreach service props | 56 |
+| [60-repair-afterlife](packs/60-repair-afterlife.zip) | Cobbler, tailor, bicycle stock, salvage electronics, reused furniture and visual material-condition props | 50 |
+| [61-courtyard-homes](packs/61-courtyard-homes.zip) | Nine distinct housing shells, modular patched and maintained walls, openings, stoep and shared services | 55 |
+| [62-everyday-backyards](packs/62-everyday-backyards.zip) | Lived-in South African laundry, food gardens, yard storage, courtyard life and play objects | 52 |
+| [63-night-shift](packs/63-night-shift.zip) | Cape and Jozi nightlife entry, rooftop social, late service and event close-down objects; silent visual only | 50 |
+| [64-social-fields](packs/64-social-fields.zip) | Community sports grounds, court and athletics equipment, and independent small-enterprise stock and display props | 52 |
+| [65-woodstock-period-details](packs/65-woodstock-period-details.zip) | Woodstock period veranda, fretwork, fanlights, cornice, stoep tiles, roof and industrial workshop attachments | 52 |
+| [66-durban-everyday-details](packs/66-durban-everyday-details.zip) | Durban Golden Mile amenities and Victoria Street Market spice, food, textile, craft and display details | 48 |
+| [67-jozi-facades](packs/67-jozi-facades.zip) | Jozi CBD architectural grammar: Deco crowns, bays, reliefs, open civic and arcade entries, modernist screen and corridor detail | 54 |
+| [68-rural-ways](packs/68-rural-ways.zip) | Karoo windpumps and water features, Eastern Cape homesteads, stock-route details, Limpopo pottery, KZN craft and small-town roadside objects | 50 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 857 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2014 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -84,3 +113,13 @@ Read [Wave 07 national place systems](references/SA-NATIONAL-PLACE-SYSTEMS-WAVE0
 Read [Wave 08 street detail systems](references/SA-STREET-DETAIL-SYSTEMS-WAVE08.md) for object-first context, placement and runtime integration recommendations.
 
 [Wave 08 model index](references/SA-WAVE08-MODEL-INDEX.csv) provides conservative dimensions, triangle references and asset hashes.
+
+[Wave 09 model index](references/SA-WAVE09-MODEL-INDEX.csv) covers care, community learning, public interiors, agrarian routes, region-specific flora and leisure. Large vegetation source assets require LOD simplification before dense placement.
+
+[Next hyperlocal wave research](references/SA-NEXT-HYPERLOCAL-WAVE.md) provides source-linked Woodstock, Soweto and Johannesburg object priorities.
+
+Living Ground is split for transport into six ZIPs (49-living-ground-part01 through part06). Extract all six into the same local folder, then use the full manifest, editable sketches, generator, and previews in part 01. No duplicate GLBs or omitted files.
+
+[Distressed Streets Wave 10](references/SA-DISTRESSED-STREETS-RESEARCH.md) describes condition-driven optional wear, damage and repair states for existing settings, with source links. [Wave 10 model index](references/SA-WAVE10-MODEL-INDEX.csv) maps every original asset.
+
+[Lived-in Edges Wave 11](references/SA-LIVED-IN-EDGES-RESEARCH.md) covers local context and placement; [Wave 11 model index](references/SA-WAVE11-MODEL-INDEX.csv) lists 313 distinct new models.
