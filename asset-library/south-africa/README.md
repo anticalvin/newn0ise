@@ -159,8 +159,16 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [131-woodstock-frontage-patina-wave23](packs/131-woodstock-frontage-patina-wave23.zip) | Weathered and repaired Woodstock street frontage | 45 |
 | [132-industrial-afterlife-wave23](packs/132-industrial-afterlife-wave23.zip) | Fictional industrial shell and reusable weathered warehouse detail | 40 |
 | [133-fictional-story-inventory-wave23](packs/133-fictional-story-inventory-wave23.zip) | Nonfunctional fictional story inventory and neutral visual props | 40 |
+| [135-ordinary-room-patina](packs/135-ordinary-room-patina.zip) | 36 original ordinary interior furnishings and worn decorative fixtures | 36 |
+| [136-room-shells](packs/136-room-shells.zip) | 32 original weathered industrial and domestic room shells and modular architecture | 32 |
+| [137-industrial-film-vignettes](packs/137-industrial-film-vignettes.zip) | 21 cinematic fictional industrial scene fragments and reusable neutral decorative pieces | 21 |
+| [134-fictional-foliage-part01](packs/134-fictional-foliage-part01.zip) | Fictional static foliage sculptures (part 01 of 05; extract together) | 8 |
+| [134-fictional-foliage-part02](packs/134-fictional-foliage-part02.zip) | Fictional static foliage sculptures (part 02 of 05; extract together) | 10 |
+| [134-fictional-foliage-part03](packs/134-fictional-foliage-part03.zip) | Fictional static foliage sculptures (part 03 of 05; extract together) | 10 |
+| [134-fictional-foliage-part04](packs/134-fictional-foliage-part04.zip) | Fictional static foliage sculptures (part 04 of 05; extract together) | 7 |
+| [134-fictional-foliage-part05](packs/134-fictional-foliage-part05.zip) | Fictional static foliage sculptures (part 05 of 05; extract together) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4802 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4927 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -227,3 +235,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Places to Go Wave 22](references/SA-PUBLIC-DESTINATIONS.md) and [model index](references/SA-WAVE22-MODEL-INDEX.csv): six regional public-destination and architectural threshold packs, 172 original editable GLBs. Use mapped public place function, actual parcel/road access, coherent public approach and regional material styles. Select individual candidates for existing placement/streaming systems; not runtime integration.
 
 [The Layers of a Street Wave 23](../../docs/improvements-and-polish/south-africa/2026-12-25-woodstock-grit.md) and [model index](references/SA-WAVE23-MODEL-INDEX.csv) respond to player feedback about sparse main roads, particularly Woodstock. 275 original GLBs: paper posters, layered graffiti, street litter, weathered facades, fictional industrial shells and nonfunctional fictional inventory art. Graffiti includes original optional transparent textures. Paper City is two transport ZIP parts (128-paper-city-part01–02), extract both into the same directory; common manifest is part01. This is a design-time candidate set and source-only density diagnostic, not gameplay or real-world crime guidance.
+
+[After Hours Wave 24A](references/SA-AFTER-HOURS-WAVE24A.md) and [model index](references/SA-WAVE24A-MODEL-INDEX.csv) add 125 original static game-art outputs: 36 fictional foliage sculptures, 36 ordinary weathered interior props, 32 room shells and architectural modules, and 21 industrial scene fragments and decorations. Fictional Foliage is in five parts (134-fictional-foliage-part01–05); extract all into one folder. Part01 includes the common manifest. These are decorative art assets only, not cultivation or criminal operations, and no runtime integration is implied.
