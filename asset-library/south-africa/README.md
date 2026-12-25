@@ -103,8 +103,22 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [90-kitchen-objects-wave16](packs/90-kitchen-objects-wave16.zip) | 52 kitchen goods, cookware, serving pieces and food | 52 |
 | [91-household-hobbies-wave16](packs/91-household-hobbies-wave16.zip) | 48 sport, local craft, toy, hobby, plant and gardening objects | 48 |
 | [92-touchable-furniture-wave16](packs/92-touchable-furniture-wave16.zip) | 50 furniture outputs: 40 standalone, 4 alternate poses, 6 independent motion parts | 50 |
+| [93-yard-layouts-wave17](packs/93-yard-layouts-wave17.zip) | 40 backyard outputs: eight representative regional yards and 32 reusable grade/retaining/stairs/surface pieces | 40 |
+| [94-braai-outdoor-wave17](packs/94-braai-outdoor-wave17.zip) | 52 braai and outdoor living models: unlit sculptural braais, patio furniture, shading, serving and decor | 52 |
+| [95-mature-gardens-part01](packs/95-mature-gardens-part01.zip) | Mature Gardens Wave17 part 01 of 09; extract all into one folder | 3 |
+| [95-mature-gardens-part02](packs/95-mature-gardens-part02.zip) | Mature Gardens Wave17 part 02 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part03](packs/95-mature-gardens-part03.zip) | Mature Gardens Wave17 part 03 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part04](packs/95-mature-gardens-part04.zip) | Mature Gardens Wave17 part 04 of 09; extract all into one folder | 3 |
+| [95-mature-gardens-part05](packs/95-mature-gardens-part05.zip) | Mature Gardens Wave17 part 05 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part06](packs/95-mature-gardens-part06.zip) | Mature Gardens Wave17 part 06 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part07](packs/95-mature-gardens-part07.zip) | Mature Gardens Wave17 part 07 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part08](packs/95-mature-gardens-part08.zip) | Mature Gardens Wave17 part 08 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part09](packs/95-mature-gardens-part09.zip) | Mature Gardens Wave17 part 09 of 09; extract all into one folder | 9 |
+| [96-practical-yards-wave17](packs/96-practical-yards-wave17.zip) | 50 practical yard objects: washing/drying, water, potting, compost, storage and pet/garden care | 50 |
+| [97-yard-boundaries-wave17](packs/97-yard-boundaries-wave17.zip) | 50 modular parcel boundaries, corner returns, grade transitions, planters, ground surfaces and trims | 50 |
+| [98-backyard-character-wave17](packs/98-backyard-character-wave17.zip) | 50 backyard play, garden wildlife and decorative water/planter display models | 50 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 3072 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 3356 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -157,3 +171,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Inside the Everyday Wave 15](references/SA-INTERIORS-EVERYDAY-RESEARCH.md) connects home objects, supermarket fixtures and products, fashion/service shops, passenger interiors and apartment circulation to the existing game. [Wave 15 model index](references/SA-WAVE15-MODEL-INDEX.csv) lists 294 new original outputs. Art candidates only, selectively integrate and test.
 
 [The Things People Live With Wave 16](references/SA-HOUSEHOLD-POSSESSION-SYSTEM.md) specifies household item identity, varied interiors and physical interaction art. [Existing-item art map](references/SA-WAVE16-GOODS-MAP.csv) covers all 42 inspected item IDs with 115 candidates, including one previous lamp model; [model index](references/SA-WAVE16-MODEL-INDEX.csv) covers all 310 new models. These are original editable art candidates, not runtime integration; test collisions, anchors and interactivity separately.
+
+[A Place Behind Every Home Wave 17](references/SA-BACKYARDS-COUNTRYWIDE.md) describes adaptable parcel layouts, regional shapes, grade, a single coherent boundary and natural planting/activity zones. [Model index](references/SA-WAVE17-MODEL-INDEX.csv) lists all 284 new assets. The Mature Gardens pack is divided into nine ZIPs (95-mature-gardens-part01–09); extract all nine into one folder, preserving paths; all canonical GLB and source files are present. The manifest is in part01. These are design-time candidates, not gameplay integration.
