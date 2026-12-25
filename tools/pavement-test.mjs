@@ -6,3 +6,14 @@ const line = [[0, 0], [40, 0], [80, 0]], ys = [0, 4, 4];
 test('a side street half way between two corners cuts it', () => { const l = clearRuns(line, ys, p => !(p[0] > 17 && p[0] < 24)); assert.equal(l.length, 2); assert.ok(l[0][0].at(-1)[0] <= 17 && l[0][0].at(-1)[0] >= 14); assert.ok(l[1][0][0][0] >= 24 && l[1][0][0][0] <= 27); assert.ok(l[1][0].some(p => p[0] === 40), 'its own corner is kept'); assert.ok(Math.abs(l[0][1].at(-1) - l[0][0].at(-1)[0] / 10) < 1e-9, 'level with the street'); });
 test('nothing in the way: the same corners and no more', () => { const l = clearRuns(line, ys, () => true); assert.equal(l.length, 1); assert.deepEqual(l[0][0], line); assert.deepEqual(l[0][1], ys); });
 test('nothing clear, nothing laid', () => assert.equal(clearRuns(line, ys, () => false).length, 0));
+
+// people stand on the ground that is drawn, not on the land it was let down from
+const { HeightField, terrainGeometry } = await import('../projects/templates/open-world/terrain.js'); const { StreetFloor } = await import('../projects/templates/open-world/decks.js');
+test('the height people stand at is the drawn triangle, let down beside a street', () => {
+  const grid = 8, n = grid + 1, heights = Array.from({ length: n * n }, (_, k) => Math.sin(k % n) * 2 + Math.cos((k / n | 0) * 1.3) * 3 + 10), hf = new HeightField({ grid, size: 80, heights });
+  assert.equal(hf.seen(33, 41), hf.at(33, 41), 'the land itself until it is drawn');
+  const g = terrainGeometry(hf, new Array(n * n).fill(''), 1, () => 1), F = new StreetFloor({ attributes: { position: g.attributes.position }, index: { array: g.index.array.slice(0, grid * grid * 6) } }); let low = 0;
+  for (let i = 0; i < 300; i++) { const x = 1 + (i * 7.31) % 78, z = 1 + (i * 3.77) % 78, y = hf.seen(x, z); assert.ok(Math.abs(y - F.at(x, z, y + .3, y - .01)) < 1e-3, x + ',' + z); if (hf.at(x, z) - y > .1) low++; }
+  assert.ok(low > 100, 'it is let down');
+});
+test('a strip over the drawn ground is what you stand on; nothing there gives the ground', () => { const F = new StreetFloor({ attributes: { position: { array: new Float32Array([0, .12, 0, 10, .12, 0, 0, .12, 10]) } }, index: { array: new Uint16Array([0, 1, 2]) } }); assert.ok(Math.abs(F.at(2, 2, 0, -.17) - .12) < 1e-6); assert.equal(F.at(9, 9, 0, -.17), -.17); assert.equal(F.at(50, 50, 0, -.17), -.17); assert.equal(F.at(50, 50, 3), 3); });

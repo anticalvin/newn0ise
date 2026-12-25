@@ -226,12 +226,15 @@ export class GeoWorld {
   /* whatever water is over a spot: fresh, or the sea with its waves */
   waterTop(x, z) { return this.freshAt(x, z) ?? this.ocean.heightAt(x, z); }
   /* walkable ground: terrain, never below the shallows, the floor of the store when inside it */
+  /* the land as it is drawn, without the strips: what a fallen body lies on */
+  land(x,z){const h=this.groundAt(x,z),t=this.tileAt(x,z);return t?.hf&&Math.abs(h-t.hf.at(x-t.ox,z-t.oz))<.02?t.hf.seen(x-t.ox,z-t.oz):h;}
   pavement(x,z,h){
     const t=this.tileAt(x,z);
-    if(!t?.roadMeshes?.length)return h;
+    if(!t?.hf||!t.roadMeshes)return h;
+    const lx=x-t.ox,lz=z-t.oz,low=Math.abs(h-t.hf.at(lx,lz))<.02?t.hf.seen(lx,lz):h;   // on a deck, a roof or a floor: that; on the land: the ground as it is drawn
     if(!t.floors)t.floors=t.roadMeshes.map(m=>new StreetFloor(m.geometry));
-    let y=h;
-    for(const floor of t.floors)y=Math.max(y,floor.at(x-t.ox,z-t.oz,h));
+    let y=low;
+    for(const floor of t.floors)y=Math.max(y,floor.at(lx,lz,h,low));
     return y;
   }
   /* asked a thousand times a frame, mostly for people who have hardly moved: the last answer is kept while they stand within a hand's breadth of it, further off within a step */
@@ -782,7 +785,7 @@ export class GeoWorld {
     const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)), p = t.street ||= this.streetOf(t);
     t.lampPoints=p.lamps; t.propTrees = p.trees; this.lightTile(t, p.lamps);
     const g = new THREE.Group(); t.props = g; t.group.add(g);
-    if(t.lots)yards(t,H,this.bi);
+    const F = (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)); if(t.lots)yards(t,(x, z) => t.hf.seen(clamp(x, 0, T), clamp(z, 0, T)),this.bi);
     LAMPS.forEach((L, k) => { const list = p.lamps.filter(l => l[4] === k); if (!list.length) return; const m = new THREE.InstancedMesh(lampGeometry(k), lampMaterial, list.length), M = new THREE.Matrix4(); m.userData.shared = true; list.forEach(([x, y, z, yaw], i) => m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(x, y, z))); m.castShadow = true; m.userData.lamp = L.head; g.add(m); });
     yield; if (t.props !== g) return;
     if (p.trees.length) { const street = PLANTING[this.look?.trees || 'cape'].street, by = {}, M = new THREE.Matrix4(), s = new THREE.Vector3(), q = new THREE.Quaternion(), pp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), white = new THREE.Color(); p.trees.forEach((v, i) => (by[street[i % street.length]] ||= []).push(v));
@@ -801,11 +804,11 @@ export class GeoWorld {
     yield; if (t.props !== g) return;
     // real places: named storefronts and fuel forecourts from the tile's OSM POIs (places.js)
     if (this.placesOn !== false) { const ox = t.ox, oz = t.oz, roadNear = (x, z) => { const r = this.graph.nearest(x + ox, z + oz, 70, true); return r ? { x: r.x - ox, z: r.z - oz, yaw: Math.atan2(r.edge.b.x - r.edge.a.x, r.edge.b.z - r.edge.a.z) } : null; };
-      const G = this.places.open(t, H, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
+      const G = this.places.open(t, F, roadNear, (x, z) => !this.bi.inside(x + ox, z + oz),
         (x,z)=>this.surface.classAt(x+ox,z+oz)===SURF.PAVEMENT && this.graph.clearOfRoads(x+ox,z+oz,.28)); let r; while (!(r = G.next()).done) { yield; if (t.props !== g) return; } t.places = r.value; if (t.places) g.add(t.places); }
     yield; if (t.props !== g) return;
     (this.steeples ||= new Steeples(this)).build(t, H); yield; if (t.props !== g) return;
-    if (this.surfaceOn && this.clutterOn !== false) { yield* (this.stage ||= new Stage(this, new URL('data/world/za/', document.baseURI).href)).plan(t, H); if (t.props !== g) return; for (const _ of (this.clutter ||= new Clutter(this)).lay(t, H)) { yield; if (t.props !== g) return; } yield; if (t.props !== g) return; this.graffiti.build(t, H); this.papers.build(t, H); } t.lived = g; yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
+    if (this.surfaceOn && this.clutterOn !== false) { yield* (this.stage ||= new Stage(this, new URL('data/world/za/', document.baseURI).href)).plan(t, F); if (t.props !== g) return; for (const _ of (this.clutter ||= new Clutter(this)).lay(t, F)) { yield; if (t.props !== g) return; } yield; if (t.props !== g) return; this.graffiti.build(t, H); this.papers.build(t, F); } t.lived = g; yield; if (t.props !== g) return; if (this.surfaceOn && t.data.country && !t.data.town) (this.fences ||= new Fences(this)).build(t, H);
   }
   /* walls, roads and ground all read the same darkness, so lamps light every one of them */
   get dark() { return Math.max(1 - this.a.env.day, .78 * (this.a.env.gloom || 0)); }
