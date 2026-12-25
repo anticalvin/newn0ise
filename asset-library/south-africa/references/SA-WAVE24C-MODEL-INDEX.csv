@@ -1,0 +1,4 @@
+pack,asset,member,sha256,bytes,width_m,height_m,depth_m,min_y_m,triangle_references,primitives,mesh_nodes,material_count
+SA-VIOLET-FOLIAGE-SCENES-WAVE24C.zip,01-indigo-botanical-stage-fragment,wave24c-violet-foliage-scenes/models/01-indigo-botanical-stage-fragment.glb,ac90a81f91c9058e786ff6efbf4f41fcef03cfdd14a7a476670d0e58a4a92ade,2012740,9.1,3.87,7.8,0.0,42636,14,1,14
+SA-VIOLET-FOLIAGE-SCENES-WAVE24C.zip,02-lilac-warehouse-theatrical-fragment,wave24c-violet-foliage-scenes/models/02-lilac-warehouse-theatrical-fragment.glb,d412b92693e202b0e317b5b9d1720a8df5e6cf0f275a53fa19044adbf872fe2e,2053780,10.2,4.22,8.6,0.0,43320,14,1,14
+SA-VIOLET-FOLIAGE-SCENES-WAVE24C.zip,03-rose-violet-industrial-scenic-fragment,wave24c-violet-foliage-scenes/models/03-rose-violet-industrial-scenic-fragment.glb,c9eed677f3124e67d465013ddca3349223628cba4b9521df21c9097396ea8334,2055316,9.8,4.42,9.1,0.0,43356,14,1,14

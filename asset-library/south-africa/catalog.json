@@ -32601,9 +32601,57 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "142-violet-foliage-scenes-part01",
+      "file": "packs/142-violet-foliage-scenes-part01.zip",
+      "source": "142-violet-foliage-scenes-part01.zip",
+      "description": "Three original fictional violet foliage cinematic stage compositions (part 01 of 02)",
+      "validation": "3 exact native reexports across parts; 6/6 geometry checks; decorative warnings only, no runtime",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2512385,
+      "sha256": "ad5e20c002f4e5c284a9c0e420d44edcad5a79f0fcb546285c037d7f47c8caee",
+      "files": 26,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "wave24c-violet-foliage-scenes/models/01-indigo-botanical-stage-fragment.glb",
+          "sha256": "ac90a81f91c9058e786ff6efbf4f41fcef03cfdd14a7a476670d0e58a4a92ade",
+          "bytes": 2012740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24c-violet-foliage-scenes/models/02-lilac-warehouse-theatrical-fragment.glb",
+          "sha256": "d412b92693e202b0e317b5b9d1720a8df5e6cf0f275a53fa19044adbf872fe2e",
+          "bytes": 2053780,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "142-violet-foliage-scenes-part02",
+      "file": "packs/142-violet-foliage-scenes-part02.zip",
+      "source": "142-violet-foliage-scenes-part02.zip",
+      "description": "Three original fictional violet foliage cinematic stage compositions (part 02 of 02)",
+      "validation": "3 exact native reexports across parts; 6/6 geometry checks; decorative warnings only, no runtime",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1150785,
+      "sha256": "fef1ce79abf78976a6534f50283170b3ad7b4f0e81232f65146139cc64f1b779",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "wave24c-violet-foliage-scenes/models/03-rose-violet-industrial-scenic-fragment.glb",
+          "sha256": "c9eed677f3124e67d465013ddca3349223628cba4b9521df21c9097396ea8334",
+          "bytes": 2055316,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 5017,
+  "glbTotal": 5020,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

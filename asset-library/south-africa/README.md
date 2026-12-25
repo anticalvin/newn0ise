@@ -172,8 +172,10 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [139-abandoned-room-studies](packs/139-abandoned-room-studies.zip) | 24 original abandoned residential stage and architecture studies | 24 |
 | [140-fictional-story-evidence](packs/140-fictional-story-evidence.zip) | 32 original abstract fictional story props and decorative fixture designs | 32 |
 | [141-noir-industrial-vignettes](packs/141-noir-industrial-vignettes.zip) | 16 original violet noir scene fragments and visual pieces | 16 |
+| [142-violet-foliage-scenes-part01](packs/142-violet-foliage-scenes-part01.zip) | Three original fictional violet foliage cinematic stage compositions (part 01 of 02) | 2 |
+| [142-violet-foliage-scenes-part02](packs/142-violet-foliage-scenes-part02.zip) | Three original fictional violet foliage cinematic stage compositions (part 02 of 02) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5017 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5020 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -244,3 +246,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [After Hours Wave 24A](references/SA-AFTER-HOURS-WAVE24A.md) and [model index](references/SA-WAVE24A-MODEL-INDEX.csv) add 125 original static game-art outputs: 36 fictional foliage sculptures, 36 ordinary weathered interior props, 32 room shells and architectural modules, and 21 industrial scene fragments and decorations. Fictional Foliage is in five parts (134-fictional-foliage-part01–05); extract all into one folder. Part01 includes the common manifest. These are decorative art assets only, not cultivation or criminal operations, and no runtime integration is implied.
 
 [Violet Hours Wave 24B](references/SA-VIOLET-HOURS-WAVE24B.md) and [model index](references/SA-WAVE24B-MODEL-INDEX.csv) add 90 original static fictional scene and prop models including 13 atmospheric scene studies; 18 warehouse stages/components, 24 abandoned rooms/modules, 32 fictional story objects and decorative accents, 16 violet noir vignette fragments/components. Warehouse stages are divided into two complete archive parts (138-warehouse-stages-part01–02); extract both into the same folder. Static cinematic art only, not runtime integration or functional installations.
+
+[Three violet foliage stage studies, Wave 24C](references/SA-WAVE24C-MODEL-INDEX.csv) are authored fictional scene-art candidates with dense stylized foliage and decorative violet color, not functioning installations. Extract both archive parts (142-violet-foliage-scenes-part01–02) together. All three native roundtrips exact.
