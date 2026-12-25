@@ -204,8 +204,15 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [170-hospital-emergency](packs/170-hospital-emergency.zip) | Fictional emergency arrival and examination room visual art | 36 |
 | [171-hospital-diagnostics](packs/171-hospital-diagnostics.zip) | Nonfunctional diagnostic and public clinic visual props | 36 |
 | [172-hospital-journeys](packs/172-hospital-journeys.zip) | Coherent fictional hospital public circulation and recovery cutaways | 24 |
+| [173-ridge-hospital-campus](packs/173-ridge-hospital-campus.zip) | Master complete hospital site, open-roof and interior cutaways, floor module | 4 |
+| [174-ridge-hospital-exterior](packs/174-ridge-hospital-exterior.zip) | Regional three-storey exterior, ground and detachable upper shells | 3 |
+| [175-ridge-hospital-parking](packs/175-ridge-hospital-parking.zip) | Sixteen-bay landscaped parking and public visitor forecourt | 1 |
+| [176-ridge-hospital-public](packs/176-ridge-hospital-public.zip) | Ground-floor reception and waiting furnishings | 1 |
+| [177-ridge-hospital-wards](packs/177-ridge-hospital-wards.zip) | Six-bed ward and recovery zone | 1 |
+| [178-ridge-hospital-recovery](packs/178-ridge-hospital-recovery.zip) | Fictional examination and recovery room visual area | 1 |
+| [179-ridge-hospital-details](packs/179-ridge-hospital-details.zip) | Staff appearance studies and public-facing furniture/wayfinding | 10 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6147 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6168 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -288,3 +295,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Long Street After Dark Wave 25B](references/SA-LONG-STREET-AFTER-DARK.md) and [model index](references/SA-WAVE25B-MODEL-INDEX.csv) add 189 original editable GLBs across six packs: narrow attached heritage rows, three ground-level dark club cutaways, two upper-floor lounge/venue cutaways, original signage, adjacent door and queue prop cluster, and three continuous street corridor studies (5–7 distinct building bays). The guide includes a source-only low-rise facade diagnostic and tests (not actual Long Street verification). Locally grounded fictional art, silent static models, preserve real places and current runtime.
 
 [Hospital World Art Wave 25C](references/SA-HOSPITAL-WORLD-ART.md) and [model index](references/SA-WAVE25C-MODEL-INDEX.csv) add 194 original editable GLBs from six packs: hospital exteriors, public reception and circulation, ward art, emergency-room visual art, nonfunctional diagnostic/clinic props and fictional connected recovery/public floor cutaways. Source-linked existing rescue/KO path, stable door destination and no repeat charges; preserve public place protections and actual terrain. Art-only, not medical operations or runtime integration.
+
+[Ridge Hospital Campus Hero Wave 25D](references/SA-RIDGE-HOSPITAL-CAMPUS.md) ([model index](references/SA-WAVE25D-MODEL-INDEX.csv)) adds 21 original editable GLBs in seven packs, including one complete three-storey hospital shell with sixteen-bay parking, landscaped public approach, furnished ground-level reception, waiting and recovery/wards, open-roof and ground-floor cutaways, modular matching assets and medical-role visual studies. 4,622 sampled geometry probes across master and component outputs; exact native re-exports and no errors/degen. Static art only. Integrate existing health POI, rescue/KO and protected public venue systems; upper floors are architectural shells, not fitted rooms. Do not duplicate master and module meshes. Existing cars and staff placement samples are optional preview references, not baked characters/vehicles.
