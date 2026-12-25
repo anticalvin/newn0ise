@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { inShadow } from './ground.js';
+import { pierce } from './ground.js';
 import {roadIndex} from './roads.js';
 
 const timber=0x695142, chalk=0xeee9dc, iron=0x3f494c;
-const material=inShadow(new THREE.MeshStandardMaterial({roughness:.86}));
+const material=pierce(new THREE.MeshStandardMaterial({roughness:.86}));
 const cottages=[0xc5d8cf,0xe7ad9b,0xe5cf9c,0xe9daca,0x9cbdca,0xecc3c6];
 const coast=[0xf1eee5,0xe9e5d9,0xd6dedb,0xc7c2b7,0xe4e5df];
 
@@ -48,7 +48,7 @@ export function yards(t,H,bi){
   const {fronts,index}=t.lots,parts=[],occupied=new Set();
   for(const [id,lot] of fronts){
     const {wood,beach}=lot;
-    for(const face of [lot.front]){   // what is behind the house is laid out by plots.js
+    for(const face of [lot.front]){   // what is behind the house is laid out by lots.js and yardkit.js
       if(!face)continue;
       const {x,z,nx,nz,len}=face;
       const half=Math.min(len*.45,beach?6:4.3);
@@ -72,46 +72,20 @@ export function yards(t,H,bi){
         const [u,v]=point(a,d);
         parts.push([u,H(u,v)+y,v,Math.atan2(nx,nz),w,h,l,color]);
       };
-      const lawn=id%2?0x788650:0x859657;
-      for(let d=.3;d<depth;d+=.6)box(0,d,-.11,half*2,.27,.61,lawn);
       const bays=Math.max(1,Math.round(len/2.95)),door=bays%2?0:face.sign*len/(2*bays);
       const roof=wood?[0x4a6866,0x975244,0x586373][id%3]:iron;
       const porch=Math.min(depth-.12,wood?1.52:1.1);
-      box(0,porch/2,.025,half*2,.17,porch,0xb2a694);
+      // The floor of the porch is laid on the ground with the paths (stage.js), so it follows a slope.
+      (t.stoeps||=[]).push({p:[point(0,.02),point(0,porch)],w:half,tone:5});
       box(0,porch/2,2.55,half*2,.13,porch,roof);
       box(0,porch,2.43,half*2,.14,.13,chalk);
       for(const s of [-1,1]){
         box(s*(half-.14),porch-.12,1.22,.115,2.5,.115,chalk);
         if(wood)box(s*(half-.14),porch-.12,2.27,.25,.24,.23,chalk);
-        if(depth<1.7)continue;
-        const span=half-s*door-.72;
-        if(span<.3)continue;
-        const mid=door+s*(.72+span/2);
-        box(mid,depth,.28,span,.76,.18,beach?chalk:lot.paint||chalk);
-        box(mid,depth,.71,span,.12,.22,wood?iron:chalk);
-        if(beach && span>1.3){
-          for(let row=0;row<4;row++)box(mid,depth,.81+row*.107,span,.08,.05,timber);
-        }
-        box(door+s*.79,depth,.47,.22,1.14,.24,chalk);
-        if(depth>2.7)box(mid,depth-.5,.4,span,.78,.65,0x526840);
       }
       if(wood){
         // Timber brackets and a narrow fretwork valance under the fascia.
         for(let a=-half+.17;a<half;a+=.34)box(a,porch,2.32,.085,.18,.1,chalk);
-      }
-      if(beach && depth>2.3){
-        for(const side of [-1,1]){
-          box(side*(half-.15),depth/2,.35,.15,.84,depth,chalk);
-          box(side*(half-.15),depth,.6,.3,1.33,.31,chalk);
-          box(side*(half-.15),depth,1.31,.34,.08,.34,iron);
-        }
-      }
-      // Stepped pavers follow the verge up to the pavement.
-      for(let d=porch+.31;d<12;d+=.62){
-        const [u,v]=point(door,d);
-        if(u<1||u>999||v<1||v>999||index.cover(u,v,2.05)||
-          bi.inside(t.ox+u,t.oz+v)||Math.abs(H(u,v)-ground)>1)break;
-        box(door,d,-.05,1.17,.24,.59,0xbeb7aa);
       }
       if(half>2.6 && depth>1.62){
         for(const side of [-1,1]){

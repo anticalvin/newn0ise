@@ -1,7 +1,7 @@
 // The way home: a lit lobby cut into each building's own street wall, a lift you walk into, and flats in Johannesburg and Durban. The penthouse itself is penthouse.js. Numbers live in homeplan.js.
 import * as THREE from 'three';
 import { Kit, weld } from './stage.js';
-import { inShadow } from './ground.js';
+import { inShadow, HOLE } from './ground.js';
 import { suite } from './penthouse.js';
 import { parking } from './parking.js';
 import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
@@ -46,7 +46,7 @@ function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map)
 export function plate(text, w, h, ink, back, size = .62) { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'), draw = t => { x.fillStyle = back; x.fillRect(0, 0, c.width, c.height); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let s = c.height * size; x.font = `600 ${s}px system-ui,sans-serif`; const m = x.measureText(t).width; if (m > c.width * .9) x.font = `600 ${s * c.width * .9 / m}px system-ui,sans-serif`; x.fillText(t, c.width / 2, c.height * .54); }; draw(text); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); o.write = s => { if (o.said !== s) { o.said = s; draw(s); t.needsUpdate = true; } }; return o; }
 
 export class Homes {
-  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = { uHole: { value: new THREE.Vector4() }, uHoleYaw: { value: 0 }, uHoleY: { value: new THREE.Vector2() } }; this.at = null; }
+  constructor(world, base) { this.w = world; this.kit = new Kit(base, 'rooms'); this.L = null; this.ride = null; this.open = 0; this.hole = HOLE; this.at = null; }
   get here() { return HOMES[this.w.regionKey] || null; }
   get door() { const h = this.here; if (!h) return null; const p = toWorld(h, 0, 1.3); return { x: p.x, z: p.z }; }
   ready() { const h = this.here, t = h && this.w.tiles.get(h.tile); return !!(t?.hf && t.data && !this.w.tilePending(h.x, h.z)); }

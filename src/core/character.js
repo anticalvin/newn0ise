@@ -295,7 +295,7 @@ export class Character {
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 - 0.03 * Math.abs(sn) * k) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.95 * Math.min(1, rn * 1.5) * k) + br * 0.01;
+      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 + 0.06 * Math.min(1, rn * 1.5) * k - 0.03 * Math.abs(sn) * k * (1 - rn)) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 1.34 * Math.min(1, rn * 1.5) * k) + br * 0.01;   // running: elbows folded to about a right angle, hands swinging straight ahead
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
       for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = j === 2 ? .58 : .62; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.3 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
@@ -325,6 +325,8 @@ export class Character {
       L[bp + 1] = (C[bp + 1] * (s.crouch ? 1 : 1 - gl)) - s.landT * 0.2 - Math.min(0.12, s.depth * 0.06);
       L[BI.spine * 3] += s.leanF * 0.07 + s.landT * 0.12 * (1 - w.land);
     }
+    // a hop is a hop: arms and knees go half as far as the clip throws them
+    if (clipOn && !s.onGround && !s.act && !s.riding && !s.swim && s.vy > -7) for (const [n, f] of [['uaR', .5], ['uaL', .5], ['thR', .72], ['thL', .72], ['shR', .8], ['shL', .8]]) { const i = BI[n] * 3; L[i] *= f; L[i + 1] *= f; L[i + 2] *= f; }
     // fight stance (arms up, knees soft, bouncing) blends over the walk
     const st = this.stW;
     if (st > 0.001) {
@@ -336,8 +338,8 @@ export class Character {
     // air
     if (this.airW > 0.001 && !clipOn) {
       const w = this.airW, up = s.vy > 0 ? 1 : 0, mix = (b, x, y, z) => { const i = BI[b] * 3; L[i] = lerp(L[i], x, w); L[i + 1] = lerp(L[i + 1], y, w); L[i + 2] = lerp(L[i + 2], z, w); };
-      mix('thR', up ? -0.7 : -0.25, 0, -0.18); mix('shR', up ? 1.1 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
-      mix('uaR', -0.35, 0, -0.75); mix('uaL', -0.35, 0, 0.75); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
+      mix('thR', up ? -0.5 : -0.22, 0, -0.08); mix('shR', up ? .8 : 0.4, 0, 0); mix('thL', up ? 0.15 : -0.45, 0, 0.12); mix('shL', up ? 0.5 : 0.35, 0, 0);
+      mix('uaR', -0.3, 0, -0.28); mix('uaL', -0.1, 0, 0.28); mix('laR', -0.6, 0, 0); mix('laL', -0.6, 0, 0); mix('spine', up ? 0.1 : 0.04, 0, 0);
       L[BI.bpos * 3 + 1] += (up ? 0.0 : 0.02) * w;
     }
     if (!s.onGround && !s.act && !s.riding && !s.swim) {
@@ -347,7 +349,7 @@ export class Character {
       add('thR', -.32 * fall, 0, -.12 * fall);
       add('thL', -.24 * fall, 0, .12 * fall);
       add('shR', .46 * fall, 0, 0); add('shL', .38 * fall, 0, 0);
-      if (!this.gun) for (const side of ['R','L']) add('ua'+side, -.4*fall, 0, (side==='R' ? -1 : 1)*fall*.45);
+      if (!this.gun) for (const side of ['R','L']) add('ua'+side, -.25*fall, 0, (side==='R' ? -1 : 1)*fall*.24);
     }
     if (s.riding) {
       const bend=.38+.32*s.landT+(s.crouch ? .38 : 0);

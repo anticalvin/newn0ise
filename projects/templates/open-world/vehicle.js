@@ -67,8 +67,8 @@ export class Car {
     const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
     const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.2 : 1);
     // same rule as the level car: full lock asks for what the front tyres can hold at this speed, and keys are ramped so a tap is not a swerve
-    const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.9 * (back ? 2.7 : brake || this.sliding > .3 ? 2.2 : 1) / (1 + Math.abs(this.speed) * 0.034); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
-    const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.92 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-(back ? 13 : 9) * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
+    const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.3 * (back ? 2.7 : brake || this.sliding > .3 ? 2.2 : 1) / (1 + Math.abs(this.speed) * 0.034); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
+    const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.82 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-(back ? 13 : 7) * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
     /* held sideways on the throttle the car stays there: the back tyres spin and stop pulling it straight. Lift off, or straighten up, and it grips again. */
     const wants = !this.bike && !this.air && throttle > .25 && this.speed > 7 && Math.abs(this.spin || 0) < .8, sl = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed)); this.sliding = wants && (brake || (this.sliding || 0) > .05 && sl > .12) ? Math.min(1, (this.sliding || 0) + dt * 5) : Math.max(0, (this.sliding || 0) - dt * 3.2); const held = this.sliding * clamp(1.5 - sl * 1.4, .35, 1);
     let yawRate = this.speed / C.wb * Math.tan(this.steer + (this.toe || 0));

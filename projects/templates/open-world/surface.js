@@ -117,6 +117,8 @@ export class SurfaceMap {
       const dx = (i + .5) * CELL - x, dz = (j + .5) * CELL - z, q = j * t.n + i; if (Math.abs(dx * c - dz * s) > w || Math.abs(dx * s + dz * c) > d || t.g[q] !== SURF.NONE && t.g[q] !== SURF.GREEN) continue; t.g[q] = cls; hit = true; }
     return hit;
   }
+  /* the ground of every yard at once: f(x, z) gives its class or 0. Roads, pavements, paths, buildings and water stay as they are */
+  paint(tk, f) { const t = this.tiles.get(tk); if (!t) return false; let hit = false; for (let j = 0; j < t.n; j++) for (let i = 0; i < t.n; i++) { const q = j * t.n + i, g = t.g[q]; if (g !== SURF.NONE && g !== SURF.PLAZA && g !== SURF.GREEN) continue; const c = f((i + .5) * CELL, (j + .5) * CELL); if (c && c !== g) { t.g[q] = c; hit = true; } } return hit; }
   /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls) */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, d = new Uint8Array(n * n * 4);

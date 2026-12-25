@@ -8,7 +8,7 @@ export function padLabels(pad) {
 }
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
-  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch']]],
+  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch']]],
     ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.wheel+' '+L.reload,'In the wheel: another kind of the same gun'],[L.fire,'Punch, fire or spray'],[L.guard,'Guard or aim'],[L.reload,'Reload, or the next colour'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Game radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
@@ -27,12 +27,18 @@ export function clearGeoPad(w,pad) {
   if(w?.play?.contracts)w.play.contracts.held=false;
   if(w?.brawl){w.brawl.guard=false;w.brawl.held=false;w.brawl.aiming=false;}
 }
+/* the left stick works a menu like the d-pad does: one step for a push, more if you keep it there */
+export function stickStep(pad,dt) {
+  const x=pad?.lx||0, y=pad?.ly||0, m=Math.max(Math.abs(x),Math.abs(y)); if(m<.42){if(pad)pad.navT=pad.navK=null;return -1;} if(m<.6)return -1;
+  const k=Math.abs(y)>=Math.abs(x)?(y<0?12:13):(x<0?14:15); if(pad.navK!==k){pad.navK=k;pad.navT=.42;return k;} pad.navT-=dt; if(pad.navT<=0){pad.navT=.15;return k;} return -1;
+}
 function focusMenu(el,edge) {
   if (!el) return;
   const buttons=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden && b.getClientRects().length);
   const i=buttons.indexOf(document.activeElement), next=edge(13)||edge(15), prev=edge(12)||edge(14);
-  if ((next||prev)&&buttons.length)buttons[(Math.max(-1,i)+(prev?-1:1)+buttons.length)%buttons.length]?.focus({preventScroll:true}), document.activeElement?.scrollIntoView?.({block:'nearest'});
-  else if(edge(0)) (buttons[i]||buttons[0])?.click();
+  if ((next||prev)&&buttons.length)buttons[(Math.max(-1,i)+(prev?-1:1)+buttons.length)%buttons.length]?.focus({preventScroll:true,focusVisible:true}), document.activeElement?.scrollIntoView?.({block:'nearest'});
+  else if(edge(0)||edge(2)) (buttons[i]||buttons[0])?.click();
+  else if(i<0&&buttons.length)buttons[0].focus({preventScroll:true,focusVisible:true});   /* something is always picked, so you can see what a press will do */
 }
 export function geoPad(w,pad,cur,edge,exported=false) {
   const a=w.a, sh=w.shell, l=w.life, theft=w.law?.theft, gy=l?.gyms;
@@ -41,14 +47,15 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   /* how long a button has been down, and whether it was only tapped */
   const now=pad.clock??performance.now(), at=pad.downAt||={}, long=(i,ms)=>{if(edge(i))at[i]=now;if(at[i]!=null&&cur[i]&&now-at[i]>=ms){at[i]=null;return true;}return false;}, tapped=i=>{const t=at[i]!=null&&!cur[i];if(t)at[i]=null;return t;};
   const dt=pad.dt||0, dead=v=>Math.abs(v||0)>.18?v:0, side=(sx=0)=>dead(sx)||(cur[15]?1:0)-(cur[14]?1:0);
+  const stick=stickStep(pad,dt), menu=i=>edge(i)||i===stick;
   const back=edge(1), confirm=edge(0), use=edge(2), secondary=edge(3);
   if (w.prompting){if(confirm)w.answerPrompt(true); else if(back)w.answerPrompt(false);return {blocked:true};}
   /* the pause page and a conversation count as open sheets for the rest of Core, but here the pad works them itself */
   if(!sh?.paused&&w.play?.panel!=='talk'&&!sh?.computer?.opened&&!sh?.radioPicker&&a.ui.modalOpen?.()) {if(back)a.ui.closeAll();return {blocked:true};}
-  if(sh?.computer?.opened){if(back)sh.computer.close();else focusMenu(sh.computer.el,edge);return {blocked:true};}
-  if(sh?.radioPicker){if(back)sh.setRadioPicker(false);else focusMenu(sh.$.radioPicker,edge);return {blocked:true};}
+  if(sh?.computer?.opened){if(back)sh.computer.close();else focusMenu(sh.computer.el,menu);return {blocked:true};}
+  if(sh?.radioPicker){if(back)sh.setRadioPicker(false);else focusMenu(sh.$.radioPicker,menu);return {blocked:true};}
   if(sh?.paused){if(back||edge(9))sh.pause(false);else if(edge(4)||edge(5)){const l=['missions','you','things','travel','controls','settings'],i=l.indexOf(sh.tab);sh.page(l[(Math.max(0,i)+(edge(5)?1:l.length-1))%l.length]);}
-    else {focusMenu(sh.$.pause,edge);if(sh.$.page&&dead(pad.ry))sh.$.page.scrollTop+=pad.ry*1100*dt;}return {blocked:true};}
+    else {focusMenu(sh.$.pause,menu);if(sh.$.page&&dead(pad.ry))sh.$.page.scrollTop+=pad.ry*1100*dt;}return {blocked:true};}
   if(w.play?.panel==='wheel'){   // held: point with either stick and let go. Tapped: it stays open
     const r=w.play.ring, x=Math.hypot(pad.rx||0,pad.ry||0)>Math.hypot(pad.lx||0,pad.ly||0)?[pad.rx,pad.ry]:[pad.lx||0,pad.ly||0], i=r?.slot?.(x[0],x[1]);
     if(i!=null)r.point(i);
@@ -59,12 +66,12 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     return {blocked:true};
   }
   pad.wheelHeld=false;
-  if(w.play?.panel){if(back)w.play.close();else focusMenu(w.play.panel==='talk'?sh?.$?.talk:w.play.el,edge);return {blocked:true};}
+  if(w.play?.panel){if(back)w.play.close();else focusMenu(w.play.panel==='talk'?sh?.$?.talk:w.play.el,menu);return {blocked:true};}
   if(a.map?.el?.classList.contains('on')){if(back||edge(13))a.map.toggle(false);
     else {const z=Number(!!cur[7])-Number(!!cur[6]);a.map.steer?.(dt,dead(pad.lx)||dead(pad.rx),dead(pad.ly)||dead(pad.ry),z);
       if(use)a.map.card?.querySelector('[data-z=route]')?.click(); else if(confirm&&!a.map.el.contains(document.activeElement?.closest?.('button')||null))a.map.pick?.({clientX:innerWidth/2,clientY:innerHeight/2}); else if(!edge(13))focusMenu(a.map.el,edge);}
     return {blocked:true};}
-  if(a.phone?.open){if(back)a.phone.toggle?.(); else focusMenu(a.phone.el,edge);return {blocked:true};}
+  if(a.phone?.open){if(back)a.phone.toggle?.(); else focusMenu(a.phone.el,menu);return {blocked:true};}
   if(w.ko?.down){if(use||confirm||secondary)w.ko.wake();return {blocked:true};}
   if(theft?.job){
     pad.turn=theft.job.kind==='dial'?side(pad.lx):0;
@@ -91,7 +98,8 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   if(edge(12)){a.phone?.toggle?.();return {blocked:true};}
   if(edge(13)){a.map?.toggle(true);return {blocked:true};}
   const air=!!w.tour?.mode&&w.tour.mode!=='bike', wheels=w.driving||w.tour?.mode==='bike', sail=!!w.launch?.root?.visible, me=w.walker, foot=!w.driving&&!w.tour?.mode&&!sail, swim=foot&&!!me?.swimming, can=foot&&w.brawl?.weapon==='spray';
-  if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
+  if(edge(11)&&w.home?.visit)w.indoors?.house.toggle();
+  else if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
   if(w.driving){
     if(edge(15)&&sh?.radioAvailable()){sh.setRadioPicker(true);return {blocked:true};}
     if((edge(4)||edge(5))&&w.radio?.has?.())w.radio.tune(edge(5)?1:-1);
@@ -105,7 +113,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
       if(long(14,500))l?.daily?.key('x'); else if(tapped(14))l?.daily?.key('h');
       if(back&&!swim){if(w.sitting?.on)w.sitting.stand();else if(me?.c)me.letGo();else w.duck?.();}
     }
-    if(edge(4)&&!w.home){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
+    if(edge(4)&&(!w.home||w.home.visit)){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
   }
   if(secondary){
     if(!w.driving&&w.summit?.nearCable?.()!=null)w.summit.startCable();
@@ -116,6 +124,9 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     if(ready&&l.target){if(cur[2]){l.holding=true;if(use)l.use();}else if(!a.input.keys.has('e'))l.holding=false;}
     else if(!a.input.keys.has('e'))l.holding=false;
     if(w.play?.contracts && w.play.job?.cases){w.play.contracts.held=!!cur[2];}
+    /* nothing to use here, or you are in a fight: the same button is a punch, whatever you are holding */
+    const idle=!(ready&&l.target)&&!w.play?.job?.cases, brawling=w.brawl?.stance>0&&w.brawl.lock&&!w.brawl.lock.dead&&l.target?.kind==='person';
+    if(use&&foot&&!swim&&!can&&(idle||brawling)&&w.brawl?.canAttack?.()&&(!gy?.bout||gy.bout.t>=0))w.brawl.punch?.();
   }
   if(w.brawl && (!gy?.bout || gy.bout.t>=0)){
     if(w.brawl.canAttack()){

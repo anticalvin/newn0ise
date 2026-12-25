@@ -5,7 +5,7 @@ import { doorway } from './homeplan.js';
 import { BRANDS } from './brands.js';
 import { stallShape } from './market.js';
 import * as THREE from 'three';
-import { inShadow } from './ground.js';
+import { pierce } from './ground.js';
 import { h1, kit } from './stalls.js';
 import { CLASSES, carriageWidth, parkingOffset } from './roads.js';
 import { facadeStyle } from './buildings.js';
@@ -139,7 +139,7 @@ const ROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1,
 
 export class Clutter {
   constructor(world) { this.w = world; this.sets = new Map(); this.t = 0; this.stats = { cars: 0, poles: 0, trees: 0 }; }
-  mats() { if (this.m) return; this.m = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); this.fleet.sports = fleetModel('sports'); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
+  mats() { if (this.m) return; this.m = pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); this.fleet.sports = fleetModel('sports'); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
   /* distance past the kerb of the nearest car road that is not `id` */
   gap(x, z, id) { return roadGap(this.w.graph.cells, x, z, id); }
   build(t, H) { const g = this.lay(t, H); let r; do r = g.next(); while (!r.done); return r.value; }

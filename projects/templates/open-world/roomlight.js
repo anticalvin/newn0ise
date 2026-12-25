@@ -18,11 +18,11 @@ export function lampOn(t, i, seed, hour, p, kind, sunny) {
 }
 
 export function roomLit(m) {
-  const U = m.userData.room = { uLampAt: { value: v4(LAMPS) }, uLampR: { value: v4(LAMPS) }, uLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3(1, .8, .58)) }, uPane: { value: v4(PANES) }, uPaneN: { value: v4(PANES) }, uPaneR: { value: v4(PANES) }, uSkyIn: { value: new THREE.Vector3() }, uSunIn: { value: new THREE.Vector3() }, uSunTo: { value: new THREE.Vector3(0, 1, 0) }, uStorey: { value: new THREE.Vector2(2.6, 2.8) } };
+  const U = m.userData.room = { uLampAt: { value: v4(LAMPS) }, uLampR: { value: v4(LAMPS) }, uLampC: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3(1, .8, .58)) }, uPane: { value: v4(PANES) }, uPaneN: { value: v4(PANES) }, uPaneR: { value: v4(PANES) }, uSkyIn: { value: new THREE.Vector3() }, uSunIn: { value: new THREE.Vector3() }, uSunTo: { value: new THREE.Vector3(0, 1, 0) }, uStorey: { value: new THREE.Vector2(2.6, 2.8) }, uTorch: { value: new THREE.Vector4() }, uTorchD: { value: new THREE.Vector3(0, 0, 1) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoom; varying vec3 vRoomN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoom=position; vRoomN=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vRoom; varying vec3 vRoomN; uniform vec4 uLampAt[${LAMPS}]; uniform vec4 uLampR[${LAMPS}]; uniform vec3 uLampC[${LAMPS}]; uniform vec4 uPane[${PANES}]; uniform vec4 uPaneN[${PANES}]; uniform vec4 uPaneR[${PANES}]; uniform vec3 uSkyIn, uSunIn, uSunTo; uniform vec2 uStorey;
+varying vec3 vRoom; varying vec3 vRoomN; uniform vec4 uLampAt[${LAMPS}]; uniform vec4 uLampR[${LAMPS}]; uniform vec3 uLampC[${LAMPS}]; uniform vec4 uPane[${PANES}]; uniform vec4 uPaneN[${PANES}]; uniform vec4 uPaneR[${PANES}]; uniform vec3 uSkyIn, uSunIn, uSunTo; uniform vec2 uStorey; uniform vec4 uTorch; uniform vec3 uTorchD;
 float inRoom(vec4 r, vec2 p){ vec2 a=step(vec2(r.x,r.z)-.09,p)*step(p,vec2(r.y,r.w)+.09); return a.x*a.y; }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 { vec3 rn=normalize(vRoomN); if(!gl_FrontFacing) rn=-rn; vec3 P=vRoom+rn*.02; float fl=floor((P.y+.1)/uStorey.y), y=P.y-fl*uStorey.y; vec3 L=vec3(.012,.012,.014)+uSkyIn*.075; float ao=1.;
   for(int i=0;i<${LAMPS};i++){ vec4 a=uLampAt[i]; if(uLampR[i].y<=uLampR[i].x) continue; float same=step(abs(floor((a.y+.1)/uStorey.y)-fl),.5), in1=inRoom(uLampR[i],P.xz)*same; vec3 d=a.xyz-P; float q=dot(d,d);
@@ -31,9 +31,10 @@ float inRoom(vec4 r, vec2 p){ vec2 a=step(vec2(r.x,r.z)-.09,p)*step(p,vec2(r.y,r
   for(int i=0;i<${PANES};i++){ vec4 a=uPane[i], n=uPaneN[i]; if(a.w<=0.) continue; float same=step(abs(floor((a.y+.1)/uStorey.y)-fl),.5); vec3 N=vec3(n.x,0.,n.y), d=a.xyz-P; float q=dot(d,d), in1=inRoom(uPaneR[i],P.xz)*same; vec3 dn=d/sqrt(q+.02); float face=max(-dot(dn,N),0.), area=a.w*n.z*4.;
     L+=uSkyIn*area*face*(max(dot(rn,dn),0.)*1.2+.22)/(1.+q*.62)*(in1>.5?1.:.16*same);
     float s=dot(uSunTo,N); if(in1>.5&&s<-.03&&dot(rn,uSunTo)>0.){ float t=dot(d,N)/s; vec3 h=P+uSunTo*t-a.xyz; float al=abs(h.x*N.z-h.z*N.x); if(t>0.){ float w=(1.-smoothstep(a.w-.16,a.w-.12,al))*(1.-smoothstep(n.z-.03,n.z,abs(h.y)))*smoothstep(.022,.034,al); L+=uSunIn*w*dot(rn,uSunTo); } } }
+  if(uTorch.w>0.){ vec3 d=uTorch.xyz-P; float q=dot(d,d); vec3 n=d/sqrt(q+.001); float c=dot(-n,uTorchD); L+=vec3(1.,.95,.83)*uTorch.w*(smoothstep(.87,.975,c)*2.1+smoothstep(.6,.93,c)*.22)*(max(dot(rn,n),0.)*.85+.15)/(1.+q*.13); }
   totalEmissiveRadiance+=diffuseColor.rgb*L*ao; }`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.directDiffuse=vec3(0.); reflectedLight.indirectDiffuse=vec3(0.); reflectedLight.directSpecular=vec3(0.); reflectedLight.indirectSpecular*=.12;`);
-  }; m.customProgramCacheKey = () => 'room-light-2'; return m;
+  }; m.customProgramCacheKey = () => 'room-light-3'; return m;
 }
 /* the lamps and windows nearest to you, and the sky as it is now. lamps: [x, y, z, strength, rect, colour] */
 /* how high a ceiling is and how far apart the floors are. A lobby, a bank or a shop is taller than one storey and stands alone: its lamps must not count as the floor above's */

@@ -37,7 +37,7 @@ export class Brawl {
   attach(scene) { scene.add(this.fx); this.bindInput(); }
   canAttack() {
     const w = this.w;
-    return !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
+    return !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && !w.ko?.scene && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
   }
   bindInput() {
     if (this.bound) return; this.bound = true; let down = null;
@@ -179,7 +179,7 @@ export class Brawl {
     this.act = null; this.next = false; this.roll = null; this.reel = Math.min(.5, P.stunT || .3); this.reelAct = P.hitAnim || 'hitF'; this.reelT = 0; this.stats.taken = (this.stats.taken || 0) + 1; try { W.a.hap?.(); } catch (e) { void e; }
   }
   /* the player's body in Core's combat is the one that gets hit; listen to it while the world is open */
-  listen() { const P = this.w.a.player; if (!P || P.cityEar === this) return; P.cityEar = this; const was = P.receiveHit; P.receiveHit = (from, atk, dir, extra) => { const r = was.call(P, from, atk, dir, extra); if (this.w.active && !this.w.driving) this.taken(r, from, atk, dir); return r; }; }
+  listen() { const P = this.w.a.player; if (!P || P.cityEar === this) return; P.cityEar = this; const was = P.receiveHit; P.receiveHit = (from, atk, dir, extra) => { const r = was.call(P, from, atk, dir, extra); if (r !== 'ignore' && r !== 'dodge') this.lastHit = { kind: extra?.kind || 'melee', t: this.w.sim.time, law: !!from?.officer }; if (this.w.active && !this.w.driving) this.taken(r, from, atk, dir); return r; }; }
   /* in a fight, Space with a direction is a roll: a third of a second when nothing lands */
   tryRoll(mx, mz) {
     if (this.weapon !== 'fists' || this.roll || this.reel > 0 || !(this.stance > 0) || Math.hypot(mx, mz) < .3 || !this.canAttack()) return false; const t = this.lock; if (!t || t.dead || Math.hypot(t.x - this.w.walker.x, t.z - this.w.walker.z) > 6) return false;

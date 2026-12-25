@@ -94,7 +94,7 @@ export class Walker {
     if (this.onGround && !go && this.y-ground<=Math.max(.26,run1*1.2) && ground-this.y<=.5) {
       this.y=ground; this.vy=0; return;
     }
-    if (go) { this.vy = 5.2 + Math.min(.7, this.speed * .1); this.onGround = false; this.hop = true; this.ask = 0; }
+    if (go) { this.vy = 4.7 + Math.min(.6, this.speed * .09); this.onGround = false; this.hop = true; this.ask = 0; }
     const vy0 = this.vy; this.vy -= (this.vy < 0 ? 21 : 17) * dt; this.y += (vy0 + this.vy) / 2 * dt;   // hangs a touch at the top, comes down with weight
     if (this.y <= ground) { if (!this.onGround && this.vy < -3) { this.landT = clamp(-this.vy / 13, .15, 1); this.onLand?.(-this.vy); } this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
     if (this.onGround && ground - this.y < 0.6) this.y = ground;

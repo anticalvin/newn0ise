@@ -11,8 +11,8 @@ import { dress } from './looks.js';
 const DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
 
 export const STARS = [0.5, 1.6, 3.2, 5.5, 8.5];          // heat needed for 1 to 5 stars
-/* what each star brings. One: a stop and a fine. Two: they run you down and use their hands. From three they shoot. Four: rifles and a road block. Five: the helicopter as well. */
-export const RANK = [null, { units: 1, men: 2, v: 19, says: 'They want a word' }, { units: 2, men: 4, v: 24, says: 'They are chasing you' }, { units: 3, men: 5, v: 27, gun: 'pistol', says: 'They will shoot' }, { units: 4, men: 6, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 5, men: 8, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
+/* what each star brings. One: a stop, or a hand on your shoulder if you walk off. From two they draw. Three: more of them, with vests. Four: rifles and a road block. Five: the helicopter as well. */
+export const RANK = [null, { units: 1, men: 2, v: 19, says: 'They want a word' }, { units: 2, men: 3, v: 24, gun: 'pistol', says: 'They have drawn their guns' }, { units: 3, men: 5, v: 27, gun: 'pistol', hp: 110, says: 'They are shooting to stop you' }, { units: 4, men: 6, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 5, men: 8, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
 export const TOP = 12;
 export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
 export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
@@ -32,6 +32,12 @@ export function follow(u, path, dt, vmax = 19) {
   const w = path[0]; if (!w) return false; const want = Math.atan2(w.x - u.x, w.z - u.z); let d = ((want - u.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   u.yaw += Math.max(-1, Math.min(1, d)) * Math.min(1, dt * 3.2) * Math.min(1, 0.4 + u.v / 8);
   const tv = vmax * Math.max(0.28, 1 - Math.abs(d) / 1.4); u.v += Math.max(-9 * dt, Math.min(5 * dt, tv - u.v)); u.x += Math.sin(u.yaw) * u.v * dt; u.z += Math.cos(u.yaw) * u.v * dt; return true;
+}
+
+/* can somebody standing at a see you at b? Buildings, and any wall or container higher than the part of you that shows, are in the way */
+export function sightline(w, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (w.bi.inside(ax + dx * i / n, az + dz * i / n)) return false; if (d < 1.5 || !w.cover) return true;
+  return !w.cover.between({ x: ax, y: w.groundAt(ax, az) + 1.6, z: az }, { x: bx, y: (w.driving ? w.car.y || 0 : w.walker.y) + (w.driving ? 1.2 : w.walker.duck ? .7 : 1.45), z: bz });
 }
 
 export class Police {
@@ -70,7 +76,7 @@ export class Police {
     let closest = 1e9;
     for (const u of [...this.units]) {
       const d = Math.hypot(u.x - me.x, u.z - me.z); closest = Math.min(closest, d);
-      if (this.stars === 0 && u.state !== 'leave') { u.state = 'leave'; u.path = []; }
+      if (this.stars === 0 && u.state !== 'leave' && !(u.wait > this.t)) { u.state = 'leave'; u.path = []; }
       if (u.state === 'respond') {
         if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
         const fast = w.driving && Math.abs(w.car.speed) > 6; if (d < 16 && !(fast && this.stars > 1)) { u.v = Math.max(0, u.v - 14 * dt); if (u.v < 1 && !u.arrived) { u.arrived = this.t; this.spawnOfficers(u); } }
@@ -82,13 +88,14 @@ export class Police {
     // heat cools faster once no unit is near, and officers stand down
     { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: this.unseen || 0, met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
     if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
-    if (this.stars === 0) for (const o of [...this.officers]) this.dismiss(o);
+    if (this.stars === 0) this.standDown(dt);
   }
   /* can anybody in uniform see you? looked at five times a second */
   look(dt, me) {
-    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), clear = (x, z) => { const dx = me.x - x, dz = me.z - z, d = Math.hypot(dx, dz), n = Math.ceil(d / 1.6); for (let i = 1; i < n; i++) if (w.bi.inside(x + dx * i / n, z + dz * i / n)) return false; return true; }, night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
-    this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night && clear(u.x, u.z)));
-    if (hid && w.home?.visit && w.home.siren !== undefined && !w.home.stopped && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* the alarm told them where you are: they wait at the door */
+    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), clear = (x, z) => sightline(w, x, z, me.x, me.z), night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
+    this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night && clear(u.x, u.z)));
+    if (hid && w.home?.visit && this.stars && this.officers.some(o => o.in && o.alive && !w.indoors.wall(o.who.x, o.who.z, me.x, me.z))) this.seen = true;
+    if (hid && w.home?.visit && w.home.known && w.home.known < 150 && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* somebody told them which house: they come to the door (household.js) */
     if (this.seen) { if ((this.unseen || 0) > LOST) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost sight of you · stay hidden', 2600); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
   }
   /* a car whose officers are all down brings nobody: another one is sent */
@@ -121,13 +128,16 @@ export class Police {
     this.el.style.color = this.stars >= 3 ? '#ff6b6b' : '#ffe27a'; this.el.title = 'Wanted level';
   }
   spawnOfficers(u) {
-    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z; const cap = RANK[this.stars]?.men || 2; u.met = true; if (this.officers.length >= cap) return;
+    const ox = this.w.origin.x, oz = this.w.origin.z, cap = RANK[this.stars]?.men || 2; u.met = true; if (this.officers.length >= cap) return;
     for (let i = 0; i < 2 && this.officers.length < cap; i++) {
       const x = u.x + Math.cos(u.yaw) * (i ? -2.2 : 2.2) - ox, z = u.z - Math.sin(u.yaw) * (i ? -2.2 : 2.2) - oz;
-      const ac = a.combat.add('brawler', x, z, u.yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); dress(ac, { tall: 1 + i * .03, hat: 'cap', bag: null, hue: .0155 }); ac.noRespawn = true; ac.officer = true; ac.lookTag = 'law'; ac.name = 'officer'; const who = { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i + 3, x: ac.pos.x + ox, z: ac.pos.z + oz, vest: this.stars >= 4 ? 3 : this.stars >= 3 ? 1 : 0 }; if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'approach'; }
-      const hp = RANK[this.stars]?.hp; if (hp) ac.hp = ac.maxHp = hp; this.officers.push({ ac, alive: true, u, who }); this.stats.officers++;
+      this.post(x + ox, z + oz, u.yaw, i, u);
     }
   }
+  /* one more officer on the street, at a place in region metres */
+  post(x, z, yaw, i, u) { const w = this.w, ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); this.uniform(ac, i); if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'approach'; } const o = { ac, alive: true, u, who: this.badge(ac, i) }; this.officers.push(o); this.stats.officers++; return o; }
+  uniform(ac, i) { dress(ac, { tall: 1 + i * .03, hat: 'cap', bag: null, hue: .0155 }); ac.noRespawn = true; ac.officer = true; ac.lookTag = 'law'; ac.name = 'officer'; const hp = RANK[this.stars]?.hp; if (hp) ac.hp = ac.maxHp = hp; }
+  badge(ac, i) { const o = this.w.origin; return { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i + 3, x: ac.pos.x + o.x, z: ac.pos.z + o.z, vest: this.stars >= 4 ? 3 : this.stars >= 3 ? 1 : 0 }; }
   /* no station anywhere near: a highway patrol comes along the road from out of sight */
   patrol(me) { const w = this.w, a = this.t * 1.7; for (let i = 0; i < 6; i++) { const n = w.graph.nearest(me.x + Math.cos(a + i) * 420, me.z + Math.sin(a + i) * 420, 160, true); if (n) return { x: n.x, z: n.z, name: 'Highway patrol' }; } return null; }
   /* you drove off: they get back in and come after you */
@@ -154,6 +164,11 @@ export class Police {
     if (leave && (far > 420 || F.t > 130)) { this.landed = this.t; this.ground(); }
   }
   ground() { const F = this.fly; if (!F) return; this.g.remove(F.m, F.beam); F.beam.geometry.dispose(); F.beam.material.dispose(); this.fly = null; }
+  /* it is over: they put it away, walk back to the car and drive off. Whoever is out of sight or takes too long is simply gone */
+  standDown(dt = 0) {
+    const w = this.w, me = w.walker; for (const o of [...this.officers]) { if (o.in || !o.alive) { if (o.in || (o.gone = (o.gone || 0) + dt) > 14) this.dismiss(o); continue; } const u = o.u && this.units.includes(o.u) ? o.u : null; if (o.kind) { o.kind = null; o.gun = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } o.gone = (o.gone || 0) + dt; const to = u || { x: o.who.x * 2 - me.x, z: o.who.z * 2 - me.z }, dx = to.x - o.who.x, dz = to.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (u) u.wait = this.t + .6;
+      o.ac.faceTarget = false; if (o.ac.brain) o.ac.brain.aggro = false; o.ac.sentry = () => { const I = o.ac.intent; I.run = false; I.analog = I.walk = true; I.mx = dx / d; I.mz = dz / d; o.ac.wantBlock = false; }; const far = Math.hypot(o.who.x - me.x, o.who.z - me.z); if (u && d < 2.6 || o.gone > 16 || far > 60) this.dismiss(o); }
+  }
   dismiss(o) { this.w.a.combat.remove(o.ac); this.officers.splice(this.officers.indexOf(o), 1); }
   remove(u) { this.g.remove(u.m); this.units.splice(this.units.indexOf(u), 1); }
   dispose() { this.ground(); if (this.off) this.off(); if (this.el) this.el.remove(); this.el = null; for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }

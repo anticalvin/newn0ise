@@ -7,9 +7,10 @@ void outside;
 test('knocked out: a press lets three hours pass, over midnight too, and you wake with health', () => {
   assert.equal(clockAt(10, 0), 10); assert.equal(clockAt(10, 1), 10 + HOURS); assert.equal(clockAt(23, 1), (23 + HOURS) % 24); assert.ok(clockAt(10, .5) > 10 && clockAt(10, .5) < 10 + HOURS); assert.equal(wakeHp(0, 120), 72); assert.equal(wakeHp(110, 120), 110); assert.equal(canWake(.2), false); assert.equal(canWake(2), true);
 });
-test('knocked out: you stay down until you press, then stand up once', () => {
-  const env = { p: { time: 10 }, set(q) { Object.assign(this.p, q); } }, player = { state: 'free', hp: 0, maxHp: 120, yaw: 0, startDown() { this.state = 'dead'; } }, w = { active: true, a: { env, player }, life: {}, brawl: {} }, ko = new Knockout(w);
-  ko.fell(); for (let i = 0; i < 4000; i++) ko.update(.05); assert.equal(ko.down, true); assert.equal(player.state, 'dead'); assert.equal(ko.asking, true); assert.equal(ko.wake(), true); assert.equal(ko.wake(), false); for (let i = 0; i < 80; i++) ko.update(.05); assert.equal(ko.down, false); assert.ok(player.hp >= 72); assert.ok(Math.abs(env.p.time - 13) < .01);
+test('knocked out: you can let the hours go by, or just wait and get up by yourself, once', () => {
+  const env = { p: { time: 10 }, set(q) { Object.assign(this.p, q); } }, player = { state: 'free', hp: 0, maxHp: 120, yaw: 0, startDown() { this.state = 'dead'; } }, w = { active: true, a: { env, player }, life: {}, brawl: {} }, ko = w.ko = new Knockout(w);
+  ko.fell(); for (let i = 0; i < 100; i++) ko.update(.05); assert.equal(ko.down, true); assert.equal(player.state, 'dead'); assert.equal(ko.asking, true); assert.equal(ko.wake(), true); assert.equal(ko.wake(), false); for (let i = 0; i < 80; i++) ko.update(.05); assert.equal(ko.down, false); assert.ok(player.hp >= 72); assert.ok(Math.abs(env.p.time - 13) < .01);
+  player.state = 'dead'; player.hp = 0; ko.fell(); let t = 0; while (ko.down && t < 200) { ko.update(.05); t += .05; } assert.ok(t > 15 && t < 40, 'waited ' + t); assert.ok(player.hp >= 72); assert.ok(Math.abs(env.p.time - 13) < .01, 'waiting costs no hours');
 });
 test('people sit on the seat, not in the air above it', () => {
   const box = (y, h) => ({ b: [-.25, 0, -.25, .25, y, .25], full: { p: [-h, y, -h, h, y, -h, h, y, h, -h, y, h], i: [0, 1, 2, 0, 2, 3] } }), kit = { chair: box(.46, .25), table: box(.74, .5), domino: box(.55, .4) }, get = n => kit[n];
