@@ -8,7 +8,7 @@ export const PACE = { walk: 1.9, run: 5.2, sprint: 6.7, aim: 2.3, swim: 1.65, cr
 const TIME = { over: .5, climbover: 1.05, vault: .5, high: .85 };
 
 export class Walker {
-  constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = 0; this.face = null; this.bump = null; }
+  constructor() { this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.yaw = 0; this.speed = 0; this.onGround = true; this.vx = 0; this.vz = 0; this.grade = this.leanF = this.leanR = this.landT = this.fresh = this.touch = this.cool = 0; this.face = null; this.bump = null; }
   /* turn what you ask for into a velocity */
   steer(dt, mx, mz, run) {
     const ask = Math.hypot(mx, mz), want = Math.min(1, ask), moving = want > .05, swim = !!this.swimming, mul = this.mul || 1; let sp = Math.hypot(this.vx, this.vz);
@@ -16,7 +16,7 @@ export class Walker {
     if (this.face !== null && !swim) {   // aiming or in a fight: feet go where you ask, eyes stay on the target
       const top = (run ? 3.4 : PACE.aim) * mul, k = 1 - Math.exp(-11 * dt), s = moving ? top / Math.max(1, ask) : 0; this.vx += (mx * s - this.vx) * k; this.vz += (mz * s - this.vz) * k; this.speed = Math.hypot(this.vx, this.vz); this.turning = false; return;
     }
-    const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : PACE.walk) * mul, goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
+    const top = swim ? (run ? PACE.crawl : PACE.swim) * mul : (run ? PACE.run + (PACE.sprint - PACE.run) * ease(this.fresh / 1.5) : PACE.walk) * mul * (1 - .38 * ease((this.grade - .15) / .75)), goal = Math.atan2(mx, mz); let dir = sp > .3 ? Math.atan2(this.vx, this.vz) : moving ? goal : this.yaw; this.turning = false;
     if (!moving) sp = Math.max(0, sp - (swim ? .5 + sp * 1.1 : 5 + sp * 5.5) * dt);   // water lets you glide, tar does not
     else {
       const off = wrap(goal - dir);
@@ -37,11 +37,16 @@ export class Walker {
   update(dt, mx, mz, run, jump, w) {
     this.cool = Math.max(0, this.cool - dt); this.touch = Math.max(0, this.touch - dt); this.bump = null;
     if (this.m) { this.stepMantle(dt); return; }
+    if (this.c) { this.stepClimb(dt, run, jump, w); return; }
     const v0 = this.speed; this.steer(dt, mx, mz, run); this.carry(dt, v0);
     // over the thing in front: at a run without asking, or when you jump at it
     if (!this.swimming && !this.cool && w.near && this.onGround && Math.hypot(mx, mz) > .1 && (jump || this.speed > 3.6)) {
       const d = Math.hypot(mx, mz), ux = mx / d, uz = mz / d, m = traverse(w, this.x, this.z, this.y, ux, uz, jump ? 1.15 : .42 + this.speed * .1);
       if (m && (jump || m.type === 'over' && (this.vx * ux + this.vz * uz) > 3.4)) { this.begin(m, ux, uz); return; }
+    }
+    // no way over it: up it. From the ground when you jump at it; in the air whenever you fly into something and keep going
+    if (!this.swimming && !this.cool && w.grip && Math.hypot(mx, mz) > .3 && (this.onGround ? jump : this.vy < 3.4 && w.high?.(this) > .42)) {
+      const d = Math.hypot(mx, mz), c = w.grip(this.x, this.y, this.z, mx / d, mz / d, this.onGround ? 1 : .62 + this.speed * .05); if (c) { this.c = c; if (this.onGround) c.leap = { t: 0, x: 0, y: .75 }; this.vx = this.vz = this.vy = this.speed = 0; this.onGround = false; this.face = null; this.leanF = this.leanR = 0; this.onGrip?.(); return; }
     }
     let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
     const r = w.resolve(nx, nz, 0.38, null);
@@ -53,9 +58,11 @@ export class Walker {
     if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
     else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
+    this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
     const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
-    const sea = w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity;
-    this.swimming = ground < (this.swimming ? -.75 : -1.05) && this.y < sea+.12;
+    const fresh = (w.freshAt || w.waterAt)?.call(w, this.x, this.z) ?? null, sea = fresh !== null ? fresh : w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity, bed = fresh !== null ? ground - fresh : ground;
+    const pool = w.waterAt ? .45 : 0;   /* a roof pool is waist deep: you swim in it as soon as you push off */
+    this.swimming = bed < (this.swimming ? -.75 : -1.05) + pool && this.y < sea+.12;
     this.swim = (this.swim||0) + (Number(this.swimming)- (this.swim||0))*(1-Math.exp(-6*dt));
     if(this.swim<.01)this.swim=0;
     if(this.swimming){
@@ -65,17 +72,23 @@ export class Walker {
       return;
     }
     // Follow curbs and shallow downhill steps without starting a fall animation.
-    if (this.onGround && !jump && this.y-ground<=.26 && ground-this.y<=.5) {
+    if (this.onGround && !jump && this.y-ground<=Math.max(.26,run1*1.2) && ground-this.y<=.5) {
       this.y=ground; this.vy=0; return;
     }
     if (jump && this.onGround) { this.vy = 5.2 + Math.min(.7, this.speed * .1); this.onGround = false; }
     this.vy -= (this.vy < 0 ? 21 : 17) * dt; this.y += this.vy * dt;   // hangs a touch at the top, comes down with weight
-    if (this.y <= ground) { if (!this.onGround && this.vy < -3) this.landT = clamp(-this.vy / 13, .15, 1); this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
+    if (this.y <= ground) { if (!this.onGround && this.vy < -3) { this.landT = clamp(-this.vy / 13, .15, 1); this.onLand?.(-this.vy); } this.y = ground; this.vy = 0; this.onGround = true; } else if (this.y > ground + 0.05) this.onGround = false;
     if (this.onGround && ground - this.y < 0.6) this.y = ground;
   }
   begin(m, ux, uz) {
     const keep = Math.max(0, this.vx * ux + this.vz * uz); this.m = { ...m, t: 0, dur: m.type === 'over' ? clamp((Math.hypot(m.to.x - this.x, m.to.z - this.z) + .2) / Math.max(3.4, keep), .4, .85) : TIME[m.type], from: { x: this.x, y: this.y, z: this.z }, dir: { x: ux, z: uz }, keep }; this.yaw = Math.atan2(ux, uz); this.vx = this.vz = this.vy = 0; this.onGround = false; this.landT = 0; if (this.onMantle) this.onMantle(m.type, m.height);
   }
+  /* on a wall (climb.js). this.pad: the stick itself, right and up, because on a wall up is up wherever you look */
+  stepClimb(dt, run, jump, w) {
+    const c = this.c, p = this.pad || { x: 0, y: 0 }, out = c.step(dt, p.x, p.y, run, jump, (x, z, y) => w.groundAt(x, z, y)); this.x = c.x; this.y = c.y; this.z = c.z; this.yaw += wrap(c.yaw - this.yaw) * (1 - Math.exp(-14 * dt)); this.vx = this.vz = this.vy = 0; this.speed = 0; this.onGround = false; if (!out) return; this.c = null;
+    if (out.top) { this.begin(out.top, -c.nx, -c.nz); return; } this.cool = .3; if (out.off) { [this.vx, this.vy, this.vz] = out.off; this.speed = Math.hypot(this.vx, this.vz); this.yaw = Math.atan2(this.vx, this.vz); } else { this.onGround = true; this.vy = 0; }
+  }
+  letGo() { this.c = null; }
   /* Mountain rock: ground steeper than about 45 degrees ahead stops you, unless the ledge is a mantle (shared traversal limits: vault up to 1.05 m, climb up to 1.75 m) or a marked scramble. True if blocked or mantling. */
   probe(g0, w) {
     const d = Math.hypot(this.vx, this.vz) || 1, ux = this.vx / d, uz = this.vz / d, reach = 0.9, gp = w.groundAt(this.x + ux * reach, this.z + uz * reach, this.y) - g0;

@@ -78,21 +78,25 @@ export class RoadGraph {
     return best;
   }
   /* A* over loaded edges (cars only unless walk). Returns [{x,z}] or null. */
-  route(from, to, { walk = false, maxNodes = 8000 } = {}) {
+  route(from, to, { walk = false, maxNodes = 24000 } = {}) {
     const a = this.nearest(from.x, from.z, 180, !walk), b = this.nearest(to.x, to.z, 180, !walk);
     if (!a || !b) return null;
     const start = a.t < 0.5 ? a.edge.a : a.edge.b, goal = b.t < 0.5 ? b.edge.a : b.edge.b;
-    const open = new Map([[start.k, { n: start, g: 0, f: 0, from: null }]]), closed = new Set(); let count = 0;
-    while (open.size && count++ < maxNodes) {
-      let cur = null; for (const o of open.values()) if (!cur || o.f < cur.f) cur = o;
+    /* the open ends, cheapest first, in a binary heap. A node reached again more cheaply goes in twice; the dearer one is skipped when it comes up */
+    const heap = [], best = new Map([[start.k, 0]]), closed = new Set(); let count = 0;
+    const put = o => { let i = heap.length; heap.push(o); while (i) { const p = (i - 1) >> 1; if (heap[p].f <= o.f) break; heap[i] = heap[p]; i = p; } heap[i] = o; };
+    const take = () => { const top = heap[0], o = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= o.f) break; heap[i] = heap[c]; i = c; } heap[i] = o; } return top; };
+    put({ n: start, g: 0, f: 0, from: null });
+    while (heap.length && count < maxNodes) {
+      const cur = take(); if (closed.has(cur.n.k)) continue; count++;
       if (cur.n === goal) { const out = []; for (let o = cur; o; o = o.from) out.push({ x: o.n.x, z: o.n.z }); return out.reverse(); }
-      open.delete(cur.n.k); closed.add(cur.n.k);
+      closed.add(cur.n.k);
       for (const e of cur.n.edges) {
         if (!walk && !e.cls.car) continue; if (this.closed.has(e.way)) continue;
         if (!walk && direction(e.r) * (e.a === cur.n ? 1 : -1) < 0) continue;
         const nb = e.a === cur.n ? e.b : e.a; if (closed.has(nb.k)) continue;
-        const g = cur.g + e.len / (walk ? 1.5 : e.cls.speed), prev = open.get(nb.k);
-        if (!prev || g < prev.g) open.set(nb.k, { n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 30), from: cur });
+        const g = cur.g + e.len / (walk ? 1.5 : e.cls.speed), had = best.get(nb.k);
+        if (had === undefined || g < had) { best.set(nb.k, g); put({ n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 30), from: cur }); }
       }
     }
     return null;
@@ -210,7 +214,7 @@ export function* layRoads(tile, height, closed, decks) {
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
-    const sub = resample(pts, r.deck || !cls.car ? 5 : 3); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
+    const sub = resample(pts, r.deck ? 5 : cls.car ? 3 : 2.5); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
     const deck = r.deck?.length===sub.length;
     const bridge = r.bridge && r.bridge !== 'no', carved = !bridge && !deck && cls.w >= 3;
     const h0 = height(sub[0][0], sub[0][1]), h1 = height(sub.at(-1)[0], sub.at(-1)[1]);
@@ -220,7 +224,7 @@ export function* layRoads(tile, height, closed, decks) {
       return height(p[0], p[1]) + (carved ? 0.03 : 0.12);
     });
     if (bridge && !deck) for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] - 0.5);   // only a bridge may leave the ground: a path goes down a cliff with the cliff
-    const H = carved ? height : null;   // carved roads follow the ground exactly, edge by edge; bridges and tiny paths use the centre profile
+    const H = !bridge && !deck ? height : null;   // roads and paths follow the ground exactly, edge by edge; only bridges and decks keep a profile of their own
     const col = new THREE.Color(closed.has(r.id) ? 0x7a2e2a : r.dirt ? DIRT : cls.col);
     const floor = deck ? (x, z) => height(x, z) + 0.03 : bridge || !carved ? (x, z) => height(x, z) + (bridge ? 0.3 : 0.05) : null;   // no deck, bridge or path edge is ever below the land beside it
     const up = MAJOR.has(r.c) ? 0.02 : 0;   // where two roads lie on top of each other the bigger one wins, instead of both flickering
@@ -234,7 +238,7 @@ export function* layRoads(tile, height, closed, decks) {
         continue;
       }
       const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
-      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, 0.06, H, floor); i = j + 1; }
+      for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, H ? 0.015 : 0.06, H, floor); i = j + 1;   /* a path is worn into the ground, not laid on top of it */ }
       continue;
     }
     const start = a.p.length, firstIndex=a.i.length; if (deck) for (const e of [0, 1]) { const i = e ? sub.length - 1 : 0, [tx, tz] = tangent(sub, i), [x, z] = sub[i], h = width / 2, k = Math.round(x * 5) + ',' + Math.round(z * 5); (joins.get(k) || joins.set(k, []).get(k)).push({ a, r, x, z, y: ys[i] + .035, col, c: [[x - tz * h, z + tx * h], [x + tz * h, z - tx * h]] }); }
@@ -255,7 +259,7 @@ export function* layRoads(tile, height, closed, decks) {
           a.i.push(b-2,b,b-1,b-1,b,b+1,l-2,l,b-2,b-2,l,b,l-1,b-1,l+1,b-1,b+1,l+1);
         }
         if (cls.car && strips === 1) piers(a, sub, ys, width, height, ix, decks);
-      } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height);
+      } else if (cls.car) retaining(a, sub, ys, width / 2 + (info.sidewalk !== 'none' ? 1.72 : 0.12), height, decks);
     }
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
@@ -294,7 +298,7 @@ export function* layRoads(tile, height, closed, decks) {
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
-            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') barrier(a, s2, y2, off, H, floor); else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
+            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { barrier(a, s2, y2, off, H, floor); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary';
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
@@ -340,12 +344,11 @@ function junctionPatches(tile, height, out, closed) {
     finish(a, kind, () => { put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); } });
     for (let k = 0; k < 16; k++) { const q = (k + 1) % 16, i0 = base + 1 + k, i1 = base + 1 + q; a.i.push(base, i1, i0, i0, i1, i0 + 16, i1, i1 + 16, i0 + 16); }
   }
-  stopLines(tile, height, out);
+  arrows(tile, height, out);
   void closed;
 }
-/* A white stop line across the incoming lane (we drive on the left) of every street that runs into a junction. One-way streets only get one where they flow into it, and a short
-   stub or a motorway link gets none. */
-function stopLines(tile, height, out) {
+/* Lane arrows on the way in to a junction, where there are two lanes or more. The stop lines, signs and STOP on the tar are in stops.js, which knows who has right of way. */
+function arrows(tile, height, out) {
   const nodes = junctionNodes(tile), at = new Map(); for (const n of nodes) at.set(Math.round(n.x * 10) + ',' + Math.round(n.z * 10), n);
   const white = new THREE.Color(0xe9e6da);
   for (const r of tile.roads) {
@@ -356,9 +359,7 @@ function stopLines(tile, height, out) {
       if (info.oneway && !end) continue;
       const px = r.p[i] / 10, pz = r.p[i + 1] / 10, qx = r.p[j] / 10, qz = r.p[j + 1] / 10, L = Math.hypot(qx - px, qz - pz); if (L < n0.w * 0.55 + 6) continue;
       const dx = (qx - px) / L, dz = (qz - pz) / L, D = n0.w * 0.5 * 1.05 + 0.9, lx = -dz, lz = dx;   // outward direction, and the left of a vehicle driving in
-      const c = [px + dx * D, pz + dz * D], span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
-      const A = [c[0] + lx * span[0], c[1] + lz * span[0]], B = [c[0] + lx * span[1], c[1] + lz * span[1]];
-      paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height));
+      const span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
       const lanes = info.oneway ? info.lanes : Math.floor(info.lanes / 2); if (lanes < 2 || lanes > 4 || L < D + 16) continue;   // two lanes or more: an arrow in each, the kerb lane's also points left
       for (let k = 0; k < lanes; k++) { const s = span[0] + (span[1] - span[0]) * (k + .5) / lanes, x = px + dx * (D + 11) + lx * s, z = pz + dz * (D + 11) + lz * s; paint(out.minor, () => laneArrow(out.minor, x, z, -dx, -dz, k === lanes - 1, height, white)); }
     }
@@ -391,14 +392,14 @@ function piers(a, sub, ys, width, height, ix, decks) {
   }
 }
 // The sides of a raised approach: a concrete wall from the road edge down into the land, so nothing floats.
-function retaining(a, sub, ys, half, height) {
+function retaining(a, sub, ys, half, height, decks) {
   for (const [i, j] of [[0, 1], [sub.length - 1, sub.length - 2]]) {   // the abutment: closes the fill where the bridge takes over
     const [x, z] = sub[i], L = Math.hypot(x - sub[j][0], z - sub[j][1]) || 1, ux = (x - sub[j][0]) / L, uz = (z - sub[j][1]) / L, l = [x - uz * half, z + ux * half], r = [x + uz * half, z - ux * half], foot = Math.min(height(...l), height(...r), height(x, z)); if (ys[i] - foot < 0.4) continue;
     quad(a, [[r[0], foot - 0.4, r[1]], [r[0], ys[i] - 0.02, r[1]], [l[0], ys[i] - 0.02, l[1]], [l[0], foot - 0.4, l[1]]], [0.44, 0.43, 0.4]);
   }
   for (const side of [-1, 1]) { let prev = null;
     for (let i = 0; i < sub.length; i++) { const [tx, tz] = tangent(sub, i), x = sub[i][0] - tz * half * side, z = sub[i][1] + tx * half * side, g = height(x, z), cur = [x, z, ys[i] + 0.06, Math.min(g, ys[i]) - 0.35, ys[i] - g];
-      if (prev && (cur[4] > 0.16 || prev[4] > 0.16)) { const c = 0.47 + (i % 2) * 0.012, q = [[prev[0], prev[2], prev[1]], [cur[0], cur[2], cur[1]], [cur[0], cur[3], cur[1]], [prev[0], prev[3], prev[1]]]; quad(a, side > 0 ? q : q.reverse(), [c, c * 0.97, c * 0.91]); }
+      if (prev && (cur[4] > 0.16 || prev[4] > 0.16)) { const c = 0.47 + (i % 2) * 0.012, q = [[prev[0], prev[2], prev[1]], [cur[0], cur[2], cur[1]], [cur[0], cur[3], cur[1]], [prev[0], prev[3], prev[1]]]; quad(a, side > 0 ? q : q.reverse(), [c, c * 0.97, c * 0.91]); if (decks && Math.min(cur[4], prev[4]) > 1.5) (decks.sides ||= []).push([prev[0], prev[1], cur[0], cur[1], Math.max(ys[i] - cur[4], ys[i - 1] - prev[4]), Math.min(cur[2], prev[2]), Math.atan2(-tz * side, tx * side)]); }
       prev = cur; } }
 }
 // Where a road ends for good (tools/world/bake_decks.mjs `ends`): a turning circle with a kerb, a yard gate, or a closed road. Never just a cut edge.
@@ -480,12 +481,18 @@ export function bank(a, pts, ys, half, col) {
 }
 // Fold a roadside strip down on both sides. Use the same offset normals as the deck.
 const edgeY=(x,z,y,H,floor)=>H?H(x,z)+.03:floor?Math.max(y,floor(x,z)):y;
+/* how high a barrier's foot stands at every station. It belongs to the road, so it takes the level of the carriageway just inside it, evened out along the way; the bumps of the land beside it only count once they would bury it. */
+export function footing(pts,ys,offset,H,floor){
+  if(!H)return pts.map((p,i)=>{const [dx,dz]=tangent(pts,i);return edgeY(p[0]-dz*offset,p[1]+dx*offset,ys[i],H,floor);});
+  const e=Math.sign(offset),inner=pts.map((p,i)=>{const [dx,dz]=tangent(pts,i),o=offset-e*1.3;return H(p[0]-dz*o,p[1]+dx*o)+.03;}),W=[.24,.19,.12,.07];
+  return pts.map((p,i)=>{let v=0,w=0;for(let k=-3;k<4;k++){const m=Math.min(3,i,pts.length-1-i);if(Math.abs(k)>m)continue;v+=inner[i+k]*W[Math.abs(k)];w+=W[Math.abs(k)];}const [dx,dz]=tangent(pts,i);return Math.max(v/w,H(p[0]-dz*offset,p[1]+dx*offset)-.32);});
+}
 /* a moulded concrete safety barrier: wide foot, sloped face, narrow top, closed at both ends */
 const JERSEY=[[-.29,-.3,.12],[-.29,.09,.2],[-.13,.34,.29],[-.09,.82,.36],[.09,.82,.36],[.13,.34,.29],[.29,.09,.2],[.29,-.3,.12]];
 function barrier(a,pts,ys,offset,H,floor){
-  const base=a.p.length/3,n=JERSEY.length;
+  const foot=footing(pts,ys,offset,H,floor),base=a.p.length/3,n=JERSEY.length;
   for(let i=0;i<pts.length;i++){
-    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=edgeY(x,z,ys[i],H,floor);
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=foot[i];
     for(const [o,h,c] of JERSEY){a.p.push(x-dz*o,y+h,z+dx*o);a.c.push(c,c*.97,c*.91);}
     if(i)for(let k=0;k<n-1;k++){const p=base+(i-1)*n+k,q=base+i*n+k;a.i.push(p,p+1,q,p+1,q+1,q);}
   }
@@ -498,16 +505,16 @@ export function steady(open) { const runs = v => { for (let i = 0; i < open.leng
 /* steel guardrail: a ribbed beam on posts, for ordinary roads */
 const BEAM=[[-.05,.43,.42],[-.05,.75,.62],[.05,.75,.66],[.05,.43,.42]];
 function guardrail(a,pts,ys,offset,H,floor){
-  const base=a.p.length/3,n=BEAM.length;let run=9;
+  const foot=footing(pts,ys,offset,H,floor),base=a.p.length/3,n=BEAM.length;let run=9;
   for(let i=0;i<pts.length;i++){
-    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=edgeY(x,z,ys[i],H,floor);
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset,y=foot[i];
     for(const [o,h,c] of BEAM){a.p.push(x-dz*o,y+h,z+dx*o);a.c.push(c,c,c*1.02);}
     if(i)for(let k=0;k<n;k++){const m=(k+1)%n,p=base+(i-1)*n,q=base+i*n;a.i.push(p+k,p+m,q+k,p+m,q+m,q+k);}
   }
   a.i.push(base,base+3,base+2,base,base+2,base+1);const b=base+(pts.length-1)*n;a.i.push(b,b+1,b+2,b,b+2,b+3);
   for(let i=0;i<pts.length;i++){
     if(i)run+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(run<3.8&&i<pts.length-1)continue;run=0;
-    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset;post(a,x,edgeY(x,z,ys[i],H,floor)-.4,z,dx,dz,.11,.09,1.2,[.36,.35,.33]);
+    const [dx,dz]=tangent(pts,i),x=pts[i][0]-dz*offset,z=pts[i][1]+dx*offset;post(a,x,foot[i]-.4,z,dx,dz,.11,.09,1.2,[.36,.35,.33]);
   }
 }
 

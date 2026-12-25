@@ -1,0 +1,77 @@
+// What makes one person in the street different from the next: height, a hat, a headwrap, a bag, a work vest, a blanket. Pure choices from an id (node tests them) and small meshes hung on the body.
+// People who sleep outside dress for it: layers, a beanie, a blanket over the shoulders. They are neighbours like everyone else, never a danger, and worth talking to.
+import * as THREE from 'three';
+import { kit, h1 } from './stalls.js';
+import { inShadow } from './ground.js';
+
+const h32 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+export const WORN = { jacket: [0x4c4a3c, 0x5a4c40, 0x3f4650, 0x55503f, 0x46403c], pants: [0x3a3630, 0x35383a, 0x47402f] };
+export const HATS = ['cap', 'beanie', 'sunhat', 'wrap', 'hood'], BAGS = ['pack', 'sling', 'tote'];
+/* { tall, hat, bag, vest, blanket, hue } for this person. rough: somebody who lives outside. hour and cold shift what is worn. */
+export function lookOf(id, { rough = false, hour = 12, cold = 0, work = false } = {}) {
+  const h = h32(String(id)), r = i => h1(h % 99991, i, 901), sun = hour > 9 && hour < 17 && cold < .5;
+  if (rough) return { tall: .93 + r(1) * .1, hat: r(2) < .75 ? 'beanie' : 'wrap', bag: r(3) < .4 ? 'sling' : null, vest: false, blanket: r(4) < .8, hue: r(5) };
+  if (work) return { tall: .95 + r(1) * .12, hat: r(2) < .7 ? 'cap' : 'sunhat', bag: null, vest: true, blanket: false, hue: r(5) };
+  const q = r(2), hat = q < .15 ? 'cap' : q < .15 + (cold > .4 ? .22 : .05) ? 'beanie' : q < (sun ? .34 : .22) ? 'sunhat' : q > .9 ? 'wrap' : null, b = r(3);
+  return { tall: .91 + r(1) * .17, hat, bag: b < .13 ? 'pack' : b < .24 ? 'sling' : b < .31 ? 'tote' : null, vest: false, blanket: false, hue: r(5) };
+}
+/* Everybody the realistic bodies can be: twenty people out of the character wardrobe, each with their own clothes, hair, build and age. `tag` keeps some for one kind of person only. */
+const DARK = ['#2c3a4e', '#3a3c40', '#4a4234', '#23262b', '#5a5140'], WORNOUT = ['#5c5646', '#4f4a44', '#66594a', '#4a5148', '#3f4348'];
+export const CAST = [
+  { sex: 'female', top: ['mindfront_knitted_sweater_01', '#b9a07a'], bottom: ['elvs_jeans_straight_leg', '#3d5270'], shoes: ['punkduck_comfortable_sneakers', '#e8e6e0'] },
+  { sex: 'male', also: 'crew', top: ['namuhekam_male_polo_shirt', '#2f5c44'], bottom: ['mindfront_male_trousers_1', '#8a7a5c'], shoes: ['shoes06', '#3a2a1e'], head: ['mindfront_patrol_cap', '#22262b'] },
+  { sex: 'male', tag: 'rough', years: .82, build: .28, dyes: WORNOUT, outer: ['punkduck_winter_coat', '#5c5646'], top: ['mindfront_knitted_sweater_02', '#66594a'], bottom: ['elvs_male_trouser', '#3a3630'], shoes: ['mindfront_shoes_biker_boots_male', '#2a2622'], head: ['elvs_slouchy_beanie1', '#4a5148'], hair: ['short02', '#8d8a84'] },
+  { sex: 'male', suit: ['male_worksuit01', '#2b4f7a'], tag: 'work', dyes: ['#2b4f7a', '#c8641c', '#3f5a48'], shoes: ['shoes06', '#2a2420'], head: ['mindfront_patrol_cap', '#d9a72e'] },
+  { sex: 'female', suit: ['mindfront_f_dress_03', '#b5442f'], shoes: ['toigo_flats', '#2a2420'], hair: ['afro01', '#17130f'] },
+  { sex: 'male', also: 'crew', top: ['elvs_crude_t-shirt_male', '#d9d2c6'], bottom: ['punkduck_male_classic_jeans', '#34455c'], shoes: ['punkduck_running_shoes_01', '#e4e4e0'] },
+  { sex: 'female', tag: 'rough', years: .74, build: .36, dyes: WORNOUT, outer: ['mindfront_cardigan_long_open_front', '#5a4c40'], top: ['janexx_old_female_sweater', '#5c6470'], bottom: ['toigo_long_full_skirt', '#47402f'], shoes: ['punkduck_winter_boots', '#2f2a26'], head: ['mindfront_knitted_hat_01', '#6d3f3b'] },
+  { sex: 'male', tag: 'law', years: .5, top: ['elvs_male_shirt_tie_tucked1', '#26364d'], bottom: ['elvs_emt_uniform_pants_male', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_male', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short01', '#17130f'], dyes: ['#26364d'] },
+  { sex: 'male', also: 'crew', outer: ['elvs_hooded_sweat_jacket1', '#3a3f48'], top: ['elvs_crude_t-shirt_male', '#c9c4b8'], bottom: ['elvs_jeans_straight_leg', '#26303f'], shoes: ['punkduck_tennis_shoes', '#e8e6e0'] },
+  { sex: 'female', top: ['joepal_crude_t-shirt_female', '#d9a72e'], bottom: ['elvs_jeans_bootcut', '#3a4f6c'], shoes: ['punkduck_running_shoes_01', '#c9c4b8'], hair: ['ponytail01', '#1d1712'] },
+  { sex: 'male', years: .72, top: ['elvs_male_shirt_untucked_bd1', '#c4d0d8'], bottom: ['toigo_wool_pants', '#4c4a46'], shoes: ['mindfront_shoes_oxford_male', '#2a2018'], head: ['elvs_male_flat_cap1', '#6a6152'], hair: ['short01', '#8d8a84'] },
+  { sex: 'female', build: .72, years: .64, suit: ['mindfront_f_dress_07', '#4a6f8a'], shoes: ['toigo_flats', '#3a2a22'], head: ['mindfront_knitted_hat_01', '#c8652b'] },
+  { sex: 'male', suit: ['male_elegantsuit01', '#23262b'], dyes: DARK, shoes: ['mindfront_shoes_oxford_male', '#1c1814'] },
+  { sex: 'female', top: ['toigo_basic_tucked_t-shirt', '#e4dfd2'], bottom: ['elvs_gored_midi_skirt', '#2f3b4a'], shoes: ['toigo_ankle_boots_female', '#2a2420'], hair: ['braid01', '#15110d'] },
+  { sex: 'male', build: .78, top: ['elvs_crude_t-shirt_male', '#7d2f2a'], bottom: ['elvs_male_trouser_short_1', '#6a5f48'], shoes: ['elvs_male_flip_flop_sandals1', '#2a2622'], head: ['mindfront_fishing_hat_01', '#b9a883'] },
+  { sex: 'female', outer: ['mindfront_cardigan_long_open_front', '#7d5a6a'], top: ['toigo_basic_tucked_t-shirt', '#f0ece2'], bottom: ['mindfront_female_trousers_1', '#2c2e33'], shoes: ['mindfront_shoes_oxford_female', '#2a2018'], hair: ['short03', '#17130f'] },
+  { sex: 'male', suit: ['male_worksuit01', '#c8641c'], tag: 'work', dyes: ['#c8641c', '#2b4f7a'], shoes: ['shoes06', '#2a2420'], head: ['mindfront_patrol_cap', '#23415f'] },
+  { sex: 'female', suit: ['female_elegantsuit01', '#5a4a6a'], shoes: ['toigo_flats', '#1c1814'], hair: ['bob02', '#1a1410'] },
+  { sex: 'male', also: 'crew', top: ['toigo_fisherman_sweater', '#39556b'], bottom: ['mindfront_male_trousers_2', '#4a4234'], shoes: ['mindfront_shoes_biker_boots_male', '#2a2420'], head: ['elvs_slouchy_beanie1', '#8e2f28'] },
+  { sex: 'female', tag: 'law', years: .46, top: ['toigo_basic_tucked_t-shirt', '#26364d'], bottom: ['elvs_emt_uniform_pants_female', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_female', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short03', '#17130f'], dyes: ['#26364d'] },
+  { sex: 'female', years: .78, top: ['mindfront_knitted_sweater_02', '#8a5f78'], bottom: ['toigo_long_full_skirt', '#4c4438'], shoes: ['elvs_flatshoe_plain1', '#2f2a26'], hair: ['short03', '#a29d94'] },
+  { sex: 'male', suit: ['male_casualsuit04', '#39556b'], shoes: ['punkduck_comfortable_sneakers', '#dcdad2'], hair: ['afro01', '#120f0c'] },
+];
+/* which of them somebody may be */
+export const tagOf = still => still?.kind === 'rough' ? 'rough' : /crew|site|dock|trench/.test(still?.scene || '') ? 'work' : null;
+const TINT = [0x8e2f28, 0x23415f, 0xd9a72e, 0x2f5c44, 0x26282b, 0xe4dfd2, 0x6d3f6b, 0xc8652b], RUG = [0x7c4a3a, 0x5c6470, 0x6a6a4a, 0x84705a], G = {};
+let mat = null; const mats = new Map();
+const tinted = c => mats.get(c) || mats.set(c, inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .92, side: THREE.DoubleSide }))).get(c);
+function part(k) {
+  if (G[k]) return G[k]; const b = kit(), W = 0xffffff, D = 0xb8b8b8, dome = (r, y, sy = 1, a = Math.PI * .5) => b.add(new THREE.SphereGeometry(r, 16, 8, 0, Math.PI * 2, 0, a).scale(1, sy, 1.06).translate(0, y, 0), W);
+  if (k === 'cap') { dome(.124, .035, .86); b.add(new THREE.CylinderGeometry(.1, .1, .012, 14, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.15).translate(0, .04, .095), D); }
+  else if (k === 'beanie') { dome(.127, .02, 1.05); b.add(new THREE.CylinderGeometry(.13, .13, .045, 16, 1, true).translate(0, .03, 0), D); }
+  else if (k === 'sunhat') { dome(.122, .045, .8); b.add(new THREE.CylinderGeometry(.24, .25, .014, 20).translate(0, .05, 0), W); b.add(new THREE.CylinderGeometry(.126, .126, .03, 16, 1, true).translate(0, .065, 0), 0x6b5138); }
+  else if (k === 'wrap') { dome(.13, .02, 1.12); b.add(new THREE.SphereGeometry(.06, 10, 7).translate(0, .1, -.1), D); }
+  else if (k === 'pack') { b.box(0, .13, -.2, .27, .36, .15, W); b.box(0, .06, -.285, .2, .16, .04, D); for (const s of [-1, 1]) b.box(s * .11, .2, .118, .04, .3, .015, D); }
+  else if (k === 'sling') { b.box(.19, -.16, .02, .07, .18, .22, W); b.box(0, .14, .13, .035, .52, .012, D, 0, 0); }
+  else if (k === 'tote') { b.box(0, -.2, .02, .06, .26, .24, W); b.box(0, -.03, .02, .012, .12, .14, D); }
+  else if (k === 'vest') { b.add(new THREE.CylinderGeometry(.205, .215, .4, 16, 1, true).scale(1, 1, .74).translate(0, .1, 0), 0xe8701c); b.add(new THREE.CylinderGeometry(.212, .214, .05, 16, 1, true).scale(1, 1, .75).translate(0, .05, 0), 0xe9ecd8); }
+  else if (k === 'blanket') { b.add(new THREE.CylinderGeometry(.13, .3, .62, 18, 3, true, .35, Math.PI * 2 - .7).scale(1.12, 1, .86).translate(0, .04, -.02), W); b.add(new THREE.CylinderGeometry(.262, .272, .05, 18, 1, true, .35, Math.PI * 2 - .7).scale(1.12, 1, .87).translate(0, -.1, -.02), 0x8c8c8c); }
+  return G[k] = b.done();
+}
+/* hang it on a rigged body. Nothing is hung twice; the meshes go with the body. */
+export function dress(ac, L) {
+  const c = ac.character; if (!c?.headG || c.dressed) return; c.dressed = true; if (ac.root) { ac.root.scale.setScalar(L.tall); ac.scaleVis = L.tall; }
+  const put = (to, k, col, keep) => { if (keep) { let g = to.children.find(n => n.name === 'carried'); if (!g) { g = new THREE.Group(); g.name = 'carried'; g.userData.equipment = true; to.add(g); } to = g; } const m = new THREE.Mesh(part(k), tinted(col)); m.castShadow = true; m.userData.shared = true; m.name = 'worn ' + k; to.add(m); return m; }, col = i => TINT[Math.floor(L.hue * 97 + i) % TINT.length];
+  if (L.hat) put(c.headG, L.hat, L.hatCol ? new THREE.Color(L.hatCol).getHex() : col(0)); if (L.vest) put(c.chest, 'vest', 0xffffff); if (L.blanket) put(c.chest, 'blanket', RUG[Math.floor(L.hue * 41) % RUG.length]); else if (L.bag === 'tote') put(c.armL.end, 'tote', col(3), true); else if (L.bag) put(c.chest, L.bag, col(3), true); void mat;
+}
+
+/* where somebody has made a place to sleep: cardboard, a roll of bedding, a crate, sometimes a trolley. One mesh for all of it. */
+export function campShape() {
+  if (G.camp) return G.camp; const b = kit(), CARD = 0xb08a5a; b.box(0, .02, 0, 1.9, .03, .85, CARD, 0, .04); b.box(.1, .1, .02, 1.6, .13, .62, 0x5c6470, 0, .02); b.box(-.72, .2, 0, .34, .14, .5, 0x8a7360); b.box(.35, .19, .05, .8, .08, .66, 0x7c4a3a, 0, .1); b.box(0, .42, -.62, 1.9, .82, .04, CARD, -.16); b.box(1.28, .16, -.2, .42, .32, .36, 0x4d5a4a);
+  for (const s of [-1, 1]) { b.box(-1.55 + s * .25, .62, -.1, .02, .42, .8, 0x9aa0a4); for (const z of [-.42, .24]) b.cyl(-1.55 + s * .22, .07, z, .06, .03, 0x26282b, Math.PI / 2); } for (const z of [-.5, .3]) b.box(-1.55, .62, z, .5, .42, .02, 0x9aa0a4); b.box(-1.55, .42, -.1, .5, .02, .8, 0x9aa0a4); b.box(-1.55, .68, -.1, .42, .36, .62, 0x3f5d6b); b.box(-1.5, .92, 0, .34, .2, .4, 0x7a6a50);
+  return G.camp = b.done();
+}
+/* people who live outside, and what they say. Kind, dry, and they see everything. */
+export const ROUGH = ['Twenty years I fixed lifts. Everything goes down eventually.', 'You have a good face. Tired, but good.', 'The library lets me read until five. After that I read people.', 'Cold one tonight. The wind comes round that corner like it pays rent.', 'I know every car on this street and which ones lie about it.', 'My daughter is in Gqeberha. She thinks I am still at the depot.'];
+export const NAMES = ['Oom Frans', 'Bra Joe', 'Sis Dolly', 'Mister Abrahams', 'Uncle Vuyo', 'Auntie Grace', 'Ntate Sam', 'Tannie Bets'];

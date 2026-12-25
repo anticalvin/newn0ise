@@ -78,7 +78,7 @@ export class Environment {
       else { this.sun.color.setRGB(1, lerp(.93, .56, golden), lerp(.80, .25, golden)); this.sun.intensity = lerp(5.4, 5.0, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
     }
     { const g = this.gloom || 0; this.shared.uGloom.value = g; if (g) { const k = 1 - .45 * g * this.day; this.hemi.intensity *= k; this.scene.environmentIntensity *= k; } }   // a thunderstorm overhead: the weather sets it (0..1), it is not part of a saved sky
-    this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);
+    if (!this.fogHeld) this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city
     const gr = this.grade; if (gr) { this.hemi.intensity *= gr.hemi; this.scene.environmentIntensity *= gr.env; this.sun.intensity *= gr.sun; }   // per-world grade: a city is lit with a little less fill so façades and ground keep their shadows
     if (this.glow) this.hemi.intensity += this.glow * (1 - this.day);   // town light bounced off the sky and the streets: nights you can still see in
     this.envDirty = true; this.envAt = performance.now() + 200;

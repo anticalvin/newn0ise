@@ -63,11 +63,11 @@ test('systemic event: a crash stops the struck car, slows traffic behind it, and
   const queued = cars().filter(a => a !== car && Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
   const mean = v => v.reduce((x, y) => x + y, 0) / (v.length || 1);
   console.log('# crash: mean speed within 50 m before', mean(base).toFixed(1), 'during', mean(queued).toFixed(1), 'm/s');
-  // the same four streets with and without a crash, over 20 s: one instant says more about the lights than about the crash
-  const pace = crash => { let n = 0, v = 0; for (let k = 0; k < 4; k++) { const g = grid(), sim = new Sim(g); place(sim, g, 24); run(sim, 25, null, 150, 150); const near = () => [...sim.actors.values()].filter(a => a.tier === 'near'), c = near().filter(a => a.v > 3)[k], { x, z } = c; if (crash) { c.wreck = sim.time + 30; c.v = 0; sim.events.emit('crash', x, z, { strength: 1, radius: 60, ttl: 40 }); } run(sim, 20, () => { for (const a of near()) if (a !== c && Math.hypot(a.x - x, a.z - z) < 50) { n++; v += a.v || 0; } }, 150, 150); } return v / n; };
+  // fourteen moments, the same with and without a crash, over 20 s: one instant says more about the lights than about the crash
+  const pace = crash => { let n = 0, v = 0; for (let k = 0; k < 14; k++) { const g = grid(), sim = new Sim(g); place(sim, g, 24); run(sim, 25 + Math.floor(k / 2) * 9, null, 150, 150); const near = () => [...sim.actors.values()].filter(a => a.tier === 'near'), m = near().filter(a => a.v > 3), c = m[k % m.length], { x, z } = c; if (crash) { c.wreck = sim.time + 30; c.v = 0; sim.events.emit('crash', x, z, { strength: 1, radius: 60, ttl: 40 }); } run(sim, 20, () => { for (const a of near()) if (a !== c && Math.hypot(a.x - x, a.z - z) < 50) { n++; v += a.v || 0; } }, 150, 150); } return v / n; };
   const calm = pace(false), slow = pace(true); console.log('# mean over 20 s, no crash', calm.toFixed(1), 'crash', slow.toFixed(1)); assert.ok(slow < calm * 0.7, 'traffic around the crash is slower');
   R(35); assert.equal(sim.events.list.filter(e => e.kind === 'crash').length, 0, 'event expired'); assert.ok(!(car.wreck > sim.time), 'wreck cleared');
-  R(40); const after = cars().filter(a => Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
+  R(40); const after = []; for (let k = 0; k < 30; k++) { R(1); for (const a of cars()) if (Math.hypot(a.x - car.x, a.z - car.z) < 50) after.push(a.v || 0); }   // half a minute, so that it is not about one red light
   console.log('# after recovery mean', mean(after).toFixed(1)); assert.ok(mean(after) > mean(queued), 'speeds recover');
 });
 test('a pedestrian near a crash stops and looks once, then walks on', () => {
@@ -86,5 +86,20 @@ test('a driver stops for someone standing in the lane, passes someone on the pav
 
 test('a driver at speed stops behind a standing vehicle instead of running into it', () => {
   const g = new RoadGraph(); g.addTile('t', { roads: [{ id: 1, c: 'primary', p: [0, 0, 6000, 0] }] }, 0, 0); const e = g.byTile.get('t')[0], sim = new Sim(g), car = (id, t, o = {}) => sim.actors.set(id, { id, kind: 'car', vc: 'sedan', ak: e.a.k, bk: e.b.k, t, dir: 1, speed: 1, seed: 7, hue: .1, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: 't', ...o });
-  car('t#a', .3); car('t#b', .62, { stopT: 1e9 }); let hit = 0, top = 0; const a = sim.actors.get('t#a'), b = sim.actors.get('t#b'); run(sim, 25, () => { top = Math.max(top, a.v || 0); if (Math.hypot(a.x - b.x, a.z - b.z) < 4.4 || a.wreck > sim.time) hit++; }, 300, 0); assert.ok(top > 10, 'was moving'); assert.equal(hit, 0); assert.ok(a.v < .2 && Math.hypot(a.x - b.x, a.z - b.z) < 12, 'queues behind it');
+  car('t#a', .3); car('t#b', .62, { stopT: 1e9 }); let hit = 0, top = 0; const a = sim.actors.get('t#a'), b = sim.actors.get('t#b'); let near = 99; run(sim, 17, () => { top = Math.max(top, a.v || 0); if (Math.hypot(a.x - b.x, a.z - b.z) < 4.4 || a.wreck > sim.time) hit++; }, 300, 0); assert.ok(top > 10, 'was moving'); assert.equal(hit, 0); assert.ok(a.v < .2 && Math.hypot(a.x - b.x, a.z - b.z) < 12, 'queues behind it');
+  run(sim, 25, () => { near = Math.min(near, Math.hypot(a.x - b.x, a.z - b.z)); }, 380, 0); assert.ok(a.x > b.x + 10, 'then pulls out round it'); assert.ok(near > 2.2, 'and never through it: ' + near.toFixed(2)); assert.ok(!(a.wreck > sim.time));
+});
+test('drivers brake for a corner and drive round it on a curve, with no jump and no sudden turn of the wheel', () => {
+  const g = new RoadGraph(); g.addTile('t', { roads: [{ id: 1, c: 'residential', p: [0, 0, 2000, 0] }, { id: 2, c: 'residential', p: [2000, 0, 2000, 2000] }] }, 0, 0); const e = g.byTile.get('t').find(q => q.way === 1 || q.r.id === 1), sim = new Sim(g); sim.actors.set('t#c', { id: 't#c', kind: 'car', vc: 'sedan', ak: e.a.x < e.b.x ? e.a.k : e.b.k, bk: e.a.x < e.b.x ? e.b.k : e.a.k, t: .55, dir: 1, speed: 1, seed: 7, hue: .1, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: 't' });
+  const c = sim.actors.get('t#c'); let last = null, jump = 0, turn = 0, slow = 99, fast = 0; run(sim, 22, () => { if (last) { jump = Math.max(jump, Math.hypot(c.x - last.x, c.z - last.z)); let d = Math.abs(c.yaw - last.yaw); if (d > Math.PI) d = 2 * Math.PI - d; turn = Math.max(turn, d); } last = { x: c.x, z: c.z, yaw: c.yaw }; if (c.x > 175 && c.z < 25) slow = Math.min(slow, c.v); fast = Math.max(fast, c.v); }, 180, 20);
+  assert.ok(c.z > 30, 'got round: ' + c.x.toFixed(0) + ', ' + c.z.toFixed(0)); assert.ok(fast > 8 && slow < 5.2, 'slows down: ' + slow); assert.ok(jump < .9, 'no jump: ' + jump.toFixed(2)); assert.ok(turn < .25, 'no snap: ' + turn.toFixed(2));
+});
+test('people choose errands on the very first frame, before any taxi has been counted', () => {
+  const start = () => { const g = grid(), sim = new Sim(g), e = g.byTile.get('t')[0]; for (let k = 0; k < 40; k++) sim.actors.set('t#p' + k, { id: 't#p' + k, kind: 'ped', ak: e.a.k, bk: e.b.k, t: (k + 1) / 42, dir: 1, speed: 1, seed: k * 97 + 5, hue: k / 40, x: 0, z: 0, yaw: 0 }); sim.rng = () => 0; sim.doors = () => []; return sim; };
+  const sim = start(); assert.ok(Array.isArray(sim.waiting), 'the taxis waiting are a list from the start'); sim.update(.05, 60, 0);
+  const bad = start(); bad.waiting = bad.fleet.taxi; assert.throws(() => bad.update(.05, 60, 0), /not iterable/);   // the old fault: this proves the case above really reaches that line
+});
+test('a car on a corner carries on when the street behind it, or the one ahead, has been unloaded', () => {
+  for (const far of ['pv', 'nx']) { const g = grid(), sim = new Sim(g), l = g.byTile.get('t'), e = l[0], a = { id: 't#c0', kind: 'car', ak: e.a.k, bk: e.b.k, t: far === 'pv' ? .02 : .98, dir: 1, x: 0, z: 0, yaw: 0 }, at = far === 'pv' ? e.a.k : e.b.k, o = [...g.nodes.get(at).edges].find(q => q !== e); a[far] = { e: o, at };
+    assert.ok(sim.corner(a, e), 'curves while both streets are there'); g.nodes.delete(o.a.k === at ? o.b.k : o.a.k); assert.equal(sim.corner(a, e), false); assert.ok(sim.place(a)); assert.ok(Number.isFinite(a.x + a.z + a.yaw)); }
 });

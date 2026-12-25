@@ -13,7 +13,7 @@ import { fleetModel, trafficModel } from './traffic-models.js';
 import { PLANTING } from './foliage.js';
 import { MARKS, marks, lightMarks } from './marquee.js';
 import { BARS, PLOT, SOLID, taverns, lightTaverns } from './taverns.js';
-import { MOTELS, LOT, WALLS, SIGN, motels, lightMotels } from './motels.js';
+import { MOTELS, LOT, WALLS, SIGN, motels, rooms, floorOf, lightMotels } from './motels.js';
 
 export const CELL = 100, FULL = 90, SIMPLE = 430, SMALL = 170;
 export const PAINTS = [0xe9e9e6, 0xf2f1ec, 0xd8dadb, 0xa9adb0, 0x6d7276, 0x2a2c2f, 0x1c1d20, 0x8e1f1c, 0xb8352a, 0x1f3a63, 0x3d6b94, 0x2f4d3c, 0xb9a27c, 0x7a5236, 0xd9b23c];
@@ -139,7 +139,7 @@ const ROUND = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1,
 
 export class Clutter {
   constructor(world) { this.w = world; this.sets = new Map(); this.t = 0; this.stats = { cars: 0, poles: 0, trees: 0 }; }
-  mats() { if (this.m) return; this.m = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
+  mats() { if (this.m) return; this.m = inShadow(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 })); this.wire = new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: .8 }); const a = atlas(); this.ads = new THREE.MeshStandardMaterial({ map: a, emissiveMap: a, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6 }); this.art = new THREE.MeshStandardMaterial({ map: a, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.fleet = {}; for (const [k] of MODELS) this.fleet[k] = fleetModel(k); this.fleet.sports = fleetModel('sports'); { const g = trafficModel(false), a = g.geometry.attributes.color; this.far = g; void a; } for (const f of [...Object.values(this.fleet), this.far]) { f.material.roughness = .24; f.material.metalness = .35; } }
   /* distance past the kerb of the nearest car road that is not `id` */
   gap(x, z, id) { return roadGap(this.w.graph.cells, x, z, id); }
   build(t, H) { const g = this.lay(t, H); let r; do r = g.next(); while (!r.done); return r.value; }
@@ -150,7 +150,7 @@ export class Clutter {
     const L = yield* planning(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
     yield; L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
     yield; for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);
-    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = m || modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z), z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
+    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = this.fleet?.[m] ? m : modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z), z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };
     for (const c of L.cars) cell(c[0], c[2]).cars.push(c); for (const c of L.small) cell(c[0], c[2]).small.push(c);
@@ -164,8 +164,10 @@ export class Clutter {
     if (L.signs.length) S.group.add(marks(L.signs, S.own)); if (L.bars.length) S.group.add(taverns(L.bars)); if (L.inns.length) S.group.add(motels(L.inns)); S.taken = (x, z) => L.bars.some(b => inPlot(b, PLOT, x, z, 1)) || L.inns.some(b => inPlot(b, LOT, x, z, 1));
     yield; const walls = [...this.gables(t, H), ...this.columns(t)]; if (walls.length) { const m = posters(walls, this.art); S.own.push(m.geometry); S.group.add(m); }
     const solid = (x, y, z, yaw, hx, hy, hz) => S.boxes.push({ c: [x + ox, y + hy, z + oz], h: [hx, hy, hz], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] }); for (const c of L.cars) solid(c[0], c[1], c[2], c[3], .86, .75, c[4] === 'taxi' || c[4] === 'bakkie' ? 2.55 : 2.1); for (const c of L.signs) solid(c[0], c[1], c[2], c[3], 1.6, 1.2, .3); for (const [x, y, z, a] of L.bars) for (const [bx, bz, hx, hy, hz] of SOLID) solid(x + bx * Math.cos(a) + bz * Math.sin(a), y, z - bx * Math.sin(a) + bz * Math.cos(a), a, hx, hy, hz); for (const [x, y, z, a] of L.inns) for (const [bx, bz, hx, hy, hz] of WALLS) solid(x + bx * Math.cos(a) + bz * Math.sin(a), y, z - bx * Math.sin(a) + bz * Math.cos(a), a, hx, hy, hz); for (const c of L.poles) solid(c[0], c[1], c[2], c[3], .13, 4, .13); for (const c of L.small) if (c[4] === 'wheelie' || c[4] === 'box' || c[4] === 'bin' || c[4] === 'bench' || c[4] === 'rail' || TALL[c[4]]) solid(c[0], c[1], c[2], c[3], TALL[c[4]]?.[0] ?? (c[4] === 'rail' ? 1.02 : c[4] === 'bench' ? .85 : c[4] === 'box' ? .46 : .27), .6, TALL[c[4]]?.[1] ?? (c[4] === 'rail' ? .05 : .27));
-    S.cars = L.cars; S.count = { cars: L.cars.length, poles: L.poles.length, trees: L.trees.length, small: L.small.length, boards: L.boards.length, bars: L.bars.length, inns: L.inns.length, roofs: roofs.length, murals: walls.length }; t.props.add(S.group); this.sets.set(t.key, S); this.t = 9; return S;
+    S.inns = L.inns.map(([x, y, z, a]) => [x + ox, y, z + oz, a]); S.rooms = L.inns.flatMap(([x, y, z, a]) => rooms([x + ox, y, z + oz, a])); S.cars = L.cars; S.count = { cars: L.cars.length, poles: L.poles.length, trees: L.trees.length, small: L.small.length, boards: L.boards.length, bars: L.bars.length, inns: L.inns.length, roofs: roofs.length, murals: walls.length }; t.props.add(S.group); this.sets.set(t.key, S); this.t = 9; return S;
   }
+  /* the paving of a motel under a point, or null */
+  floorAt(x, z) { for (const S of this.sets.values()) for (const m of S.inns || []) if (Math.abs(x - m[0]) < 21 && Math.abs(z - m[2]) < 21) { const y = floorOf(m, x, z); if (y !== null) return y; } return null; }
   /* the line from a street pole to the houses beside it: to the nearest corner, just under the roof */
   drops(t, poles) {
     const out = [], cells = new Map(); for (const b of t.data.buildings) { if (b.h > 9 || b.mh) continue; const p = b.p, k = Math.floor(p[0] / 400) + ',' + Math.floor(p[1] / 400); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(b); }

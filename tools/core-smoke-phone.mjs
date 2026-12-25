@@ -9,15 +9,15 @@ const H = "const wait=ms=>new Promise(r=>setTimeout(r,ms));await wait(700);const
 t('phone: raises locked, unlocks with a swipe, and the home screen has every app', '/core.html?start=blank', `async()=>{${H}
 const {D,os}=await boot();if(!os.locked)return 'a fresh phone should raise on the lock screen';os.ensure();if(!os.k.items.some(i=>i.id==='lock-cam'))return 'lock screen has no camera shortcut';
 os.pointer('down',180,600);for(let i=1;i<=8;i++)os.pointer('move',180,600-i*30);os.pointer('up',180,360);for(let i=0;i<40;i++)D.update(0.02);if(os.locked)return 'swipe up should unlock';os.ensure();
-const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,map,market,messages,music,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
+const ids=os.k.items.filter(i=>i.id.startsWith('app-')).map(i=>i.id.slice(4)).sort().join();const want='calls,camera,contacts,gallery,lift,logbook,map,market,messages,music,nearby,reminders,settings,vehicles,wallet,weather';if(ids!==want)return 'home apps '+ids;
 const st=ex({cmd:'phone.state'});if(st.locked!==false||st.battery<1)return 'phone.state '+JSON.stringify(st);D.close();return true}`);
 
 t('phone: every app and settings page draws and offers touch targets, and the status bar follows the world clock', '/core.html?start=blank', `async()=>{${H}
 const {D,os,S}=await boot();os.unlock();for(let i=0;i<40;i++)D.update(0.02);let n=0;
-for(const id of ['messages','calls','contacts','map','gallery','music','wallet','vehicles','weather','reminders','settings','wallpaper','ringtone','appearance','sound','access','about']){os.home();D.update(0.02);os.push(id);for(let i=0;i<20;i++)D.update(0.02);os.ensure();if(os.pageId!==id)return 'could not open '+id+' (on '+os.pageId+')';if(!os.k.items.some(i=>i.id==='back'))return id+' has no Back target';n++}
+for(const id of ['messages','calls','contacts','map','gallery','music','wallet','vehicles','weather','reminders','nearby','lift','logbook','settings','wallpaper','ringtone','appearance','sound','access','about']){os.home();D.update(0.02);os.push(id);for(let i=0;i<20;i++)D.update(0.02);os.ensure();if(os.pageId!==id)return 'could not open '+id+' (on '+os.pageId+')';if(!os.k.items.some(i=>i.id==='back'))return id+' has no Back target';n++}
 os.home();os.push('thread','Ines');os.ensure();if(!os.k.items.some(i=>i.id==='compose'))return 'thread has no compose bar';
 a.env.p.time=7.5;os.home();os.ensure();if(Math.abs(D.store.time()-7.5)>0.01)return 'store clock '+D.store.time();
-D.close();return n===17||'drew '+n}`);
+D.close();return n===20||'drew '+n}`);
 
 t('phone: swipe up goes home, the edge swipe goes back, scrolling coasts, and the app switcher keeps recents', '/core.html?start=blank', `async()=>{${H}
 const {D,os,S}=await boot();os.unlock();for(let i=0;i<40;i++)D.update(0.02);

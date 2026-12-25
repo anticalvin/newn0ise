@@ -1,9 +1,9 @@
 // What happens when the police catch up. One star is a stop: an officer walks over and writes a fine you can pay, owe, or walk away from. At two stars and up, E puts your hands up near an officer.
 // Arrest takes time and money: you come out of the nearest real station later, your car waits in the yard until you pay, and a record makes the next fine bigger. All of it is money and time, never your things.
 // The rules are pure and tested in node; Custody puts them in the street.
-export const FINE = [0, 300, 900, 2500, 6000], HOURS = [0, 2, 5, 9, 14], YARD = 450;
+export const FINE = [0, 300, 900, 2500, 6000, 12000], HOURS = [0, 2, 5, 9, 14, 20], YARD = 450;
 /* the fine for this many stars, for someone with this many earlier fines and arrests */
-export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(4, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
+export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(5, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
 /* pay what you can now, owe the rest */
 export const settle = (cash, due) => { const paid = Math.max(0, Math.min(cash, due)); return { paid, owed: due - paid }; };
 export const record = l => ({ fines: 0, arrests: 0, owed: 0, yard: null, ...(l || {}) });
@@ -17,7 +17,7 @@ export class Custody {
   officers() { const w = this.w, p = w.walker; return (w.police?.officers || []).filter(o => o.ac.state !== 'dead').map(o => ({ o, d: Math.hypot(o.ac.pos.x + w.origin.x - p.x, o.ac.pos.z + w.origin.z - p.z) })); }
   update() {
     const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; return; } if (w.play.panel || this.busy) return;
-    for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'fight') { if (ac.sentry) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
+    for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'fight') { if (ac.sentry && !o.gun) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
       ac.sentry = (dt, p) => { const dx = p.pos.x - ac.pos.x, dz = p.pos.z - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > 2.4; ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; };
       if (s === 'talk' && !this.asked && !w.home && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
   }
@@ -44,7 +44,7 @@ export class Custody {
     const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.();
     w.shell.fade(() => {
       const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
-      a.env.set({ time: (a.env.p.time + HOURS[Math.min(4, stars)]) % 24 }); w.nightfall?.(); if (s) this.release(s); a.player.hp = Math.max(a.player.hp, 60);
+      a.env.set({ time: (a.env.p.time + HOURS[Math.min(5, stars)]) % 24 }); w.nightfall?.(); if (s) this.release(s); a.player.hp = Math.max(a.player.hp, 60);
       this.busy = false; this.d.l.save(); w.save(); w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : ''), true);
     });
   }

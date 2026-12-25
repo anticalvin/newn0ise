@@ -12,6 +12,8 @@ import { SPECS } from '../../../src/core/gunmodels.js';
 import { sample as reloadSample } from '../../../src/core/weaponanim.js';
 import { hold, loose } from './armed.js';
 import { fit } from './gunkit.js';
+import { lean, spreadOf } from './aim.js';
+import { PART, verdict, vital, zoneAt } from './vitals.js';
 
 const W_ = b => b.w.graffiti;
 const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
@@ -46,9 +48,9 @@ export class Brawl {
       if (k === '1') this.equip('fists'); else if (k === '7') this.equip(this.weapon === 'spray' ? 'fists' : 'spray'); else if (GUN_KEYS[k]) this.equipGun(GUN_KEYS[k]); else if (k === 'b') this.spawnGun(); else this.arsenal.reload();
     }, true);
     addEventListener('keyup', e => { if (e.key.toLowerCase() === 'j') this.held = false; });
-    addEventListener('pointermove', e => { if (this.mdown && Math.hypot(e.clientX - this.mdown.x, e.clientY - this.mdown.y) > 7) this.mdown.moved = true; });
-    addEventListener('pointerdown', e => { if (!ok() || e.target.tagName !== 'CANVAS') return; if (e.button === 2) { this.aiming = this.weapon !== 'fists'; this.guard = this.weapon === 'fists'; return; } if (e.button === 0) { down = { x: e.clientX, y: e.clientY, t: performance.now() }; this.mdown = { x: e.clientX, y: e.clientY, t: down.t, moved: false }; } });
-    addEventListener('pointerup', e => { if (e.button === 2) this.aiming = this.guard = false; if (e.button !== 0 || !down) return; const d = down; down = null; this.mdown = null; if (!ok()) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7 && performance.now() - d.t < 320) this.trigger(); });   // a click, not a camera drag
+    /* the mouse is read by aim.js. This is what is left for a page that could not take it: a click, not a camera drag, with empty hands */
+    addEventListener('pointerdown', e => { if (!ok() || e.target.tagName !== 'CANVAS' || e.button !== 0 || this.w.aim.locked || this.weapon !== 'fists') return; down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    addEventListener('pointerup', e => { if (e.button !== 0 || !down) return; const d = down; down = null; if (!ok() || this.w.aim.locked) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7 && performance.now() - d.t < 320) this.trigger(); });
     addEventListener('contextmenu', e => { if (this.w.active && e.target.tagName === 'CANVAS') e.preventDefault(); });
   }
   /* a gun's numbers with whatever you had fitted to it (gunkit.js) */
@@ -60,7 +62,7 @@ export class Brawl {
     if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
     const ch = this.w.a?.character; hold(ch, id === 'fists' || id === 'spray' ? null : id, this.dress(id)); if (id === 'spray') ch?.setGun?.(id);
     this.arsenal.equip(id === 'fists' || id === 'spray' ? null : id);
-    if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · stand at a wall, hold click or J to paint · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
+    if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · hold click or J and move, the paint goes where you look · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
     const d = id === 'fists' ? null : this.def(id);
     this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
   }
@@ -87,8 +89,12 @@ export class Brawl {
   *targets(){
     yield* this.w.play?.contracts?.crew||[];
     for (const f of this.w.life?.foes || []) yield f.who;
+    for (const o of this.w.police?.officers || []) if (o.who) yield o.who;
+    if (this.w.home?.visit) for (const q of this.w.indoors.people) if (q.who?.rig) yield q.who;
     yield* this.w.sim.actors.values();
   }
+  /* everybody you could be pointing at, measured from the eye */
+  marks(eye) { const W = this.w, ox = W.origin.x, oz = W.origin.z, out = []; for (const a of this.targets()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.dead || a.gone) continue; const q = a.rig?.rpos, x = (q ? q.x : a.x - ox) - eye.x, z = (q ? q.z : a.z - oz) - eye.z; if (x * x + z * z > 3600) continue; const y = (q ? q.y : W.actorFloor(a.x, a.z, a)) - eye.y, low = a.rig?.fall || a.down > W.sim.time; out.push({ a, x, z, y0: y + (low ? .1 : .95), y1: y + (low ? .35 : 1.62) }); } return out; }
   target(r, cos, yaw) {
     const p = this.w.walker, fx = Math.sin(yaw), fz = Math.cos(yaw); let best = null, bd = 1e9;
     for (const a of this.targets()) { if (a.kind !== 'ped' || a.tier !== 'near' || a.down > this.w.sim.time || (a.rig && (a.rig.fall || a.rig.state !== 'free')) || a.dead) continue; const dx = a.x - p.x, dz = a.z - p.z, d = Math.hypot(dx, dz); if (d > r || d < 1e-3) continue; if ((dx * fx + dz * fz) / d < cos) continue; if (d < bd) { bd = d; best = a; } }
@@ -110,42 +116,37 @@ export class Brawl {
   fire() {
     const r = this.arsenal.fire(); if (r === 'empty') { this.w.say(this.arsenal.state && this.arsenal.state.reserve > 0 ? 'Reloading…' : 'Out of ammo · B spawns another gun', 1200); return; } if (r !== 'fired') return;
     const W = this.w, cam = W.a.camera, p = W.walker, D = this.def(this.weapon), ox = W.origin.x, oz = W.origin.z; cam.getWorldDirection(this.dir); const aim = this.dir.clone();
-    const bloom=this.recoil*D.steady;
+    const bloom=this.recoil*D.steady, k=W.aim.in[0]; lean(aim, this.marks(cam.position), k, D.range); W.aim.shot(this.weapon, D.steady);
     p.yaw = Math.atan2(aim.x, aim.z); this.stance = 2; this.recoil = 1; this.stats.shots++;
-    // trace from the camera (so you hit what the reticle covers), in region metres; start past the player
-    const o = new THREE.Vector3(cam.position.x + ox, cam.position.y, cam.position.z + oz), start = Math.max(1, cam.position.distanceTo(new THREE.Vector3(p.x - ox, p.y + 1.4, p.z - oz)) - 0.5);
+    // trace from the camera (so you hit what the mark covers), in region metres; start past the player
+    const o = new THREE.Vector3(cam.position.x + ox, cam.position.y, cam.position.z + oz), start = Math.max(.6, cam.position.distanceTo(new THREE.Vector3(p.x - ox, p.y + 1.4, p.z - oz)) - 0.3);
     const ch = W.a.character, mz = new THREE.Vector3(); if (ch && ch.gun && ch.muzzleWorld) ch.muzzleWorld(mz); else mz.set(p.x - ox, p.y + 1.4, p.z - oz);
-    const sp = D.spread * (this.aiming ? .24 * D.aim : 1.3) * (1+bloom*.8+Math.min(1,p.speed/4)), hurt = new Map();
-    // Build the candidate set once per trigger pull, in the same coordinate
-    // frame as the rendered actors. Cull outside the full pellet cone.
-    const candidates=[];
-    for(const a of this.targets()){
-      if(a.tier!=='near'||a.dead||a.gone)continue;
-      const pos=a.rig?.rpos, x=pos?pos.x+ox:a.x,z=pos?pos.z+oz:a.z;
-      const radius=a.kind==='car'?1.85:.39;
-      if(Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>radius+sp*D.range*2)continue;
-      candidates.push({a,x,z,radius,base:pos?.y??W.actorFloor(x,z,a),height:a.kind==='car'?1.5:a.down>W.sim.time?.45:1.8});
+    const sp = Math.tan(spreadOf(D, { aim: k, speed: p.speed, bloom })), hurt = new Map(), right = new THREE.Vector3(-aim.z, 0, aim.x).normalize(), above = new THREE.Vector3().crossVectors(right, aim);
+    // everybody a pellet could reach, once per shot
+    const inn = W.home?.visit && W.indoors.H ? W.indoors : null, reach=[]; for(const a of this.targets()){
+      if(a.tier!=='near'||a.gone||a.dead&&!a.rig?.fall)continue; const at=a.rig?.rpos, x=at?at.x+ox:a.x, z=at?at.z+oz:a.z; if((x-o.x)*aim.x+(z-o.z)*aim.z<0||Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>(a.kind==='car'?1.9:1.2)+sp*D.range)continue;
+      reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
     }
     for (let n = 0; n < (D.pellets || 1); n++) {
-      const d = aim.clone(); d.x += (Math.random() - 0.5) * sp * 2; d.y += (Math.random() - 0.5) * sp * 2; d.z += (Math.random() - 0.5) * sp * 2; d.normalize();
-      let hit = null, hp = null, base=0;
-      for (let s = start; s < D.range; s += 0.27) {
-        const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s;
-        if (y <= W.heightAt(x, z)) { hp = [x, W.heightAt(x, z) + 0.05, z]; break; }
-        const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
-        for(const t of candidates){
-          if(y>=t.base && y<=t.base+t.height && (x-t.x)**2+(z-t.z)**2<t.radius**2){
-            hit=t.a; base=t.base; hp=[x,y,z]; break;
-          }
+      const turn = Math.random() * 6.283, off = Math.sqrt(Math.random()) * sp, d = aim.clone().addScaledVector(right, Math.cos(turn) * off).addScaledVector(above, Math.sin(turn) * off).normalize();
+      let hit = null, hp = null, zone = null;
+      walk: for (let s = start; s < D.range; s += 0.2) {
+        const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = inn ? inn.H.base : W.groundAt(x, z, y + 1);
+        for(const t of reach){
+          if(t.a.kind==='car'){ if(y>=t.base&&y<=t.base+1.5&&(x-t.x)**2+(z-t.z)**2<3.4){hit=t.a;hp=[x,y,z];break walk;} continue; }
+          if(t.parts){ for(const [m,q] of t.parts){ if((x-ox-q.x)**2+(y-q.y)**2+(z-oz-q.z)**2<(m==='torso'?.075:.034)){hit=t.a;zone=PART[m];hp=[x,y,z];break walk;} } continue; }
+          const dx=x-t.x,dz=z-t.z; if(dx*dx+dz*dz>.16||y<t.base-.05||y>t.base+t.tall)continue; const sees=Math.atan2(d.x,d.z), facing=Math.cos(sees-(t.a.rig?.yaw??t.a.yaw))<0?1:-1, side=(dx*right.x+dz*right.z)*facing;
+          const at=zoneAt(y-t.base,side,t.tall); if(at&&dx*d.x+dz*d.z>-.12){hit=t.a;zone=at;hp=[x,y,z];break walk;}
         }
-        if(hit)break;
+        if (y <= g) { hp = [x, g + 0.04, z]; break; }
+        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
       }
       const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];
       this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz));
-      if (hp) this.spark(hp[0] - ox, hp[1], hp[2] - oz, hit && hit.kind === 'ped' ? 0xb0322a : 0xffc070);
-      if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') (hurt.get(hit) || hurt.set(hit, []).get(hit)).push([hp[1] - base, Math.atan2(d.x, d.z)]); else { hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
+      if (hp) this.spark(hp[0] - ox, hp[1], hp[2] - oz, hit && hit.kind === 'ped' ? 0x8c241f : 0xffc070);
+      if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') { const was = hurt.get(hit); if (!was || !vital(was.zone) && vital(zone)) hurt.set(hit, { zone, n: (was?.n || 0) + 1, at: hp, d }); else was.n++; } else { W.aim.struck('hit'); hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
-    for (const [a, list] of hurt) for (const [h, yaw] of list) this.shotPed(a, h, yaw, D.dmg);
+    for (const [a, h] of hurt) this.shotPed(a, h.zone, Math.atan2(h.d.x, h.d.z), D.dmg * Math.min(3, h.n), h);
     this.flash.position.copy(mz); this.flash.intensity = D.quiet < 1 ? 1.2 : 6; this.panic(p.x, p.z, 45 * D.quiet); this.report('shot', p.x, p.z, 0.8 * (D.quiet < 1 ? .6 : 1), 60 * D.quiet, 10);
     W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + (0.15 + (D.pellets > 1 ? 0.15 : 0)) * D.steady;
   }
@@ -185,7 +186,7 @@ export class Brawl {
     const ac = a.rig, W = this.w, T = W.sim.time; if (!ac || a.dead) return null; this.report(o.kind === 'prop' ? 'hazard' : 'fight', a.x, a.z, 0.6, 35, 12); const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw);
     ac.hp -= o.dmg; const dead = ac.hp <= 0; if (dead) { ac.hp = 0; a.dead = true; this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); }
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6); a.hitAt = T; this.stats.knockdowns += o.fell >= 1 || dead ? 1 : 0; if (o.fell >= 1 || dead) W.life?.daily?.errands?.dropped(a);
-    W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead });
+    W.a.hitphys.hit(ac, { from: { x: ac.pos.x - nx * 2, z: ac.pos.z - nz * 2 }, dir: { x: nx, z: nz }, impulse: o.bullet ? 26 + o.push * 14 : o.push * 45 + o.dmg * 6, soft:!!o.soft, kind: o.kind || 'fist', knock: dead || Math.random() < o.fell, lethal: dead, zone: o.zone, point: o.at && this.v3(o.at) }); if (o.down && !dead) ac.downFor = o.down;
   }
   hurt(a, o) {
     if (a.rig) { this.rigHit(a, { ...o, kind: o.bullet ? 'bullet' : 'fist' }); return; }
@@ -193,18 +194,22 @@ export class Brawl {
     const S = this.w.sim, T = S.time; if (a.dead) return; a.hp = (a.hp ?? 100) - o.dmg;
     const nx = Math.sin(o.yaw), nz = Math.cos(o.yaw); a.vx = (a.vx || 0) + nx * o.push; a.vz = (a.vz || 0) + nz * o.push; a.hitAt = T;
     a.panic = Math.max(a.panic || 0, T + 12 + Math.random() * 6);
-    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); if (o.crit) this.w.say('Down for good', 1500); return; }
+    if (a.hp <= 0) { a.hp = 0; a.dead = true; this.fall(a, o.yaw, 1e9); this.stats.kills = (this.stats.kills || 0) + 1; this.report('kill', a.x, a.z, 1, 30, 20); return; }
     const weak = a.hp < 30 ? 0.35 : 0;                                    // badly hurt people go down easier
     if (a.down > T) { a.down = Math.max(a.down, T + 2.5 + Math.random() * 2); return; }   // already on the ground: the blow keeps them there a little longer
-    if (Math.random() < Math.min(1, o.fell + weak)) { this.fall(a, o.yaw, 3.5 + Math.random() * 3 + (o.crit ? 1.5 : 0)); if (o.crit) this.w.say('Critical hit', 1000); }
+    if (Math.random() < Math.min(1, o.fell + weak)) { this.fall(a, o.yaw, o.down || 3.5 + Math.random() * 3 + (o.crit ? 1.5 : 0)); }
     else { a.stopT = T + 0.6; a.yaw = Math.atan2(-nx, -nz); }                 // staggers, turns to face you
   }
   fall(a, fromYaw, secs) { const T = this.w.sim.time; a.downAt = T; a.down = T + secs; a.fallDir = Math.cos(fromYaw - a.yaw) > 0 ? -1 : 1; this.stats.knockdowns++; this.w.life?.daily?.errands?.dropped(a); }
-  /* a bullet at height h (metres above the ground): head and knees are the critical spots */
-  shotPed(a, h, yaw, base = 20) {
-    const head = h >= 1.48, leg = h < 0.5, crit = head || leg, k = head ? 3.25 : leg ? 0.8 : 1.3;      // a pistol round (20): head 65, body 26, knee 16
-    this.hurt(a, { bullet: true, dmg: base * k, push: (head ? 9 : 6) * Math.min(2.2, 0.6 + base / 25), fell: head ? 0.9 : leg ? 0.75 : 0.12 + base / 300, crit, yaw });
+  /* a bullet in a body: the vital places end it, anywhere else is an injury they carry with them (vitals.js) */
+  shotPed(a, zone, yaw, base = 20, h = null) {
+    const W = this.w, T = W.sim.time; if (a.dead) { if (a.rig?.fall && h) W.a.hitphys.hit(a.rig, { from: null, dir: { x: Math.sin(yaw), z: Math.cos(yaw) }, impulse: 30 + base * 1.5, point: this.v3(h.at), zone, kind: 'bullet', knock: true, lethal: true }); return null; }
+    const v = verdict(zone, base, { hurt: a.injured, vest: a.vest || 0 }); if (!v) return null; if (v.vest !== undefined) a.vest = v.vest; if (v.how && v.how !== 'arm' || !a.injured) a.injured = v.how || a.injured; if (v.drop) a.disarmed = T;
+    const hp = a.rig ? a.rig.hp : a.hp ?? 100, end = v.end || v.dmg >= hp; W.aim.struck(end ? 'down' : v.how ? 'hurt' : 'hit'); if (v.how) a.healT = T + 90;
+    const o = { bullet: true, dmg: end ? 999 : Math.min(v.dmg, hp - 1), push: Math.min(8, 1.2 + base / 14), fell: end || Math.random() < v.fell ? 1 : 0, crit: end, yaw, zone, at: h?.at, down: v.down };
+    this.hurt(a, o); const ch = a.rig?.character, kind = ch?.gunKind; if (v.drop && kind && !end) { ch.setGun(null); this.lay(kind, a.x, a.z, yaw, 6); } return end ? 'down' : v.how || 'hit';
   }
+  v3(p) { return new THREE.Vector3(p[0] - this.w.origin.x, p[1], p[2] - this.w.origin.z); }
   /* bare hands and feet: the strike's own damage and push, scaled for the street. Finishers are the ones that put people down. */
   punched(a, A, yaw) {
     if (typeof A === 'string') A = STRIKES[A];
@@ -219,8 +224,8 @@ export class Brawl {
     this.listen(); this.stop = Math.max(0, (this.stop || 0) - dt); const slow = this.stop > 0 ? .06 : 1; if (this.reel > 0) { this.reel -= dt; this.reelT += dt * slow; }   // the moment of contact: everything in the blow holds still for a few hundredths
     { const P = W.a.player, g = this.guarding(); if (g) this.stance = Math.max(this.stance, .6); P?.setBlock?.(g); if (g && !(this.lock && !this.lock.dead && Math.hypot(this.lock.x - W.walker.x, this.lock.z - W.walker.z) < 5)) this.lock = this.target(5, .1, this.camYaw()); }
     if (this.roll) { const R = this.roll, p = W.walker; R.t += dt; const v = 7.2 * Math.max(0, 1 - R.t / .55), r = W.resolve(p.x + R.x * v * dt, p.z + R.z * v * dt, .38, null); p.x = r.x; p.z = r.z; if (R.t >= .5) this.roll = null; }
-    const D = this.weapon !== 'fists' && this.def(this.weapon); if (D && D.auto && this.canAttack() && (this.held || (this.mdown && !this.mdown.moved && performance.now() - this.mdown.t > 320))) this.fire();
-    for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, W.heightAt(k.x, k.z) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
+    const D = this.weapon !== 'fists' && this.def(this.weapon); if (D && D.auto && this.canAttack() && this.held) this.fire();
+    for (const k of this.pickups.slice()) { k.t += dt; const gx = k.x - W.origin.x, gz = k.z - W.origin.z; k.g.position.set(gx, (W.home?.visit ? W.groundAt(k.x, k.z) : W.heightAt(k.x, k.z)) + 0.55 + Math.sin(k.t * 2.4) * 0.06, gz); k.g.rotation.y = k.spin + k.t * 1.2; if (Math.hypot(W.walker.x - k.x, W.walker.z - k.z) < 1.4) this.pickUp(k); }
     if (this.flash.intensity > 0) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 90);
     if (this.act) {
       const A = this.move; this.actT += dt * slow;
@@ -263,7 +268,7 @@ export class Brawl {
     return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
-  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.weapon !== 'spray' && this.aiming) return this.camYaw(); const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
+  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.aiming) { const n = this.weapon === 'spray' && this.w.graffiti.near; return n && n.far > .5 ? Math.atan2(n.x - p.x, n.z - p.z) : this.camYaw(); } const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
   /* hands on the edge you climb, or up against the wall you ran into, in scene metres */
   hands(w, up) { const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
   hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); const s = this.arsenal.state, n = this.def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }

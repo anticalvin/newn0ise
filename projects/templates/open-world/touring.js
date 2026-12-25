@@ -119,13 +119,29 @@ export class Touring {
   }
   /* Take a parked craft (venues.js): an aeroplane or helicopter flown from the ground, or a bike from a track. It stays where you leave it. */
   board(item) {
-    const g = this.world, w = g.walker, c = item.c; if (this.mode || !g.ready || g.driving || g.home || g.knocked || g.storeActive) return false;
+    const g = this.world, w = g.walker, c = item.c; if (this.mode || !g.ready || g.driving || g.home || g.knocked || g.storeActive) return false; this.hold = false;
     this.item = item; item.busy = true; this.mode = c.kind === 'bike' ? 'bike' : 'plane'; this.camera = { dist: g.a.cam.dist, pitch: g.a.cam.pitch, yaw: g.a.cam.yaw }; g.brawl.holster();
     item.mesh ||= craftMesh(item.id, item.paint); g.group.add(item.mesh); this.yaw = w.yaw = item.yaw; this.speed = this.bank = this.pitch = w.speed = w.vx = w.vz = w.vy = 0; w.x = item.x; w.z = item.z; w.y = item.y; this.startPoint = { x: w.x, y: w.y, z: w.z, yaw: w.yaw };
     g.a.cam.dist = c.dist; g.a.cam.pitch = c.kind === 'bike' ? .16 : .2; g.a.cam.yaw = item.yaw + Math.PI;
     if (c.kind === 'bike') { const b = this.physics ||= new Car({ physicsOnly: true }); Object.assign(b, this.startPoint, { speed: 0, lat: 0, vy: 0, air: false, rise: 0, pitch: 0, roll: 0, steer: 0, aLong: 0, traction: 1, bike: !c.flat }); b.cls = { ...b.cls, drive: c.drive, wb: c.wb, mass: c.mass }; this.track = Object.create(g, { boost: { value: c.boost }, roadAt: { value: (x, z) => g.venues?.trackAt(x, z) || g.roadAt(x, z) } }); g.say(`${c.name} · WASD ride · Space brake · F get off`, 3600); }
-    else { this.air = { x: w.x, y: w.y, z: w.z, yaw: item.yaw, pitch: 0, bank: 0, speed: 0, throttle: 0, sink: 0, ground: true }; g.say(c.kind === 'heli' ? `${c.name} · Shift up · Space down · W S fly · A D turn · F get out` : `${c.name} · Shift power · Space brake · W climbs at ${Math.round(c.vr * 3.6)} km/h · A D steer · F get out`, 7000); }
+    else {
+      this.air = { x: w.x, y: w.y, z: w.z, yaw: item.yaw, pitch: 0, bank: 0, speed: 0, throttle: 0, sink: 0, ground: true };
+      if (c.kind === 'heli') g.say(`${c.name} · Shift up · Space down · W S fly · A D turn · F get out`, 7000);
+      else { const r = this.runway(item); this.hint = `Hold W to take off · A D steer · W climbs, S dives · Space slows · F get out`; if (r) this.lineUp(r, item); else g.say(this.hint, 7000); }
+    }
     return true;
+  }
+  /* the nearest runway long enough for this aircraft, and the end with the most room in front of it; null when you are already standing on one or there is none */
+  runway(item) {
+    const g = this.world, c = item.c, need = 1.7 * c.vr * c.vr / (2 * c.thrust * .72); let best = null, bd = 3600;
+    for (const s of g.venues.sites) { if (s.r.k !== 'runway' || !s.q || s.len < Math.min(need, 1500)) continue; const d = Math.min(...[0, s.q.length >> 1, s.q.length - 1].map(i => Math.hypot(s.q[i][0] - item.x, s.q[i][1] - item.z))) - (s.st.paved ? 200 : 0); if (d < bd) { bd = d; best = s; } }
+    if (!best) return null; const q = best.q, n = q.length - 1, near = q.reduce((m, p, i) => { const d = Math.hypot(p[0] - item.x, p[1] - item.z); return d < m.d ? { d, i } : m; }, { d: 1e9, i: 0 }), along = Math.sin(item.yaw) * (q[n][0] - q[0][0]) + Math.cos(item.yaw) * (q[n][1] - q[0][1]);
+    if (near.d < best.st.w / 2 + 3 && (along > 0 ? n - near.i : near.i) * best.gap > need) return null;
+    const from = near.i <= n / 2 ? 0 : n, dir = from ? -1 : 1, i = from + dir * Math.min(3, n >> 1), a = q[i], b = q[i + dir * Math.min(4, n >> 1)]; return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), name: best.r.n || best.r.ref || '' };
+  }
+  /* taxi there in the blink of an eye */
+  lineUp(r, item) {
+    const g = this.world, w = g.walker; this.hold = true; g.shell.fade(() => { this.hold = false; if (this.item !== item) return; const y = g.groundAt(r.x, r.z, 1e5); Object.assign(this.air, { x: r.x, z: r.z, y, yaw: r.yaw }); Object.assign(w, { x: r.x, z: r.z, y, yaw: r.yaw }); this.yaw = r.yaw; g.a.cam.yaw = r.yaw + Math.PI; g.say((r.name ? 'Runway ' + r.name + ' · ' : 'On the runway · ') + this.hint, 8000); });
   }
   get aloft() { return !!this.item && !!this.air && !this.air.ground; }
   /* it is over: the aircraft goes back to its stand and you walk away, sore */
@@ -162,7 +178,8 @@ export class Touring {
       return;
     }
     if (this.item) {
-      const s = this.air, c = this.item.c, lead = Math.min(400, s.speed * 1.2); if (s.y < 260 && g.tilePending(s.x + Math.sin(s.yaw) * lead, s.z + Math.cos(s.yaw) * lead)) return;
+      const s = this.air, c = this.item.c; if (this.hold || s.ground && g.tilePending(s.x, s.z)) return; if (!s.ground && s.pitch < 0 && s.y - g.heightAt(s.x, s.z) < 60 && g.tilePending(s.x + Math.sin(s.yaw) * s.speed, s.z + Math.cos(s.yaw) * s.speed)) s.pitch = 0;   // in the air nothing waits for the land to load; it only will not dive into land that is not there yet
+     
       const env = this.env ||= { ground: (x, z) => Math.max(g.groundAt(x, z, 1e5), g.heightAt(x, z), 0), wet: (x, z) => g.heightAt(x, z) < -.6 && (g.venues.deckAt(x, z) ?? -1) < 0, solid: (x, y, z) => { const b = g.bi.inside(x, z)?.b; return !!b && y < g.heightAt(x, z) + (b.h || 4) + .5; } };
       const ev = (c.kind === 'heli' ? hover : fly)(s, c, { mx: input.mx, mz: input.mz, up: input.run || keys.has('shift'), down: keys.has(' ') }, dt, env); this.speed = s.speed; this.yaw = s.yaw; this.bank = s.bank; Object.assign(w, { x: s.x, y: s.y, z: s.z, yaw: s.yaw });
       this.item.mesh.rotation.set(-s.pitch, s.yaw, s.bank, 'YXZ'); this.item.mesh.userData.tick(dt, c.kind === 'heli' ? s.throttle : .25 + s.throttle * .75, 0, s.ground ? s.speed : 0);

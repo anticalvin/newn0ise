@@ -27,8 +27,8 @@ export class Launch {
     if(ev==='bump')g.a.fx?.play?.('thud',.8);
     this.dead=c.sail&&input.mz>0&&!sailPower(s.yaw-wind.from);
     if(this.dead&&!(this.told>0)){this.told=14;g.say('No wind in the sails · turn across it',2600);}this.told-=dt;
-    const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw),wave=d=>g.ocean.heightAt(w.x+sx*d,w.z+cz*d);
-    const hit=bob(this.b||={},this.hullId,c,dt,w.x,w.z,this.yaw,this.speed,this.lean,(x,z)=>g.ocean.heightAt(x,z)); this.y=w.y=this.b.y;
+    const sx=Math.sin(this.yaw),cz=Math.cos(this.yaw),wave=d=>(g.waterTop ? g.waterTop.bind(g) : g.ocean.heightAt.bind(g.ocean))(w.x+sx*d,w.z+cz*d);
+    const hit=bob(this.b||={},this.hullId,c,dt,w.x,w.z,this.yaw,this.speed,this.lean,(x,z)=>(g.waterTop ? g.waterTop.bind(g) : g.ocean.heightAt.bind(g.ocean))(x,z)); this.y=w.y=this.b.y;
     this.root.position.set(w.x-g.origin.x,w.y,w.z-g.origin.z);
     this.root.rotation.set(this.b.pitch,this.yaw,this.b.roll,'YXZ');
     this.mesh.userData.tick(dt,0,Math.sin(s.yaw-wind.from),this.speed);

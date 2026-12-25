@@ -1,6 +1,6 @@
 // RotOS: the phone's operating system. One canvas, one draw pass, no DOM. Owns navigation (stack, home, app switcher, lock screen), gestures (drag-scroll with inertia, edge swipe back, swipe up for home
 // and the switcher), keyboard and pad focus, springs, banners and the status bar. Apps are plain objects {id, title, draw(os, k, page), onOpen?, live?, key?}; they read game state through os.host / os.st.
-import { Kit, W, H, THEMES, APPS, clamp, lerp } from './kit.js';
+import { Kit, W, H, THEMES, APPS, DOCK, clamp, lerp } from './kit.js';
 import { hh } from './store.js';
 
 class Spring { constructor(x = 0, k = 300, c = 34) { this.x = x; this.v = 0; this.to = x; this.k = k; this.c = c; } set(v) { this.to = v; } snap(v) { this.x = this.to = v; this.v = 0; } get moving() { return Math.abs(this.to - this.x) > 0.002 || Math.abs(this.v) > 0.02; }
@@ -156,14 +156,18 @@ export class PhoneOS {
   // ---- home ----
   drawHome(g, k, P, S, behindLock) {
     const st = this.st; k.wallpaper(S.wall); const dim = g.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(21,44,57,.19)'); dim.addColorStop(1, 'rgba(20,41,55,.33)'); k.rect(0, 0, W, H, dim); this.statusBar(g, k, P, true);
-    // one card, for whatever matters now: the way you are going, what is playing, or what is waiting
-    const wp = st.waypoint(), mu = this.host.music, nn = st.unreadNotes(), card = 'rgba(30,43,70,.73)', y0 = 58; k.rect(18, y0, 324, 100, card, 20); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; k.rr(18.5, y0 + .5, 323, 99, 20); g.stroke();
-    if (wp) { const d = this.host.distTo(wp); k.appIcon('map', 44, y0 + 30, 14); k.text('Maps', 66, y0 + 30, 17, '#fff', 720); k.text(d == null ? '' : fmtDist(d), 326, y0 + 30, 15, '#a9d4ff', 700, 'right'); k.text(this.fitW(k, wp.name || 'Pin', 290, 15, 600), 34, y0 + 70, 15, '#fff', 600); k.hit('widget-a', 'Maps', 18, y0, 324, 100, () => this.push('map')); }
-    else if (mu.on) { k.appIcon('music', 44, y0 + 30, 14); k.text('Pulse', 66, y0 + 30, 17, '#fff', 720); k.text(this.fitW(k, mu.name, 170, 15, 600), 34, y0 + 70, 15, '#fff', 600); this.eq(k, 206, y0 + 78, 72, mu, 14); k.hit('np-open', 'Pulse', 18, y0, 262, 100, () => this.push('music')); k.glyph('pause', 312, y0 + 50, 22, '#fff', 2.4); k.hit('np-toggle', 'Pause', 286, y0 + 22, 54, 56, () => { mu.pause(); this.dirty = true; }); }
-    else { k.appIcon('reminders', 44, y0 + 30, 14); k.text('Reminders', 66, y0 + 30, 17, '#fff', 720); k.text(nn ? nn + (nn === 1 ? ' new notification' : ' new notifications') : 'You’re all caught up', 34, y0 + 70, 15, '#fff', 600); k.hit('widget-a', 'Reminders', 18, y0, 324, 100, () => this.push('reminders')); }
-    APPS.forEach((a, i) => { const x = 50 + (i % 4) * 86.6, y = 212 + Math.floor(i / 4) * 88, pr = this.press === 'app-' + a.id ? .88 : 1; g.save(); g.translate(x, y); g.scale(pr, pr); g.translate(-x, -y); g.shadowColor = 'rgba(10,20,34,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3; k.appIcon(a.id, x, y, 30); g.restore(); this.badge(k, a.id, x - 22, y - 22); k.hit('app-' + a.id, a.name, x - 38, y - 40, 76, 80, () => this.push(a.id)); });
-    // the name of what you are on, where the design keeps it: one pill, not thirteen labels
-    const f = k.items.find(i => i.id === this.page.focus); if (!behindLock) { const label = (f && f.label) || 'Messages', lw = Math.max(112, k.measure(label, 16, 650) + 40); k.rect((W - lw) / 2, 628, lw, 44, 'rgba(28,41,60,.8)', 22); k.text(label, W / 2, 650, 16, '#fff', 650, 'center'); }
+    // the time, the weather and the place, large enough to read at arm's length
+    const w = this.host.weather(), G = this.host.world(), wp = st.waypoint(), mu = this.host.music, nn = st.unreadNotes(), pane = 'rgba(22,32,50,.46)';
+    k.text(hh(st.time()), 24, 82, 50, '#fff', 300); k.glyph(w.icon, 322, 72, 25, '#fff', 1.8); k.text(w.label, 336, 100, 12.5, 'rgba(255,255,255,.88)', 600, 'right'); k.text(this.fitW(k, G ? this.host.placeName() : 'Home', 200, 13.5, 600), 26, 118, 13.5, 'rgba(255,255,255,.9)', 600);
+    // two panes: what matters now, and your money
+    const y0 = 140, big = 196; k.glass(18, y0, big, 92, 20, pane); k.glass(224, y0, 118, 92, 20, pane); const head = (id, title) => { k.appIcon(id, 40, y0 + 24, 12); k.text(title, 60, y0 + 24, 13, '#fff', 680); };
+    if (wp) { const d = this.host.distTo(wp); head('map', 'On the way'); k.text(this.fitW(k, wp.name || 'Pin', 166, 15, 650), 32, y0 + 52, 15, '#fff', 650); k.text(d == null ? '' : fmtDist(d), 32, y0 + 73, 12.5, '#bfe0ff', 600); k.hit('widget-a', 'Maps', 18, y0, big, 92, () => this.push('map')); }
+    else if (mu.on) { head('music', 'Pulse'); k.text(this.fitW(k, mu.name, 120, 14, 650), 32, y0 + 52, 14, '#fff', 650); this.eq(k, 32, y0 + 80, 84, mu, 14); k.hit('np-open', 'Pulse', 18, y0, big - 56, 92, () => this.push('music')); k.glyph('pause', 186, y0 + 58, 22, '#fff', 2.4); k.hit('np-toggle', 'Pause', 162, y0 + 34, 50, 52, () => { mu.pause(); this.dirty = true; }); }
+    else { const near = this.host.around().find(q => q.job); if (near && !nn) { head('nearby', 'Work nearby'); k.text(this.fitW(k, near.name, 166, 15, 650), 32, y0 + 52, 15, '#fff', 650); k.text(near.sub + ' · ' + fmtDist(near.dist), 32, y0 + 73, 12.5, 'rgba(255,255,255,.82)', 600); k.hit('widget-a', 'Nearby', 18, y0, big, 92, () => this.push('nearby')); } else { head('reminders', 'Reminders'); k.text(nn ? nn + ' new' : 'All caught up', 32, y0 + 60, 17, '#fff', 650); k.hit('widget-a', 'Reminders', 18, y0, big, 92, () => this.push('reminders')); } }
+    k.appIcon('wallet', 246, y0 + 24, 12); k.text('Vault', 266, y0 + 24, 13, '#fff', 680); k.text(this.fitW(k, this.host.cash(this.host.money()), 94, 18, 680), 238, y0 + 60, 18, '#fff', 680); k.hit('widget-b', 'Vault', 224, y0, 118, 92, () => this.push('wallet'));
+    // every app by name; the four most used sit on a shelf of glass at the bottom
+    k.glass(14, 596, 332, 86, 28, 'rgba(22,32,50,.42)'); const icon = (a, x, y, named) => { const pr = this.press === 'app-' + a.id ? .88 : 1; g.save(); g.translate(x, y); g.scale(pr, pr); g.translate(-x, -y); g.shadowColor = 'rgba(10,20,34,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3; k.appIcon(a.id, x, y, 29); g.restore(); this.badge(k, a.id, x + 21, y - 21); if (named) k.text(this.fitW(k, a.name, 82, 11.5, 600), x, y + 43, 11.5, '#fff', 600, 'center'); k.hit('app-' + a.id, a.name, x - 39, y - 36, 78, 84, () => this.push(a.id)); };
+    APPS.filter(a => !DOCK.includes(a.id)).forEach((a, i) => icon(a, 54 + (i % 4) * 84, 282 + Math.floor(i / 4) * 98, true)); DOCK.forEach((id, i) => icon(APPS.find(a => a.id === id), 54 + i * 84, 639, false));
     this.homebar(k, P, true);
   }
   fitW(k, s, w, size, weight) { return k.fit(s, w, size, weight); }
@@ -192,7 +196,7 @@ export class PhoneOS {
     let prev = this.page.focus; if (this.locked || this.sw.on) return; const items = k.items.filter(i => !i.disabled && !i.nofocus && i.id !== 'back');
     if (!items.some(i => i.id === prev)) { this.page.focus = prev = (items[0] || { id: 'back' }).id; }
     const f = k.items.find(i => i.id === prev); const home = this.pageId === 'home', icon = home && f && f.id.startsWith('app-'); if (!f || (this.input !== 'key' && !icon)) { this.focusMoving = false; return; }
-    const r = icon ? 37 : home ? 22 : 12, goal = icon ? { x: f.x + 1, y: f.y + 3, w: 74, h: 74 } : { x: f.x - 2, y: f.y - 2, w: f.w + 4, h: f.h + 4 };
+    const r = icon ? 35 : home ? 22 : 12, goal = icon ? { x: f.x + 4, y: f.y + 1, w: 70, h: 70 } : { x: f.x - 2, y: f.y - 2, w: f.w + 4, h: f.h + 4 };
     if (!this.focusRect || !S.motion) this.focusRect = { ...goal }; else for (const q of ['x', 'y', 'w', 'h']) this.focusRect[q] = lerp(this.focusRect[q], goal[q], .38);
     const fr = this.focusRect; this.focusMoving = Object.keys(goal).some(q => Math.abs(fr[q] - goal[q]) > .5); g.save(); if (f.scrollable) { g.beginPath(); g.rect(0, k.sc.top, W, k.sc.bottom - k.sc.top); g.clip(); } g.strokeStyle = home ? '#fff' : P.accent; g.lineWidth = 2.6; k.rr(fr.x, fr.y, fr.w, fr.h, r); g.stroke(); g.restore();
   }

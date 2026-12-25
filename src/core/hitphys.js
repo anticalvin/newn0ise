@@ -73,7 +73,7 @@ export class HitPhysics {
     }
     else if (level === 'flinch') s.flinch++;
     else {
-      s.knock++; const speed = Math.max(2.2, Math.min(9, dv * 0.9)), ok = startPhysicalFall(actor, { x: dir.x, z: dir.z }, speed, { point: pt, dir, impulse: o.impulse, dead: !!o.lethal });
+      s.knock++; const speed = o.kind === 'bullet' ? 0.35 + Math.min(1.6, dv * 0.35) : Math.max(1.6, Math.min(9, dv * 0.9)), ok = startPhysicalFall(actor, { x: dir.x, z: dir.z }, speed, { point: pt, dir, impulse: o.impulse, dead: !!o.lethal });
       if (ok) { s.ragdolls++; level = 'knock'; } else level = 'knock-scripted';
     }
     s.last = { level, zone, dv: +dv.toFixed(2), kind: o.kind }; return level;

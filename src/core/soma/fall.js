@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SomaRig, bodyDef } from './rig.js';
+import { Limp, STOPS } from './limp.js';
 
 // Standing actors use the controller. A hard impact temporarily trades one capsule
 // for a bounded number of articulated bodies in the same Rapier world.
@@ -27,13 +28,13 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
   const character = actor.character;
   const facing = actor.yaw;
   const d = bodyDef({ height: 1.65 * actor.scale, mass: (actor.soma?.profile.mass ?? 70) * actor.scale ** 3, arms: true });
-  const rig = new SomaRig(ph.R, ph.world, d, actor.pos.toArray(), facing, { collisionGroups: PARTS, damping: 1.1, sleep: true });
+  const rig = new SomaRig(ph.R, ph.world, d, actor.pos.toArray(), facing, { collisionGroups: PARTS, damping: 1.1, sleep: true, reach: STOPS });
   actor.col.setEnabled(false);
   ph.falls.add(actor);
   for (const body of Object.values(rig.parts)) body.setLinvel({
-    x: direction.x * speed + actor.vel.x * .3,
+    x: direction.x * speed + actor.vel.x * .8,
     y: Math.min(2, speed * .18) + Math.max(0, actor.vel.y) * .35,
-    z: direction.z * speed + actor.vel.z * .3,
+    z: direction.z * speed + actor.vel.z * .8,
   }, true);
 
   const headroom = .58 * d.height;
@@ -44,14 +45,17 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
     // Match the current pose briefly while momentum carries through the torso.
     targets[name] = bone(character).getWorldQuaternion(new THREE.Quaternion());
   }
+  const part = opts.point ? nearest(rig, opts.point) : opts.dead ? 'torso' : '';
   if (opts.point && opts.impulse) pushRagdoll(actor, opts.point, opts.dir || direction, opts.impulse, rig);
+  const limp = new Limp(rig, { dead: !!opts.dead, part }), arms = n => /Arm|forearm/.test(n) ? 1 : 0;   // how this one goes down is decided here, once
   const bracing = dt => {
     tame(rig);
-    if (actor.stateT < .16) rig.drive(dt);
-    else if (actor.soma && !opts.dead && actor.stateT < .42) actor.soma.protect(rig,dt);
+    if (limp.t < 1.4) rig.drive(dt, n => limp.strength(n));                                       // each part holds the pose it had until its strength goes
+    if (actor.soma && !opts.dead && actor.stateT > .1 && actor.stateT < .75) actor.soma.protect(rig, dt, arms);   // awake: hands out towards the ground
+    limp.step(dt);
   };
   ph.pre.push(bracing);
-  actor.fall = { rig, bracing, headroom, facing, dead: !!opts.dead };
+  actor.fall = { rig, limp, bracing, headroom, facing, dead: !!opts.dead };
   actor.state = opts.dead ? 'dead' : 'down';
   actor.stateT = 0;
   actor.blocking = false;
@@ -61,7 +65,7 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
 }
 
 // A limb that starts inside a wall or a table is pushed out by the solver, sometimes at hundreds of metres a second, and takes the person with it. Nothing a body does is that fast.
-function tame(rig) {
+export function tame(rig) {
   const p = rig.parts.pelvis.translation();
   for (const b of Object.values(rig.parts)) {
     const v = b.linvel(), w = b.angvel(), s = Math.hypot(v.x, v.y, v.z), r = Math.hypot(w.x, w.y, w.z);
@@ -72,10 +76,10 @@ function tame(rig) {
   }
 }
 
+function nearest(rig, p) { let best = '', bd = 9; for (const [n, b] of Object.entries(rig.parts)) { const t = b.translation(), d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (d < bd) { bd = d; best = n; } } return best; }
 // the blow itself: an impulse at the contact point, on the body part nearest to it (a punch to the head turns the head, a shot to the leg takes the leg)
 export function pushRagdoll(actor, point, dir, impulse, rig = actor.fall && actor.fall.rig) {
-  if (!rig) return false; let best = null, bd = 9;
-  for (const b of Object.values(rig.parts)) { const t = b.translation(), d = Math.hypot(t.x - point.x, t.y - point.y, t.z - point.z); if (d < bd) { bd = d; best = b; } }
+  if (!rig) return false; const best = rig.parts[nearest(rig, point)]; if (actor.fall?.limp) actor.fall.limp.idle = 0;
   const k = Math.min(impulse, 70 * actor.scale ** 3 * 9) * .5; if (!best) return false;
   best.applyImpulseAtPoint({ x: dir.x * k, y: (dir.y || 0) * k + k * .12, z: dir.z * k }, { x: point.x, y: point.y, z: point.z }, true); return true;
 }
@@ -90,8 +94,10 @@ export function tickPhysicalFall(actor, dt) {
   actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
   actor.vel.set(v.x, v.y, v.z);
   const still = Math.hypot(v.x, v.y, v.z) < .75;
-  if (actor.fall.dead) { if (actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
-  else if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= .65 && (still || actor.stateT > 2.2)) {
+  if (!actor.fall.dead && actor.downFor > 3 && actor.stateT > 1.5) actor.fall.limp.stir(dt);   // hurt, and awake
+  if (actor.fall.dead) { if (!actor.isPlayer && actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
+  else if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= Math.max(.65, actor.downFor || 0) && (still || actor.stateT > 2.2)) {
+    actor.downFor = 0;
     const torso = rig.q('torso');
     const front = axis.copy(forward).applyQuaternion(torso);
     const faceDown = front.y < -.35;
@@ -109,9 +115,11 @@ export function tickPhysicalFall(actor, dt) {
     clearPhysicalFall(actor);
     ph.teleport(actor);
     ph.refreshQueries();
-  } else if (actor.stateT > 5 || center.y < -70) {
+  } else if (actor.stateT > 5 + (actor.downFor || 0) || center.y < -70) {
     clearPhysicalFall(actor);
-    if (actor.isPlayer) actor.respawn(...actor.app.spawn);
+    if (actor.isPlayer && actor.app.geo?.active) {   // in the open world you get up where you fell, never at the island's start point
+      const g = actor.app.geo; actor.pos.y = g.groundAt(actor.pos.x + g.origin.x, actor.pos.z + g.origin.z); actor.prev.copy(actor.pos); actor.vel.set(0, 0, 0); actor.state = 'getup'; actor.stateT = 0; actor.recoveryPose = 'getup'; actor.onGround = true; ph.teleport(actor);
+    } else if (actor.isPlayer) actor.respawn(...actor.app.spawn);
     else {
       actor.pos.set(actor.prev.x, actor.groundAt(actor.prev.x, actor.prev.z), actor.prev.z);
       actor.vel.set(0, 0, 0);
@@ -122,6 +130,8 @@ export function tickPhysicalFall(actor, dt) {
 }
 
 export function renderPhysicalFall(actor) {
+  // Nobody is walking: without this the foot planner's last weight held a dressed character's hips at standing height, and the body lay in the air.
+  actor.character.gaitLegW = 0;
   const { rig } = actor.fall, c = actor.character;
   c.root.position.copy(actor.rpos);
   c.root.rotation.set(0, actor.ryaw, 0);

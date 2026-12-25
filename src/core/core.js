@@ -587,7 +587,7 @@ export class Core {
   // a state-only change is applied in place (no rebuild) and journalled once
   stateChange(id, fn, label, msg) {
     const a = this.a, E = a.entities, rec = E.get(id), before = structuredClone(rec.state), after = fn(structuredClone(before));
-    const set = s => { rec.state = structuredClone(s); E.rt.get(id).applyState(rec.state); E.changed(); };
+    const set = s => { rec.state = structuredClone(s); const rt = E.rt.get(id); if (rt.applyState) rt.applyState(rec.state); else E.set(id, { state: rec.state }); E.changed(); };
     set(after); this.push({ label, undo: () => set(before), redo: () => set(after) }); return { ok: true, msg, state: structuredClone(after) };
   }
 

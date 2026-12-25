@@ -15,6 +15,9 @@ export const VEHICLE_CLASSES = {
 Object.assign(VEHICLE_CLASSES, {
   cashvan: { name: 'Cash van', model: 'cashvan', scale: [1, 1, 1], profile: 'drive.van', wb: 3.3, mass: 5200, drive: 'rwd', color: '#e9e6da', len: 5.4, special: true },
   police: { name: 'Police saloon', model: 'police', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.63, mass: 1390, drive: 'rwd', color: '#f1f1ec', len: 4.45, special: true },
+  karoogt: { name: 'Karoo GT, 1971', model: 'fastback', scale: [1, 1, 1], profile: 'drive.sports', wb: 2.62, mass: 1290, drive: 'rwd', color: '#7d1f1c', len: 4.5, special: true, classic: true },
+  kewer: { name: 'Kewer 1300, 1967', model: 'beetle', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.4, mass: 820, drive: 'rwd', color: '#d9c9a0', len: 4.05, special: true, classic: true },
+  ouma: { name: 'Ouma saloon, 1962', model: 'finned', scale: [1, 1, 1], profile: 'drive.sedan', wb: 2.85, mass: 1520, drive: 'rwd', color: '#274a6e', len: 4.85, special: true, classic: true },
   policevan: { name: 'Police double-cab', model: 'policevan', scale: [1, 1, 1], profile: 'drive.bakkie', wb: 3.08, mass: 2050, drive: 'rwd', color: '#f3f3ee', len: 5.2, special: true }
 });   // `special`: never part of the ordinary traffic mix
 export const CLASS_ORDER = ['sedan', 'metro', 'hatch', 'suv', 'sports', 'taxi', 'bakkie', 'van', 'truck'];

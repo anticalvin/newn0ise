@@ -53,7 +53,7 @@ export class Gait {
     this.f = [mkFoot(), mkFoot()]; this.onStep = null; this.stepsMade = 0; this.tmp = [new V(), new V(), new V()]; this.reset(); this.live = false;
     this.hipY = this.hipV = this.dropW = 0;
   }
-  reset() { this.init = false; this.walking = false; this.phase = 0; this.sn = 0; this.armDrive = 0; this.sway = 0; this.amp = 0; this.sp = 0; this.idleT = 0; this.lastSp = 0; this.vx = this.vz = 0; this.yawRate = 0; this.lastYaw = null; this.run = 0; }
+  reset() { this.init = false; this.walking = false; this.phase = 0; this.sn = 0; this.armDrive = 0; this.sway = 0; this.amp = 0; this.sp = 0; this.idleT = 0; this.lastSp = 0; this.vx = this.vz = 0; this.yawRate = 0; this.lastYaw = null; this.run = 0; this.under = 0; this.climb = 0; this.gyLast = null; }
   // the comfortable spot of foot i (0 right, 1 left) when the body is at `hc`
   home(i, hc, yaw, G, stance, out) {
     const sg = i2s(i), w = G.hipX + 0.015 + 0.05 * stance, fw = stance * (i === 1 ? 0.2 : -0.1), c = Math.cos(yaw), s = Math.sin(yaw);
@@ -70,6 +70,7 @@ export class Gait {
     const rate = clamp(wrap(yaw - this.lastYaw) / dt, -7, 7); this.lastYaw = yaw; this.yawRate += (rate - this.yawRate) * (1 - Math.exp(-14 * dt));
     this.vx = fx * s.vf + fz * s.vs; this.vz = fz * s.vf - fx * s.vs;
     const sp = Math.hypot(this.vx, this.vz), gy0 = ground(hc.x, hc.z), Lc = (G.L1 + G.L2) * 0.992, stance = ch.stW || 0, bal = ch.motion ? ch.motion.bal : 0;
+    this.under = gy0;
     if (!this.init) {
       for (let i = 0; i < 2; i++) { const f = this.f[i]; this.home(i, hc, yaw, G, stance, f.p); f.p.y = ground(f.p.x, f.p.z); f.mode = 0; f.planted = 1; f.yaw = yaw; f.pitch = 0; }
       this.gy = gy0; this.gv = 0; this.hipY = gy0 + G.ankle + Lc * 0.985; this.hipV = 0; this.sp = sp; this.init = true;
@@ -93,32 +94,35 @@ export class Gait {
   stop() { this.walking = false; for (const f of this.f) if (f.mode === 1) { f.p0.copy(f.p); f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.t = 0; f.u = 0; f.T = 0.2; f.clr = 0.02; f.gy = f.p.y; f.set = true; } }
   // a planted foot stays on its own bit of floor when that floor changes height under it (finer ground streaming in, a lift), instead of holding the pelvis down at the old one
   rest(f, ground, dt) { const y = ground(f.p.x, f.p.z), d = y - f.p.y; if (!(Math.abs(d) > 0.05)) return; f.p.y = Math.abs(d) > 0.6 ? y : f.p.y + d * (1 - Math.exp(-18 * dt)); }
-  lift(f, hc) { f.mode = 1; f.u = 0; f.t = 0; f.p0.copy(f.p); if (hc) { f.rx = f.p.x - hc.x; f.rz = f.p.z - hc.z; } f.gy = f.p.y; f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.set = false; }
+  lift(f, hc) { f.mode = 1; f.u = 0; f.t = 0; f.p0.copy(f.p); if (hc) { f.rx = f.p.x - hc.x; f.rz = f.p.z - hc.z; f.r0 = clamp(f.p.y - this.under, -1, 1); } f.gy = f.p.y; f.pitch0 = f.pitch; f.yaw0 = f.yaw; f.set = false; }
   land(f, i, sp) { f.mode = 0; f.planted = 0; f.u = 0; f.p.x = f.p1.x; f.p.z = f.p1.z; f.p.y = f.p1.y; this.stepsMade++; this.first = 0; if (this.onStep) this.onStep(-i2s(i), sp); }
   // ---- travelling: both feet on the stride clock ----
   stride(hc, dt, C) {
-    const { yaw, G, Lc, sp, k, ground } = C, dx = sp > 0.05 ? this.vx / sp : Math.sin(yaw), dz = sp > 0.05 ? this.vz / sp : Math.cos(yaw), f0 = k.cad / 2 * (this.first || 1), travel = sp * k.duty / (k.cad / 2);
+    const { yaw, G, Lc, sp, k, ground } = C, dx = sp > 0.05 ? this.vx / sp : Math.sin(yaw), dz = sp > 0.05 ? this.vz / sp : Math.cos(yaw), hill = 1 + 0.55 * Math.min(1, Math.abs(this.climb) / Math.max(1.5, sp)), f0 = k.cad / 2 * (this.first || 1) * hill, travel = sp * k.duty / (k.cad / 2 * hill);   // quick short steps on a hill
     // a sharp turn or a push can carry the hip away from the standing foot: hurry the clock instead of stretching the leg
     let over = 0; for (let i = 0; i < 2; i++) { const f = this.f[i]; if (f.mode === 0) over = Math.max(over, Math.hypot(f.p.x - hc.x, f.p.z - hc.z) / Lc - 0.72); }
     const inc = Math.min(0.12, f0 * (1 + 3 * Math.max(0, over)) * dt); this.phase = frac(this.phase + inc);
     for (let i = 0; i < 2; i++) {
       const f = this.f[i], sg = i2s(i), ps = frac(this.phase + i * 0.5);
-      if (f.mode === 0) { this.rest(f, ground, dt); f.planted += dt; f.ps = ps / k.duty; if (ps >= k.duty && f.planted > 0.05) this.lift(f, hc); else if (f.planted > 0.05 || ps < k.duty) continue; if (f.mode === 0) continue; }
+      if (f.mode === 0) { this.rest(f, ground, dt); f.planted += dt; f.ps = ps / k.duty; if ((ps >= k.duty || k.run > 0.5 && this.climb < -1 && this.hipY - f.p.y < Lc * 0.56) && f.planted > 0.05) this.lift(f, hc); else if (f.planted > 0.05 || ps < k.duty) continue; if (f.mode === 0) continue; }
       const wrapped = ps < k.duty && f.u > 0.35, u = wrapped ? 1 : clamp((ps - k.duty) / (1 - k.duty), 0, 1); f.u = Math.max(f.u, u); f.t += dt;
       const left = (1 - f.u) * (1 - k.duty) / f0, turn = clamp(this.yawRate * left, -0.6, 0.6), yw = yaw + turn, ct = Math.cos(turn / 2), st = Math.sin(turn / 2);
       const vx = this.vx * ct + this.vz * st, vz = this.vz * ct - this.vx * st, w = (G.hipX + 0.012) * (1 - 0.42 * k.run) + 0.05 * C.stance, ahead = travel * (0.4 - 0.02 * k.run);
       f.p1.set(hc.x + vx * left + dx * ahead + Math.cos(yw) * sg * w, 0, hc.z + vz * left + dz * ahead - Math.sin(yw) * sg * w);
       const mo = C.ch.motion; if (mo && C.bal > 0.25) { const c = 0.5 * Math.min(1.4, C.bal), cy = Math.cos(yaw), sy = Math.sin(yaw); f.p1.x += (sy * mo.cz + cy * mo.cx) * c; f.p1.z += (cy * mo.cz - sy * mo.cx) * c; }   // step toward the fall
-      f.ax = f.p1.x - hc.x - vx * left; f.az = f.p1.z - hc.z - vz * left; f.p1.y = ground(f.p1.x, f.p1.z); f.yaw1 = yw + sg * 0.07 * (1 - k.run);
+      f.ax = f.p1.x - hc.x - vx * left; f.az = f.p1.z - hc.z - vz * left; f.p1.y = ground(f.p1.x, f.p1.z); f.r1 = clamp(f.p1.y - ground(hc.x + vx * left, hc.z + vz * left), -Lc * 0.6, Lc * 0.5); f.yaw1 = yw + sg * 0.07 * (1 - k.run);
       f.clr = (0.05 + 0.03 * Math.min(1, sp / 1.7)) * (1 - k.run) + (0.15 + 0.05 * clamp(sp - 3, 0, 4)) * k.run;
-      this.fly(f, k.run); this.swing(f, hc, (1 - k.duty) / f0, k.run); if (wrapped || f.u >= 1) this.land(f, i, sp);
+      this.fly(f, k.run); this.swing(f, hc, (1 - k.duty) / f0, k.run, ground, G); if (wrapped || f.u >= 1) this.land(f, i, sp);
     }
   }
   // Travelling, the foot swings under the hip, not through the world: it leaves with a little of the ground's speed, folds, passes and reaches. A world-space path would trail
   // so far behind a sprinting hip that the knee locks straight.
-  swing(f, hc, T, run) {
+  // Its height rides with the body too: on a hill the landing place is a metre or two above the hip while the foot is still on its way there.
+  swing(f, hc, T, run, ground, G) {
     const u = f.u, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = 3 * u2 - 2 * u3, h11 = u3 - u2, a = T * (0.3 - 0.12 * run), b = T * (0.42 - 0.2 * run);
     f.p.x = hc.x + h00 * f.rx + h01 * f.ax - h10 * this.vx * a - h11 * this.vx * b; f.p.z = hc.z + h00 * f.rz + h01 * f.az - h10 * this.vz * a - h11 * this.vz * b;
+    const under = ground(hc.x, hc.z), r0 = f.r0 ?? 0, dy = f.r1 - r0, arc = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.86 - 0.12 * run))), 1.2);
+    f.p.y = Math.max(under + r0 + dy * (dy > 0 ? sstep(u * 1.5) : sstep((u - 0.3) / 0.7)) + (f.clr + Math.max(0, dy) * 0.2) * arc, ground(f.p.x, f.p.z) + f.clr * 0.35 * arc); if (this.climb < -1 || f.u > 0.06) f.p.y = Math.min(f.p.y, Math.max(f.p.y - 0.3, this.hipY - (G.L1 + G.L2) * 0.49));
   }
   // the foot in the air: rest to rest in the world, up early over a step, late down off one, heel high behind in a run
   fly(f, run) {
@@ -142,14 +146,16 @@ export class Gait {
   pelvis(hc, dt, C, gy0, drop) {
     const { Lc, G, k, sp } = C, moving = this.walking ? 1 : 0, travel = sp * k.duty / (k.cad / 2), fwd = Math.min(Lc * 0.6, travel * (0.4 - 0.02 * k.run));
     // the floor under the body, eased so stairs read as a climb and not as a row of jolts
-    if (Math.abs(gy0 - this.gy) > 0.9) { this.hipY += gy0 - this.gy; this.gy = gy0; this.gv = 0; } damp(this, 'gy', 'gv', gy0, 0.17, dt);
+    // On a hill the floor keeps moving away: without its speed the eased floor trailed almost a metre behind a sprint up a mountain, the hips sank under the feet and the legs whirled round.
+    const jump = Math.abs(gy0 - this.gyLast) > 0.35 + 0.02 * sp, climb = this.gyLast == null || jump ? this.climb : clamp((gy0 - this.gyLast) / dt, -9, 9); this.gyLast = gy0; this.climb += (climb - this.climb) * (1 - Math.exp(-9 * dt)); if (sp < 0.3) this.climb = 0;
+    if (Math.abs(gy0 - this.gy) > 0.9) { this.hipY += gy0 - this.gy; this.gy = gy0; this.gv = 0; } damp(this, 'gy', 'gv', gy0 + this.climb * 0.17, 0.17, dt); this.gy = clamp(this.gy, gy0 - 0.34, gy0 + 0.34);
     const amp = moving * Math.min(1, sp / 1.4) * (0.016 * (1 - k.run) - 0.019 * k.run), osc = Math.cos(4 * Math.PI * (this.phase - k.duty / 2)); this.amp += (amp - this.amp) * (1 - Math.exp(-9 * dt));
     const tall = Math.min(Lc * 0.985, Math.sqrt(Math.max(0.01, Lc * Lc - fwd * fwd)) + 0.016 - amp * Math.cos(2 * Math.PI * k.duty)) - 0.026 * k.run;   // tall enough that the landing leg just reaches
     this.base = (this.base === undefined || this.base === null || !Number.isFinite(this.base) ? tall : this.base) + (tall - (this.base ?? tall)) * (1 - Math.exp(-10 * dt));
     let want = this.gy + G.ankle + this.base + this.amp * osc - drop;
     // the legs that carry weight set the ceiling (a step down, a wide stance) and stairs above the hip's own floor set the floor
     for (let i = 0; i < 2; i++) { const f = this.f[i]; if (f.mode === 1) continue; const sg = i2s(i), dh = Math.hypot(f.p.x - hc.x - Math.cos(C.yaw) * sg * G.hipX, f.p.z - hc.z + Math.sin(C.yaw) * sg * G.hipX), back = (hc.x - f.p.x) * Math.sin(f.yaw) + (hc.z - f.p.z) * Math.cos(f.yaw), q = this.push(f, k, back), eff = Math.max(0, dh - 1.9 * G.ankle * q), reach = f.p.y + G.ankle * (1 + 1.2 * q) + Math.sqrt(Math.max(0.05, Lc * Lc - eff * eff)); want = Math.min(want, reach); }
-    want = Math.max(want, this.gy + G.ankle + Lc * 0.45); damp(this, 'hipY', 'hipV', want, 0.05, dt); if (!Number.isFinite(this.hipY)) { this.hipY = want; this.hipV = 0; }
+    want = Math.max(want, this.gy + G.ankle + Lc * 0.45); damp(this, 'hipY', 'hipV', want + this.climb * 0.05, 0.05, dt); if (!Number.isFinite(this.hipY)) { this.hipY = want; this.hipV = 0; }
   }
   // 0..1: how far a planted foot is into its push-off
   push(f, k, back = 0) { return !this.walking ? sstep((back - 0.12) / 0.22) : sstep(((f.ps || 0) - 0.45 - 0.1 * k.run) / 0.5) ; }
@@ -187,7 +193,7 @@ export function solveBlock(ch, gait, G, w) {
     leg.up.parent.getWorldQuaternion(qP); leg.up.getWorldPosition(hip);
     // the block's ankle sits at the same sole point as the target: shift by the difference in ankle height (the pelvis is already at the right height)
     footAnkle(f, BLOCK_LEG.ankle * rs, tg);
-    pole.set(Math.sin(ch.root.rotation.y) + Math.cos(ch.root.rotation.y) * sg * 0.12, 0, Math.cos(ch.root.rotation.y) - Math.sin(ch.root.rotation.y) * sg * 0.12);
+    pole.set(Math.sin(ch.root.rotation.y) + Math.cos(ch.root.rotation.y) * sg * 0.12, 0.35, Math.cos(ch.root.rotation.y) - Math.sin(ch.root.rotation.y) * sg * 0.12);
     twoBone(hip, tg, L1, L2, pole, knee, ank);
     // thigh
     v1.copy(knee).sub(hip).normalize().applyQuaternion(qd.copy(qP).invert()); limbAngles(v1, v3); eu.set(v3.x, 0, v3.z); q1.setFromEuler(eu);

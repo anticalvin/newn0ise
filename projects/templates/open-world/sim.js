@@ -3,7 +3,12 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import { gait } from './vitals.js';
+import { WORN, tagOf } from './looks.js';
+import { pick as pickBody, colours } from './faces.js';
+import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
+import { decide, jogs, step as errand } from './habits.js';
 import {impact,respond} from './contacts.js';
 import { bodies,fleetModel,trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
@@ -18,6 +23,8 @@ import { awake, pedestrianRoad as onFoot } from './streetlife.js';
 import { walkable, stroll, stand, crossOver, gapInTraffic } from './walkway.js';
 /* people who are doing something on the spot. body moves the whole figure; limbs gives leg and knee, leg and knee, arm and elbow, arm and elbow */
 const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m.multiply(r.makeTranslation(Math.sin(T / 2) * k * .8, Math.abs(Math.sin(T)) * k - .03, 0)); if (turn) m.multiply(r.makeRotationY(Math.sin(T / 4) * turn)); };
+/* how high the seat under a sitting person is, above the floor they were put on. Plastic chairs, stools and picnic benches are all about .46 */
+export const seatOf = (a, y) => a.still?.seat != null ? a.still.seat - y : .46;
 export const LIVELY = {
   dance: { rate: 6.2, body: bounce(.06, .55), limbs: (t, h) => { const s = Math.sin(t), c = Math.cos(t / 2); return [-.34 - .26 * s, .6 + .3 * s, -.34 + .26 * s, .6 - .3 * s, h > .5 ? -1.5 + .6 * c : -.5 + .5 * s, 1.2 + .4 * s, h > .3 ? -.6 - .5 * s : -2.4 + .4 * c, 1.1 - .4 * s]; } },
   clap: { rate: 6.2, body: bounce(.018), limbs: t => { const s = Math.abs(Math.sin(t)) * .18; return [0, .04, 0, .04, -.75 - s, 1.05, -.75 - s, 1.05]; } },
@@ -32,6 +39,7 @@ const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
+import { StopRule, StopSigns } from './stops.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
 const SWIM = [0x1f6f8b, 0xd8572a, 0x1e2024, 0xe8b93a, 0x23324a, 0xc23b4e, 0x2f8f6a, 0xf1ece0, 0x7a3f8a, 0x2c6fb0];
@@ -52,15 +60,21 @@ export function reach(bins, cap) { let n = 0; for (let i = 0; i < bins.length; i
 const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Matrix4();
 /* colours from the start: given later, the material needs another shader in the middle of a drive */
 const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
+/* metres left of the middle of the road that a car drives */
+export const carSide = r => { const w = carriageWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
+/* how fast a careful driver takes a corner; c is the cosine of the angle */
+export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
+/* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
+function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
 export class Sim {
-  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
       return [id,mk(geometry,material)];
     }));
     { const {geometry,material}=trafficModel(false,true); this.fleet.distant=mk(geometry,material); this.fleet.distant.castShadow=false; }   // any car more than 110 m off
-    this.cars=this.fleet.sedan;this.taxis=this.fleet.taxi;
+    this.cars=this.fleet.sedan;this.waiting=[];
     // people are small articulated figures: head, hair, torso, two arms and two legs, each its own instanced mesh so limbs can swing. Skin, hair, shirt and trousers vary per person.
     const limbGeo = (r, l) => shade([new THREE.CapsuleGeometry(r, l - r, 2, 7).translate(0, -l / 2, 0), 1]), shinGeo = () => shade([new THREE.CapsuleGeometry(0.062, 0.33, 2, 8).translate(0, -0.19, 0), 1], [new THREE.CapsuleGeometry(.045, .15, 3, 8).rotateX(Math.PI / 2).scale(1, .9, 1).translate(0, -.385, .05), .16], [new THREE.BoxGeometry(.088, .02, .25).translate(0, -.418, .05), 2.2]), std = () => inShadow(new THREE.MeshStandardMaterial({ roughness: 0.78, vertexColors: true })), fore = () => shade([new THREE.CapsuleGeometry(.036, .19, 2, 7).translate(0, -.12, 0), 1], [new THREE.SphereGeometry(.042, 7, 6).scale(.7, 1.35, .95).translate(0, -.285, .008), 1]);
     const P = this.parts = {
@@ -84,7 +98,7 @@ export class Sim {
     this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
     this.heads = tinted(new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220));
     for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim));
+    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim)); this.stopSigns = new StopSigns(this.group, this.graph, this.stops, this.signals);
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   /* how much a street draws people, 0 to 1: the real shops, cafés, ranks and sights within 45 m of its middle */
@@ -124,13 +138,15 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
+    if (a.trip && errand(a, dt, this.time)) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
-    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(a.pace??1)) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
       if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
+    if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -139,17 +155,52 @@ export class Sim {
       dist -= room;
       const node = a.dir > 0 ? this.graph.nodes.get(a.bk) : this.graph.nodes.get(a.ak);
       if (!node) return false;
-      const here = a.dir > 0 ? a.bk : a.ak, opts = [...node.edges].filter(o => o !== e && o.cls.car && !this.graph.closed.has(o.way) && (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1)));
-      // Prefer the continuation of a numbered route at exits.
-      // A way can span an entire city block. At ordinary junctions let drivers
-      // turn instead of funnelling almost all the cars onto a handful of streets.
-      const continuation=a.kind==='car' && e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
-      const pick=towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? this.wander(a, opts) : e);
+      const here = a.dir > 0 ? a.bk : a.ak, pick = a.nx?.at === here && !this.graph.closed.has(a.nx.e.way) ? a.nx.e : this.turn(a, e, node, here); a.nx = a.nx?.e === pick && a.nx.then || null;
       if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
-      a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
+      a.pv = { e, at: here }; a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
     }
     return true;
+  }
+  /* where a driver goes at a junction */
+  turn(a, e, node, here) {
+    const opts = [...node.edges].filter(o => o !== e && o.cls.car && !this.graph.closed.has(o.way) && (!direction(o.r)||direction(o.r)===(o.a.k===here?1:-1)));
+    // Prefer the continuation of a numbered route at exits. A way can span an entire city block: at ordinary junctions let drivers turn instead of funnelling almost all the cars onto a handful of streets.
+    const continuation = e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
+    return towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? this.wander(a, opts) : e);
+  }
+  /* the way a car takes over a junction, as a few points: used to see whether two of them would meet */
+  over(from, to, at) {
+    const R = Math.min(9, from.len * .42, to.len * .42), k = from.a.k === at ? from.b.k : from.a.k, out = []; for (const s of [R + 3, R]) { const p = this.lane(from, k, from.len - Math.min(s, from.len)); if (!p) return null; out.push(p); } const F = out[1], T = this.lane(to, at, R), X = this.lane(to, at, Math.min(to.len, R + 3)); if (!T || !X) return null;
+    const x = F[2] * T[3] - F[3] * T[2]; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const q = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (q > 0 && q < R * 3.2) { cx = F[0] + F[2] * q; cz = F[1] + F[3] * q; } }
+    for (let i = 1; i < 8; i++) { const u = i / 8, v = 1 - u; out.push([v * v * F[0] + 2 * v * u * cx + u * u * T[0], v * v * F[1] + 2 * v * u * cz + u * u * T[1]]); } out.push(T, X); return out;
+  }
+  /* Right of way. A junction belongs to whoever got there first; anybody whose way does not meet theirs may go at the same time. True when this car may drive on. */
+  claim(a, e, room) {
+    const T = this.time, box = (this.boxes ||= []); if (this.swept !== T) { this.swept = T; for (let i = box.length - 1; i >= 0; i--) { const b = box[i], o = b.a, here = this.edgeOf(o), out = here === b.to && o.pv?.at === b.last; if (o.gone || o.tier !== 'near' || !this.actors.has(o.id) || T - b.t > 40 || !here || (out ? o.t * b.to.len > b.R + this.long(o) / 2 + 1 : !b.ways.has(here))) box.splice(i, 1); } }
+    if (box.some(b => b.a === a && b.ways.has(a.nx.e))) return true;
+    let from = e, n = a.nx, P = [], arms = 0; const ways = new Set([e]); for (; n; n = n.then) { const p = this.over(from, n.e, n.at); if (!p) break; P.push(...p); ways.add(n.e); let k = 0; for (const o of this.graph.nodes.get(n.at)?.edges || []) if (o.cls.car) k++; arms = Math.max(arms, k); from = n.e; if (!n.then) break; } if (!P.length || arms < 3) return true; const to = from, last = n?.at ?? a.nx.at, sure = e.len < 17 ? 99 : a.stuck || 0;   /* already between two halves: out of it, not a stop in the middle */
+    /* do not drive into a junction you cannot leave */
+    if (sure < 14) { const far = to.a.k === last ? to.b.k : to.a.k, need = 9 + this.long(a), q = this.lane(to, last, Math.min(to.len, need)); if (q) for (let k = 0; k < 9; k++) for (const b of this.cells?.get(cellOf(Math.floor(q[0] / 14) + k % 3 - 1, Math.floor(q[1] / 14) + Math.floor(k / 3) - 1)) || []) if (b !== a && (b.v || 0) < 1 && b.ak === last && b.bk === far && b.t * to.len < need + this.long(b) / 2) return false; }
+    if (sure < 9) for (const b of box) { if (b.a === a || b.from === e || Math.abs(b.P[0][0] - P[0][0]) > 70 || Math.abs(b.P[0][1] - P[0][1]) > 70) continue; if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b.a)) > 2.5) continue; for (const p of P) for (const q of b.P) if ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < 5.8) return false; }
+    box.push({ a, last, from: e, to, ways, P, t: T, R: Math.min(9, to.len * .42) }); return true;
+  }
+  /* junctions a few metres apart, as where a street meets both halves of a dual road, are one junction to a driver: the way across all of them is chosen before the first */
+  plan(a) {
+    let n = a.nx; const way = (e, from) => { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k); return A && B ? Math.atan2(B.x - A.x, B.z - A.z) : 0; }, was = way(this.edgeOf(a), a.dir > 0 ? a.ak : a.bk);
+    for (let i = 0; i < 8 && n.e.len < 17; i++) { const at = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, node = this.graph.nodes.get(at); let q = null; for (let k = 0; k < 5 && node; k++) { q = this.turn(a, n.e, node, at); if (!q || Math.cos(way(q, at) - was) > -.4) break; } /* not straight back where it came from */ if (!q || q === n.e) return; n = n.then = { e: q, at }; }
+  }
+  /* something that is not going to move soon: that is what a driver pulls out round. A queue is not. */
+  standing(b) { const T = this.time; return b.wreck > T || b.stopT > T + 1 || b.hail > T || !!b.loose || b.kerb || b.down > T; }
+  /* how sharp the corner is between two streets at a node, as the cosine: 1 straight on, 0 a square corner */
+  bend(e, o, at) { const n = this.graph.nodes.get(at), p = this.graph.nodes.get(e.a.k === at ? e.b.k : e.a.k), q = this.graph.nodes.get(o.a.k === at ? o.b.k : o.a.k); if (!n || !p || !q) return 1; const ax = n.x - p.x, az = n.z - p.z, bx = q.x - n.x, bz = q.z - n.z; return (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1); }
+  /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z]. Null when that street's end has been unloaded behind the traffic */
+  lane(e, from, d, dodge = 0) { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k), L = A && B ? Math.hypot(B.x - A.x, B.z - A.z) || 1 : 0; if (!L) return null; const hx = (B.x - A.x) / L, hz = (B.z - A.z) / L, s = carSide(e.r) - dodge; return [A.x + hx * d + hz * s, A.z + hz * d - hx * s, hx, hz]; }
+  /* round the corner instead of a jump from one lane to the next: a curve over the last and first few metres of the two streets */
+  corner(a, e) {
+    const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, gone = e.len - room, on = a.nx && room < 11, off = !on && a.pv && gone < 11; if (!on && !off) return false; const from = on ? e : a.pv.e, to = on ? a.nx.e : e, at = on ? a.nx.at : a.pv.at; if (off && (a.dir > 0 ? a.ak : a.bk) !== at) return false; const R = Math.min(9, from.len * .42, to.len * .42), d = on ? room : gone; if (d >= R || R < 1) return false;
+    const F = this.lane(from, from.a.k === at ? from.b.k : from.a.k, from.len - R, a.dodge || 0), T = this.lane(to, at, R, a.dodge || 0); if (!F || !T) return false; const x = F[2] * T[3] - F[3] * T[2], u = on ? .5 - d / R * .5 : .5 + d / R * .5; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const k = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (k > 0 && k < R * 3.2) { cx = F[0] + F[2] * k; cz = F[1] + F[3] * k; } }
+    const v = 1 - u, dx = 2 * v * (cx - F[0]) + 2 * u * (T[0] - cx), dz = 2 * v * (cz - F[1]) + 2 * u * (T[1] - cz); a.x = v * v * F[0] + 2 * v * u * cx + u * u * T[0] + (a.ox || 0); a.z = v * v * F[1] + 2 * v * u * cz + u * u * T[1] + (a.oz || 0); if (dx || dz) a.yaw = Math.atan2(dx, dz) + (a.twist || 0); return true;
   }
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
   with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; return L; }
@@ -163,24 +214,27 @@ export class Sim {
   /* Car speed with momentum. Target = the slowest of: the road's pace, the car ahead (IDM-style safe speed from the measured gap), a red or late-amber signal (the speed from which it can still stop at the line), and an active crash or hazard nearby (crawl past). Then accelerate at 2 m/s2 or brake at up to 6. */
   carSpeed(a, e, dt) {
     const T = this.time;
-    if (a.down > T || a.stopT > T || a.wreck > T) { a.v = 0; return 0; }
+    if (a.down > T || a.wreck > T) { a.v = 0; return 0; } if (a.stopT > T) return a.v = Math.max(0, (a.v || 0) - 9 * dt);
     const panic = a.panic > T, L = this.look(a), base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed * L.speed;
     if (a.v === undefined) a.v = base;
-    let vt = base; const B = 3.2;
+    let vt = base, halt = false; const B = 3.2;
     const node = this.graph.nodes.get(a.dir > 0 ? a.bk : a.ak);
     if (node && !panic) {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
         const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
         if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
-      }
+      } else if (!st) { const p = this.stops.pace(a, e, node, T, B, this.long(a) / 2); if (p < 99) { halt = true; vt = Math.min(vt, p); if (p < 1) a.redHold = T; } }
     }
     if (a.gap !== undefined) { vt = Math.min(vt, Math.sqrt((a.vl || 0) ** 2 + 2 * B * Math.max(0, a.gap - 1.5))); const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
+    if (a.nx && !panic && !halt && a.tier === 'near') { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, line = Math.min(9, e.len * .42) + this.long(a) / 2 + .6; if (room < line + 5 + a.v * a.v / (2 * B) && !(a.redHold > T - .1) && !this.claim(a, e, room)) { a.held = T; vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, room - line))); } }
+    if (a.nx && !panic) { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; a.nx.c ??= this.bend(e, a.nx.e, a.nx.at); vt = Math.min(vt, Math.sqrt(cornerSpeed(a.nx.c) ** 2 + 2 * 2.4 * Math.max(0, room - 6))); } else if (a.pv && !panic && (a.dir > 0 ? a.t : 1 - a.t) * e.len < 7) { a.pv.c ??= this.bend(a.pv.e, e, a.pv.at); vt = Math.min(vt, cornerSpeed(a.pv.c)); }   // brake for the corner, then pull away out of it
+    if (a.vc === 'taxi' && !panic && a.tier === 'near') { if (!(a.hail > T) && !(a.rest > T) && a.v > 3 && e.len * Math.min(a.t, 1 - a.t) > 14 && !/^(motorway|trunk)/.test(e.c) && this.rng(a) < dt / 26) { a.hail = T + 5 + this.rng(a) * 5; a.rest = T + 40; } if (a.hail > T) vt = 0; }   // minibus taxis stop where somebody puts a hand up
     if (a.dodge > .3) vt = Math.min(vt, 5);   // easing round a parked car
     if (a.yield !== undefined && !panic && !((a.stuck || 0) > 4)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, a.yield)));
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
-    a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined) && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // queued behind someone (not at a red): audio honks after a few seconds
-    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, -6 * dt)));
+    a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined || a.held > T - .2) && !(a.redHold > T - 0.5) && !(a.queue > T - .5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // held up by someone who is not at a red light: update() lets it go after a few seconds
+    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, (a.held > T - .1 || a.gap < 4 ? -9.5 : -6) * dt)));
     return a.v;
   }
   /* the class of a traffic car is a pure function of its id, so it survives saves and streaming without being stored */
@@ -216,7 +270,7 @@ export class Sim {
   hitByVehicle(car, brawl) {
     const T = this.time, sp = Math.abs(car.speed), out = { cars: 0, peds: 0 }; if (sp < 2.5) return out;
     const hx = Math.sin(car.yaw), hz = Math.cos(car.yaw);
-    for (const a of this.actors.values()) {
+    for (const a of [...this.actors.values(), ...(this.others?.() || [])]) {   /* guards, crews and officers can be run down like anybody */
       if (a.gone || a.tier !== 'near' || a.dead || (a.hitT || 0) > T || a.kind === 'car' && this.crash) continue;
       const force=impact(car,a,this.origin);
       if(force<2.5 || a.down>T)continue;
@@ -244,12 +298,14 @@ export class Sim {
   place(a) {
     if (a.loose) { a.x = a.loose.x; a.z = a.loose.z; a.yaw = a.loose.yaw; return true; }   // struck: it goes where the crash sent it (crash.js)
     if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
+    if (a.trip) { a.x = a.trip.x + (a.ox || 0); a.z = a.trip.z + (a.oz || 0); a.yaw = a.trip.yaw + (a.twist || 0); return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
     if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { p.x += Math.cos(p.yaw) * a.by; p.z -= Math.sin(p.yaw) * a.by; } a.x = p.x + (a.ox || 0); a.z = p.z + (a.oz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
-    const width=carriageWidth(e.r),lanes=laneInfo(e.r).lanes;
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?Math.min(width*.5*(1-1/Math.max(1,lanes)),lanes>=3&&parkingOffset(e.r)!=null?parkingOffset(e.r)-2:99)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
+    if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
+    const width=carriageWidth(e.r);
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?carSide(e.r)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz) + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
@@ -263,11 +319,11 @@ export class Sim {
   }
   update(dt, fx, fz) {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
-    const cells = new Map(), over = [];
+    const cells = new Map(), over = [], taxis = [];
     /* somebody far off is looked at twice a second, not every frame: that is what lets a whole city be out there. A jump of yours wakes them all. */
-    const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; this.lx = fx; this.lz = fz;
+    const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; if (jump) this.landed = this.time; /* people come and go where you are not looking: only while a place is being filled for the first time may they appear in front of you */ const watched = (a, d) => d < 190 && this.time - (this.landed || 0) > 4 && !!this.sight?.(a.x, a.z, d); this.lx = fx; this.lz = fz;
     for (const a of this.actors.values()) {
-      if (a.gone) continue; if (a.nap > this.time && a.tier === 'far' && !jump) { S.far++; continue; }
+      if (a.inside > this.time) { a.tier = 'far'; S.far++; continue; } if (a.gone) continue; if (a.nap > this.time && a.tier === 'far' && !jump) { S.far++; continue; }
       // Stored procedural actors from older sessions may have been assigned to a
       // motorway ramp. Leave those coordinates unrendered; do not teleport them.
       const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!(onFoot(route)&&walkable(this.graph,route))){a.tier='far';S.far++;continue;}
@@ -278,37 +334,48 @@ export class Sim {
         tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
         a.px=a.x; a.pz=a.z; a.last=this.time;
       } else { S.far++; continue; } }
-      if (a.still && !awake(a.still.from, a.still.to, this.hour ?? 12) && !a.rig && d > 50) tier = 'far';
+      if (a.still && !a.rig && tier !== 'far') { const up = awake(a.still.from, a.still.to, this.hour ?? 12); if (up ? a.tier === 'far' && a.met && watched(a, d) : d > 50 && !(a.tier !== 'far' && watched(a, d))) tier = 'far'; if (!up && tier === 'far') a.met = true; }
       if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
-        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80)tier='far';
+        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
       }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time;a.nap=this.time+.4+a.hue*.25; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (tier === 'near') { a.slow = false; if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
+      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12);
+      if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
-      else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
+      else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
-    this.cells = cells;
+    this.cells = cells; this.waiting = taxis; if ((this.spaced ||= 0) < this.time) { this.spaced = this.time + .25; this.space(); }
     this.contacts(cells);
     for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get(cellOf(Math.floor(p.x / 14) + i, Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
-      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; this.goRound(a, hx, hz, dt);
+      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; let lead = null;  if (a.skip && (a.skipT < this.time || a.skip.gone)) a.skip = null; if (a.v < .3 && a.ahead && !a.skip) { let q = a.ahead, least = true, n = 0; while (q && q !== a && n++ < 9) { if (q.id < a.id || q.v > .3) least = false; q = q.ahead; } if (q === a && least) { a.skip = a.ahead; a.skipT = this.time + 5; } }   /* each waiting for the next, all the way round: one of them goes */
+      if (a.stuck > 5 && a.ahead && this.standing(a.ahead)) { a.free = this.time + 12; a.stuck = 0; a.pass = a.ahead; } if (a.pass && (!(a.free > this.time) || a.pass.gone)) a.pass = null; a.ahead = null; if (a.far && a.far[2] !== a.pass && a.far[2] !== a.skip) { a.far[0] = Math.min(a.far[0], a.far[0] + ((a.far[2].v || 0) - (a.v || 0)) * dt); a.gap = Math.max(-1, a.far[0]); a.vl = a.far[2].v || 0; lead = a.ahead = a.far[2]; } this.goRound(a, hx, hz, dt);
       if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
       if (this.foot) { const gap = seesWalker(a, this.foot, hx, hz); if (gap !== null && !(this.actorFloor && Math.abs(this.actorFloor(a) - this.foot.y) > 1.65)) { a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.5)); if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = 0; } } }   // and so are you on foot: a driver stops for someone in the lane, though not in no distance at all; a frightened one comes faster and needs more of it
-      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - (this.long(a) + this.long(b)) / 2; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; } } } }
+      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const same = Math.sin(b.yaw) * hx + Math.cos(b.yaw) * hz; if (same < -.2 || same < .5 && (a.bends || b.bends) && (b.v || 0) > .4) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - (this.long(a) + this.long(b)) / 2; if (b === a.skip || b === a.pass && Math.abs(a.dodge || 0) > 1.6) continue; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; lead = a.ahead = b; } } } }
+      if (lead && a.gap < 5 && (lead.redHold > this.time - .5 || lead.queue > this.time - .5 || lead.held > this.time - .5)) a.queue = this.time;   // waiting behind someone at a red light is not being stuck; two cars blocking each other is, and after seven seconds one of them goes
     }
   }
+  /* further out nobody looks round; a driver there keeps off the car in front on the same street, which is enough for them not to arrive on top of each other */
+  space() {
+    const on = this.lanes ||= new Map(); on.clear(); for (const a of this.actors.values()) { if (a.kind !== 'car' || a.gone || a.kerb || a.loose || a.tier !== 'medium' && a.tier !== 'near') continue; const k = a.dir > 0 ? a.ak + '>' + a.bk : a.bk + '>' + a.ak; (on.get(k) || on.set(k, []).get(k)).push(a); a.far = null; }
+    const go = a => a.dir > 0 ? a.t : 1 - a.t; for (const l of on.values()) l.sort((a, b) => go(a) - go(b));
+    for (const l of on.values()) { const e = this.edgeOf(l[0]); if (e) for (let i = 0; i < l.length; i++) { const a = l[i]; let b = l[i + 1], d = b && (go(b) - go(a)) * e.len; if (!b) { let n = a.nx, room = (1 - go(a)) * e.len; for (; n && room < 70; n = n.then) { const f = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, q = on.get(n.at + '>' + f)?.[0]; if (q && q !== a) { b = q; d = room + go(q) * n.e.len; break; } room += n.e.len; } } if (b) a.far = [d - (this.long(a) + this.long(b)) / 2, b.v || 0, b]; } }
+  }
   /* the car you left at the kerb (or in the lane): drivers pull out round it and back in. `parked` is null while you drive it, then it is a leader like any other. */
+  /* a.pass: the car that has blocked this one for seven seconds; they pull out round that too, slowly */
   goRound(a, hx, hz, dt) {
-    const b = this.parked; let want = 0, snap = false;
-    if (b) { const rx = b.x - a.x, rz = b.z - a.z, fwd = rx * hx + rz * hz, left = rx * hz - rz * hx + -(a.dodge || 0); if (fwd > -7 && fwd < 20 && Math.abs(left) < 2.7 && !(this.actorFloor && Math.abs(this.actorFloor(a) - b.y) > 1.65)) { want = Math.min(4.4, 2.7 - left); snap = Math.abs(fwd) < 6 && !a.dodge; } }
+    let want = 0, snap = false;
+    for (const b of [this.parked, a.pass]) if (b) { const rx = b.x - a.x, rz = b.z - a.z, fwd = rx * hx + rz * hz, left = rx * hz - rz * hx + -(a.dodge || 0); if (fwd > -7 && fwd < 20 && Math.abs(left) < 2.7 && !(this.actorFloor && Math.abs(this.actorFloor(a) - b.y) > 1.65)) { want = Math.max(want, Math.min(4.4, 2.7 - left)); snap = Math.abs(fwd) < 6 && !a.dodge && b === this.parked; } }
+    if (!want && a.hail > this.time) want = -.95;
     const d = want - (a.dodge || 0); a.dodge = snap ? want : Math.abs(d) < .01 ? want : (a.dodge || 0) + Math.sign(d) * Math.min(Math.abs(d), 1.7 * dt);
   }
   /* cars that cross paths: the later id gives way, and bodies that still meet push each other apart. A slow touch is a pause; a hard one leaves both standing with the crash other drivers slow for. */
@@ -326,7 +393,7 @@ export class Sim {
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc=0,np=0,ns=0;const seen=viewTest(camera);
+    let nc=0,np=0,ns=0;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0;
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && !a.rig) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
@@ -342,7 +409,7 @@ export class Sim {
       }
       else { if (a.rig || np + ns >= 640) continue; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height);
+    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
@@ -380,7 +447,7 @@ export class Sim {
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const up1 = !(a.down > this.time), pose = up1 ? a.still?.pose : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
-    const sit = pose === 'sit' || pose === 'bench', hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; if (sit) base.multiply(rot.makeTranslation(0, -0.4, 0));
+    const sit = pose === 'sit' || pose === 'bench', hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
     const arm = (up, lo, ox, ang, bend) => { limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
@@ -389,13 +456,20 @@ export class Sim {
     else if (lie) { leg(P.legL, P.shinL, -.1, a.hue > .5 ? -.75 : -.02, a.hue > .5 ? 1.45 : .04); leg(P.legR, P.shinR, .1, -.02, .04); arm(P.armL, P.foreL, -.25, .06, .1); arm(P.armR, P.foreR, .25, a.hue > .3 ? .06 : -2.7, a.hue > .3 ? .1 : 1.2); }
     else if (catching) { const w = Math.sin(this.time * 3.3 + a.seed % 7) * .16; leg(P.legL, P.shinL, -.14, -.16, .28); leg(P.legR, P.shinR, .14, .1, .22); arm(P.armL, P.foreL, -.23, -.75 + w, .95); arm(P.armR, P.foreR, .23, -.75 + w, .95); }
     else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, la, le); arm(P.armR, P.foreR, .23, ra, re); }
-    else if (sit) { leg(P.legL, P.shinL, -0.12, -1.5, 1.5); leg(P.legR, P.shinR, 0.12, -1.5, 1.5); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
+    else if (sit) { leg(P.legL, P.shinL, -0.12, F.leg, F.shin); leg(P.legR, P.shinR, 0.12, F.leg, F.shin); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
     else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
+    const body = this.bodyOf(a); if (body) {
+      const C = a.paint ||= Object.fromEntries(Object.entries(colours(body, a.id)).map(([k, v]) => [k, new THREE.Color(v)])); P.head.setColorAt(i, C.skin); P.foreL.setColorAt(i, C.skin); P.foreR.setColorAt(i, C.skin); P.hair.setColorAt(i, C.hair);
+      P.torso.setColorAt(i, C.top); P.armL.setColorAt(i, C.top); P.armR.setColorAt(i, C.top); P.legL.setColorAt(i, C.leg); P.legR.setColorAt(i, C.leg); P.shinL.setColorAt(i, C.shin); P.shinR.setColorAt(i, C.shin); return;
+    }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
     P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.foreL.setColorAt(i, c); P.foreR.setColorAt(i, c); if (beach) { P.armL.setColorAt(i, c); P.armR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c); } P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
-    P.torso.setColorAt(i, c.setHex(SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); if (beach) { P.torso.setColorAt(i, c.setHex(SWIM[Math.floor(h('s') * SWIM.length)])); P.legL.setColorAt(i, c.setHex(SWIM[Math.floor(h('t') * SWIM.length)])); P.legR.setColorAt(i, c); return; } P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
+    const rough = a.still?.kind === 'rough'; P.torso.setColorAt(i, c.setHex(rough ? WORN.jacket[Math.floor(h('s') * 5)] : SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); if (beach) { P.torso.setColorAt(i, c.setHex(SWIM[Math.floor(h('s') * SWIM.length)])); P.legL.setColorAt(i, c.setHex(SWIM[Math.floor(h('t') * SWIM.length)])); P.legR.setColorAt(i, c); return; } P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
     const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c);
   }
+  /* who this is, decided once and kept (faces.js). Nothing without the wardrobe: node, and people in swimwear, who never get the full body. */
+  bodyOf(a) { const L = this.bodies; if (!L || a.still?.beach) return null; if (a.face0 === undefined) { a.face0 = pickBody(L, a.id, tagOf(a.still), this.usedBodies ||= new Map()); a.paint = null; } return L[a.face0]; }
+  palette(a) { const b = this.bodyOf(a); if (!b) return null; const c = colours(b, a.id), n = h => parseInt(h.slice(1), 16); return { jacket: n(c.top), pants: n(c.leg), skin: n(c.skin), hair: n(b.hair), trim: n(c.shoe) }; }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }

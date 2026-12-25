@@ -48,14 +48,14 @@ export function yards(t,H,bi){
   const {fronts,index}=t.lots,parts=[],occupied=new Set();
   for(const [id,lot] of fronts){
     const {wood,beach}=lot;
-    for(const face of [lot.front,lot.rear]){
+    for(const face of [lot.front]){   // what is behind the house is laid out by plots.js
       if(!face)continue;
-      const rear=face===lot.rear,{x,z,nx,nz,len}=face;
+      const {x,z,nx,nz,len}=face;
       const half=Math.min(len*.45,beach?6:4.3);
       const point=(a,d)=>[x+a*nz+nx*d,z-a*nx+nz*d];
       const ground=H(x,z),keys=[];
       let depth=0;
-      for(let d=.6;d<=(rear?5.4:wood?2.5:5);d+=.6){
+      for(let d=.6;d<=(wood?2.5:5);d+=.6){
         let clear=true;
         for(let a=-half;a<=half+.01;a+=half/3){
           const [u,v]=point(a,d),key=Math.round(u)*1024+Math.round(v);
@@ -66,26 +66,14 @@ export function yards(t,H,bi){
         if(!clear)break;
         depth=d;
       }
-      if(depth<(rear?2.3:1.1))continue;
+      if(depth<1.1)continue;
       for(const key of keys)occupied.add(key);
       const box=(a,d,y,w,h,l,color)=>{
         const [u,v]=point(a,d);
         parts.push([u,H(u,v)+y,v,Math.atan2(nx,nz),w,h,l,color]);
       };
       const lawn=id%2?0x788650:0x859657;
-      for(let d=.3;d<depth;d+=.6)box(0,d,-.11,half*2,.27,.61,rear&&d<1.3?0xb59d82:lawn);
-      if(rear){
-        box(0,depth,.48,half*2,1.19,.14,timber);
-        for(const s of [-1,1]){
-          box(s*half,depth/2,.43,.12,1.13,depth,timber);
-          box(s*(half-.42),depth-.52,.38,.76,.82,.78,0x465f38);
-        }
-        if(half>2){
-          box(0,1,.68,1.62,.09,.74,0xaa865e);
-          for(const s of [-1,1])box(.64*s,1,.32,.11,.7,.56,timber);
-        }
-        continue;
-      }
+      for(let d=.3;d<depth;d+=.6)box(0,d,-.11,half*2,.27,.61,lawn);
       const bays=Math.max(1,Math.round(len/2.95)),door=bays%2?0:face.sign*len/(2*bays);
       const roof=wood?[0x4a6866,0x975244,0x586373][id%3]:iron;
       const porch=Math.min(depth-.12,wood?1.52:1.1);

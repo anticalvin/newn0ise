@@ -24,6 +24,9 @@ export function mediaApps(host) {
     { id: 'music', title: 'Pulse', onOpen(os, page) { page.tab = mu.mode || 'music'; },
       live: () => mu.on,
       draw(os, k, page) { const P = k.P; let y = k.segmented('mu-tab', [['music', 'Library'], ['radio', 'Radio']], page.tab, 100, v => { page.tab = v; mu.mode = v; });
+        const wide = page.tab === 'radio' && host.radio?.();   // out in South Africa the phone picks up the real stations
+        if (wide) { const cur = wide.list.find(s => s.id === wide.now); k.rect(17, y + 6, 326, 92, P.card, 18); k.text(cur ? cur.name : 'Radio off', 180, y + 50, 22, cur ? P.accent : P.text, 700, 'center'); k.text(cur ? cur.sub : 'Pick a station', 180, y + 76, 13, P.muted, 500, 'center'); y += 108;
+          y = k.startScroll(y, 676); if (cur) y = k.row('st-off', 'Turn off', y, () => host.tuneRadio('off'), { icon: 'radio', chevron: false, h: 48 }) + 6; y = k.section('Stations', y); for (const s of wide.list) y = k.row('st-' + s.id, s.name, y, () => host.tuneRadio(s.id), { icon: 'radio', sub: s.sub, value: s.id === wide.now ? 'On' : '', valueColor: P.accent, chevron: false, h: 56 }); k.endScroll(y); return; }
         if (page.tab === 'radio') { const cur = STATIONS.find(s => s.track === mu.i) || STATIONS[0], on = mu.on && mu.mode === 'radio'; k.rect(17, y + 6, 326, 120, P.card, 18); k.text(on ? cur.mhz.toFixed(1) : '— — —', 180, y + 60, 46, P.text, 200, 'center'); k.text(on ? cur.name : 'Radio off', 180, y + 100, 14, on ? P.accent : P.muted, 650, 'center');
           // dial: stations along a ruler, needle at the tuned one
           const dx = 40, dw = 280, dy = y + 116; for (let i = 0; i <= 28; i++) k.rect(dx + i * dw / 28, dy - (i % 4 === 0 ? 8 : 4), 1.2, i % 4 === 0 ? 8 : 4, P.border); if (on) { const f = (cur.mhz - 88) / 14; k.rect(dx + dw * f - 1, dy - 16, 2.4, 18, P.accent, 1); }

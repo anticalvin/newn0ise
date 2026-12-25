@@ -248,7 +248,7 @@ export function instantiate(T, ch) {
           if (role.startsWith('upLeg.')) {
             bone.parent.updateWorldMatrix(true, false); gHip.copy(bone.position).applyMatrix4(bone.parent.matrixWorld).applyMatrix4(rinv);
             footAnkle(f, G.ankle * rs, gTg).applyMatrix4(rinv);
-            const ry = ch.root.rotation.y, sgn = lk === 'R' ? -1 : 1; gPole.set(sgn * 0.12, 0, 1);
+            const ry = ch.root.rotation.y, sgn = lk === 'R' ? -1 : 1; gPole.set(sgn * 0.12, 0.35, 1);
             const rr = rest.get(role), la = G.L1, lb = G.L2; void ry; void rr;
             twoBone(gHip, gTg, la, lb, gPole, I.K.set(0, 0, 0), I.A); I.on = true;
             d2.lerp(tmp.copy(I.K).sub(gHip).normalize(), gw).normalize();

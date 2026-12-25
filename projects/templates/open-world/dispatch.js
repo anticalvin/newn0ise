@@ -18,7 +18,7 @@ export function routeFor(graph, start, kind, seed = 0) {
   }
   options.sort((a,b)=>a.cost-b.cost);
   for(const {n} of options.slice(0,10)){
-    const path = graph.route(start,n,{maxNodes:3500});
+    const path = graph.route(start,n,{maxNodes:24000});
     if(!path || path.length<3 || distance(path[0],start)>85) continue;
     let length=0, last=0;
     const gates=[];

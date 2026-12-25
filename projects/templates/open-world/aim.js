@@ -1,0 +1,88 @@
+// Looking and aiming on foot in the open world. One click in the world takes the mouse, so you look by moving it; Esc gives it back. Left is fire (or punch, or paint), held right is aim, in any order.
+// The camera sits over the right shoulder whenever something is in your hands, so you never stand under your own mark, and comes in smoothly when you aim. The mark is as wide as the shot really spreads.
+import * as THREE from 'three';
+import { geoModeAllowed } from '../../../src/core/geo-pad.mjs';
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+/* what each gun does to your view: kick up and sideways (rad), how fast it settles, how far it comes in, and its own mark */
+export const FEEL = {
+  pistol: { up: .013, side: .005, settle: 9, zoom: 15, mark: 'three' }, revolver: { up: .034, side: .009, settle: 6.5, zoom: 17, mark: 'chevron' }, smg: { up: .0068, side: .0072, settle: 10, zoom: 13, mark: 'brackets' },
+  rifle: { up: .0095, side: .0042, settle: 9, zoom: 24, mark: 'cross' }, shotgun: { up: .046, side: .012, settle: 5.5, zoom: 10, mark: 'ring' }, spray: { up: 0, side: 0, settle: 9, zoom: 8, mark: 'dot' },
+};
+/* half the angle a shot can leave the mark by. Standing and aiming is tight; walking opens it a little, not a lot: you can fight on the move. */
+export function spreadOf(D, { aim = 0, speed = 0, bloom = 0 } = {}) { const pellets = (D.pellets || 1) > 1; return D.spread * lerp(pellets ? 1 : .62, (pellets ? .72 : .2) * (D.aim ?? 1), aim) * (1 + bloom * .7 + Math.min(1, speed / 5) * lerp(.45, .3, aim)); }
+/* A shot that passes close by somebody goes to them, a little: more from the hip, hardly at all along the sights. dir is a unit vector; people: [{ x, y0, y1, z }] measured from the eye. Returns who it leaned to, or null. */
+export function lean(dir, people, aim = 0, range = 60) {
+  const cone = lerp(.052, .016, aim); let best = null, gap = cone;
+  for (const p of people) {
+    const flat = Math.hypot(p.x, p.z); if (flat < 1 || flat > range || (p.x * dir.x + p.z * dir.z) <= 0) continue; const h = Math.hypot(dir.x, dir.z) || 1e-6, y = clamp(dir.y / h * flat, p.y0, p.y1), L = Math.hypot(flat, y), x = p.x / L, Y = y / L, z = p.z / L;
+    const a = Math.acos(clamp(x * dir.x + Y * dir.y + z * dir.z, -1, 1)); if (a < gap) { gap = a; best = { p, x, y: Y, z }; }
+  }
+  if (!best) return null; const k = lerp(.8, .55, aim) * (1 - gap / cone * .35); dir.x = lerp(dir.x, best.x, k); dir.y = lerp(dir.y, best.y, k); dir.z = lerp(dir.z, best.z, k); const n = Math.hypot(dir.x, dir.y, dir.z); dir.x /= n; dir.y /= n; dir.z /= n; return best.p;
+}
+/* a value that glides to where it should be without a jolt at either end: [value, speed] */
+export function glide(s, to, time, dt) { const w = 2 / Math.max(.01, time), x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = s[0] - to, t = (s[1] + w * d) * dt; s[1] = (s[1] - w * t) * e; s[0] = to + (d + t) * e; return s[0]; }
+/* the mark for a gun: `gap` in pixels from the middle to where the shot can land, `aim` 0..1, `hit` null | 'hit' | 'hurt' | 'down' */
+export function mark(kind, gap, aim, hit) {
+  const g = clamp(gap, 3, 46), n = v => v.toFixed(1), l = lerp(10, 7, aim), dot = `<circle r="${n(lerp(1.3, 1.7, aim))}" fill="#fff"/>`; let d = '', more = '';
+  if (kind === 'three') d = `M${n(-g - l)} 0H${n(-g)}M${n(g)} 0H${n(g + l)}M0 ${n(g)}V${n(g + l)}`;
+  else if (kind === 'chevron') { d = `M${n(-g - l)} ${n(l * .55)}L${n(-g)} 0M${n(g + l)} ${n(l * .55)}L${n(g)} 0M0 ${n(g + 2)}V${n(g + l + 4)}`; }
+  else if (kind === 'cross') d = `M${n(-g - l - 3)} 0H${n(-g)}M${n(g)} 0H${n(g + l + 3)}M0 ${n(g)}V${n(g + l + 3)}M0 ${n(-g)}V${n(-g - l - 3)}`;
+  else if (kind === 'brackets') { const h = l * .8; d = `M${n(-g + 1)} ${n(-h)}H${n(-g - 4)}V${n(h)}H${n(-g + 1)}M${n(g - 1)} ${n(-h)}H${n(g + 4)}V${n(h)}H${n(g - 1)}`; }
+  else if (kind === 'ring') { const r = Math.max(12, g); d = [45, 135, 225, 315].map(a => { const p = q => [r * Math.cos((a + q) * Math.PI / 180), r * Math.sin((a + q) * Math.PI / 180)].map(n).join(' '); return `M${p(-32)}A${n(r)} ${n(r)} 0 0 1 ${p(32)}`; }).join(''); }
+  if (hit) { const c = hit === 'down' ? '#ff5a4d' : hit === 'hurt' ? '#ffc24a' : '#ffffff', a = 7, b = hit === 'down' ? 17 : 14; more = `<path d="M${a} ${a}L${b} ${b}M${-a} ${a}L${-b} ${b}M${a} ${-a}L${b} ${-b}M${-a} ${-a}L${-b} ${-b}" stroke="${c}" stroke-width="${hit === 'down' ? 3.2 : 2.4}"/>`; }
+  return `<svg viewBox="-70 -70 140 140" width="140" height="140" fill="none" stroke-linecap="round">${d ? `<path d="${d}" stroke="#000" stroke-opacity=".38" stroke-width="4"/><path d="${d}" stroke="#fff" stroke-width="2"/>` : ''}${dot}${more}</svg>`;
+}
+
+export class Aim {
+  constructor(world) { this.w = world; this.out = [0, 0]; this.in = [0, 0]; this.kick = [0, 0]; this.mine = false; this.l = this.r = false; this.over = 0; this.hit = null; this.hitT = 0; this.v = new THREE.Vector3(); }
+  get armed() { return this.w.brawl.weapon !== 'fists'; }
+  get canvas() { return this.w.a.renderer?.domElement || this.w.a.canvas; }
+  get locked() { return !!document.pointerLockElement && document.pointerLockElement === this.canvas; }
+  /* may the mouse belong to the game right now? */
+  free() { const w = this.w; return geoModeAllowed(w) && w.mode === 'play' && !w.god && !w.home?.computer; }
+  bind() {
+    if (this.bound) return; this.bound = true;
+    const ev = e => this.buttons(e); for (const n of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup']) addEventListener(n, ev, true);
+    addEventListener('mousemove', e => { if (this.locked && this.w.active) this.look(e.movementX, e.movementY); });
+    addEventListener('blur', () => this.drop());
+    document.addEventListener('pointerlockchange', () => {
+      if (this.locked) { this.had = true; return; } this.drop(); const was = this.had, mine = this.mine; this.had = this.mine = false;
+      if (was && !mine && this.w.active && this.free() && document.hasFocus()) this.w.shell?.pause?.(true);   // Esc: the browser keeps that key for itself, so opening the menu is done here
+    });
+  }
+  take() { const c = this.canvas; if (!c?.requestPointerLock || this.locked || matchMedia('(pointer:coarse)').matches) return; try { c.requestPointerLock()?.catch?.(() => {}); } catch { /* refused: dragging still looks around */ } }
+  give() { if (this.locked) { this.mine = true; document.exitPointerLock(); } }
+  drop() { const B = this.w.brawl; if (this.l) B.held = false; if (this.r) B.aiming = B.guard = false; this.l = this.r = false; }
+  /* which buttons are down is read from every mouse event: a second button pressed while the first is held sends no event of its own, and a release can get lost */
+  buttons(e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return; const w = this.w, B = w.brawl, here = e.target === this.canvas || this.locked; if (!w.active) return;
+    if (e.type === 'pointerdown' && here && this.free() && !this.locked) { this.take(); if (!this.armed) return; }   // the first click with empty hands only takes the mouse
+    const ok = B.canAttack(), l = !!(e.buttons & 1) && ok && (this.l || here) && (this.armed || this.locked), r = !!(e.buttons & 2) && ok && (this.r || here);
+    if (r !== this.r) { this.r = r; B.aiming = r && this.armed; B.guard = r && !this.armed; }
+    if (l !== this.l) { this.l = l; B.held = l; if (l) B.trigger(); }
+  }
+  /* mouse travel to view, slower along the sights and slower still while the mark is on somebody */
+  look(mx, my) {
+    if (!this.free()) return; const s = window.__n0look ?? 1, k = .0021 * s * lerp(1, this.w.brawl.weapon === 'spray' ? .8 : .52, this.in[0]) * (this.armed && this.over > 0 ? .62 : 1), c = this.w.a.cam; mx = clamp(mx, -180, 180); my = clamp(my, -180, 180);
+    c.yaw -= mx * k; c.pitch = clamp(c.pitch + my * k, this.low(), 1.45);
+  }
+  /* how far up you can look: all the way on foot, hardly at all behind a car */
+  low() { const w = this.w; return w.driving || w.tour?.mode || w.launch?.root.visible || w.god ? .03 : -.95; }
+  shot(id, steady = 1) { const F = FEEL[id] || FEEL.pistol, k = steady * lerp(1, .8, this.in[0]); this.kick[0] += F.up * k; this.kick[1] += (Math.random() - .5) * 2 * F.side * k; }
+  struck(what) { const rank = { hit: 1, hurt: 2, down: 3 }; if (this.hitT > 0 && rank[what] < rank[this.hit]) return; this.hit = what; this.hitT = what === 'down' ? .34 : .22; }
+  /* every frame, before the camera is placed */
+  update(dt) {
+    const w = this.w, B = w.brawl, c = w.a.cam; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
+    glide(this.out, foot && this.armed && !w.walker.swimming ? 1 : 0, .28, dt); glide(this.in, foot && this.armed && B.aiming ? 1 : 0, B.aiming ? .15 : .22, dt); this.hitT = Math.max(0, this.hitT - dt); this.over = Math.max(0, this.over - dt);
+    /* the kick goes into the view quickly and three quarters of it comes back by itself */
+    const F = FEEL[B.weapon] || FEEL.pistol, q = 1 - Math.exp(-26 * dt); for (const i of [0, 1]) { const d = this.kick[i] * q; this.kick[i] -= d; if (i) c.yaw += d; else c.pitch = Math.max(this.low(), c.pitch - d); this.back = this.back || [0, 0]; this.back[i] += d * .75; const r = this.back[i] * (1 - Math.exp(-F.settle * dt)); this.back[i] -= r; if (i) c.yaw -= r; else c.pitch += r; }
+    if ((this.scan = (this.scan || 0) - dt) < 0 && this.out[0] > .5) { this.scan = .08; const cam = w.a.camera, d = cam.getWorldDirection(this.v).clone(); if (lean(d, B.marks(cam.position), this.in[0])) this.over = .16; }
+  }
+  /* the view: how far it sits to the right, how far back, how high, and the lens */
+  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray'; return { side: (can ? .62 : .5) * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: .1 * o + .06 * i, zoom: F.zoom * i }; }
+  draw(el, D, fov) {
+    const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
+    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray') { const p = w.graffiti.nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
+  }
+}

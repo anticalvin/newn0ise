@@ -10,7 +10,7 @@ export const LOBBY = {
   front: 5, half: 4.82, back: -7.2, door: .98, lift: [0, -6.06], leaf: -4.92,
   solid: [[-3, 4.91, 1.98, .09], [3, 4.91, 1.98, .09], [-2.91, -4.91, 2.09, .09], [2.91, -4.91, 2.09, .09], [-1.05, -6.1, .05, 1.2], [1.05, -6.1, .05, 1.2], [-3, -2.24, 1.36, .42], [-3.25, -4.6, 1.5, .25], [3.15, -1.9, 1.1, .48], [3.15, 2.8, 1.1, .48], [3.15, .48, .62, .4], [-3.8, 3.6, .42, .42], [4.2, -3.7, .42, .42]],
   shut: [0, -4.92, .74, .06],
-  spots: [[-3, -1.3, 1.6, 'Talk to reception', 'host'], [-3.1, -3.75, 1, 'Check your post', 'post'], [3.15, -1, 1.2, 'Sit for a while', 'rest'], [0, -6.06, 1, 'Go up', 'up']],
+  spots: [[-3, -1.3, 1.6, 'Talk to reception', 'host'], [-3.1, -3.75, 1, 'Check your post', 'post'], [3.15, -1, 1.2, 'Sit for a while', 'rest'], [0, -6.06, 1, 'Go up', 'up'], [2.7, -4.2, 1, 'Go to the parking level', 'park']],
 };
 export const FLATS = {
   jozi: { half: 3, front: 3.4, back: -3.4, high: 2.55, enter: [2.0, 2.7], face: Math.PI, hole: [0, -3.6, 3, .9],
@@ -28,12 +28,16 @@ export const ROOF = {
   solid: [[-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5], [0, 15.25, 4.3, .15], [-4.15, 13.2, .15, 2.2], [4.15, 13.2, .15, 2.2], [-2.75, 11.15, 1.55, .15], [2.75, 11.15, 1.55, .15], ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .34, .95]), ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .5, .5])],
 };
 export const roofFloor = (u, v) => { if (v < 7.7) return 0; if (Math.abs(u) < 1.2) { if (v > 10.05 && v < 10.4) return -.05; if (v >= 10.4 && v < 10.75) return .24; if (v >= 10.75 && v < 11.3) return ROOF.rim; if (v >= 11.3 && v < 11.8) return .1; } return Math.abs(u) < 4 && v >= 11.3 && v < 15.1 ? ROOF.bed : ROOF.deck; };
+/* is (u, v) over the water of the roof pool? */
+export const inPool = (u, v) => Math.abs(u) < 3.95 && v > 11.85 && v < 15.05;
 /* push a point out of boxes it is inside, each time along the shorter way */
 export function clear(u, v, list, r = .3) { for (const [a, b, w, d] of list) { const x = u - a, z = v - b, W = w + r, D = d + r; if (Math.abs(x) >= W || Math.abs(z) >= D) continue; if (W - Math.abs(x) < D - Math.abs(z)) u = a + (x < 0 ? -W : W); else v = b + (z < 0 ? -D : D); } return [u, v]; }
 export function inLobby(u, v, open) { [u, v] = clear(u, v, open ? LOBBY.solid : [...LOBBY.solid, LOBBY.shut]); const L = LOBBY, r = .3, out = v > 4.62; const w = out ? L.door - r : v < -4.7 ? .82 - r : L.half - r; return [Math.max(-w, Math.min(w, u)), Math.max(L.back + r, Math.min(5.8, v))]; }
 export function onRoof(u, v) { const gate = v < ROOF.near; if (!gate) [u, v] = clear(u, v, ROOF.solid); const w = gate ? ROOF.gate - .3 : ROOF.half - .3; return [Math.max(-w, Math.min(w, u)), Math.max(7, Math.min(ROOF.far - .3, v))]; }
 export const toWorld = (h, u, v) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle); return { x: h.x + u * c + v * s, z: h.z - u * s + v * c }; };
 export const toHome = (h, x, z) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle), a = x - h.x, b = z - h.z; return [a * c - b * s, a * s + b * c]; };
+/* a level landing before the glass, on a street that slopes: how much of it there is at a spot, 1 at the door and nothing out by the kerb. u, v from the street door */
+export const landing = (u, v) => { const f = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); return v < -.4 ? 0 : f((4.6 - v) / 2.8) * f((8 - Math.abs(u)) / 2.6); };
 /* the lift: seconds for the doors, seconds on the way, and what the panel says */
 /* the ground in front of a home's street door, from the glass to the kerb: nothing is ever put there */
 export const doorway = (x, z, r = 0) => { for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r) return true; } return false; };

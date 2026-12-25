@@ -87,7 +87,7 @@ export class Response {
   }
   // While the chest descends, reach along the fall direction. Targets are
   // world-space rotations for the existing torque-limited shoulder motors.
-  protect(rig,dt) {
+  protect(rig,dt,part) {
     const v=rig.parts.torso.linvel();
     const speed=Math.hypot(v.x,v.z);
     if (v.y>-.35 || speed<.2) return;
@@ -98,7 +98,7 @@ export class Response {
       rig.target['upperArm'+side].slerp(target,1-Math.exp(-dt*13));
       rig.target['forearm'+side].slerp(target,1-Math.exp(-dt*10));
     }
-    rig.drive(dt);
+    rig.drive(dt,part);
   }
   release(velocity) {
     const speed = velocity.length();

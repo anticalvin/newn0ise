@@ -154,7 +154,7 @@ export const GOODS = {
   all: [['Loaf of bread', 18, 20], ['Cold drink', 14, 10], ['Biltong', 45, 30], ['First aid kit', 120, 200]]
 };
 export const goods = region => [...(GOODS[region] || []), ...GOODS.all];
-export const SPAZAS = ['Mama Zodwa\u2019s', 'Thandi\u2019s Tuck Shop', 'Masakhane Spaza', 'Kwa Bra Joe', 'Siyabonga Cash Store', 'Ubuntu Corner', 'Two Brothers Spaza', 'Gogo\u2019s Kitchen', 'Khanya Tuck Shop', 'Ayoba Corner', 'Lekker Local', 'Oom Piet se Winkel', 'Blessings Trading', 'Naidoo\u2019s Corner', 'Sizwe Superette', 'Goeie Hoop Winkel'];
+export const SPAZAS = ['Mama Zodwa\u2019s', 'Thandi\u2019s Tuck Shop', 'Masakhane Spaza', 'Kwa Bra Joe', 'Siyabonga Cash Store', 'Ubuntu Corner', 'Two Brothers Spaza', 'Gogo\u2019s Kitchen', 'Khanya Tuck Shop', 'Ayoba Corner', 'Lekker Local', 'Oom Piet se Winkel', 'Blessings Trading', 'Naidoo\u2019s Corner', 'Sizwe Superette', 'Goeie Hoop Winkel', 'Malume\u2019s Place', 'Sis Nomsa Tuck Shop', 'Phakamani Store', 'Corner House Spaza', 'Kwa Thabo', 'Vukuzenzele Cash Store', 'Antie Rhoda\u2019s', 'Three Sisters Spaza', 'Bhuti\u2019s Corner', 'Sunrise Tuck Shop', 'Nkosi Trading', 'Die Hoekie', 'Lungile Superette', 'Mzansi Mini Market', 'Boeta Faizel\u2019s', 'Siyakhula Spaza', 'Ma Betty\u2019s', 'Good Neighbour Store', 'Pele Pele Tuck Shop', 'Kwa Mkhulu', 'Star Cash Store', 'Tannie Bets se Winkel', 'Ikhaya Spaza', 'Open Late Tuck Shop'];
 /* what is in the till, and whether the keeper fights: from the shop's own seed and the hour */
 export const till = (seed, hour) => Math.round((140 + seed * 420) * (hour > 16 && hour < 22 ? 1.5 : 1) / 10) * 10;
 export const RESTOCK = 600;   // seconds until a robbed shop opens again
