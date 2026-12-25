@@ -39861,9 +39861,240 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "173-ridge-hospital-campus",
+      "file": "packs/173-ridge-hospital-campus.zip",
+      "source": "173-ridge-hospital-campus.zip",
+      "description": "Master complete hospital site, open-roof and interior cutaways, floor module",
+      "validation": "4 native exact; 2814/2814 geometry probes, 1 clean and 3 cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3106151,
+      "sha256": "05c4670951d764ba2087d9a2a92c3bf09c082072f93e8e6801bd38bd8bd3595c",
+      "files": 34,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "hospital-campus-master/models/HCM01-ground-and-corridor.glb",
+          "sha256": "fde8451fa29c89292916d6c2a1ebe6fb42ade1ff793cebbcbd7265a93ae7d78e",
+          "bytes": 19456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-master/models/HCM02-interior-cutaway.glb",
+          "sha256": "bec71ff773ccd3e03faa3366c5269a1ae9aec7ca6538b705346a5ffb8411a663",
+          "bytes": 2581120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-master/models/HCM03-campus-open-roof.glb",
+          "sha256": "9719b63b574480bc534b6b94bbe435b015452496b0341c72dbc708c63f00039e",
+          "bytes": 3343576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-master/models/HCM04-campus-complete.glb",
+          "sha256": "2a765935ed8fb18a73b8ed527702377fa5c5007fb8f754c4df2d1bf84adfc8fb",
+          "bytes": 4150420,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "174-ridge-hospital-exterior",
+      "file": "packs/174-ridge-hospital-exterior.zip",
+      "source": "174-ridge-hospital-exterior.zip",
+      "description": "Regional three-storey exterior, ground and detachable upper shells",
+      "validation": "3 native exact; 176/176 geometry probes, documented cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 641737,
+      "sha256": "b82c521e6a22718cd6d1f5a54cbb91801557abb01552f3a1a15ecdf0dcc701e7",
+      "files": 30,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "hospital-campus-exterior/models/HCEX-BASE.glb",
+          "sha256": "1ba8479cc4d4260cb18af6284c857d48e28c9bb58d9af8c5213ec818c05f2089",
+          "bytes": 413852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-exterior/models/HCEX-FULL.glb",
+          "sha256": "b7844dd4e13d57f4e870b5d5100087eceb892d18dc5bab05858798747df3b25b",
+          "bytes": 1220692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-exterior/models/HCEX-UPPER.glb",
+          "sha256": "ffc751a88d5fbaa7d4f352b9e0ad0153cce97cc83a5abdc12f49b5a92d2b33f2",
+          "bytes": 810996,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "175-ridge-hospital-parking",
+      "file": "packs/175-ridge-hospital-parking.zip",
+      "source": "175-ridge-hospital-parking.zip",
+      "description": "Sixteen-bay landscaped parking and public visitor forecourt",
+      "validation": "1 native exact; 1252/1252 geometry probes, cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 317705,
+      "sha256": "6da4cea66807c4e294b4c82e1716428a13cd2912a59feef3b0c1a9f5fcd9a761",
+      "files": 13,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "hospital-campus-parking/models/campus-parking.glb",
+          "sha256": "f36da312a9bedb440287b51e6e74a2422d23ac0bf5aaeefd38d76e1f58b2e9fa",
+          "bytes": 763048,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "176-ridge-hospital-public",
+      "file": "packs/176-ridge-hospital-public.zip",
+      "source": "176-ridge-hospital-public.zip",
+      "description": "Ground-floor reception and waiting furnishings",
+      "validation": "1 native exact; 190/190 geometry probes, cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 302231,
+      "sha256": "d1a1455f4d1d6b567adbad57cc2233255806b326f99af3fc0b17a57c84897c09",
+      "files": 15,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "hospital-campus-public/models/public-campus.glb",
+          "sha256": "a0dcea59562c6b26952d9de33b1811432fec295c848cf295037407e5e23f0852",
+          "bytes": 819664,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "177-ridge-hospital-wards",
+      "file": "packs/177-ridge-hospital-wards.zip",
+      "source": "177-ridge-hospital-wards.zip",
+      "description": "Six-bed ward and recovery zone",
+      "validation": "1 native exact; 86/86 geometry probes, cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 358816,
+      "sha256": "988786a16d9fe5c2b6b157dc0b22893a5c11f8b97b9a45f4a0161b26e71c12a7",
+      "files": 15,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "hospital-campus-wards/models/CW-campus-wards.glb",
+          "sha256": "d41030b59221952cdd981960b32c728b14fd3d1c31d8e437f0b51b4d0baf0203",
+          "bytes": 747252,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "178-ridge-hospital-recovery",
+      "file": "packs/178-ridge-hospital-recovery.zip",
+      "source": "178-ridge-hospital-recovery.zip",
+      "description": "Fictional examination and recovery room visual area",
+      "validation": "1 native exact; 60/60 geometry probes, strict clean; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 316834,
+      "sha256": "ff750cf8e31bb790647876773a2bc85371e36922bf05d872ef900274fb7b19c4",
+      "files": 14,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "hospital-campus-recovery/recovery.glb",
+          "sha256": "cafd795e3543530b85fa330a62810102134b4cb0602f44621b95c07ccaf5964f",
+          "bytes": 583576,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "179-ridge-hospital-details",
+      "file": "packs/179-ridge-hospital-details.zip",
+      "source": "179-ridge-hospital-details.zip",
+      "description": "Staff appearance studies and public-facing furniture/wayfinding",
+      "validation": "10 native exact; 44/44 geometry probes, 8 strict and 2 cosmetic THIN_WALL; no errors/degen",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 484536,
+      "sha256": "c43d8ef1b0c43fee568a36ed722f3fb0f38db7b955652085423c9510ce322447",
+      "files": 56,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "hospital-campus-details/models/HC01-teal-scrub-worker-standing-study.glb",
+          "sha256": "427da4bb3651b48f8e8125f26640de6bcbb285ecf78c29b17b39ca8d29c54545",
+          "bytes": 107556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC02-blue-scrub-worker-standing-study.glb",
+          "sha256": "f3a96e813ce99061a4713328d676ef6ec712b9ae8095c79b98f875c464507fd1",
+          "bytes": 106812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC03-white-jacket-teal-reception-worker.glb",
+          "sha256": "32b897dd948f5bd6cdb51ac294a3ffb62c563bd411f0720c19be7653a82279bd",
+          "bytes": 110088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC04-static-visitor-wheelchair-silhouette.glb",
+          "sha256": "cb11ea208cdc215fbdd88cfce500b8b8034036f3247b0a5427855d91dd703bc1",
+          "bytes": 166508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC05-mature-courtyard-foliage-planter.glb",
+          "sha256": "f819e22dc405985d04ac31a7d393da1d10d3e5ae85eed14840b12045af4b16d1",
+          "bytes": 114236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC06-timber-hospital-arrival-bench.glb",
+          "sha256": "ea3094385d5d7fd3a50471a1a406964b202d73d07c1cdddbd90937174b79b4cd",
+          "bytes": 12620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC07-fictional-campus-directory-freestanding.glb",
+          "sha256": "f3a76096d67bd364ebd001e8ce174950da3df6f2948e19a868c132f807154355",
+          "bytes": 11556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC08-fictional-compact-clinic-direction-sign.glb",
+          "sha256": "12edff5ded0da0be578919f3d83fae7614636713f5f91ae054c32bceee7c09a8",
+          "bytes": 11556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC09-parking-edge-visibility-bollard.glb",
+          "sha256": "c738d12a66ff52e57d79468c5893d3dcd76aba8c1340950c9b6299a26a930008",
+          "bytes": 7744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-campus-details/models/HC10-hospital-street-side-information-pocket.glb",
+          "sha256": "d5a57d434e8dbb39548f83e1372f48e1f61bc0ec133534f24ebb717c7acb4e2b",
+          "bytes": 144744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 6147,
+  "glbTotal": 6168,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
