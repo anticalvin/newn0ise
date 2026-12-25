@@ -30,7 +30,7 @@ export class Flow {
     const w = this.w, G = w.graph, foot = [], car = [], seen = new Set(), R = REACH.car, at = (x, z) => { const t = w.tileAt(x, z); if (!t || t.state !== 'ready') return null; const p = w.stage?.sets.get(t.key)?.L.at; return p ? p(x - t.ox, z - t.oz)?.zone ?? 'open' : w.region ? null : 'open'; };
     for (let i = Math.floor((f.x - R) / 128); i <= Math.floor((f.x + R) / 128); i++) for (let j = Math.floor((f.z - R) / 128); j <= Math.floor((f.z + R) / 128); j++) for (const e of G.cells.get(i + ',' + j) || []) {
       if (seen.has(e)) continue; seen.add(e); if (e.len < 6 || G.closed.has(e.way)) continue; const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, d = Math.hypot(x - f.x, z - f.z); if (d > R) continue;
-      if (e.cls.car && e.c !== 'service' && e.c !== 'track') { const n = wheelsOn(e.c, hour) * e.len / 1000 * (direction(e.r) ? .8 : 1) * (d < 150 ? 1.5 : 1); if (n > 0) car.push([e, n, d]); }
+      if (e.cls.car && e.len > 18 && e.c !== 'service' && e.c !== 'track') { const n = wheelsOn(e.c, hour) * e.len / 1000 * (direction(e.r) ? .8 : 1) * (d < 150 ? 1.5 : 1); if (n > 0) car.push([e, n, d]); }
       if (d < REACH.foot && pedestrianRoad(e) && !(e.r.deck || e.r.tunnel === 'yes')) { const zone = at(x, z); if (zone && walkable(G, e)) foot.push([e, feetOn(zone, e.pull, hour) * e.len / 1000 * (e.cls.car ? 1 : .6) * nearer(d), d]); }
     }
     return { foot, car };

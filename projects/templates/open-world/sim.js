@@ -145,7 +145,7 @@ export class Sim {
       if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
-    if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; } }
+    if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
     let dist = v * dt;
     for (let guard = 0; dist > 0 && guard < 8; guard++) {
       const L = e.len, fwd = a.ak === e.a.k ? 1 : -1;            // t grows from ak toward bk
@@ -154,7 +154,7 @@ export class Sim {
       dist -= room;
       const node = a.dir > 0 ? this.graph.nodes.get(a.bk) : this.graph.nodes.get(a.ak);
       if (!node) return false;
-      const here = a.dir > 0 ? a.bk : a.ak, pick = a.nx?.at === here && !this.graph.closed.has(a.nx.e.way) ? a.nx.e : this.turn(a, e, node, here); a.nx = null;
+      const here = a.dir > 0 ? a.bk : a.ak, pick = a.nx?.at === here && !this.graph.closed.has(a.nx.e.way) ? a.nx.e : this.turn(a, e, node, here); a.nx = a.nx?.e === pick && a.nx.then || null;
       if(pick===e && a.kind==='car' && direction(e.r)){a.t=a.dir>0?1:0;a.v=0;break;}
       if (pick === e) { a.dir = -a.dir; a.t = a.dir > 0 ? 0 : 1; continue; }
       a.pv = { e, at: here }; a.ak = pick.a.k === here ? pick.a.k : pick.b.k; a.bk = a.ak === pick.a.k ? pick.b.k : pick.a.k; a.dir = 1; a.t = 0; e = pick; void fwd;
@@ -168,6 +168,29 @@ export class Sim {
     const continuation = e.r.ref && opts.find(o=>o.way===e.way || (o.r.ref===e.r.ref && o.c===e.c));
     return towardHub(a,opts,node) || (continuation && this.rng(a)<.84 ? continuation : opts.length ? this.wander(a, opts) : e);
   }
+  /* the way a car takes over a junction, as a few points: used to see whether two of them would meet */
+  over(from, to, at) {
+    const R = Math.min(9, from.len * .42, to.len * .42), k = from.a.k === at ? from.b.k : from.a.k, out = []; for (const s of [R + 3, R]) { const p = this.lane(from, k, from.len - Math.min(s, from.len)); if (!p) return null; out.push(p); } const F = out[1], T = this.lane(to, at, R), X = this.lane(to, at, Math.min(to.len, R + 3)); if (!T || !X) return null;
+    const x = F[2] * T[3] - F[3] * T[2]; let cx = (F[0] + T[0]) / 2, cz = (F[1] + T[1]) / 2; if (Math.abs(x) > .12) { const q = ((T[0] - F[0]) * T[3] - (T[1] - F[1]) * T[2]) / x; if (q > 0 && q < R * 3.2) { cx = F[0] + F[2] * q; cz = F[1] + F[3] * q; } }
+    for (let i = 1; i < 8; i++) { const u = i / 8, v = 1 - u; out.push([v * v * F[0] + 2 * v * u * cx + u * u * T[0], v * v * F[1] + 2 * v * u * cz + u * u * T[1]]); } out.push(T, X); return out;
+  }
+  /* Right of way. A junction belongs to whoever got there first; anybody whose way does not meet theirs may go at the same time. True when this car may drive on. */
+  claim(a, e, room) {
+    const T = this.time, box = (this.boxes ||= []); if (this.swept !== T) { this.swept = T; for (let i = box.length - 1; i >= 0; i--) { const b = box[i], o = b.a, here = this.edgeOf(o), out = here === b.to && o.pv?.at === b.last; if (o.gone || o.tier !== 'near' || !this.actors.has(o.id) || T - b.t > 40 || !here || (out ? o.t * b.to.len > b.R + this.long(o) / 2 + 1 : !b.ways.has(here))) box.splice(i, 1); } }
+    if (box.some(b => b.a === a && b.ways.has(a.nx.e))) return true;
+    let from = e, n = a.nx, P = [], arms = 0; const ways = new Set([e]); for (; n; n = n.then) { const p = this.over(from, n.e, n.at); if (!p) break; P.push(...p); ways.add(n.e); let k = 0; for (const o of this.graph.nodes.get(n.at)?.edges || []) if (o.cls.car) k++; arms = Math.max(arms, k); from = n.e; if (!n.then) break; } if (!P.length || arms < 3) return true; const to = from, last = n?.at ?? a.nx.at, sure = e.len < 17 ? 99 : a.stuck || 0;   /* already between two halves: out of it, not a stop in the middle */
+    /* do not drive into a junction you cannot leave */
+    if (sure < 14) { const far = to.a.k === last ? to.b.k : to.a.k, need = 9 + this.long(a), q = this.lane(to, last, Math.min(to.len, need)); if (q) for (let k = 0; k < 9; k++) for (const b of this.cells?.get(cellOf(Math.floor(q[0] / 14) + k % 3 - 1, Math.floor(q[1] / 14) + Math.floor(k / 3) - 1)) || []) if (b !== a && (b.v || 0) < 1 && b.ak === last && b.bk === far && b.t * to.len < need + this.long(b) / 2) return false; }
+    if (sure < 9) for (const b of box) { if (b.a === a || b.from === e || Math.abs(b.P[0][0] - P[0][0]) > 70 || Math.abs(b.P[0][1] - P[0][1]) > 70) continue; if (this.actorFloor && Math.abs(this.actorFloor(a) - this.actorFloor(b.a)) > 2.5) continue; for (const p of P) for (const q of b.P) if ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < 5.8) return false; }
+    box.push({ a, last, from: e, to, ways, P, t: T, R: Math.min(9, to.len * .42) }); return true;
+  }
+  /* junctions a few metres apart, as where a street meets both halves of a dual road, are one junction to a driver: the way across all of them is chosen before the first */
+  plan(a) {
+    let n = a.nx; const way = (e, from) => { const A = this.graph.nodes.get(from), B = this.graph.nodes.get(e.a.k === from ? e.b.k : e.a.k); return A && B ? Math.atan2(B.x - A.x, B.z - A.z) : 0; }, was = way(this.edgeOf(a), a.dir > 0 ? a.ak : a.bk);
+    for (let i = 0; i < 8 && n.e.len < 17; i++) { const at = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, node = this.graph.nodes.get(at); let q = null; for (let k = 0; k < 5 && node; k++) { q = this.turn(a, n.e, node, at); if (!q || Math.cos(way(q, at) - was) > -.4) break; } /* not straight back where it came from */ if (!q || q === n.e) return; n = n.then = { e: q, at }; }
+  }
+  /* something that is not going to move soon: that is what a driver pulls out round. A queue is not. */
+  standing(b) { const T = this.time; return b.wreck > T || b.stopT > T + 1 || b.hail > T || !!b.loose || b.kerb || b.down > T; }
   /* how sharp the corner is between two streets at a node, as the cosine: 1 straight on, 0 a square corner */
   bend(e, o, at) { const n = this.graph.nodes.get(at), p = this.graph.nodes.get(e.a.k === at ? e.b.k : e.a.k), q = this.graph.nodes.get(o.a.k === at ? o.b.k : o.a.k); if (!n || !p || !q) return 1; const ax = n.x - p.x, az = n.z - p.z, bx = q.x - n.x, bz = q.z - n.z; return (ax * bx + az * bz) / ((Math.hypot(ax, az) * Math.hypot(bx, bz)) || 1); }
   /* a point in the driving lane, d metres along a street from one end: [x, z, heading x, heading z]. Null when that street's end has been unloaded behind the traffic */
@@ -190,7 +213,7 @@ export class Sim {
   /* Car speed with momentum. Target = the slowest of: the road's pace, the car ahead (IDM-style safe speed from the measured gap), a red or late-amber signal (the speed from which it can still stop at the line), and an active crash or hazard nearby (crawl past). Then accelerate at 2 m/s2 or brake at up to 6. */
   carSpeed(a, e, dt) {
     const T = this.time;
-    if (a.down > T || a.stopT > T || a.wreck > T) { a.v = 0; return 0; }
+    if (a.down > T || a.wreck > T) { a.v = 0; return 0; } if (a.stopT > T) return a.v = Math.max(0, (a.v || 0) - 9 * dt);
     const panic = a.panic > T, L = this.look(a), base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed * L.speed;
     if (a.v === undefined) a.v = base;
     let vt = base; const B = 3.2;
@@ -203,13 +226,14 @@ export class Sim {
       }
     }
     if (a.gap !== undefined) { vt = Math.min(vt, Math.sqrt((a.vl || 0) ** 2 + 2 * B * Math.max(0, a.gap - 1.5))); const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
+    if (a.nx && !panic && a.tier === 'near') { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, line = Math.min(9, e.len * .42) + this.long(a) / 2 + .6; if (room < line + 5 + a.v * a.v / (2 * B) && !(a.redHold > T - .1) && !this.claim(a, e, room)) { a.held = T; vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, room - line))); } }
     if (a.nx && !panic) { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; a.nx.c ??= this.bend(e, a.nx.e, a.nx.at); vt = Math.min(vt, Math.sqrt(cornerSpeed(a.nx.c) ** 2 + 2 * 2.4 * Math.max(0, room - 6))); } else if (a.pv && !panic && (a.dir > 0 ? a.t : 1 - a.t) * e.len < 7) { a.pv.c ??= this.bend(a.pv.e, e, a.pv.at); vt = Math.min(vt, cornerSpeed(a.pv.c)); }   // brake for the corner, then pull away out of it
     if (a.vc === 'taxi' && !panic && a.tier === 'near') { if (!(a.hail > T) && !(a.rest > T) && a.v > 3 && e.len * Math.min(a.t, 1 - a.t) > 14 && !/^(motorway|trunk)/.test(e.c) && this.rng(a) < dt / 26) { a.hail = T + 5 + this.rng(a) * 5; a.rest = T + 40; } if (a.hail > T) vt = 0; }   // minibus taxis stop where somebody puts a hand up
     if (a.dodge > .3) vt = Math.min(vt, 5);   // easing round a parked car
     if (a.yield !== undefined && !panic && !((a.stuck || 0) > 4)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, a.yield)));
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
-    a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined) && !(a.redHold > T - 0.5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // held up by someone who is not at a red light: update() lets it go after a few seconds
-    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, -6 * dt)));
+    a.stuck = (a.v < 0.3 && vt < 0.3 && ((a.gap !== undefined && a.gap < 4) || a.yield !== undefined || a.held > T - .2) && !(a.redHold > T - 0.5) && !(a.queue > T - .5)) ? (a.stuck || 0) + dt : Math.min(0, a.stuck || 0);   // held up by someone who is not at a red light: update() lets it go after a few seconds
+    const dv = vt - a.v; a.v = Math.max(0, a.v + (dv > 0 ? Math.min(dv, 2 * L.acc * dt) : Math.max(dv, (a.held > T - .1 || a.gap < 4 ? -9.5 : -6) * dt)));
     return a.v;
   }
   /* the class of a traffic car is a pure function of its id, so it survives saves and streaming without being stored */
@@ -323,20 +347,27 @@ export class Sim {
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
-      else { a.gap = undefined; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
+      else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
       if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
-    this.cells = cells; this.waiting = taxis;
+    this.cells = cells; this.waiting = taxis; if ((this.spaced ||= 0) < this.time) { this.spaced = this.time + .25; this.space(); }
     this.contacts(cells);
     for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get(cellOf(Math.floor(p.x / 14) + i, Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it
     for (const list of cells.values()) for (const a of list) {
-      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; let lead = null; if (a.stuck > 7) { a.free = this.time + 8; a.stuck = 0; a.pass = a.ahead; } if (a.pass && (!(a.free > this.time) || a.pass.gone)) a.pass = null; a.ahead = null; this.goRound(a, hx, hz, dt);
+      const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw); a.gap = undefined; let lead = null;  if (a.skip && (a.skipT < this.time || a.skip.gone)) a.skip = null; if (a.v < .3 && a.ahead && !a.skip) { let q = a.ahead, least = true, n = 0; while (q && q !== a && n++ < 9) { if (q.id < a.id || q.v > .3) least = false; q = q.ahead; } if (q === a && least) { a.skip = a.ahead; a.skipT = this.time + 5; } }   /* each waiting for the next, all the way round: one of them goes */
+      if (a.stuck > 5 && a.ahead && this.standing(a.ahead)) { a.free = this.time + 12; a.stuck = 0; a.pass = a.ahead; } if (a.pass && (!(a.free > this.time) || a.pass.gone)) a.pass = null; a.ahead = null; if (a.far && a.far[2] !== a.pass && a.far[2] !== a.skip) { a.far[0] = Math.min(a.far[0], a.far[0] + ((a.far[2].v || 0) - (a.v || 0)) * dt); a.gap = Math.max(-1, a.far[0]); a.vl = a.far[2].v || 0; lead = a.ahead = a.far[2]; } this.goRound(a, hx, hz, dt);
       if (this.obs) { const b = this.obs, rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz; if (fwd > 0 && Math.abs(rx * hz - rz * hx) < 2.4 && fwd / (d || 1) > 0.8 && d < 30) { a.gap = d - 4.4; a.vl = Math.max(0, b.speed || 0); } }   // the player's vehicle is a leader too
       if (this.foot) { const gap = seesWalker(a, this.foot, hx, hz); if (gap !== null && !(this.actorFloor && Math.abs(this.actorFloor(a) - this.foot.y) > 1.65)) { a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.5)); if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = 0; } } }   // and so are you on foot: a driver stops for someone in the lane, though not in no distance at all; a frightened one comes faster and needs more of it
-      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const same = Math.sin(b.yaw) * hx + Math.cos(b.yaw) * hz; if (same < -.2 || same < .5 && (a.bends || b.bends) && (b.v || 0) > .4) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - (this.long(a) + this.long(b)) / 2; if ((a.free || 0) > this.time && !(b.redHold > this.time - .5)) continue; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; lead = a.ahead = b; } } } }
-      if (lead && a.gap < 5 && lead.redHold > this.time - .5) a.redHold = this.time;   // waiting behind someone at a red light is not being stuck; two cars blocking each other is, and after seven seconds one of them goes
+      for (const k of ahead(a, hx, hz)) { const o = cells.get(k); if (o) for (const b of o) { if (b === a) continue; const same = Math.sin(b.yaw) * hx + Math.cos(b.yaw) * hz; if (same < -.2 || same < .5 && (a.bends || b.bends) && (b.v || 0) > .4) continue; const rx = b.x - a.x, rz = b.z - a.z, d = Math.hypot(rx, rz), fwd = rx * hx + rz * hz, lat = Math.abs(rx * hz - rz * hx); if ((d < 1 ? a.id > b.id : fwd > 0 && lat < 2.4 && fwd / d > 0.8) && d < 70) { const gap = d - (this.long(a) + this.long(b)) / 2; if (b === a.skip || b === a.pass && Math.abs(a.dodge || 0) > 1.6) continue; if (a.gap === undefined || gap < a.gap) { a.gap = gap; a.vl = b.v || 0; lead = a.ahead = b; } } } }
+      if (lead && a.gap < 5 && (lead.redHold > this.time - .5 || lead.queue > this.time - .5 || lead.held > this.time - .5)) a.queue = this.time;   // waiting behind someone at a red light is not being stuck; two cars blocking each other is, and after seven seconds one of them goes
     }
+  }
+  /* further out nobody looks round; a driver there keeps off the car in front on the same street, which is enough for them not to arrive on top of each other */
+  space() {
+    const on = this.lanes ||= new Map(); on.clear(); for (const a of this.actors.values()) { if (a.kind !== 'car' || a.gone || a.kerb || a.loose || a.tier !== 'medium' && a.tier !== 'near') continue; const k = a.dir > 0 ? a.ak + '>' + a.bk : a.bk + '>' + a.ak; (on.get(k) || on.set(k, []).get(k)).push(a); a.far = null; }
+    const go = a => a.dir > 0 ? a.t : 1 - a.t; for (const l of on.values()) l.sort((a, b) => go(a) - go(b));
+    for (const l of on.values()) { const e = this.edgeOf(l[0]); if (e) for (let i = 0; i < l.length; i++) { const a = l[i]; let b = l[i + 1], d = b && (go(b) - go(a)) * e.len; if (!b) { let n = a.nx, room = (1 - go(a)) * e.len; for (; n && room < 70; n = n.then) { const f = n.e.a.k === n.at ? n.e.b.k : n.e.a.k, q = on.get(n.at + '>' + f)?.[0]; if (q && q !== a) { b = q; d = room + go(q) * n.e.len; break; } room += n.e.len; } } if (b) a.far = [d - (this.long(a) + this.long(b)) / 2, b.v || 0, b]; } }
   }
   /* the car you left at the kerb (or in the lane): drivers pull out round it and back in. `parked` is null while you drive it, then it is a leader like any other. */
   /* a.pass: the car that has blocked this one for seven seconds; they pull out round that too, slowly */

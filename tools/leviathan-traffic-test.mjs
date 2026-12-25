@@ -63,11 +63,11 @@ test('systemic event: a crash stops the struck car, slows traffic behind it, and
   const queued = cars().filter(a => a !== car && Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
   const mean = v => v.reduce((x, y) => x + y, 0) / (v.length || 1);
   console.log('# crash: mean speed within 50 m before', mean(base).toFixed(1), 'during', mean(queued).toFixed(1), 'm/s');
-  // the same four streets with and without a crash, over 20 s: one instant says more about the lights than about the crash
-  const pace = crash => { let n = 0, v = 0; for (let k = 0; k < 4; k++) { const g = grid(), sim = new Sim(g); place(sim, g, 24); run(sim, 25, null, 150, 150); const near = () => [...sim.actors.values()].filter(a => a.tier === 'near'), c = near().filter(a => a.v > 3)[k], { x, z } = c; if (crash) { c.wreck = sim.time + 30; c.v = 0; sim.events.emit('crash', x, z, { strength: 1, radius: 60, ttl: 40 }); } run(sim, 20, () => { for (const a of near()) if (a !== c && Math.hypot(a.x - x, a.z - z) < 50) { n++; v += a.v || 0; } }, 150, 150); } return v / n; };
+  // fourteen moments, the same with and without a crash, over 20 s: one instant says more about the lights than about the crash
+  const pace = crash => { let n = 0, v = 0; for (let k = 0; k < 14; k++) { const g = grid(), sim = new Sim(g); place(sim, g, 24); run(sim, 25 + Math.floor(k / 2) * 9, null, 150, 150); const near = () => [...sim.actors.values()].filter(a => a.tier === 'near'), m = near().filter(a => a.v > 3), c = m[k % m.length], { x, z } = c; if (crash) { c.wreck = sim.time + 30; c.v = 0; sim.events.emit('crash', x, z, { strength: 1, radius: 60, ttl: 40 }); } run(sim, 20, () => { for (const a of near()) if (a !== c && Math.hypot(a.x - x, a.z - z) < 50) { n++; v += a.v || 0; } }, 150, 150); } return v / n; };
   const calm = pace(false), slow = pace(true); console.log('# mean over 20 s, no crash', calm.toFixed(1), 'crash', slow.toFixed(1)); assert.ok(slow < calm * 0.7, 'traffic around the crash is slower');
   R(35); assert.equal(sim.events.list.filter(e => e.kind === 'crash').length, 0, 'event expired'); assert.ok(!(car.wreck > sim.time), 'wreck cleared');
-  R(40); const after = cars().filter(a => Math.hypot(a.x - car.x, a.z - car.z) < 50).map(a => a.v || 0);
+  R(40); const after = []; for (let k = 0; k < 30; k++) { R(1); for (const a of cars()) if (Math.hypot(a.x - car.x, a.z - car.z) < 50) after.push(a.v || 0); }   // half a minute, so that it is not about one red light
   console.log('# after recovery mean', mean(after).toFixed(1)); assert.ok(mean(after) > mean(queued), 'speeds recover');
 });
 test('a pedestrian near a crash stops and looks once, then walks on', () => {
