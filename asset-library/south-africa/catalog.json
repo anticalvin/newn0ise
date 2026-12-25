@@ -29361,9 +29361,1764 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "128-paper-city-part01",
+      "file": "packs/128-paper-city-part01.zip",
+      "source": "SA-WOODSTOCK-PAPER-CITY-WAVE23-PART01.zip",
+      "description": "Paper City part 01 of two; extract into same folder",
+      "validation": "42 original GLBs of 52; full pack 483/483 probes and 52 native exact; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2180944,
+      "sha256": "9cb42e4ee7ec4c551655b4744d522196b215ccbead3bc86f1ef33eb7dea6495e",
+      "files": 192,
+      "glbCount": 42,
+      "glbs": [
+        {
+          "member": "wave23-woodstock-posters/models/WP01-late-set.glb",
+          "sha256": "e7246a52ef9d60c9beeecf3090c416fafa550d0b3ba5d3906867852e0cb9b645",
+          "bytes": 148688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP02-street-mix.glb",
+          "sha256": "e82312ba7164eabf3c1a3735e5c6685e93de5ce07357c76aa24f1184c6938e07",
+          "bytes": 188744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP03-after-dark.glb",
+          "sha256": "70eb0c397ba3f56e1a98763e9695fdb71e0466d4c97616c0c71f34d34e12be84",
+          "bytes": 159908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP04-side-beat.glb",
+          "sha256": "70d9de23919474c4cacb22b50f95e4d6558ed15c166feb9d5d65bb4e3ec149d0",
+          "bytes": 140244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP05-rooftop.glb",
+          "sha256": "4e9165d7cb8c046f7b36a20a2504658da1c98e54b517653d4c6ccf59961405d1",
+          "bytes": 111092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP06-loud-room.glb",
+          "sha256": "a8e2016f4a2086c8ee4ef9073c09e73b439af4ad745fdd07302fbce7f26bf50e",
+          "bytes": 147676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP07-night-walk.glb",
+          "sha256": "22040989f873e84794e7a4836b69c62bdc319d50b1e42845ec1bbeaff75322b3",
+          "bytes": 164856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP08-tape-club.glb",
+          "sha256": "258d07918e36810ad0b8033ea8a30c66aff5e322f395dea66af27d3a3fc92da1",
+          "bytes": 149848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP09-print-lab.glb",
+          "sha256": "6d60c491df7d3faec341f4ee3f821bf073f355b612099bf4daf81a13b48e0657",
+          "bytes": 142712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP10-wall-week.glb",
+          "sha256": "f7c73ff41b38de9929289f2f8542ae7a3e470c98e4c139b870a0f385860e891b",
+          "bytes": 140100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP11-frame-by.glb",
+          "sha256": "d1c5d2d7cbda8e84d4d36ecd71b54b04a6612393cc67f1c16e38a31fc22ad94b",
+          "bytes": 130060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP12-make-here.glb",
+          "sha256": "d45e8122b20ba1d57ff552650fa8b5eaf8107bfdc151ee6f7068981efc800acb",
+          "bytes": 149052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP13-good-ink.glb",
+          "sha256": "e48cb9a4318069ff0eccbb0d964d4f203ec7dea8bb15118cd051d58b07b74dba",
+          "bytes": 126024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP14-read-more.glb",
+          "sha256": "5309f1f8cbc741325f792470569825e213121797f455468f7d11a97f90ded6f5",
+          "bytes": 143284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP15-new-work.glb",
+          "sha256": "75875c481eded9d1891ef9993f4eef1a251fa633667e463fd63904b5bccff38d",
+          "bytes": 155140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP16-cut-club.glb",
+          "sha256": "47f32b807f2183d17cfc0613157cefeb9a0e9eb9285cf9efb994f0665c7f44b2",
+          "bytes": 131544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP17-stoep-cup.glb",
+          "sha256": "a8d80024c41245c61ee39c50148bcba2ae1c0872f18792fc8d96c2dd1b20d6ad",
+          "bytes": 125020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP18-fish-box.glb",
+          "sha256": "3748d070d765c0c35611d8ad737f2386f34c0e23de99084b8da1949659a4e062",
+          "bytes": 113948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP19-eish-fizz.glb",
+          "sha256": "e2fa1481cde1225f20c72f71300c88f8efe4c56ff253b523ca16a4d0a9ed3262",
+          "bytes": 103700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP20-roll-on.glb",
+          "sha256": "666c58ecd3c3265e2ee0c41ccc41d3ded282ae3e573e00c0030125c6e1d0db9f",
+          "bytes": 134860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP21-patch-it.glb",
+          "sha256": "f1c151746cfb35a1ab3338f4cf3dd95ce31f9d2b9758bb4a925f864c5a3843c4",
+          "bytes": 116076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP22-side-shop.glb",
+          "sha256": "274c544f566baa8cbd498862264178dfa79f5f582ecabc709c63ff6aff6038d2",
+          "bytes": 128636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP23-sun-stop.glb",
+          "sha256": "e217d141fccc51a04990c480b8004b88c636be15d8deba5e0268bfd330f4c054",
+          "bytes": 127176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP24-swap-day.glb",
+          "sha256": "ba676abe9123b4a6aa871fda364b240e673e2de5bfd77ae828c85a61fb17835c",
+          "bytes": 137192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP25-plant-day.glb",
+          "sha256": "7d8a7f325bc18bcc679ee49dd2da5730b21d3e5f127bb3f046a95e9a91932abd",
+          "bytes": 140324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP26-clean-up.glb",
+          "sha256": "0a423b23b29bd5d8d5b568201d61d1b14e497647f0f94c2d03d37a7c039bfa6e",
+          "bytes": 130468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP27-home-game.glb",
+          "sha256": "a03c153644bb1e5154e650f41b9b362d739c46b24cb4bd48bf40d89bfc1a5d3c",
+          "bytes": 147316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP28-we-care.glb",
+          "sha256": "edd45f6453285584ac26c54b6a81fea772fe3ab0e977f4e7219a6b5ef9614996",
+          "bytes": 122372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP29-hill-walk.glb",
+          "sha256": "0f38e36f0bea053892e9128f077b973a79d7b2cdf69c6af6f7e89469330ca52f",
+          "bytes": 130020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP30-play-day.glb",
+          "sha256": "e0c8e696b6d12983c77e3fb8ca92c8b0e5c40f7df691b84349f69cbf94dcc9bd",
+          "bytes": 136252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP31-meet-up.glb",
+          "sha256": "cf41ed5d4e28b440c71d2b4d9821db171a84c6f7c4f3c1d02c157fb211ef4005",
+          "bytes": 116088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP32-open-door.glb",
+          "sha256": "8259a93133b73a0f8714bd484a25e51721d7dcbbe6f54923bc8e02ebb8536722",
+          "bytes": 129104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP33-loose-folded-tape-club.glb",
+          "sha256": "a054a214b8d63362323b09d8344a31cc68982aaa5f3dc3e2ef617bb795afecca",
+          "bytes": 144604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP34-loose-crumpled-new-work.glb",
+          "sha256": "eeea48e0043c0b48984d3237139a931b46c09de6f725f903685a3a3cdb1fdf7f",
+          "bytes": 73904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP35-loose-curl-side-shop.glb",
+          "sha256": "b469f4500ce85d42d53fffd1f7e3a7b293709e793c43636cf64b13c68b5b4cf4",
+          "bytes": 130508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP36-loose-torn-hill-walk.glb",
+          "sha256": "058c521fd205bc95539eed33dbde001c4c05db53c18bda62067430afbe0d6c09",
+          "bytes": 125144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP37-loose-ticket-side-beat.glb",
+          "sha256": "7ca2802c72d4cab7e8ffbd0f26cfca66b5dacaa91639d0f579c1bae9438e6bd1",
+          "bytes": 136652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP38-loose-stack-frame-by.glb",
+          "sha256": "a9bd8f5f88df822ca845b6a7157158f2cbb3e53e221fa5dfff6277acf83c7bcc",
+          "bytes": 125708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP39-loose-folded-fish-box.glb",
+          "sha256": "9c65bdb598a957ea5904305a0aca96433acb9f7cbbbe49059e73adb41379690f",
+          "bytes": 108492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP40-loose-crumpled-plant-day.glb",
+          "sha256": "06fca0da5ef4e2e1dfd929e19ea73017ac1fcc03cd6243da93642bd86303fe10",
+          "bytes": 68868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP41-loose-curl-open-door.glb",
+          "sha256": "aa79dd92dac2f1097c944b139eab381d24eb8939c0141c18d63471716ace0b70",
+          "bytes": 130516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP42-loose-torn-night-walk.glb",
+          "sha256": "a68a408a5178d351051ef5ab78161a16cb187fa1b4567b76a29efc7b4033fde9",
+          "bytes": 160556,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "128-paper-city-part02",
+      "file": "packs/128-paper-city-part02.zip",
+      "source": "SA-WOODSTOCK-PAPER-CITY-WAVE23-PART02.zip",
+      "description": "Paper City part 02 of two; extract into same folder",
+      "validation": "10 original GLBs of 52; full pack 483/483 probes and 52 native exact; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1802418,
+      "sha256": "a222e902795911a95ae3b2618084eb735db321f102c097099c41ef5cebfe9a40",
+      "files": 47,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "wave23-woodstock-posters/models/WP43-paste-up-remnant-wall.glb",
+          "sha256": "ff3881911a2d8beaa50bb35d6d5fac2fc2acf133d6e7516b7f43e909c2b0c579",
+          "bytes": 853660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP44-concert-row-board.glb",
+          "sha256": "00cee2ff5527bfd5b3d9c82c2de31eafdbfd89729ba87a912298f738da237388",
+          "bytes": 916416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP45-workshop-ply-hoarding.glb",
+          "sha256": "a529d91ccf91345ac771e589743a1edecb0fe7cbadb246014f0b2c65d969ddb8",
+          "bytes": 772800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP46-brick-return-paste-wall.glb",
+          "sha256": "dc7495abeb68978f09c5c6357115b5efd0f77090379a3fb86baee07f42002846",
+          "bytes": 861424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP47-notice-pole-1.glb",
+          "sha256": "37d16be7a983c6707558a259cb9e2bc3735d96c678d5b912d9a8364ae33f0f0f",
+          "bytes": 430716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP48-notice-pole-2.glb",
+          "sha256": "4a96ba2b2f96e3280782201d1a2d555a30ab3452ba9045ddd6ff3e6bffc2e1db",
+          "bytes": 352824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP49-notice-pole-3.glb",
+          "sha256": "be4d31e0bc56636c5ce5febe4d27d8dfc82c1ba4a02270a706d21875d48727a5",
+          "bytes": 367864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP50-community-paste-wall.glb",
+          "sha256": "cc7c476533f5031f5093d600998d86e19900a9823e8d549e0ac5337f64d5421e",
+          "bytes": 831228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP51-public-notice-board.glb",
+          "sha256": "14194172de5ac16de23ed96eccb7b357b69c1f78ad42733c27ca9026b1745af3",
+          "bytes": 413056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-woodstock-posters/models/WP52-flyer-pile.glb",
+          "sha256": "4610649d9adf4dc635f927d7af410028708e2843a280ef52f4bdeabbd1073dc5",
+          "bytes": 504240,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "129-woodstock-graffiti-wave23",
+      "file": "packs/129-woodstock-graffiti-wave23.zip",
+      "source": "SA-WOODSTOCK-GRAFFITI-WAVE23.zip",
+      "description": "Original graffiti and weathered wall art plus transparent textures",
+      "validation": "48 original GLBs and 56 decal PNGs; 246/246 probes; 48 exact native; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3295909,
+      "sha256": "72c75e5e442e4ae588c1e9176578a78eaa9826cb04d2852e8ce3bdf9a56a90f4",
+      "files": 273,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave23-graffiti/models/WG01-tide-sweep.glb",
+          "sha256": "c9f63a90ce690538821016a5425f266738f716b7d5a9a941ae5ff00ee0f62557",
+          "bytes": 69536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG02-loop-swirl.glb",
+          "sha256": "4d885d2af23e46e61c2de4e36fd780d3e79df2e518737a41a7bde549945a4453",
+          "bytes": 110668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG03-grow-tail.glb",
+          "sha256": "8d81c9a3249a20b5434c7957f1c5502db0e405ddded7fd1b415c52adbde4ea14",
+          "bytes": 81484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG04-wave-slash.glb",
+          "sha256": "ba9bdcf89e1c331abbc66eb3c63605ff9717e7ac185be92f5b3c033f4d2fc5f4",
+          "bytes": 63048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG05-soft-fine.glb",
+          "sha256": "262ba6206a4211b5a719b217ee1f238cd27dcc293ecb8d6637382eeb826bb9db",
+          "bytes": 111576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG06-rise-chalk.glb",
+          "sha256": "663149e1cc16c10c417c2296df08be825e45046eb9aebbd9fbe11d2b48b50df2",
+          "bytes": 76204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG07-fern-pencil.glb",
+          "sha256": "b05ae7dd6efd0cdc0e7c84fe148f628f854221595e25127f5a69b8b6184b8ee1",
+          "bytes": 71932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG08-hush-scratch.glb",
+          "sha256": "15f221fd9d23a3ff32dcb4d789fcb2bdd01fc68daa629482284d34768cd77106",
+          "bytes": 110960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG09-dusk-outline.glb",
+          "sha256": "6ac4016b8bf4ab9df80fa81e7f7d4461ae00d607d67b656ce5bdc853331b37fd",
+          "bytes": 71884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG10-dune-marker.glb",
+          "sha256": "848015d3d9113e4cdeed02f9c83bad043161237e74249052afdc6dbe463e4598",
+          "bytes": 71696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG11-echo-quick.glb",
+          "sha256": "417e5bc0736b51b82eaffc7ed727a7854c78d883af204127bf8e82c88812773a",
+          "bytes": 112488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG12-air-sign.glb",
+          "sha256": "0dcb02fdb71d6f2335b27ebab31b97ee0d801674730b8431b8f46dc842678cb9",
+          "bytes": 50520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG13-rest-swift.glb",
+          "sha256": "7a203c3416d71c945e3e0ec5256c47ad453b04595856f9fbe129720f54bd7569",
+          "bytes": 83932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG14-mend-underline.glb",
+          "sha256": "59b832502df66aa3aeeef3db74762d5f6b720ac231abc9e870d678d930fb9a42",
+          "bytes": 95596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG15-flo-round.glb",
+          "sha256": "7c8eadb3759d54342c78196c86c9c7fe7dfd69825cd2efc8ad87038926ee4e52",
+          "bytes": 90152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG16-sun-throw.glb",
+          "sha256": "5d1ed423ca76a990a4d712bf9b31d56bf68bab606c2a7f00dc4afca4e20830bd",
+          "bytes": 174092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG17-moss-block.glb",
+          "sha256": "a5e58575b784b1f9d9bb3a2b4337f25d4e209be39208514f86ae34252c7bbcfc",
+          "bytes": 175356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG18-bloom-pink.glb",
+          "sha256": "98263f64ec9c333799094bf4570c1d51cec0b17d6484b3c61a899e7402d96e2b",
+          "bytes": 188792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG19-ray-steel.glb",
+          "sha256": "6c160bc11fc307ff28b87437f41ab97aa49b8847e532047152631fe728aa1ccb",
+          "bytes": 159264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG20-sky-cobalt.glb",
+          "sha256": "5d57888e400a311a76ea53b19499da7b91b052133906b91bed327802889b1c82",
+          "bytes": 105992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG21-form-outline.glb",
+          "sha256": "0935d58c098c08e0e656bdf525de58f8768de6c017f7c1639a794c576c44a230",
+          "bytes": 139344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG22-root-block.glb",
+          "sha256": "e733e5909b90ba9b9a44c3f3a58b0570669fcd4cb52346b69ddcfeaa8b8b80d2",
+          "bytes": 224832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG23-tone-bubble.glb",
+          "sha256": "a1f65c95bc6cb17e413357d2e8715e793976f6b3422ba7d3009066b70d96d9a7",
+          "bytes": 123760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG24-nest-rose.glb",
+          "sha256": "bd8ff63bc9278420f1bebc0de8d265c12815a28e367a39fc3e02400fe6df5492",
+          "bytes": 123512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG25-volt-angular.glb",
+          "sha256": "1a49ca9c5eb93fec1da9d6fba1851674733c792c7595ab4952302fbdbe81fda5",
+          "bytes": 168756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG26-cove-arc.glb",
+          "sha256": "28b7debf7cc7e6e0b0ce327e5f67edd0f67c119ccebb04b205bcd2527ed7a1e8",
+          "bytes": 139596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG27-tide-rings.glb",
+          "sha256": "84e14600bd3a253a483f1b75563d7257b1fe40dbb8eae95d832908f13773ea18",
+          "bytes": 254372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG28-roofline-triangles.glb",
+          "sha256": "2341ed69be2150d9ea068079834734f62b46f45868ff5df8d53dd15a6f75b30e",
+          "bytes": 8168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG29-fern-and-seed.glb",
+          "sha256": "4735fcf763012c0f518973dfc652bf271dd87edc2030a5fd2fc22b52de783c33",
+          "bytes": 309868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG30-sunrise-collage.glb",
+          "sha256": "b98238803197d9c91990f3dbc17cd9fea778ceb8a9253acd3383b2e2c1da8c3e",
+          "bytes": 18896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG31-ocean-ribbons.glb",
+          "sha256": "23f04d41aa0fe8d4d7142298fd9a7c2f78e793d05e3e0a7c8e3446e654b91cce",
+          "bytes": 190976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG32-signal-diamonds.glb",
+          "sha256": "f60fb65385d9151f38be76dcaadb4511db527886872578731a2a2a9b45a634ea",
+          "bytes": 36592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG33-ridge-sun.glb",
+          "sha256": "29dceae8a14ace9ab371d03ffd797b5db925e55175049c42694b545af1004466",
+          "bytes": 19496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG34-crosswind-shards.glb",
+          "sha256": "c3e00879ffc14c810039f2ec51cbc447de0bf26a8dfe1865f949fcc3b59d452b",
+          "bytes": 14916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG35-wave-diamond.glb",
+          "sha256": "a19a84b7435af6faad692f903c422bfead6222861425bc23e6a77d97c034e180",
+          "bytes": 10064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG36-fern-sticker.glb",
+          "sha256": "cd27878880e83fd1522c8ac8c58eb906b8cc2f0a2e9ba5e914749443b0a05ec6",
+          "bytes": 80064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG37-loop-sticker.glb",
+          "sha256": "31ffb581599edb70eb26f329db62375434d0fea52a98701dbbde5b3abe8b9e44",
+          "bytes": 45304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG38-sunburst-sticker.glb",
+          "sha256": "02a393ccd97a0056a816b4fa6ad40426891df9f92bd77e63190a62ced16883d0",
+          "bytes": 45988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG39-chevron-sticker.glb",
+          "sha256": "c4c82c4a9bdb201e1a1fa9d00fb5db02d503e69d8aa1ed6cab58befee1a5039a",
+          "bytes": 6468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG40-crescent-sticker.glb",
+          "sha256": "d1045f2b1daf0b0f33f2abceef3352feab4671bedd9ac8d60cbce1525cab2cfa",
+          "bytes": 13376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG41-grow-sticker.glb",
+          "sha256": "a8c1df0ed50a4e55ca413a81a226455b20fa445c5d27227c481e0e255cfd9f2b",
+          "bytes": 85728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG42-weathered-patch.glb",
+          "sha256": "f3e9c5c72cdfda4fbf34095b3f3136a0aead5a1dd957a7fd1599f90eb1d586b4",
+          "bytes": 9056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG43-brick-multi-tag.glb",
+          "sha256": "69e9218b1623ea7f3308ef96698cf90e60195359f1ec20839fe5f76a9b2d1bf0",
+          "bytes": 529796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG44-pale-plaster-mural.glb",
+          "sha256": "11310cbc3877557b791768803c0f50e4f642e582e7e822b6750957ba012ece98",
+          "bytes": 527444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG45-shutter-stack.glb",
+          "sha256": "49fe9acd2cf22fbc30a749ea947de203f84902094b8653899dd87ccbff4ea906",
+          "bytes": 344968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG46-concrete-overpaint.glb",
+          "sha256": "94e58454a4a5b138184844091026714be0abed3d1dcc061b74a0141f85bab174",
+          "bytes": 476364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG47-old-plaster-pasteup.glb",
+          "sha256": "97d4954fd9586ac8a4074207f5656e0085c6a206667356d7dd410543b76a5500",
+          "bytes": 445228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-graffiti/models/WG48-brick-collage.glb",
+          "sha256": "3d755f982789667632e9b9ee85b6388c21b58555605a3a5fbed3a7e39eed23f3",
+          "bytes": 504792,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "130-woodstock-street-litter-wave23",
+      "file": "packs/130-woodstock-street-litter-wave23.zip",
+      "source": "SA-WOODSTOCK-STREET-LITTER-WAVE23.zip",
+      "description": "Woodstock gutter litter and street-edge clusters",
+      "validation": "50 original GLBs; 150/150 probes; 50 exact native; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1724763,
+      "sha256": "cc46066056a6e998aef2dacc87469aa20176caaba6a865c7b5eb66883dbf24d5",
+      "files": 224,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave23-street-litter/models/WL01-gatsby-paper-remnant.glb",
+          "sha256": "e238ae75556e5229e3fb7bf10a936df97e7e4059a65c07f82a6649b10af0ece4",
+          "bytes": 16292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL02-open-folded-sandwich-sleeve.glb",
+          "sha256": "a3d4a38642fcb5b7594b9866e4e424da9510a8a33194fcc591b54ba2d6099c8b",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL03-crushed-corner-pie-carton.glb",
+          "sha256": "1ad1d51fca96f5d95bca230a108d0cba0464db95c46888af2cb5e0b091f0bc41",
+          "bytes": 7216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL04-greased-folded-takeaway-liner.glb",
+          "sha256": "483f18aa60c7a2245af9c78b36e5737cde3b220a0b65ef25421ebe9c15de2af4",
+          "bytes": 15880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL05-collapsed-burger-box.glb",
+          "sha256": "6ba25aee6f413ca5dcf1730afa4aeda88a03dca4cef3f4c61b4a9ed7e907477a",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL06-torn-takeaway-chip-sleeve.glb",
+          "sha256": "8bb980b7bc6fdc0e7c63a0e62ff5f5eab647e50bd16b97c30a09257694d0a6a6",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL07-fibre-tray-side-fragments.glb",
+          "sha256": "a1a6b3c67fc8b36b2d1a169f2efe91ae2230266f5915a8c03ae1fdb41b992e86",
+          "bytes": 16404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL08-empty-crumpled-sachet-fold.glb",
+          "sha256": "2b6d8aa5c2798d9de36091e326d27e9ecd6f3009f9aca86c826b28c6169ef1be",
+          "bytes": 66964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL09-tea-paper-packet-scrap.glb",
+          "sha256": "e0941cbb7862f61159cc267e8be79e46f495b3d07c81bbf8f9717542240420f2",
+          "bytes": 73180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL10-faded-snack-packet-side-gusset.glb",
+          "sha256": "f1099fce1ff88ceafc4696f27ce818eb01c6641b63c3882e88c05c8dd619051b",
+          "bytes": 64468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL11-foil-inner-lining-twist.glb",
+          "sha256": "e7c36ade2d5fb1b02b0ead19e058a63d7106423b9ec2e50ac46224df08f9d4a4",
+          "bytes": 86656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL12-torn-shopping-film-flap.glb",
+          "sha256": "ec1e533214ac38489067c4294e786c5482fdc618da1c45e2eb88eb9a73f5f904",
+          "bytes": 61152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL13-thin-folded-translucent-film.glb",
+          "sha256": "37b6746a66cdbf0b3c45683730fe4f960b9457f684d06d8254a82e6f8a36b77c",
+          "bytes": 63872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL14-printed-bread-packaging-strip.glb",
+          "sha256": "543e80f2b45b83c09831ac77eb2ad017c8c39f9cf1833b3dc8832b3c559634e3",
+          "bytes": 54120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL15-plastic-strap-loop-fragment.glb",
+          "sha256": "25cf22b8cc29994741ee88decea4cc34e56be5eebeaccc4ba417fdaf2a4f1fc9",
+          "bytes": 30984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL16-torn-till-receipt-half-curl.glb",
+          "sha256": "ad4f83ed6d9441ff19f9e9173b3da7002974a5e3d00c5f0c6abf2aa559e38de3",
+          "bytes": 10080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL17-folded-queue-ticket-scrap.glb",
+          "sha256": "aa3242ab69799e3965f95b487392cd0bae28f66eb303dd7c01123b1c593529a0",
+          "bytes": 15976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL18-damp-newspaper-page-strip.glb",
+          "sha256": "983a837d6e26cb2ae8b799ee26fabf5e2b47501bd503ed84d4fe232be9e62740",
+          "bytes": 32908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL19-torn-event-flyer-scrap-red.glb",
+          "sha256": "20183c1fec8a35994507cac1d127a6ee9035cda10eae67dcceb139698f5da879",
+          "bytes": 18036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL20-faded-blue-creased-flyer.glb",
+          "sha256": "58cf797be691c3dfb726a93b37054c02a110308573601aaf445ed92407f88277",
+          "bytes": 15980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL21-detached-paste-up-fragments.glb",
+          "sha256": "fac64bcc8a08b23378b88d1c02e7a744138ab8f68dbfe2948a3631600bdcb0d8",
+          "bytes": 29664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL22-weathered-billboard-corner.glb",
+          "sha256": "a5ef86a92ea70600b5c9d6a6d670233e37d211e98a19f2fb51bdb2326f468538",
+          "bytes": 15876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL23-multiple-torn-paper-strips.glb",
+          "sha256": "0f49f661f2848dfe900b584b91588f318d3a7670c587b0d33d93f090b6fabeae",
+          "bytes": 19096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL24-crushed-cardboard-corner.glb",
+          "sha256": "95acdca625b5184146f5341733c7a5d7b16a5cd1e86d4c374d754b48d70f4522",
+          "bytes": 15032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL25-damp-fluted-cardboard-panel.glb",
+          "sha256": "1341697312c75ce9271c0d8b71b8cb2a3b73626d92403fd61823544ac03db24e",
+          "bytes": 15124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL26-fold-over-receipt-bundle.glb",
+          "sha256": "848a3ea29c0c15370760ae92f2fbdae6ea6e3ab9a6eabc774fcf8f8ea56c1f02",
+          "bytes": 27148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL27-cup-wall-segment-rolled.glb",
+          "sha256": "13d3602c31197da87fd7d5c9a1cfa783be4d484fe36f1ccdba6d72f037526966",
+          "bytes": 11156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL28-crumpled-cup-sleeve-split.glb",
+          "sha256": "c369796ed464bd95b3e1ef827461b5c743bfafe00bc440ac9fe973d7c41a7a5b",
+          "bytes": 11524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL29-broken-domed-lid-half.glb",
+          "sha256": "a78f11393fd72583a80940cc5e640938a1a12824e92cc2f135a27ba32fd040c0",
+          "bytes": 12440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL30-loose-cap-and-retaining-ring.glb",
+          "sha256": "d45353af765b70235b5290e36e5b251dc8fdbbc05674899e42167e1e173132b1",
+          "bytes": 42880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL31-bottle-cap-silt-trio.glb",
+          "sha256": "9bf672d22f23c98363a5cba3c5c05e1dfa3d40f7fc798a6d51237584215f9b69",
+          "bytes": 67792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL32-bent-tin-lid-ground-scrap.glb",
+          "sha256": "43ae3a94f755cae0d1dbe7d7d20e77bd95d2a1e43b2ee2a2f3fff65a659fee00",
+          "bytes": 42924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL33-flattened-drink-seal-remnant.glb",
+          "sha256": "4efd927f2ce333edbb79277cf900c6eff98a1f468a8bc1931384567b228bf94d",
+          "bytes": 44576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL34-muted-green-cullet-apron.glb",
+          "sha256": "b61aa7158412ebf5c3e00adacaf0f18663362edf05054f0e9f963e61fcd330d5",
+          "bytes": 15528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL35-amber-cullet-near-wall.glb",
+          "sha256": "35269150d74c55ac9620cb0736dbe6037847fbcd3321b4819e176ab1464ca3b8",
+          "bytes": 10992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL36-clear-rounded-glass-flecks.glb",
+          "sha256": "983e84e6eedc5e26b3b622fcd11f098d026068a291cb3dc31d5dd5541ee43cd0",
+          "bytes": 8220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL37-chipped-ceramic-glaze-crumbs.glb",
+          "sha256": "a4c301e135c2402ca1e61e24ce97b63b0648c1ceba960ad6903cca982490614e",
+          "bytes": 10016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL38-dry-fallen-plane-tree-leaf.glb",
+          "sha256": "1cb5fb742a6152ffe694dade45ee8c1e3ae57580cb05d9dc94c7c9c2ed1429ab",
+          "bytes": 11772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL39-wet-curled-leaf-fragment.glb",
+          "sha256": "f189fff095bbae80eb6c572a885aaa9bcaee5039eb58ccd51f3e88da6f1fcc15",
+          "bytes": 11164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL40-pair-of-curled-dry-leaves.glb",
+          "sha256": "ef636d2baa3854acc8ec29eed6287efb49220bcc14da9dde4c378746a26a3018",
+          "bytes": 22420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL41-takeaway-wall-edge.glb",
+          "sha256": "d873f00da5fae5cee6006688c1bfb1e20227fc4c8c99efbbd5227054f53f511b",
+          "bytes": 149468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL42-evening-curbside-papers.glb",
+          "sha256": "57f04d6e35bae23d27ebf2e1fc81e1e7ff03ee90b6519947736d77b0c18c6935",
+          "bytes": 145608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL43-poster-paste-up-fallout.glb",
+          "sha256": "00726dd8c02e4187834adcb56767761f5695abbd5ba021625d4ca2563f74ab00",
+          "bytes": 160616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL44-sheltered-film-eddy.glb",
+          "sha256": "a03dbf40e25564a460d9d5b41af9b769bf09c5c3ff5f051aeacfa732c401f032",
+          "bytes": 303592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL45-dry-stormwater-leaf-fringe.glb",
+          "sha256": "6d43868882cfcdd232a49143c69906a169acd056d9ec5db41a459a79d98cb328",
+          "bytes": 140820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL46-broken-cup-and-wrappers-corner.glb",
+          "sha256": "fbd1e2c10992f82ac33cc117d76e46dcefea5c93f4f14942d2225602dc37d3f6",
+          "bytes": 177148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL47-wintry-leaf-and-paper-debris.glb",
+          "sha256": "6fdf791449c20feb421c7d88dd8198b041d08072a0e746694bf86fb549a61b2c",
+          "bytes": 88244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL48-cardboard-rain-softened-edge.glb",
+          "sha256": "fe6c21757076ebae49f44cacef3c774eb786676366bd3f63fda13f572cd8ee9f",
+          "bytes": 111772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL49-cullet-clean-up-remnant.glb",
+          "sha256": "3473325020aaaf676c25973d02b7dadeabb73f83d986b0c9f363964aaacd8600",
+          "bytes": 110080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-street-litter/models/WL50-sparse-post-cleansing-evidence.glb",
+          "sha256": "9c584a694193afa6ffc1590d30d374487d4dafd00cfe33a2d2b15502486d937c",
+          "bytes": 68840,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "131-woodstock-frontage-patina-wave23",
+      "file": "packs/131-woodstock-frontage-patina-wave23.zip",
+      "source": "SA-WOODSTOCK-FRONTAGE-PATINA-WAVE23.zip",
+      "description": "Weathered and repaired Woodstock street frontage",
+      "validation": "45 original GLBs; 170/170 probes; 45 native exact; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1695808,
+      "sha256": "700f3a38911bb410c693dbc2bcecb12bf8407f5956bde15e4fa83b7219b639b7",
+      "files": 204,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "wave23-grunge-frontages/models/GF01-cascade-of-exposed-brick.glb",
+          "sha256": "4fd9f7b6bc8a94a618d564fe0e4caa4f9c842b34e2b524793484dd014a808a93",
+          "bytes": 101452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF02-rain-streaks-over-painted-sill.glb",
+          "sha256": "9f23d7ad2a7f2e6947105ecc23287838d299810289e4f1a10973ffb1f12b85d7",
+          "bytes": 97592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF03-recovered-blockwork-section.glb",
+          "sha256": "a309014296dcf63337b6e2c2f1e07b229f63ba64bc47667e4e3c30913f1685d4",
+          "bytes": 127148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF04-faded-green-dado-over-facebrick.glb",
+          "sha256": "edc8f22dc6fac0e2cce44d57427c67a6cff747ce03da782f7bf88f147de619d5",
+          "bytes": 123140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF05-fresh-lower-render-under-old-crack.glb",
+          "sha256": "e6288b9ae8a8fa0109fdd2503c2ad1de2f2f83d0d69cf3a7a852c7398d4fd990",
+          "bytes": 90268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF06-spalled-rusticated-corner-return.glb",
+          "sha256": "e4a3a1e6f53ee843c1a0f4edadef6ae8b329ea13382be88908f6e37604746f46",
+          "bytes": 83124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF07-ghost-paint-fascia-wall.glb",
+          "sha256": "f35890a4e1804ef7df573f1cde01928d43d90d2383801f92d8cf1c9cb47430ac",
+          "bytes": 73540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF08-salt-bleached-tall-shutter-bay.glb",
+          "sha256": "cdc4be6fe868b25d02c49ee360045f73474eead83b83cf75d88b71b7470473d4",
+          "bytes": 68804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF09-workshop-shutter-with-worn-base.glb",
+          "sha256": "1e614e189f7169500d863261fccf0a27286a9cbc82d2d4eed5e8e50d76dadbf6",
+          "bytes": 80636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF10-repainted-narrower-shutter-surround.glb",
+          "sha256": "de902f04c0afc83bedd88a2e614c40d06448520eb1482797dca161fa4fa58503",
+          "bytes": 53284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF11-painted-timber-transom-under-awning.glb",
+          "sha256": "3c4bb8df40b96c3c93197dc6ae247ae0ce1ca35b24905c9b0b7032c86191c0c7",
+          "bytes": 45752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF12-clouded-industrial-multi-light-glazing.glb",
+          "sha256": "b4744a2c72efabea4c8594c66cd8e59aecb21e8d97bc21afb1ff036e7d5f1370",
+          "bytes": 48944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF13-painted-over-unused-doorway-insert.glb",
+          "sha256": "3b8d6b8e29ca32a34d93b0c09951c1292856f47b85160ba69bf106d8c75f912a",
+          "bytes": 32616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF14-old-grille-in-masonry-return.glb",
+          "sha256": "1632836f9cea72a5cefd889e200cdb533312cc1dfb20cbb6e081521b2597b760",
+          "bytes": 15212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF15-ghost-sign-four-mount-square.glb",
+          "sha256": "bb8abb2e269870831b2f0bf46f142b6a82d7bd2c26e1e13235404b645aa9d028",
+          "bytes": 12464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF16-empty-triangular-fascia-arm.glb",
+          "sha256": "c063203f013aa01bc02b3157d2d847a164762ffe4cdeea93b9ae741c160e205e",
+          "bytes": 8000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF17-detached-sign-ghost-backing-rails.glb",
+          "sha256": "d3375e3d503a4e52a2815a66c981ceb5648f86a2814c292704f229f58f279045",
+          "bytes": 11300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF18-old-louvred-fascia-vent-patch.glb",
+          "sha256": "c27b6c2a773416a42a45777d548e923937a132284d0639e5368d97d9038971e3",
+          "bytes": 8812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF19-covered-obsolete-wall-plate.glb",
+          "sha256": "d73d6aeef64cb44741b3c55796f0ae62fa40c0cee2cbec7943547518af5ca09f",
+          "bytes": 9388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF20-weathered-hooded-passage-light.glb",
+          "sha256": "15cce5185f27da53122a2bc2205d1786bc1c6067744698c8c54dce3a31ed600f",
+          "bytes": 6464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF21-bent-low-steel-sill-guard.glb",
+          "sha256": "9d5d66ad20bdcb167177eb6357430c3564d75aad2b8cbf8083c611d092cdbdf3",
+          "bytes": 9740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF22-scuffed-narrow-canopy-front-gutter.glb",
+          "sha256": "a1bc8fa8b2c76d4fb9cac14b278f31a0be7e13434d9b1e99288b696b32a03ab0",
+          "bytes": 22448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF23-slab-edge-with-newer-concrete-panel.glb",
+          "sha256": "15aa2c7ddb06d01de59903a751bff6d9065e02356051356a005dfe02799de278",
+          "bytes": 32588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF24-portion-of-old-tile-stoep-repaired.glb",
+          "sha256": "2f2f5ae62f103ba7e8b35c457c16d303ae10e884c81426e036f64563b204ceda",
+          "bytes": 49952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF25-wheel-tracked-gutter-apron.glb",
+          "sha256": "9aeb482c55cce411f0517cd62022b5d50497493ac85b183ab0f6f23198884134",
+          "bytes": 37384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF26-shallow-apron-runoff-grate-insert.glb",
+          "sha256": "1f1fa3c7975204b3465a8c2adc8fdfd7c5e7d0a1eddb14905a4bed56dae4a1ed",
+          "bytes": 38936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF27-back-apron-tar-seam-and-ravel-edge.glb",
+          "sha256": "69392bc34e1ede17b1348fe27b1bca1b34326812501d84690dded4cfa1c15eb6",
+          "bytes": 34032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF28-scuffed-alternating-curb-edge-insert.glb",
+          "sha256": "3615618d95c4fb09dcf3f53ca45a6496f790bca14432bd368af5782e01f294c1",
+          "bytes": 36788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF29-concrete-utility-repair-with-aggregate.glb",
+          "sha256": "3c08ce5f426cb0b147ebe287818d6d21773dfa1006cf576cfccf84bd417b6497",
+          "bytes": 31628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF30-worn-brick-bond-apron-patch.glb",
+          "sha256": "0ba3dde800aacbaf6290a55c9c14b80a923d5b3948439ca36f37c0bcdd91ba29",
+          "bytes": 53052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF31-weathered-parcel-grille-decorative-bend.glb",
+          "sha256": "b2d0bb5425f6e03520c8a067cc2acff3e50060f8f71520b732ae89e30c18907c",
+          "bytes": 11900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF32-low-concrete-and-metal-edge.glb",
+          "sha256": "ea40a6f7d011fba19b39948b509012fd63b4e59fd147e2a90cff59f78015cdbb",
+          "bytes": 13376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF33-short-edge-rail-on-older-plinth.glb",
+          "sha256": "9a4ee5acd602eea8fa37101f8e6a2d348bd94f6309f4681fcdbbd3247847cb65",
+          "bytes": 8664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF34-timber-slat-frontage-repair-module.glb",
+          "sha256": "a99979617c39218577fd9b265a4439609daa53c5347aecff01e3dd51a06e9da9",
+          "bytes": 7932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF35-scuffed-masonry-frontage-bollard-block.glb",
+          "sha256": "f5caed4ffcc4ab8899fdeb14506195a2e81894dfa2fb27e1aaae00f686376d4d",
+          "bytes": 7676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF36-aged-decorative-pedestal-cap.glb",
+          "sha256": "4e1a4efe0be9fa234f19cf4f3e8a5348c9e4d40adc5b3f7508c67d3eed9090dd",
+          "bytes": 8328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF37-fresh-succulent-on-weathered-post.glb",
+          "sha256": "b4483dd8d11fa5e89cacc49a074e2b861a25c0dc5bc7dfb13264deaf33ee1df5",
+          "bytes": 33196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF38-replacement-slat-on-weathered-bench.glb",
+          "sha256": "8c5306d050b348e483145e27b85e09148f99d50d4b95c9b9db2621f861692d6f",
+          "bytes": 8284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF39-worn-shop-display-masonry-pedestal.glb",
+          "sha256": "70dc51c737712e7ac5ab76ad1b7e957182d5e71c548432e9c8aa80507fe568a7",
+          "bytes": 9940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF40-small-worn-storefront-rail-fixture.glb",
+          "sha256": "f46a77ca96e4db960ea14d457e5432f0158c47cdca6ad8c0062194f2934a23c9",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF41-commercial-bay-weathered-closed-frontage.glb",
+          "sha256": "ff2af2613e288eed1dd39bc535100690a72a1afce7147754baf9d1d548212920",
+          "bytes": 161764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF42-maintained-small-business-facade-study.glb",
+          "sha256": "7a97563a4094ad1eefa9f6ccabbf2e82ddb0a5c987d144260ba940a4e75f5912",
+          "bytes": 77540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF43-layered-old-industrial-side-facade-study.glb",
+          "sha256": "ddd49ea89e5df6c1de8028dced3fd482b7330087fb8a6f3f9acaedf79d2049a4",
+          "bytes": 278132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF44-service-lane-frontage-with-old-mounting-remnants.glb",
+          "sha256": "03cca79ddca31c7d5a518259acc0e1897b774f135e12e8901e3a16a7522513ef",
+          "bytes": 108680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-grunge-frontages/models/GF45-mixed-condition-stoep-wall-and-seating-study.glb",
+          "sha256": "d1fdc662c581de26a4522a5eac96567cd6ff1efb6f038d3e054adef66119baf5",
+          "bytes": 99120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "132-industrial-afterlife-wave23",
+      "file": "packs/132-industrial-afterlife-wave23.zip",
+      "source": "SA-INDUSTRIAL-AFTERLIFE-WAVE23.zip",
+      "description": "Fictional industrial shell and reusable weathered warehouse detail",
+      "validation": "40 original GLBs; 222/222 probes; 40 native exact; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2076027,
+      "sha256": "ad17bb43041e0df3ad9305e7e20bbb81d263751cd2f870a2425670e416727ea5",
+      "files": 190,
+      "glbCount": 40,
+      "glbs": [
+        {
+          "member": "wave23-industrial-afterlife/models/IA01-sawtooth-textile-mill.glb",
+          "sha256": "8edb9098a20d3f09f76200c79668b95982cb156bd67783b5d7c8cbf9ea5628f2",
+          "bytes": 417964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA02-gabled-bulk-store.glb",
+          "sha256": "8042e60c024a2b61c2660a00c1e985d7339f6a3070e999cd061a95f8d47a01eb",
+          "bytes": 373316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA03-curved-roof-workshop.glb",
+          "sha256": "2719a14a58bb2d1a764bd3af3d0990f869bddb841e9f2f4098e0d95c4b5e21e5",
+          "bytes": 591820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA04-monitor-roof-hall.glb",
+          "sha256": "e9d414ed2fdb2786009451f6d818ef1a368024cf523da4c449a9bee086c39f83",
+          "bytes": 327048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA05-ribbon-window-works.glb",
+          "sha256": "1dfa5e3b88c0742988dddf3b48967cec130cebc38ef959b5fdd6e1f67eedea4f",
+          "bytes": 160256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA06-lean-to-repair-bay.glb",
+          "sha256": "fc267bce1e8aeea934f6d2e5cde694fd9a18719d98e8199cb64d575b427e06e2",
+          "bytes": 336728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA07-tall-finned-workshop.glb",
+          "sha256": "0580bc89c9e334c062ef9bdcb78cc3875edc51a8408da260348ffd65542deae6",
+          "bytes": 305096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA08-adaptive-warehouse-shell.glb",
+          "sha256": "b58949e362029893832f6b02938a6caff6188c2681061093e54cbf28211c0129",
+          "bytes": 231848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA09-weathered-vertical-zinc-cladding.glb",
+          "sha256": "0e28a627160cd1afecd7a007d80b2012d446b17968e1b41e1face027a9160416",
+          "bytes": 29012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA10-patchwork-ribbed-steel-cladding.glb",
+          "sha256": "b5e23cda084b952d98026bd40dbf683c6b457c97959286690576278db5cc825f",
+          "bytes": 27076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA11-weathered-horizontal-roller-leaf.glb",
+          "sha256": "070976cc590374a3d53cdce98986de4ee9a9261869c179c31aa38840c60c4836",
+          "bytes": 22700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA12-open-generic-masonry-portal.glb",
+          "sha256": "52022c6956fd1486c51ef1033d870e25a0ff802c27f1b5da43bcf7c68072e1cd",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA13-heavy-flaking-concrete-pier.glb",
+          "sha256": "9d142d14e54e8749392f9b1f49723164e9d7461feae2aef5ea9f99a9d682aae2",
+          "bytes": 28156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA14-old-brick-buttress.glb",
+          "sha256": "61702b8a59fc2ecbbde54c81850fe16842c42e7a54eb9a25120c7138a3eb45c9",
+          "bytes": 45740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA15-industrial-divided-sash-window.glb",
+          "sha256": "0ece8e65e4110f0100c9e4cd12ace25e2acce3d7a6647d30c9c4852a5d18f5a5",
+          "bytes": 9740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA16-plywood-covered-decorative-sash.glb",
+          "sha256": "e758464eed9c28981e60b058e163f15038f451fc52440497fe1cb85c6c1f1ae8",
+          "bytes": 18604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA17-clerestory-window-strip.glb",
+          "sha256": "d80bdca3dc6933cf4212b1b162832167704bc88af769a2aea25dda88f4205ffb",
+          "bytes": 11900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA18-sawtooth-roof-segment.glb",
+          "sha256": "0716108a2577a5478a8a8bcad9323d41d28be232dfc47c67f8941a6920fb3cbb",
+          "bytes": 16212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA19-gabled-roof-segment.glb",
+          "sha256": "795f77bb619867c8e3a9dfefc9654e0bd6d7ba8e40502efaebd864f74141d1ac",
+          "bytes": 33412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA20-barrel-roof-segment.glb",
+          "sha256": "fce262191e81df14f2164f6dc27c6a84fff5766cc92c19c421b6c534c256980e",
+          "bytes": 142184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA21-triangular-roof-truss-visual.glb",
+          "sha256": "9dcf762ac508fc55aa196b1b88f35ca4b9c5e1a6e4a347d14516be983026f473",
+          "bytes": 9804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA22-free-standing-visual-steel-portal-frame.glb",
+          "sha256": "72c48a32f6901b506264c3bdb5824bbc7cfc355c087b176106a509ea554871ab",
+          "bytes": 8200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA23-riveted-steel-crossmember.glb",
+          "sha256": "f9da21a6bab7d8899533dea344ecde15a294a91af94e7f9889a83decabffa1ed",
+          "bytes": 12896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA24-chipped-raised-concrete-loading-lip.glb",
+          "sha256": "f489825d8aadfe6c3143c1e76d07f24bbba1639b12b2e22f4b1b10ddce1528f6",
+          "bytes": 23368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA25-three-bay-apron-paving.glb",
+          "sha256": "f33651438528d9997fcf183ea261a29bca0e24ddb4b2330c4486a004fc427bc3",
+          "bytes": 4292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA26-faded-concrete-curb-return.glb",
+          "sha256": "16e5908f48836f426400416cb9d7f22f4d83229b5e97069534d56580f44d09de",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA27-old-disconnected-gutter-visual.glb",
+          "sha256": "ac8d49708873a0d8e1b91106ffaa7dfb4207b744dc68f69c5c4c0177c47844af",
+          "bytes": 8532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA28-industrial-wall-vent-face.glb",
+          "sha256": "8e2a6f5f9fbd913e56389ebfb0fc894a57f58697b61af2fca9d9e69e209d4847",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA29-disconnected-lamp-shade-fixture.glb",
+          "sha256": "69902835c177f57e6169814226a5b3b688e93266906718390f955f46c7562300",
+          "bytes": 9804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA30-broken-plaster-over-faded-brick.glb",
+          "sha256": "5c7119458188e07ee38eaa4e142a8c96c7088fa277f7d7aef3910d62f2ffd09d",
+          "bytes": 66404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA31-spalled-brick-and-mortar-wall-panel.glb",
+          "sha256": "f32512ffaeb471323747378221dbf8e7342b28ae6664fec09fc3cd6dd7441d8b",
+          "bytes": 51544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA32-neutral-plywood-interior-partition.glb",
+          "sha256": "a0785df7d3499b3033bc6032c41cbec793f7f50bb0c0038942b9c915e49c54ba",
+          "bytes": 5020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA33-empty-worn-masonry-half-wall.glb",
+          "sha256": "28527a0706258943301bc8b2b9414c3b4f25136edab0e6888b4e14a33baea42b",
+          "bytes": 45764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA34-dusty-broken-brick-rubble-cluster.glb",
+          "sha256": "9392beba4b58d384a9628ead2b2ad60c3b0a83b98e2f14e1aece222a65191cd2",
+          "bytes": 13696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA35-cracked-slab-and-dust-patch.glb",
+          "sha256": "9867fbdf17b62fcb219aa56a7734bf0cc42cb097e68d3a5039d37cceda75b50a",
+          "bytes": 10060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA36-closed-weathered-workshop-cabinet.glb",
+          "sha256": "6a6dd932dd417c62dfbb74d5303bdd0b3a41e23512ff4241a20415584a510348",
+          "bytes": 23660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA37-empty-industrial-bench.glb",
+          "sha256": "dfc012ead013e9931894ad4c2e63d1a960918e49ec0757f7f1548805cd71b065",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA38-tipped-discarded-board-offcuts.glb",
+          "sha256": "3c19e08e721fb6dce1a6a714cae788cac4671a737887bd6977e08b78fa881025",
+          "bytes": 5756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA39-closed-vented-electrical-cupboard-visual.glb",
+          "sha256": "6ebcc6212e30f1efd8db4f811c4c8df6c3d7ebb471048fdd77cadd4651269545",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-industrial-afterlife/models/IA40-adaptive-reuse-painted-entry-trim.glb",
+          "sha256": "b512f7bc5b762c1ac9b40e5b515162af0a915d81d5f77149c72a514e812815c6",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "133-fictional-story-inventory-wave23",
+      "file": "packs/133-fictional-story-inventory-wave23.zip",
+      "source": "SA-FICTIONAL-STORY-INVENTORY-WAVE23.zip",
+      "description": "Nonfunctional fictional story inventory and neutral visual props",
+      "validation": "40 original GLBs; 80/80 probes; 40 native exact; documented cosmetic advisories; runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1116843,
+      "sha256": "623408e4f0491084336f77bb91b15c23dfc4fae73389bd252a439f87f6985006",
+      "files": 186,
+      "glbCount": 40,
+      "glbs": [
+        {
+          "member": "wave23-fictional-inventory/models/FI01-nightfall-token-box.glb",
+          "sha256": "a9c34eb2fd69ac65de5685873ab799e829e4752f2f1262b65f2c0bd05cfb8c9c",
+          "bytes": 44004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI02-dusk-folded-prop.glb",
+          "sha256": "6ce1061c665a60cdf88486a22735d9f63a9a5913c71425a9abb98c4321cf4fde",
+          "bytes": 38628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI03-haze-color-card.glb",
+          "sha256": "c3840b40fd9f37003c074a780d17e765e059c142f58ad8d0c93f116f4a53f60b",
+          "bytes": 35292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI04-echo-sealed-block.glb",
+          "sha256": "2aea2692aa98dc10b0ad1391068f1f826b240d1a5a5e09c53f4a0dfe45f1618c",
+          "bytes": 36084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI05-ember-symbol-case.glb",
+          "sha256": "ac7d5227c8cec1a9c298535d3f77d869e5e0cabedc2380bce376815cf493be3e",
+          "bytes": 46176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI06-violet-inlay-case.glb",
+          "sha256": "07cfcd2f0e7c1e8f52b8d8f9e6129dc2737bfebc445611ac01a3a0dd7bb06415",
+          "bytes": 9232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI07-rolled-paper-art.glb",
+          "sha256": "b65847892550c573d15c400d76aafb996877a98ea65d3a3aa8dd860a2b50499d",
+          "bytes": 5604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI08-creased-paper-art.glb",
+          "sha256": "f125b2395ce0b8985ca8f5cbf9c06949d81bc82947ad073bd832ff895bc62735",
+          "bytes": 5404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI09-round-tablet-symbol.glb",
+          "sha256": "e0061804476d9fac982333db0bf1b8d4c4c3e8521849261aac83a0d41254d378",
+          "bytes": 8188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI10-split-symbol-tiles.glb",
+          "sha256": "83b213ca716cb0c55e0c5b89665c4f91663323fa9de137c4a193031d5f4ff89e",
+          "bytes": 6488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI11-moon-tablet-icon-card.glb",
+          "sha256": "ec7566d65ededab8f1dc563fe3a11cbbf550e561ca94fe7a373d32bc98ce4f59",
+          "bytes": 49568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI12-opaque-symbol-puck.glb",
+          "sha256": "d7d8b863ecc64afc664f0e5632a88822bdb779fa0232b098cbd7f009dcb275ae",
+          "bytes": 13540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI13-screen-burner-prop.glb",
+          "sha256": "3948da0e838866ffb79caffcc01a9d480e8c047a1f5fe5af991f25a66168a1f2",
+          "bytes": 6172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI14-creased-notebook.glb",
+          "sha256": "81e11e91c6352495250936f1e679396040b99bc1f5b3b0ccc3fae8460d216a4a",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI15-key-fob-sculpt.glb",
+          "sha256": "e0898f05c0146e59e2fd95ae70eba9c41ee33b9e4fb7bfca54958e421a7728bc",
+          "bytes": 6812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI16-old-pager-shell.glb",
+          "sha256": "5a1d09af20d8881206c6e943c4d367022491c2de81d5a9ed9ad3c12ff7634b5f",
+          "bytes": 5788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI17-loose-lanyard-badge.glb",
+          "sha256": "096d1d3a81b4dae6f0e8c2b6d28aa0f6c6240370c7158804c0aed6fcf6b93eb8",
+          "bytes": 9476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI18-dusty-torch-shell.glb",
+          "sha256": "c44e4517a641d332d925936f2a9ab601fa31b5014ef3fd0ea5b989181604dc31",
+          "bytes": 21116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI19-worn-wallet-art.glb",
+          "sha256": "3c2fbb4e2d4df576411a12dadbf08194c8f9d092fb02a79bda70488b4f31594c",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI20-foil-coffee-wrap.glb",
+          "sha256": "522a1b5d3cf39cbc334cb945430d77ef49bed7b5734c649e30ec51137c3a41a5",
+          "bytes": 4156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI21-earbud-case-shell.glb",
+          "sha256": "8ed3ffa62c4fc31d68c283af78366a6e52eb33337714548fb5554222a1e070e7",
+          "bytes": 11080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI22-empty-ridged-tray.glb",
+          "sha256": "f7553fb0d0144e7b46fdf2f65549c62ec1b9a6bd459c0bce7644a388faa6ece1",
+          "bytes": 8652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI23-shallow-metal-pan.glb",
+          "sha256": "cc06e1944546c8032f3d111529cea481e23018b6c2b84454a9a50bab5e5d9ec7",
+          "bytes": 5436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI24-lidded-repair-tote.glb",
+          "sha256": "b078b3e43ea7653dd92a3837d434711a30adc7513ab4039b03d379408eadf9d3",
+          "bytes": 7952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI25-vented-crate-sculpt.glb",
+          "sha256": "82cfddb51b592c8a51d7272a62f410ab5e6bd11cf5abac42f83779fa252af9c3",
+          "bytes": 13676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI26-retired-tool-case.glb",
+          "sha256": "49c45d8ce78cbebbbadc91ba7ab80c577b6a907d03d6cb4ee695f91c5154cdcb",
+          "bytes": 8304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI27-folded-cardboard-boards.glb",
+          "sha256": "096e8684cf6c839075c5d1f38ea456a17d8c1c7ccd7d55a2dbfe860c116789db",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI28-worn-tape-reel-art.glb",
+          "sha256": "54715c92eb56b256e074385686735a17cc5fe92130995fc8fddf1b51f2c30abd",
+          "bytes": 14664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI29-painted-empty-pail.glb",
+          "sha256": "fae8dc50ec06344696f961c1bae8ee7dcdbe899d3ebcd27ebb438d6b79163697",
+          "bytes": 12968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI30-cloth-offcut-bundle.glb",
+          "sha256": "a083d79fd53add2e9e758d4d45ce6f266b983f00ec99521ddc76293aaa7dad84",
+          "bytes": 5052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI31-repair-surface-shell.glb",
+          "sha256": "25c4599b02fb2216ecccf292c1105854957efd262fa1acd44359d8b2409720eb",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI32-wall-notice-tile.glb",
+          "sha256": "2580f353732d344229d4485fc12c7c408442965b121698cad9872661389ffcdf",
+          "bytes": 29196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI33-chapter-evidence-emblem.glb",
+          "sha256": "352a4dd1f7359fb7376c15a768a09d7b4085dacdfc2aa2028fc10bc25990a8f0",
+          "bytes": 33160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI34-arcade-story-marker.glb",
+          "sha256": "78098e4d1fc2cb7b4f9b8bb9e19d449a5362dc9c2d1b92d4ac09b09c733d135d",
+          "bytes": 5828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI35-closed-story-folder.glb",
+          "sha256": "bfbcabb7e15f8e00fcbfb4aae847d3980922600b227c31631b22d9e67fd21fb1",
+          "bytes": 29896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI36-fictional-warning-card.glb",
+          "sha256": "e8a3e2653da45cbcbe84b92046736a9329e1d447517cff421781dead763a4f2b",
+          "bytes": 34916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI37-blank-photo-prop.glb",
+          "sha256": "7d342d7280a5e2b4c8a9ba1529fa2f0ad2c23d4d9d0179ef701ead0173dcf268",
+          "bytes": 5880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI38-story-object-card.glb",
+          "sha256": "0e4238d07fb276c522bdaa9d2555a0be9e0240ccd77358f4e4f8ee4e277140c8",
+          "bytes": 31340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI39-worn-fictional-icon.glb",
+          "sha256": "e3ec968f95f7624d57cf8cdd231e5b51197fb4b6682f0932786766c1012b635c",
+          "bytes": 6016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave23-fictional-inventory/models/FI40-old-object-cassette.glb",
+          "sha256": "684d35d55bea5d33401100ecfb177eaad73461566705d8f69508949abd1cabfa",
+          "bytes": 8788,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4527,
+  "glbTotal": 4802,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
