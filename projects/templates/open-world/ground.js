@@ -17,7 +17,7 @@ export const GROUND = {
 let loading = null;
 /* 20 MB each, and the graphics card has its own copy after the first frame. If the card ever loses it, they are fetched again. */
 const letGo = t => { t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; return t; };
-if (typeof document !== 'undefined') document.addEventListener('webglcontextlost', () => { if (!loading) return; loading = null; for (const [k, c] of [['uSurfC', true], ['uSurfR', false]]) { const t = GROUND[k].value; GROUND[k].value = array(new Uint8Array(MEAN.flatMap(m => c ? [...m, 255] : [128, 128, 128, 255])), 1, c); t.dispose(); } loadSurfaces(); }, true);
+globalThis.document?.addEventListener?.('webglcontextlost', () => { if (!loading) return; loading = null; for (const [k, c] of [['uSurfC', true], ['uSurfR', false]]) { const t = GROUND[k].value; GROUND[k].value = array(new Uint8Array(MEAN.flatMap(m => c ? [...m, 255] : [128, 128, 128, 255])), 1, c); t.dispose(); } loadSurfaces(); }, true);
 /** Fetch and unpack the texture arrays once. The world is playable before they arrive: until then each layer is its own average colour. */
 export function loadSurfaces(url = 'assets/world/surfaces-') {
   return loading ||= (async () => {
