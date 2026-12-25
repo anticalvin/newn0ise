@@ -11262,9 +11262,1935 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "63-night-shift",
+      "file": "packs/63-night-shift.zip",
+      "source": "SA-NIGHT-SHIFT-WAVE12.zip",
+      "description": "Cape and Jozi nightlife entry, rooftop social, late service and event close-down objects; silent visual only",
+      "validation": "50 actual original GLBs; 39 strict-clean/11 decorative warnings, 50 exact native reexports, 9/9 mesh rays; runtime placement untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2099787,
+      "sha256": "b43c04eb0a6f55e5d430d95cec0db36c3fb525375de38dbfca9120b32072dc9d",
+      "files": 224,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT01-pilaster-night-entry.glb",
+          "sha256": "310bd9d082f9361fe75c04122625ac851c0fba97a1edcf565f72aaad4853a186",
+          "bytes": 59472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT02-balcony-scroll-lip.glb",
+          "sha256": "1467059b95c7e089974b4719f5cd91e74298b4c1ef6fc01f3626ec4abe7f74e2",
+          "bytes": 35156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT03-projecting-midnight-blade.glb",
+          "sha256": "24dc4dff2f63051a1fe8a7fe7249d3db1dc7578b3d4b56571fbe809c69a43119",
+          "bytes": 16760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT04-late-tube-fascia.glb",
+          "sha256": "13ba27caecc19d1fbd16db862d9136e3803817513bdbf0a4b1b6a38628e77d1b",
+          "bytes": 31108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT05-canopy-lantern-pendant-row.glb",
+          "sha256": "7eada73d118f17bd64e3ad5571df025b2e0d2ae109f1bd5b4a2506bd6962c2cd",
+          "bytes": 17300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT06-framed-four-event-bills.glb",
+          "sha256": "f2012bfc1a3c30f26b984b4194077f475b47866295e552c20b2f66efa4503b1a",
+          "bytes": 12640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT07-covered-host-leaf-desk.glb",
+          "sha256": "e944c1b52ce4b23294528ab8ba14132ec56bfb9cfc52e2f3843f870242bdd504",
+          "bytes": 16896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT08-guest-list-checkpoint.glb",
+          "sha256": "a4ebf720b9da3aadda5a09365c756ef32e1bd2ce314455fe91a1bd89d7108a57",
+          "bytes": 25956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT09-ticket-approach-plaque.glb",
+          "sha256": "be96fb750bbb43fbc9931ddfda564153e25d2e85d21ca83bf6b3fef14890e521",
+          "bytes": 48772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT10-doorway-flyer-caddy.glb",
+          "sha256": "2e991ec3725b632672392b18d82412ae86c304d4ea231fa2c0939660cb64f262",
+          "bytes": 10580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT11-wet-entrance-drip-platform.glb",
+          "sha256": "3f3cc679844a5eecb6561dd6f93888888bf5420bf6112bdb651f094b07e7c93d",
+          "bytes": 12264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT12-venue-entry-tactile-plate.glb",
+          "sha256": "138febeeb438e0f6535308fd54191ba417e35266bff0b7969bf3fa25a060b483",
+          "bytes": 35300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT13-rooftop-vertical-plant-lattice.glb",
+          "sha256": "4bcc9dbdcb02841dec40ecb1591d05d3628b6607836c39caba6446b6224c5be2",
+          "bytes": 277492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT14-stepped-green-privacy-screen.glb",
+          "sha256": "603526e610621b194f7a2d199b42367ad08468691bd3e9ed87d8edcb75477ebd",
+          "bytes": 667392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT15-rooftop-long-box-banquette.glb",
+          "sha256": "3ca62def278d983dbaf3717d806ef6f38d94971758ba2d2e32741127817ab5d7",
+          "bytes": 21496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT16-standing-round-copper-ledge.glb",
+          "sha256": "587d09e02d01b0a425da102215159d5d7a401fc1a39784415c88813f6ae5c88b",
+          "bytes": 38556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT17-low-pallet-corner-sofa.glb",
+          "sha256": "dca08fcbaed65b0d0963495aa6ef3b6b6fc4700d3564c5dae56c615c0c002096",
+          "bytes": 18232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT18-warm-tablet-electric-lamp.glb",
+          "sha256": "ab05ebf521a599c639c2c610f6ae83029d69644ed4e59b97404fd2424268ccf9",
+          "bytes": 12876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT19-caged-floor-lantern-large.glb",
+          "sha256": "edc62c0a96f97749b6e9b1f31b1f9f6aa33d0d808350987974712c69fb1e00dc",
+          "bytes": 18860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT20-long-succulent-parapet-box.glb",
+          "sha256": "00cafeaf512933bf255d4364ac3356488cc65e2d2c1cf2c39d24164eb68ee341",
+          "bytes": 384328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT21-paired-pot-plant-console.glb",
+          "sha256": "510c9f11a7d329cce040924c014b91e15ba12dd6954157d8959d09b87a56e536",
+          "bytes": 91772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT22-angled-rooftop-wind-screen.glb",
+          "sha256": "295e74ff2eb1cd8a81dc378e6b0d02bc437398908f40819828caa5ea71aac5b6",
+          "bytes": 10784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT23-outdoor-blanket-side-cabinet.glb",
+          "sha256": "41f4e7ebe6e3312f2fea48dd828e19949db3026648d80d346f5d1722d99a8bf9",
+          "bytes": 15624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT24-rooftop-board-service-plinth.glb",
+          "sha256": "e481950d4dca26ee60fc56c4ecd8ad73bb56ec1120a234126e46a9aa43af1df5",
+          "bytes": 14572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT25-order-only-night-counter.glb",
+          "sha256": "192f77c8260a7338b94d0e4d4b8210d45d5d126fb5917cc639c9012a83dc452b",
+          "bytes": 53976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT26-numbered-pickup-warmer-shell.glb",
+          "sha256": "ba6ee31b8fbdfa5ec5d3e9167cadbaeb96269aa046a0c7126eb1169672ba606c",
+          "bytes": 58144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT27-takeaway-box-supply-cart.glb",
+          "sha256": "a9bb920792a5af89f417db48e867285f3bb5e70deebb6ce40bff02252aca960f",
+          "bytes": 42380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT28-stacked-portion-cup-station.glb",
+          "sha256": "6ca4c75caf099f9e511ef1ec2db45a3d94bf4785545ff9c3a99dbdcff8a50b4c",
+          "bytes": 26452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT29-market-drinking-service.glb",
+          "sha256": "e5d8fd111e571a6e57dd365acfbd1f9291a276b607a0312bb1dbad89a1538546",
+          "bytes": 56592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT30-pastry-counter-night-display.glb",
+          "sha256": "a3961823aa56c8ffac476fa228cb798961958670e7c64a8f35815a36f194e4e9",
+          "bytes": 42756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT31-prepared-snack-triple-tray.glb",
+          "sha256": "59adc1bebdc14318de8b2954e4daa80b517a90ba55ea3242ce581e18d5bbb8d2",
+          "bytes": 37912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT32-circular-cup-return-barrel.glb",
+          "sha256": "1a419f3d99c9991a4a72dccef98d0d0174d919c09d270b0668dcd4a3551c2e29",
+          "bytes": 18616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT33-used-tray-return-console.glb",
+          "sha256": "3beeae702af9bf1fc92c395b544b5fa92430cb45c0291a823ceca8eca6b5a53c",
+          "bytes": 47356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT34-glassware-replenishment-rack.glb",
+          "sha256": "0d2330e00b21d50a67918531367b162fcb4138b78acc38823510660b6ef40a49",
+          "bytes": 49020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT35-evening-order-wait-marker.glb",
+          "sha256": "c1b2d7e3b772372a4b813be37fcd65f8aea8f1e6236f3fbef8974b6b5ee43bff",
+          "bytes": 39756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT36-small-drink-cup-carrier.glb",
+          "sha256": "b5ec501762c098380644bb6bbca040266dca671191b22b43935154dc0a8cc639",
+          "bytes": 22736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT37-venue-event-transport-case.glb",
+          "sha256": "cbe773966713c072f939124737df97dbaf64384fe8ab867f30722722f266894b",
+          "bytes": 44456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT38-event-programme-station.glb",
+          "sha256": "ba3ce7f956f9b77b1503f9028968c9d70579942688d09c066b9f1c86984c265b",
+          "bytes": 11908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT39-cloakroom-tag-counter.glb",
+          "sha256": "8403423af71a4045c20a02968ac863ae3f64bf57c95a9e04b761b7fcc9b6408b",
+          "bytes": 44100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT40-cloakroom-six-hanger-rack.glb",
+          "sha256": "d03bce2459425c171062a108e4b1216f5296197a0e6eb3f6f7d795bfe8967733",
+          "bytes": 38120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT41-decorative-venue-glow-tree.glb",
+          "sha256": "3d33c8426ee42ee500e7c39d135f6577839f0b07767f46c5ad6212a5cdddc465",
+          "bytes": 29648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT42-short-overhead-bulb-portal.glb",
+          "sha256": "8bc81ee011be3d46ea30a76378ae8184a9beb98a8e99806677d5decef1cf0800",
+          "bytes": 18128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT43-low-venue-courtyard-separator.glb",
+          "sha256": "e1fbfb62c7be6989e76db8ba77dcdfa6d6f7a2cb9dd7d119d25f9f44b3b41b0a",
+          "bytes": 19672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT44-folded-event-seat-pad-stack.glb",
+          "sha256": "ab02db040813e40d20907fa89d37e0b421a6bd5e7bebf024acdbc9d1155ed11b",
+          "bytes": 11696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT45-lantern-charge-shelf-shell.glb",
+          "sha256": "38bf353a44d746a63ab65388e6f505cedef0eacde98b0466e351e1932d5c1a82",
+          "bytes": 27712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT46-decorative-colour-panel-caddy.glb",
+          "sha256": "0a9843ccb1e1f9a86b2aff250a591cbf024b0a16771a45f9a2b5e9f411b525bb",
+          "bytes": 11300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT47-artist-merch-record-bin.glb",
+          "sha256": "a4997f81a681a04a73ca5cf8bbeee04125ec93d7556df0c1e3423a57f114a591",
+          "bytes": 12780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT48-event-wristband-display.glb",
+          "sha256": "363afed7a931d73c6effccb6706ae2144d30394acabe2ded6dd445f46164bdb3",
+          "bytes": 15660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT49-closing-time-low-notice.glb",
+          "sha256": "110a2bc4f2c0d44f5ada98c9f436591f7c2799e39e8679223cef02f589615c02",
+          "bytes": 46100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NIGHT-SHIFT-WAVE12/models/NIGHT50-close-down-utility-tote.glb",
+          "sha256": "25ca946fbd621a943ef1634eb0994df9cac4c494ee38b9adc2d52217c7bee762",
+          "bytes": 33228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "64-social-fields",
+      "file": "packs/64-social-fields.zip",
+      "source": "SA-SOCIAL-FIELDS-WAVE12.zip",
+      "description": "Community sports grounds, court and athletics equipment, and independent small-enterprise stock and display props",
+      "validation": "52 original GLBs, conservative decorative contact advisories documented, 80/80 mesh rays; runtime placement untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1318652,
+      "sha256": "876cd950452a0147ef3732fb5958014646df9601bfcee7ea1bb5b02e95bb5025",
+      "files": 223,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "social-fields-wave12/models/SF01-fiveaside-rebound-panel.glb",
+          "sha256": "16fb60e48224436c2c497663abca7c555337f7278d4b17f2a6647457b8b9c19b",
+          "bytes": 73952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF02-volleyball-post-pair-net.glb",
+          "sha256": "c861a42cfd7d02d9309db0b2925858cab7fc0971568b3d91502b9d473e7b7d6d",
+          "bytes": 106520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF03-basketball-backboard-post.glb",
+          "sha256": "9b937f698b1d580f83f5dc65800d342ec01bd0bd99d3eb6304837a75f03b54e2",
+          "bytes": 79128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF04-tennis-court-net.glb",
+          "sha256": "3be875e120d62e8914d7b7c62504e3f2c3fe4198287f4c32e2926e86340e0899",
+          "bytes": 133576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF05-cricket-wicket-end.glb",
+          "sha256": "259fa691459b459087e034733dbc2d7369f1811892abf1845cf698eb8f04caf8",
+          "bytes": 19012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF06-cricket-sight-screen.glb",
+          "sha256": "e6b673ef6821fae5924ad34cc9654db736039518faa7e113af75bf8aa1aae7ee",
+          "bytes": 71100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF07-cricket-scoreboard-shutter.glb",
+          "sha256": "db0f19493b66a0a98ab67977329913bcb17e2094e516fbb11617c0aeb465d22e",
+          "bytes": 108352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF08-cricket-roller-visual.glb",
+          "sha256": "73c2677e2f56c6c3a0bb38af14d189f8827780ab4c88546ec645881ec2774173",
+          "bytes": 20356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF09-rugby-protective-pad.glb",
+          "sha256": "c43fcf5b2f216a232ac6e4746bab9addcf81a43bb3dc83c8c891789930bd5fa4",
+          "bytes": 30256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF10-rugby-touchline-flag.glb",
+          "sha256": "8b2db383bfb2b7d0f2c9e49937bf8dff09583ad5ae79a8b305dae24f03fdf960",
+          "bytes": 14704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF11-athletics-starting-blocks.glb",
+          "sha256": "96f178856ac6d8e5018afdcfc606b159f30f3d2a429cba9027617c9689d4fd9a",
+          "bytes": 49028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF12-relay-baton-tray.glb",
+          "sha256": "0cdd963be7f7d7e2a0f8f9e47d8092ba74873fee676e8b7db2e72a39acb81c65",
+          "bytes": 39096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF13-athletics-finish-arch.glb",
+          "sha256": "a20b540143cf37c25dd499cd274a690cbfe7e362657abbb8fa92717622d8aed1",
+          "bytes": 34324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF14-throwline-judge-stool.glb",
+          "sha256": "f3f54c37ea4978b44ec74b5dc3d97d5804da0684475fd759997939b18cee1db2",
+          "bytes": 45260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF15-three-row-bleacher.glb",
+          "sha256": "862f2303bfea86c090ec9504607b897660cb98f0bf3494e4c00da7cb4d0e4131",
+          "bytes": 97440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF16-team-dugout-doorless.glb",
+          "sha256": "b7e473e15bcd04f29f48e55b45c0ccf81ceda57874aa56d6e70e4a76b4d54de5",
+          "bytes": 41376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF17-grandstand-gate-turnstile-visual.glb",
+          "sha256": "b26895a482f1de7e8fac9d09c272b40ba3e21ce8ff2a9fbddb47ce389311c273",
+          "bytes": 45268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF18-sports-fixtures-a-frame.glb",
+          "sha256": "466435f39111c5d99d441fd309205fedbe9dedb6bb546105f551ab478f637da9",
+          "bytes": 41276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF19-sideline-medical-bench.glb",
+          "sha256": "e25b22b7030b86062b68728bd7d9391f0adbb35d8d6ba41a21605a755787db29",
+          "bytes": 41680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF20-soccer-boot-rack.glb",
+          "sha256": "b4acf2eb10d58aaf2bea7f42cf2ffe3f63d3a5007001ee1b2b9152caabcd73bb",
+          "bytes": 134312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF21-bowls-mat-and-jack.glb",
+          "sha256": "180c093395552608ba89fddb730eb267170e988c5ec9f2ccea0fa557bce20c86",
+          "bytes": 90032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF22-bowls-rink-marker.glb",
+          "sha256": "c572dcbb10fe5c66694b8b7faefe312f99668f411a1293c55e7345f0a663c861",
+          "bytes": 26784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF23-club-bowls-trolley.glb",
+          "sha256": "e5499a524c4e7d38f7f0087562298b293dd0052c54e89469ed51d85631b42dda",
+          "bytes": 90084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF24-outdoor-table-tennis.glb",
+          "sha256": "39fff1ec831dfe6177894ed419cc13ee6b55ffc04d38842807e281b78045d01f",
+          "bytes": 67428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF25-outdoor-chess-picnic.glb",
+          "sha256": "7b8968b8f2b587a7d5c7d00bbac1b2d7b76cfdd2b117e66b863ef3c0b0d0a0f5",
+          "bytes": 358628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF26-community-domino-table.glb",
+          "sha256": "a365da226d54a9c2d0591afd3845fa51564c9d08ba1e4f496ce6a2a1a5e0f612",
+          "bytes": 120900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF27-tournament-trophy-table.glb",
+          "sha256": "74dc0250a875d61bb5b019ce67f56f908bea3131930492a4b3110538aa902814",
+          "bytes": 126964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF28-community-event-shade-rib.glb",
+          "sha256": "86eb6f07a72d9a3e782f5a62449f494a039d96bd72c633fdce21d0e86f8850d6",
+          "bytes": 44796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF29-community-race-medal-rack.glb",
+          "sha256": "bebe6c4404e7519c7471cf58478f7bd5ef36b1ecde90eaf4714010ff84e412f2",
+          "bytes": 124176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF30-outdoor-pool-lane-float.glb",
+          "sha256": "5a44e3281e0c38dc60d9a546b37acc1664411fa02854070eed5cda411e34030f",
+          "bytes": 94988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF31-pool-starting-block.glb",
+          "sha256": "8cc8a5d05da8654ee3521db56389b04e710273c0bd577828e297b73bf9f5ad21",
+          "bytes": 52708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF32-pool-kickboard-drying.glb",
+          "sha256": "c0d37d31edb81741b4a05f8593ca6e9e62bd3c14d1bd09cb16dfb2d8fd5f2719",
+          "bytes": 60336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF33-spaza-loose-egg-display.glb",
+          "sha256": "82ec4883f9ebf7a08afbd5f2dcc0d842d328650c3b0fd5e5dea2362d80cc837a",
+          "bytes": 146880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF34-single-serve-bread-roll-case.glb",
+          "sha256": "adec1c2c21694a0fe8996bb53a5a8434df83a137ffed350705c6531fe1c17222",
+          "bytes": 90024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF35-spaza-onion-hanging-string.glb",
+          "sha256": "f546564122720e594babdc603193259dddb3b05a1f7d1590460dbbf58520a8d1",
+          "bytes": 83796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF36-fresh-produce-bagged-portions.glb",
+          "sha256": "568cc218ef7f0eca381adc73ccf84aaf043e3f9d70de256bd5f5a37a4cab6371",
+          "bytes": 62808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF37-prepacked-spice-counter-strip.glb",
+          "sha256": "8bd6af5639393ba32d1ad4f85c07ddb3622ac916bf4937c0f27d4b27a8e92a1c",
+          "bytes": 245480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF38-counter-measuring-cups.glb",
+          "sha256": "03074b42b68ce866c69385ec189d0273e083de4413f43a790c0341193a912b2d",
+          "bytes": 53756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF39-counter-airtime-slip-organizer.glb",
+          "sha256": "da0fe434a2f2162acc18d8f3e43a43cb3109285882114d7fb147dcaf1bdbf9b5",
+          "bytes": 97492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF40-spaza-hanging-bag-roll.glb",
+          "sha256": "df37b288795c49228faf24329d4370c2e86f524276451dc9378d2c5b527d7763",
+          "bytes": 20104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF41-juice-ice-lolly-counter-freezer.glb",
+          "sha256": "8200aa7b8dd3b4f31bb1ff9b75689330e9fa41a83323e406428a3e082b4c8dc9",
+          "bytes": 93884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF42-takeaway-sauce-caddy.glb",
+          "sha256": "e78f0ba1c2fd0a55c01f988ffe350cf9f5951a71ee0527d65588269c9ab90b81",
+          "bytes": 68708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF43-unbranded-prepay-keypad-display.glb",
+          "sha256": "47ec1dc56d8277cf1310ee6a280e7d8d78a70c9f95b4e7abbd805e22d5ab918f",
+          "bytes": 49056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF44-service-window-price-clips.glb",
+          "sha256": "e30b417cacf39cc2f7593b874b36ca4008756a9b6b6ec7923d758e7c1a7fb626",
+          "bytes": 87176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF45-crate-portion-fresh-herbs.glb",
+          "sha256": "1782546037605c82815a63690306144021537f913d96acd764318f3251d779d3",
+          "bytes": 195796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF46-takeaway-display-pie-warmer.glb",
+          "sha256": "321e887d8a705c5a5f4b58fb6e60cfe2d5aee2f1d97d73bdc226192708b012a2",
+          "bytes": 59308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF47-mobile-topup-sale-tray.glb",
+          "sha256": "a7709eef18786c495eb735d3c7c14916646d83cd530a5909f56c71cb90f47b15",
+          "bytes": 73708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF48-smallshop-refill-soap-pump.glb",
+          "sha256": "23acc128d877433e4c681676ae0e6f744f76abf17fda407efc18f196f6f92b33",
+          "bytes": 73836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF49-snack-scoop-dry-bin.glb",
+          "sha256": "a177d6137e2267dc2e884df394e11fe38e7b6582dee447d09ea07507dbb601b7",
+          "bytes": 119520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF50-bread-trader-portable-riser.glb",
+          "sha256": "a50aaa0fc8b56dccbfc990f51c2ddd3c7b88c816991b03d479b4b4aea0b77539",
+          "bytes": 52628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF51-community-signup-clipboard-pavilion.glb",
+          "sha256": "6461ed683becbc8f22a87ac71ff7ba62e5ac23416e174020dad9c3ba7cbdbc9b",
+          "bytes": 34516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "social-fields-wave12/models/SF52-sports-club-kit-cubby.glb",
+          "sha256": "064770d3555f55f524361f5fd5d38f5b43eefa236d52c84a8d15c5a94b1bf479",
+          "bytes": 85056,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "65-woodstock-period-details",
+      "file": "packs/65-woodstock-period-details.zip",
+      "source": "SA-WOODSTOCK-PERIOD-WAVE12.zip",
+      "description": "Woodstock period veranda, fretwork, fanlights, cornice, stoep tiles, roof and industrial workshop attachments",
+      "validation": "52 original GLBs, 39 strict clean/13 decorative thin warnings, 52 exact native reexports, 6/6 mesh rays; runtime placement untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 914843,
+      "sha256": "71343fad7e0a51c222328bfe79be7ed3ce88ae1e1c82548fa7d9154e42682fb5",
+      "files": 219,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD01-scallop-drop-frieze.glb",
+          "sha256": "137c67ec55c384f7ae4fa5bf02a11b2609b2a56d59a954001e89e2a39862f3c1",
+          "bytes": 117720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD02-oval-rosette-frieze.glb",
+          "sha256": "f17228076a4fdca559be87bf2172e9ca1a63b6404408f1fd0e85b2e4e938043c",
+          "bytes": 134416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD03-timber-scroll-corner.glb",
+          "sha256": "4476477f66a452a7ec51beb4b6d1dd08de23371fee749b90976f46fac9fed6b3",
+          "bytes": 44404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD04-iron-leaf-corner.glb",
+          "sha256": "28bf0c7083935c59a9180e6ef11bb60c27b30d82bff6e848d99f819cebf958cb",
+          "bytes": 40824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD05-saw-cut-diamond-frieze.glb",
+          "sha256": "b37741cf6a7416bfcb294a28db2e52051ed8d1555491476e7836219e6fb7809d",
+          "bytes": 29284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD06-turned-stoop-balustrade.glb",
+          "sha256": "779c21feade108e6ca7924923e2b06ec30af506832b772776f6934e25609ea92",
+          "bytes": 67976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD07-oval-balcony-cast-panel.glb",
+          "sha256": "75a46cb443a74c44886d3e90f0f3a97f621d2a679218cc6915e45dee57799a3f",
+          "bytes": 50048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD08-turned-gable-finial.glb",
+          "sha256": "2851466cc224b7b48b63ac61d8d35eaec8fc46299fde3479e2f28476f4ccef1d",
+          "bytes": 16032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD09-pierced-gable-finial.glb",
+          "sha256": "595c2a51cf38cf3a289f0d1b0197bcd7de4cfb29ade3458eb9b5aea400bfa32e",
+          "bytes": 19408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD10-gable-pendant-rosette.glb",
+          "sha256": "25761d712e236045c531bc0ab0621ae1d926aec25495ac381f97dcd63daec507",
+          "bytes": 27892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD11-stepped-parapet.glb",
+          "sha256": "3cbb41f698f5b2c163054b06ee786960165864b2fe596d4b41f377184c6bf1a9",
+          "bytes": 13048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD12-shaped-parapet.glb",
+          "sha256": "acf4c56dd3dc51256eb771b3e57fadedf57eaf186514da2e746bc83f5a743fac",
+          "bytes": 43620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD13-triangular-gable-plaster.glb",
+          "sha256": "d3a7d958f45c91f2ed6ef975b97b8b99dcecbf534b221782370ad4d36acf69f4",
+          "bytes": 24940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD14-warehouse-arched-pediment.glb",
+          "sha256": "7a76ecaf31e05066aa8ac9b30c515d7de5be91a5c5ba2554d5b509a71a598f26",
+          "bytes": 22588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD15-dentil-cornice.glb",
+          "sha256": "91fcfdbb8105605efff2f85db9830b377ae4609d6f45b70c194e3c845000529f",
+          "bytes": 7912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD16-rolled-cornice.glb",
+          "sha256": "88faa44931df538cd444861592b7a66a4f647438e8066e63e3abc2edb3a61786",
+          "bytes": 5344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD17-fluted-corbel.glb",
+          "sha256": "9032a60d73158c0a6a05ba7c4871efb9d9df2af8a5ee967085e8ed709ff2eee6",
+          "bytes": 23024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD18-stepped-brick-corbel.glb",
+          "sha256": "f6df1058b5b55ec298b03667d66773aafd9d4bdc573426e5fa76fd17db7133c9",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD19-brick-chimney-round-pot.glb",
+          "sha256": "7c4382610a9caac7ab577fa9c851105b78cc92be6184981a0885999d7ad25133",
+          "bytes": 20740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD20-plaster-twin-pot-chimney.glb",
+          "sha256": "8612c26935a535b9df39ae90410988ace9c29466c0c7498bac787f0d2ee25af3",
+          "bytes": 16144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD21-six-over-six-sash.glb",
+          "sha256": "eb72e453cd77aa98a77c69db98f9036d8f19eead01c19b6eb5983df05d3250e0",
+          "bytes": 11188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD22-two-over-two-sash.glb",
+          "sha256": "b4a7899e5068462ffd337ff97b64bb6d453f1e4b6e16e7ae16d6b3ab3241045c",
+          "bytes": 9032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD23-sash-with-louvre-shutters.glb",
+          "sha256": "7ac883ca441a7fcfcbd7725fbf454bffa55accadb263a0710ca597a70d4b8616",
+          "bytes": 31728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD24-sash-pilaster-surround.glb",
+          "sha256": "e1df145f4fbabcc16340531c8e4e91e8694f2702338f7f733938089c90c736ad",
+          "bytes": 15532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD25-double-width-sash-head.glb",
+          "sha256": "076ed9d35d16a48dbed92628e266368b36d38fe631f8fa25c94d1bb8d9ac97c3",
+          "bytes": 14804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD26-radial-masonry-window-head.glb",
+          "sha256": "09f5d040bd626bca6bf2e570acd0760a6fa3703532975bdefe18d8ea951c30d1",
+          "bytes": 11156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD27-segmental-brick-window-head.glb",
+          "sha256": "73845295a7ac9813c3b60b60704bec0e7d5ca6094deaae07a5adf048785b40e2",
+          "bytes": 12256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD28-rectangular-door-fanlight.glb",
+          "sha256": "575f6132ba3b02ee76b66007ab2e49640fb0bffb791adc351c7864573d6c7f37",
+          "bytes": 7948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD29-sunburst-door-fanlight.glb",
+          "sha256": "29416a967de89fd34041ebf01c3bb80ecd468d74d298112c5d4e64d377cd4a90",
+          "bytes": 25424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD30-oval-loft-louvre.glb",
+          "sha256": "0bb0b2d807527261e2bdb9ac07f6dad78c64d6aebb365654bfae7a3bc7d69e10",
+          "bytes": 30976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD31-raised-panel-street-pier.glb",
+          "sha256": "2d02feb655e07fb31feb6f61467e586caf78b40abb27ed6bd57637f4cb076675",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD32-ball-top-pier-cap.glb",
+          "sha256": "c21e4cddeb38658a193eb64d088b5f2f8725ffffce2b3ee2694f71ae49ef7858",
+          "bytes": 9816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD33-bevel-brick-pier-cap.glb",
+          "sha256": "55f0ccbb88d510af7817c105d22157cba7201b72a0af9c36fad2f741a3edb24e",
+          "bytes": 5444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD34-checker-stoep-tile.glb",
+          "sha256": "ac15057b3285a3d7e209b1fcfca031a52f0f8372f1e0f2a0f8c1b987d98359a2",
+          "bytes": 72024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD35-diamond-inlay-stoep.glb",
+          "sha256": "157f47ba94dce6449578b3d4cfdfce93a283a0b68754ef5211e959fafdf2d640",
+          "bytes": 54772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD36-soldier-course-stoop-edge.glb",
+          "sha256": "eb922e62d761a135b45561f1e0df4fbe822c30502caa31308404d317d99a9679",
+          "bytes": 10092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD37-glazed-floral-virtuous-strip.glb",
+          "sha256": "e9ccd29b4af1060bd63369c18c04d00fa2d26f3b9f9b6d176897464afbaf9c17",
+          "bytes": 88148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD38-carved-sill-bracket-shelf.glb",
+          "sha256": "318c90b364cbdb7ab1f342ae7184500198bf8135a73bb6c09e43f073b5a144f1",
+          "bytes": 11092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD39-industrial-brick-soldier-lintel.glb",
+          "sha256": "c8c9682d51b835572b6d5ba03d08a5bcac4bbd098b37e17d2197aa9e68ee79a3",
+          "bytes": 11896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD40-brick-workshop-pilaster.glb",
+          "sha256": "8ac24cc6ce8f2c15139db65bd7fc0fcb439660ec744147799b4f2cadf3403bc9",
+          "bytes": 13328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD41-industrial-20-pane-window.glb",
+          "sha256": "87d3439f9a346a7043221b23da5936cd3a5b2c22d045f56622f11b5f671cb9cc",
+          "bytes": 10096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD42-workshop-long-clerestory-louvre.glb",
+          "sha256": "9a9da05d54eb368f250e7ddff49560c44683a91b2b6a32328e92ab871a7c62cc",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD43-sawtooth-roof-truss.glb",
+          "sha256": "2a8f5e10a67e12de20a316ed97da8c0d4a90ee3c514e1accfded53f11b184480",
+          "bytes": 10804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD44-north-light-roof-glazing.glb",
+          "sha256": "1b0499963fe38659998f0d92ac5b636d7dafbe3d2bd2bed8c99800cbf4f139bc",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD45-pressed-steel-box-gutter.glb",
+          "sha256": "50e933a380bc8f067fb5b0a16e974c7da252c9c9ff70cbdea8faee0d9fadd4e5",
+          "bytes": 6484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD46-old-pressed-steel-inspection-door.glb",
+          "sha256": "de07fba3b7d90316c5d33a381562b1e7481115a784ad99b961165f5bda29197d",
+          "bytes": 9628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD47-old-loft-hatch.glb",
+          "sha256": "946f51e41af386c2e1f0bf07c28f225aaf7234aa34788b7c64c64c72a24193db",
+          "bytes": 10456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD48-old-timber-machine-plaque.glb",
+          "sha256": "740cfff1beae3b2806e3548f4a44ee64492b0d3ec7b07e34712801062b8585f2",
+          "bytes": 7828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD49-porous-clay-vent-plaque.glb",
+          "sha256": "11bfed09aa3111774eab5160513b6b808627bd8af10e12deae6c486647014aca",
+          "bytes": 26580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD50-fluted-veranda-column-plinth.glb",
+          "sha256": "9752e9d740114ef7ae4b4842f7017d984b3eb01ae172163e5e52fc3bea6796e6",
+          "bytes": 6104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD51-ornate-column-cap.glb",
+          "sha256": "f6c5c529adbf12343230837235f09b5338bc73a8551f37e2c3d099824bfd4985",
+          "bytes": 13108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-WOODSTOCK-PERIOD-WAVE12/models/WD52-blue-medallion-tile.glb",
+          "sha256": "f11c47336eae3d181e0c8bae37c15b87feb86726f5f9ff0b0ccda9beb1fcda50",
+          "bytes": 27852,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "66-durban-everyday-details",
+      "file": "packs/66-durban-everyday-details.zip",
+      "source": "SA-DURBAN-EVERYDAY-DETAILS-WAVE12.zip",
+      "description": "Durban Golden Mile amenities and Victoria Street Market spice, food, textile, craft and display details",
+      "validation": "48 original GLBs; 36 strict clean/12 documented decorative thin warnings, 48 exact native reexports, 4/4 mesh rays; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1586570,
+      "sha256": "a5c43a2553294503b34a3dbf3ced556c064937b06eb692176c7a2946bff10906",
+      "files": 207,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave12-durban-details/models/DUR01-promenade-rickshaw-cart.glb",
+          "sha256": "0e5d1b65a48ba43ace0dc6d5ce3df76433b00fa63ddf4f1f90f06f0aa04eb8d1",
+          "bytes": 104496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR02-golden-mile-photo-frame.glb",
+          "sha256": "e9c236e517d5c84afd6b92ea2cbd3500d6ca2409d24d955684a7849f38e13351",
+          "bytes": 55832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR03-wave-mosaic-ground-insert.glb",
+          "sha256": "49a1147b28c1873e1f703280388c7b7dac544ee8c3440c5a84625937a26d3430",
+          "bytes": 61216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR04-curved-deck-seat-arc.glb",
+          "sha256": "20566063526b6121f24e6be759c11092aed055442bbbe0e2ae647fbaa7324ebf",
+          "bytes": 16932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR05-beach-rental-tariff.glb",
+          "sha256": "d0368639041c2bb3a538067d782e616047b34841f1f944b2e083fcdc65c39148",
+          "bytes": 41084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR06-promenade-pedal-buggy.glb",
+          "sha256": "962c288620a271b83be9bcd70e721a11d33fb52d625637f2c0fa5de409a384ef",
+          "bytes": 30424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR07-pool-lane-reel-display.glb",
+          "sha256": "0590fa2e31356fa982497fd8c72a12b0ff8287a0d566eb23ed621e0baee82fe0",
+          "bytes": 217376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR08-pool-open-cubby-bank.glb",
+          "sha256": "60ce4b05a2c4e04ed8bd98ef7bb62302984b011966dbf8c9e1e5969ef8d4129c",
+          "bytes": 9720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR09-wading-pool-tile-steps.glb",
+          "sha256": "3a295f4ac05b5769247231c088f38eb249c446f7c9f1c41a8ebda8fab32d29c4",
+          "bytes": 13232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR10-promenade-changing-cubicle.glb",
+          "sha256": "d10cc23e968975ea6de2ee2a94f5facc4b555c7fe3a9866799fcbfc30e6f28ef",
+          "bytes": 12980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR11-pool-foot-rinse-channel.glb",
+          "sha256": "9941ce818374ad4386d205261bb91cb4e2942d4db8e56cb7d8b918a82fc21f02",
+          "bytes": 13700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR12-wetsuit-shop-form.glb",
+          "sha256": "7ab5f4369c29b4f0a809c4371adf768d7487b7f6b570a0adfa1b2a5ccb617170",
+          "bytes": 23400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR13-surf-wax-counter-riser.glb",
+          "sha256": "ad42035f7ad6c92ebf0c27e71cb55b7f56bfdd639b891aa35ea7db7a4bb066a5",
+          "bytes": 32760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR14-seaside-open-snack-hatch.glb",
+          "sha256": "2eb53cdea8b95c47054f10b22cec18f2172b872b7c3460c5fcff2f7fd6b7da26",
+          "bytes": 16560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR15-beach-icebox-cart.glb",
+          "sha256": "165d4040332b83fa16becd8e9365ca02399a71b9eeadc3eaa0c379a56937637d",
+          "bytes": 43188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR16-promenade-event-ticket-booth.glb",
+          "sha256": "5c777747c102757dc76d79381b8f31285206502f240e93fa02a402de7c6a05b5",
+          "bytes": 14792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR17-striped-shell-canopy.glb",
+          "sha256": "7d6230788a3b80a2f1a4859afeef0865eb8bd7f41934718bc8c96b26aebf31f2",
+          "bytes": 14024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR18-public-pool-information-board.glb",
+          "sha256": "31adbaf5fe277bfcebb1ef692b474698f07f54ea5d4fa934ae435cb7bc6f9dd5",
+          "bytes": 45788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR19-promenade-ribbon-planter.glb",
+          "sha256": "be5501e7ba9aded8aa999d88cd2bb3446d728ff713546baa751dba85ae466846",
+          "bytes": 51368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR20-wave-relief-panel.glb",
+          "sha256": "ea140af5072f2df98698ff8702b703fc3d39b0f30bc5e519784433d4a0afd23e",
+          "bytes": 18356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR21-coastal-oval-wall-light.glb",
+          "sha256": "69915c68add15bdfa2168d31c4e783be836507642a301f9d56398852e6fc601d",
+          "bytes": 10912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR22-beach-rental-drying-rack.glb",
+          "sha256": "676799ff5d14b6b302f408ba2e9579f978c53d3c7f0a604a2fd56c0971a262f9",
+          "bytes": 29920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR23-takeaway-bag-pickup-ledge.glb",
+          "sha256": "978b4e28d726131cf5b74d0984c47adb43501ce0468e34bcaa3574e0a9af61e2",
+          "bytes": 14760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR24-beach-cup-station.glb",
+          "sha256": "9f0476b2f494b97fd163d4d722f4becee441fde0e635b03ee245ea771a542d0c",
+          "bytes": 41192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR25-spice-pyramids-counter.glb",
+          "sha256": "8f805ce6b07649c328f29ba3c8f03d89ac080707ef4cb6b17b0253a3fb2b2d68",
+          "bytes": 69972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR26-bulk-spice-bin-row.glb",
+          "sha256": "4988d7c913684ee727287f616591aabb4ff87631c86e63cf9a4a020f0401d7c5",
+          "bytes": 22344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR27-pulses-jar-tier.glb",
+          "sha256": "e639bc545ee21d82c93d64d59a0586e6fdcc6febd77c2b164ff4b8e50c47639c",
+          "bytes": 69332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR28-dried-chilli-hanging-display.glb",
+          "sha256": "4934df15b5a9d519ff63e60bc8dfb05c944b576658286895faa0b86b5045eaa4",
+          "bytes": 93976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR29-sweetmeat-display-case.glb",
+          "sha256": "81508b3ea300ea5a124e718503b1986a101251b06e1a94d7ea85027d96432993",
+          "bytes": 50128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR30-savoury-counter-dome-trays.glb",
+          "sha256": "4b9f754eb1d822edec23668f7340bb96c9df8df9bf2afa2d9425e3e9d68768a7",
+          "bytes": 29796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR31-brass-scoop-selection.glb",
+          "sha256": "00a767984cc95d108ab96f04b8a9085765bbebfd136d312b72e9275bd068d85c",
+          "bytes": 21160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR32-tea-gift-tins.glb",
+          "sha256": "b4730a2ed583beeab4e499c6edaeee48cee592c9c4e4c14b4a966268aecd706e",
+          "bytes": 77600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR33-colour-sweet-glass-jar.glb",
+          "sha256": "12911aecc4f3c2ea82d8befcaf4d94306b493c4b0e1250bf33f222e9424d7ad8",
+          "bytes": 85420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR34-flatbread-stack-baskets.glb",
+          "sha256": "11c70dfc7f639e7ddf6428d6114d87db9eff32d033cfcc474af33e25ebf58372",
+          "bytes": 44296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR35-spice-sachet-strip-column.glb",
+          "sha256": "c9379368aeba7f6639a170b078bb4c4906b563ac0c782590f505b3c2b39be5a3",
+          "bytes": 44340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR36-turned-brass-kettle-display.glb",
+          "sha256": "76d608cbd741102985c68c4e0101cf08f4a335d74b19dacdb2ee7db9843ddde9",
+          "bytes": 51360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR37-bangle-tower-pair.glb",
+          "sha256": "eb41a401464894894f307778e24ef38e87b23ee151ba02f62b5172741db07e69",
+          "bytes": 543496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR38-tiered-necklace-case.glb",
+          "sha256": "7648ddb734afebfab2abbb3b0f8b4b0031fe3237872d541abc0b909d4f7ab9da",
+          "bytes": 117684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR39-small-earring-carousel.glb",
+          "sha256": "618ed2d03f34a92d6dcf376e63a856110b78c1fbc33c8c9e5852e5d599d13c5b",
+          "bytes": 100300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR40-sealed-incense-cartons.glb",
+          "sha256": "6d901b53b901f5234a214c880b388e9940f2923223f2708747eb0dd73a02638b",
+          "bytes": 31720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR41-decorative-bowl-stack.glb",
+          "sha256": "52f0342b9b0107d65bb537bbeb40f3f6b5bb19d5e205c923895b588e7072909c",
+          "bytes": 88616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR42-inlaid-wood-trinket-boxes.glb",
+          "sha256": "fd581b058c262fcbcd0fe85a7afb869401f89c2603b809a03446ab0f46e90199",
+          "bytes": 15864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR43-standing-bordered-fabric-bolts.glb",
+          "sha256": "b5e96c0f9053b6493344d33cbf811dcf4fb29b2edd8604753c2bdb8e3763a8ef",
+          "bytes": 52152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR44-long-border-fabric-sampler.glb",
+          "sha256": "959629b7226d1cf5d106a1e8eb34020d36c9bb39b33a19fb3124a83a2608d14e",
+          "bytes": 23452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR45-collared-tunic-retail-form.glb",
+          "sha256": "ec18d7e7eb521a85fd09e04ac48b4510ab8554f501d868ae753beb79de8e8eec",
+          "bytes": 14640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR46-ornamental-bead-valance.glb",
+          "sha256": "4981f4eb7497ec03686247ef451d1b8ea59403936bdef2ba94b0b398afc2e62d",
+          "bytes": 199492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR47-pierced-ornament-lantern.glb",
+          "sha256": "65aa4e9a802bd5ed20464f5f685c2d2e398137ef1e43d511bf1807b362ffdb82",
+          "bytes": 20760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave12-durban-details/models/DUR48-glazed-vase-display.glb",
+          "sha256": "e04e634e8a6a679aeddf07da1dee9d3ca1d3e69ccfcfd2007b4716b1267a4fd1",
+          "bytes": 97112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "67-jozi-facades",
+      "file": "packs/67-jozi-facades.zip",
+      "source": "SA-JOZI-FACADES-WAVE12.zip",
+      "description": "Jozi CBD architectural grammar: Deco crowns, bays, reliefs, open civic and arcade entries, modernist screen and corridor detail",
+      "validation": "54 original GLBs; 49 clean/5 decorative warnings; 54 exact native reexports, 80/80 mesh rays; runtime placement untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 904702,
+      "sha256": "5c2602c26dea2a3c7d1c74fc7dfe97169a0550dcd677f6d9841649ee99225247",
+      "files": 227,
+      "glbCount": 54,
+      "glbs": [
+        {
+          "member": "models/JOZI01-setback-terrace-crown.glb",
+          "sha256": "fadd56ee0cfb9505eddb0892a2b814d54ed6da9d1972821f72576bc6cabc2134",
+          "bytes": 9732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI02-ribbed-pinnacle-parapet.glb",
+          "sha256": "87c35aabb39f0f988750155811dede97f80a848d8c3baddf79b69d74d060bc25",
+          "bytes": 11172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI03-lantern-attic.glb",
+          "sha256": "e8f351375052de9214496ed2b3f64f93b7f383c444679f30fa86c8dec4e83abf",
+          "bytes": 14448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI04-octagonal-civic-cupola.glb",
+          "sha256": "9939d8e90a0c673eef88cff3621ed6c7e0a88285535480128df9c50ce40eb170",
+          "bytes": 26852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI05-attic-fin-parapet.glb",
+          "sha256": "cddeb51d93859ed444c8f6e5d4553408ee08d6ec8c6e97ea88c6506a9e3c961b",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI06-clock-tower-panel.glb",
+          "sha256": "bfae4737773915a73e8b1ddb59493be7ab43658f0dba5be3206f19b24b751f19",
+          "bytes": 28724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI07-mechanical-attic-screen.glb",
+          "sha256": "dd5ef39f0a8b9e0007a5a0fddfe2016a8c547c4dc9b19faa6d962262f1881ec2",
+          "bytes": 43952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI08-floating-roof-cornice.glb",
+          "sha256": "650a8949b5d0e805340b255684c8213fd92c579ac5c66d0f687c4593f8d68cbb",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI09-vertical-bay-steel-casement.glb",
+          "sha256": "3496e003a5eb17fd84fc889cd9cfb89b9e092958a65c7744399272b49981a206",
+          "bytes": 14788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI10-horizontal-strip-bay.glb",
+          "sha256": "6e4dfab9f048280f2473370560c23f25b5b30da9f54003c776037366ca0012c4",
+          "bytes": 14804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI11-curved-corner-glazing.glb",
+          "sha256": "f5a91d87c63f8c3e80ba32e4c186fef150c139b7c3b6f2938f7bb98747aeb91f",
+          "bytes": 24836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI12-apartment-step-balcony.glb",
+          "sha256": "71bc1d5890bc1f0905f8f19bfb2b9b0fa03b1b03543ba4f87e69fa4ff0e35d8a",
+          "bytes": 26660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI13-chevron-balcony-bay.glb",
+          "sha256": "6ad05a7317972c3e32fd000bce511b614442541eaf6832b364c87049c1163df8",
+          "bytes": 33868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI14-tower-porthole.glb",
+          "sha256": "2e13d90d300b3a85059c847fddeed6f20cefa2b918bf3515eeff7535db742860",
+          "bytes": 15284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI15-red-stone-office-bay.glb",
+          "sha256": "204d1c2ca8ad2bf54a7afb1e5e56112c62bf7ec087d36d7ddcd9c4acce7011c6",
+          "bytes": 14416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI16-rounded-cornice-plate-bay.glb",
+          "sha256": "b5ab485207c370a392871c26296b932eeecb1cbd9cf393c53486e1f47360e4b8",
+          "bytes": 13344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI17-triptych-chevron-frieze.glb",
+          "sha256": "786fd11e5907b4e53e931757dbb9d7a89d3284a319de39604b220f9b9b52b2d5",
+          "bytes": 15844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI18-abstract-sun-spandrel.glb",
+          "sha256": "4ddd9a8ceb222190d305a538a492d4e98d57d81772e16c1d1a8c479720d74348",
+          "bytes": 12424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI19-abstract-botanical-panel.glb",
+          "sha256": "57857b05c8abb23c941ed472d7f6a0740cba445274b54ea790c900990511aefb",
+          "bytes": 8248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI20-fluted-square-pilaster.glb",
+          "sha256": "7ec16a4366693d684e2cf990f3f5e4dd383be6e79a4f23a4c0751278f2bec652",
+          "bytes": 10056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI21-stacked-diamond-pier.glb",
+          "sha256": "cc30f1377b1c70973943136bea8e84bbd8cead5be969653a6108f570fd047374",
+          "bytes": 7924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI22-spoked-roundel.glb",
+          "sha256": "b482483af8b838d81f7ce2ab7ca75822e4e6182c382889e138ff3661f2c1bc7b",
+          "bytes": 23416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI23-geometric-brass-spandrel.glb",
+          "sha256": "ed54344c178598ba8e994f35f4f54f2409f6157b1fad8490af2da1b63db3feb2",
+          "bytes": 27376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI24-stepped-deco-corbel.glb",
+          "sha256": "39139ca94e88dec2d83e688f73142dafa6673aa3f285f667ac74d578cd2781f4",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI25-classical-portico.glb",
+          "sha256": "6b50ef002d8d638998e8dd170cc442c989c6aa9dd093896b407d916a5bde9d35",
+          "bytes": 75172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI26-banded-arch-post.glb",
+          "sha256": "bd8688751023b369bfdc1981dc5c0644c6af83a72408c3fba98f28a3b4a27906",
+          "bytes": 23044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI27-dark-marble-open-entry.glb",
+          "sha256": "c6fe0f01b34be43fd82d1b5ca56154d2b6842cb986173f95701ece90df102c33",
+          "bytes": 14060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI28-arched-fanlight-entry.glb",
+          "sha256": "af69d409089ba36f8aa53f5b42796596edc76f903c9178d2f7f85eef03400e1c",
+          "bytes": 33508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI29-chrome-transom-portal.glb",
+          "sha256": "93073208605091ac59dcee11739381bdecf44dc057952bfd6fa4ae631fd88c69",
+          "bytes": 8300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI30-modernist-portal-canopy.glb",
+          "sha256": "ec517dec0ecb5f9b2dca709f38300c4d90d077c56c9ec4e4a5041cf9810d0b57",
+          "bytes": 10084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI31-staff-side-entry.glb",
+          "sha256": "0634def0e1003075ebc484cd1541839763ae2833785187012fad1587458999ae",
+          "bytes": 60144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI32-mosaic-lined-entry.glb",
+          "sha256": "bcf99f672233246c0f1100771d2cdad31a96760f9bd1245db1a8c93109a3b9f7",
+          "bytes": 12960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI33-ribbed-pavement-canopy.glb",
+          "sha256": "0858d43d5f61b44e83f65bff1183e561b6ae4bf6ab27e006fc842d0016d4e7e5",
+          "bytes": 15132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI34-chrome-retail-awning.glb",
+          "sha256": "57709c6ef3de288def2d17dd159389b6f3f8a3f4af273dab3aaa2a66b28e9147",
+          "bytes": 10448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI35-vaulted-arcade-skylight.glb",
+          "sha256": "e459da9c842b8d07fe40e3d88ce92da77a175a82cfece46f6082c7ae4b0ba56e",
+          "bytes": 61216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI36-rectilinear-arcade-roof.glb",
+          "sha256": "ae87a7b59c9d715cbd8c2b8f8fc11e6c321b2058004ddc42925c1e51e99780a6",
+          "bytes": 24828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI37-arcade-tiled-dado.glb",
+          "sha256": "4143bf4bfa0adec8552d0eafbf9505d53ebe9c1b2203c1915a085183120ec636",
+          "bytes": 23792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI38-checker-arcade-floor.glb",
+          "sha256": "6fb0c92ab14a2aea9a82373260a415df2a588b07748048e67af40be16f94a08c",
+          "bytes": 30276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI39-arcade-directory-panel.glb",
+          "sha256": "20b522bb4daa6fad20bb0f04aec0fdfb46cad0b53cc9b204dd012c16c3d0cb3b",
+          "bytes": 34940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI40-cylindrical-display-showcase.glb",
+          "sha256": "a4ccecb73b0608fca8a69f06d13cc6adcdb892feba8461fb4aad146b8b7f3f92",
+          "bytes": 34316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI41-ionic-plaza-column.glb",
+          "sha256": "37add7bb0582b2d31a8cd5e413548df698464b5f34e62098d2dc2fe853034dfc",
+          "bytes": 47480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI42-civic-balustrade-stone.glb",
+          "sha256": "08e04f345fd9ea28bd49e5a0c5fef474e9a9a1a3de58a5a4074b1d297fa74dc7",
+          "bytes": 13976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI43-civic-post-finial.glb",
+          "sha256": "3f89a370fd3242bca4e8fd4f79128f15622da8467693997ee10e729ddf28d17e",
+          "bytes": 24164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI44-rusticated-ground-wall.glb",
+          "sha256": "37b9e728df8a552a53491ead96ee42fba9b61088daa49682968269f46e01def1",
+          "bytes": 43972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI45-civic-entrance-steps.glb",
+          "sha256": "71cff9a4f600f7fbab67192ab37690c0254f765fcca28719b301061ba49e5e61",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI46-empty-civic-plinth.glb",
+          "sha256": "612e436b9f480fff086155c0470380204295806b6ac048b8962039c3cd6e9e25",
+          "bytes": 13192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI47-arched-civic-sash.glb",
+          "sha256": "f1990f0f45359006d618cc477aedb901da186299080082316cf9930d399bbfd3",
+          "bytes": 16580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI48-dentil-classical-cornice.glb",
+          "sha256": "e85676856b41e02fac4cc6ed436cc6b6ea8120dabc1e9e8f943c2d42ae31ab23",
+          "bytes": 10452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI49-branched-terrazzo-screen.glb",
+          "sha256": "a97a56c6e85dc896e854e50dbd71938cec5df6c0e1684df9da853c709d38fcc3",
+          "bytes": 4672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI50-vertical-angled-sun-fins.glb",
+          "sha256": "cb9bafb0148f3aa182ba6d8e8f4fd22e86a47ce7d81564fac87970946cfcb343",
+          "bytes": 7552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI51-horizontal-concrete-louvre.glb",
+          "sha256": "5eb88e8e56f9f044758bf999210625867f5cc3de062562cd26884498797c0d46",
+          "bytes": 7924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI52-mosaic-curtainwall-bay.glb",
+          "sha256": "fa5770070465ef66e5a3a0e0b752fe3438a56f3cb55ec441f2d1adee9df9381c",
+          "bytes": 31360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI53-deep-grid-office-bay.glb",
+          "sha256": "e202b99dca583fd5e94b8ff4a2f3bafb0c365e80f473dbc3c8838a2f938d377b",
+          "bytes": 19100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JOZI54-parking-deck-screen.glb",
+          "sha256": "35def2ae6fb3724c6a7b58fac3fe4e5cb118a96f0d952e2cb00e7d15fc7bd325",
+          "bytes": 16916,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "68-rural-ways",
+      "file": "packs/68-rural-ways.zip",
+      "source": "SA-RURAL-WAYS-WAVE12.zip",
+      "description": "Karoo windpumps and water features, Eastern Cape homesteads, stock-route details, Limpopo pottery, KZN craft and small-town roadside objects",
+      "validation": "50 original GLBs; 50 exact native reexports; conservative multipart contact and thin ornament warnings documented; 2 Film scene checks clean; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1795055,
+      "sha256": "a6d63caec5f8187a5d9e9ae701a00446ddef54aa42d7eb850a37876f6e3b7ef2",
+      "files": 221,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "rural-ways-wave12/models/RW01-steel-flower-windpump.glb",
+          "sha256": "1c2dd7c7dd417f7ea7b7fe88313ac795b94e9bb0bbb425e97e7fb0809adc8637",
+          "bytes": 208244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW02-heritage-timber-windwheel.glb",
+          "sha256": "45fcb71369fda9ec31e9dc65497835a6a8567092e3a8d490b55bbab3c343f843",
+          "bytes": 213144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW03-round-corrugated-reservoir.glb",
+          "sha256": "c5d7cde1bbbf5b984c7520319cc38e49ca41a5a2ad294f93d710386c2b9cb85d",
+          "bytes": 265440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW04-stone-leiwater-straight.glb",
+          "sha256": "25d6f373fa7354c46e37958561da93540659ee6dbd11a5e5d4675da28298fe17",
+          "bytes": 74836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW05-leiwater-turn-corner.glb",
+          "sha256": "f0ef3c2d36fa9150511cde9c6b2915d8d0c5de78b51ad2109f5786cc1f540548",
+          "bytes": 71176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW06-leiwater-crossing-slab.glb",
+          "sha256": "af7e7290576584e39454524adece4e3af71c2267d847764077064bfc48c228ba",
+          "bytes": 34064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW07-masonry-reservoir-overflow-mouth.glb",
+          "sha256": "c1542cd67fff47142f539271e977101e5f331ad9eb676afcfbf69dc61fb6b809",
+          "bytes": 89992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW08-heritage-water-trough-inset.glb",
+          "sha256": "535d24931672f66f2850b7d3f543d4c38e3b4e4ff100e33cf48a3b81302871bc",
+          "bytes": 33476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW09-karoo-stone-roadside-bridge-marker.glb",
+          "sha256": "109661c6a1f1240401c169f943572e11d47ff24feb62fc7c3fc951a94f2d7c70",
+          "bytes": 64208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW10-windpump-museum-display-plinth.glb",
+          "sha256": "4460428c333d66815d3f8e766862893f3364fc3e66ccfbcf544e4797655fb562",
+          "bytes": 45624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW11-painted-thatch-rondavel.glb",
+          "sha256": "092d846c6e6a1c78462265dbffecf812b7bc066c0f66f25375f28b646f1258c3",
+          "bytes": 271808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW12-modern-ribbed-rondavel.glb",
+          "sha256": "457727218be54336118e8a3df9434305aa0d0d0fadffde24c94af60af0d406b8",
+          "bytes": 197400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW13-rondavel-alcove-step.glb",
+          "sha256": "1ecfd7f2b8feccf18d0d3d2b2cdee8f2f1d62da1612bc1285d1a640a72190132",
+          "bytes": 8796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW14-capped-rural-plaster-wall.glb",
+          "sha256": "1b72cff524f7e4b8c6c487933d23f03fceff950af86f00bdfb6f7cd5afbfe16a",
+          "bytes": 122776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW15-homestead-porch-column-pair.glb",
+          "sha256": "2beffbc722ca4f1e6aaca7e2b4dba4d8ed144da35dd5ca8666f76193046a842c",
+          "bytes": 45316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW16-portable-solar-home-service-visual.glb",
+          "sha256": "2bf0e8fcbfedce5b9f2005117fd288783f88530bbccb31797be06342877b5c4b",
+          "bytes": 97304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW17-rural-door-canopy-skillion.glb",
+          "sha256": "31697095e49e7f1c5d8d27fb0b66dad7903d6cd3e93422598f0e1bf5d25eac55",
+          "bytes": 90160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW18-plastered-corner-home-pier.glb",
+          "sha256": "985e0ea9fb954a05697ad1340b58c78a1410ce9df6a7e7160c2586327e71a2f6",
+          "bytes": 19540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW19-lodge-curved-low-seat.glb",
+          "sha256": "78d7514dabfa05139a86dbd083b86f3a60cb9872bf7ceb813f9055569c351d4f",
+          "bytes": 82128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW20-painted-rural-visitor-display.glb",
+          "sha256": "cac75a55e81c7cc9237701d720c6b2a41deeb25adac591cc3e8a1478a40698bf",
+          "bytes": 49588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW21-dry-stone-kraal-return.glb",
+          "sha256": "f869ba201bfcb498051a48fdff47587d49ffcebe50758561a51c84a76fb5d181",
+          "bytes": 141468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW22-round-timber-kraal-panel.glb",
+          "sha256": "46117fb17dc764b0804d03d565e1c3ebf987de3e8f576e1447df6acd7cdd7111",
+          "bytes": 33716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW23-sandstone-farm-entry-piers.glb",
+          "sha256": "85524ee8d2ce9af1230e4bfad9cc788457ce6ada817e4eb2a7486b29bb0106b0",
+          "bytes": 134620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW24-cattle-grid-verge-insert.glb",
+          "sha256": "05f065a93507d2f4c6fa65536817ccd8c33a095d2f80e9db1b23130e5aef0473",
+          "bytes": 64044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW25-communal-livestock-queue-fence.glb",
+          "sha256": "aabe03958810856048d1e0cbeaf0335d54daeeb22e884486e0430f610018253e",
+          "bytes": 25924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW26-livestock-auction-shade-platform.glb",
+          "sha256": "6813d7940db29f00dd2f6717bb558959462dc8aae9c83d78d48c9254a3038c44",
+          "bytes": 96636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW27-rural-yard-wood-step-stile.glb",
+          "sha256": "baf441a5d4b61d6dcf80c436452fe71f1f218d1d2f0220b47226b9d8fb752825",
+          "bytes": 46320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW28-stockyard-blank-inspection-board.glb",
+          "sha256": "8be74ea0c3c79ca2abeed9c493e60f5a5e4b44a27c267462a58da998b035580a",
+          "bytes": 79172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW29-rural-freestanding-bell-marker.glb",
+          "sha256": "9d85f027539870e06823ec03d6d2379e8d68fecc6d8d91151cfaa7a8e28ffcd9",
+          "bytes": 47856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW30-roadside-stone-distance-cairn.glb",
+          "sha256": "e43bb84ee926b66e510138d4913daea754a89e96b2a6259476c0c9f67a7ba97b",
+          "bytes": 41464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW31-venda-round-shouldered-clay-vessel.glb",
+          "sha256": "bf06296c02606b800ff98a4c71f304bdc62465cc49a35de7f446f5edafa0df0b",
+          "bytes": 56412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW32-tall-clay-water-jug.glb",
+          "sha256": "60375ea86a64a4a4c2720bf551102963ad1b5efd20176773fcb518be91c1a4d0",
+          "bytes": 67892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW33-shallow-burnished-clay-bowl.glb",
+          "sha256": "e24025ac0070b8181a8b2c16ea0e92fa3da16bbf608f2c1881da5667cbe4ed2c",
+          "bytes": 36524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW34-lidded-clay-storage-pot.glb",
+          "sha256": "ae96c2da214dba94e649a74280720289ab516d062fcfe5fafb1231055f7767de",
+          "bytes": 27504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW35-clay-potter-worktable-wares.glb",
+          "sha256": "0866e5cdf2b2d668fdc803d7f46ef6ff13cfdd25d6bd7a60212b9b7b434d70d7",
+          "bytes": 63896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW36-hla-plain-lidded-woven-rounded.glb",
+          "sha256": "3a091c36e4beb70ddee72267c49462f0314415c8c7d48dbe51d085cd0feba9f3",
+          "bytes": 270524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW37-woven-egg-basket-carrier.glb",
+          "sha256": "6bf97db8ee1ee1ae8144af053ccee86285b32d7b1f0ef3598a8f6252bf1263d8",
+          "bytes": 108928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW38-cane-market-basket-squared.glb",
+          "sha256": "fd47eaec197f38fdbfc5204b92f4dd6c84dae3842a3d571c21aaf98f02f501d5",
+          "bytes": 220376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW39-vertical-reed-mat-display.glb",
+          "sha256": "9aac8eb8964bd7f36255117fca953cc3583a0db9c5f473a21fda4336bde35c21",
+          "bytes": 264704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW40-coir-round-mat-stack.glb",
+          "sha256": "1b358feab83d71ccb454a4dbb09ba76b1f402a196209a575bd9d12fe606df442",
+          "bytes": 363492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW41-cane-stool-3-leg.glb",
+          "sha256": "ddc7aa35ae49265c464383a8a02ef5b84335dca94fd80fe14f2e43496ef3986b",
+          "bytes": 136608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW42-rural-craft-paper-tags.glb",
+          "sha256": "33dfb5a4693b13cd201c35b8a9c59566d933af43084e83df6d26d9a258f5402d",
+          "bytes": 52908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW43-mountain-pass-stone-viewpoint-wall.glb",
+          "sha256": "2d955cd31156e09d180add768ebc8ebb6772b384c6294091dea4e870c0bb946f",
+          "bytes": 97228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW44-mountain-hamlet-slat-map-shelter.glb",
+          "sha256": "21aeb87caf9f41f89a3e8fa0164a003da525399fa11c6ea79e399d2502238ffb",
+          "bytes": 49132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW45-book-town-outdoor-book-box.glb",
+          "sha256": "2b867aa94f41f91ec9614fefafbeea134b3993bcc9128c425ebf9ed94b81a31a",
+          "bytes": 94284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW46-hamlet-antique-crate-suitcase-stack.glb",
+          "sha256": "947caf5af2b94d28067f9a9d36ae25d68af3633f0403ea42920701615801c8fb",
+          "bytes": 71372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW47-country-stone-communal-postbox-bank.glb",
+          "sha256": "a3dd9b9b1680ef602d5b13398e602b88f44c431d3a53d82d40f2285b60eec362",
+          "bytes": 134868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW48-lowveld-roadside-water-cooler-stall.glb",
+          "sha256": "997350caf19cd92c48e4902cb1ede761daeec9574d5bfc50a5d202a57bf283cd",
+          "bytes": 84172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW49-mountain-pass-rustic-mile-marker.glb",
+          "sha256": "3a5fdc33460e8fd2834a7ce3fd267aa87f6c5a4057f5917896264c350e8a15bc",
+          "bytes": 25484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "rural-ways-wave12/models/RW50-hamlet-cooperative-cover-shelf.glb",
+          "sha256": "30639c35e719225d58dda9a417b52f77b94b70dd9aac3d4aff50662fdc9fe19d",
+          "bytes": 104988,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 1708,
+  "glbTotal": 2014,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
