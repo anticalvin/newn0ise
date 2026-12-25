@@ -78,3 +78,19 @@ export function stand(graph, a, e) {
 export function gapInTraffic(leg, cars, pace = 1.3) {
   const need = leg.d / pace + .8; for (const c of cars) { const rx = leg.mx - c.x, rz = leg.mz - c.z, d = hypot(rx, rz); if (d > 60) continue; const f = rx * Math.sin(c.yaw) + rz * Math.cos(c.yaw), side = Math.abs(rx * Math.cos(c.yaw) - rz * Math.sin(c.yaw)); if (side > leg.d / 2 + 2 || f < -4) continue; if (f < 6 || (c.v || 0) > .4 && f / c.v < need) return false; } return true;
 }
+
+/* how far to either side of the line people may walk, in metres: less beside parked cars that stand half on the kerb */
+export const berth = e => e.berth ??= !e.cls.car ? .45 : bayWidth(e.r) || parkingOffset(e.r) == null ? .5 : .16;
+/* A place of their own on the pavement: people keep left, each a little differently, step round whoever is in the way and fall in behind when there is no room.
+   Moves a.wx, a.wz (metres off the line, eased so nobody jumps at a corner) and returns the pace, 0..1. near: the people about, { x, z, yaw, speed }. */
+export function giveWay(a, room, near, dt) {
+  const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw), lx = hz, lz = -hx, now = (a.wx || 0) * lx + (a.wz || 0) * lz; let want = room * (.42 + ((a.hue || 0) * 7.3 % 1 - .5) * .9), pace = 1, best = 3.4, lo = -room, hi = room;
+  for (const b of near) {
+    if (b === a || b.buddy === a.id && a.id != null || a.buddy && (a.buddy === b.id || a.buddy === b.buddy)) continue; const rx = b.x - a.x, rz = b.z - a.z, f = rx * hx + rz * hz; const side = rx * lx + rz * lz; if (f > -.7 && f < 2 && Math.abs(side) > .3 && Math.abs(side) < 1.3) side > 0 ? hi = Math.min(hi, Math.max(now + side - .66, Math.min(now, hi))) : lo = Math.max(lo, Math.min(now + side + .66, Math.max(now, lo)));   // somebody beside you: no drifting back into them
+    if (f < .05 || f > best || Math.abs(side) > .62) continue;
+    const same = Math.sin(b.yaw) * hx + Math.cos(b.yaw) * hz, going = (b.still || b.trip && !b.trip.go ? 0 : b.speed || 0) * same; if (going > (a.speed || 1.2) * .97 && f > .8) continue; best = f;
+    const L = now + side + .68, R = now + side - .68; want = same < -.3 && L <= room + .2 ? L : Math.abs(R - now) < Math.abs(L - now) ? (R >= -room - .2 ? R : L) : (L <= room + .2 ? L : R);
+    pace = same > .3 && f < 1.15 && Math.abs(side) < .45 ? Math.max(.25, Math.min(1, (f < .75 ? .7 : 1) * going / (a.speed || 1.2))) : 1;   // too close: drop back a little
+  }
+  want = lo > hi ? now : Math.max(lo, Math.min(hi, want)); const dx = lx * want - (a.wx || 0), dz = lz * want - (a.wz || 0), d = hypot(dx, dz), step = Math.min(d, .75 * dt); if (d > 1e-4) { a.wx = (a.wx || 0) + dx / d * step; a.wz = (a.wz || 0) + dz / d * step; } return pace;
+}
