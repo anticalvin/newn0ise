@@ -117,8 +117,20 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [96-practical-yards-wave17](packs/96-practical-yards-wave17.zip) | 50 practical yard objects: washing/drying, water, potting, compost, storage and pet/garden care | 50 |
 | [97-yard-boundaries-wave17](packs/97-yard-boundaries-wave17.zip) | 50 modular parcel boundaries, corner returns, grade transitions, planters, ground surfaces and trims | 50 |
 | [98-backyard-character-wave17](packs/98-backyard-character-wave17.zip) | 50 backyard play, garden wildlife and decorative water/planter display models | 50 |
+| [99-garden-tools-wave18](packs/99-garden-tools-wave18.zip) | 50 ordinary garden and cleaning objects: brooms, shovels, rakes, brushes, storage, handtools, hose/carts | 50 |
+| [100-pet-worlds-wave18](packs/100-pet-worlds-wave18.zip) | 50 pet-care visual assets: kennels, cat shelters, beds, toys, feeding and care | 50 |
+| [101-pool-gardens-wave18](packs/101-pool-gardens-wave18.zip) | 43 pool and recreation assets: 10 shell designs, modular features, accessories, 4 studies and original basketball art | 43 |
+| [102-edible-gardens-part01](packs/102-edible-gardens-part01.zip) | Edible Gardens Wave18 part 01 of 07; extract all into the same folder | 3 |
+| [102-edible-gardens-part02](packs/102-edible-gardens-part02.zip) | Edible Gardens Wave18 part 02 of 07; extract all into the same folder | 4 |
+| [102-edible-gardens-part03](packs/102-edible-gardens-part03.zip) | Edible Gardens Wave18 part 03 of 07; extract all into the same folder | 4 |
+| [102-edible-gardens-part04](packs/102-edible-gardens-part04.zip) | Edible Gardens Wave18 part 04 of 07; extract all into the same folder | 9 |
+| [102-edible-gardens-part05](packs/102-edible-gardens-part05.zip) | Edible Gardens Wave18 part 05 of 07; extract all into the same folder | 12 |
+| [102-edible-gardens-part06](packs/102-edible-gardens-part06.zip) | Edible Gardens Wave18 part 06 of 07; extract all into the same folder | 9 |
+| [102-edible-gardens-part07](packs/102-edible-gardens-part07.zip) | Edible Gardens Wave18 part 07 of 07; extract all into the same folder | 9 |
+| [103-yard-outbuildings-wave18](packs/103-yard-outbuildings-wave18.zip) | 36 yard accessory structures: 12 hero styles, 24 modular visual components | 36 |
+| [104-yard-microdetail-wave18](packs/104-yard-microdetail-wave18.zip) | 50 outdoor lights, drainage/utility, laundry, plant displays and doorstep details | 50 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 3356 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 3635 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -173,3 +185,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [The Things People Live With Wave 16](references/SA-HOUSEHOLD-POSSESSION-SYSTEM.md) specifies household item identity, varied interiors and physical interaction art. [Existing-item art map](references/SA-WAVE16-GOODS-MAP.csv) covers all 42 inspected item IDs with 115 candidates, including one previous lamp model; [model index](references/SA-WAVE16-MODEL-INDEX.csv) covers all 310 new models. These are original editable art candidates, not runtime integration; test collisions, anchors and interactivity separately.
 
 [A Place Behind Every Home Wave 17](references/SA-BACKYARDS-COUNTRYWIDE.md) describes adaptable parcel layouts, regional shapes, grade, a single coherent boundary and natural planting/activity zones. [Model index](references/SA-WAVE17-MODEL-INDEX.csv) lists all 284 new assets. The Mature Gardens pack is divided into nine ZIPs (95-mature-gardens-part01–09); extract all nine into one folder, preserving paths; all canonical GLB and source files are present. The manifest is in part01. These are design-time candidates, not gameplay integration.
+
+[The Backyard Is a Room Too Wave 18](references/SA-YARD-LIFE-DETAIL.md) and [model index](references/SA-WAVE18-MODEL-INDEX.csv) add 279 everyday garden, household exterior, pet, cultivated planting, pool and outbuilding assets. Edible Gardens is split across seven ZIPs (102-edible-gardens-part01–07); extract all seven into the same folder preserving paths. For the orange basketball (PG43 in 101-pool-gardens-wave18), use the Items-wheel design brief in docs; art only, not an implemented item. Combine selectively with terrain-aware Wave17 layout, not wholesale runtime import.

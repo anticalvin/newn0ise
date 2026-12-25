@@ -21810,9 +21810,1863 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "99-garden-tools-wave18",
+      "file": "packs/99-garden-tools-wave18.zip",
+      "source": "SA-GARDEN-TOOLS-WAVE18.zip",
+      "description": "50 ordinary garden and cleaning objects: brooms, shovels, rakes, brushes, storage, handtools, hose/carts",
+      "validation": "50 native exact; zero error-level findings; documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1306293,
+      "sha256": "896f17b245efe322735f976b6ed269bca45448567d77e466631acbfd0e1588e7",
+      "files": 213,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave18-garden-tools/models/GT01-red-platform-yard-broom.glb",
+          "sha256": "763fdc70ea0a5b09220913e7c6763726baca21a63eb08f77c1b4c3de4f632f2f",
+          "bytes": 153460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT02-narrow-stiff-yard-broom.glb",
+          "sha256": "098e026c75ff38b6f631d60c388b3730e5d56950b21ce143ccf07d6817c2747d",
+          "bytes": 82884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT03-soft-courtyard-angle-broom.glb",
+          "sha256": "d87cc8889a1c9616fb61e1a2420e7416762be932467a3adb0d8bfbb3aa3f28ce",
+          "bytes": 95556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT04-bound-twig-yard-besom.glb",
+          "sha256": "e3cf66df5d0961328d5e88e46b6558317c972c64c911a0ece8e7d8302f51ff72",
+          "bytes": 143816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT05-short-straw-courtyard-broom.glb",
+          "sha256": "ab12567c0fe9417d678f9a0fd513ed11da0c582e30dc3fcb0e7855f62180b95b",
+          "bytes": 112240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT06-wide-rubber-pet-hair-broom.glb",
+          "sha256": "958feea84b0d7aeec1fc6ef0c34a7815243b4d64d81a01d960d831606ecb53da",
+          "bytes": 106752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT07-outdoor-deck-scrubber.glb",
+          "sha256": "2de13c757d4edfdfad4d2e5533a67f324385e30a4fd5aec0b607f1215abf0782",
+          "bytes": 86460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT08-lobby-broom-and-standing-pan.glb",
+          "sha256": "6b54248da5cb9956f3c96d6afa4d65f3cca7dfe4f8a299780d8b509d22e3cd29",
+          "bytes": 66924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT09-flat-yard-squeegee.glb",
+          "sha256": "905400f84b4abfa38c3cd96c8440ec3cd05c473429091c90ddc870b979bea8dd",
+          "bytes": 21764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT10-window-wash-pad-upright.glb",
+          "sha256": "d4b743c5066637964a9379e1bf7ccacbdaada1990d65786cc06132354c7c15c9",
+          "bytes": 21732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT11-flat-fabric-string-mop.glb",
+          "sha256": "84d12f0332a0f06826246358527ea94f424b0dd21bba81b7d06e6ebc9a9a4bd2",
+          "bytes": 190532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT12-square-domestic-spade.glb",
+          "sha256": "6b083448748452a14d53bdfede145360aa6ee548fe64c5d4458e85f27f21c9c5",
+          "bytes": 31580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT13-round-nose-yard-shovel.glb",
+          "sha256": "13b9a75b21ebda045ecf74e4f723f434128a3f34a0ff51688ebfde1c71a949b2",
+          "bytes": 31784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT14-long-point-free-shovel.glb",
+          "sha256": "fb151b2ed5db40a885338e53fd65740e1608493d903376196cc2a7b915f24358",
+          "bytes": 9392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT15-wide-plastic-scoop.glb",
+          "sha256": "a81fb58152b2ea2b1c27851f28f4fd9c20d603d529b6294c3f55e140fc4ae784",
+          "bytes": 50548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT16-short-transplanting-spade.glb",
+          "sha256": "7e5ae026fb10b20c9f7e14482eb0495b07eb8a5d8f9c4d905a603864b8be939b",
+          "bytes": 31676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT17-rounded-lawn-edger.glb",
+          "sha256": "7f3f01c62448e272e3c406a26ccad9796aefd97b92aa7797cdb70bfd6989ef66",
+          "bytes": 9172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT18-four-tine-garden-fork.glb",
+          "sha256": "1b115da43bf455fe215e51ac79b1e26ad7734e76c3164187eb28546bbb027b9e",
+          "bytes": 51364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT19-five-tine-yard-fork.glb",
+          "sha256": "4e3930627d1416185bfc655df6766cebfb790b565c4d50611c8fe2d4e6190045",
+          "bytes": 56816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT20-small-border-fork.glb",
+          "sha256": "5add5d99c7bdab9aeba1b611ae1ef1ef90167f97b1d0b738f380b82da292d9f6",
+          "bytes": 27416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT21-steel-bow-rake.glb",
+          "sha256": "8c1acfe0d51d56159e49bd2b1bc4c141156c41d828272bc98fda7a586c9c3083",
+          "bytes": 94668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT22-open-fan-leaf-rake.glb",
+          "sha256": "bd1001a614874f69bb48052cc6a010b79e7915ecbb5d8d034ab4a20f67a80c8b",
+          "bytes": 179324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT23-rubber-lawn-rake.glb",
+          "sha256": "39384eb2e5a4a8596bb6e0168248d9a77f560669629101437ac5d8fa698855e6",
+          "bytes": 150160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT24-small-hand-trowel.glb",
+          "sha256": "93b71b238140b8b471cbc202bd2b4bd24be1d6224b8d98bb886376b520659726",
+          "bytes": 7560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT25-deep-potting-scoop.glb",
+          "sha256": "5171d459d397f6ae61f8c4d9a2aea537ad64bf73efe2e6343e2d4c10b6e133fb",
+          "bytes": 7656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT26-hand-weeder-silhouette.glb",
+          "sha256": "206825d8b18507d102030fea3ca6a83ba625257bbfc5d60dba5482134b90dfdc",
+          "bytes": 7552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT27-three-finger-cultivator.glb",
+          "sha256": "ef1bd9faf2c8b2651b3c3e7100028d985682058376fce6828d30bb1bdd7a4028",
+          "bytes": 27612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT28-compact-hand-fork.glb",
+          "sha256": "e7879588939ad199bbbd8ba482d6445ad1a528f6b0a82f28ce04ab334567ffc7",
+          "bytes": 20112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT29-folded-garden-kneeler.glb",
+          "sha256": "f0b23f89461d5cdf59cbf52d5f6d087aeffe4f370da23077ce332adc16b67654",
+          "bytes": 37816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT30-garden-glove-pair.glb",
+          "sha256": "fda8a48381955e967fed90687f147a46deaed20acf6018ef432b1ca543598b8e",
+          "bytes": 52496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT31-garden-handtool-tray.glb",
+          "sha256": "f4355ea07350c75226d3cdcec1f6b0ae43e702f9bdaee7612978dc03fc36a799",
+          "bytes": 75188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT32-wooden-scrub-handbrush.glb",
+          "sha256": "9d46a44dd9583f89b989837941c0a187df71af49dcd7395038dbc9537178a100",
+          "bytes": 45956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT33-blue-arched-scrub-brush.glb",
+          "sha256": "e72e406106b592413e030668820a100aba47b17ee3287325fae96981009d4ed5",
+          "bytes": 57320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT34-long-handled-brush.glb",
+          "sha256": "cdaf7060fbd672b7cc9e1603d31099dd412b44d7157a4f773586e09b7c021206",
+          "bytes": 33592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT35-hand-dustpan-and-brush.glb",
+          "sha256": "79feb1f4262c9f8b77089186c76b1d14c09b27d315e5d5e1b0c97d1e02377f96",
+          "bytes": 58084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT36-steel-dustpan.glb",
+          "sha256": "7a78682af2a723273e81301392dcaeb29b00b6e29b604398e0f1b477d8f7b1ca",
+          "bytes": 21640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT37-green-rinse-watering-can.glb",
+          "sha256": "3e8e4478f507b4e9375b7c39d97e9f7836d4f53bdc483095052ec524cec38e19",
+          "bytes": 44408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT38-galvanized-cleaning-bucket.glb",
+          "sha256": "7dd99ec5ef9789637ca3f2e854119711d354a5c61af841cb69017aa1df842609",
+          "bytes": 41968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT39-flexible-yard-trug.glb",
+          "sha256": "1a454705e3c19bc7f13ce2de453b9b26f3646657b2dd67f7c58e56dfa57b1dd3",
+          "bytes": 96352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT40-coil-of-portable-garden-hose.glb",
+          "sha256": "b68a0a0f5926440821904816a89888a0fd362eb336b61bcd3eec42aa2d3eb88d",
+          "bytes": 265952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT41-short-garden-hose-loop.glb",
+          "sha256": "fd395001fd7d9eca950f7958299964bd766ac4f920c43074c3b61d47dbcb25f4",
+          "bytes": 44324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT42-portable-hose-carry-caddy.glb",
+          "sha256": "96af95bdeca971dc652be6ff54a5cad8f116daab35708e46888fe517636aac43",
+          "bytes": 182724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT43-visual-hose-end-spray-head.glb",
+          "sha256": "f8c803fc21fb278a19843bc99de9ba8d6e8f633d83b0458eae0ce14362cd546e",
+          "bytes": 17116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT44-portable-sprinkler-sculpture.glb",
+          "sha256": "25f708f8bd99139d99b6810145b8168f4039914015c58af4cbf960d7bbbb9139",
+          "bytes": 22572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT45-galvanized-garden-wheelbarrow.glb",
+          "sha256": "a9a75b912a1ec1b3d88574cc1718d5af963624ff200381a8da97bae1825783fa",
+          "bytes": 53072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT46-low-yard-garden-cart.glb",
+          "sha256": "46171102307659b5893b7dc5d123c812ea0b3873e38f28c7172d806a79178b87",
+          "bytes": 83748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT47-wooden-garden-tool-stand.glb",
+          "sha256": "d28cdeaa833bc494cc36cf61934ffa6bcfb87dfc7a3d7ba0b4bcf90ebb8f0173",
+          "bytes": 47684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT48-yard-tool-rack-metal.glb",
+          "sha256": "8d2b84840db4bdaec877f0155dd2f8309216339cac7fa33c5e70c99e70d95a56",
+          "bytes": 45332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT49-handheld-yard-scrubber-pad.glb",
+          "sha256": "04c75ab756439f38aa83951be629c6d66946ab7207f88fbeb863b4f6bf3aca0b",
+          "bytes": 22892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-garden-tools/models/GT50-rolled-yard-cleaning-cloths.glb",
+          "sha256": "f565859381bf2087bfab7cabdf1cf3c56bfda7eb7b71aa141cb05319e98cdf48",
+          "bytes": 48104,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "100-pet-worlds-wave18",
+      "file": "packs/100-pet-worlds-wave18.zip",
+      "source": "SA-PET-WORLDS-WAVE18.zip",
+      "description": "50 pet-care visual assets: kennels, cat shelters, beds, toys, feeding and care",
+      "validation": "50 native exact; zero errors; 135/135 geometry entrance probes; documented contacts",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1412553,
+      "sha256": "dd653757b2a5d561128e8c9e6a97a088aed3fe29d9f5297c0891e815430552ff",
+      "files": 215,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave18-pet-worlds/models/PW01-plank-gable-kennel.glb",
+          "sha256": "7b3f222025ef9c45667d39e308675ad43afd07b1c1a3d1de3d531b5ed29738a6",
+          "bytes": 181252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW02-painted-verandah-kennel.glb",
+          "sha256": "0b5b2f6bbeb8a350ef0269c7247e711339e4d4291fa1ea5d10329162d320916b",
+          "bytes": 140872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW03-recycled-board-double-kennel.glb",
+          "sha256": "edaae57aaf56bfaf3765ee310fa58e6a491e6cbb615967a7c487a2672e7e28b6",
+          "bytes": 142072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW04-moulded-hip-kennel.glb",
+          "sha256": "568b03023a617a2d8e8ddede18721cb4b336aea73dbcad5a376f364f147b8efe",
+          "bytes": 129024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW05-rounded-pod-kennel.glb",
+          "sha256": "6cb019948050c9c5bd530c2494110600523d12640529cd76099ed4c38ff75b54",
+          "bytes": 183780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW06-lean-to-backyard-kennel.glb",
+          "sha256": "7062774b87b51f64c5d57de18f64885b85a30fa3d4fc1384a0350af55bdb20a4",
+          "bytes": 108528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW07-cat-cubby-with-overhang.glb",
+          "sha256": "f3a31d05de059e68f010a42f75e77174fe76f59022b4ce925fafad1bb27071d2",
+          "bytes": 82472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW08-wicker-cat-hide.glb",
+          "sha256": "963377275774613cf648bd3471a02aee494dcd45f86a6fd01dd70c0557c0fde6",
+          "bytes": 882988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW09-cat-stoop-tower.glb",
+          "sha256": "1fdadea395c7b3dbb6c6ac3dad8c13451a37ec7c367304ab80cbd65817fea398",
+          "bytes": 300868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW10-cat-lean-scratcher.glb",
+          "sha256": "fd29d7438372431e1be5517ee3ac279fec814340396a6282b7fc29a1d339b186",
+          "bytes": 49016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW11-cat-window-platform.glb",
+          "sha256": "f88ee095cc3ba2e1e4587d262f70b6d5856a7c0ba63547fa9233fbfc46f4638d",
+          "bytes": 45112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW12-folded-canvas-hide.glb",
+          "sha256": "a6c62c017378e5497110fdcd94f4d6b2c920d8ccce68e7c147962421b11dc4a2",
+          "bytes": 36848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW13-round-bolster-dog-bed.glb",
+          "sha256": "e09e3ea99cb59f4e457693ce480f317bf38b2e33560a3a47cd5b763dbe0c7852",
+          "bytes": 111840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW14-rectangular-box-bed.glb",
+          "sha256": "631c99211b14896b68411237c8c2a9333c2426b1f388ebfe24cd930ec0bbc2c3",
+          "bytes": 48948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW15-small-cat-loaf-bed.glb",
+          "sha256": "abddbb4a8bda3c257953e3c2c6527f7625753826cf3bcbd7fd9f89bcf47c40f5",
+          "bytes": 94764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW16-raised-woven-dog-basket.glb",
+          "sha256": "4e765823e0fc49bcbfc463c0046a87df560e8a21c986e28158c8fd96537a9f6f",
+          "bytes": 123436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW17-quilted-pet-mat.glb",
+          "sha256": "8676af79ccebd0a3189eef3cae40ff45d045b5bc1fc5e7ec85499dca12a08200",
+          "bytes": 63760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW18-folded-pet-blanket.glb",
+          "sha256": "8577ba0bbe1742e03c5adf7db0947be0d2e21c6bd0fd7ff5983944ccbb4c8476",
+          "bytes": 19080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW19-rubber-paw-ball.glb",
+          "sha256": "6c1c7b485dc1954febdce753ef1c2dc9a2b613c0ff1840c72cc073a0af1992a3",
+          "bytes": 52520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW20-rope-ring-tug.glb",
+          "sha256": "340897cdedafe47d974dcd985b1d52886315042cb3e8f5f23b1182b0a2339629",
+          "bytes": 148712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW21-rope-knots-tug.glb",
+          "sha256": "06f003ff5468ab7d02b702214c1dcb4eb8f452a3b96d268b61dee07c9bf8bfb2",
+          "bytes": 43652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW22-chew-dumbbell.glb",
+          "sha256": "87fadb1993f8055c2f9af72ac76acda2b3b79ea4f0a1418fa31db20d8efca5df",
+          "bytes": 108332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW23-soft-bone-toy.glb",
+          "sha256": "5a0f3b078e1825e893406a78ab93b8315ebe21b5cff258b93511a044bedddef1",
+          "bytes": 41824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW24-flying-soft-disc.glb",
+          "sha256": "c003d4d9d30b25f34a5cc2352393bd84d4702effda5ccff22b422c6bcbf26763",
+          "bytes": 39412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW25-cat-toy-mouse.glb",
+          "sha256": "d6e8bfdd1cd7116c3560b1c8ae336a58b7f065604926bed108b34dd7ab9a01a7",
+          "bytes": 49036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW26-feathered-cat-ball.glb",
+          "sha256": "ab4c6c8bed2c2c55adba5c1b4c40cd42d02c91650da04bfa7050b07d393d8c93",
+          "bytes": 56180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW27-cat-roller-tunnel.glb",
+          "sha256": "95d46759b94bd205a21716685b58052743e4cfb0f0f22d6442feaeaa603097ff",
+          "bytes": 129328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW28-rolling-treat-toy.glb",
+          "sha256": "0e6a8221ac7f061a8abfe1bc7bf8658dd40a81d6c6304b8ef8c57100ed68cb19",
+          "bytes": 65016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW29-snuffle-mat.glb",
+          "sha256": "c7e644dcf52de180ec332d71bc46677b7a1776329ba0c95616538a075108a21f",
+          "bytes": 245320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW30-treat-slide-puzzle.glb",
+          "sha256": "201eb13da76d8b3e4b510deccdbac39f5eee665c01f1b57fa9a9341d91dd2323",
+          "bytes": 60164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW31-deep-steel-pet-bowl.glb",
+          "sha256": "b12e663f50c1b4d9582155d2d80b165560f53050d4dd4a92359a553b6bee1e15",
+          "bytes": 44220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW32-stoneware-pet-bowl.glb",
+          "sha256": "0636db1422ead45a9c693457914328b4e473295b8886b616d4a0c001cc11021c",
+          "bytes": 30536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW33-slow-feeder-bowl.glb",
+          "sha256": "2f7d5690c4c30202721970282ba5a6362d2df8200a2375f773b539a1472509d2",
+          "bytes": 60304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW34-slim-cat-feeding-saucer.glb",
+          "sha256": "529b916457b6b33d1db6cc8f905961fa0a2ec19e08e9e57fdae37fbe11891a43",
+          "bytes": 38472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW35-raised-dog-feeding-rack.glb",
+          "sha256": "3954bef0c3bd3c9a62438ccce6824c72ff0fe57a89058361effbd610c27ba885",
+          "bytes": 45268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW36-pet-feeding-tray.glb",
+          "sha256": "934278ca25e564147eeb2b69d2352d5364a08e063cc7d8d7b640fd8f211008bd",
+          "bytes": 63572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW37-sealed-feed-storage-bin.glb",
+          "sha256": "99932ed26ffd3b68cb86837e986e3192c6bd89ca8654a7797be1c391362ac379",
+          "bytes": 43380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW38-pet-kibble-sack.glb",
+          "sha256": "8c0a86b4bb61669120b13ae3d17b80128ed8bf2edf620a0afc90e6cf3c3a069f",
+          "bytes": 36872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW39-airline-style-pet-carrier.glb",
+          "sha256": "1756a5e68b55addb562a2afd44c6b833fa2b08dca98bc6e19bc0547f695b6daf",
+          "bytes": 110600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW40-soft-mesh-travel-bag.glb",
+          "sha256": "652573b79b661887a3122f561c77526130eb49fc5c03e3719099bb2bb6ab75de",
+          "bytes": 103012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW41-bristle-grooming-brush.glb",
+          "sha256": "9dd852903b497755cd4a68a9e3829601013c7ddc151946d6bba549aa2f3722e5",
+          "bytes": 60104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW42-rubber-grooming-mitt.glb",
+          "sha256": "44ab02318d78ef459d7bec559d05891823f9b86b29c60391703367e44f63de07",
+          "bytes": 100128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW43-pet-towel-supply.glb",
+          "sha256": "06fd5b7b51305f59a624ebc198f0a1a7531b0fbe43c8a6afe389e10ff0f35fd2",
+          "bytes": 23260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW44-collar-and-lead-display.glb",
+          "sha256": "a3fa6c04aed244be36b736cc054682d241e72d5b1f2867dacbb9ec2e1aef7fce",
+          "bytes": 86944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW45-pet-blanket-and-supply-bench.glb",
+          "sha256": "3bd63a0b407d344439e9a5c25faca3e879553422f786a1171ca6cb67cf00a315",
+          "bytes": 42612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW46-enrichment-perch-stand.glb",
+          "sha256": "90b1d2d47a69470dcca1db7d9a0f7adb9052a700a2144baadebc63561a2f749e",
+          "bytes": 11896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW47-bird-care-tray.glb",
+          "sha256": "f62189727db4636211c809fa029034416fee895ada5fbc07d59e7286dc9d1194",
+          "bytes": 28196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW48-small-animal-enrichment-box.glb",
+          "sha256": "232a225f128dbf85498d712bf4344b7402e424036313d9b37594cd5fabaa5398",
+          "bytes": 37728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW49-arched-small-animal-tunnel.glb",
+          "sha256": "821a2f7162443fce11134c3eb330089c69f18ea4a01c9fad7da3d6c6c5af26be",
+          "bytes": 45164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pet-worlds/models/PW50-sheltered-small-animal-play-deck.glb",
+          "sha256": "eab3054573f027298b92c793fd698d2abfcca7893489371c3f0743f4de1a69d8",
+          "bytes": 60100,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "101-pool-gardens-wave18",
+      "file": "packs/101-pool-gardens-wave18.zip",
+      "source": "SA-POOL-GARDENS-WAVE18.zip",
+      "description": "43 pool and recreation assets: 10 shell designs, modular features, accessories, 4 studies and original basketball art",
+      "validation": "43 native exact; 3 strict clean, 40 advisory; 56/56 visual geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1623986,
+      "sha256": "9feeb5874dffab919671dead8916aee654dd3be5006b4c6d2714de3f4f9b228f",
+      "files": 189,
+      "glbCount": 43,
+      "glbs": [
+        {
+          "member": "wave18-pool-gardens/models/PG01-compact-courtyard-plunge.glb",
+          "sha256": "23b550d59f1adb44bfe50a488ebe1ff47e49ea3ba67060eb0eeb515bd81b8374",
+          "bytes": 240756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG02-suburban-family-rounded.glb",
+          "sha256": "0097fea9cfcb834c0bfac5ddaf09ce3c795093e0fd09218f3f417e7d19028750",
+          "bytes": 240660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG03-oval-garden-basin.glb",
+          "sha256": "9bc5de5d257c7b0471da6114870fd9011775c8066822a04d8f37ebccc6d9eb13",
+          "bytes": 371428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG04-kidney-leisure-pool.glb",
+          "sha256": "4ee1283aee1930e881c96332db1a83bc461b98c6bfb036d5f3627d6b780b10cb",
+          "bytes": 349348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG05-roman-end-family.glb",
+          "sha256": "218f5a2b66bc4cedf4a7b9b21be0080d17d188cfd44aeb6a88cddf1d585c4127",
+          "bytes": 241440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG06-lap-pool-open-shell.glb",
+          "sha256": "21e91b4c020c6778950cceee8a04106df5b4b0f2f74c8033cf5c768027f773b3",
+          "bytes": 172104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG07-compact-pentagon.glb",
+          "sha256": "11d27161a1bbb5b5b5ad8d135b8b4b23dc6be044041d5e36406a8fac090d5cc6",
+          "bytes": 39136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG08-abovegrade-round-family.glb",
+          "sha256": "5bd2284ed31403ea05c0235caebf1cb3eb9b28375f5294b0e5b7db66a8e0bff2",
+          "bytes": 359960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG09-raised-rounded-courtyard.glb",
+          "sha256": "5b8b2a53d1adcacdfeaa17a2c874d2627b8f714ded7a9be83924fad7fc6168c8",
+          "bytes": 190064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG10-terrace-square-spa.glb",
+          "sha256": "a7873541bcfabfc29dd1aaeeaf67eff914430b45785a7e3395678eac2ba4b215",
+          "bytes": 368784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG11-ribbed-pale-coping.glb",
+          "sha256": "4cc892cf29f5bf9bcdb3b1c898023721bc89a60f1d91e824e012a7265e5ca85e",
+          "bytes": 22788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG12-roundnose-stone-coping.glb",
+          "sha256": "776e9f5eb732e249f263989e9692a8aabaa891989fef9ee7df67497698fdc929",
+          "bytes": 7076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG13-corner-l-coping.glb",
+          "sha256": "24a9ab6cae03e6cc963c2d0d3151747a52cdadb81990bb0b8ede290776c7ded9",
+          "bytes": 2188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG14-curved-coping-quarter.glb",
+          "sha256": "877cd794de03021084d21e0e4ed6e99d15a91c76b6cbe6a9350af0724ad55472",
+          "bytes": 17100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG15-blue-waterline-mosaic.glb",
+          "sha256": "f196f085d324516cbfa9d66c92a20b54cf4d3710ca91cee2585394aa488a2fd1",
+          "bytes": 171492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG16-coastal-split-stone-deck.glb",
+          "sha256": "4d27500124676f31a1cde2dba5934743c79b296317bb2efbad06e1cbc0788fff",
+          "bytes": 49088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG17-drain-channel-deck.glb",
+          "sha256": "830fe2801ce07fb5b291c3b3d76d90bf0a2c37bb1e7def80580f4fabb6896bf4",
+          "bytes": 67064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG18-timber-pool-edge-deck.glb",
+          "sha256": "ff6a44301b6642063f6a068a41d7934856f0634773c747ab115d7868268a6988",
+          "bytes": 34216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG19-inset-stair-visual.glb",
+          "sha256": "e4da3cef760f477d4fd0ca9106cd9697ff8b2e987a7317b42993a4526a7b9879",
+          "bytes": 11420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG20-stainless-pool-rail-pair.glb",
+          "sha256": "e00090779cbf4bb7b6bb14ebe478c4948b24260fcf60b894d5ef28e40bf9207f",
+          "bytes": 41704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG21-garden-abovegrade-steps.glb",
+          "sha256": "50780ff34bf34747ec207fefdb5a678785bac9881ce1f3dc1ff0b138c7489571",
+          "bytes": 22712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG22-still-water-rectangle.glb",
+          "sha256": "ae0edd020f2bd59be5c44cc75f878475bdb2832a46f78b531bee1296d30a11b4",
+          "bytes": 29244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG23-folded-blue-pool-cover.glb",
+          "sha256": "e38f5a7c185172a6ee9efbba6a1d49616b841b9172c10486746752286f0d5ecb",
+          "bytes": 19012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG24-rolled-cover-trolley.glb",
+          "sha256": "80d182469decc7f9959120b30a7f788c814f3a8faf12b12a34faccdd79f95bcc",
+          "bytes": 94316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG25-green-cover-surface.glb",
+          "sha256": "1fc396cd0091f6aca3b7b8acdc749cf33b9b1d99a9e3a5b83f8b914fbc8e7dab",
+          "bytes": 22772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG26-pool-leaf-net-prop.glb",
+          "sha256": "00444026b2b732aeee7b2cc44550cdebcae2aa35a772d1b790b5c3ca54ddcabf",
+          "bytes": 121248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG27-pool-brush-prop.glb",
+          "sha256": "bf234677f97c1e39a7e991674eed53d620acdfc3ca7b50d41c49504a9341def6",
+          "bytes": 120376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG28-coiled-pool-hose.glb",
+          "sha256": "2e574c59ba9d99d83a2e7e38c2cd768cffc65a19ba9849f7c509f8c55bd726ab",
+          "bytes": 104660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG29-poolside-storage-cabinet.glb",
+          "sha256": "2332ccaa448ff5b58fa3b6e4c65073e274237f2f870fc4f78a8e3af95b12cce5",
+          "bytes": 82424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG30-garden-towel-rack.glb",
+          "sha256": "295dcbba60b4c74965a7b6b8533b2aac72202cf2998acdfb5134621d4cddeb8d",
+          "bytes": 52108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG31-pool-inflatable-ring.glb",
+          "sha256": "0453b1549582bc09748deeec5303d419bbca64fe74a62fd6b9823db6de7ae19f",
+          "bytes": 57264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG32-striped-air-mattress.glb",
+          "sha256": "8e5b3e00459ec0fda136d1920900eade3e2ec75f25a09a81e7f03547d98a48a7",
+          "bytes": 63648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG33-pool-noodle-bundle.glb",
+          "sha256": "c88c7a4c17f39ba85ba8cb688b83c92197bf0340eee113e4ff57713be8211eda",
+          "bytes": 187008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG34-goggles-and-cap.glb",
+          "sha256": "f7ba743b282c43ba38f8e864c31d8fe2aa7271d0c41aae5faaa7af12f2f80206",
+          "bytes": 82776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG35-poolside-deckdaybed.glb",
+          "sha256": "6670ad59cf815a229a3daef8f3d8d1c119d34583f52c72fdf2a6ff5df212f3d5",
+          "bytes": 85360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG36-lounger-towel-stack.glb",
+          "sha256": "87db74d3597bb05daa1dff31de9a8ffd25a99e1c031685293f490e08a5453b60",
+          "bytes": 34192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG37-shade-cabana-pool-bed.glb",
+          "sha256": "9e37a0d7886456e396aedc1678f2fabb084affb32f8ffe11d1c91669eb96317d",
+          "bytes": 101016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG38-poolside-flipflops.glb",
+          "sha256": "1f527fbcb07d5bc55b74536151595fdc584e1629bc5ee2bcd9f04bd9658cabb5",
+          "bytes": 64924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG39-courtyard-pool-terrace-study.glb",
+          "sha256": "76702229824faf3738bf98d5726d942a7b83775a4978cddb5211b382ba6d10f2",
+          "bytes": 441604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG40-suburban-family-pool-study.glb",
+          "sha256": "668622d1bda6c0b8f1da1438dd4b362425423d7b7fcb8ae545de29ce372ab765",
+          "bytes": 608772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG41-coastal-terrace-pool-study.glb",
+          "sha256": "c27d499b584e55d1a1ee849d829448a1dbf96104e30dc8e499867e56c24db8d8",
+          "bytes": 400924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG42-large-lap-garden-recess-study.glb",
+          "sha256": "d0de9d393cc31fbaa08b31adcafede5aecd5c692fdc6c0adfea84721525f443d",
+          "bytes": 540112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-pool-gardens/models/PG43-orange-basketball-curved-seams.glb",
+          "sha256": "cbdf205645e353f2ceed4eb970cdb0e4786d66ab5269b52c9869177ae9f43480",
+          "bytes": 167228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part01",
+      "file": "packs/102-edible-gardens-part01.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART01.zip",
+      "description": "Edible Gardens Wave18 part 01 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2730061,
+      "sha256": "33d2f6830c5302ca9bb48be526845472e678ef156f8759e1ad3b4ea11d172aa0",
+      "files": 27,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E01-lemon-stoep-pot.glb",
+          "sha256": "54e5aa8ec6c0f70810dc82eae6b14029168634d12781743da9c156c884ab3f56",
+          "bytes": 530772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E02-lemon-established.glb",
+          "sha256": "4308be9fb65acf3e07ec6210675c60214d5e0f2c8f97047e285cded2c4b05245",
+          "bytes": 453080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E03-navel-orange.glb",
+          "sha256": "099c481541ea771cd6e85f33daaa5431890ae9824ad8b8e92e4f72a600d73492",
+          "bytes": 609744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part02",
+      "file": "packs/102-edible-gardens-part02.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART02.zip",
+      "description": "Edible Gardens Wave18 part 02 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2651077,
+      "sha256": "ed110cf0bcca8aed914222904ac14658d70d4438a35338e53dd18d4231b9a3a1",
+      "files": 21,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E04-naartjie-compact.glb",
+          "sha256": "7babac8b601bb3f3229ae8e9ea0c0c1d3ade760ed2bc4c79d3697c0409752bdb",
+          "bytes": 558788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E05-apple-red.glb",
+          "sha256": "ad61ca1fe5f3abb91cab91053766170c1bdad8c94db1a2cf34f5f509c7ad33b8",
+          "bytes": 460208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E06-pear-upright.glb",
+          "sha256": "7a589cff20268774f1e2ee19c76c6830218f847e03bdc2606ca9dcab0fabf918",
+          "bytes": 455716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E07-peach-open.glb",
+          "sha256": "66d763f45711f543be7fd8e3209667e1760d4ab92bd8a710855a2b8954b48793",
+          "bytes": 565612,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part03",
+      "file": "packs/102-edible-gardens-part03.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART03.zip",
+      "description": "Edible Gardens Wave18 part 03 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2925445,
+      "sha256": "f2958825589dad681411beece7e568316ef71ebb9892dfec1a1f4b324a05dd68",
+      "files": 21,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E08-plum-sculpted.glb",
+          "sha256": "7bf64fa81d16c3c95100043d08e8c68e4baaa637cf75088971ab3e067aa8c5bd",
+          "bytes": 608140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E09-pomegranate-bush.glb",
+          "sha256": "d2e1858b74657dc40740fc36a31870a7469846f14c5315ab8539017b279becd4",
+          "bytes": 685520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E10-fig-wide.glb",
+          "sha256": "234958e9073c7b621bd98e990487db60a8b7e5907743996dccd4f3d3831c0e83",
+          "bytes": 451984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E11-guava-patio.glb",
+          "sha256": "1a6d362a1acbac403c52509c9a8a46c07e83ea01869970a61e15cc0905cc0463",
+          "bytes": 557612,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part04",
+      "file": "packs/102-edible-gardens-part04.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART04.zip",
+      "description": "Edible Gardens Wave18 part 04 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3104423,
+      "sha256": "778dc1af23fa942b95b5b90bc24bb525efc63e4f778ab13f4612bd906c2d34f4",
+      "files": 46,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E12-avocado-tall.glb",
+          "sha256": "3148cfcac5cb7c6f73859ec59a3d8c06c175ea18d55710235053af29caa1bee7",
+          "bytes": 514552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E13-apple-pot.glb",
+          "sha256": "f936e703ca79ef03012aa56d3f0db9013f67ef32825ccab630ca2890a5e3b960",
+          "bytes": 531788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E14-apricot-shaped.glb",
+          "sha256": "02d17ca2ff015193d4e124a8ca524bff13aa53ac854a86a8139a9a7e16361aa4",
+          "bytes": 460652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E15-papaya-warm-courtyard.glb",
+          "sha256": "2c2df23f5f1dc07052574d3acfd9095fce86440ef355e71cacad620eb31d1028",
+          "bytes": 125312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E16-maize-side-row.glb",
+          "sha256": "e977c73a6b85038ae4e893cee208678e96cf4737f92efa9f5b237b4f0d0dc34a",
+          "bytes": 215084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E17-broccoli-box.glb",
+          "sha256": "b9d586464fc8dab879157b40cdd235896e664ae89d6decc8a19919955b0b9e8e",
+          "bytes": 215008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E18-cauliflower-corrugated.glb",
+          "sha256": "5c5cc6703d3d3376f70549b268ca151c8de49bf4e9cbf8aa2a191bba348a075f",
+          "bytes": 238820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E19-lettuce-corner-bed.glb",
+          "sha256": "54175411858a12a1c879b3c13d09b7681041ae8f40c330362dc3b4a0e7a450d7",
+          "bytes": 85848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E20-radish-strip.glb",
+          "sha256": "8c2f31caa128808c0c0f1e821b1309e4de36f5a9d4ecd593944a0b126ba99f2a",
+          "bytes": 131660,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part05",
+      "file": "packs/102-edible-gardens-part05.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART05.zip",
+      "description": "Edible Gardens Wave18 part 05 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3085359,
+      "sha256": "0d71bfe5f14bff3cf519747c909d88ff3d4eabd44173b1cdf740d4a598b9cd7f",
+      "files": 61,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E21-carrot-row-mounds.glb",
+          "sha256": "16597d48ebf8130c76738d832f90d37eb67331a1bc81ea1e4477f0f6d83af6fd",
+          "bytes": 448124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E22-leek-long-box.glb",
+          "sha256": "f6cc2462cdce6751d6ee74a85a26c8ee4d8d17fed4e3577ae08166767adb09b9",
+          "bytes": 109256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E23-baby-marrow-tub.glb",
+          "sha256": "382a9d4f0a906fdaa1df40a945444caaf21c7d0f9c6956794233606af3d054c8",
+          "bytes": 106308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E24-butternut-sprawl.glb",
+          "sha256": "f5b7c41c7e401bf3e8ff9317e7ac8c8da98f32b4956bf3710e01fd6e2950b4bd",
+          "bytes": 182264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E25-pumpkin-corner.glb",
+          "sha256": "aaa323c78e2ca499866d6e89589f6243fbb1fd1ad781878d76d7d912163808e1",
+          "bytes": 302492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E26-potato-grow-bags.glb",
+          "sha256": "e32091f76ee3a67c33868effaf5dbce4e92dbb70c94ddcc230e80861daa9beae",
+          "bytes": 126816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E27-rainbow-chard-block.glb",
+          "sha256": "51a07757154f245481fdf8d7377075ad17684b93977ac1ca02af729bb400405a",
+          "bytes": 136584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E28-asparagus-spear-trough.glb",
+          "sha256": "3e5c8f54e0c69e340e83e829dee221fbdaac7b52557c3f865a54d1312b73de2e",
+          "bytes": 114076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E29-melon-patch.glb",
+          "sha256": "4584b328180e1af37f8db7fb80d5cee55f3e6d70b71e6205d5be8aaff231973d",
+          "bytes": 178476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E30-pea-lattice.glb",
+          "sha256": "44f13899a1eda018f4f241152983650265e3dc5727461d021d14846317f2b1d5",
+          "bytes": 241944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E31-runner-bean-bamboo.glb",
+          "sha256": "dee1df196faa088a85f59dba806fb182ffa97858590e2ec245b92a6e86e8b7eb",
+          "bytes": 325652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E32-cucumber-wire.glb",
+          "sha256": "98eda3ea6ffb7e7fc6e580d6ac93c7c4a091940d0fe8b8299eae16f08bd0a764",
+          "bytes": 258744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part06",
+      "file": "packs/102-edible-gardens-part06.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART06.zip",
+      "description": "Edible Gardens Wave18 part 06 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3227258,
+      "sha256": "496df0f919fa606c35f898a089c72888aee9c8568c3c160431bc75b7e4921fc9",
+      "files": 46,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E33-granadilla-arched.glb",
+          "sha256": "3a0209acc0a52a07ce84da61f9c8a1b81d0320f2b1d9d856852bc2f6402401a4",
+          "bytes": 294532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E34-grape-pergola.glb",
+          "sha256": "4b9dd12f8e26b53b617cda2fe2db9dc7d6fe89916bd1e860949ea4b9faa952a2",
+          "bytes": 968012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E35-tomato-ladder.glb",
+          "sha256": "a48320e2d931d0f5e7ec24cb43084531f4f837be934cb59d533442c3fbc3c503",
+          "bytes": 244632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E36-bean-string-leaner.glb",
+          "sha256": "83d18ba38dc0af9ee904aa9e14693f22d4bbeea66dc1877226c1cf3617a7417a",
+          "bytes": 210448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E37-grape-wall-fan.glb",
+          "sha256": "d97df23accc043a52e88f9b940e5e8f366d5b6bffb9bf26cb7f66f7908029c1d",
+          "bytes": 343948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E38-basil-stoep.glb",
+          "sha256": "c6f5bfc56c9aa86b1af28df67ce9719d89a7d8148df900f81f18af8adcfd0105",
+          "bytes": 144196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E39-mint-ceramic.glb",
+          "sha256": "1162a928e142b7a5b56b6cdc188f1a64a5a718355c99c8406017d24bf5112a40",
+          "bytes": 132932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E40-parsley-window-trough.glb",
+          "sha256": "f6da16be230738c625316019bf57a3e2cc80de0e10049014019bedcba64a2307",
+          "bytes": 236092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E41-chives-flowering.glb",
+          "sha256": "b4fb79f39c69fc1b3020f4f36980f477377d02250b23098496a724ff851e2423",
+          "bytes": 121776,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "102-edible-gardens-part07",
+      "file": "packs/102-edible-gardens-part07.zip",
+      "source": "SA-EDIBLE-GARDENS-WAVE18-PART07.zip",
+      "description": "Edible Gardens Wave18 part 07 of 07; extract all into the same folder",
+      "validation": "Full 50 model pack native exact; zero errors, cosmetic foliage/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2161429,
+      "sha256": "65970550725fd74612d2e6e9b9a5ccef9f367bb6e5cccbac963ca6dce25e87ee",
+      "files": 46,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "wave18-edible-gardens/models/E42-coriander-pot.glb",
+          "sha256": "ce4d509ccc3bc1aedc32e418218606d3be8d3ef75ec58a2d3b2a1c040bac2c9e",
+          "bytes": 227760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E43-thyme-bowl.glb",
+          "sha256": "d6d9d868efa5878c354a33f3534a2218dc33d0fb889c4e1c25f86fc58a3fa243",
+          "bytes": 87708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E44-sage-wide-planter.glb",
+          "sha256": "5b7b57bb120f45ba5869e8d70425e03fd6cfa15f9d4fb84836c25724c4f03ddc",
+          "bytes": 103200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E45-citrus-harvest-crate.glb",
+          "sha256": "0cea6629b0fe15217338b40d0e151e8517a1c9458a3c63972284344a077dcf71",
+          "bytes": 60708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E46-leaf-harvest-basket.glb",
+          "sha256": "96bfd17b60638aa4c518e42b034a16eb614bfa5dff1174e0263c5bc7417c9947",
+          "bytes": 89156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E47-seedling-cells-green.glb",
+          "sha256": "c2db9ff719ebc3f30ab34ef7742aaf95eeec509cb285b355dd6b78868135443a",
+          "bytes": 509364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E48-seedlings-paper-pots.glb",
+          "sha256": "e8d2d8109014fdc4fdaddc7d96f896eebf36910958826c4db66cc3b2f9b46896",
+          "bytes": 431604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E49-strawberry-hanging.glb",
+          "sha256": "46580be9a132d1ad8b3862ef5edbefc98503a677972ba16b02b614f9dd37c0b5",
+          "bytes": 139472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-edible-gardens/models/E50-home-food-garden-layout.glb",
+          "sha256": "1d2d3cc521131c5b00e197bcca164769c5f3c758c997b59c5f461a827eccca5d",
+          "bytes": 249820,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "103-yard-outbuildings-wave18",
+      "file": "packs/103-yard-outbuildings-wave18.zip",
+      "source": "SA-YARD-OUTBUILDINGS-WAVE18.zip",
+      "description": "36 yard accessory structures: 12 hero styles, 24 modular visual components",
+      "validation": "36 native exact; 34 strict clean, 2 thin-wall advisories; 107/107 actual geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2124409,
+      "sha256": "bd61221d135b35701aa4ae6aa8acdca040b1ac20e3a10c31e8c0dc21371110ba",
+      "files": 182,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "wave18-outbuildings/models/OB01-cape-pine-wendy.glb",
+          "sha256": "def33da963f5b02c4a028b708ff3c4c5143f7c582889bc2d51707788a6046317",
+          "bytes": 163020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB02-fibre-cement-open-store.glb",
+          "sha256": "ed70de61b27c01130e43e56d802e66b3d4c1ac601408ee38e48acc2871f6cc69",
+          "bytes": 154088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB03-ribbed-steel-double-store.glb",
+          "sha256": "28f679fe9c0dfa73139a35c1bc46d3e264396fcb613c15bb4e8c8fb53233f8bc",
+          "bytes": 111184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB04-resin-patio-locker.glb",
+          "sha256": "d31b7263fae8550876895e531af15e4e9b3987e2dad46ac19eac81a90ec6c690",
+          "bytes": 86336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB05-woodstock-service-stoep.glb",
+          "sha256": "8ec2429430b1b5490d9e2667edf67624701721f6d51e08ec45f9a9e538e8e28c",
+          "bytes": 32116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB06-facebrick-laundry-wing.glb",
+          "sha256": "8ee25c98352a6e03e9b0d72c2d89ef48c55ffd95df0c9f3ca60e74e6fc353f67",
+          "bytes": 609272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB07-durban-louvered-work-porch.glb",
+          "sha256": "272340df9d481b1da07cc1cd335e66a5b54e0326f3d5f462730ad7d343c77e53",
+          "bytes": 83968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB08-arched-shadenet-port.glb",
+          "sha256": "9e33ed248b4840cbfe064d1be08ee2de3556204ea966bf25634688d2f7ba0c5e",
+          "bytes": 56260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB09-double-bay-steel-shelter.glb",
+          "sha256": "f3d232a3f61df0195c2b345e68c1808df4fb599e978432107344f078afab730f",
+          "bytes": 41072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB10-glazed-garden-studio.glb",
+          "sha256": "e8d887614c31e3e2989142dd8cf134a158c1781b05e5e69cef854bfc685ea163",
+          "bytes": 160676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB11-open-cycle-and-camping-store.glb",
+          "sha256": "edd6662cae57d5b08fc75d4fe98c32324ac21b7ed552b6f86b687385613aef08",
+          "bytes": 98676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB12-masonry-garden-workroom.glb",
+          "sha256": "e9602a4e9191850069bb00e32809981a85975eb479ab9a5d709b96d15e26c4d0",
+          "bytes": 889628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB13-pine-overlap-panel.glb",
+          "sha256": "09e08f29affb25196bf1386d9f6f94dad5e0dd37bdb6a89b8a7ac3be1976f443",
+          "bytes": 22692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB14-fibre-cement-cladding-panel.glb",
+          "sha256": "9f94259ce612fdd14f9581b37de3eee95e0e958e49d98d220b74f8b20b4c0b80",
+          "bytes": 24136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB15-ribbed-steel-wall-panel.glb",
+          "sha256": "f4b0b77495fa6f88965b2b1e9c9804e0cceda846e24e7ce36be3a22083f7a873",
+          "bytes": 10084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB16-resin-raised-panel.glb",
+          "sha256": "f537342747e294a92a110609458f55e642b08aeb0df314dd5cc4c02c754b464a",
+          "bytes": 13680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB17-facebrick-service-panel.glb",
+          "sha256": "d4749ed1d9e2426b18565a7869d0be07fd2d2bf10bbccce03c6c4e32a6ab8f35",
+          "bytes": 116332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB18-louver-screen-panel.glb",
+          "sha256": "e7573a5380c057d2db7d05fe86bb3b2d4dcdde9c0668548d615c28c0dd8730ac",
+          "bytes": 10412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB19-corrugated-gabled-roof.glb",
+          "sha256": "e177f2d9773f46a243ace3522ecfaf6aa7956293911bcfd44e2062a02b46d23d",
+          "bytes": 26276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB20-low-charcoal-pent-roof.glb",
+          "sha256": "7af44553ecc8ea7ddc055dafd69397d5a5b1704fb3a6af12ce58772e8e2c4d8d",
+          "bytes": 18004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB21-terracotta-tile-look-roof.glb",
+          "sha256": "235206344b28e980723b034651e9eca150e0a79c19823691a817ca218a1aee7b",
+          "bytes": 23768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB22-scalloped-timber-eave.glb",
+          "sha256": "a7a90ca275faac83c43906a19e9f620cda9a3f404246535ab63a34f3ba483581",
+          "bytes": 18196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB23-shaded-porch-roof-module.glb",
+          "sha256": "a88e7ae66a111ca9d460acfe1a6ca5dbed761c8ef7f56b5e8c2d4195ab58250f",
+          "bytes": 12964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB24-slat-roof-edge-module.glb",
+          "sha256": "0f6050f9dbf09bed2cf204f348a0c31aaba2b140cfc8286d7b3fd54bcdfae805",
+          "bytes": 11520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB25-timber-wendy-door-face.glb",
+          "sha256": "7060ea53a067f8bb1bfdf54df92df88abb6d344f22fa4ef82411bb90d6907223",
+          "bytes": 12980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB26-ribbed-metal-paired-face.glb",
+          "sha256": "d14b869cfc952e55af1bffc9e1e0c1ac8a16c763ee8ca0e2d7e4e52d2531869e",
+          "bytes": 12616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB27-moulded-resin-door-face.glb",
+          "sha256": "72fd07123a27a160013b6b6b24cc3f43cfe083b1c01e7be5f5988ab8aa1c65ad",
+          "bytes": 7204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB28-timber-louver-door-face.glb",
+          "sha256": "e1c8db91fec8503245934b53d387872a619c3e7ea566eda63cbc3db208e60480",
+          "bytes": 14412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB29-glazed-studio-leaf.glb",
+          "sha256": "ab73c2aaa8bb38a63e30608a525f00eb5eaf68f3f434e1be8fb026e6dd933176",
+          "bytes": 6488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB30-service-window-shutter.glb",
+          "sha256": "eaa276048e6d25b542d7ea3a453405cc72738168d14d4409a21f603e2d6d62c9",
+          "bytes": 16940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB31-brickwork-window-surround.glb",
+          "sha256": "92b1b74e1c09718be769a875b2e458f331a10d5f6c3b00cea8d30d5184308048",
+          "bytes": 9016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB32-laundry-vent-panel.glb",
+          "sha256": "7c9249a1d4413f2b342176f0333bfcba0c9435f9de4fab51be337fdee7075afb",
+          "bytes": 9732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB33-low-garden-plinth-edge.glb",
+          "sha256": "097216735b1a051a1c2883e581211b1534fcedc613ca8408d27b5f7858a00e89",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB34-ramp-threshold-wedge.glb",
+          "sha256": "036f66234ef30e58f19b6286e5c8beb4d71e722ebda28bdcf7b42171a017f608",
+          "bytes": 3400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB35-gutter-fascia-profile.glb",
+          "sha256": "3e34cf6984772ec9973e8e87c7b49e8ce1387b5645ad8874d360cddf9607ca8a",
+          "bytes": 3928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-outbuildings/models/OB36-rear-service-storage-screen.glb",
+          "sha256": "9caae1f5e27b3429e0422602e03376dd5a48a0143cced4e46bc8646f9bb50728",
+          "bytes": 11164,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "104-yard-microdetail-wave18",
+      "file": "packs/104-yard-microdetail-wave18.zip",
+      "source": "SA-YARD-MICRODETAIL-WAVE18.zip",
+      "description": "50 outdoor lights, drainage/utility, laundry, plant displays and doorstep details",
+      "validation": "50 native exact; zero error-level findings; documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1329717,
+      "sha256": "f87db0cabecc54cbd8d17f3374ed141f01864916fe754fabd28e351006d2302a",
+      "files": 214,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave18-yard-microdetail/models/YM01-ribbed-horizontal-bulkhead.glb",
+          "sha256": "93f1374872ea06b0a053682cd61e73bc13238302f0352aa08ce6d28a48f2fe47",
+          "bytes": 31428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM02-half-lantern-coastal.glb",
+          "sha256": "b3f96fdc47d5219646c68dbadd92bc46f637bb2637492c66fd208a70b1925ecc",
+          "bytes": 25360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM03-double-cone-wall-sconce.glb",
+          "sha256": "f243b19e6c2671dd155df3e8d07be4fa435f3966bf4d462849b439e544b0c4d6",
+          "bytes": 42656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM04-ribbed-opal-globe.glb",
+          "sha256": "d18ae79a9db75b6b8954ebebaee23b232ff36d68b5f8c03368a644e82d61408b",
+          "bytes": 30968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM05-angled-trapezoid-porch-light.glb",
+          "sha256": "4bc81d53834ef3cf27134e0c56daaa049693d70ed1e387c7db385a4cc7d36364",
+          "bytes": 19356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM06-copper-cone-wall-light.glb",
+          "sha256": "074cdf94dbf8838420e4573eaf493ea639752e175ef678b4630394d317d7f02a",
+          "bytes": 27808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM07-square-louvre-footlight.glb",
+          "sha256": "e147e2b7e4bf13842cd02b8363ef5a382d16e3dc54daa0e07cba2c57234cd08a",
+          "bytes": 22912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM08-three-sided-verandah-lantern.glb",
+          "sha256": "723de41f10a0d45092a762c5eef92e1ef9e6c5d702cc8cdcc35c0587179049db",
+          "bytes": 30736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM09-diffuse-vertical-cylinder.glb",
+          "sha256": "36fa076d2d1b30a933aa902405ce021377c072c99b3ec5461eba6935e35dbd16",
+          "bytes": 20540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM10-small-porch-downlight.glb",
+          "sha256": "7895f2587159452d956ff4e876bea41e9eee0056f9ec3bdc2cd6309227f2285e",
+          "bytes": 16292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM11-round-downpipe-shoe-section.glb",
+          "sha256": "2a3b701468fce2d5c7b82d80c2dd417c4d056174946fc71192a5e94734a429d0",
+          "bytes": 49428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM12-square-downpipe-offset.glb",
+          "sha256": "bc8f3e58f06b0489e74b55a1bdafe4fcb5c67bc21f8734cd0797c8820ab0506e",
+          "bytes": 26600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM13-scalloped-rain-chain-hopper.glb",
+          "sha256": "dd61170cb1f03698434b173202df2ba761f96bbb9183f0b0bf44771399130a49",
+          "bytes": 47852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM14-round-courtyard-grate-collar.glb",
+          "sha256": "5bd4aff7a4a199f476894bc75800eec72e1178fd0a62a3921e90dd482e0fcd6e",
+          "bytes": 49104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM15-brick-v-gully-insert.glb",
+          "sha256": "ce84c3489c1db4f0278778b58a04b595033a20ade7fb39359660a04d45460670",
+          "bytes": 48860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM16-rectangular-debris-strainer.glb",
+          "sha256": "23648dde9eaaf813848de7198877ecb9178c85917ff1a472360284eab4fe4e3d",
+          "bytes": 78348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM17-decorative-pipe-cover-hood.glb",
+          "sha256": "fbf4b682185c3655fcd9b71ed589070034b7d3c9257bf574600eee18e7ce7583",
+          "bytes": 33904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM18-ceramic-tap-backplate.glb",
+          "sha256": "27af7c918e4be1458acbb6e7d1fb052dd1c81d1e9c17c2c05e4eddcdc7b3ed26",
+          "bytes": 66548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM19-squat-exterior-wall-basin.glb",
+          "sha256": "33f1d3008c806c32e5d4fa95b93548b6129d90801c405fdf512bd95ccda77c93",
+          "bytes": 26416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM20-wall-mount-hose-saddle.glb",
+          "sha256": "30fd38bcad5320903869700619e67d4b8dee14d889ef9134eba9c42197600085",
+          "bytes": 78992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM21-pegs-on-porcelain-tray.glb",
+          "sha256": "453fcca1e75a3d3a4f4705b91529233429cb042dab0a0281a9d63242b53c5dea",
+          "bytes": 60524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM22-fabric-pegbag-hanging.glb",
+          "sha256": "7a540f50eba3b4c3005bdc00a2d65b1a54002a21b1c29e42f041d080466e507f",
+          "bytes": 73428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM23-linen-drying-fabric-stack.glb",
+          "sha256": "d56a77259847499f50ce240063ada692a398cf70bbe980f84e8d0734fd980f96",
+          "bytes": 23080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM24-laundry-linen-swing-on-rail.glb",
+          "sha256": "251576c944f0841c7b573ea99faa5bcb9f2e922322beca018b3372c0c52f12c9",
+          "bytes": 49684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM25-striped-scrub-cloth-bundle.glb",
+          "sha256": "aeb2cb1b4f0ead341d9ff67e090ac5458654bdd58464defe42ceeec9ef8175d1",
+          "bytes": 38160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM26-galvanised-shallow-handle-pan.glb",
+          "sha256": "f7ce3aed7492bedc9b67af82e415c057e57bf27821c551fe7f7b856bfbe86c17",
+          "bytes": 44644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM27-soft-round-foldable-wash-bin.glb",
+          "sha256": "e15f800a99c0ba511fdad56d9e58d87c099aadb5799313893d6d711dcc81741c",
+          "bytes": 50144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM28-narrow-bucket-with-bail.glb",
+          "sha256": "c682099ccb27e7dd1ead2c8ac3be5023cfc1fdec1de8f100612692503e1517a6",
+          "bytes": 84788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM29-woven-grip-washing-tote.glb",
+          "sha256": "a72a17080839f755379ac1c927725dda9f40c3bf2020a3d4229df088affb866c",
+          "bytes": 134964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM30-utility-stoop-peg-rail.glb",
+          "sha256": "109c9774c5f792343bb8e46fbb86d77240cba136b9eb35214e3f0493aedbe71e",
+          "bytes": 73376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM31-terracotta-scalloped-pot-saucer.glb",
+          "sha256": "d69e88e98a180e5b3412de0e5b1a2c8ae2ae7d7cf76abd2fa0eb62cd89d8f525",
+          "bytes": 61844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM32-square-plant-saucer-ribbed.glb",
+          "sha256": "106e82af145b15c67f794a8d9b43b778a717389f020aa466ae822449d9bdb896",
+          "bytes": 37448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM33-stacked-saucers-three.glb",
+          "sha256": "be3a672fd8195723ecd6a99039033c185fa75e3c69fb27223c4082bc7ca4b366",
+          "bytes": 26436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM34-wall-pocket-semicircle-pot.glb",
+          "sha256": "abae45228e484c0e44f8aed78a83342316a93fb59fd9f6a422f9024960259233",
+          "bytes": 20948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM35-hanging-fibre-basket-empty.glb",
+          "sha256": "d77ff34440e4d8a9e0cd0ef8a751a9096ad8b8c113abee812234c02b304545bb",
+          "bytes": 145200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM36-macrame-plant-sling.glb",
+          "sha256": "fb5b98ecaf45124b73d3234c67e5b54f5a20d3412b92e3cf0b6d25ad8af051d9",
+          "bytes": 129460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM37-raised-three-legged-pot-riser.glb",
+          "sha256": "22177298d97cf7b99e0c40c260d226f792ed887ee6214c6ca318a7d21b6dddfe",
+          "bytes": 42332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM38-curved-glazed-corner-pot.glb",
+          "sha256": "464d000cccd61a0d4f5d9033e288a22046d299abbe0bbbf89be061dca256bcff",
+          "bytes": 47108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM39-stone-pot-feet-trio.glb",
+          "sha256": "28b26e7d0954708551652806f8779d494c2446ab32c8341224efa07aaa7d483f",
+          "bytes": 57856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM40-three-ceramic-wall-plant-plates.glb",
+          "sha256": "8d13121594de7d9a1b21f8c519a434ea68bbf8c1deda3bbe7dac9b9ade7496bf",
+          "bytes": 116520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM41-ceramic-17-house-number.glb",
+          "sha256": "244ccf39ad02dd99159bd61df15bf7060bcfa9c9e23ea97d85679bc776d68c89",
+          "bytes": 30304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM42-arched-cast-25-plaque.glb",
+          "sha256": "eee55d6d38ecb01069d47a993d218f2322594da0ca9c5eb78603be7e1a74d723",
+          "bytes": 52620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM43-decorative-garden-name-plaque.glb",
+          "sha256": "ea3372e82546a6876cc94f7e520b9d62c1f1150bc21ffdd391df74ebcf92b793",
+          "bytes": 37872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM44-rectangular-boot-drip-tray.glb",
+          "sha256": "17e7d27e63ca859d0fb8f88df68a2f15d6ac56e0816fc870a66faf64c90ce90e",
+          "bytes": 63608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM45-rubber-honeycomb-door-mat.glb",
+          "sha256": "07b3d0c82e71924d1e6349a1ef7c0e00199738dc2eaf8ed859aaf1847d0887e0",
+          "bytes": 214756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM46-ribbed-semicircle-threshold-mat.glb",
+          "sha256": "21c1eef5cdd600ac0752d9c3203de2a4b5fd0a973af32696138795eb0c436cce",
+          "bytes": 111012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM47-pair-of-stoop-wellingtons.glb",
+          "sha256": "d330892ee06854f81a40f9ced5f790ec0bafaf9168c693ee4a80191f6abae171",
+          "bytes": 115964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM48-woven-umbrella-drip-holder.glb",
+          "sha256": "b9ccf4572bd7b6a16f08b7416138f5e10b487c4346da8777a2b78b064810530c",
+          "bytes": 263468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM49-canvas-wall-pocket-organizer.glb",
+          "sha256": "002584bdb130e4e1704c23e373781226d4cfafae45426282f8fb5458597cb6d2",
+          "bytes": 68908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave18-yard-microdetail/models/YM50-small-brush-and-cloth-porch-tray.glb",
+          "sha256": "f129ff50177454149a207b57d1dd0ee95bb6fedfea97d2c8ed96e9a72f8b984e",
+          "bytes": 26968,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 3356,
+  "glbTotal": 3635,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
