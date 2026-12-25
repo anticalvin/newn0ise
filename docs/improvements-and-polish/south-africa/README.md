@@ -6,8 +6,9 @@ A living, additive design and engineering handoff for agents working on the open
 1. [Christmas playtest V2: Backyards, Alleys & Encounters](2026-12-25-christmas-playtest.md) — 18 reported defects/requirements; prioritize recurring knockout, occlusion, input lock, parcel quality and interior tactility.
 2. [The 100× living world roadmap](2026-12-25-living-world-roadmap.md) — the new NPC, world-life, physical economy and blank-space proposal, including the single-boundary rule; first prove a whole Woodstock block.
 3. [SOMA Flow](soma-flow/START-HERE.md) and [acceptance matrix](soma-flow/ACCEPTANCE.md) — original movement research and regression contract, not a current bug list. PR #435 landed significant new movement behavior after that snapshot. Check current source before claiming anything is missing. [Portable probe](soma-flow/soma-flow-probe.mjs) and [historical baseline](soma-flow/baseline-probe.json) are retained for comparison, not production tests; run only against a compatible checkout.
-4. [Earlier feedback carry-forward index](earlier-briefs-summary.md) — prior Master V5, AAA, visual identity, housing, controls and world-integrity requirements, with historical status caveats.
-5. [Asset library](../../../asset-library/south-africa/README.md): reusable model catalog, previews, placements and regional research. It is a design-time library; pull selected assets and integrate through the existing runtime, not wholesale.
+4. [Six deeper systems audits (25 Dec)](deep-audit-2026-12-25/README.md) — detailed code-based limitations, shared system contracts, identity, population, parcels, economy, interaction and continuity; a research supplement, not implemented features.
+5. [Earlier feedback carry-forward index](earlier-briefs-summary.md) — prior Master V5, AAA, visual identity, housing, controls and world-integrity requirements, with historical status caveats.
+6. [Asset library](../../../asset-library/south-africa/README.md): reusable model catalog, previews, placements and regional research. It is a design-time library; pull selected assets and integrate through the existing runtime, not wholesale.
 
 ## How to use
 - Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
