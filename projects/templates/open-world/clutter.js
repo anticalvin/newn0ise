@@ -150,7 +150,7 @@ export class Clutter {
     const L = yield* planning(t.data, w.regionKey, H, (x, z, id) => this.gap(x + ox, z + oz, id), free), S = { t, group: new THREE.Group(), cells: new Map(), boxes: [], own: [] }; S.group.name = 'clutter';
     yield; L.small.push(...alleys(t.data, H, (x, z) => !w.bi.inside(x + ox, z + oz), (x, z) => free(x, z, false, .35) && this.gap(x + ox, z + oz, null) > .5));
     yield; for (const [x, z, k, s] of w.stage?.sets.get(t.key)?.L.trees || []) L.trees.push([x, H(x, z), z, k, s]);
-    for (const [x, z, yaw, m, r] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = this.fleet?.[m] ? m : modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z), z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
+    for (const [x, z, yaw, m, r, up = 0] of w.stage?.sets.get(t.key)?.L.cars || []) { const model = this.fleet?.[m] ? m : modelFor(r), P = model === 'taxi' ? MINIBUS : PAINTS; L.cars.push([x, H(x, z) + up, z, yaw, model, P[Math.floor(r * 977 % 1 * P.length)]]); }   // car parks, ranks and the car wash
     L.cars = L.cars.filter(c => !car || Math.hypot(c[0] + ox - car.x, c[2] + oz - car.z) > 6.5);
     const cell = (x, z) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = S.cells.get(k); if (!c) S.cells.set(k, c = { x: (Math.floor(x / CELL) + .5) * CELL + ox, z: (Math.floor(z / CELL) + .5) * CELL + oz, cars: [], small: [], full: new THREE.Group(), far: new THREE.Group(), bits: new THREE.Group() }); return c; };
     for (const c of L.cars) cell(c[0], c[2]).cars.push(c); for (const c of L.small) cell(c[0], c[2]).small.push(c);

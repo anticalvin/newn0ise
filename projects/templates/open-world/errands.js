@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { h1, kit } from './stalls.js';
 import { GOODS, COND } from './goods.js';
 
-export const LABEL = { sit: 'Sit for a while', wait: 'Ask for a taxi', tip: 'Tip the busker', search: 'Search it', crack: 'Force the container', scrap: 'Talk scrap', domino: 'Play dominoes', dance: 'Dance', wash: 'Car wash', drink: 'Buy a cold drink', braai: 'Buy off the braai', football: 'Take penalties', hoops: 'Shoot hoops', guard: 'Tip the car guard', camp: 'Stop and talk', haircut: 'Get a haircut' };
+export const LABEL = { sit: 'Sit for a while', wait: 'Ask for a taxi', tip: 'Tip the busker', search: 'Search it', crack: 'Force the container', burgle: 'Go through the rooms', scrap: 'Talk scrap', domino: 'Play dominoes', dance: 'Dance', wash: 'Car wash', drink: 'Buy a cold drink', braai: 'Buy off the braai', football: 'Take penalties', hoops: 'Shoot hoops', guard: 'Tip the car guard', camp: 'Stop and talk', haircut: 'Get a haircut' };
 /* rounds, speed of the ring, how full counts, pay for each hit, pay for a clean sheet */
 export const GAME = { hoops: [5, .95, .8, 0, 60], football: [5, 1.05, .8, 0, 60], dance: [8, 1.35, .72, 5, 40], crack: [3, 1.2, .84, 0, 0], wash: [4, .8, .74, 18, 20] };
-const DAY = { search: 1, crack: 1 }, FIND = ['bottle', 'plate', 'marble', 'novel', 'kettle', 'radio', 'phone', 'clock'], CARGO = ['camera', 'speaker', 'lamp', 'jacketblue', 'radio', 'watch'];
+const DAY = { search: 1, crack: 1, burgle: 1 }, FIND = ['bottle', 'plate', 'marble', 'novel', 'kettle', 'radio', 'phone', 'clock'], CARGO = ['camera', 'speaker', 'lamp', 'jacketblue', 'radio', 'watch'];
 /* the ring: up and down, 0 to 1 and back */
 export const ring = (t, v) => { const u = (t * v) % 2; return u < 1 ? u : 2 - u; };
 /* what a place holds today: the same for everyone who looks, and mostly nothing */
-export function haul(seed, day, kind) { const r = h1(seed, day, 501), q = h1(seed, day, 503); if (kind === 'crack') return { goods: [CARGO[Math.floor(q * CARGO.length)], CARGO[Math.floor(h1(seed, day, 505) * CARGO.length)]].filter(d => GOODS[d]), cash: 80 + Math.round(r * 22) * 10 }; if (r < .38) return { goods: [], cash: 0 }; if (r < .7) return { goods: [], cash: 5 + Math.round(q * 9) * 5 }; const l = FIND.filter(d => GOODS[d]); return { goods: [l[Math.floor(q * l.length)]], cash: 0 }; }
+export function haul(seed, day, kind) { const r = h1(seed, day, 501), q = h1(seed, day, 503); if (kind === 'burgle') return { goods: [[...FIND, ...CARGO][Math.floor(q * (FIND.length + CARGO.length))], ...(r > .45 ? [CARGO[Math.floor(h1(seed, day, 505) * CARGO.length)]] : [])].filter(d => GOODS[d]), cash: r < .12 ? 900 + Math.round(q * 40) * 20 : Math.round(r * 24) * 10 }; if (kind === 'crack') return { goods: [CARGO[Math.floor(q * CARGO.length)], CARGO[Math.floor(h1(seed, day, 505) * CARGO.length)]].filter(d => GOODS[d]), cash: 80 + Math.round(r * 22) * 10 }; if (r < .38) return { goods: [], cash: 0 }; if (r < .7) return { goods: [], cash: 5 + Math.round(q * 9) * 5 }; const l = FIND.filter(d => GOODS[d]); return { goods: [l[Math.floor(q * l.length)]], cash: 0 }; }
 /* what a dealer who asks nothing pays */
 export const scrapPrice = it => Math.max(5, Math.round((GOODS[it.def]?.[2] || 0) * .45 * [.55, .8, 1, 1.25][it.cond ?? 2] / 5) * 5);
 /* standing over someone's home: 0 fine, 1 asked to move on, 2 told, 3 one of them has had enough (only some camps, and never at once) */
@@ -40,7 +40,7 @@ export class Errands {
   key(s) { return Math.round(s.x) + '_' + Math.round(s.z); }
   aim() {
     const w = this.w, me = w.walker, j = this.job, o = !j && this.purseNear(); if (o) return { kind: 'purse', o, text: 'Take the wallet' }; if (j) return { kind: 'scene', s: j.s, text: j.text, hold: ring(j.t, j.v) };
-    const s = w.stage?.near(me.x, me.z, 1.1), k = s?.q.do; if (!k || !LABEL[k]) return null; if (s.q.from != null && !this.open(s.q)) return null; if (DAY[k] && this.log.done[this.key(s)]) return null; return { kind: 'scene', s, text: LABEL[k] };
+    const s = w.stage?.near(me.x, me.z, 1.1), k = s?.q.do; if (!k || !LABEL[k]) return null; if (s.q.from != null && !this.open(s.q)) return null; if (DAY[k] && this.log.done[this.key(s)]) return null; if (k === 'burgle' && !w.stage.room(me.x, me.z)) return null; return { kind: 'scene', s, text: LABEL[k] };
   }
   open(q) { const h = this.w.a.env.p.time, a = q.from ?? 0, b = q.to ?? 24; return a <= b ? h >= a && h < b : h >= a || h < b; }
   start(s, k, text) { const G = GAME[k]; this.job = { s, k, text, t: 0, v: G[1], n: 0, hits: 0, x: this.w.walker.x, z: this.w.walker.z }; this.stats.played++; }
@@ -49,6 +49,7 @@ export class Errands {
     if (k === 'hoops') return this.start(s, k, 'Shoot'); if (k === 'football') return this.start(s, k, 'Kick'); if (k === 'dance') return this.start(s, k, 'On the beat');
     if (k === 'crack') return sh.talk('Shipping container', 'Padlocked', 'Somebody will hear this. Somebody may also be paid to hear this.', [['life:spot:crack', 'Force it'], ['close', 'Leave it']]) || (this.at = s);
     this.at = s;
+    if (k === 'burgle') { const h = haul(seed, this.log.day, k), t = w.a.env.p.time, late = t < 6 || t >= 21, home = h1(seed, this.log.day, 527) < (late ? .5 : .16); this.log.done[this.key(s)] = 1; this.gain(h, 'took'); this.l.event = 'loot'; w.brawl.report('theft', s.x, s.z, late ? .8 : .45, 30, 14); if (home) { this.l.foesAt({ x: s.x + Math.sin(s.yaw) * 5, z: s.z + Math.cos(s.yaw) * 5 }, 1, 'The owner', 'guard', true); w.say('A key turns in the gate. They live here', 3200); } this.l.save(); return; }
     if (k === 'search') { const h = haul(seed, this.log.day, k); this.log.done[this.key(s)] = 1; this.gain(h, 'found'); this.l.save(); return; }
     if (k === 'sit' && w.sitting.sit(w.sitting.street())) return;
     if (k === 'sit') return sh.fade(() => { const P = w.a.player, e = w.a.env; e.set({ time: (e.p.time + .5) % 24 }); this.l.gyms.rested(.5); P.hp = Math.min(P.maxHp || 120, P.hp + 25); w.say('Half an hour, well spent', 2600); });
