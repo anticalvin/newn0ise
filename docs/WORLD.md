@@ -439,3 +439,8 @@ Scenes in `scenes.js` can name a `city` (they appear nowhere else) and a `most` 
 `shortleft` is the furnished shop of asset pack 28, baked into one model by `spaza()` in `tools/world/bake_kit.py` from the maker's own layout, with the goods simplified. Its walls and fittings are listed in `ROOM` in `stage.js`, so the doorway is open and the aisle can be walked. You buy at the hatch or at the counter inside; the fridges do not open, and every one carries the same name board.
 
 Street trees are planted before the scenes. Once a square's scenes stand, any tree that would grow through a stall or a wall is taken out (`Stage.fell`); the others stay as shade.
+
+## Level ground and a clean horizon (2026-12-25)
+- `python3 tools/world/level_bumps.py` runs after `despike.py`: it takes rooftops, cranes, ships and single false survey points out of the ground in the three cities and along the coast. Real hills stay. `--check` reports without writing. Follow it with `airfields.mjs` and `lakes.mjs`.
+- The far sea turns into the sky above it with distance (`meltIntoSky` in `src/core/glsl.js`), so there is no grey bar where they meet.
+- Measured in the game at Cape Town, Johannesburg and Durban airports: about 117,000 points on runways and taxiways, none with grass and none with ground above the tar.

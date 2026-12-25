@@ -129,6 +129,17 @@ export const FOG_WATER = /* glsl */`
 #endif
 `;
 
+/* the streamed world's far sea: haze turns it into the very sky above it, in whichever direction you look, so the edge of the world is never a grey bar. Call it from onBeforeCompile; `shared` is env.shared. */
+export function meltIntoSky(sh, shared) {
+  shared.uTown ||= { value: 0 }; for (const k of ['uSun', 'uCloud', 'uCloudOff', 'uTime', 'uTown']) sh.uniforms[k] = shared[k];
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE_GLSL + SKY_GLSL + 'uniform float uTown;').replace('#include <fog_fragment>', `
+#ifdef USE_FOG
+  { vec3 wd = normalize(-vViewPosition * mat3(viewMatrix)), sd = normalize(vec3(wd.x, .006, wd.z)); float nk = 1. - smoothstep(-.17, .0, uSun.y), hz = max(1. - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth), smoothstep(-.012, -.0015, wd.y));
+    vec3 far = n0Cape(sd, n0Sky(sd, 0., 0.)) + (vec3(.004, .010, .020) + uTown * vec3(.135, .075, .042)) * nk;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, far, hz); }
+#endif`);
+}
+
 export function makeShared() {
   return {
     uSun: { value: new THREE.Vector3(-1, 0.1, 0) }, uCloud: { value: 0.35 }, uCloudOff: { value: new THREE.Vector2() },
