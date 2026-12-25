@@ -9,7 +9,8 @@ Creator playtest observations, not claims of reproduced source defects. Baseline
 2. **P0/P1 NPC continuity:** no identity changes, pop-in, duplicates or disappearance due to combat, tile/LOD switches, house entry/exit. Fix the recurring umbrella attachment/flicker.
 3. **P1 hospital journey:** preserve excellent ambulance pickup animation, distinguish medical staff visually, use actual mapped health destinations and coherent authored public arrival/discharge areas.
 4. **P1 tangible streets and properties:** functional vendors and true 3D storefronts, imported prop collision/knockover/reset, fence/yard and interior clearance.
-5. **P1 driving feel:** raise selectable vehicle-class top speed across the whole country, not just the motorway; benchmark streaming, braking and contact.
+5. **P1 pause consistency:** Escape must always open the new pause menu from normal gameplay, not the retired Resume / Clear Waypoint / Back to Editor panel.
+6. **P1 driving feel:** raise selectable vehicle-class top speed across the whole country, not just the motorway; benchmark streaming, braking and contact.
 
 Do not pile on new features until the entire encounter runs cleanly. The implementation agent may refactor/rewrite underlying internals where evidence warrants it. Preserve existing good behaviors, shared SOMA/physics/economy, save compatibility, controller and keyboard parity, performance, and unrelated current work.
 
@@ -73,7 +74,10 @@ Use oriented full model footprint and intended parcel/room ownership, not origin
 ## E. Faster driving countrywide
 User correction: cars feel too slow at top speed **everywhere**, not merely highways, due to immense map scale. Raise achievable top-speed tuning for vehicle classes in the existing shared driving stack. Preserve weight, grip, steering, damage, braking, road following and distinct classes; don't increase NPC traffic speed indiscriminately or make all vehicles identical. Compare measured top speed, acceleration, stopping, cornering and sustained streaming on the same vehicle/route before and after, including city streets, rural roads, highway and descents, without forcing the player to sprint every trip. Test collision/tunneling at new highest speeds, frame pacing, parked vehicle grounding, traffic queues and patrol collisions, save/vehicle customization. Do not claim handling improved from a configuration change alone.
 
-## F. Acceptance checklist (must be actual gameplay, not only static checks)
+## F. New pause menu is canonical
+**Observed:** Escape sometimes shows the old Resume / Clear Waypoint / Back to Editor panel instead of the new pause experience. The creator wants the new real pause menu every time. Audit input dispatch and screen state ownership rather than only hiding old markup. Escape from ordinary in-world gameplay invokes one canonical pause screen; contextual UI cancellation (items, map, phone, minigames) remains predictable and cannot resurrect the legacy panel. Close/resume restores the correct input and simulation state exactly once. Route controller pause/back through the same action contract, preserve explicit editor return and existing waypoint functionality in the intended modern UI. Test fresh load, driving, walking, indoor/outdoor transitions, after recovery, after phone/map or wheel, repeated open/close and controller parity. No old panel, duplicate pauses or trapped input.
+
+## G. Acceptance checklist (must be actual gameplay, not only static checks)
 
 | ID | Scenario | Pass condition |
 |---|---|---|
@@ -92,6 +96,7 @@ User correction: cars feel too slow at top speed **everywhere**, not merely high
 | BD-13 | Vehicle contact with library props, depart/return | Appropriate collision, intact knockover or authored break components, bounded physics and proper reset |
 | BD-14 | Fences/rooms on flat and sloped sites | Correct relocation inside intended parcel; usable computer and furniture clearance, no overlap |
 | BD-15 | Class speed route benchmark | Countrywide higher achievable top-end; preserved handling and vehicle differentiation; no high-speed clipping or streaming regression |
+| BD-17 | Escape and controller pause across gameplay states | New pause consistently opens; no legacy menu, duplicate pause, stuck input or lost contextual cancellation |
 | BD-16 | Regression tour | Instant first-person entry/exit, flashlight, ambulance pickup, normal movement, shops, saves and keyboard/controller work as before |
 
 Capture seed/site/vehicle/actor IDs, actual build hash, platform, frame rate and before/after clips. Use synthetic game fixtures and existing debug tools; never conflate source inspection with live verification. Record unresolved bugs, measured tradeoffs and any missing physical DualSense test. Add focused regression tests wherever possible. Verify required CI and build separately from playtesting; no unrelated merges or regression to the stable release.
