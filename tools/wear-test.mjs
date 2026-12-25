@@ -1,0 +1,9 @@
+// How buildings are kept: node tools/wear-test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { wearOf, working, landOf, pack } from '../projects/templates/open-world/wear.js';
+const many = (o, st, land) => Array.from({ length: 4000 }, (_, i) => wearOf({ id: 10007 * (i + 3), k: 'yes', h: 7, ...o }, st, undefined, land)), mean = l => l.reduce((a, b) => a + b, 0) / l.length;
+test('the same building is always the same, and between nothing and all', () => { const b = { id: 477925452, k: 'retail', h: 7 }; assert.equal(wearOf(b, 2), wearOf(b, 2)); for (const w of many({}, 2, 'industrial')) assert.ok(w >= 0 && w < 1); });
+test('most buildings are looked after, some are not', () => { const l = many({}, 2, ''); assert.ok(l.filter(w => w < .3).length > 2200, 'most'); const bad = l.filter(w => w > .6).length; assert.ok(bad > 200 && bad < 800, String(bad)); });
+test('works and yards wear harder; glass towers and named places do not', () => { assert.ok(mean(many({}, 7, 'industrial')) > mean(many({}, 7, '')) + .15); assert.equal(Math.max(...many({ h: 60 }, 0, '')), 0); assert.equal(Math.max(...many({}, 1, 'industrial')), 0); assert.ok(Math.max(...many({ n: 'Somewhere real' }, 3, 'industrial')) <= .2); assert.ok(Math.max(...many({ k: 'mosque' }, 2, 'industrial')) <= .2); });
+test('homes in a residential area are not judged by it', () => assert.deepEqual(many({ k: 'house' }, 6, 'residential'), many({ k: 'house' }, 6, '')));
+test('the land under a building is found, and the packed number gives the style back', () => { const L = working([{ k: 'park', p: [0, 0, 9, 0, 9, 9] }, { k: 'industrial', p: [0, 0, 1000, 0, 1000, 1000, 0, 1000] }]); assert.equal(L.length, 1); assert.equal(landOf(L, 500, 500), 'industrial'); assert.equal(landOf(L, 1500, 500), ''); for (let st = 0; st < 9; st++) for (const w of [0, .01, .5, .96]) assert.equal(Math.floor(Math.fround(pack(st, w)) + .5), st); });

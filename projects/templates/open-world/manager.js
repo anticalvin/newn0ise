@@ -74,7 +74,7 @@ import { propModels } from '../../../src/core/propmodels.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
-import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { Ball } from './ball.js';
+import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { Ball } from './ball.js';
 import { fillSteps, joinEdge } from './infill.js';
 import { Smash } from './smash.js';
 import { Cover } from './cover.js';
@@ -227,7 +227,7 @@ export class GeoWorld {
   waterTop(x, z) { return this.freshAt(x, z) ?? this.ocean.heightAt(x, z); }
   /* walkable ground: terrain, never below the shallows, the floor of the store when inside it */
   /* the land as it is drawn, without the strips: what a fallen body lies on */
-  land(x,z){const h=this.groundAt(x,z),t=this.tileAt(x,z);return t?.hf&&Math.abs(h-t.hf.at(x-t.ox,z-t.oz))<.02?t.hf.seen(x-t.ox,z-t.oz):h;}
+  drawnAt(x,z){const h=this.groundAt(x,z),t=this.tileAt(x,z);return t?.hf&&Math.abs(h-t.hf.at(x-t.ox,z-t.oz))<.02?t.hf.seen(x-t.ox,z-t.oz):h;}
   pavement(x,z,h){
     const t=this.tileAt(x,z);
     if(!t?.hf||!t.roadMeshes)return h;
@@ -732,11 +732,11 @@ export class GeoWorld {
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 220; t.bld = []; yield; d.stepsBack ||= stepsBack(all); yield;
     for (let i = 0; i < all.length; i += chunk) {
-      const part = { fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
+      const part = { land:d.land ||= working(d.areas),fronts:t.lots.fronts,region:this.regionKey, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: all.slice(i, i + chunk) }, r = buildGeometry(part, H, b => !shops.has(b.id) && !this.landmarks.has(b.id), { pave: this.surfaceOn ? (x, z) => this.surface.classAt(x + t.ox, z + t.oz) !== SURF.ROAD && ![SURF.BUILDING, SURF.WATER, SURF.GREEN].includes(this.surface.classAt(x + t.ox, z + t.oz)) : null });
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
       yield;
     }
-    for(const shop of shops.values()){ const own=d.buildings.find(b=>b.id===shop.id); if (own) { const r = buildGeometry({ tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: [own] }, H); if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.userData.kind = 'store'; t.group.add(m); shop.mesh=m; t.meshes.push(m); if(this.storeActive&&this.store.id===shop.id)m.visible=false; } } }
+    for(const shop of shops.values()){ const own=d.buildings.find(b=>b.id===shop.id); if (own) { const r = buildGeometry({ land:d.land, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: [own] }, H); if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.userData.kind = 'store'; t.group.add(m); shop.mesh=m; t.meshes.push(m); if(this.storeActive&&this.store.id===shop.id)m.visible=false; } } }
     yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.rectDist(t, this.focus().x, this.focus().z), true);

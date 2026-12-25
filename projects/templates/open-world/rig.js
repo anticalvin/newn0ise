@@ -41,7 +41,7 @@ export class WorldRig {
     let f=0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
       const u=x+(i-24)*4,v=z+(j-24)*4,k=j*n+i;
-      verts[3*k]=u-w.origin.x;verts[3*k+1]=w.land(u,v);verts[3*k+2]=v-w.origin.z;
+      verts[3*k]=u-w.origin.x;verts[3*k+1]=w.drawnAt(u,v);verts[3*k+2]=v-w.origin.z;
       if(i&&j){
         faces[f++]=k-n-1;faces[f++]=k-1;faces[f++]=k-n;
         faces[f++]=k-1;faces[f++]=k;faces[f++]=k-n;

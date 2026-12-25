@@ -1,6 +1,7 @@
 // Building pipeline: OSM footprint -> extruded mesh with a roof form, merged per tile. The facade (windows, doors, lit windows at night) is a shader on the wall normals,
 // so near detail costs no extra geometry. Heights come from tags where mapped; the rest are inferred by the importer and flagged hs:"inferred" (never shown as verified).
 import { grain, groundFinish, facadeFinish } from './finish.js';
+import { wearOf, working, landOf, pack } from './wear.js';
 import { roadIndex, carriageWidth, deckVerts } from './roads.js';
 import { LAMPS, lampKind } from './lighting.js';
 import { WET, wetSurface, wetNormal, wetLamps } from './climate.js';
@@ -227,7 +228,7 @@ export function inset(xs, zs, d, sign) {
 }
 export function buildGeometry(tile, height, filter, opt = {}) {
   const back = tile.stepsBack ||= stepsBack(tile.buildings);
-  const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
+  const land = tile.land ||= working(tile.areas); const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
     const n = p.length / 2; if (n < 3 || OWN_SHAPE.has(owner.id)) return;
     let xs = [], zs = []; for (let i = 0; i < n; i++) { xs.push(p[i * 2] / 10); zs.push(p[i * 2 + 1] / 10); }
@@ -264,7 +265,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if (mh > 0) under(S, xs, zs, bottom, wc, gmin);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
     if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3); }
-    while (S.style.length < S.base.length*2) S.style.push(style, sd);
+    { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10))); while (S.style.length < S.base.length*2) S.style.push(kept, sd); }
     if (isPart) parts++;
   };
   for (const b of tile.buildings) {
@@ -313,7 +314,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*normal); vBase=aBase;');
     const pitCode = pit ? 'vec2 pd=vWP.xz-uPit.xy; float pc=cos(uPitYaw), ps=sin(uPitYaw); vec2 pl=vec2(pd.x*pc-pd.y*ps, pd.x*ps+pd.y*pc); if(abs(pl.x)<uPit.z && abs(pl.y)<uPit.w) discard;\n' : hole ? 'vec2 hd=vWP.xz-uHole.xy; float hc=cos(uHoleYaw), hs=sin(uHoleYaw); if(uHole.z>0. && vWP.y>uHoleY.x && vWP.y<uHoleY.y && abs(hd.x*hc-hd.y*hs)<uHole.z && abs(hd.x*hs+hd.y*hc)<uHole.w) discard;\n' : '';
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (hole ? '\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;' : '') + FIELD_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : '\nuniform vec2 uOrg;') + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
+      .replace('#include <common>', '#include <common>\nuniform float uWet; uniform float uRain; uniform float uClock; uniform float uFade; uniform float uDetail; uniform float uNight; uniform sampler2D uLamp; uniform sampler2D uGround; uniform vec3 uSoil;' + (pit ? '\nuniform vec4 uPit; uniform float uPitYaw;' : '') + (hole ? '\nuniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY;' : '') + FIELD_GLSL + (org ? GRAIN_GLSL + SURFACE_GLSL : road ? GRAIN_GLSL + ROAD_GLSL : GRAIN_GLSL) + '\nvarying vec3 vWP; varying vec3 vWN; varying float vBase;')
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + pitCode + 'if(uFade<0.999){ float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(d>uFade) discard; }\nfloat wetPool=0., wetFilm=0., rockUp=0.;\nfloat winLit=0.0, glz=0., glzMetal=0.; vec3 winTint=vec3(1.,.78,.45);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winLit*winTint*1.7;\n{ vec3 lampLight = uNight > .01 ? texture2D(uLamp, vLocal.xz / 1000.).rgb : vec3(0.); lampLight.rg *= mix(vec2(.22), vec2(1.), smoothstep(.12, .62, lampLight.rg)); totalEmissiveRadiance += (diffuseColor.rgb + .012) * (vec3(1., .63, .3) * lampLight.r + vec3(.86, .93, 1.) * lampLight.g' + (windows ? '' : ' + vec3(1., .76, .48) * lampLight.b * .8') + ') * 2.6 * uNight * ' + (windows ? 'exp(-max(0., vWP.y - vBase) * .2)' : '(.6 - .3 * wetFilm - .15 * wetPool)') + '; }');
     const extra = windows ? 'varying vec4 vFacade; varying vec2 vStyle;' : road ? 'varying vec3 vRoad;' : '';
