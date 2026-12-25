@@ -37383,9 +37383,1233 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "161-longstreet-heritage",
+      "file": "packs/161-longstreet-heritage.zip",
+      "source": "SA-LONG-STREET-HERITAGE-WAVE25B.zip",
+      "description": "Narrow heritage commercial shells, iron lace and attached rows",
+      "validation": "24 exact native roundtrips, 166/166 sampled geometry checks, 14 strict-clean; 10 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1440886,
+      "sha256": "e641f462f46694e8a83d2ae76c15945d76d41e2bc7a6c656b55541a5e0b1a85b",
+      "files": 114,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-heritage/models/LS01-attached-row-a.glb",
+          "sha256": "e986e9051aa06a523b864fc962346979e00c9c8d3350a724ba097c92b13ed192",
+          "bytes": 998152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS02-attached-row-b.glb",
+          "sha256": "e6031994cef4bbf6bcfc581c01827101be946f619a36960f94bbc9370b9d7109",
+          "bytes": 886188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS03-narrow-ochre.glb",
+          "sha256": "312bcdd7ac326ed6496e2bf306ed778755da1902bfb0bf090a25649c857221b8",
+          "bytes": 214888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS04-teal-double.glb",
+          "sha256": "bc5729dd3a50637289b4bda148d0bbb16ea6e339e9d712c79d860ca26eaac5e4",
+          "bytes": 373488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS05-red-parapet.glb",
+          "sha256": "1f1f48d71d23fd9f0f41718d3af16e9b0c01b3d25795a079b7665f1560a95c6f",
+          "bytes": 205036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS06-sand-inn.glb",
+          "sha256": "c1c3b05a661b42e689446302bcb91eec4d4517e5ff45260af1fc8b6bf8990649",
+          "bytes": 215460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS07-sage-stoop.glb",
+          "sha256": "8748e8c69cd876e1515e720e6f5e3efee94bb7fe3f2276a0eab559103b6ddb2f",
+          "bytes": 139860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS08-charcoal-lounge.glb",
+          "sha256": "8869eeece367d227068743c49299a0297c550139c8b6bf998581c5b8135885f1",
+          "bytes": 199824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS09-cream-gable.glb",
+          "sha256": "44c24fa7e94c7750070134034eb868fe35974543e64cf017350cf034b04efe29",
+          "bytes": 373108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS10-rose-pilasters.glb",
+          "sha256": "c0db0fc766090220f68437bcf1a0260d9f3294367e53d35bccca063ee5df7682",
+          "bytes": 184488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS11-balcony-1.glb",
+          "sha256": "fcfbdd2813d80fca71ead02b3e8709368cb33a17e5ad2744ba2eb16d9e0fb257",
+          "bytes": 102700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS12-balcony-2.glb",
+          "sha256": "ac839b1017f39a03ce8aad5e69242daef51b7d1d4d63643a0a31fe86342cff04",
+          "bytes": 57392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS13-balcony-3.glb",
+          "sha256": "6ef49267b1ecb4ef0a896dfb3a58f40afa0f8798e69c6e9d02c58a2d5e48cbea",
+          "bytes": 73664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS14-parapet-1.glb",
+          "sha256": "243b4da4547d34f0cb32509ef783a9a4077aef3f90988759303de9d96c1c8f30",
+          "bytes": 4292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS15-parapet-2.glb",
+          "sha256": "6b0648e23cb76627498e88b5f1eb74fa2ea53dbb1428fb37b40aa77d0dd71ece",
+          "bytes": 34968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS16-parapet-3.glb",
+          "sha256": "420280033e69ef2b5dd2bf16f20d0bfbc3a6773dadf0383fdc10b981d2655850",
+          "bytes": 5384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS17-sash-1.glb",
+          "sha256": "ea048da9b85b1de622251a2a52b61338d2bb5e0bddc58bcbed71543aee4d80d9",
+          "bytes": 12640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS18-sash-2.glb",
+          "sha256": "d8ebfb7665a6fd7a2e20e711ab6318580c9c7ca61b97de4ec86dc8f5b3eeb805",
+          "bytes": 6872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS19-sash-3.glb",
+          "sha256": "dad31d562fa1b642976e7f71b92f7867e0abd3c876b2e026275e5e3da62cb975",
+          "bytes": 6876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS20-entrance-1.glb",
+          "sha256": "2bd40c464fdaa21960bc5d58cc36e674ee0e3882fdc039acf73a4c28bf85c5e6",
+          "bytes": 8304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS21-entrance-2.glb",
+          "sha256": "858a5bce8a0becac51463f3da7c67a5af5c4b622a0c66a2dbbe509f0661f407a",
+          "bytes": 8296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS22-stairwell.glb",
+          "sha256": "b698b150b579216dd149d36845b0a769c762f4aa52bec530077d85af78146053",
+          "bytes": 39164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS23-column.glb",
+          "sha256": "d6b48ec640a124123584f1501744d84b430ec9ceb59185d8d6b780bd7e1a19f2",
+          "bytes": 16728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-heritage/models/LS24-awning.glb",
+          "sha256": "2ffb31aca32aa6aa39f2bbc6834f3e6615dd9c36c275d5836bff0e1c611b1d77",
+          "bytes": 27368,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "162-after-dark-clubs",
+      "file": "packs/162-after-dark-clubs.zip",
+      "source": "SA-AFTER-DARK-CLUBS-WAVE25B.zip",
+      "description": "Original grunge club and music-venue cutaways plus modules",
+      "validation": "30 exact native roundtrips, 120/120 sampled geometry checks, 24 strict-clean; 6 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1265673,
+      "sha256": "2350dd3a44a040720c50b35a578f55f9d54607383a2c81456cf0bb49ceb5b13c",
+      "files": 146,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-clubs/models/CL01-rust-entry.glb",
+          "sha256": "7bd436c8d1642e3829e8c80dba9163cb5fc92fccac4674ebad7ebc239b0676cd",
+          "bytes": 41764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL02-brick-wall.glb",
+          "sha256": "c9841fee13ded471e9db58f7f70f7141657866eb9cc55d589925d2e783d9e8db",
+          "bytes": 118832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL03-acoustic-wall.glb",
+          "sha256": "d8a83c878850df1df7df65513251e9ef32aca91845000f9ffcfb0945e51ee8e9",
+          "bytes": 41392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL04-strip-light-wall.glb",
+          "sha256": "001a989f561fd58f12d579da49b1cbe9339a3b29d172f8439916ab7cf6da9d91",
+          "bytes": 36720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL05-subwoofer.glb",
+          "sha256": "40365fbb40c53f4e690006adc3ce5571ef764f19433dcf7dda96a16a23d73a88",
+          "bytes": 13808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL06-speaker-pair.glb",
+          "sha256": "244ae1d59833106ce3149f620fadcfbbb3226e499f543ebd0adcdadd5179abda",
+          "bytes": 25400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL07-monitor.glb",
+          "sha256": "f6347ba60ab4b1dcd904da5c836d88b5d058bd5ce9332fe0a7d10f1f5ab03c02",
+          "bytes": 5788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL08-dj-console.glb",
+          "sha256": "9aa4d6bbb9ca97e9e31265ffea5f496fae0f98ddc460172a83f0665a38572d21",
+          "bytes": 19584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL09-low-stage.glb",
+          "sha256": "8ec6ba761d078e3c5315e2238f452549686dfa7386b31379fb6b04b7a3031e2c",
+          "bytes": 3964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL10-light-gantry.glb",
+          "sha256": "4ecd8885eae4543a4a7510d8f0e781e03b6c993217a714f311a2a025c3802e50",
+          "bytes": 11536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL11-pendant.glb",
+          "sha256": "3262898e2be60b3d8db4780308707ca195d650f9bf85fd242a0f968944e9036a",
+          "bytes": 14964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL12-dance-inlay.glb",
+          "sha256": "dd47d9b33357195794889f749a98ddeff0d1486e5f3caa6154463910b2b56a19",
+          "bytes": 48252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL13-timber-floor.glb",
+          "sha256": "d96a6f6a856ed4510df610f0d7a8253071f5d340548234208ff477cd74c5b3f8",
+          "bytes": 8636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL14-bar-long.glb",
+          "sha256": "e7fdf636c97d30babb7d7a0011e712f0b9b0c4a98f8367fe59e37732f8e51e38",
+          "bytes": 18024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL15-back-bar.glb",
+          "sha256": "83479e7b2ea7b5a4974e91d78f0b775ba29e2f2ac41e0170e5252668fc007980",
+          "bytes": 142016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL16-barstool.glb",
+          "sha256": "ff9b5f116f2b383c89a312114292162034051f87a1a8c62950543e6aa0377789",
+          "bytes": 11044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL17-red-booth.glb",
+          "sha256": "9a3dca3aeb14edb0d18e7cfb1974819c20e18384cb220961b5af11c379b781c9",
+          "bytes": 8640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL18-purple-booth.glb",
+          "sha256": "28bd4dfb620a481e58c06cad99c7dac10b150c848d3310a480af0269bd759ca0",
+          "bytes": 8612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL19-table-round.glb",
+          "sha256": "c4eee3072ca4638d22938b63aafb12b4ebb100c0a5fce84b103db5cafec77f98",
+          "bytes": 7924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL20-wall-poster.glb",
+          "sha256": "3bd6976bc44e81b7639a71f0f7cca4e303665e2dc6b72a1195d62da6f7200143",
+          "bytes": 28800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL21-check-desk.glb",
+          "sha256": "c57dc64555e4b16cf100a7ac5868b1d5fa0a4f30de4cfc686d1c94aa0beceda2",
+          "bytes": 3936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL22-cloak-hooks.glb",
+          "sha256": "7f259b1d3157dd248c0910a63bf673820ef29cea3a55a177366cf792a2e97dbf",
+          "bytes": 6832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL23-wash-vanity.glb",
+          "sha256": "e8efa0dd6b1078226e266d4a302e22c39aa6d333dd2189d80816147c954da6d3",
+          "bytes": 18316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL24-mirror-panel.glb",
+          "sha256": "62802be9aff7879c1dcff0235568ec2896685184764e50a533fdef7a1cb99399",
+          "bytes": 6484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL25-toilet-partition.glb",
+          "sha256": "d3ad92fc761e0d4ddda243e386892341efd17bc98802606dfc240a8229f46eb5",
+          "bytes": 7152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL26-restroom-arrow.glb",
+          "sha256": "fd2bc227bfa60282838462731a6543489a029db15108124215d831b983adfc38",
+          "bytes": 20144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL27-stair-down.glb",
+          "sha256": "40c3f3e3074b18fa7d53d2bf23688c286e75aa1ad6e3369e65445c818ae28ca6",
+          "bytes": 13584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL28-dusk-cellar.glb",
+          "sha256": "ae266648adae7154ea35f591041d74bb5dec0beb60d9fe9252d144ee86f7052a",
+          "bytes": 450988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL29-velvet-lane.glb",
+          "sha256": "db2cf19f56b6b62511cc0d90850f9d5f8ff84f603d82f4b064c5c5a772a03f96",
+          "bytes": 460936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-clubs/models/CL30-echo-room.glb",
+          "sha256": "0c05e1b4338ca6586af8ef6fe77b6a0590d2b93edc9ff8f080dbbd9a172eba38",
+          "bytes": 449788,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "163-longstreet-upstairs",
+      "file": "packs/163-longstreet-upstairs.zip",
+      "source": "SA-LONG-STREET-UPSTAIRS-WAVE25B.zip",
+      "description": "Upper-floor bars, stairs, landing, terrace and lounges",
+      "validation": "32 exact native roundtrips, 117/117 sampled geometry checks, 32 strict-clean; 0 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 905009,
+      "sha256": "3d20069a8c9e936ba2af9c8ac55247045a1e73441d91a34eb1be962e63a5e553",
+      "files": 146,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL01-klink.glb",
+          "sha256": "94285c1352aaf77275cf5c0646359b55e956d357a5dc8cf846135b550e63dc76",
+          "bytes": 199500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL02-silt.glb",
+          "sha256": "1277a5ae78e5068a487dd63324e5c96eb7497d46a18b4c8623c5424abf2ed248",
+          "bytes": 187620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL03-narrow-stair.glb",
+          "sha256": "af407f8d304c4a971f342bb70eb6f9095558c294549ab931773ac22cc35f803f",
+          "bytes": 34452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL04-short-stair.glb",
+          "sha256": "a6f9920d3cd78b4bf724704d9f8ad8045826ea2bbc3d689eb727fd6d57569ad3",
+          "bytes": 14308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL05-landing.glb",
+          "sha256": "56f1c8b6dd4a2267dcfc6f4f371ee89b18a5a94af328957bdc0058c459753489",
+          "bytes": 15496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL06-landing-screen.glb",
+          "sha256": "66c2b8b7a21b14f916f557c7fe3c78214a26ecbbf5fd9ebecd350e98859af3ab",
+          "bytes": 9336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL07-balcony-rail.glb",
+          "sha256": "b336caf5002316076a8af17de635abc358042f2b509cbf0fbf3e6d12f8b806c7",
+          "bytes": 14756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL08-corner-rail.glb",
+          "sha256": "8729c1201e273fded2df44b45c22ec67167c3d981bb638f2ed3d5730f65be7bc",
+          "bytes": 17620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL09-terrace-door.glb",
+          "sha256": "b7ab750804aebc399916ca4dbeba8a38ef25d78560bc70924f5b3930439515dd",
+          "bytes": 3952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL10-sash-window.glb",
+          "sha256": "12a02cc18e5c813c9a4b08a7ba473bd4afee39f5d1258faf774a1b0a671ca5b5",
+          "bytes": 6512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL11-brick-wall.glb",
+          "sha256": "cf5b8074b187eb2d5fc664902b9cd55ff70e97e822086be209acf0b6e2225858",
+          "bytes": 88592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL12-paint-wear.glb",
+          "sha256": "34b5b35bb1f32f131d82e8d9e1a3ac86f900f929ee7f05e4021664b4f2e15afe",
+          "bytes": 24384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL13-floorboard.glb",
+          "sha256": "9aed17c7adb42bae1cd96dc59ce3c6e478b0379493d7b4e6d26eb5d8083ea62b",
+          "bytes": 7172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL14-ceiling-truss.glb",
+          "sha256": "0316a4f40dd44d6c1a963968eabdd192c7dfdb6603124f04fc31b7add626163a",
+          "bytes": 4644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL15-reception.glb",
+          "sha256": "cd4bf201900cd8a8f1d04fa29b8c1b832697c8cfb784e099de933f1db4b58673",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL16-coat-check.glb",
+          "sha256": "5966a39935b892a33a57aaaaac7a04ea4f5151895d542b68216fe7938288ba19",
+          "bytes": 7220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL17-ticket-shelf.glb",
+          "sha256": "f67cf7e907a086cde2e1571ee7c7cc60e726f06471cf4f0b4d60fdde3137133d",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL18-booth-velvet.glb",
+          "sha256": "b2d6b9f279006dbd8f132597abe70d7fe83cd8d8042d1d33d880f6d6119d0a1b",
+          "bytes": 5008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL19-booth-corner.glb",
+          "sha256": "bf31c30420749f33bee9a06b1c68ad28dafbd8791d4d1b07cf8e4d2615e0a89d",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL20-table-stool.glb",
+          "sha256": "c447cc3328da0a49edfa1231b853c02dcafd02d61747215b7260fc5db2ea3e9c",
+          "bytes": 12180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL21-small-stage.glb",
+          "sha256": "efa956cb1f719ae6811d5df8ab4a31b8dc8eec104286b3d88a89ea988fb8a921",
+          "bytes": 2868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL22-speaker-stack.glb",
+          "sha256": "9303990781835c179c8186af46f0f132438a677978d9112415fed3859e9eceef",
+          "bytes": 9796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL23-record-display.glb",
+          "sha256": "1c41d15f7e410ac33e9b3a8aaa14dea73c9fa84048e5b17943fd9e246cbe0923",
+          "bytes": 7236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL24-record-bin.glb",
+          "sha256": "122d8af1435fa22a07fef4f96a3bf2bfdba20db07afb233065bcd9d27aeba0ef",
+          "bytes": 9032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL25-sound-panel.glb",
+          "sha256": "1fde8d752015bf2784701dbeabefd66b6fba0c47c76fbd101bee4377810b06fd",
+          "bytes": 8640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL26-neon-fixture.glb",
+          "sha256": "b311492a6b0634b6b6fd1a6468a36810986708f762baedfaca10798891498426",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL27-sconce.glb",
+          "sha256": "6f410709c574686275e8c54e0657c3f7b44736f94fa65d89dac7636d29b80a22",
+          "bytes": 5808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL28-poster-wall.glb",
+          "sha256": "25715dcf4d00d0ca3e890cf20a5a1cdbb8635252d889decaf9e71ff6d21a5a68",
+          "bytes": 23420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL29-art-wall.glb",
+          "sha256": "46342c85ed12daf212fb29dfb5373df45536ac98a30a153aba3fea9420e4316f",
+          "bytes": 11108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL30-bar-back.glb",
+          "sha256": "d5ceeee03e63c3c8f118d87cc8fa3c788f1cb2f23624dc5a381d0d6dd53b5cd5",
+          "bytes": 10668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL31-balcony-table.glb",
+          "sha256": "8063438ccc4eadde75dae79395a6c101bd8c860f2dc26596fd5320320df23740",
+          "bytes": 7060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-upperfloor/models/UL32-window-bench.glb",
+          "sha256": "69decbf604ff4d27e6ec5cf50f40636093a548c501d16735a60202ada421f8dd",
+          "bytes": 3936,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "164-longstreet-signcraft",
+      "file": "packs/164-longstreet-signcraft.zip",
+      "source": "SA-LONG-STREET-SIGNCRAFT-WAVE25B.zip",
+      "description": "Original visual nightlife signage, plaques and abstract lighting",
+      "validation": "48 exact native roundtrips, 96/96 sampled geometry checks, 37 strict-clean; 11 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1431714,
+      "sha256": "224ef4be85ef5a20af75ff0de3d17cff02c45fe098aea46e42effd6fb2424cc1",
+      "files": 212,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-signs/models/LS01-noise-ward-fascia.glb",
+          "sha256": "17b7930e6bc67d505fc97bfce75043a2d8bd7dd28740ef4f4003710201e3e395",
+          "bytes": 83380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS02-dusk-tax-fascia.glb",
+          "sha256": "f52228f09a4ff499e3f3efe50fe35fbd8b18a09d5aea75972669934dcdb67893",
+          "bytes": 65380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS03-low-volt-fascia.glb",
+          "sha256": "324395c954e51d383bb410afa0bcd1587e9bd71fd47d3dbfdbf082425ed28c28",
+          "bytes": 66836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS04-salt-room-fascia.glb",
+          "sha256": "244cbc2bfc1822fdff50fd69f6e4670a05734535e4bfa494ace9ae2cc729cc74",
+          "bytes": 71140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS05-rust-velvet-fascia.glb",
+          "sha256": "f7d33e5fc7bb97174b91623149ca2a74a584dd0ac284715ad6b2f50ef70a0372",
+          "bytes": 80520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS06-static-cell-fascia.glb",
+          "sha256": "76547147549ecbdbbf185228f623762239bcb407229abdcd2489fd63f5d9ae18",
+          "bytes": 66816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS07-night-loom-fascia.glb",
+          "sha256": "68b56fb3c693da1b2540d99317c2adbabe57189f855914c28735e500a819c656",
+          "bytes": 82664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS08-after-dust-fascia.glb",
+          "sha256": "d2e5b2d5c575e37eee60d8cfa0dcd3b9b7d62b46976950514457db5eb4e93dd7",
+          "bytes": 72560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS09-volt-blade.glb",
+          "sha256": "ace3c8a8aa622da3e07e6f8f0b5b11654ed8f7ad5fafffb6ed2b2b0bf441e662",
+          "bytes": 68068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS10-dust-blade.glb",
+          "sha256": "74be9b9a1c8fbeba907eca27f5c22cb6f4e7f8e1e973473da0a69d449d0631b8",
+          "bytes": 68068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS11-loom-blade.glb",
+          "sha256": "cee87e5a6261d292fc39e0f3db82eeb265e16f76ca2ac5cf99898fce38993cea",
+          "bytes": 79592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS12-ward-blade.glb",
+          "sha256": "3e8bdba49ac27d30131fa0480e844425d69a751300ac27347c3bf1b3c97c2756",
+          "bytes": 86792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS13-dusk-blade.glb",
+          "sha256": "463110ebc2d4890970094193169203fff50af2b9456c5347d7a33d804a4195ae",
+          "bytes": 76708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS14-salt-blade.glb",
+          "sha256": "e51b2eb759b3f3952c346eca7ed3d9867a929ed408d94432a648d0bea34bf237",
+          "bytes": 59428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS15-static-blade.glb",
+          "sha256": "d244374e61a9592dd6e3a3de2080b47469f25c1cf47657dba414a834a03d5f4e",
+          "bytes": 82452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS16-rust-blade.glb",
+          "sha256": "b1bc8acc77ead56e512300772ef5b144039fc132f57353b2f846c1d6c141f5d3",
+          "bytes": 68064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS17-basement-poster.glb",
+          "sha256": "8464fdf8ab1a9adf565fe87b78b4479810ef2c27a897a445e420e850ecf43f83",
+          "bytes": 113356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS18-lowtide-poster.glb",
+          "sha256": "dd711e98854fd7821e7e0e241284b1bb93149ed75ef2ea2c6f72b8191bd9c1d4",
+          "bytes": 96852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS19-after-dark-poster.glb",
+          "sha256": "3f52011d47e3290439bdd2207aa105a1fd20e73471079bfa107c515a40aa7eec",
+          "bytes": 114512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS20-no-cover-poster.glb",
+          "sha256": "a91f1e74b075cd3e009e4713fd9cea688ed12d2a21c3a00455e26d2df6c221f9",
+          "bytes": 115608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS21-dust-night-poster.glb",
+          "sha256": "fbb3f7eb3f38ce4e332047a2f915c095023e64935c235c71a4b174c08505e4b1",
+          "bytes": 125192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS22-tape-club-poster.glb",
+          "sha256": "c5bc311303068843d8c435ddd1daf037674c9b48ea89cca80591d7fffda70ee0",
+          "bytes": 124968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS23-late-room-poster.glb",
+          "sha256": "8c1b2aaae00b95736a1c01ffe59b69749bb9510656caad0a893bea12272d3d76",
+          "bytes": 130008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS24-open-deck-poster.glb",
+          "sha256": "8168d3cf273f467b265a21ddbbb8f47e968372b13500daea8cb929cc91815301",
+          "bytes": 130700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS25-tube-symbol-1.glb",
+          "sha256": "25827e187aa3c0c2f0520df7f61c5d0a7697957cfcd9ed6abc76a58a7dc45ad3",
+          "bytes": 12372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS26-tube-symbol-2.glb",
+          "sha256": "4f8e5177f3bcce14a8138c362d7136cf5cbda4a48449cea8f52037dfb5bf185b",
+          "bytes": 17936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS27-tube-symbol-3.glb",
+          "sha256": "5db0521e056c0447e95d0090a37db439e2afa2962b4e9f9d17023257139e5fbb",
+          "bytes": 13760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS28-tube-symbol-4.glb",
+          "sha256": "e6dc7be023cca612a4a0246bb6458317450f402e86cd5fe859697e37a03524dc",
+          "bytes": 15152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS29-tube-symbol-5.glb",
+          "sha256": "11069bfde1e9cddddc106561f143d38f2d6c81aec6dda156feedcddab41adc1a",
+          "bytes": 38828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS30-tube-symbol-6.glb",
+          "sha256": "78ce84336429eb86e89fd6523848f8aa09b52d011f0563e541db30760b8fb48e",
+          "bytes": 16544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS31-tube-symbol-7.glb",
+          "sha256": "26feae97bcb926cc691428a9067c2a6ae0bfaed5bb0c75802804cdab176dfcc5",
+          "bytes": 15156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS32-tube-symbol-8.glb",
+          "sha256": "5c878267cad9e078865ba03e89d666df4123459a5b50876b581a8a2dc01af754",
+          "bytes": 19328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS33-upstairs-plaque.glb",
+          "sha256": "357dac12ca31fc8665f96b153864aba3f1eb624f4ffadf4540674fd1d9ed2740",
+          "bytes": 62504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS34-live-room-plaque.glb",
+          "sha256": "326aef76d1369794818ac52dce95902295b61d3bf8a239ec2dcf741ab1b51653",
+          "bytes": 71140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS35-box-office-plaque.glb",
+          "sha256": "a3a07e38b32e1ae436473a4a74f76e266f908aa950b164a3ab1e8910a96f7f92",
+          "bytes": 70424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS36-entry-plaque.glb",
+          "sha256": "44460cf88521219447b24591c35cc931d2b97ecb6168cf46cde08518754d5216",
+          "bytes": 45944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS37-queue-here-plaque.glb",
+          "sha256": "ac061c82e28dea2f7099170d4528bd04f37ad3155812c0d4ed9d3ed614f7cd62",
+          "bytes": 76528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS38-cloak-room-plaque.glb",
+          "sha256": "5db7e99d8b189b4bdd4ce67b831f1e7da33c194f66d45aa63fce5dfff4acd755",
+          "bytes": 84104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS39-open-late-plaque.glb",
+          "sha256": "6cb9d06cc8e4a9280ccd5cc9ebea4e38fed694dd5088200e691fecacfa971fb1",
+          "bytes": 64312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS40-closed-plaque.glb",
+          "sha256": "2795f89f15919aaf61d48851eec9368482316ff45e38637baf6294dced4ff5ba",
+          "bytes": 48472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS41-chalk-menu.glb",
+          "sha256": "e4bf97a880b59072c5c9885295abd711db889c4d945ff29bb7d5618222f93c91",
+          "bytes": 60888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS42-lockbox-frame.glb",
+          "sha256": "afdfa8baf1fa76f832f26feb58884ce30b07c11bd4d0d592c8cc27795e694195",
+          "bytes": 45376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS43-sticker-jamb.glb",
+          "sha256": "9f2482c09e05bf169fa94f2cb6962d66f65ca2474160f2356c0e31ab3e810295",
+          "bytes": 45768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS44-layered-flyer-panel.glb",
+          "sha256": "11e939dada5ef8f23c0289c21a066191740be4a00bfdf07308e45b90d3d3c4f4",
+          "bytes": 42888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS45-sidewalk-sandwich.glb",
+          "sha256": "85b33a831199ef9504678d19dfcecefc0dc9dbb0fa7497b13e3aecb98933b5b0",
+          "bytes": 29188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS46-wall-lamp-plate.glb",
+          "sha256": "78682264f37778f32878a8f083f37e9f57f0671119f60432192ae40525562c25",
+          "bytes": 14464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS47-aged-door-lantern.glb",
+          "sha256": "24603e5850fef00961235baa492a1d4df706500c7466350c45ad2791ca73fa7b",
+          "bytes": 5064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-signs/models/LS48-door-poster-mini.glb",
+          "sha256": "27d8312406706b4d46aa8aa32a3c0c338fd0a250e442157bd6541baff440be65",
+          "bytes": 37124,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "165-longstreet-nightwalk",
+      "file": "packs/165-longstreet-nightwalk.zip",
+      "source": "SA-LONGSTREET-NIGHTWALK-WAVE25B.zip",
+      "description": "Adjacent nightlife thresholds and street-level props",
+      "validation": "36 exact native roundtrips, 156/156 sampled geometry checks, 28 strict-clean; 8 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 735132,
+      "sha256": "4971d52ed380e1690509f5ebed354cf0a1c3b72213a7f738aae0f8d7f83abc37",
+      "files": 168,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW01-velvet-rope-arrival-pair.glb",
+          "sha256": "b94a55fb5161364463be46248cf5aa6ac446c65e94f27c84099369d6e6ff7f7e",
+          "bytes": 35068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW02-retractable-ribbon-pair.glb",
+          "sha256": "3439b4f5e5daa91aba6536ae19b63fca4d0131818b46ae3841c628bac1132bb3",
+          "bytes": 22576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW03-removable-galvanised-mesh-queue-panel.glb",
+          "sha256": "678f3589360adc7fefa58b6b262b512d39ad5bd3dd3ce9f7b61452ac93a89c7d",
+          "bytes": 10812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW04-corner-queue-return-three-posts.glb",
+          "sha256": "fb55ab181553c720db87e7e271ea2cf9302455f00b0faaedafaf0109a442c739",
+          "bytes": 33352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW05-entry-information-stand.glb",
+          "sha256": "d53eb7955695d9f87a04d9c88699762b2bb76e5dcb9410efc1ce531a3a89d4b6",
+          "bytes": 14364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW06-late-door-host-podium.glb",
+          "sha256": "e11907f5dc42fa6b6d086ddd49036b7945f4930abe3605a8c904d6d1163bb1e4",
+          "bytes": 6512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW07-padded-check-in-lectern.glb",
+          "sha256": "c4e39cc72fb7d52d4080f55038036e4785b8d88f4cd01a426032d845c64d837d",
+          "bytes": 8684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW08-compact-host-perch.glb",
+          "sha256": "2eacc7269178c5e453b2fc54e265f9a349793ac3f672de0265ec001d62cfe98f",
+          "bytes": 5064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW09-stone-door-sill-with-worn-nosing.glb",
+          "sha256": "9707dbec753e0b7a0b118156c5a259d617f022c3ceefdd750cf7bae1d3c59002",
+          "bytes": 2876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW10-repaired-stone-threshold.glb",
+          "sha256": "615c7fbd5fda9fa35babef58ce4030c324ecd12356acffd541b1917470068672",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW11-grooved-venue-entrance-mat.glb",
+          "sha256": "49348a9f09a502e25ee54b81b09ed000899b0ba296f13c2b55e59b8567322b96",
+          "bytes": 12940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW12-recessed-metal-scraper-mat.glb",
+          "sha256": "293d27c704f6d51d0b75287f0ae8b1cb325927fbb8cf96f15e709fc5fe14d9f0",
+          "bytes": 6492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW13-closed-corrugated-shutter-insert.glb",
+          "sha256": "73acf8306a975e785fb23ddece35270d558f1693fccc7cf061c9652c5213f008",
+          "bytes": 20176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW14-lifted-roller-shutter-header-and-guides.glb",
+          "sha256": "364e5a69f6a3e7443e481cd3f3f4239cc1d1e61002d1c505355eebf1f5c2141a",
+          "bytes": 7212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW15-worn-dark-metal-doorway-frame.glb",
+          "sha256": "204cc96e9be6afbc3acc6a07118d91143a95edad7bfacddcabd12e3fd317d89b",
+          "bytes": 7928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW16-pale-maintained-stone-doorway-frame.glb",
+          "sha256": "43d5f0b347e1f3cf126c2aa20c6e85b0d9cafb2c11702d80966d2edcd5bd3ae3",
+          "bytes": 4312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW17-round-pavement-standing-table.glb",
+          "sha256": "5762654172c142d0e45815ca68cae267eaa5252de024a81150a9c566df697db8",
+          "bytes": 10316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW18-square-timber-cafe-table.glb",
+          "sha256": "9f5826dc3b285ec4f0dc3da208271b53c03e4d61ad17db6b2fbd9450090d9752",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW19-single-bar-height-outdoor-stool.glb",
+          "sha256": "68673dcf919bdce0c7f57c5be762e383f3d96f40bf3046f43e7eae6faa364015",
+          "bytes": 23572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW20-folding-cafe-chair.glb",
+          "sha256": "5a44888a855958f050ffb2d0db638b482c5f41d9cf47fd8250c6bc21a0d172d2",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW21-compact-chalk-menu-a-frame.glb",
+          "sha256": "3cca75200de438449e964ff4a5fc91a161f526912a842c36203ac2f867b592c7",
+          "bytes": 3604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW22-low-hardy-planter-for-outdoor-edge.glb",
+          "sha256": "87c6b8d1b16e9bd61a65868e5271fb1a03cf5b6c3dd73074c619e9511d7393b7",
+          "bytes": 18436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW23-narrow-street-edge-perch-bench.glb",
+          "sha256": "ab287bd80048548f3fda6ca5a6248c119115f5b03a56b07810c9fb0e9fd02ade",
+          "bytes": 5420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW24-standing-table-with-spent-cups-and-dish.glb",
+          "sha256": "38f87b1f2bbb159f223e93cccd76eb378586f30d44bcd5c890c60c8f72f96925",
+          "bytes": 17632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW25-wall-mounted-warm-entry-lantern.glb",
+          "sha256": "38cc006c27b615a27a2d4e78aa7c1fe90cb940134664ea3d279915cc531a02d7",
+          "bytes": 5264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW26-violet-wall-marker-light-sculpture.glb",
+          "sha256": "cbcf0e6bda518590f51a78309fc1a997761cd6b25c72e29e5b49a9adf8b46fd9",
+          "bytes": 4696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW27-rose-coloured-door-lintel-strip.glb",
+          "sha256": "bbe0ac8d73db966c72a01340bef89438b169dcef139e24bba4cbe4c076587c5f",
+          "bytes": 4696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW28-small-warm-pavement-directional-pole.glb",
+          "sha256": "2f631cd78e1cd0d413bcc5394f200dbedb9a3c9b657b0066fb3c9310563afcc9",
+          "bytes": 13276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW29-short-weathered-awning-canopy-lip.glb",
+          "sha256": "fcf890c1dc06bc72dca1617f4ac370e226f9c1420bd0e6d29f3ae8819c0f6843",
+          "bytes": 6856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW30-patchwork-stone-pavement-insert.glb",
+          "sha256": "0eea06c505b2e0f2bee3c0b0d34b044e6ff7039ba9297f3690332b3e669bdcad",
+          "bytes": 6956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW31-late-night-ticket-and-coaster-remnants.glb",
+          "sha256": "455eaa728eb8a2fd2b5cba0c9474fa507f038eec9418c7b62fa9317a7aecb81d",
+          "bytes": 7644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW32-small-lidded-venue-exterior-bin.glb",
+          "sha256": "15e18a70030290b524ca2a09086dca11f5ed5670a7fd23d3dd457c23c7c6d342",
+          "bytes": 5420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW33-closed-shift-dustpan-and-broom.glb",
+          "sha256": "c346a6b039959a12de58a7a21596aac0d44739c799922f5b28537571e7c0e68e",
+          "bytes": 3972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW34-collection-corner-with-covered-tray.glb",
+          "sha256": "4ba0d37295b9d2b3393a50082629f35c21bacc887d4b978ae84cd3113836026f",
+          "bytes": 5068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW35-short-pedestrian-return-rail-with-coloured-stripe.glb",
+          "sha256": "c6e61d39023322f7c19da357e0aa498b1dae97679fb51fe2f61eb1ca27148718",
+          "bytes": 23320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-nightwalk/models/NW36-three-adjacent-nightlife-entries-and-clear-pavement.glb",
+          "sha256": "54b20861dcf06e606b6697a6ba266af2b5ea72f53f7f228aeaf1d914fe92fe3b",
+          "bytes": 160764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "166-longstreet-corridor",
+      "file": "packs/166-longstreet-corridor.zip",
+      "source": "SA-LONG-STREET-CORRIDOR-WAVE25B.zip",
+      "description": "Three adjacent mixed-use heritage rows and constituent modules",
+      "validation": "19 exact native roundtrips, 137/137 sampled geometry checks, 11 strict-clean; 8 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1949960,
+      "sha256": "54c619722854947e0d1b8a77b5472bfc464dc79df642515a018e15e68a240f40",
+      "files": 95,
+      "glbCount": 19,
+      "glbs": [
+        {
+          "member": "longstreet-wave25b-block/models/LSB01-six-door-victorian-night-corridor.glb",
+          "sha256": "a13cfbcc29d20576d659c783893dad54cd118bb7c3c605433a7c68e4e4b4ce82",
+          "bytes": 1212200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB02-seven-bay-daytime-retail-terrace.glb",
+          "sha256": "840d1eaba0177cc4cff99d0ecabe83a8ab79c92c188918e5afd09415a331f347",
+          "bytes": 1389516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB03-five-narrow-tavern-and-upstairs-bar-row.glb",
+          "sha256": "adc60d51e27402d6bbc96ef8276fd9f48d1fecffcd7a684f56a79b2ec3f1d2e3",
+          "bytes": 1282244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB04-dusk-narrow-2-storey-row-bay.glb",
+          "sha256": "45d5f85de351b4d2061ae7d01fd4026224490fdb0b63886164949ae7ee214a21",
+          "bytes": 173392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB05-loop-narrow-3-storey-row-bay.glb",
+          "sha256": "c038cafe6ed672ae0903bc1682fe1e5092039fe9c153a8829a75602f8ed92f0f",
+          "bytes": 196260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB06-echo-narrow-2-storey-row-bay.glb",
+          "sha256": "77c56d30cfca8a3921e4186fd80206e6c1b0730ed6c65d6df79d053a66332e0b",
+          "bytes": 215008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB07-moth-narrow-2-storey-row-bay.glb",
+          "sha256": "7978095d391d3bff218881853e35da9ad319eafe847afa2014121a6cac80f4e5",
+          "bytes": 175816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB08-nook-narrow-3-storey-row-bay.glb",
+          "sha256": "0c993bc8250e36b6db256eea2795156a3e591e26a10ac75c14ee32d28edd471f",
+          "bytes": 239344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB09-volt-narrow-2-storey-row-bay.glb",
+          "sha256": "01c526df85de51b277d20180ae038684534cb9303afee2487f3879af9042b39a",
+          "bytes": 177660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB10-hush-narrow-3-storey-row-bay.glb",
+          "sha256": "9958e53f717248f8fe7107a8436203fbf00e567d85225b680e9decde4557956e",
+          "bytes": 385368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB11-rift-narrow-2-storey-row-bay.glb",
+          "sha256": "071600445be37f106ea4ca97621ec8b2f3515877a7c678ca4cf8d5e795a7e127",
+          "bytes": 180408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB12-iron-scroll-balcony-span-1.glb",
+          "sha256": "b8db13e288e076f13b5984f3dba3cf221f496d266da9d520a7eb459dc0d07c92",
+          "bytes": 88776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB13-iron-scroll-balcony-span-2.glb",
+          "sha256": "b631856cd655079aee3ea10203a2e7bb130fe8fdfa8992c115cefb01ed1e99bb",
+          "bytes": 100584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB14-iron-scroll-balcony-span-3.glb",
+          "sha256": "0adacdcf9cbb3cdfc60ed30450a427b47b5bc2b77b32ea32d921b0511d0c21e1",
+          "bytes": 135276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB15-iron-scroll-balcony-span-4.glb",
+          "sha256": "45f667132e01506f124751d0fa1128377c64f8e42793f12c004a873adbb2413b",
+          "bytes": 147100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB16-upper-sash-surround-1.glb",
+          "sha256": "dab69ca9ce53c15f2ae43da9c5d49ecd3c9024fcd2b920c9386da9e06ea3235f",
+          "bytes": 5040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB17-upper-sash-surround-2.glb",
+          "sha256": "30a1fe3e8c71148897cad23f38e6adaef64175e51852254c77b157f48caa7c23",
+          "bytes": 5032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB18-upper-sash-surround-3.glb",
+          "sha256": "0829cc92447b3f78d6987d496b0cd9e0e48105e03a593d7046324898be25a57e",
+          "bytes": 5024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "longstreet-wave25b-block/models/LSB19-upper-sash-surround-4.glb",
+          "sha256": "e6229292913bd4ed1a6d7dfd5dc58e090289db660f2ae258f10692f23ee68ebd",
+          "bytes": 5032,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 5764,
+  "glbTotal": 5953,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
