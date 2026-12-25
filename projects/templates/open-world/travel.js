@@ -20,10 +20,12 @@ export class Travel {
     el.className = 'z-trip'; document.body.append(el); this.map = el.querySelector('.m'); this.grain = el.querySelector('.g'); this.name = el.querySelector('p');
   }
   dust() { const c = this.grain, x = c.getContext('2d'), n = 220, h = 124; if (c.width !== n) { c.width = n; c.height = h; } const d = this.noise ||= x.createImageData(n, h); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }
+  /* somebody chose another place before this trip had left: the newer one wins */
+  yield() { if (this.on && !this.on.ran) this.on.off = true; }
   /* run() starts the real move. Short hops and people who asked for less motion get a plain fade. */
   async go(lat, lon, run, label = '') {
     const w = this.w, a = w.a, M = a.map; if (this.on || !w.active || !w.frame) return run(); const me = w.latLon(), cs = Math.cos(lat * Math.PI / 180), km = Math.hypot((lon - me.lon) * cs, lat - me.lat) * 111; if (km < .25 || !M) return run();
-    await M.load().catch(() => {}); if (!M.ready) return run(); this.build(); const T = this.on = { t: 0, ran: false }, el = this.el, cv = a.renderer.domElement, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const T = this.on = { t: 0, ran: false }; await M.load().catch(() => {}); if (T.off) { this.on = null; return; } if (!M.ready) { this.on = null; return run(); } this.build(); const el = this.el, cv = a.renderer.domElement, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     w.aim?.give(); w.brawl.holster(); a.input.keys.clear(); w.shell?.score?.cue?.('open'); this.name.textContent = label || w.placeName?.(lat, lon) || ''; el.classList.add('on'); this.name.classList.remove('on');
     const near = .012, P = path(km / 111, near), long = still ? .4 : lasts(km), hold = q => { cv.style.filter = q ? `blur(${(q * 16).toFixed(1)}px)` : ''; cv.style.transform = q ? `scale(${(1 + q * .16).toFixed(3)})` : ''; };
     const t0 = performance.now(); let last = t0, open = 0, tick = 0;
@@ -32,7 +34,7 @@ export class Travel {
         const f = now => {
           const dt = Math.min(.25, (now - last) / 1000); last = now; /* taking a city down can stop the page for a moment: the picture waits, it never skips */ T.t += Math.min(.05, dt); if (!w.active) return done();
           const cover = clamp(T.t / .38), s = still ? 1 : ease(clamp((T.t - .22) / long)), [u, wide] = P.at(s);
-          if (cover >= 1 && !T.ran) { T.ran = true; hold(0); run(); T.at = now; }
+          if (T.off && !T.ran) return done(); if (cover >= 1 && !T.ran) { T.ran = true; hold(0); run(); T.at = now; }
           if (!T.ran) hold(cover); const there = T.t - .22 > long; if (s > .55) this.name.classList.add('on');
           const ready = T.ran && now - T.at > 700 && w.ready && !w.settling || now - t0 > 40000; if (there && ready) open += dt;
           const drift = there ? 1 / (1 + .16 * (1 - Math.exp(-(T.t - long) * .3))) : 1, v = wide * drift, out = clamp(open / .55);

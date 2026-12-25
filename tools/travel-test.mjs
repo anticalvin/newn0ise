@@ -4,3 +4,4 @@ test('the way across starts here, ends there, and rises high enough to see both'
   const h = path(0, .012); assert.equal(h.at(0)[1], .012); assert.ok(h.at(.5)[1] > .025);
 });
 test('a hop is quick, the whole country is not long', () => { assert.ok(lasts(1) < 1.8); assert.ok(lasts(1400) <= 3.1 && lasts(1400) > lasts(30)); });
+test('a newer destination wins over a trip that has not left', async () => { const { Travel } = await import('../projects/templates/open-world/travel.js'); let free, ran = 0; const w = { active: true, frame: {}, a: { map: { ready: true, load: () => new Promise(r => free = r) } }, latLon: () => ({ lat: -33.9, lon: 18.4 }) }, T = new Travel(w), p = T.go(-29.8, 31, () => ran++); assert.ok(T.on); T.yield(); free(); await p; assert.equal(ran, 0); assert.equal(T.on, null); });

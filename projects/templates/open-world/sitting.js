@@ -23,11 +23,13 @@ export class Sitting {
   }
   aim() { const s = this.street(); return s && { kind: 'seat', s, text: 'Sit down' }; }
   /* seats of the room you are in, as spots for indoors.js: [u, v, how close, text, id] */
-  spots(P) { return P.things.flatMap((T, i) => { const q = SEAT[T.k]; if (!q) return []; const d = (T.d || .6) / 2 + .3; return [[T.x + Math.sin(T.yaw) * d, T.z + Math.cos(T.yaw) * d, T.k === 'sofa' || T.k === 'bed' ? 1 : .8, T.k === 'loo' ? 'Take a seat' : 'Sit down', 'sit:' + i]]; }); }
+  spots(P, own = false) { return P.things.flatMap((T, i) => { const q = SEAT[T.k]; if (!q || own && /bed|single/.test(T.k)) return []; const d = (T.d || .6) / 2 + .3; return [[T.x + Math.sin(T.yaw) * d, T.z + Math.cos(T.yaw) * d, T.k === 'sofa' || T.k === 'bed' ? 1 : .8, T.k === 'loo' ? 'Take a seat' : 'Sit down', 'sit:' + i]]; }); }
   room(T, H, y) { const q = SEAT[T.k]; if (!q) return false; const p = toWorld(H, T.x + Math.sin(T.yaw) * q[1], T.z + Math.cos(T.yaw) * q[1]); return this.sit({ ...p, y: y + q[0], h: q[0], yaw: H.angle + T.yaw, home: H }); }
   sit(s) {
     const w = this.w, me = w.walker; if (!s || w.driving || w.swimming || me.swimming || w.tour.mode) return false; this.on = { ...s, back: { x: me.x, z: me.z, y: me.y }, home: s.home || null }; this.t = 0; w.brawl.holster?.(); w.a.input.keys.clear(); this.go = false; w.a.cam.yaw = s.yaw + Math.PI + .5; w.a.hap?.(); this.hold(0); return true;
   }
+  /* a lounger on the roof, looking out over the pool */
+  lounger(H, u) { return this.sit({ ...toWorld(H, u, 16.9), y: H.y - .045, h: .31, yaw: H.angle + Math.PI, home: H }); }
   /* every frame you are down */
   hold(dt, mx = 0, mz = 0) {
     const w = this.w, s = this.on, P = w.a.player; if (!s) return; this.t += dt; if (this.t > .35 && Math.hypot(mx, mz) > .3 || s.home !== (w.home || null) || w.knocked) return this.stand();
