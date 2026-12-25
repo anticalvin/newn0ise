@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import { walls, roadside, yardWalls, wallHit, cellsOf, SQ, WORDS, boxWalls, spreadAt, vary, REACH } from '../projects/templates/open-world/graffiti.js';
-import { BuildingIndex } from '../projects/templates/open-world/buildings.js';
+import { BuildingIndex, glassOf } from '../projects/templates/open-world/buildings.js';
 const tile = f => JSON.parse(fs.readFileSync(new URL('../data/world/za/' + f, import.meta.url)));
 const setup = t => { const bi = new BuildingIndex(); bi.addTile('a', t, 0, 0); return walls(t, () => 5, (x, z) => !bi.inside(x, z)); };
 test('a city tile gets a share of painted walls, all outside buildings and off the ground', () => {
@@ -25,3 +25,13 @@ test('yard walls take paint on the side you stand on, and a ray over the top of 
   const eye = { x: 10, y: 1.6, z: 2 }, back = { id: 2, pts: [0, 9, 20, 9, 20, 12, 0, 12], top: 8 }, a = wallHit([r, back], eye, { x: 0, y: -.05, z: 1 }, 13), b = wallHit([r, back], eye, { x: 0, y: .3, z: 1 }, 13); assert.ok(a.z < 5 && a.nz < 0); assert.ok(Math.abs(b.z - 9) < 1e-9); assert.equal(b.rec, back);
 });
 test('paint spreads with distance in steps, and every spot has a drawing', () => { assert.equal(spreadAt(0, 1), spreadAt(0, 1.4)); assert.ok(spreadAt(1, REACH) > spreadAt(1, 1) * 1.5 && spreadAt(1, REACH) < spreadAt(1, 1) * 2.2); for (let c = 0; c < 32; c++) for (const r of [0, .2, .9]) assert.ok(vary(c, r) >= 0 && vary(c, r) < 48); });
+
+test('paint keeps off the glass: under the sill or on the bare wall between two windows, and never on the front door', () => {
+  const t = tile('capetown/t_1_5.json'), l = setup(t); assert.ok(l.length > 200); let seen = 0;
+  for (const [x, y, z, , w, h] of l) {
+    let hit = null; for (const b of t.buildings) { const p = b.p; let A = 0, far = -1, long = 0; for (let i = 0, m = p.length / 2; i < m; i++) { const j = (i + 1) % m, L = Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]); A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; if (L > long) { long = L; far = i; } }
+      for (let i = 0, m = p.length / 2; i < m; i++) { const j = (i + 1) % m, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, dx = p[j * 2] / 10 - ax, dz = p[j * 2 + 1] / 10 - az, L = Math.hypot(dx, dz); if (L < 3.4) continue; const u = ((x - ax) * dx + (z - az) * dz) / L / L; if (u < 0 || u > 1) continue; if (Math.abs(Math.hypot(ax + dx * u - x, az + dz * u - z) - .045) < 1e-3) hit = { b, u: u * L, L, front: i === far, G: glassOf(b, b.h, Math.abs(A) / 200) }; } }
+    if (!hit) continue; seen++; const bays = Math.max(1, Math.round(hit.L / 2.95)), bw = hit.L / bays, off = hit.u / bw % 1, gap = Math.min(off, 1 - off) * bw;
+    assert.ok(y - 5 + h <= hit.G.sill + .05 || w / 2 + gap <= hit.G.pier / 2 + .2, JSON.stringify([hit.b.id, y - 5, h, hit.G, gap, w])); if (hit.front) assert.ok(Math.abs(hit.u - (Math.floor(bays / 2) + .5) * bw) >= w / 2 + 1);
+  } assert.ok(seen > 200);
+});

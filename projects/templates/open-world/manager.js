@@ -99,6 +99,8 @@ import { Ranger } from './ranger.js';
 const smooth01 = v => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const BUDGET = { loadRadius: 1700, unloadRadius: 2300, maxTiles: 26, maxFetch: 3, nearIn: 340, nearOut: 430, midIn: 1100, midOut: 1250, jobMs: 5, edits: 400, actors: 700 };
+/* the flats outside Cape Town (homeplan.js), in degrees */
+const BEDS = [{ lat: -26.19222, lon: 28.03561 }, { lat: -29.85084, lon: 31.0374 }];
 const START = { lat: -33.9206, lon: 18.4233 };          // Company's Garden / Adderley Street, with Table Mountain behind
 const ASSETS = { tree: [0x4d6b3a, 3.2], lamp: [0x3a3a3c, 4.6], bench: [0x8a6a4a, 0.5], cone: [0xe0662b, 0.7], crate: [0x9a7b52, 1.0] };
 
@@ -301,12 +303,13 @@ export class GeoWorld {
       const a = this.a, saved = o.resume ? Storage.load() : null;
       const man = await this.provider.getManifest(); await this.provider.getNational(); await this.wilds.ensureRoads(); await this.land.open();
       this.manifest = man;
-      const resumeHome=(saved?.upstairs || (!saved && o.resume)) && o.lat==null && !o.region && !this.profile;
+      /* you always wake up at home, in the city you were last in, while the streets outside are still being laid */
+      const atHome=o.resume && o.lat==null && !o.region && !this.profile, base=atHome && saved?.lat!=null ? BEDS.find(b=>Math.hypot(b.lat-saved.lat,b.lon-saved.lon)<.45) : null, resumeHome=atHome && !base;
       let lat = o.lat, lon = o.lon; if (saved && lat == null) { lat = saved.lat; lon = saved.lon; }
       if (lat == null) { lat = START.lat; lon = START.lon; }
       if (!this.active) this.enter();
       if (saved) { this.edits = saved.edits || this.edits; this.storeStates=saved.storeStates||{}; this.broken=saved.broken||{}; this.storeState=saved.storeState||null; }
-      if(resumeHome){ lat=BREE.lat; lon=BREE.lon; }
+      if(resumeHome){ lat=BREE.lat; lon=BREE.lon; } else if(base){ lat=base.lat; lon=base.lon; }
       await this.setFrame(lat, lon, o.region);
       if (this.profile) { a.name = this.profile.name; a.env.set({ time: this.profile.time }); a.ui.brand(); }
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
@@ -314,7 +317,7 @@ export class GeoWorld {
       if (saved && saved.time != null) a.env.set({ time: saved.time });
       if (saved && saved.car && this.region) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
       if (saved && saved.yaw != null) this.walker.yaw = saved.yaw;
-      this.driving = !!(saved && saved.car && saved.car.driving && this.region);
+      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome); this.toKerb = atHome && !!saved; this.toBed = base ? 40 : 0;
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
       materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
@@ -369,6 +372,11 @@ export class GeoWorld {
     this.a.camera.near=.4; this.a.camera.updateProjectionMatrix();
     this.home.dispose(); this.home=null; this.homes.wall();
     this.hud.querySelector('#ghome').textContent='Home';
+  }
+  /* at the start: up to your own flat as soon as the building stands, and your car waits outside the door */
+  wakeAtHome(dt) {
+    if (this.toBed > 0) { this.toBed -= dt; const L = this.homes.L; if (this.home) this.toBed = 0; else if (L) { this.toBed = 0; this.homes.enter(); this.homes.stand(L, 0, -6.06, 0); this.homes.up(); } }
+    if (this.toKerb && this.home && !this.driving) { if (this.life.toKerb(this.home.returnTo || this.walker)) this.toKerb = false; }
   }
   upstairs() {
     if (this.home) return; // preserve the current suite and exact street return point
@@ -516,7 +524,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -672,7 +680,7 @@ export class GeoWorld {
     if (!data.country && this.region.bbox && !this.profile) { const J = this.edgeOf(t, at); if (J) data = joinEdge(data, J.land, J.inside); yield; }
     if (data.country && data.town && !this.profile) data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), most: 900 });
     if (hf.baked) meetDecks(hf, data); else carveRoads(hf, data); hf.metro = data.country||this.regionKey==='johannesburg'||this.regionKey==='durban'; yield;
-    if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; if (!this.profile && this.regionKey !== 'robben') data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T) }); yield; }
+    if (!data.country) { data = clearRoads(data, at, b => icon(b) || b.am === 'fuel' || b.id === 172893308 || b.id === 1125233758); yield; if (!this.profile && this.regionKey !== 'robben') data = yield* fillSteps(data, at, { style: this.land.style, hard: this.venues.hard(t.ox, t.oz, this.T), calm: this.regionKey === 'capetown' ? [-1200 - t.ox, 4500 - t.oz, 1350] : null });   /* the old centre of Cape Town is mapped to the last wall: its gaps are real squares */ yield; }
     { const s = assembleStations(data, at, icon); t.stations = s.sites; data = s.data; }
     if(!hf.metro) hf.enableDetail(t.ox, t.oz, this.summit.detail); else if (data.heights?.fine && this.wilds.crag(hf, data.heights, t.ox, t.oz)) hf.metro = false; yield;
     // the cities' own files have no railway: it comes from the country data, so a train there runs on rails too
@@ -936,7 +944,7 @@ export class GeoWorld {
         if (!this.home) this.say('Hold C to dive · F for a speedboat');
       }
       this.car.apply(this.origin.x, this.origin.z);
-      this.trespass.update(dtc); this.ko.update(dtc); this.homes.update(dtc); this.indoors.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
+      this.trespass.update(dtc); this.ko.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
       { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : this.grassKind(x, z) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 

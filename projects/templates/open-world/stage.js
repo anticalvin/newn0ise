@@ -150,9 +150,10 @@ export class Stage {
   constructor(world, base) { this.w = world; this.kit = new Kit(base); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })); }
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
-    const w = this.w; if (!w.surfaceOn) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [], strip = w.venues.open(ox, oz, w.T);
+    const w = this.w, G = t.props; if (!w.surfaceOn) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [], strip = w.venues.open(ox, oz, w.T);
     w.life.stalls.of(t); const free = (x, z) => !strip?.(x + ox, z + oz) && !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !w.life.stalls.door(x + ox, z + oz, 1.2) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     const L = yield* layout({ ...t.data, prov: provinceOf(...Object.values(w.latLon(ox + w.T / 2, oz + w.T / 2)).slice(0, 2)), docks: w.venues.docks(ox, oz, w.T) }, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || [], 3700, 7600, 1500, (w.venues.lots || []).filter(l => l.x > ox && l.z > oz && l.x < ox + w.T && l.z < oz + w.T).map(l => ({ ...l, x: l.x - ox, z: l.z - oz })), b => { const r = w.bi.byId.get(b.id), I = r && w.indoors?.info(r), on = d => d && { ...d, x: d.x - ox, z: d.z - oz }; return I ? { front: on(I.f), back: on(I.back) } : null; }); if (!t.props) return;
+    if (t.props !== G) return;   /* the tile was let go while its street was being thought out */
     const S = { t, L, cells: new Map(), boxes: new Map(), floors: new Map(), rooms: [], group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     /* a walled yard is mown: nothing grows wild in it */
     for (const s of L.spots) for (let a = Math.floor((s.x - s.r) / 16); a <= Math.floor((s.x + s.r) / 16); a++) for (let b = Math.floor((s.z - s.r) / 16); b <= Math.floor((s.z + s.r) / 16); b++) { const k = a + ',' + b; (S.grid.get(k) || S.grid.set(k, []).get(k)).push(s); }
@@ -164,7 +165,8 @@ export class Stage {
     if (laid) for (const f of [w.grass, w.blades]) if (f) f.key = '';
     if (laid && t.flora && t.plant) (t.later ||= []).push(t.plant());   // the plants were here first: set them out again round the new ground
     yield; { const g = ribbons([...L.strips, ...(t.stoeps || [])], H); if (g) { const m = S.strips = new THREE.Mesh(g, this.ground ||= pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.receiveShadow = true; m.name = 'paths'; m.userData.shared = true; S.group.add(m); } } yield;
-    this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) { this.solid(S); this.fell(S); } }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
+    if (t.props !== G) { S.strips?.geometry.dispose(); return; }
+    this.sets.set(t.key, S); G.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) { this.solid(S); this.fell(S); } }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
     this.count();
   }
   count() { let s = 0, n = 0, v = 0; for (const S of this.sets.values()) { s += S.L.spots.length; for (const q of S.L.items) q[7] ? v++ : n++; } Object.assign(this.stats, { scenes: s, things: n, walls: v }); }

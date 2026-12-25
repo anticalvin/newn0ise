@@ -18,13 +18,18 @@ export const CSS = `#za-play .w-wheel{position:relative;width:min(560px,78vmin);
 #za-play .w-foot{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}#za-play .w-foot button{min-height:44px;padding:0 18px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff30}`;
 
 export class Wheel {
-  constructor(play) { this.p = play; this.hot = null; addEventListener('pointermove', e => { if (play.panel !== 'wheel' || !this.el) return; const r = this.el.getBoundingClientRect(), i = slotAt(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, this.ids.length, r.width * .16); if (i !== null) this.point(i); }); }
+  constructor(play) { this.p = play; this.hot = null; addEventListener('pointermove', e => { if (play.panel !== 'wheel' || !this.el) return; const r = this.el.getBoundingClientRect(), n = this.ids.length;
+      /* the mouse steers from the middle, wherever its arrow happens to be when the wheel opens; once the arrow is over the ring, the arrow itself points */
+      const v = this.aim ||= { x: 0, y: 0 }; v.x += e.movementX || 0; v.y += e.movementY || 0; const l = Math.hypot(v.x, v.y); if (l > 90) { v.x *= 90 / l; v.y *= 90 / l; }
+      const X = e.clientX - r.left - r.width / 2, Y = e.clientY - r.top - r.height / 2, over = !document.pointerLockElement && Math.hypot(X, Y) < r.width * .5, i = over ? slotAt(X, Y, n, r.width * .16) : slotAt(v.x, v.y, n, 22); if (i !== null) { this.point(i); this.flick = true; } });
+    /* a click anywhere off the ring takes what is lit up */
+    play.modal.addEventListener('click', e => { if (play.panel === 'wheel' && this.el && !e.target.closest('button') && !this.el.contains(e.target)) { e.stopPropagation(); this.take(); } }); }
   /* two pages: what you fight with, and what you carry */
   get ids() { return this.items ? ITEMS : RING; }
   flip(to = !this.items) { if (to === this.items) return; this.items = to; this.p.w.a.fx?.play?.('click', .6); this.p.w.a.hap?.(); this.draw(); }
   /* what a slot says in the middle */
   about(id) { const w = this.p.w, A = w.brawl.arsenal; if (this.items) return ITEM[id]; if (id === 'fists') return ['Hands', 'Punch, block and roll']; const n = A.has(id) ? of(id, w.life.smith.kit(id).model).name : names[WEAPONS.indexOf(id)]; if (!A.has(id)) return [n, 'Not yours yet · R ' + PRICES[WEAPONS.indexOf(id)]]; const s = A.ammo[id], on = Object.values(w.life.smith.kit(id).on).map(m => MODS[m].name); return [n, `${of(id, w.life.smith.kit(id).model).note} · ${s.mag} loaded, ${s.reserve} spare` + (on.length ? ' · ' + on.length + (on.length > 1 ? ' parts' : ' part') : '')]; }
-  open() { const id = this.p.w.brawl.weapon; this.items = id === 'fists' ? !!this.items && !this.p.w.brawl.lock : ITEMS.includes(id); this.t = performance.now(); this.draw(); }
+  open() { const id = this.p.w.brawl.weapon; this.items = id === 'fists' ? !!this.items && !this.p.w.brawl.lock : ITEMS.includes(id); this.t = performance.now(); this.aim = null; this.flick = false; this.draw(); }
   draw() {
     const p = this.p, w = p.w, A = w.brawl.arsenal, L = this.ids, n = L.length, cur = L.indexOf(w.brawl.weapon); this.hot = null;
     const slot = (id, i) => { const a = i / n * Math.PI * 2, item = this.items || id === 'fists', has = item || A.has(id), s = A.ammo[id], name = this.items ? ITEM[id][0] : id === 'fists' ? 'Hands' : s ? s.mag + ' / ' + s.reserve : 'R ' + PRICES[i]; return `<button type="button" class="w-slot${has ? '' : ' no'}" data-slot="${i}" data-act="equip:${id === 'fists' ? 'hands' : id}" aria-label="${this.about(id).join(', ')}" style="left:${(50 + Math.sin(a) * 34.5).toFixed(2)}%;top:${(50 - Math.cos(a) * 34.5).toFixed(2)}%">${item ? `<svg viewBox="0 0 46 46" aria-hidden="true">${ITEM[id][2]}</svg>` : '<img alt="" hidden>'}<span>${i + 1} · ${name}</span></button>`; };
@@ -45,5 +50,5 @@ export class Wheel {
   step(d) { this.point(((this.hot ?? 0) + d + this.ids.length) % this.ids.length); }
   take(i = this.hot) { const id = this.ids[i]; if (id) this.p.select(id === 'fists' ? 'hands' : id); }
   /* Q let go: a held key chooses what you point at, a tap leaves the wheel open */
-  release() { if (this.p.panel === 'wheel' && performance.now() - this.t > 260 && this.moved) this.take(); }
+  release() { if (this.p.panel === 'wheel' && (this.flick || performance.now() - this.t > 260) && this.moved) this.take(); }
 }

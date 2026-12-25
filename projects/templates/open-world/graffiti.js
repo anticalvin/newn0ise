@@ -3,6 +3,7 @@
 // walls(), wallHit() and cellsOf() are pure, so node can test them.
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
+import { glassOf } from './buildings.js';
 
 const G = Object.fromEntries(Object.entries({
   A: '0,1 .5,0 1,1|.2,.64 .82,.6', B: '.1,0 .1,1|.1,0 .82,.08 .8,.42 .15,.48 .98,.58 .9,.95 .1,1', C: '.95,.15 .5,0 .05,.3 .05,.7 .5,1 .95,.85', D: '.1,0 .1,1|.1,0 .7,.06 1,.5 .7,.94 .1,1', E: '.95,0 .1,.02 .08,.98 .95,1|.1,.5 .75,.48',
@@ -56,17 +57,20 @@ const PLAIN = /industrial|warehouse|retail|commercial|parking|garage|service|sup
 /* walls worth painting in a tile: [x, y, z, yaw, width, height, cell]. `open(x, z)` is true where nothing is built; alleys and blank commercial sides get most of it. */
 export function walls(tile, H, open, spared = () => false, max = 560) {
   const out = []; for (const b of tile.buildings) {
-    if (b.h < 2.8 || b.mh || SPARED.test(b.k || '') || spared(b.id)) continue; const p = b.p, n = p.length / 2, plain = PLAIN.test(b.k || ''), id = b.id % 1000003; let A = 0, made = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const s = A > 0 ? 1 : -1; if (Math.abs(A) / 200 < 45) continue;
+    if (b.h < 2.8 || b.mh || SPARED.test(b.k || '') || spared(b.id)) continue; const p = b.p, n = p.length / 2, plain = PLAIN.test(b.k || ''), id = b.id % 1000003; let A = 0, made = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const s = A > 0 ? 1 : -1; if (Math.abs(A) / 200 < 45) continue; const G = glassOf(b, b.h, Math.abs(A) / 200); let long = 0, enter = -1; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]); if (l > long) { long = l; enter = i; } }
     for (let i = 0; i < n && made < 5; i++) {
       const j = (i + 1) % n, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, dx = p[j * 2] / 10 - ax, dz = p[j * 2 + 1] / 10 - az, L = Math.hypot(dx, dz); if (L < 3.4) continue; const nx = s * dz / L, nz = -s * dx / L, mx = ax + dx / 2, mz = az + dz / 2; if (mx < 2 || mz < 2 || mx > 998 || mz > 998 || !open(mx + nx * .7, mz + nz * .7)) continue;
       const alley = !open(mx + nx * 5.5, mz + nz * 5.5) || !open(mx + nx * 3.2, mz + nz * 3.2), want = alley ? .92 : plain ? .72 : b.h > 9 ? .3 : .13; if (h1(id, i, 211) > want) continue;
       const k = Math.min(alley || plain ? 4 : 2, Math.floor(L / 4.5) || 1); for (let q = 0; q < k; q++) {
-        const r = t => h1(id, i * 7 + q, t), kind = r(223), c = kind < .62 ? Math.floor(r(227) * 15) : kind < .9 ? 15 + Math.floor(r(227) * 11) : 26 + Math.floor(r(227) * 6), w = Math.min(L / k - .3, c < 15 ? 1.3 + r(229) * 1.5 : c < 26 ? 2.4 + r(229) * 1.4 : 4.2 + r(229) * 1.6); if (w < 1.1) continue; const h = w / 2, u = (q + .5) / k + (r(233) - .5) * Math.max(0, L / k - w - .3) / L, x = ax + dx * u, z = az + dz * u, e = w / 2 / L;
-        const g = [-1, 0, 1].map(t => H(ax + dx * (u + e * t) + nx * .3, az + dz * (u + e * t) + nz * .3)), top = Math.max(...g); if (top - Math.min(...g) > .5 || !open(x + nx * .7, z + nz * .7)) continue; const y = top + (c < 15 ? .5 + r(239) * .8 : .12 + r(239) * .25); if (y + h > top + b.h - .3) continue; out.push([x + nx * .045, y, z + nz * .045, Math.atan2(nx, nz), w, h, c]); made++;
+        const r = t => h1(id, i * 7 + q, t), kind = r(223), c = kind < .62 ? Math.floor(r(227) * 15) : kind < .9 ? 15 + Math.floor(r(227) * 11) : 26 + Math.floor(r(227) * 6); let w = Math.min(L / k - .3, c < 15 ? 1.3 + r(229) * 1.5 : c < 26 ? 2.4 + r(229) * 1.4 : 4.2 + r(229) * 1.6); if (w < 1.1) continue;
+        /* never over a window or a door: small enough to go under the sill, or on the bare wall between two windows */
+        const bays = Math.max(1, Math.round(L / 2.95)), bw = L / bays; let u = (q + .5) / k + (r(233) - .5) * Math.max(0, L / k - w - .3) / L, low = false; if (G.sill > .75) { w = Math.min(w, (G.sill - .16) * 2); low = true; } else if (G.pier > .95) { w = Math.min(w, G.pier); u = Math.max(1, Math.min(bays - 1, Math.round(u * bays))) / bays; if (bays < 2) continue; } else continue;
+        if (w < 1.1) continue; if (i === enter && Math.abs(u * L - (Math.floor(bays / 2) + .5) * bw) < w / 2 + 1.05) continue; const h = w / 2, x = ax + dx * u, z = az + dz * u, e = w / 2 / L;
+        const g = [-1, 0, 1].map(t => H(ax + dx * (u + e * t) + nx * .3, az + dz * (u + e * t) + nz * .3)), top = Math.max(...g); if (top - Math.min(...g) > .5 || !open(x + nx * .7, z + nz * .7)) continue; const y = low ? top + .1 + r(239) * Math.max(0, G.sill - h - .14) : top + (c < 15 ? .5 + r(239) * .8 : .12 + r(239) * .25); if (y + h > top + b.h - .3) continue; out.push([x + nx * .045, y, z + nz * .045, Math.atan2(nx, nz), w, h, c]); made++;
       }
     }
     if (out.length >= max) break;
-  } return out;
+  } return out.slice(0, max);
 }
 /* the wall a ray meets: footprints are vertical, so this is a flat sum. records are BuildingIndex rows ({pts, b}). Returns { d, x, y, z, ax, az, bx, bz, u (metres along), L, nx, nz } or null. */
 export function wallHit(records, o, d, max = 6) {

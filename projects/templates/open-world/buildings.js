@@ -157,6 +157,12 @@ export function footprintGroundMin(xs, zs, height, seed = 1e9) {
 /* Geometry for the buildings of one tile. filter(b) can drop some (skyline LOD, the interactive store, authored landmarks).
    Parts replace the outline when present. mid=true builds massing only (no roof forms), for the mid LOD ring. Returns {geometry, count, triangles, parts} or null. */
 /* What kind of building it is, from its mapped use, height and size; its own number decides between the likely ones. */
+/* where the glass is on a wall, by the same rules the facade shader draws it (finish.js): the sill you can paint under, and how much bare wall stands between two windows. b is a building record, h its height */
+export function glassOf(b, h, area) {
+  const st = facadeStyle(b, h, area), sd = hash(b.id * 31 + 7), rows = st === 8 ? 1 : Math.max(1, Math.floor(h / 3.25 + .5)), H = h / rows, shop = rows >= 3 && st !== 6 && st !== 7;
+  const [hw, lo] = st === 0 ? [9, .92] : st === 1 ? [9, 0] : st === 2 ? [.5 + .12 * sd, .72] : st === 3 ? [.74 + .22 * sd, .9] : st === 4 ? [1.06, .42] : st === 5 ? [1.12, .06] : st === 6 ? [1.02, .92] : st === 8 ? [.46 + .1 * sd, 1.55] : [.95, H - 1.35];
+  return { sill: shop ? 0 : Math.max(0, lo - .1), pier: Math.max(0, 2.95 - 2 * (shop ? 1.36 : hw) - .3), bay: 2.95, H };
+}
 export function facadeStyle(b, h, area, tile = {}) {
   const k = b.k, r = hash(b.id * 17 + 3), pick = o => { let t = r * o.reduce((a, q) => a + q[1], 0); for (const [s, w] of o) if ((t -= w) <= 0) return s; return o[0][0]; };
   if (k === 'industrial' || k === 'warehouse' || k === 'garage' || k === 'shed' || k === 'garages') return h > 10 && area < 900 ? 3 : 7; if (/^(church|cathedral|chapel)$/.test(k)) return 8; if (/^(mosque|temple|synagogue)$/.test(k)) return 2;
@@ -320,8 +326,16 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           diffuseColor.rgb = mix(diffuseColor.rgb, sd, sandy); rockUp = sandy * near * (1. - tide) * (dent * .05 + rip * .004 * fine); }
         // City ground: concrete pavers and tar where the map is built up solid, worn earth along the edges. The surface raster (surface.js) says where.
         vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float hard = smoothstep(.42, .58, gr.r), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
-        if (hard > 0.) { vec2 pv = gp * vec2(1.65, 1.65); float block = step(.52, gn(gp * .021)); pv.x += .5 * mod(floor(pv.y), 2.) * block; vec2 pe = abs(fract(pv) - .5); float joint = smoothstep(.455, .49, max(pe.x, pe.y)) * (1. - smoothstep(14., 46., far)), tone = gh(floor(pv));
-          vec3 slab = mix(vec3(.205, .2, .19), vec3(.235, .185, .15), block * .8) * (.82 + .2 * tone * near + .3 * gn(gp * .37) + .12 * gn(gp * 6.)); slab *= 1. - .5 * joint; slab *= 1. - .3 * smoothstep(.6, .78, gn(gp * .55 + 31.)); 
+        if (hard > 0.) {
+          // Four finishes, laid in patches the size of a plot with a ragged edge, so no two yards read the same: rolled tar with mends and cracks, poured concrete in bays, small brick, and swept gravel.
+          vec2 plot = floor(gp / vec2(41., 34.) + (vec2(gn(gp * .06), gn(gp * .06 + 5.)) - .5) * .35); float pick = gh(plot * 1.7 + 3.), fine = 1. - smoothstep(9., 34., far), mott = gn(gp * .37), grit = gh(floor(gp * 46.)) - .5;
+          vec3 tar = vec3(.098, .098, .1) * (.84 + .34 * mott + .12 * gn(gp * 5.) + .34 * grit * fine); float mend = step(.94, gh(floor(gp / vec2(3.1, 2.3)) + 9.)) * (1. - smoothstep(30., 110., far)); tar *= 1. - .2 * mend; { float cw = gn(gp * .55 + 2.) + .22 * gn(gp * 3.7); tar *= 1. - .3 * fine * (1. - smoothstep(.004, .018, abs(cw - .62))) * step(.58, gn(gp * .13 + 11.)); }
+          vec2 by = gp / 3.2, bf = abs(fract(by) - .5); vec3 con = vec3(.2, .194, .18) * (.86 + .12 * gh(floor(by)) + .16 * mott + .05 * gn(gp * 9.) + .1 * grit * fine); con *= 1. - .34 * smoothstep(.487, .497, max(bf.x, bf.y)) * (1. - smoothstep(20., 70., far));
+          vec2 bq = gp * vec2(4.4, 8.8); bq.x += .5 * mod(floor(bq.y), 2.); vec2 be = abs(fract(bq) - .5); vec3 brk = mix(vec3(.225, .135, .098), vec3(.175, .118, .092), mott) * (.86 + .3 * (gh(floor(bq)) - .3) * fine); brk *= 1. - .38 * smoothstep(.4, .48, max(be.x, be.y * .94)) * (1. - smoothstep(5., 20., far));
+          vec3 grv = mix(uSoil * uSoil * 1.15, vec3(.17, .158, .138), .6) * (.82 + .3 * mott + .5 * grit * fine);
+          vec3 slab = pick < .36 ? tar : pick < .66 ? con : pick < .84 ? brk : grv; slab *= 1. - .22 * smoothstep(.6, .78, gn(gp * .55 + 31.)) * (1. - smoothstep(25., 90., far));
+          // the pavement itself: pale poured flags with a joint every metre and a half, chipped, patched and darker by the wall
+          float walk = smoothstep(.4, .6, texture2D(uGround, vLocal.xz / 1000.).a); if (walk > 0.) { vec2 fl = gp / 1.5, fe = abs(fract(fl) - .5); vec3 pav = vec3(.205, .198, .182) * (.86 + .13 * gh(floor(fl)) * (1. - smoothstep(18., 60., far)) + .18 * mott + .08 * gn(gp * 7.) + .09 * grit * fine); pav *= 1. - .3 * smoothstep(.478, .494, max(fe.x, fe.y)) * (1. - smoothstep(12., 40., far)); pav = mix(pav, tar * 1.25, .8 * step(.93, gh(floor(gp / vec2(3.1, 2.3)) + 4.))); slab = mix(slab, pav, walk); }
           if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
           diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));

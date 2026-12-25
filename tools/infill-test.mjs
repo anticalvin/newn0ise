@@ -33,3 +33,8 @@ test('the proving ground is on open land: no mapped road or runway crosses it, a
 test('the sea is deeper than its surface, the beach meets it without a step, and dry land is untouched', async () => {
   const { seabed } = await import('../projects/templates/open-world/wilds.js'); assert.equal(seabed(40), 40); assert.equal(seabed(1), 1); assert.ok(seabed(0) < -3); assert.ok(Math.abs(seabed(.999) - 1) < .01); assert.equal(seabed(-60), -30); let last = 9; for (let h = 2; h > -8; h -= .1) { const y = seabed(h); assert.ok(y <= last); last = y; }
 });
+
+test('a works area with streets and no buildings fills up, but squares with footpaths and the mapped old centre stay open', () => {
+  const { d, H } = load('capetown/t_1_4.json'), q = fillStreets(d, H), add = q.buildings.filter(b => b.hs === 'infill'); assert.ok(add.length > 110, add.length); assert.equal(new Set(q.buildings.map(b => b.id)).size, q.buildings.length);
+  const calm = fillStreets(d, H, { calm: [500, 500, 900] }).buildings.filter(b => b.hs === 'infill'); assert.ok(calm.length < 10, calm.length); assert.deepEqual(fillStreets(d, H), q);
+});

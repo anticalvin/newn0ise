@@ -119,11 +119,11 @@ export class SurfaceMap {
   }
   /* the ground of every yard at once: f(x, z) gives its class or 0. Roads, pavements, paths, buildings and water stay as they are */
   paint(tk, f) { const t = this.tiles.get(tk); if (!t) return false; let hit = false; for (let j = 0; j < t.n; j++) for (let i = 0; i < t.n; i++) { const q = j * t.n + i, g = t.g[q]; if (g !== SURF.NONE && g !== SURF.PLAZA && g !== SURF.GREEN) continue; const c = f((i + .5) * CELL, (j + .5) * CELL); if (c && c !== g) { t.g[q] = c; hit = true; } } return hit; }
-  /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls) */
+  /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls), blue under forecourts, alpha where it is a pavement */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, d = new Uint8Array(n * n * 4);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD && !t.rural) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
-      if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; }
+      if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; if (c === SURF.PAVEMENT) d[q * 4 + 3] = 255; }
     return { n, data: d };
   }
   stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }
