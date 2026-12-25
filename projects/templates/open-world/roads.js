@@ -78,21 +78,25 @@ export class RoadGraph {
     return best;
   }
   /* A* over loaded edges (cars only unless walk). Returns [{x,z}] or null. */
-  route(from, to, { walk = false, maxNodes = 8000 } = {}) {
+  route(from, to, { walk = false, maxNodes = 24000 } = {}) {
     const a = this.nearest(from.x, from.z, 180, !walk), b = this.nearest(to.x, to.z, 180, !walk);
     if (!a || !b) return null;
     const start = a.t < 0.5 ? a.edge.a : a.edge.b, goal = b.t < 0.5 ? b.edge.a : b.edge.b;
-    const open = new Map([[start.k, { n: start, g: 0, f: 0, from: null }]]), closed = new Set(); let count = 0;
-    while (open.size && count++ < maxNodes) {
-      let cur = null; for (const o of open.values()) if (!cur || o.f < cur.f) cur = o;
+    /* the open ends, cheapest first, in a binary heap. A node reached again more cheaply goes in twice; the dearer one is skipped when it comes up */
+    const heap = [], best = new Map([[start.k, 0]]), closed = new Set(); let count = 0;
+    const put = o => { let i = heap.length; heap.push(o); while (i) { const p = (i - 1) >> 1; if (heap[p].f <= o.f) break; heap[i] = heap[p]; i = p; } heap[i] = o; };
+    const take = () => { const top = heap[0], o = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && heap[c + 1].f < heap[c].f) c++; if (heap[c].f >= o.f) break; heap[i] = heap[c]; i = c; } heap[i] = o; } return top; };
+    put({ n: start, g: 0, f: 0, from: null });
+    while (heap.length && count < maxNodes) {
+      const cur = take(); if (closed.has(cur.n.k)) continue; count++;
       if (cur.n === goal) { const out = []; for (let o = cur; o; o = o.from) out.push({ x: o.n.x, z: o.n.z }); return out.reverse(); }
-      open.delete(cur.n.k); closed.add(cur.n.k);
+      closed.add(cur.n.k);
       for (const e of cur.n.edges) {
         if (!walk && !e.cls.car) continue; if (this.closed.has(e.way)) continue;
         if (!walk && direction(e.r) * (e.a === cur.n ? 1 : -1) < 0) continue;
         const nb = e.a === cur.n ? e.b : e.a; if (closed.has(nb.k)) continue;
-        const g = cur.g + e.len / (walk ? 1.5 : e.cls.speed), prev = open.get(nb.k);
-        if (!prev || g < prev.g) open.set(nb.k, { n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 30), from: cur });
+        const g = cur.g + e.len / (walk ? 1.5 : e.cls.speed), had = best.get(nb.k);
+        if (had === undefined || g < had) { best.set(nb.k, g); put({ n: nb, g, f: g + Math.hypot(nb.x - goal.x, nb.z - goal.z) / (walk ? 1.5 : 30), from: cur }); }
       }
     }
     return null;
