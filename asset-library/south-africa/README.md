@@ -174,8 +174,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [141-noir-industrial-vignettes](packs/141-noir-industrial-vignettes.zip) | 16 original violet noir scene fragments and visual pieces | 16 |
 | [142-violet-foliage-scenes-part01](packs/142-violet-foliage-scenes-part01.zip) | Three original fictional violet foliage cinematic stage compositions (part 01 of 02) | 2 |
 | [142-violet-foliage-scenes-part02](packs/142-violet-foliage-scenes-part02.zip) | Three original fictional violet foliage cinematic stage compositions (part 02 of 02) | 1 |
+| [143-woodstock-working-corridors](packs/143-woodstock-working-corridors.zip) | 36 original Woodstock period frontage, trade microdetail and three street studies | 36 |
+| [144-salt-river-workshop-edges](packs/144-salt-river-workshop-edges.zip) | 38 original Salt River workshop and industrial street edge modules and studies | 38 |
+| [145-jozi-retail-corridors](packs/145-jozi-retail-corridors.zip) | 45 original Gauteng retail corridor signage, notices, shutters and pavements | 45 |
+| [146-durban-market-edges](packs/146-durban-market-edges.zip) | 38 original Durban trade and market-edge scenery with opening/closing studies | 38 |
+| [147-street-service-patina](packs/147-street-service-patina.zip) | 42 original region-aware maintained and worn service hardware exterior art | 42 |
+| [148-working-industrial](packs/148-working-industrial.zip) | 40 original lawful working industrial and freight/repair interior scenery | 40 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5020 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5259 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -248,3 +254,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Violet Hours Wave 24B](references/SA-VIOLET-HOURS-WAVE24B.md) and [model index](references/SA-WAVE24B-MODEL-INDEX.csv) add 90 original static fictional scene and prop models including 13 atmospheric scene studies; 18 warehouse stages/components, 24 abandoned rooms/modules, 32 fictional story objects and decorative accents, 16 violet noir vignette fragments/components. Warehouse stages are divided into two complete archive parts (138-warehouse-stages-part01–02); extract both into the same folder. Static cinematic art only, not runtime integration or functional installations.
 
 [Three violet foliage stage studies, Wave 24C](references/SA-WAVE24C-MODEL-INDEX.csv) are authored fictional scene-art candidates with dense stylized foliage and decorative violet color, not functioning installations. Extract both archive parts (142-violet-foliage-scenes-part01–02) together. All three native roundtrips exact.
+
+[The Working Street Wave 24](references/SA-THREE-CITY-STREET-EDGES.md) and [model index](references/SA-WAVE24-MODEL-INDEX.csv) add 239 original editable regional asset outputs: 36 Woodstock main road frontage, 38 Salt River workshop edges, 45 Johannesburg retail corridors, 38 Durban market trade/clean-up edges, 42 street service patina and 40 ordinary working industrial modules. Locally informed representative scene assemblies and clear route/host-placement rules are included; selected static art only, no gameplay integrations.
