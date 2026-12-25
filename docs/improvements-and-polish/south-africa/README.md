@@ -3,6 +3,9 @@
 A living, additive design and engineering handoff for agents working on the open-world South Africa experience. These notes communicate the creator's playtest feedback, desired outcomes, verified source limitations and candidate architecture. They are **not** a record of implemented fixes and do not require replacing stable existing systems indiscriminately.
 
 ## Start here
+
+**Latest playtest priority:** [Boxing Day — encounters, continuity & tangible streets](2026-12-26-encounters-continuity.md): police vehicle/wall collisions, persistent NPCs and knockouts, umbrella flicker and silhouette-preserving LOD, proper hospital arrival, active stalls, real storefronts, physical props, fence/room clearance and faster vehicles countrywide. Start here for the current reported issues; reconcile older notes against current code.
+
 1. [Christmas playtest V2: Backyards, Alleys & Encounters](2026-12-25-christmas-playtest.md) — 18 reported defects/requirements; prioritize recurring knockout, occlusion, input lock, parcel quality and interior tactility.
 2. [The 100× living world roadmap](2026-12-25-living-world-roadmap.md) — the new NPC, world-life, physical economy and blank-space proposal, including the single-boundary rule; first prove a whole Woodstock block.
 3. [SOMA Flow](soma-flow/START-HERE.md) and [acceptance matrix](soma-flow/ACCEPTANCE.md) — original movement research and regression contract, not a current bug list. PR #435 landed significant new movement behavior after that snapshot. Check current source before claiming anything is missing. [Portable probe](soma-flow/soma-flow-probe.mjs) and [historical baseline](soma-flow/baseline-probe.json) are retained for comparison, not production tests; run only against a compatible checkout.
