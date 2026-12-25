@@ -91,8 +91,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [78-car-service-wave14](packs/78-car-service-wave14.zip) | 47 vehicle wash, fitment, detailing and workshop site modules | 47 |
 | [79-residential-parcels-wave14](packs/79-residential-parcels-wave14.zip) | 16 regional house-yard assemblies and threshold modules | 16 |
 | [80-apartment-edges-wave14](packs/80-apartment-edges-wave14.zip) | 20 Durban and Gauteng apartments, rowhouses and property modules | 20 |
+| [81-home-interior-wave15](packs/81-home-interior-wave15.zip) | Residential lights, plugs, window treatments, local woven decor and bedroom/living details | 48 |
+| [82-supermarket-wave15](packs/82-supermarket-wave15.zip) | Cold-chain displays, grocery fixtures, checkout and local food/product packages | 50 |
+| [83-fashion-wave15](packs/83-fashion-wave15.zip) | Original static garment display meshes, footwear, accessories, shop and tailoring fixtures | 52 |
+| [84-service-shops-wave15](packs/84-service-shops-wave15.zip) | Salon, barber, laundry and tailoring fixtures plus five regional service-shop fronts | 48 |
+| [85-passenger-interiors-wave15](packs/85-passenger-interiors-wave15.zip) | Train, bus and minibus seating, boarding, fare information, interior fittings and four cutaways | 48 |
+| [86-common-areas-wave15](packs/86-common-areas-wave15.zip) | Regional apartment common areas, stairs, lift lobbies, access galleries, laundry and fixtures | 48 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2468 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2762 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -141,3 +147,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Work, Culture & Destinations Wave 13](references/SA-WORK-CULTURE-DESTINATIONS-RESEARCH.md) connects place-specific exterior and interior candidates to existing frontage, indoor planning, commerce and land-use systems. [Wave 13 model index](references/SA-WAVE13-MODEL-INDEX.csv) maps the new individually editable models.
 
 [Mobility & Property Wave 14](references/SA-MOBILITY-PROPERTY-RESEARCH.md) connects regional vehicle forms, two-wheel worlds, service businesses and residential parcels to current traffic/garage/property systems. [Wave 14 model index](references/SA-WAVE14-MODEL-INDEX.csv) lists all 156 original outputs. Art candidates only; integrate selectively and test in-game.
+
+[Inside the Everyday Wave 15](references/SA-INTERIORS-EVERYDAY-RESEARCH.md) connects home objects, supermarket fixtures and products, fashion/service shops, passenger interiors and apartment circulation to the existing game. [Wave 15 model index](references/SA-WAVE15-MODEL-INDEX.csv) lists 294 new original outputs. Art candidates only, selectively integrate and test.

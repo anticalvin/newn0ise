@@ -1,0 +1,20 @@
+# South Africa — Improvements & Polish
+
+A living, additive design and engineering handoff for agents working on the open-world South Africa experience. These notes communicate the creator's playtest feedback, desired outcomes, verified source limitations and candidate architecture. They are **not** a record of implemented fixes and do not require replacing stable existing systems indiscriminately.
+
+## Start here
+1. [Christmas playtest V2: Backyards, Alleys & Encounters](2026-12-25-christmas-playtest.md) — 18 reported defects/requirements; prioritize recurring knockout, occlusion, input lock, parcel quality and interior tactility.
+2. [The 100× living world roadmap](2026-12-25-living-world-roadmap.md) — the new NPC, world-life, physical economy and blank-space proposal, including the single-boundary rule; first prove a whole Woodstock block.
+3. [SOMA Flow](soma-flow/START-HERE.md) and [acceptance matrix](soma-flow/ACCEPTANCE.md) — original movement research and regression contract, not a current bug list. PR #435 landed significant new movement behavior after that snapshot. Check current source before claiming anything is missing. [Portable probe](soma-flow/soma-flow-probe.mjs) and [historical baseline](soma-flow/baseline-probe.json) are retained for comparison, not production tests; run only against a compatible checkout.
+4. [Six deeper systems audits (25 Dec)](deep-audit-2026-12-25/README.md) — detailed code-based limitations, shared system contracts, identity, population, parcels, economy, interaction and continuity; a research supplement, not implemented features.
+5. [Recognition, reputation & intelligent crowds](2026-12-25-reputation-and-crowds.md) — new player observations about running in place and lane wandering, open-source navigation leads, evolving personal reputation and crime-campaign/free-roam distinction.
+6. [Earlier feedback carry-forward index](earlier-briefs-summary.md) — prior Master V5, AAA, visual identity, housing, controls and world-integrity requirements, with historical status caveats.
+7. [Asset library](../../../asset-library/south-africa/README.md): reusable model catalog, previews, placements and regional research. It is a design-time library; pull selected assets and integrate through the existing runtime, not wholesale.
+
+## How to use
+- Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
+- Preserve user-approved experiences: real terrain and road feel, instant first-person interiors and darker lighting, TV/radio, controller mapping, established save and economy, recent regional asset variation. Fix systemic defects instead of bypassing or flattening them.
+- Resolve blockers first, then implement meaningful incremental checkpoints in parallel only when surfaces are truly independent. Demonstrate real gameplay paths and preserve release checks.
+- Add dated briefs here when new playtest feedback or useful source-backed research warrants it. Link an earlier note rather than copying unchanged briefs again. Distinguish current verified code from proposals and historical baselines. Do not include private user information, third-party copyrighted assets or unlicensed reference imagery.
+
+Latest baseline when these notes were assembled: main through merge #440. The folder and included diagnostic are documentation/authoring only; no runtime integration.

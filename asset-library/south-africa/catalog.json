@@ -16092,9 +16092,1863 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "81-home-interior-wave15",
+      "file": "packs/81-home-interior-wave15.zip",
+      "source": "SA-HOME-INTERIOR-WAVE15.zip",
+      "description": "Residential lights, plugs, window treatments, local woven decor and bedroom/living details",
+      "validation": "48 native exact; 48 documented contact/decorative advisories; 245132 tris",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3322474,
+      "sha256": "a373a043ebe6cc75dcadf24b9daf5b9735ac438c47c33c5ed74e5ac086288c7f",
+      "files": 208,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave15-home-interior/models/HI01-single-round-pin-point.glb",
+          "sha256": "9341b3d06fded831f40fbb1401ef0efa0139737c7f0f7d991821a7748679b9f1",
+          "bytes": 32228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI02-double-mixed-wall-point.glb",
+          "sha256": "4a7d581d7f3141b78c23e82e6b8b1d820eeb271a103add29c9ef400ea45afe0c",
+          "bytes": 50296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI03-two-lever-room-switch.glb",
+          "sha256": "2f2094b90c0f2c9389217e1cf120f28b9b641c17bf6e1ef15aa968da01cbb894",
+          "bytes": 30264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI04-wide-single-switch.glb",
+          "sha256": "039ba73a726d4e43d70c1cd2e3ac6daa3b65532f47b8384d60baaf02032a0a65",
+          "bytes": 21596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI05-household-extension-strip.glb",
+          "sha256": "8363ee61fd50a9b228316e2ddeb191e4f47e79c3a139f073706751b824212670",
+          "bytes": 71288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI06-plug-in-wall-timer.glb",
+          "sha256": "76c1b2b88a8918504c7df2690260740e3eec8b15a022a37e3cbdf2c6ac4702ed",
+          "bytes": 31996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI07-wall-backup-lamp.glb",
+          "sha256": "b64f1b3c0f28d138f4788060dc8d4bf78966bdfef355c1dd43ff9f2adece89ab",
+          "bytes": 66036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI08-rechargeable-room-lantern.glb",
+          "sha256": "799acfc270bdfd8720be0ec6447935d7cc5310c1815d1dd24d8be43ec96f1261",
+          "bytes": 87668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI09-ceiling-rose-led.glb",
+          "sha256": "c8fe2dbdfd136acd0237104535f0b724c32df8a9e09a326a1b9bc7a980dc7e3f",
+          "bytes": 22888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI10-ceiling-oyster-dome.glb",
+          "sha256": "5324b9e4c9b1d919c72467b396ce34ed02c93b5081e2f44e924fa8ae299ad9bf",
+          "bytes": 51164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI11-surface-batten-two-tube.glb",
+          "sha256": "7e4895d37fef42ce8ced0bda718625cf466110ecaa8a3c2403512b9e455b81b9",
+          "bytes": 28948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI12-three-blade-ceiling-fan.glb",
+          "sha256": "dae0c9c2d1a036de8faadc5e9739e54fbb1577b244f4423fed2918f60118ca66",
+          "bytes": 39036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI13-frosted-portrait-sconce.glb",
+          "sha256": "2f17d03b8bcaeea15c55373da6f0d3ebf6baf229dd753bcb2bf3420eb96de792",
+          "bytes": 21560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI14-enamel-cone-pendant.glb",
+          "sha256": "1f86f060edf6fa6c883db82f9fd5310d8938efe862e71cb557d0b332ef14e097",
+          "bytes": 73680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI15-woven-ilala-pendant.glb",
+          "sha256": "7b76a1a75c82c92fe20d690912494042817a231a2cab8fa74b283f99de734779",
+          "bytes": 1026772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI16-turned-ceramic-lamp.glb",
+          "sha256": "7268cd679446fcf7599d579b330475a39a86456b1d8c4e4901d1f039f7788091",
+          "bytes": 157400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI17-wood-tripod-floor-lamp.glb",
+          "sha256": "d3042aee64ab53c9c243cbf1d0fc201139862b7a25e6d8c45a3a99d6cfcdc0e1",
+          "bytes": 124316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI18-adjustable-study-lamp.glb",
+          "sha256": "6dd2e56dd75241785d8ba158690c5414ba46b7f379b967f7b04ce843d3f50cea",
+          "bytes": 50380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI19-arched-reading-lamp.glb",
+          "sha256": "1a146be95289e1c1493e4b336f46c411871bceb24f3413ebd91a2ef05d82bc3a",
+          "bytes": 66872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI20-rattan-teardrop-table-lamp.glb",
+          "sha256": "5665cb3b9b05bedb14070c91b06f0228fc3d0a35978ad24ba488cf4fc9d8fba2",
+          "bytes": 783480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI21-twin-pleated-parted-curtains.glb",
+          "sha256": "d4e426fee03ec47100aa0135aa915442a1e54f2311cabdc5ffa947259146a3be",
+          "bytes": 951220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI22-closed-lined-bedroom-curtain.glb",
+          "sha256": "38de51ec3bc14937d5ba8fd0d96bf83f6c3f15b869bc8591c5c5d48c348277e4",
+          "bytes": 989908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI23-sheer-voile-pleating.glb",
+          "sha256": "e8d01cb2ae7845c510c2f0d9d1a0e6514bf6c95a3067049b76e44d2718b8fdad",
+          "bytes": 741076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI24-wood-venetian-blind.glb",
+          "sha256": "782f292722495b4fc96b33b21f47a6d7fc94765d03b3d138e0c40b81b9341ad9",
+          "bytes": 124136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI25-rolled-half-height-blind.glb",
+          "sha256": "78b37a837e6cdf8cb5765142b2f4af8d96df109469186edb04cb958d7fdea553",
+          "bytes": 19820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI26-reed-roll-up-blind.glb",
+          "sha256": "1f6b957cc6a814f3d445d79fb36f825d69b37a55fd4fb82e45d5c8891416c798",
+          "bytes": 165524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI27-roman-fold-blind.glb",
+          "sha256": "f258fac58b84a029d6275dc16b7ad05578008fef2912a170a4ef6869d7c7f20d",
+          "bytes": 44292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI28-curtain-tassel-holdback.glb",
+          "sha256": "e36ac981fe626cab7803eaa89e8424a8a469af37b0b65162598282b684d1c514",
+          "bytes": 52164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI29-wire-woven-display-bowl.glb",
+          "sha256": "3a45b1c89e9df98b989b79f47a61ccc0cd8500bcdb53646dd3dcada0d1cfdfab",
+          "bytes": 755304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI30-bulbous-ilala-container.glb",
+          "sha256": "a9dfefaecbcd7a342c226ac686a141972e70216028290c495308e64591eb6bb1",
+          "bytes": 752884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI31-clay-vase-reeded-stems.glb",
+          "sha256": "4ad2ce987030e38439b91ec94e5ccb7388e987dbb4857d16390cb8c247ff47f1",
+          "bytes": 423776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI32-arched-photo-standing-frame.glb",
+          "sha256": "8ac211ecaff6faa738cd99653377fc463f65b6d1ec2bdc1428525d08361721d7",
+          "bytes": 18028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI33-beaded-wall-hanging.glb",
+          "sha256": "7397be64574ef1c2dfc77906e899e4223009e39532158c580be8c842d8bd4758",
+          "bytes": 893252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI34-wall-macrame-planter.glb",
+          "sha256": "916a3c8b97a250ebe779d172bd841bdb3f09bea364767763c84ac60baef63da5",
+          "bytes": 202304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI35-stoneware-candle-cluster.glb",
+          "sha256": "2bd9171f68bbc9cb6256dc850d78f312343320c08516c1941bc44bebe7a182ac",
+          "bytes": 54184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI36-fan-geometric-wall-mirror.glb",
+          "sha256": "6059eb19f951b06238c59c396c8c620a47c72f4b8de037be7cabe26f4d8361c0",
+          "bytes": 122832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI37-diamond-quilt-bedding.glb",
+          "sha256": "a7cdaac19e237669f30720e2b535aff4a511d209c313fa1cc9cdd379ba117cef",
+          "bytes": 112376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI38-folded-striped-winter-blanket.glb",
+          "sha256": "c731c4724be9a929d2df06ec820b0312dbf87bfcac4b26e118e27a1c22524357",
+          "bytes": 93956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI39-piped-striped-scatter.glb",
+          "sha256": "dd809070174c034e05858ce7e20380e8c158d56485adbf8968e090a5b9ac5b17",
+          "bytes": 55672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI40-knitted-round-pouf.glb",
+          "sha256": "354349eb526067dbd8cf410e04a00001b69454da656c0e2d83a0ac673d7dd3aa",
+          "bytes": 477192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI41-button-back-slipper-chair.glb",
+          "sha256": "9b230febb6f19f498f1c88eeff6c591ef9b981561d419c901a2cf5c60f98f6c5",
+          "bytes": 42316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI42-cane-low-lounge-table.glb",
+          "sha256": "432e90b73ed6ae414d70aa6cfa4affcbf20ba2abbc1b30103a32a49e644977cf",
+          "bytes": 88208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI43-leaning-magazine-rack.glb",
+          "sha256": "ff2826eeaf87154610b95e6cf3142b6e9e16ac061c71ea1e4c5149b429eddbea",
+          "bytes": 67580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI44-bedside-digital-clock.glb",
+          "sha256": "4b89be5a031ba358631333dd82dd9cc0d892371a5d64e37d3012f8b7545c8eb0",
+          "bytes": 93896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI45-compact-bedside-radio.glb",
+          "sha256": "9e7a4a0b0b6a542707645ed3198608f0ff68a07a0a3aa764dc6d3fb659e834b5",
+          "bytes": 45812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI46-oscillating-tower-fan.glb",
+          "sha256": "490a0e4b6c5d918c298f5796c0e17dbcbbf1b8021dae32049b222764eeced175",
+          "bytes": 184132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI47-sloping-bed-reading-headboard.glb",
+          "sha256": "e2976acba19d051f396856cc2f168e94a7047203cdeb18220c9231b1dc3148ce",
+          "bytes": 137740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-home-interior/models/HI48-small-reading-book-stack.glb",
+          "sha256": "a048cc4b8770fd086c93cc6bad71b02fa071c42205b48dc89bf94622ebd719eb",
+          "bytes": 97772,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "82-supermarket-wave15",
+      "file": "packs/82-supermarket-wave15.zip",
+      "source": "SA-SUPERMARKET-WAVE15.zip",
+      "description": "Cold-chain displays, grocery fixtures, checkout and local food/product packages",
+      "validation": "50 native exact; 16 clean, 34 described thin decorative advisories; 100016 tris",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1812069,
+      "sha256": "93b92a0411f98d75046a2f8439ae29214a3848be187ba29a9df7921f1691ec83",
+      "files": 218,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave15-supermarket/models/SUPER01-open-dairy-multideck.glb",
+          "sha256": "2fa18b2703472c2a5b724ef05519894b68ffb74e5fd0d155b503f7c4835a2da7",
+          "bytes": 426528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER02-four-glass-door-freezer.glb",
+          "sha256": "d2edd684c15b161cde67cf06731b3b61e4715584e2ef5123d478acc8c9e0278b",
+          "bytes": 394088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER03-island-sliding-freezer.glb",
+          "sha256": "3537f9d0b315acffec7a9f684174211835a914a4c66d3456fdd69be2972c484a",
+          "bytes": 118300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER04-open-bin-frozen-promo.glb",
+          "sha256": "4f20a3e8b02de43bc010ca1ee2340864e7744b891ee96439b541f6a2fdfbaece",
+          "bytes": 153188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER05-low-produce-multideck.glb",
+          "sha256": "be413856d27e889b3238e48401dbd681f06974f34a71dea944d20289367e8d95",
+          "bytes": 183808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER06-butchery-glazed-service.glb",
+          "sha256": "86adf3cb3cd9ccb15b9ae1f0c1e734845f893d19979d7853baaaa24ef581a9e2",
+          "bytes": 133008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER07-fish-serveover.glb",
+          "sha256": "ad7ade3bb735827dc56e5d9e7bb73787f031fafee4dbe1bbdd41490d1e17db19",
+          "bytes": 271240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER08-deli-cheese-chilled.glb",
+          "sha256": "b65c4b9b7047344152b78d9215af54c76029ad47ae975d320ba8e31649b313e2",
+          "bytes": 63508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER09-tiered-produce-display.glb",
+          "sha256": "690cd9df1c0d527a7829336a809cab33662b86ba6a490a9e7f807037c73bd05e",
+          "bytes": 454392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER10-tilted-root-veg-bay.glb",
+          "sha256": "9f481a64107397eeeecb32f418b132148c18d90bc9c4c4077b9a3dab51bb70b5",
+          "bytes": 118988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER11-loose-spice-bin-wall.glb",
+          "sha256": "8eb5993b4ef9afc95d0069f447e231374b635a738058be417c29a4e3141b81fe",
+          "bytes": 70320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER12-belt-checkout-counter.glb",
+          "sha256": "79661c9b0c2ba91cd197761f89b7f1e6677ed79db73b261ac852ee229802b89e",
+          "bytes": 37524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER13-self-checkout-stand.glb",
+          "sha256": "9ccbd6cad406170826fb5f891a69237a1f65b79e9b77ed4b25c8efd09ed7b3bd",
+          "bytes": 44724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER14-wire-grocery-trolley.glb",
+          "sha256": "ea0c279411903acc125e59e16a807da75c8f6376f0ebde75dc546b54190b59a3",
+          "bytes": 135128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER15-roll-cage-stock-trolley.glb",
+          "sha256": "89fc90f4c76a3129bc09a32470895d787f5e4ac034738b59adfdda06260fcc9e",
+          "bytes": 105864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER16-produce-scale-stand.glb",
+          "sha256": "a769b728406005443ed37b04952a797af85d4f66db5893dce5432968d77cc55b",
+          "bytes": 51204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER17-retracting-belt-queue.glb",
+          "sha256": "53f5af13a7e61749b26fb7cb300c6cb1b52633cb65f38bb16c3bb9120b96e2e7",
+          "bytes": 15288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER18-impulse-endcap-rack.glb",
+          "sha256": "9218c418c353f95c5e1b3004ae5119ece2d366c872312b3e3e29aa060987e060",
+          "bytes": 129000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER19-discount-pallet-header.glb",
+          "sha256": "1866071ccf365b4c1e75fa4ccd4a6fbdd0120241b40446c3bee7f62f65ae797c",
+          "bytes": 71312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER20-roll-produce-bags.glb",
+          "sha256": "4a17fa14dfd8d5a80325b53a721cab2b48a0f20ad0af16a33eafa5dbbc5ee4c7",
+          "bytes": 40232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER21-amasi-family-bottle.glb",
+          "sha256": "76262048e7b7f1c993f8bb979a363a1621126d94fd6232395ac1e75c3ec04068",
+          "bytes": 57232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER22-pilchard-oval-tin.glb",
+          "sha256": "91f4220ab80e7adff4a749f8eb759a4a998278c605473fc52c707cf7a47dd7e1",
+          "bytes": 22864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER23-chakalaka-corrugated-tin.glb",
+          "sha256": "21d177a59cc458fafc48aabed46f0feede6ec9cae6afa5e7ff0c0c39d63f4e87",
+          "bytes": 52060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER24-mango-atchar-glass-jar.glb",
+          "sha256": "d9370618561cb37a1fc392bd96a0b731b00e3223f6a5461e1c361367ac159fb2",
+          "bytes": 48000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER25-braai-relish-squeeze.glb",
+          "sha256": "c12ea5b68865013bd3f3f1f5627f5e5db3d8fa49a64f689ad441c3c3076ea0ca",
+          "bytes": 58936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER26-chutney-glass-bottle.glb",
+          "sha256": "7c635170f7d5330c8c60527c349ef8da88751360573662e005a75a42a961af12",
+          "bytes": 60664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER27-malt-beverage-powder-jar.glb",
+          "sha256": "a46265445dd305d2b34d17ce30ba73a476b1cb342c5c7e7a956ab95f7156bf4a",
+          "bytes": 48000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER28-samp-clear-grain-bag.glb",
+          "sha256": "7eb280d85798e00224521e889045c964fb83063aa85e0697220309745594a512",
+          "bytes": 96616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER29-mabele-sorghum-carton.glb",
+          "sha256": "d79bb4a0e77206b8e0fd1c623893edbcbb0635d7b8522b03227b31243de97a22",
+          "bytes": 51500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER30-instant-soup-paper-sachet.glb",
+          "sha256": "366c146d7f408abe1965e161d904f0ad87739be432c5cfad8cfb010ca847944e",
+          "bytes": 85360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER31-stock-cube-carton.glb",
+          "sha256": "cd2631852486dcb8c8f45a12d2ff73856d60a55028ce7d344abd3735c6c6076f",
+          "bytes": 10820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER32-chicory-coffee-airtight-tin.glb",
+          "sha256": "e860633b49d7a96d4e695341a3aaf034f78fa61a68e8c02329e3d5b6d15681fb",
+          "bytes": 56424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER33-custard-powder-canister.glb",
+          "sha256": "5f962faf9641747d92a4b18f27a0dbf4ce5e7c36c5501569fc304daca252b622",
+          "bytes": 48000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER34-condensed-milk-short-can.glb",
+          "sha256": "d02a0d7102d844cb4d5dc93ce41d9d05b6908777d584a117f3b2fc9d68a9d1b4",
+          "bytes": 52060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER35-jelly-dessert-flap-carton.glb",
+          "sha256": "825d4652143a2b8e0a1559bc9baacb1167e7d25aa62cce0d5190c01417b54932",
+          "bytes": 10096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER36-desiccated-coconut-pouch.glb",
+          "sha256": "62b8abfcab0cccd635b7b9da4744b7bf1f4275e6dd738eed172a3af686841cd7",
+          "bytes": 95704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER37-sugar-folded-paper-brick.glb",
+          "sha256": "65d4d309a6e18ec2c354648878cbd9494bd53e3dd3a85c5f97785b10fc62dbbc",
+          "bytes": 11180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER38-peanut-butter-wide-pot.glb",
+          "sha256": "c377b162968e604ac684002f143c273356d5a4491617b885a906e283a18391f9",
+          "bytes": 47996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER39-oil-jug-grip.glb",
+          "sha256": "94186cfeeb6f988f25acc0de4d987fa80b49b0c96e690f7466d193189ea7ab10",
+          "bytes": 61148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER40-rectangular-spread-tub.glb",
+          "sha256": "4efabc1daa5b7243466413bb55fe594a4832a1844b43a611ab5d33caaa29c990",
+          "bytes": 9384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER41-six-pot-yoghurt-sheet.glb",
+          "sha256": "8a600722b5731ccfe32d50353ba855bd8827eb129e490a77c0537672c99eca51",
+          "bytes": 41148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER42-frozen-mixed-veg-bag.glb",
+          "sha256": "1782d4fb19b00c8118b937456cba46a3966bca129766764532bce1ed07c38f2f",
+          "bytes": 88600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER43-frozen-slap-chips-bag.glb",
+          "sha256": "2c6c9f3a50f4256ff9623e554b7c06f08b1ab0c41ca93450d35457ab87c441a2",
+          "bytes": 86360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER44-frozen-chicken-family-bag.glb",
+          "sha256": "aa3f236de852dcf04f7d99becf1ac25741cc632c477ed2296044dddf1ab05f3f",
+          "bytes": 149956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER45-vienna-sausage-tray.glb",
+          "sha256": "fd7f3ec9504914f8d4744ed68d2377f8d2911f6425455feeaa7c9f7b0fa27383",
+          "bytes": 23016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER46-boerewors-coil-fresh-pack.glb",
+          "sha256": "fa4aca5729e167db9d570b507597ce619e3809e2ca4e2e23da983062fa4d549b",
+          "bytes": 44528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER47-snoek-fillet-refrigerated.glb",
+          "sha256": "3e6990251c752c6996d03a6dc186a27a3a6d1cd35e752f9f135097e02e7e4c50",
+          "bytes": 16760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER48-biltong-sliced-zip-pouch.glb",
+          "sha256": "99b250af65cc56ee8144d5c1f5f953a89005aba1c3c98f8611ee81bca5b0d53d",
+          "bytes": 99156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER49-droewors-long-stick-pouch.glb",
+          "sha256": "2ab532a3a317ecf80daafe904e5f59e9d627c690903642d2875f924c0f82891f",
+          "bytes": 101172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-supermarket/models/SUPER50-mesh-onion-produce-bag.glb",
+          "sha256": "caff2684a3740b1d7eefae45999c716075b011014b70a6b958565b8f43f269aa",
+          "bytes": 81976,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "83-fashion-wave15",
+      "file": "packs/83-fashion-wave15.zip",
+      "source": "SA-FASHION-WAVE15.zip",
+      "description": "Original static garment display meshes, footwear, accessories, shop and tailoring fixtures",
+      "validation": "52 native exact; 7 clean, 45 described thin-wall advisories; 251428 tris",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3125169,
+      "sha256": "4cdac989c217b6150984839456a142f9f0192cd0f055e6423b252c58f6dfdd4a",
+      "files": 225,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS01-oversize-graphic-tee.glb",
+          "sha256": "bd11482e5779ff49dce9c6e2bd12ad4d35cd8801e1ba49e8e87d562ee9676ba2",
+          "bytes": 132028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS02-club-rugby-jersey.glb",
+          "sha256": "8accbb85b0544281c1fc7c4450adcc01d9925f86425592747931d089b6706a39",
+          "bytes": 127340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS03-social-football-top.glb",
+          "sha256": "8984b199fb698843f9cc089e94f843a69e0494a5345c7e776286866c908d2b2e",
+          "bytes": 136752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS04-cotton-pique-polo.glb",
+          "sha256": "2d0a16a8c0fb361ec45a2bf3cd44efc37aab50b55939aedd90cc89e288ef2aa5",
+          "bytes": 141284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS05-fine-check-business-shirt.glb",
+          "sha256": "bbc3feac4612b64d3cd3aae43459ca004f1b41aba287a480b4dd92323a640d1a",
+          "bytes": 156100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS06-canvas-chore-jacket.glb",
+          "sha256": "a36e756dc06c8fb96ec95173046e6338b4f86df0e8e4f8cb19d72caedd49adcf",
+          "bytes": 166520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS07-denim-trucker.glb",
+          "sha256": "a85512e8a38246a1eb12f8e8d37f6e4b703fdc9259e5fb9aff623921e4abc935",
+          "bytes": 179288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS08-pullover-hoodie.glb",
+          "sha256": "4b1ea94727c708164e2c517febd79e0f7d6301a863cb9208bfb31f4fa94812ef",
+          "bytes": 326648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS09-quilted-gilet.glb",
+          "sha256": "64a90edb456bfebe260d2dd7b45b4f6c57c4e1a7761266926375cf5d05a5d8a6",
+          "bytes": 151356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS10-packable-rain-shell.glb",
+          "sha256": "6648961883f48ea96de08e107e284077f92e4c448d2bc310b4858586f509de5f",
+          "bytes": 194852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS11-track-top.glb",
+          "sha256": "9adb2677df1a50d5fd2e11244e3b54cd8d3dfc826f10ad066f3d08c49e909b1f",
+          "bytes": 145176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS12-two-button-blazer.glb",
+          "sha256": "660a42e1bd9fe5ca60efd66ec595d167c8adadb4e83eeb0c6725b2a5a408fc39",
+          "bytes": 144772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS13-formal-waistcoat.glb",
+          "sha256": "c126563f7b2ca947c38a90b2e7caa6ff2fe71e6a480982ee8a1aacce3d1c32c9",
+          "bytes": 128756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS14-coastal-sundress.glb",
+          "sha256": "ec207788c4811db9908c6eac1effa9e54fa5f6b9372637b7724883279eaf6f83",
+          "bytes": 148664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS15-printed-flared-skirt.glb",
+          "sha256": "7cf00595e4c5573cd0c6284eedf8921c026040d2b73bb86be3b91223b286c703",
+          "bytes": 242796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS16-wrap-skirt.glb",
+          "sha256": "21e44c05820bc447272a0351ca593568b00382953fa41f4356da0bda76fe8e53",
+          "bytes": 177460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS17-straight-jeans.glb",
+          "sha256": "cb4fddf0df4488a63618f06f019de0a27f7dbcd114349d4e2dadfa2db31f3c50",
+          "bytes": 221308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS18-flat-front-chinos.glb",
+          "sha256": "756ff7038eb917718794477da7885959cd68429384c3c9de04d4d503d37b0af2",
+          "bytes": 139368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS19-cargo-shorts.glb",
+          "sha256": "8c27037bfb5757839001cac15d08ec429796549fa42548d48159003a9af327d4",
+          "bytes": 130724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS20-fleece-joggers.glb",
+          "sha256": "c5a153992cfde24fc9d8c882123fbb87184c0b794f7f3e7cf1d77bd7d99ebf84",
+          "bytes": 170180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS21-pleated-school-skirt.glb",
+          "sha256": "b2837df339ec6df56ff407ce7cae91efe8cb84ff44fbefd6a84cd8a43297e3a8",
+          "bytes": 222312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS22-work-apron.glb",
+          "sha256": "687784837efc86a58430f80184c3b9128338a8c26bb2d1ab786d0fb4af1bc412",
+          "bytes": 115204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS23-six-panel-peak-cap.glb",
+          "sha256": "8c59dc262508e100623737b01f352c7d1ecaf3004baacbe12a664d6bfc689291",
+          "bytes": 34824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS24-printed-bucket-hat.glb",
+          "sha256": "18eabb60747f1be3e945ba85c9bfc5341b0c4e79926e7f3bb5e30b25c381873f",
+          "bytes": 142056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS25-rib-knit-beanie.glb",
+          "sha256": "c424702a072d6b07991b93c622125f873c3afbe1e072c92ac806ffaea3e4baf9",
+          "bytes": 72320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS26-canvas-daypack.glb",
+          "sha256": "e86a53c9cde790416ff39f3ea33632e1b8347a4e938464b4736d2a8fef16d875",
+          "bytes": 150916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS27-printed-tote.glb",
+          "sha256": "7d1011d5a8dd7ceaa95ca185a30bd204e0852e1d60ff48e385c67f885bc8230b",
+          "bytes": 91744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS28-saddle-crossbody.glb",
+          "sha256": "04ed7c60592faffa30fd6a0648e8b3c4682d6a156cc31467ee59fe28fc4046c1",
+          "bytes": 155056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS29-barrel-gym-duffel.glb",
+          "sha256": "8ced9b7dadf4541cc469f83e6f2e7dfca5649d47814c776b6b1ae407a390a2fa",
+          "bytes": 92612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS30-waist-pack.glb",
+          "sha256": "648373e2832d326f57f70de3ad3f4feb00da707fdca67d1f8c695ffc7df2e8a4",
+          "bytes": 85312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS31-retro-runner-sneakers.glb",
+          "sha256": "568693dced33f9396358f6d356a9d285e219776e317f80903945c11620be679d",
+          "bytes": 157828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS32-formal-loafers.glb",
+          "sha256": "7cb986e3c7bfb41264b3d2d7fef21c7400cf94c8d95a348ba66a54f1fba35bcc",
+          "bytes": 145072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS33-uniform-derbies.glb",
+          "sha256": "9ec3c13605f3e302a1c03a8291cef36af7be99f442013bb2a5be8f6e47667ee5",
+          "bytes": 133672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS34-suede-ankle-boots.glb",
+          "sha256": "7353274dc03e3ec0cc8efdb68fd6db197fb17e0fcfcadbb399046c5ee163efc3",
+          "bytes": 205180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS35-moulded-slides.glb",
+          "sha256": "17fa90ef48000a62793b9bc0765479e755401a43e228255085c658b1e1b01020",
+          "bytes": 18744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS36-folded-wallet.glb",
+          "sha256": "a563e6749dd8c12371a0791bcbb96940d791f269911360fbae32e575f43866cc",
+          "bytes": 90588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS37-rolled-belt.glb",
+          "sha256": "a0a9b29304d2e48c5094519c84aded5695b2119e3f99abe2fb9ab7f22f08afc2",
+          "bytes": 24160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS38-necklace-display-bust.glb",
+          "sha256": "8ff98230f8e5acda226912d6fee85c4c60e567dfc3d906aac8045850b4df05a3",
+          "bytes": 76328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS39-earring-tree.glb",
+          "sha256": "a8ae10ca0d5c542f6d42af9189734ccec90f0146889bb5bb0246b581a1164c29",
+          "bytes": 39320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS40-ring-display-tray.glb",
+          "sha256": "6d8f4dd5faec001c62781603f04528c4ed5cc24bda4f705666e49f5690bdb9ac",
+          "bytes": 72504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS41-vintage-loaded-rail.glb",
+          "sha256": "68765748866beb389d403861be547cddd4cf9a9dee0f6862a0ea08bc20b2db56",
+          "bytes": 407008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS43-folded-knitwear-shelving.glb",
+          "sha256": "4d6fa1927b2d8d7ac9869c47cf13fbd61615f3307034279859db02f9a4bdf5f0",
+          "bytes": 157208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS44-sloped-footwear-wall.glb",
+          "sha256": "f466a25260cda5757eb1d198b9826151bd24300d53884517c1c0aa9c675bbaf3",
+          "bytes": 481964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS45-curtained-changing-booth.glb",
+          "sha256": "5076827040bd9b396d605386acfe8d3c07365fd35eaa0195eb6dbb519a03c9f0",
+          "bytes": 96488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS46-freestanding-full-length-mirror.glb",
+          "sha256": "db5c50917d3145fd36c90ba431430fb602e81fad85685ff163d404d205049a30",
+          "bytes": 18004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS48-tailor-dress-form.glb",
+          "sha256": "5c4b76a806e09d7621bf05dd13523c93b12ab4ed31a65c83e380eaeb944d0866",
+          "bytes": 36940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS50-cutting-pattern-table.glb",
+          "sha256": "085d78c7044191b595b81b2c7f5ae430b11262cc9062e750d5d3a92a9b9c1d5c",
+          "bytes": 35020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS51-thread-peg-merchandising.glb",
+          "sha256": "b6ee0fd50862bcc79283110bcd102b4954f9a4177fac7d27dc7714665a09ad0e",
+          "bytes": 842236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS53-trim-roll-divider-box.glb",
+          "sha256": "666117bfb23be48542e13115827a31a2867a7b09ed59c0441b608e4bb297b07b",
+          "bytes": 102288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS54-button-sample-tray.glb",
+          "sha256": "3b11fcc709f162b901aaad5f13458847c91a8e74082411a3a11c9bb0e65720e3",
+          "bytes": 36640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS56-boutique-sale-counter.glb",
+          "sha256": "e69ea307008e63b0d30ec0c2a087fc22bec8549de3ea0d7962c91d15a1f8753f",
+          "bytes": 33928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-FASHION-WAVE15/models/FAS58-scarf-hang-stand.glb",
+          "sha256": "d34be440200196c0833e2bb8d0429377f73ac867b657bc210d2ecd2933aa88f6",
+          "bytes": 302668,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "84-service-shops-wave15",
+      "file": "packs/84-service-shops-wave15.zip",
+      "source": "SA-SERVICE-SHOPS-WAVE15.zip",
+      "description": "Salon, barber, laundry and tailoring fixtures plus five regional service-shop fronts",
+      "validation": "48 native exact; 37 clean, 11 documented decorative advisories; 59088 tris; 280 open and 40 closed aperture checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1187145,
+      "sha256": "01f8815ae58eeb1dcd61df7d3657e5d5394a632f58dc6e46c98ab76f2487a374",
+      "files": 204,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave15-service-shops/models/SVC01-executive-recline-chair.glb",
+          "sha256": "a8b770a5b0650f9034090d3ea26222e279b28954b0d81b066a5e902fb52b4930",
+          "bytes": 61332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC02-shell-styling-chair.glb",
+          "sha256": "fb32651de81f4a0a683c17b11fc32edeec4b290e86973bacd17b53ba7682afd3",
+          "bytes": 40624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC03-stylist-caster-stool.glb",
+          "sha256": "f55a618af4f065be96c3d629ac43ddb719ed80debd52bbc7dd6ae53a38546dac",
+          "bytes": 21412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC04-backwash-basin.glb",
+          "sha256": "96f96e332e775ca64c4b2f42ff172d3f82dd4a031050914fb2ab8af19d4451f0",
+          "bytes": 70120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC05-mirrored-shelf-workstation.glb",
+          "sha256": "44cc82b12dbc5553e1b081d19f373b14b7be572c67b49153fc1b17ee10c2a39c",
+          "bytes": 59604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC06-stylist-tray-cart.glb",
+          "sha256": "a68c3ad29971a3263c39e2e8aa916393579ff5b04926a73dc17525ef686537be",
+          "bytes": 66244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC07-hood-treatment-dryer.glb",
+          "sha256": "fa9940427fd772e429c224cd299c05dc5396ac593ec23fce95f3d9650c0b19f9",
+          "bytes": 56168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC08-wall-bench-mini-dryer.glb",
+          "sha256": "d0bcb9c73a8f4baf9c370598f90feb4c955d03b409396f4441f5e18dd03505d9",
+          "bytes": 24912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC09-child-booster-seat.glb",
+          "sha256": "bb3493542b391efae444cc5ec50de19cd267642938b0fadf76515d8ae7feb55c",
+          "bytes": 22808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC10-nail-service-desk.glb",
+          "sha256": "d0437e125237146689655daccff2dbdeac23673932db9c76d71abe54846ba38f",
+          "bytes": 41852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC11-pedicure-foot-bath.glb",
+          "sha256": "440de5fb0144d55d9fcbae8b44a99e969615cbdcb8772bbb2087f70985cf50d0",
+          "bytes": 34516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC12-extension-hanging-display.glb",
+          "sha256": "1f8ea87c4da96da557c926b0c2aecce0ba156e36fbf1337856450b85dc6c00fb",
+          "bytes": 59936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC13-backbar-products.glb",
+          "sha256": "ee990e593dbdeefe9e8435a18ef0557bf106b4d8cd6f608b4ccaeed55038111c",
+          "bytes": 55980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC14-pomade-treatment-jars.glb",
+          "sha256": "5bc37124fb97cfc0a4bb29e934aa3641140bff56423b034333dc261daf01c874",
+          "bytes": 32980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC15-cordless-clipper-display.glb",
+          "sha256": "94782f30a665d237c02abfefb6a03e0712e1218031605ef855dda33d8072ec55",
+          "bytes": 28228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC16-salon-atomiser.glb",
+          "sha256": "206151aa1c56b5416c979afdcd3b422e1a22d867d416605f69ac73ed4ed7a579",
+          "bytes": 19440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC17-towel-warming-cabinet.glb",
+          "sha256": "5f4b2246eb350f00fc2ce48f45585a39632a211987b849e68b17dd32b0d77e52",
+          "bytes": 29684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC18-brush-cup-supply.glb",
+          "sha256": "26d2fed3b30101a62b35e52a795a8b092de74ae70770b823c638cf455662b4af",
+          "bytes": 29164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC19-disinfection-supply-table.glb",
+          "sha256": "fb856e591ad5aa49d4754b238f3daf3e8809e5627b00093cb990a95d47538475",
+          "bytes": 35544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC20-chair-floor-mat.glb",
+          "sha256": "23f549cbd46a82c49b14214413caf134ddb9d5cbd31f8c389fde6e1860b9610a",
+          "bytes": 17364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC21-commercial-front-washer.glb",
+          "sha256": "bd9885129d066c005ac9918965dd5a681e62ceab0d657235adb6383df9cd916b",
+          "bytes": 66932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC22-commercial-tumble-dryer.glb",
+          "sha256": "58d68838fe7160928dc4ad4fb0e795182b924ea674a793fb9e0ac0784729a8c0",
+          "bytes": 94792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC23-stacked-washer-dryer.glb",
+          "sha256": "5952a63ab229163d959fd36cfc720086e5613d515dd295ee4404c128d3a48181",
+          "bytes": 159532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC24-top-loading-washer.glb",
+          "sha256": "ec70bb10c859541daee7013baf3adfacfcf4deb943483fc8b452ba706cda9744",
+          "bytes": 22192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC25-detergent-vending-face.glb",
+          "sha256": "33bdeff84267fc102ae0c4c14aa0927b3945ee42a8449bcd95577a7727ce3a28",
+          "bytes": 34360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC26-wire-commercial-linen-trolley.glb",
+          "sha256": "a362ad6e0f15d5247b91f4d12b847a597323e1c4611a9e49004f3bcbf3f3c259",
+          "bytes": 62976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC27-canvas-linen-cart.glb",
+          "sha256": "8cba595f14aeed230238a2ef99a3f6d8c4e8b19e60f5c793817ba84d6da51627",
+          "bytes": 29444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC28-linen-folding-island.glb",
+          "sha256": "842a615cc4548064928ff7a9c232a19de3249e7920d93ce1e9306ab52f7de231",
+          "bytes": 26824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC29-counter-parcel-scale.glb",
+          "sha256": "d5e5fa227e24ea2876aea52da416750e377f42afcef4a2de9a2640d1adbb6cbd",
+          "bytes": 20960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC30-dropoff-desk.glb",
+          "sha256": "86551f571ef58d75a6f93fe7c621a20905ea78711c6bcacad65b226a74d0db14",
+          "bytes": 24636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC31-numbered-clean-linen-rack.glb",
+          "sha256": "03fbe61c52f65af550f3937c1d01d9deb509f7ef3b662986d770fc9f2e84593a",
+          "bytes": 80408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC32-laundry-lounge-bench.glb",
+          "sha256": "a1199de8fedd273f88347d2276ee85a61062a71e958aef08fc32eeef6ea35852",
+          "bytes": 24620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC33-wash-fold-menu-board.glb",
+          "sha256": "3ddf5cd93349eeed5c9e44290f6f8d2db856545a4181f4bcc42a0584f44d5ebb",
+          "bytes": 70260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC34-laundry-customer-detergents.glb",
+          "sha256": "a21ad4d29a3108fbc0c895670dd68d83440d70f9101823af6da685971df475d1",
+          "bytes": 28980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC35-overlock-tailor-machine.glb",
+          "sha256": "5e361b797275468afe2491214f60217b7552708ec2a282e78cfde645abfea4b7",
+          "bytes": 39412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC36-tailors-dress-form.glb",
+          "sha256": "1bc46151fd2913b27d430a09845d9cc759a50b3d3890f44b1871011f480f525b",
+          "bytes": 39776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC37-alterations-cutting-bench.glb",
+          "sha256": "f7887f04c25d079961a79d0cdb4eaeebf7172fabedbb988c7c08891494e50c99",
+          "bytes": 78656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC38-thread-supply-tray.glb",
+          "sha256": "57c0432dcf38c73388528f6aff40b7e9d864d1ffd7e85aff50d1d9df9badd7b0",
+          "bytes": 154104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC39-cleaning-press-table.glb",
+          "sha256": "927f12895fc78837a0c08719aceb3c515153f813e025005946bc4a2b3d8f9b6b",
+          "bytes": 17492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC40-zip-buttons-supply-cupboard.glb",
+          "sha256": "166b89dbc4faf8fe98af5155a56f941e9af0cfb015b8f791d2cba3784a106346",
+          "bytes": 37684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC41-finished-drycleaning-orders.glb",
+          "sha256": "953681d9abc202f3c433913b5f63ea19146274e88356714f89472e9870800966",
+          "bytes": 50556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC42-cleaning-drop-slot.glb",
+          "sha256": "498d58d70cab9b2e8d37f81b90103a6d9adaac866cd1a7cee9886042ce97f176",
+          "bytes": 22372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC43-pressing-care-bottles.glb",
+          "sha256": "a30f7e3f978ac578d6de6a9067566de587c8cc0ca9cd7e1dc93f477fb6f2ba96",
+          "bytes": 23180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC44-grooming-lounge-front.glb",
+          "sha256": "d5e63d21255fcec8fd9c7de3acad5bbc124aa4d85a5c546acb094c02b76178e6",
+          "bytes": 109024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC45-braiding-salon-front.glb",
+          "sha256": "1ff06843e44e6ded04a25f0198ac73cf66a7e5cfcad00657bd46d82a8bba7bb9",
+          "bytes": 145576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC46-metro-laundry-shop-front.glb",
+          "sha256": "a26a044640f0e60054043730f0ff26c7cfcaa76b0c5e9a125d138f91de7fdb24",
+          "bytes": 134404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC47-city-tailor-shop-front.glb",
+          "sha256": "43ce4d28b1da45d692919a0816f992a17be511d15df91cb5a072ddddda4d0d81",
+          "bytes": 119980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave15-service-shops/models/SVC48-drycleaner-arcade-front.glb",
+          "sha256": "7094db4a4839e1bb33f0badbc38855ee48b44feb81389062c8fb3ded3488e51a",
+          "bytes": 114220,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "85-passenger-interiors-wave15",
+      "file": "packs/85-passenger-interiors-wave15.zip",
+      "source": "SA-PASSENGER-INTERIORS-WAVE15.zip",
+      "description": "Train, bus and minibus seating, boarding, fare information, interior fittings and four cutaways",
+      "validation": "48 native exact; 44 clean, 4 documented thin relief advisories; 64444 tris; 435 clearance/control samples",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1449989,
+      "sha256": "cf2bf6a0c567e3ab32e5911de31227c35338c53f107b3d7edcdb3424e706ca10",
+      "files": 204,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "models/PI01-metro-long-bench.glb",
+          "sha256": "6be2488f9daa2ca5b7f639a378f254d171b70e22328d69280537962052c3fae1",
+          "bytes": 63172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI02-legacy-slat-pair.glb",
+          "sha256": "43c344dec7f374af8c58fc801aa83506675c5a0b2b8eec7c4ffd91f10225bc7f",
+          "bytes": 50852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI03-intercity-twin.glb",
+          "sha256": "a7af932d294af8b35f05c94b3fb307be83adb1ebd7ef47eedd1a9a4562ddffd6",
+          "bytes": 62180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI04-priority-end-seat.glb",
+          "sha256": "017d7e7c1a37383918fc7fb0213f4eabdbe8d1de8f607ccbb024b4fccb31b1f8",
+          "bytes": 33832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI05-tipup-stowed.glb",
+          "sha256": "29adc93d95431d35f87a22375fc7c397d246a306f795536354cd8a7ca306adc8",
+          "bytes": 12636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI06-train-luggage-rack.glb",
+          "sha256": "40e8fb4b9c38db210f3a04f91b1a98a4ae2ba07a982ecc880b893073b3cdd720",
+          "bytes": 26968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI07-train-standard-window.glb",
+          "sha256": "36a033f9ce255be001d62257ef37e9a6e01f5f323a26312ba9aa1f33ffb3eb17",
+          "bytes": 11164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI08-train-end-window.glb",
+          "sha256": "729fc5c64788d9a5bc29ce2ddcdd00faff5758bffe06d1193cddecd5d9d98d74",
+          "bytes": 10076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI09-train-open-doors.glb",
+          "sha256": "b378fb59f4a48a58e5f10b6eb19444bc796fe800ffbb91e7cade2ca02435e316",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI10-train-closed-doors.glb",
+          "sha256": "ca8e0ee96218f5302f2545bdc33ef6d571a30627e7ebfea08dc302bbc3388995",
+          "bytes": 24824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI11-gangway.glb",
+          "sha256": "db7665d723f75801ecf4f2954fc79d46e13761ea0e5f5cced242768e955c9366",
+          "bytes": 16212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI12-train-partition.glb",
+          "sha256": "90c992e63fe8798ca58fbda1e424cf4c5eeb227fbd173fe412921fb9e2ad263f",
+          "bytes": 10268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI13-rail-seat-table.glb",
+          "sha256": "edbe75ed324b1243b9bf94d0d19bfdc3fc33226b0d9a380c678d083492d552ba",
+          "bytes": 8728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI14-brt-double-seat.glb",
+          "sha256": "5ca7d9cf7e9c254f3bbc149efe87b053faed8199e21d0d88248280cf9e0a1eb4",
+          "bytes": 50852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI15-brt-priority-perch.glb",
+          "sha256": "d5a6aac1c5d8e2f3e9dbe50048737eaa1d3103610502f474dbaa039ef6623ac9",
+          "bytes": 33460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI16-high-floor-bus-triple.glb",
+          "sha256": "cf54a4fc2751cbc315ba945d91035d3014d06595b1a033b758bc5652c82d6ac2",
+          "bytes": 109428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI17-brt-wheelchair-rest.glb",
+          "sha256": "f02fa8e0f09e6f94e8784758a8f464fc5be449280546b31e29d952153b9faf6f",
+          "bytes": 13984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI18-brt-wheelchair-zone.glb",
+          "sha256": "98fba80a0db49004f4942398ad2ef5c3dd7fe464d330b96869ee0ac6a68259ee",
+          "bytes": 16648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI19-brt-open-door.glb",
+          "sha256": "7062630b8381b208af4bcb6f0c5e8aed5c2ab674f26b7910b16b1cf61f00f6b9",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI20-brt-gap-plate.glb",
+          "sha256": "e1e48573d2e7109bbb70d2736c312f52043d23c55b5db3dbddd6b6b54fe43fc8",
+          "bytes": 12984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI21-regional-stepwell.glb",
+          "sha256": "12482dd808ea9af8588a09a8dccb90ea245ef5ac6371193e044db7a2a2cbb983",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI22-bus-sliding-window.glb",
+          "sha256": "467a1564283f89092e17f93c9e48249be17f3f43ac1bdc3446e3535179941625",
+          "bytes": 10796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI23-bus-framed-ad-slot.glb",
+          "sha256": "dc69196071706b3a692988ab046990f510b3223ac7968bde62b5801a5067b840",
+          "bytes": 141488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI24-bus-push-stop.glb",
+          "sha256": "2393bda886ee0dc19e16161bc978c76afcca7502376396a1e5243730d0521904",
+          "bytes": 10892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI25-brt-bulkhead.glb",
+          "sha256": "7f8d176ea32f8e90195923eedc1db8122988672d3afa1b4286a2c01f5933d0ca",
+          "bytes": 12516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI26-taxi-double-passenger.glb",
+          "sha256": "fa061b2d6c2f156ca1c029c446f805730031faefa267f8725f394af66ed0b912",
+          "bytes": 73820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI27-taxi-triple-bench.glb",
+          "sha256": "2ce6ba59d4c831a3388000491d5e600b7900edd39451ba2a9c8911f897b37c0d",
+          "bytes": 51476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI28-taxi-fold-perch.glb",
+          "sha256": "3cb2563f2ae0dd2d43b06fb50955db3cbfa91fe79f40881bd97341aa172ed089",
+          "bytes": 11924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI29-taxi-single-wide.glb",
+          "sha256": "1ffa7537092f50fc037478d8178a383259f5c378de54ce66640c9557b9220110",
+          "bytes": 39500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI30-taxi-open-slider.glb",
+          "sha256": "536a39e8ad6e8e160cf5d4907ab0e774509a3ef9337fbec6134a2563935f9a7d",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI31-taxi-side-window.glb",
+          "sha256": "1bd386bec70349de53dd1042f5bb7051cb8d1b1692de998d6ac359f1b8cfdbd7",
+          "bytes": 10796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI32-taxi-rear-window.glb",
+          "sha256": "3840f9327d4f9f8f55c51c513800f5232b753dcbed8ed2c0136f32d7c228540a",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI33-taxi-roof-grip.glb",
+          "sha256": "35f8bf41485ff3fd3efb1a6e8abce38f722ef9f5c69e05248ffe2deb32b19eea",
+          "bytes": 9012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI34-taxi-slider-handle.glb",
+          "sha256": "f1d4f8ebc50a74eca44949192c4c080e70175b2e1c18d4c7407573eb9f1bed31",
+          "bytes": 8860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI35-taxi-fare-card.glb",
+          "sha256": "22da38a4eb5c190821008088d0f0728527b6dc59ac28d53c4afff2e53f11ae9b",
+          "bytes": 111208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI36-upright-pole.glb",
+          "sha256": "ec6a370b2f349124cf89b3839587ff2eb81688990b60e10bdd20c6dbdd244dc2",
+          "bytes": 10308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI37-curved-grab.glb",
+          "sha256": "dac638a727bc07f2d428c7403b3ccfc0611d6320cff5f95ca12f07ba241536f8",
+          "bytes": 8296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI38-overhead-straps.glb",
+          "sha256": "928982ab288c8771c8569c9f2d44541543591b2e8d923a6d77a4372b60de9a9f",
+          "bytes": 20780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI39-ceiling-light.glb",
+          "sha256": "4519989bd4303c3d8405af80ea9a87f607ff32fa5d418a0458b1c0ee5ef46de5",
+          "bytes": 8188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI40-next-stop-screen.glb",
+          "sha256": "dabf5f40d745f508fba3387b93127e3cb85b4a503bf0f033bcf2f379538d5521",
+          "bytes": 133508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI41-validator-post.glb",
+          "sha256": "fd4e069ffa4d2b092c4e7fe85ab9deee9b83e4198d792d95ace492a8b0427440",
+          "bytes": 14320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI42-priority-label.glb",
+          "sha256": "4b7651f3fd743da05221fd65ed400adfa0cc37968cad2797e6457131b67cb5c8",
+          "bytes": 84584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI43-hero-suburban-rail.glb",
+          "sha256": "0a9c9dd826c349c917ba3be66f57642dd4b5b56c81cfb9ee70194bb972f06420",
+          "bytes": 365692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI44-hero-interurban-rail.glb",
+          "sha256": "95c729db303694c40716ee6cd2cc3c6899d3d19570fa7749c6e7277a9f4c9e92",
+          "bytes": 549544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI45-hero-low-floor-bus.glb",
+          "sha256": "459090cc2ee59d67183887f56e7cc8e64f374f7595b7b8f70a4880612ff1e3c4",
+          "bytes": 281168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI46-hero-city-minibus.glb",
+          "sha256": "f4cde6ef53f9fde2a76ef6213f42cf3f8d90ba3282eb608c5123c79de12e2be2",
+          "bytes": 347516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI47-overhead-luggage-pocket.glb",
+          "sha256": "2fe11689139b319e1726d58bb8e8ba00fa205becc3312f621900c1adc771f293",
+          "bytes": 10404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/PI48-seat-rear-pocket.glb",
+          "sha256": "c3ff44b5e5e2cd6d87f9e0b44e8a3c71aa3aee46bb6332421944eee729debee7",
+          "bytes": 36316,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "86-common-areas-wave15",
+      "file": "packs/86-common-areas-wave15.zip",
+      "source": "SA-COMMON-AREAS-WAVE15.zip",
+      "description": "Regional apartment common areas, stairs, lift lobbies, access galleries, laundry and fixtures",
+      "validation": "48 native exact; 2 clean, 46 documented contact advisories; 120244 tris; 681 clearance/control samples",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2047008,
+      "sha256": "e61353377367de341f0290cd97319c3c7748d3c3731e4232c87989c427945319",
+      "files": 208,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "common-areas-wave15/models/CA01-cape-courtyard-dogleg-stair.glb",
+          "sha256": "8c9514a15cfea280c9a52caf19bfb07e4983645cf41572ab45b99771ff7a86fb",
+          "bytes": 918956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA02-jozi-brick-access-gallery.glb",
+          "sha256": "fbad0b24175c9e966b201d66c702a7e39a426a9df8071f92c9cc4d6e453b2ea4",
+          "bytes": 857628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA03-durban-deco-lift-landing.glb",
+          "sha256": "95595644f91aa676d5e46a4e43c48673641e611f0ddcca7b729493f9f04d16bc",
+          "bytes": 543364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA04-foreshore-common-entry-court.glb",
+          "sha256": "33214fddaf899168edf522a40e71167945318544dbbdee1e0eebe8fcccbb1c1e",
+          "bytes": 1000984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA05-durban-shared-drying-court.glb",
+          "sha256": "025265ca8b504c1c9de1887f160758983c39cdb112537622b706f97b9f6fca6d",
+          "bytes": 712432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA06-straight-mosaic-stair-run.glb",
+          "sha256": "92cd5793ac2a84279a6416b9208b74c99c3df8011a9a2e09f7aa44f64733e7e1",
+          "bytes": 156556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA07-open-steel-court-stair.glb",
+          "sha256": "1a807889db95f118b0f9d23947c3a602cfe34aa55c64076c957b345704491e54",
+          "bytes": 289244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA08-mini-entry-three-step.glb",
+          "sha256": "60ffef1b7c440955e115f97ebcbf07f763ea350e48f668ccddba3217c5949f3f",
+          "bytes": 52000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA09-landing-and-return-rail.glb",
+          "sha256": "bc8d6f7a53cdab899f22ce06a976b93f841058059910dfca068ed698610ba255",
+          "bytes": 142900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA10-threshold-contrast-strip.glb",
+          "sha256": "3205dd9c3b7a5cb4a91ff6ebe8a30aec29dbcb16d3b807ed2eefe93d84c70e73",
+          "bytes": 63996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA11-facebrick-gallery-parapet.glb",
+          "sha256": "600602befea00c1fce8f7fb91ddab3cb3b716941e8eebc39e9e1ceeb913150c8",
+          "bytes": 274584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA12-ventilated-lozenge-screen.glb",
+          "sha256": "f212dd35889ba4f2fb5daab719b31172f34a32c8469e7e54835389cef2be8709",
+          "bytes": 133844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA13-turned-timber-balustrade.glb",
+          "sha256": "a264ecb2bb0504e83cfced0b1313c8949a7fd4453f1a7fa8b68ac67d4bf09c5d",
+          "bytes": 110144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA14-tubular-corridor-guard.glb",
+          "sha256": "71e0efd441d3b11d3f0155ba4efd02d70d4a778fb9d5a94d183ed6a396d38daa",
+          "bytes": 45584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA15-deco-fan-balustrade.glb",
+          "sha256": "f1a8ea8e50764c02b75a0b9c7f722a05340e45e1c17c0934113198d26e4a1ba2",
+          "bytes": 48180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA16-wall-mounted-slope-handrail.glb",
+          "sha256": "99d40461f14b79ab269253cbe6b5fb2d06d6bda8b2f604acb8c80d0a7e1f75b1",
+          "bytes": 31224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA17-granite-framed-open-lift-portal.glb",
+          "sha256": "5927e7e39f9d52c26dcbf6bfaf2b570fec8f09b1864c8d4cb83b6017260bb0c1",
+          "bytes": 42840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA18-closed-brushed-double-lift-leaves.glb",
+          "sha256": "e9d9bf22fb9e0824e40acd96b06899649c3da6880f1ec300187bf29130927533",
+          "bytes": 31776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA19-terrazzo-deco-entry-surround.glb",
+          "sha256": "5afd64a66725f96cb14e7e3ff9a348445457e1825bd059857095786c870e1384",
+          "bytes": 41696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA20-lift-floor-direction-plaque.glb",
+          "sha256": "e2be36b6e34e06975220c79678d6ae29901fa44403ffd998b52e716e29f908b7",
+          "bytes": 17720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA21-period-two-panel-apartment-door.glb",
+          "sha256": "519e32f97e65a4573cb05768c8799a725dafdc46d48a3f46fa820d38d323d86b",
+          "bytes": 37152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA22-folding-grille-entry-art.glb",
+          "sha256": "7e53383f35c48ca17cf60442dbf8f9fc6599fd1e755927474044dcd57b148aba",
+          "bytes": 82168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA23-flush-portrait-mailbox-cluster.glb",
+          "sha256": "7cec16100725a00b53ae329011b9a40f54189ebac09872bd260d2cf698320f95",
+          "bytes": 69092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA24-open-cubby-correspondence-rack.glb",
+          "sha256": "931724a3438551d7e373cc09922b79ccce3606fdd82b0734fc1622ff36c92278",
+          "bytes": 82480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA25-shared-parcel-alcove-column.glb",
+          "sha256": "f7d7dd4f036ea945275fcc68ea19299146886c78a38215fccfacf8c1105bc6ee",
+          "bytes": 64472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA26-wall-tenant-notice-case.glb",
+          "sha256": "bb50852c9d03caf54d6f95417118351b2da167181de910fc14e04961d97eb122",
+          "bytes": 51636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA27-apartment-wayfinding-blades.glb",
+          "sha256": "eff35ed4c678184cc0e9192dc68b934bf146b154a4d6167add2d229fbe0b40b2",
+          "bytes": 41744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA28-ceramic-apartment-numeral-tile.glb",
+          "sha256": "f8e4da777ebfc2f10716ba371f1a22b8a3e928132778c87ba21b53007683d290",
+          "bytes": 20976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA29-brass-speckled-door-sill.glb",
+          "sha256": "de77961fa4719cf734143f4ab4c918790713756bf7a92c8802dd1ea24c0233d9",
+          "bytes": 116812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA30-arched-aluminium-interior-window.glb",
+          "sha256": "46a1696812df577456927ee90e3d7061744aea240da8d45675ddf4dadbdcbd43",
+          "bytes": 89904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA31-caged-stairwell-bulkhead.glb",
+          "sha256": "daa313623c92894922946cf176566c23a670f2da2196eb9f25483205f71a7f73",
+          "bytes": 40204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA32-long-corridor-diffuser.glb",
+          "sha256": "81c63659ad47e811be04260c896576c1b0f252bf98f418bf32151377faf572a0",
+          "bytes": 22672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA33-common-ceiling-service-tray.glb",
+          "sha256": "aec1f4219ed919c290ad5178b76ff5ad35d44b9dd1de14dc0820d0fb64f34de3",
+          "bytes": 98200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA34-slatted-meter-cupboard-facade.glb",
+          "sha256": "2c48e2b6bcf478a17af464a5c646e8b299f5309e971a22ee8050edf8c6a4d772",
+          "bytes": 100892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA35-vintage-service-wall-cupboard.glb",
+          "sha256": "61e2d2a92716e940016c34e6e23186b7067fed647046308bee2a0b0d8503b8a8",
+          "bytes": 32052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA36-recessed-utility-wash-trough.glb",
+          "sha256": "0847a98f9291712a5769b69fcac8104684ecc3a2f4ae630215aaaa3d3c996118",
+          "bytes": 37924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA37-fold-down-sorting-shelf.glb",
+          "sha256": "0a9dcba7dd7334d5d6299bded8bc0a1dc9a016da912590cb1f92c3d03f009be6",
+          "bytes": 16552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA38-rolling-linen-cage.glb",
+          "sha256": "4c75c1905d81441c4f8262495bd642fa39db2fc54b74697f911c86386f8f0bfc",
+          "bytes": 122668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA39-broom-and-mop-parking-rack.glb",
+          "sha256": "77cb2f5bd31d0933ca532d3747a88bb7ed78289f91146b1b33e6cf21f782b9a9",
+          "bytes": 68856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA40-courtyard-communal-drying-t.glb",
+          "sha256": "110eef18cd5707ceac6e627cf9aa369334724c3279ed77b4b91baeb11bd0058d",
+          "bytes": 63480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA41-wall-utility-vent-screen.glb",
+          "sha256": "48e58256b559517e1e1333bb9f71c16120de6450004fc0169c6b647fddd5bff9",
+          "bytes": 48896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA42-fire-equipment-wall-case-art.glb",
+          "sha256": "3102d0043f1283c30d111aa20e7263a44e09dd59bdec26b8248b3024861425dc",
+          "bytes": 19420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA43-tiled-refuse-alcove-pad.glb",
+          "sha256": "0b583f26f10ec38c0924c92ad9f00de5b308b2f8bf102dd3445667eea72de469",
+          "bytes": 182684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA44-wall-integrated-corridor-seat.glb",
+          "sha256": "bc6494cbcb9b835951d75a6e1fe7f88480139e2bf7b90c37c7060938e99e9cab",
+          "bytes": 30348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA45-gallery-corner-botanical-trough.glb",
+          "sha256": "381d945fa357c2c0331c47c05d6e36d3dba085b2444575e004e20ff49181181d",
+          "bytes": 176208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA46-umbrella-and-shoe-threshold-nook.glb",
+          "sha256": "ae75039adbbc586e8d6acf501b769471442109c3d4d5e0fabfcb144869aa882a",
+          "bytes": 86380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA47-shared-lobby-parcel-wheel-perch.glb",
+          "sha256": "4a407d1f5e6300d5c4b18f0e698c8c69e774d1d85325ce58a0cffed8b2478842",
+          "bytes": 65624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "common-areas-wave15/models/CA48-front-entrance-grille-recess-mat.glb",
+          "sha256": "ba4f44b42e23b1107de608866f684a0e5ff9e19a2474d80922289d2e3df7c6f7",
+          "bytes": 93860,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 2468,
+  "glbTotal": 2762,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
