@@ -71,6 +71,7 @@ import { Stage, FIRM } from './stage.js';
 import { Graffiti } from './graffiti.js';
 import { fillSteps, joinEdge } from './infill.js';
 import { Smash } from './smash.js';
+import { Cover } from './cover.js';
 import { Crashes } from './crash.js';
 import { Afloat } from './afloat.js';
 import { applyStyle } from './style.js';
@@ -511,7 +512,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.stage?.clear(); this.smash?.d.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.stage?.clear(); this.smash?.d.clear(); this.cover?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -1010,7 +1011,7 @@ export class GeoWorld {
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
-    if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); }
+    if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); }
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
     this.shell.update(dt);
     this.t.hud += dt; if (this.t.hud > 0.3) { this.t.hud = 0; this.updateHud(); }

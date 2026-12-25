@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { loadGun, makeGun } from '../../../src/core/gunmodels.js';
 import { carried, shape } from './variants.js';
+import { firstBox, madeOf } from './cover.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* put a real gun in a character's hand; dress(rig) may repaint it or add parts */
@@ -23,7 +24,9 @@ export class Shooter {
   constructor(world, ac, kind = 'pistol', law = false) { Object.assign(this, { w: world, ac, kind, law, at: { pos: new THREE.Vector3() }, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3() }); this.model = law ? 'std' : carried(kind, Math.random()); this.dress = r => shape(r, kind, this.model); hold(ac.character, kind, this.dress); ac.sentry = (dt, P) => this.think(dt, P); }
   rearm() { hold(this.ac.character, this.kind, this.dress); this.t = .9; }
   /* nothing solid between two people */
-  sees(a, b) { const w = this.w; if (this.hidden(a, b)) return false; if (w.home?.visit && w.indoors.H) return !w.indoors.wall(a.x + w.origin.x, a.z + w.origin.z, b.x + w.origin.x, b.z + w.origin.z); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (w.bi.inside(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return true; }
+  sees(a, b) { const w = this.w; if (this.hidden(a, b)) return false; if (w.home?.visit && w.indoors.H) return !w.indoors.wall(a.x + w.origin.x, a.z + w.origin.z, b.x + w.origin.x, b.z + w.origin.z); const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) if (w.bi.inside(a.x + w.origin.x + dx * i / n, a.z + w.origin.z + dz * i / n)) return false; return !this.walled(a, b); }
+  /* a wall, a container or a parked car in the way, higher than the part of you that shows. Looked at a few times a second */
+  walled(a, b) { const w = this.w, c = w.cover, T = w.sim.time; if (!c) return false; if (T < (this.lookT || 0) && this.lookB === b) return this.lookR; this.lookT = T + .16; this.lookB = b; const y = b === w.a.player.pos && w.walker.duck ? .72 : 1.3, ox = w.origin.x, oz = w.origin.z; return this.lookR = !!c.between({ x: a.x + ox, y: a.y + 1.45, z: a.z + oz }, { x: b.x + ox, y: b.y + y, z: b.z + oz }); }
   /* you are down behind a car: it stands between you and them */
   hidden(a, b) {
     const w = this.w; if (!w.walker.duck || w.driving || w.home || b !== w.a.player.pos) return false; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, ox = w.origin.x, oz = w.origin.z; if (d < 4) return false;
@@ -44,6 +47,7 @@ export class Shooter {
   shoot(P, d, nx, nz) {
     const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill) * (p.duck ? .7 : p.slide ? .4 : 1); this.kick = 1;
     const at = P.pos.clone(); at.y += 1.2; if (!hit) { const s = (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .7); at.x += -nz * s + nx * 8; at.z += nx * s + nz * 8; at.y += Math.random() * .5; }
+    const ox = w.origin.x, oz = w.origin.z; if (!hit && w.cover && !w.home) { const A = { x: m.x + ox, y: m.y, z: m.z + oz }, D = { x: at.x + ox - A.x, y: at.y - A.y, z: at.z + oz - A.z }, L = Math.hypot(D.x, D.y, D.z) || 1; D.x /= L; D.y /= L; D.z /= L; const q = firstBox(w.cover.solids(A.x, A.z, at.x + ox, at.z + oz), A, D, L, .3); if (q) { at.set(A.x + D.x * q.t - ox, A.y + D.y * q.t, A.z + D.z * q.t - oz); w.cover.mark(at.x + ox, at.y, at.z + oz, q.n, madeOf(q.b.of?.[0]), false); } }   /* a miss goes into whatever is behind you or in front of you */
     w.a.fx?.play?.('pistol', clamp(1 - d / 60, .2, .8), e.pos); w.brawl.tracer(m, at); w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8); this.shots = (this.shots || 0) + 1;
     if (hit && inCar) { w.brawl.spark(at.x, at.y - .3, at.z, 0xffd090); return struck(w, 9); }
     if (hit) P.receiveHit(e, { dmg: 9, kb: .8, stun: .14, hs: .02, trauma: .12, zone: 'chest' }, { x: nx, z: nz }, { kind: 'bullet', unblockable: true, impulse: 40, point: at, zone: 'chest' });

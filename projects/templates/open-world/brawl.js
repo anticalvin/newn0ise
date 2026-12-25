@@ -132,10 +132,11 @@ export class Brawl {
       if(a.tier!=='near'||a.gone||a.dead&&!a.rig?.fall)continue; const at=a.rig?.rpos, x=at?at.x+ox:a.x, z=at?at.z+oz:a.z; if((x-o.x)*aim.x+(z-o.z)*aim.z<0||Math.abs((x-o.x)*aim.z-(z-o.z)*aim.x)>(a.kind==='car'?1.9:1.2)+sp*D.range)continue;
       reach.push({a,x,z,base:at?.y??W.actorFloor(x,z,a),parts:a.rig?.fall?Object.entries(a.rig.fall.rig.parts).map(([n,b])=>[n,b.translation()]):null,tall:a.kind==='car'?1.5:a.down>W.sim.time?.45:a.still&&/^(sit|bench|ground)$/.test(a.still.pose||'')?1.3:1.75});
     }
+    const cov = inn ? null : W.cover, walls = cov?.solids(o.x, o.z, o.x + aim.x * Math.min(90, D.range), o.z + aim.z * Math.min(90, D.range));
     for (let n = 0; n < (D.pellets || 1); n++) {
       const turn = Math.random() * 6.283, off = Math.sqrt(Math.random()) * sp, d = aim.clone().addScaledVector(right, Math.cos(turn) * off).addScaledVector(above, Math.sin(turn) * off).normalize();
-      let hit = null, hp = null, zone = null;
-      walk: for (let s = start; s < D.range; s += 0.2) {
+      let hit = null, hp = null, zone = null, shell = false; const stop = cov?.meets(o, d, start, D.range, walls), far = Math.min(D.range, stop?.t ?? 1e9);
+      walk: for (let s = start; s < far; s += 0.2) {
         const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s, g = inn ? inn.H.base : W.groundAt(x, z, y + 1);
         for(const t of reach){
           if(t.a.kind==='car'){ if(y>=t.base&&y<=t.base+1.5&&(x-t.x)**2+(z-t.z)**2<3.4){hit=t.a;hp=[x,y,z];break walk;} continue; }
@@ -143,16 +144,17 @@ export class Brawl {
           const dx=x-t.x,dz=z-t.z; if(dx*dx+dz*dz>.16||y<t.base-.05||y>t.base+t.tall)continue; const sees=Math.atan2(d.x,d.z), facing=Math.cos(sees-(t.a.rig?.yaw??t.a.yaw))<0?1:-1, side=(dx*right.x+dz*right.z)*facing;
           const at=zoneAt(y-t.base,side,t.tall); if(at&&dx*d.x+dz*d.z>-.12){hit=t.a;zone=at;hp=[x,y,z];break walk;}
         }
-        if (y <= g) { hp = [x, g + 0.04, z]; break; }
-        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; break; }
+        if (y <= g) { hp = [x, g + 0.04, z]; shell = true; break; }
+        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; shell = true; break; }
       }
+      if (cov) { if (!hp && stop) hp = cov.hit(stop, o, d); else if (shell) cov.shell(hp, o, d); if (n < 3) cov.small(o, d, hp ? Math.hypot(hp[0] - o.x, hp[1] - o.y, hp[2] - o.z) : D.range); if (hit?.kind === 'car') { cov.mark(hp[0], hp[1], hp[2], [-d.x, 0, -d.z], 'glass'); W.smash?.burst(hp[0], hp[1] - .4, hp[2], 5, .05, [0xcfe6ee, 0xa8c8d4], d.x * 1.5, d.z * 1.5, 1.4, true); } }
       const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];
       this.tracer(mz, new THREE.Vector3(end[0] - ox, end[1], end[2] - oz));
       if (hp) this.spark(hp[0] - ox, hp[1], hp[2] - oz, hit && hit.kind === 'ped' ? 0x8c241f : 0xffc070);
       if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') { const was = hurt.get(hit); if (!was || !vital(was.zone) && vital(zone)) hurt.set(hit, { zone, n: (was?.n || 0) + 1, at: hp, d }); else was.n++; } else { W.aim.struck('hit'); hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
     for (const [a, h] of hurt) this.shotPed(a, h.zone, Math.atan2(h.d.x, h.d.z), D.dmg * Math.min(3, h.n), h);
-    this.flash.position.copy(mz); this.flash.intensity = D.quiet < 1 ? 1.2 : 6; this.panic(p.x, p.z, 45 * D.quiet); this.report('shot', p.x, p.z, 0.8 * (D.quiet < 1 ? .6 : 1), 60 * D.quiet, 10);
+    W.cover?.brass(mz, p.yaw, this.weapon, p.y); this.flash.position.copy(mz); this.flash.intensity = D.quiet < 1 ? 1.2 : 6; this.panic(p.x, p.z, 45 * D.quiet); this.report('shot', p.x, p.z, 0.8 * (D.quiet < 1 ? .6 : 1), 60 * D.quiet, 10);
     W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + (0.15 + (D.pellets > 1 ? 0.15 : 0)) * D.steady;
   }
   /* Hit points, knock-back and knock-downs for pedestrians. Everyone starts with 100. Every hit shoves the person back along the line of the blow (a.vx / a.vz, applied and decayed in sim.js);
