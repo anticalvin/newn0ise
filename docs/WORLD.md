@@ -408,6 +408,8 @@ Countrywide street detail, full interiors and manufacturer-specific vehicle repl
 | Police on foot | **Working.** Out of sight they follow where you went. They run when far off, take turns going round the side and take cover when hit. | `chase.js`, `armed.js` |
 | Radio stations | **Working.** The picker lists live South African stations only, in each broadcaster's own player, so you still press play there once. Period and comma change station, and it keeps playing when you leave the car. | `shell.js`, `radio.js` |
 | Tables and gatherings | **Invented, by rule.** A scene with people and nothing round it gets neighbours or shade. Pavements stop at every road they meet. | `stage.js: lonely()`, `roads.js: clearRuns()` |
+| People sitting outside | **Invented, by rule.** Neighbours sit round a low table with drinks, some under an umbrella, and only where a house or wall is at their back. | `streetlife.js: form(), backed()` |
+| Buildings of a scene on a slope | **Working.** A level building or container on falling ground gets a concrete base, so nothing hangs in the air. | `stage.js: footing()` |
 | Health and hunger | **Working.** Health mends slowly up to a share while you are fed; with no food it falls slowly. Food fills it again. | `body.js`, `gym.js` |
 | Screen while you play | **Working.** Health and food sit over the small map, petrol joins them in a car, with a card for the next turn and one naming the vehicle. Wanted stars say whether anyone sees you. Settings, Screen turns each part off. | `hud.js`, `shell.js` |
 | Pause music and sounds | **Working, synthesised.** An original slow score plays while the game is paused, and buttons, money, stars and vehicles have short sounds. No recordings. Settings, Sound has four volumes. | `score.js` |
