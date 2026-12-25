@@ -281,7 +281,18 @@ export function buildGeometry(tile, height, filter, opt = {}) {
   return { geometry: g, shops: S.shops, count, parts, triangles: S.idx.length / 3 };
 }
 
-const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}';
+/* Pavement, seen from above: u is metres along the street and across it, so joints run with the kerb. Poured concrete, square flags or clay brick by district, with trenches filled in tar, sunk slabs and dirt in the joints. */
+const FLAGS_GLSL = `
+vec3 flags(vec2 u, vec2 wp, float far) {
+  float k = gn(wp * .009 + 41.), fine = 1. - smoothstep(10., 38., far), mid = 1. - smoothstep(26., 90., far), mott = gn(wp * .37), px = max(fwidth(u.x), fwidth(u.y)) * .7; vec3 c;
+  if (k < .42) { vec2 q = u / vec2(1.8, 1.7), e = (.5 - abs(fract(q) - .5)) * vec2(1.8, 1.7); float j = 1. - smoothstep(.008, .016 + px, min(e.x, e.y)), t = gh(floor(q)); c = vec3(.208, .203, .19) * (.9 + .13 * t * mid + .05 * gn(vec2(u.x * 46., u.y * 3.)) * fine); c *= 1. - .42 * j * mid; }
+  else if (k < .64) { vec2 q = u / .6; q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * .6; float j = 1. - smoothstep(.006, .013 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.198, .192, .178), vec3(.212, .196, .17), gh(floor(q) + 7.)) * (.86 + .22 * t * mid); c *= 1. - .3 * step(.955, gh(floor(q) + 3.)) * mid; c *= 1. - .5 * j * mid; }
+  else { vec2 q = u / vec2(.22, .11); q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * vec2(.22, .11); float j = 1. - smoothstep(.004, .009 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.2, .142, .112), vec3(.176, .15, .132), smoothstep(.35, .7, gn(wp * .06))) * (.86 + .3 * t * fine); c *= 1. - .42 * j * fine; }
+  float cell = floor(u.x / 7.), dug = step(.86, gh(vec2(cell, floor(k * 40.)))), a = fract(u.x / 7.) * 7. - 1. - 2. * gh(vec2(cell, 3.)), in_ = step(0., a) * step(a, 1.1 + 1.6 * gh(vec2(cell, 5.))); c = mix(c, vec3(.088, .088, .09) * (.85 + .3 * gn(wp * 6.)), dug * in_ * .86 * mid);
+  float cw = gn(wp * .7 + 2.) + .22 * gn(wp * 4.1), cd = abs(cw - .62); c *= 1. - .4 * fine * (1. - smoothstep(.004, .016, cd)) * step(.6, gn(wp * .17 + 11.));
+  c *= .9 + .2 * mott + .1 * (gh(floor(wp * 46.)) - .5) * fine; c *= 1. - .26 * smoothstep(.58, .8, gn(wp * .5 + 31.)) * mid; c *= 1. - .34 * step(.982, gh(floor(wp * 7.))) * (1. - smoothstep(5., 16., far)); return c;
+}`;
+const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}' + FLAGS_GLSL;
 export const uSoil = { value: new THREE.Vector3(0.6, 0.5, 0.38) };   // shared: the earth colour of the region (identity.js)
 let _noLamps; const noLamps = () => { if (!_noLamps) { _noLamps = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat); _noLamps.needsUpdate = true; } return _noLamps; };
 /* One material recipe for terrain, roads and buildings: vertex colours, a dithered fade-in (no popping when a tile streams in), and for buildings the facade shader. */
@@ -334,8 +345,8 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           vec2 bq = gp * vec2(4.4, 8.8); bq.x += .5 * mod(floor(bq.y), 2.); vec2 be = abs(fract(bq) - .5); vec3 brk = mix(vec3(.225, .135, .098), vec3(.175, .118, .092), mott) * (.86 + .3 * (gh(floor(bq)) - .3) * fine); brk *= 1. - .38 * smoothstep(.4, .48, max(be.x, be.y * .94)) * (1. - smoothstep(5., 20., far));
           vec3 grv = mix(uSoil * uSoil * 1.15, vec3(.17, .158, .138), .6) * (.82 + .3 * mott + .5 * grit * fine);
           vec3 slab = pick < .36 ? tar : pick < .66 ? con : pick < .84 ? brk : grv; slab *= 1. - .22 * smoothstep(.6, .78, gn(gp * .55 + 31.)) * (1. - smoothstep(25., 90., far));
-          // the pavement itself: pale poured flags with a joint every metre and a half, chipped, patched and darker by the wall
-          float walk = smoothstep(.4, .6, texture2D(uGround, vLocal.xz / 1000.).a); if (walk > 0.) { vec2 fl = gp / 1.5, fe = abs(fract(fl) - .5); vec3 pav = vec3(.205, .198, .182) * (.86 + .13 * gh(floor(fl)) * (1. - smoothstep(18., 60., far)) + .18 * mott + .08 * gn(gp * 7.) + .09 * grit * fine); pav *= 1. - .3 * smoothstep(.478, .494, max(fe.x, fe.y)) * (1. - smoothstep(12., 40., far)); pav = mix(pav, tar * 1.25, .8 * step(.93, gh(floor(gp / vec2(3.1, 2.3)) + 4.))); slab = mix(slab, pav, walk); }
+          // the pavement itself: the same paving as the strip along the kerb, laid along the street it belongs to (the angle is in the alpha of the raster)
+          float walk = smoothstep(.25, .4, texture2D(uGround, vLocal.xz / 1000.).a); if (walk > 0.) { float code = texelFetch(uGround, clamp(ivec2(vLocal.xz * .5), ivec2(0), textureSize(uGround, 0) - 1), 0).a * 255., th = (max(code, 160.) - 160.) / 94. * 1.5707963; vec2 h = vec2(cos(th), sin(th)); slab = mix(slab, flags(vec2(dot(vLocal.xz, h), dot(vLocal.xz, vec2(-h.y, h.x))), gp, far), walk); }
           if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
           diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));

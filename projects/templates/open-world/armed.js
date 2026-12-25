@@ -48,6 +48,11 @@ export class Shooter {
     const J = part(this.slot || 0); if (J.role === 'flank' && d > 6) { if (T > (this.legT || 0)) { this.legT = T + (this.going ? 2.2 + Math.random() : 1.7); this.going = !this.going; if (this.going) { const q = flankAt(px, pz, nx, nz, J.side, Math.min(11, Math.max(7, d * .75))); this.goal = !w.bi.inside(q.x, q.z) && this.open(x, z, q.x, q.z) ? q : null; } } if (this.going && this.goal && this.dash(this.goal.x, this.goal.z) > .8) { this.t = Math.max(this.t, .4); return true; } }
     return false;
   }
+  /* nobody stands in a knot, or in the line of somebody else's fire: step away from whoever is close, sideways to you */
+  room(it, nx, nz) {
+    const e = this.ac; let push = 0; for (const o of this.w.a.combat.actors) { if (o === e || o.isPlayer || o.hp <= 0 || !o.sentry) continue; const dx = o.pos.x - e.pos.x, dz = o.pos.z - e.pos.z, d = Math.hypot(dx, dz); if (d > 3.4) continue; const side = -dx * nz + dz * nx; push += (Math.abs(side) < .05 ? this.side : -Math.sign(side)) * (1 - d / 3.4); }
+    if (Math.abs(push) < .12) return; const k = Math.max(-1, Math.min(1, push * 1.8)); it.mx = it.mx * .5 - nz * k; it.mz = it.mz * .5 + nx * k; const m = Math.hypot(it.mx, it.mz); if (m > 1) { it.mx /= m; it.mz /= m; }
+  }
   think(dt, P) {
     const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   /* beaten people can stay on their feet for a moment */
     this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
@@ -56,7 +61,7 @@ export class Shooter {
     if (!inCar && (d < 2.6 || B.combo.length)) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
     const see = this.sees(e.pos, P.pos); if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
-    if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .75); return; }
+    this.room(it, nx, nz); if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .75); return; }
     this.dir.set(dx, P.pos.y + 1.2 - e.pos.y - 1.4, dz).normalize(); e.weaponPose = { mode: this.kick > .2 ? 'fire' : 'aim', direction: this.dir, recoil: this.kick, reload: 0 }; if ((this.t -= dt) > 0) return;
     if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .34 + Math.random() * .16 : 1.3 + Math.random() * 1.1;
   }

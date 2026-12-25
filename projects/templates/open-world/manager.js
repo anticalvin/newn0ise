@@ -155,7 +155,7 @@ export class GeoWorld {
   get active() { return !!(this.a.session && this.a.session.has('geo')); }   // the session owns it (enter/leave 'geo')
   constructor(app) {
     this.a = app; this.loading = false; this.ready = false; this.provider = new DataProvider(); this.group = new THREE.Group(); this.group.name = 'geo'; this.group.visible = false; app.scene.add(this.group);
-    this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
+    this.mode = 'play'; this.god = null; this.boost = 1; this.graph = new RoadGraph(); this.graph.wall = (x, z) => this.bi?.inside(x, z); this.surface = new SurfaceMap(1000); this.surfaceOn = typeof location === 'undefined' || new URLSearchParams(location.search).get('surface') !== '0';  /* ?surface=0 turns the shared surface rules off (A/B frames only) */ this.bi = new BuildingIndex(); this.sim = new Sim(this.graph); this.group.add(this.sim.group);
     this.tour = new Touring(this);
     // Soft contact directly below the walker or vehicle, including in shade.
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2), new THREE.ShaderMaterial({

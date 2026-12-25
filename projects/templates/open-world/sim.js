@@ -21,7 +21,7 @@ import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 import { awake, pedestrianRoad as onFoot } from './streetlife.js';
-import { walkable, stroll, stand, crossOver, gapInTraffic, giveWay, berth } from './walkway.js';
+import { walkable, stroll, stand, crossOver, gapInTraffic, giveWay, berth, stub, shoulder, turned } from './walkway.js';
 /* people who are doing something on the spot. body moves the whole figure; limbs gives leg and knee, leg and knee, arm and elbow, arm and elbow */
 const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m.multiply(r.makeTranslation(Math.sin(T / 2) * k * .8, Math.abs(Math.sin(T)) * k - .03, 0)); if (turn) m.multiply(r.makeRotationY(Math.sin(T / 4) * turn)); };
 /* how high the seat under a sitting person is, above the floor they were put on. Plastic chairs, stools and picnic benches are all about .46 */
@@ -149,10 +149,10 @@ export class Sim {
     if (a.trip && errand(a, dt, this.time)) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
-    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : 1) * (a.kind === 'ped' ? this.lanePace(a, e, dt) : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? a.kind === 'ped' ? 2.1 + (a.hue * 353) % 1 * 1.1 : 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : a.rig && a.lag > .9 ? Math.max(0, 1.6 - a.lag) : 1) * (a.kind === 'ped' ? this.lanePace(a, e, dt) : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
       if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
-      return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
+      return stroll(this.graph, a, e, v, dt, (node, from) => { let opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); const real = opts.filter(o => !stub(o, node)); if (real.length) opts = real; return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
     if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
     let dist = v * dt;
@@ -214,9 +214,9 @@ export class Sim {
   /* a place of their own on the pavement; those further off only keep to their side */
   lanePace(a, e, dt) {
     if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && a.panic <= this.time) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
-    return giveWay(a, berth(e), near, dt);
+    const T = this.time, still = a.gawk > T || a.down > T || a.stopT > T || a.leg?.road && !a.leg.go; return giveWay(a, berth(e), near, dt, still ? 0 : 1);
   }
-  with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; a.wx = L.wx; a.wz = L.wz; return L; }
+  with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; a.wx = L.wx; a.wz = L.wz; a.gawk = L.gawk; a.face = L.face; return L; }
   /* at the kerb: wait for a gap, up to a dozen seconds, then hold a hand up and go. People running from something do not look. */
   mayCross(a, leg) {
     const T = this.time; if (a.panic > T || a.tier !== 'near') return true; leg.since ??= T; if (leg.look > T) return false; leg.look = T + .4; if (T - leg.since > 12) return true;
@@ -258,6 +258,7 @@ export class Sim {
   notice(a, T) {
     const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
     if (ev.e.kind !== 'crash' && !heard(this.events.t - ev.e.t0, this.time - (a.born ?? -99))) return;   // it was over before they came: no reason to run
+    if (ev.e.kind !== 'crash' && this.scared) { if (!(a.panic > T)) this.scared(a, ev); return; }   // the world decides who runs, who drops and who only looks (wits.js)
     if (ev.e.kind === 'shot' && ev.d > 55 && !a.still && this.rng(a) < .45) { a.gawk = T + 1.5 + this.rng(a) * 3; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); return; }   // further off some only stop and look
     if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
     else { if (a.trip?.kind === 'fear') return; a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); a.dread = { x: ev.e.x, z: ev.e.z }; this.flee(a); }
@@ -318,7 +319,7 @@ export class Sim {
     if (a.trip) { a.x = a.trip.x + (a.ox || 0); a.z = a.trip.z + (a.oz || 0); a.yaw = a.trip.yaw + (a.twist || 0); return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
-    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { p.x += Math.cos(p.yaw) * a.by; p.z -= Math.sin(p.yaw) * a.by; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
+    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { shoulder(a, p.yaw, this.time); p.x += a.bx; p.z += a.bz; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); a.yaw = turned(a, a.gawk > this.time && a.face !== undefined ? a.face : p.yaw, this.time) + (a.twist || 0); return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
     const width=carriageWidth(e.r);

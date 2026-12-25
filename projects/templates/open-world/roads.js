@@ -188,11 +188,11 @@ export function deckVerts(r) {
 }
 export function roadIndex(tile, height) {
   const cells = new Map(), C = 24;
-  for (const r of tile.roads) {
+  for (const r of tile.near?.length ? [...tile.roads, ...tile.near] : tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
     const hw = carriageWidth(r) / 2, bridge = r.bridge && r.bridge !== 'no', dv = height ? deckVerts(r) : null, vy = i => dv ? dv[i / 2] : height ? height(r.p[i] / 10, r.p[i + 1] / 10) : 0;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge, ya: vy(i), yb: vy(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0) };
+      const sg = { ax: r.p[i] / 10, az: r.p[i + 1] / 10, bx: r.p[i + 2] / 10, bz: r.p[i + 3] / 10, hw, id: r.id, bridge, ya: vy(i), yb: vy(i + 2), lyr: Number(r.layer) || (bridge || r.deck ? 1 : 0), walk: !bridge && laneInfo(r).sidewalk !== 'none' };
       for (let cx = Math.floor((Math.min(sg.ax, sg.bx) - hw - 3) / C); cx <= Math.floor((Math.max(sg.ax, sg.bx) + hw + 3) / C); cx++) for (let cz = Math.floor((Math.min(sg.az, sg.bz) - hw - 3) / C); cz <= Math.floor((Math.max(sg.az, sg.bz) + hw + 3) / C); cz++) { const k = cx + ',' + cz; (cells.get(k) || cells.set(k, []).get(k)).push(sg); }
     }
   }
@@ -216,6 +216,8 @@ export function roadIndex(tile, height) {
     for (const g of l) { const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (g.ya + (g.yb - g.ya) * t < y && Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
     return false;
   },
+  /* on the pavement strip of a street, or right behind it? */
+  kerbside(x, z, margin) { for (const g of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) { if (!g.walk) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; } return false; },
   cover(x, z, margin = 0, skipId = null) {
     const l = cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)); if (!l) return false;
     for (const g of l) { if (g.id === skipId || g.bridge) continue; const dx = g.bx - g.ax, dz = g.bz - g.az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / L2)); if (Math.hypot(x - (g.ax + dx * t), z - (g.az + dz * t)) < g.hw + margin) return true; }
@@ -258,7 +260,7 @@ export function* layRoads(tile, height, closed, decks) {
         for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height)); }
         continue;
       }
-      const ok = sub.map(q => !ix.cover(q[0], q[1], 0.3, null));
+      const beside = /^(footway|cycleway)$/.test(r.c) && !tile.country, ok = sub.map(q => !ix.cover(q[0], q[1], Math.max(.3, width / 2 - .2), null) && !(beside && ix.kerbside(q[0], q[1], 3.2)));   // a footway mapped along a street is that street's pavement, which is already there
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, H ? 0.015 : 0.06, H, floor); i = j + 1;   /* a path is worn into the ground, not laid on top of it */ }
       continue;
     }
@@ -290,7 +292,9 @@ export function* layRoads(tile, height, closed, decks) {
             return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
             finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H));
-            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd1d0c9),.118+up,H);
+            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xb4b1a6),.118+up,H);
+            /* where a side street cuts it off, the kerb goes round the end */
+            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; ribbon(a, [at(off - .84), at(off + .8)], [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); }
           }
         }
       }
@@ -562,6 +566,8 @@ export function toGeometry(a) {
       if(strips) bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
       bands[i+1]=lanes; bands[i+2]=cobble;
     }
+    /* a pavement strip carries metres along it and, below zero, metres across, so its joints follow the street */
+    if (cobble === FINISH.paver) for (let i = start, s = 0; i + 5 < end; i += 6) { if (i > start) s += Math.hypot((a.p[i] + a.p[i + 3] - a.p[i - 6] - a.p[i - 3]) / 2, (a.p[i + 2] + a.p[i + 5] - a.p[i - 4] - a.p[i - 1]) / 2); const w = Math.hypot(a.p[i + 3] - a.p[i], a.p[i + 5] - a.p[i + 2]); bands[i] = bands[i + 3] = s; bands[i + 1] = -.02; bands[i + 4] = -.02 - w; }
   }
   g.setAttribute('aRoad',new THREE.BufferAttribute(bands,3));
   const n = new Float32Array(a.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;

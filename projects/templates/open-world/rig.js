@@ -103,11 +103,13 @@ export class WorldRig {
         continue;
       }
       const st = s.still || (s.trip?.go === 0 && s.trip.pose && Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) < .16 ? s.trip : null); if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
-      ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
+      ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz); s.lag = dd;
+      /* held up by something the plan of the street does not know (a parked car, a bin): a step to one side, then the other; the simulation waits for the body meanwhile */
+      if (dd > .75 && Math.hypot(ac.vel.x, ac.vel.z) < .45) ac.held = (ac.held || 0) + dt; else if (dd < .5) ac.held = 0; const go = ac.held > .5 && !(s.panic > T) ? Math.atan2(dx, dz) + (Math.floor((ac.held - .5) / 1.1) % 2 ? -1 : 1) * 1.25 : null;
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
       else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = (s.panic > T || dd > 1.6) && !(s.injured && !gait(s.injured).run); ac.rock = s.injured ? gait(s.injured).rock * Math.sin(T * 6.2 + s.seed % 7) * Math.min(1, dd * 2) : 0; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
       else { ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; }
-      if (s.gawk > T && s.face !== undefined) ac.yaw = s.face;
+      if (go !== null && dd > .12 && dd <= 4) { ac.intent.mx = Math.sin(go); ac.intent.mz = Math.cos(go); ac.intent.run = false; ac.intent.walk = true; } if (s.gawk > T && s.face !== undefined) ac.yaw = s.yaw;
     }
     this.step(dt);
   }

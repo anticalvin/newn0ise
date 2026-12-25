@@ -30,7 +30,7 @@ function aside(graph, A, B, e, side) {
   for (let i = 0; i <= n; i++) {
     const p = spot(P, Q, e, k, e.len * i / n); let x = p.x, z = p.z;
     for (let g = 0; g < 2; g++) { const o = roadUnder(graph, x, z, e, .35, { x: p.hx, z: p.hz }); if (!o) break; const ex = o.b.x - o.a.x, ez = o.b.z - o.a.z, L2 = ex * ex + ez * ez || 1, u = ((x - o.a.x) * ex + (z - o.a.z) * ez) / L2, qx = x - o.a.x - ex * u, qz = z - o.a.z - ez * u, d = hypot(qx, qz); if (d < .4) break; const f = (carriageWidth(o.r) / 2 + .6 - d) / d; x += qx * f; z += qz * f; }
-    const dx = x - p.x, dz = z - p.z, far = hypot(dx, dz) > 4.6; if (!far && (dx || dz)) any = true; out.push(far ? 0 : dx, far ? 0 : dz);
+    let dx = x - p.x, dz = z - p.z; const far = hypot(dx, dz) > 4.6; if (graph.wall && !far && graph.wall(x, z)) for (let q = .3; q <= 2.1; q += .3) { const X = x + p.hz * k * q, Z = z - p.hx * k * q; if (!graph.wall(X, Z)) { x = X + p.hz * k * .25; z = Z - p.hx * k * .25; break; } }   /* a building that stands over the pavement: round it, on the kerb */ dx = x - p.x; dz = z - p.z; if (!far && (dx || dz)) any = true; out.push(far ? 0 : dx, far ? 0 : dz);
   }
   return all[k] = any ? out : [];
 }
@@ -83,7 +83,7 @@ export function gapInTraffic(leg, cars, pace = 1.3) {
 export const berth = e => e.berth ??= !e.cls.car ? .45 : bayWidth(e.r) || parkingOffset(e.r) == null ? .5 : .16;
 /* A place of their own on the pavement: people keep left, each a little differently, step round whoever is in the way and fall in behind when there is no room.
    Moves a.wx, a.wz (metres off the line, eased so nobody jumps at a corner) and returns the pace, 0..1. near: the people about, { x, z, yaw, speed }. */
-export function giveWay(a, room, near, dt) {
+export function giveWay(a, room, near, dt, go = 1) {
   const hx = Math.sin(a.yaw), hz = Math.cos(a.yaw), lx = hz, lz = -hx, now = (a.wx || 0) * lx + (a.wz || 0) * lz; let want = room * (.42 + ((a.hue || 0) * 7.3 % 1 - .5) * .9), pace = 1, best = 3.4, lo = -room, hi = room;
   for (const b of near) {
     if (b === a || b.buddy === a.id && a.id != null || a.buddy && (a.buddy === b.id || a.buddy === b.buddy)) continue; const rx = b.x - a.x, rz = b.z - a.z, f = rx * hx + rz * hz; const side = rx * lx + rz * lz; if (f > -.7 && f < 2 && Math.abs(side) > .3 && Math.abs(side) < 1.3) side > 0 ? hi = Math.min(hi, Math.max(now + side - .66, Math.min(now, hi))) : lo = Math.max(lo, Math.min(now + side + .66, Math.max(now, lo)));   // somebody beside you: no drifting back into them
@@ -92,5 +92,14 @@ export function giveWay(a, room, near, dt) {
     const L = now + side + .68, R = now + side - .68; want = same < -.3 && L <= room + .2 ? L : Math.abs(R - now) < Math.abs(L - now) ? (R >= -room - .2 ? R : L) : (L <= room + .2 ? L : R);
     pace = same > .3 && f < 1.15 && Math.abs(side) < .45 ? Math.max(.25, Math.min(1, (f < .75 ? .7 : 1) * going / (a.speed || 1.2))) : 1;   // too close: drop back a little
   }
-  want = lo > hi ? now : Math.max(lo, Math.min(hi, want)); const dx = lx * want - (a.wx || 0), dz = lz * want - (a.wz || 0), d = hypot(dx, dz), step = Math.min(d, .75 * dt); if (d > 1e-4) { a.wx = (a.wx || 0) + dx / d * step; a.wz = (a.wz || 0) + dz / d * step; } return pace;
+  want = lo > hi ? now : Math.max(lo, Math.min(hi, want)); const dx = lx * want - (a.wx || 0), dz = lz * want - (a.wz || 0), d = hypot(dx, dz), step = Math.min(d, .75 * dt * Math.max(.12, go * pace)); /* nobody glides sideways while they stand */ if (d > 1e-4) { a.wx = (a.wx || 0) + dx / d * step; a.wz = (a.wz || 0) + dz / d * step; } return pace;
 }
+/* a scrap of a path that leads nowhere: a few metres and then nothing. Turning round on one looks like somebody spinning on the spot */
+export const stub = (o, node) => o.len < 9 && (o.a === node ? o.b : o.a).edges.size < 2;
+/* somebody at your shoulder stays there when you turn a corner: they swing round to the new side at a walk */
+export function shoulder(a, yaw, T) {
+  const x = Math.cos(yaw) * a.by, z = -Math.sin(yaw) * a.by, dt = T - (a.bt ?? -9); a.bt = T; if (dt > 1 || a.bx === undefined) { a.bx = x; a.bz = z; return a; }
+  const dx = x - a.bx, dz = z - a.bz, d = hypot(dx, dz), m = 1.1 * dt; if (d <= m) { a.bx = x; a.bz = z; } else { a.bx += dx / d * m; a.bz += dz / d * m; } return a;
+}
+/* people turn, they do not flip */
+export function turned(a, yaw, T) { const dt = T - (a.yt ?? -9), was = a.yw; a.yt = T; if (was === undefined || dt > 1 || dt < 0) return a.yw = yaw; const d = Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)), m = 6.5 * dt; return a.yw = Math.abs(d) <= m ? yaw : was + Math.sign(d) * m; }

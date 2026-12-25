@@ -20,3 +20,9 @@ test('a head turns to you, not right round', () => { const a = { x: 0, z: 0, yaw
 test('hands up and head down are poses both kinds of figure know', () => { for (const k of ['hands', 'cower']) { const l = LIVELY[k].limbs(1, .4); assert.equal(l.length, 8); assert.ok(l.every(Number.isFinite)); } assert.ok(LIVELY.hands.limbs(1, .4)[4] < -2); });
 import { rooted } from '../projects/templates/open-world/wits.js';
 test('a seller or somebody in a scene takes fright where they are; a sleeper is left alone', () => { assert.ok(rooted({ still: { role: 'clerk', pose: 'stand' } })); assert.ok(rooted({ still: { stay: true, pose: 'sit' } })); assert.ok(!rooted({ still: { stay: true, pose: 'lie' } })); assert.ok(!rooted({ still: { pose: 'stand' } })); assert.ok(!rooted({})); });
+import { reacts } from '../projects/templates/open-world/wits.js';
+test('a shot in a street: some run, some drop, some only look, and never all at once', () => {
+  const far = [], near = []; for (let i = 0; i < 400; i++) { const a = { hue: Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1 }; near.push(reacts(a, 12)); far.push(reacts(a, 70)); }
+  const n = (l, k) => l.filter(q => q.how === k).length / l.length; assert.ok(n(near, 'run') > .4 && n(near, 'cower') > .2); assert.equal(n(near, 'stare'), 0); assert.ok(n(far, 'run') < .4 && n(far, 'stare') > .6);
+  const w = near.map(q => q.wait); assert.ok(Math.min(...w) > .1 && Math.max(...w) - Math.min(...w) > .9, 'they start over about a second');
+});

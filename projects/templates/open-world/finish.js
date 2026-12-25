@@ -50,10 +50,7 @@ export const groundFinish = `
       float thin = texture2D(uGrain, rp*.031).r*.6 + texture2D(uGrain, rp*.21).r*.4, bare = smoothstep(.50,.72,thin + (stoneL-1.)*.16)*(1.-smoothstep(60.,160.,away));
       diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
     } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
-      vec2 pv = rp*1.65; float block = step(.52,gn(rp*.021)); pv.x += .5*mod(floor(pv.y),2.)*block; vec2 pe = abs(fract(pv)-.5);
-      float joint = smoothstep(.455,.49,max(pe.x,pe.y))*(1.-smoothstep(14.,46.,away));
-      diffuseColor.rgb = mix(vec3(.225,.22,.21),vec3(.25,.2,.165),block*.8)*(.82+.2*gh(floor(pv))*(1.-smoothstep(14.,70.,away))+.3*gn(rp*.37)+.12*gn(rp*6.))*(1.-.5*joint)*(1.-.3*smoothstep(.6,.78,gn(rp*.55+31.)));
-      diffuseColor.rgb *= 1.-.35*smoothstep(.70,.74,texture2D(uGrain,floor(rp*7.)/256.).r)*(1.-smoothstep(5.,16.,away));   // old gum
+      diffuseColor.rgb = flags(vec2(vRoad.x, -vRoad.y), rp, away);
     }
     if (vRoad.y>0.0) {
       float edge = abs(vRoad.x);

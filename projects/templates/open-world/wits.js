@@ -5,6 +5,8 @@ export const AIM = 15, SHOT = 13;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), still = /sit|lie|ground|bench/;
 /* how somebody takes a gun pointed at them, always the same person the same way: most put their hands up, some run at once */
 export const nerve = a => (a.hue * 811) % 1 < .24 ? 'run' : 'hands';
+/* what somebody does when a shot goes off d metres away, and after how long: nobody in a street all moves at the same instant, or the same way. 'cower' drops where they are, 'stare' stops and looks before walking on, 'run' goes. */
+export function reacts(a, d) { const u = (a.hue * 617) % 1, v = (a.hue * 233) % 1, wait = .12 + v * 1.1 + d / 70; return { how: d < 24 ? (u < .46 ? 'cower' : 'run') : d < 50 ? (u < .3 ? 'cower' : u < .66 ? 'stare' : 'run') : u < .84 ? 'stare' : 'run', wait }; }
 /* a shot this near: down on the ground for a moment, or straight off */
 export const ducks = (a, d) => d < SHOT && (a.hue * 419) % 1 < .45;
 /* of the ways on from here, the one that ends farthest from the trouble, unless it leads straight past it */
@@ -25,7 +27,7 @@ export function glance(a, x, z, most = 1.05) { const q = wrap(Math.atan2(x - a.x
 export const rooted = a => !!a.still && (!!a.still.role || !!a.still.stay && !/lie|ground/.test(a.still.pose || ''));
 const SAY = { hands: ['Take it easy. Take it easy.', 'Please. I have not seen anything.', 'Okay, okay. My hands are up.', 'Not today, please.', 'Whatever you want. Just calm down.'], push: ['Watch it!', 'Slow down!', 'Yoh, where is the fire?', 'Excuse you.'] };
 export class Wits {
-  constructor(w) { this.w = w; this.t = 0; this.held = new Set(); this.said = -99; this.lx = this.lz = null; this.stats = { hands: 0, ducked: 0, stepped: 0 }; }
+  constructor(w) { this.w = w; if (w.sim) w.sim.scared = (a, ev) => this.one(a, ev.e.x, ev.e.z, ev.d); this.t = 0; this.held = new Set(); this.said = -99; this.lx = this.lz = null; this.stats = { hands: 0, ducked: 0, stepped: 0 }; }
   say(k, a, gap = 9) { const T = this.w.sim.time; if (T - this.said < gap) return; this.said = T; const l = SAY[k]; this.w.say('“' + l[Math.abs(a.seed || 1) % l.length] + '”', 2400); }
   free(a, T) { return a.kind === 'ped' && a.tier === 'near' && !a.gone && !a.dead && !a.injured && !(a.down > T) && !(a.inside > T) && !a.rig?.foe && !a.thief && (!a.still?.stay || rooted(a)); }
   /* hold a pose on the spot, facing something. A seat or a chat is given up for it. */
@@ -41,10 +43,17 @@ export class Wits {
     return b && !w.lives?.blocked(me.x, me.z, b.x, b.z) ? b : null;
   }
   shot(x, z) {
-    const w = this.w, T = w.sim.time; for (const a of w.sim.actors.values()) { if (!this.free(a, T)) continue; const d = Math.hypot(a.x - x, a.z - z); if (d > 45) continue; a.dread = { x, z }; if (a.trip?.kind === 'fear' && a.trip.pose === 'cower') { a.trip.until = Math.max(a.trip.until, T + 2.5); a.panic = 0; continue; } if (rooted(a)) { this.freeze(a, d < 24 || a.hue > .3 ? 'cower' : 'hands', x, z, 4 + a.hue * 5); this.stats.ducked++; continue; } if (ducks(a, d) && this.freeze(a, 'cower', x, z, 3 + a.hue * 4)) { if (a.trip) a.trip.yaw = a.trip.look += Math.PI; this.stats.ducked++; } else w.sim.flee?.(a); }
+    const w = this.w, T = w.sim.time; for (const a of w.sim.actors.values()) { if (!this.free(a, T)) continue; const d = Math.hypot(a.x - x, a.z - z); if (d > 45) continue; a.dread = { x, z }; if (a.trip?.kind === 'fear' && a.trip.pose === 'cower') { a.trip.until = Math.max(a.trip.until, T + 2.5); a.panic = 0; continue; } if (rooted(a)) { this.freeze(a, d < 24 || a.hue > .3 ? 'cower' : 'hands', x, z, 4 + a.hue * 5); this.stats.ducked++; continue; } if (ducks(a, d) && this.freeze(a, 'cower', x, z, 3 + a.hue * 4)) { if (a.trip) a.trip.yaw = a.trip.look += Math.PI; this.stats.ducked++; } else if (a.panic > T) w.sim.flee?.(a); }
   }
+  one(a, x, z, d) { const T = this.w.sim.time; if (a.trip?.kind === 'fear') return; a.dread = { x, z }; if (a.shy) return; const q = reacts(a, d); a.shy = { ...q, at: T + q.wait }; (this.shy ||= new Set()).add(a); }
+  /* everybody within earshot: each in their own time and their own way. Cars simply go. */
+  scare(x, z, r) {
+    const S = this.w.sim, T = S.time; for (const a of S.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; const d = Math.hypot(a.x - x, a.z - z); if (d >= r) continue; if (a.kind !== 'ped') { a.panic = Math.max(a.panic || 0, T + 10 + a.hue * 6); continue; }
+      if (a.trip?.kind === 'fear') continue; a.dread = { x, z }; if (a.panic > T) { a.panic = Math.max(a.panic, T + 6 + a.hue * 5); continue; } if (a.shy) continue; const q = reacts(a, d); a.shy = { ...q, at: T + q.wait }; (this.shy ||= new Set()).add(a); }
+  }
+  settle(T) { for (const a of this.shy || []) { const q = a.shy; if (!q || a.gone || a.dead) { a.shy = null; this.shy.delete(a); continue; } if (T < q.at) continue; if (q.done) { if (T > q.done) { a.shy = null; this.shy.delete(a); } continue; } q.done = T + 5; const D = a.dread; if (a.down > T || a.inside > T || a.trip?.kind === 'fear') continue; if (q.how === 'cower' && this.free(a, T) && this.freeze(a, 'cower', D.x, D.z, 4 + a.hue * 6)) { if (a.trip) a.trip.yaw = a.trip.look += Math.PI; this.stats.ducked++; } else if (q.how === 'stare') { a.gawk = T + 1.2 + a.hue * 2.6; a.face = Math.atan2(D.x - a.x, D.z - a.z); } else { a.panic = Math.max(a.panic || 0, T + 7 + a.hue * 8); this.w.sim.flee?.(a); } } }
   update(dt) {
-    const w = this.w, T = w.sim.time, me = w.walker, foot = !w.driving && !w.home; const vx = this.lx == null ? 0 : (me.x - this.lx) / Math.max(dt, .001), vz = this.lx == null ? 0 : (me.z - this.lz) / Math.max(dt, .001); this.lx = me.x; this.lz = me.z; const C = { x: me.x, z: me.z, vx: Math.abs(vx) < 12 ? vx : 0, vz: Math.abs(vz) < 12 ? vz : 0 };
+    this.settle(this.w.sim.time); const w = this.w, T = w.sim.time, me = w.walker, foot = !w.driving && !w.home; const vx = this.lx == null ? 0 : (me.x - this.lx) / Math.max(dt, .001), vz = this.lx == null ? 0 : (me.z - this.lz) / Math.max(dt, .001); this.lx = me.x; this.lz = me.z; const C = { x: me.x, z: me.z, vx: Math.abs(vx) < 12 ? vx : 0, vz: Math.abs(vz) < 12 ? vz : 0 };
     for (const a of this.held) { if (a.still?.was) { a.panic = 0; if (T > a.calm || a.gone || a.down > T) { this.held.delete(a); [a.still.pose, a.still.yaw] = a.still.was; a.still.was = null; a.aimT = 0; } continue; } const q = a.trip; if (q?.kind !== 'fear' || a.gone || a.down > T) { this.held.delete(a); if (q?.kind === 'fear') a.trip = null; } else if (T > q.until || a.panic > T) { this.held.delete(a); a.trip = null; const d = a.dread || me; this.run(a, d.x, d.z); } }
     if ((this.t -= dt) <= 0) { this.t = .15; const a = this.target(); if (a) { a.dread = { x: me.x, z: me.z }; if (rooted(a)) { if (!a.still.was) { this.stats.hands++; this.say('hands', a); } this.freeze(a, 'hands', me.x, me.z, 2.4); a.aimT = (a.aimT || 0) + .15; a.still.role && w.shopfolk?.held(a, a.aimT); } else if (a.trip?.kind === 'fear') { a.trip.until = Math.max(a.trip.until, T + 1.8); a.trip.yaw = a.trip.look = Math.atan2(me.x - a.x, me.z - a.z); } else if (!(a.panic > T)) { if (nerve(a) === 'run') this.run(a, me.x, me.z); else if (this.freeze(a, 'hands', me.x, me.z, 2.2)) { this.stats.hands++; this.say('hands', a); } } } }
     /* the ones close to you, and close to each other */

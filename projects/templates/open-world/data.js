@@ -55,6 +55,8 @@ export class DataProvider {
     const lo = Math.min(D[y * c + x], D[y * c + x + 1], D[(y + 1) * c + x], D[(y + 1) * c + x + 1]), hi = Math.max(D[y * c + x], D[y * c + x + 1], D[(y + 1) * c + x], D[(y + 1) * c + x + 1]);
     return Math.max(lo - 0.25 * (hi - lo), Math.min(hi + 0.25 * (hi - lo), v));   // a cubic can ring beside a cliff or a coast: keep it within a quarter range of the cell
   }
+  /* the streets just over the edge of each tile (tools/world/bake_edges.mjs), so what is laid at a seam knows about both sides. A city without them still loads. */
+  edges(regionKey) { const e = this.manifest.regions[regionKey].edges, all = this.seams ||= new Map(); if (!e) return null; if (!all.has(regionKey)) all.set(regionKey, fetch(this.base + e.file + '?v=' + e.sha256.slice(0, 10)).then(r => r.ok ? r.json() : null).catch(() => { all.delete(regionKey); return null; })); return all.get(regionKey); }
   /* A region tile, or null if it was cancelled. Parsed tiles are kept in a small LRU so walking back is instant. */
   async tile(regionKey, key, signal) {
     const id = regionKey + '/' + key, hit = this.lru.get(id);
@@ -63,9 +65,9 @@ export class DataProvider {
     if (!ent) return null;
     const t0 = performance.now();
     try {
-      const r = await fetch(this.base + ent.file + (ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""), { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
+      const seams = this.edges(regionKey), r = await fetch(this.base + ent.file + (ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""), { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
       const txt = await r.text(); this.stats.fetches++; this.stats.bytes += txt.length;
-      const j = markTight(JSON.parse(txt)); this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
+      const j = markTight(JSON.parse(txt)); j.near = (await seams)?.[key] || []; this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
       this.lru.set(id, j); while (this.lru.size > 14) this.lru.delete(this.lru.keys().next().value);
       return j;
     } catch (e) { if (e.name === 'AbortError') { this.stats.cancelled++; return null; } throw e; }
