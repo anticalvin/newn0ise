@@ -15,3 +15,6 @@ test('a street whose square is still being planned already has people', () => { 
 test('the crowd goes with you: the street ahead is full, the one behind empties', () => {
   assert.equal(lead(50, 1, 0), lead(50, -1, 0), 'standing still, every side is the same'); assert.ok(lead(180, 1, 6) > lead(180, 1, 0) * 2.5); assert.ok(lead(120, -1, 6) < .3); assert.equal(lead(30, -1, 6), lead(30, 1, 6), 'close by nothing changes'); for (let d = 0; d < 230; d += 10) assert.ok(lead(d, 1, 9) >= lead(d, 0, 9));
 });
+import { nerve, Flow } from '../projects/templates/open-world/flow.js'; import { heard } from '../projects/templates/open-world/sim.js';
+test('after a shot nobody new walks in, and the street fills again slowly', () => { assert.equal(nerve(0), 0); assert.equal(nerve(30), 0); assert.ok(nerve(80) > .2 && nerve(80) < .8); assert.equal(nerve(150), 1); for (let t = 1; t < 200; t++) assert.ok(nerve(t) - nerve(t - 1) < .03, 'a jump at ' + t); });
+test('only those who heard it run', () => { assert.ok(heard(.2, 60)); assert.equal(heard(12, 60), false, 'walked in later'); assert.equal(heard(1, .3), false, 'was not there yet'); });

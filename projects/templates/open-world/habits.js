@@ -22,7 +22,7 @@ export function step(a, dt, T) {
   if (q.go === 0) { if (T < q.until && !scared) return true; q.go = -1; if (q.kind === 'ride') { a.trip = null; return false; } }
   const V = (q.go > 0 || !scared) && (q.go > 0 ? q.via : q.back)?.[0], X = V ? V[0] : q.go > 0 ? q.tx : q.hx, Z = V ? V[1] : q.go > 0 ? q.tz : q.hz, dx = X - q.x, dz = Z - q.z, d = Math.hypot(dx, dz), v = (a.speed || WALK) * (scared ? 2.7 : 1) * dt;
   if (V && d <= v + .25) { (q.go > 0 ? q.via : q.back).shift(); if (q.go > 0) (q.was ||= []).unshift(V); return true; }   /* round a corner on the way: a gate, the back of a car */
-  if (d <= v + .05) { q.x = X; q.z = Z; if (q.go < 0) { a.trip = null; return false; } q.go = 0; q.back = q.was; q.until = q.end ?? T + q.stay; if (q.kind === 'shop' || q.kind === 'ride' || q.kind === 'home') a.inside = q.until; if (q.look !== null) q.yaw = q.look; return true; }
+  if (d <= v + .05) { q.x = X; q.z = Z; if (q.go < 0 || q.kind === 'step') { a.trip = null; return false; } q.go = 0; q.back = q.was; q.until = q.end ?? T + q.stay; if (q.kind === 'shop' || q.kind === 'ride' || q.kind === 'home') a.inside = q.until; if (q.look !== null) q.yaw = q.look; return true; }
   q.x += dx / d * v; q.z += dz / d * v; let turn = Math.atan2(dx, dz) - q.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); q.yaw += turn * Math.min(1, dt * 7); return true;
 }
 /* what somebody on the pavement decides to do now, if anything. doors: near ones; taxis: standing at the kerb with room */

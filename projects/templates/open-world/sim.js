@@ -72,6 +72,8 @@ export const carSide = r => { const w = laneWidth(r), n = laneInfo(r).lanes, p =
 export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
 /* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
 function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
+/* did they hear it themselves? age: seconds since the bang; here: seconds they have been in the street */
+export const heard = (age, here) => age < 2.5 && here > age;
 export class Sim {
   constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
@@ -255,6 +257,8 @@ export class Sim {
   /* A pedestrian notices an event once, and remembers which one (a.mem), so it reacts a single time and then resumes: shots and fights send people running, a crash makes them stop and look. */
   notice(a, T) {
     const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
+    if (ev.e.kind !== 'crash' && !heard(this.events.t - ev.e.t0, this.time - (a.born ?? -99))) return;   // it was over before they came: no reason to run
+    if (ev.e.kind === 'shot' && ev.d > 55 && !a.still && this.rng(a) < .45) { a.gawk = T + 1.5 + this.rng(a) * 3; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); return; }   // further off some only stop and look
     if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
     else { if (a.trip?.kind === 'fear') return; a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); a.dread = { x: ev.e.x, z: ev.e.z }; this.flee(a); }
   }
