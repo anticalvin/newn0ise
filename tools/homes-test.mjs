@@ -21,3 +21,5 @@ test('each home stands on a real building whose wall is where the door is', () =
     for (const u of [-4.9, 0, 4.9]) { const a = H.toWorld(h, u, -.5), o = H.toWorld(h, u, .6); assert.ok(inside(a.x, a.z) && !inside(o.x, o.z), r + ' wall at ' + u); } const back = H.toWorld(h, 0, -12); assert.ok(inside(back.x, back.z), r + ': no room for the lift'); }
 });
 test('home and world coordinates agree, and the floor counter counts', () => { const h = H.HOMES.durban, p = H.toWorld(h, 1.5, -3), [u, v] = H.toHome(h, p.x, p.z); assert.ok(Math.abs(u - 1.5) < 1e-9 && Math.abs(v + 3) < 1e-9); assert.equal(H.floorAt(0, 36), 0); assert.equal(H.floorAt(9, 36), 36); assert.equal(H.floorAt(9, 36, true), 0); });
+
+{ const { landing } = await import('../projects/templates/open-world/homeplan.js'); assert.equal(landing(0, .5), 1); assert.equal(landing(4.8, 1.2), 1); assert.equal(landing(0, 5), 0); assert.equal(landing(9, 1), 0); for (let v = 0; v < 5; v += .1) assert.ok(landing(0, v) >= landing(0, v + .1)); }

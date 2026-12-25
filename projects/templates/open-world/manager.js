@@ -234,7 +234,7 @@ export class GeoWorld {
   groundAt(x, z, last) {
     const cb = this.summit?.cable?.at; if (cb && Math.hypot(x - cb.x, z - cb.z) < 2.6) return cb.y + .06;   // the floor of the cable car you ride
     const hm = this.home; if ((hm?.lobby || hm?.visit) && hm.groundAt && Math.abs(x - this.walker.x) < 3 && Math.abs(z - this.walker.z) < 3) return hm.groundAt(x, z);   // indoors the hill outside does not count
-    let h = Math.max(this.heightAt(x, z), -1.2); const f = this.storeFrame, wet = this.freshAt(x, z); if (wet !== null && h < wet - 1.6) h = wet - 1.6;   // deep enough to swim or to lose a car in; diving reads the real bed
+    let h = Math.max(this.heightAt(x, z), -1.2); const up = this.homes?.step(x, z, h); if (up != null) h = up; const f = this.storeFrame, wet = this.freshAt(x, z); if (wet !== null && h < wet - 1.6) h = wet - 1.6;   // deep enough to swim or to lose a car in; diving reads the real bed
     if (!this.tileAt(x, z)) { const rs = this.wilds.surface(x, z); if (rs !== undefined && rs > h - 1.5) h = rs; }   // on a national road: the ribbon's own profile, so wheels sit on the asphalt
     if (f && this.storeActive) { const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < f.w / 2 && Math.abs(lz) < f.d / 2 && f.y > h) h = f.y; }
     const sf = this.life?.stalls.inside(x, z); if (sf && sf.y > h) h = sf.y; const mf = this.clutter?.floorAt(x, z); if (mf != null && mf > h) h = mf;

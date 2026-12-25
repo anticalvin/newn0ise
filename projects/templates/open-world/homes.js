@@ -1,8 +1,9 @@
 // The way home: a lit lobby cut into each building's own street wall, a lift you walk into, and flats in Johannesburg and Durban. The penthouse itself is penthouse.js. Numbers live in homeplan.js.
 import * as THREE from 'three';
 import { Kit, weld } from './stage.js';
+import { inShadow } from './ground.js';
 import { suite } from './penthouse.js';
-import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt } from './homeplan.js';
+import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
 /* each city's own finish: colours in the lobby kit and what they become */
 const PAINT = {
@@ -19,6 +20,8 @@ export function lampLit(m, lamps) {
       vec3 roomL=vec3(.075,.07,.066), rn=normalize(vRoomN); for(int i=0;i<${N};i++){ vec3 d=uLampAt[i].xyz-vRoom; float q=dot(d,d); roomL+=vec3(1.,.83,.62)*uLampAt[i].w*(max(dot(rn,d/sqrt(q+.01)),0.)*.8+.2)/(1.+q*.24); } totalEmissiveRadiance+=diffuseColor.rgb*roomL;`);
   }; m.customProgramCacheKey = () => 'room-lamps-1'; m.userData.lamps = at; return m;
 }
+/* sawn stone slabs for the landing */
+const slabs = () => { const c = document.createElement('canvas'), n = c.width = c.height = 256, g = c.getContext('2d'); g.fillStyle = '#5d574e'; g.fillRect(0, 0, n, n); [['#8f877a', 0, 0], ['#867e72', 1, 0], ['#8a8276', .5, 1], ['#938b7d', -.5, 1], ['#938b7d', 1.5, 1]].forEach(([f, x, y]) => { g.fillStyle = f; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); }); for (let i = 0; i < 900; i++) { g.fillStyle = i & 1 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; g.fillRect(Math.random() * n, Math.random() * n, 2, 2); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /* one room: models and plain boxes joined into a solid mesh and a glass one */
 export class Room {
   constructor(kit, name) { this.kit = kit; this.g = new THREE.Group(); this.g.name = name; this.list = []; this.glass = []; this.glow = []; this.solid = []; }
@@ -35,7 +38,7 @@ export class Room {
     const o = mesh(this.list, this.mat); o.receiveShadow = true; if (paint) repaint(o.geometry, paint); mesh(this.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, transparent: true, opacity: .16, depthWrite: false })); mesh(this.glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.paint = paint; return this;
   }
   leaf(m, x, z) { const g = weld(this.kit, [[m, 0, 0, 0, 0, 0xffffff]], false, 0, 0).g; if (this.paint) repaint(g, this.paint); const o = new THREE.Mesh(g, this.mat); o.position.set(x, 0, z); this.g.add(o); return o; }
-  dispose() { this.g.removeFromParent(); const mats = new Set(); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { m.map?.dispose(); m.dispose(); } }
+  dispose() { this.g.removeFromParent(); this.g.getObjectByName('landing')?.material.map.dispose(); const mats = new Set(); this.g.traverse(o => { o.geometry?.dispose(); if (o.material) mats.add(o.material); }); for (const m of mats) { m.map?.dispose(); m.dispose(); } }
 }
 function repaint(g, map) { const c = g.attributes.color, l = Object.entries(map).map(([a, b]) => [rgb(+a), rgb(b)]); for (let i = 0; i < c.count; i++) for (const [a, b] of l) if (Math.abs(c.getX(i) - a[0]) + Math.abs(c.getY(i) - a[1]) + Math.abs(c.getZ(i) - a[2]) < .035) { c.setXYZ(i, ...b); break; } }
 /* a word on a plate, drawn once */
@@ -50,12 +53,19 @@ export class Homes {
   cut(h, yaw, [u, v, w, d], y0, y1) { this.at = { ...toWorld({ x: h.x, z: h.z, yaw }, u, v), yaw, w, d, y0, y1 }; this.move(); }
   uncut() { this.at = null; this.move(); if (this.L) this.wall(); }
   move() { const a = this.at, o = this.w.origin; if (!a) { this.hole.uHole.value.set(0, 0, 0, 0); return; } this.hole.uHole.value.set(a.x - o.x, a.z - o.z, a.w, a.d); this.hole.uHoleYaw.value = a.yaw; this.hole.uHoleY.value.set(a.y0, a.y1); }
+  /* the highest the pavement gets along the glass: the lobby floor and the landing are laid at that height */
+  level(h) { let y = -1e9; for (let u = -5; u <= 5; u += .5) for (let v = 0; v <= 1.6; v += .4) y = Math.max(y, this.w.heightAt(...Object.values(toWorld(h, u, v)))); return y; }
+  /* the landing at a spot, or null away from it. g: the ground there */
+  step(x, z, g) { const L = this.L; if (!L || Math.abs(x - L.h.x) > 11 || Math.abs(z - L.h.z) > 11) return null; const [u, v] = toHome(L.h, x, z), k = landing(u, v); return k > 0 ? Math.max(g, g + (L.y + .016 - g) * k) : null; }
+  apron(R, h, y) { const w = this.w, W = 8, D = 4.6, nu = 40, nv = 14, p = [], n = [], c = [], ix = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = -W + 2 * W * i / nu, v = -.05 + (D + .05) * j / nv, q = toWorld(h, u, v), g = w.heightAt(q.x, q.z), k = landing(u, v); p.push(u, Math.max(g, g + (y - g) * k) - y + (k > .02 ? .018 : -.03), v + LOBBY.front); n.push(0, 1, 0); c.push(u / 1.6, v / 1.6); if (i < nu && j < nv) { const a = j * (nu + 1) + i, b = a + nu + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(c, 2)); G.setIndex(ix); G.computeVertexNormals(); const m = new THREE.Mesh(G, inShadow(new THREE.MeshStandardMaterial({ map: slabs(), roughness: .9 }))); m.receiveShadow = true; m.name = 'landing'; R.g.add(m); }
   build() {
-    const h = this.here, w = this.w, base = toWorld(h, 0, -LOBBY.front), y = w.groundAt(...Object.values(toWorld(h, 0, 1))) - .016 + .03, R = new Room(this.kit, h.name + ' lobby'), P = PAINT[h.look];
+    const h = this.here, w = this.w, base = toWorld(h, 0, -LOBBY.front), y = this.level(h) + .014, R = new Room(this.kit, h.name + ' lobby'), P = PAINT[h.look];
     for (const [m, x, z, r] of [['bree-lobby-shell', 0, 0, 0], ['bree-reception', -3, -2.24, 0], ['bree-mail-wall', -3.25, -4.52, 0], ['bree-waiting-sofa', 3.15, -1.9, 0], ['bree-waiting-sofa', 3.15, 2.8, 180], ['bree-coffee-table', 3.15, .48, 0], ['bree-planter', -3.8, 3.6, 0], ['bree-planter', 4.2, -3.7, 0], ['bree-lift-frame', 0, -4.78, 0], ['bree-lift-cab', 0, -6.06, 0], ['bree-rug', 0, 1.55, 0], ['bree-ceiling', 0, 0, 0], ['bree-lift-ceiling', 0, -6.06, 0]]) R.put(m, x, z, r);
     R.box(0, 3.3, 0, 10, .12, 10, 0xefe9dc); R.box(0, 2.92, -4.91, 1.7, .6, .18, 0xb7a38c); R.box(0, 2.52, -6.1, 2.3, .08, 2.5, 0x849196); R.box(0, 2.44, -6.06, .9, .02, .9, 0xfff0d2, true); for (const [x, z] of [[-3, -1.8], [3, -1.6], [-3, 2.2], [3, 2.2], [0, 0]]) R.box(x, 3.21, z, .5, .02, .5, 0xfff0d2, true);
     R.box(0, 2.71, 5.17, 2.2, .02, .5, 0xffe6b8, true); R.box(0, -.35, 5.35, 2.6, .7, .7, 0x8f8a80);
     R.finish([[-3, 2.8, -1.4, 1.1], [3, 2.8, -1.4, .9], [-3, 2.8, 2.4, .8], [3, 2.8, 2.4, .8], [0, 2.8, 0, .9], [0, 2.2, -6, .8], [0, 2.5, 5.6, .8], [0, 2.4, -4, .5]], P);
+    this.apron(R, h, y);
     this.leaves = [-1, 1].map(s => R.leaf('bree-lift-door', s * .36, LOBBY.leaf)); this.panel = plate('G', .4, .12, '#ffe2ad', '#12191e'); this.panel.position.set(0, 2.56, -4.6); R.g.add(this.panel); this.inside = plate('G', .5, .2, '#ffe2ad', '#12191e'); this.inside.position.set(0, 2.28, -4.98); this.inside.rotation.y = PI; R.g.add(this.inside);
     const sign = plate(h.name, 2.3, .3, '#fff1d6', '#1b2022'); sign.position.set(0, 2.98, 5.03); R.g.add(sign); R.g.position.set(base.x - w.origin.x, y, base.z - w.origin.z); R.g.rotation.y = h.yaw; w.group.add(R.g);
     this.L = { key: w.regionKey, R, h, x: base.x, z: base.z, y, angle: h.yaw, lobby: true, name: h.name, group: R.g, groundAt: () => y + .016, spots: LOBBY.spots, dispose() {} }; const L = this.L; L.resolve = (x, z) => { const [u, v] = toHome(L, x, z), q = inLobby(u, v, this.open > .85 && !this.ride), p = toWorld(L, ...q); return { ...p, moved: Math.hypot(p.x - x, p.z - z) > 1e-4 }; };

@@ -34,6 +34,8 @@ export function inLobby(u, v, open) { [u, v] = clear(u, v, open ? LOBBY.solid : 
 export function onRoof(u, v) { const gate = v < ROOF.near; if (!gate) [u, v] = clear(u, v, ROOF.solid); const w = gate ? ROOF.gate - .3 : ROOF.half - .3; return [Math.max(-w, Math.min(w, u)), Math.max(7, Math.min(ROOF.far - .3, v))]; }
 export const toWorld = (h, u, v) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle); return { x: h.x + u * c + v * s, z: h.z - u * s + v * c }; };
 export const toHome = (h, x, z) => { const c = Math.cos(h.yaw ?? h.angle), s = Math.sin(h.yaw ?? h.angle), a = x - h.x, b = z - h.z; return [a * c - b * s, a * s + b * c]; };
+/* a level landing before the glass, on a street that slopes: how much of it there is at a spot, 1 at the door and nothing out by the kerb. u, v from the street door */
+export const landing = (u, v) => { const f = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x); return v < -.4 ? 0 : f((4.6 - v) / 2.8) * f((8 - Math.abs(u)) / 2.6); };
 /* the lift: seconds for the doors, seconds on the way, and what the panel says */
 /* the ground in front of a home's street door, from the glass to the kerb: nothing is ever put there */
 export const doorway = (x, z, r = 0) => { for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r) return true; } return false; };
