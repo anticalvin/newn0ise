@@ -17946,9 +17946,1959 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "87-household-tech-wave16",
+      "file": "packs/87-household-tech-wave16.zip",
+      "source": "SA-HOUSEHOLD-TECH-WAVE16.zip",
+      "description": "50 household tech: speakers, radios, consoles, cameras, headphones, computers, phones and electronics",
+      "validation": "50 native exact; zero compiler/error-level findings; 50 documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1410022,
+      "sha256": "59237d26edd89997b1c3a34cb334d5523421955390a9038358d6f288be9caa6e",
+      "files": 215,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT01-rugged-cylinder-speaker.glb",
+          "sha256": "7df710541c1544130f5d4547f9f697a85641cf92100d554b5bd00ce4d3ed19cf",
+          "bytes": 74844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT02-desk-speaker-oval.glb",
+          "sha256": "f2baf7818067879f1b42dd2b997af58ad0a5ea81d75b22e0e75a238bf10c583c",
+          "bytes": 54348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT03-bookshelf-wood-speaker.glb",
+          "sha256": "bc3289b2addb6bb05e157199eccf59c8d98d6a3698b75f1f8198b9801e4c9041",
+          "bytes": 71964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT04-soundbar-short.glb",
+          "sha256": "1b98b8a223b1a4df9c3e80cec20b1bf76941b5f12e089804382b100d56ad4eaa",
+          "bytes": 178852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT05-party-speaker.glb",
+          "sha256": "41a35426b5048778ec137b214497e5a2ecd5e65c84599a8f6ce42d92ae0b0f01",
+          "bytes": 137808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT06-mini-puck-speaker.glb",
+          "sha256": "1434d355a5c2d29eb2835c17c8d1aaa6f4c258340a6d390cd9790327946280e5",
+          "bytes": 28560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT07-classic-stereo-pair.glb",
+          "sha256": "ee06932b1646c361a23cfca7ebd6fbb3949998004b4a0fab40efa086c75f7ea2",
+          "bytes": 128844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT08-ceiling-box-speaker.glb",
+          "sha256": "ed73b19a840ab569f1c6eab436eaa17a546b68cd1ce321eb10bbf4d06e0c5f35",
+          "bytes": 42096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT09-shortwave-carry-radio.glb",
+          "sha256": "a79bb8c4a594403e56a305231384200026c84fc6f145f91adcf8227a10b1ffd7",
+          "bytes": 138204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT10-handheld-pocket-radio.glb",
+          "sha256": "185a9d877379994c38e2dc50ea376b60fcb637d061cd4252096cd4b5263ecc03",
+          "bytes": 88788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT11-cd-boombox.glb",
+          "sha256": "b0c8bb47b0f0de254f77eda01739ec8556ddde86af34f81ec00e278bb15d22a4",
+          "bytes": 120472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT12-retro-cassette-radio.glb",
+          "sha256": "b62e5f1d5da3ac16eedddb9cc015fd6f61558d4f35974ecab4ab4345cfd1f0de",
+          "bytes": 193348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT13-compact-console.glb",
+          "sha256": "020424e16a47153b3265a890c2dc6d094bd906c8806a86d3b4146b6b9f902aff",
+          "bytes": 44520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT14-tower-console.glb",
+          "sha256": "18b2eb2de7f78813c3a15e6e8c3f6a62e2d552266e110e51261f171a3a6ef341",
+          "bytes": 31864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT15-classic-disc-console.glb",
+          "sha256": "292cd3070d9bfe8becfa820cda9b551d947181467b545dc2b4e5a18fa6071ec4",
+          "bytes": 58316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT16-game-controller.glb",
+          "sha256": "b23338c9c88a3ec1030ffc7f61cc9ee04403798a4941a6dc14d81a6b99f72595",
+          "bytes": 78072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT17-handheld-game-device.glb",
+          "sha256": "423f7cc1bb4c3eebd506378efb530477a31a7e0236b52b84d3b182e7722feeed",
+          "bytes": 55268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT18-cartridge-handheld.glb",
+          "sha256": "f1d317bd81efc0597603eeeacab0b178998a410ab1ca93edf1f9193c5da08e3f",
+          "bytes": 24852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT19-game-disc-case.glb",
+          "sha256": "979410f256535093e4846b27630bbfcb76be30d6f9967e55da1361d5765a9659",
+          "bytes": 11936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT20-compact-snapshot-camera.glb",
+          "sha256": "d900dec6cea418a25c9f650c2dcad652e4cbcc2339d54588379bb4c9ef5e2a71",
+          "bytes": 64456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT21-interchangeable-camera-body.glb",
+          "sha256": "f2fea38f189d7ed6ca8fb4f5480edf981df99fa993244055a07105073a3cea76",
+          "bytes": 71324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT22-action-camera.glb",
+          "sha256": "2455e9f35c52bae1279bb667a03817da2ead2ffce71b94f6401ee41cee1874b4",
+          "bytes": 36904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT23-handy-video-camera.glb",
+          "sha256": "b102c4d6cae93c321592085326241a99e27c583cbe9277e7054b7c6c30f40d43",
+          "bytes": 77440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT24-over-ear-headphones.glb",
+          "sha256": "4a2444c57c4aec83c83470d9ea62aaedf800fc13aaf2f6aa5d310430f426340f",
+          "bytes": 97428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT25-wired-on-ear-headphones.glb",
+          "sha256": "40aff6c69cc89623ae611f1e3841aec549b6ba71378ac432ab43dad2f57c683e",
+          "bytes": 110308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT26-gaming-headset.glb",
+          "sha256": "6c4af46e9184783297e47d10de11a09c74c3bea9e9d08980b4f76da0b9eb9526",
+          "bytes": 108160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT27-earbuds-open-case.glb",
+          "sha256": "56bb76fb5e333f5d8752c82ed177762ac57e2ea40ec2b606c019a7dc5513c08d",
+          "bytes": 50884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT28-home-tablet.glb",
+          "sha256": "c57d4dba436babd39a8fc92183e5936e75e6386e637beb73a1419438f6c9dfaf",
+          "bytes": 15964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT29-rugged-tablet.glb",
+          "sha256": "5e18c90f9579c5fabaa89f9a0013215babcf8781c12c62b36169b30b037818a1",
+          "bytes": 28452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT30-reading-tablet.glb",
+          "sha256": "acf2685a3a30724b635308c9e5cf18d1935e59b6775180b3a60140b5439de66e",
+          "bytes": 36872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT31-open-ultrabook.glb",
+          "sha256": "9c4fd23ab638babec78dab6277df72801de1e0e634b37c720c696fbcfa3f013c",
+          "bytes": 276740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT32-work-laptop.glb",
+          "sha256": "943c85fb4515ac74dbdcf2eaab3b21ba05ef3be75ab7c392b4a20c03fed5bca6",
+          "bytes": 315096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT33-closed-notebook.glb",
+          "sha256": "09f47cd82c77d83bb634f4469106c1874e1aefd807a25215f4a5149e7f1fff69",
+          "bytes": 28728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT34-tablet-stand-keyboard.glb",
+          "sha256": "f3915b316918d3f59f56503c336a4d30462876cb2c70256efa771fcc8bb990d8",
+          "bytes": 182460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT35-convertible-compact.glb",
+          "sha256": "e8c61043598f5b8b0557dd85f8caf103440b3b0d1d16ae1eeeb50d6523798aec",
+          "bytes": 23136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT36-smartphone-slim.glb",
+          "sha256": "074463e9b7fb13bbaf3a84a7f28fd7f83b1c687357c7664b0b6ea52347c37bab",
+          "bytes": 15056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT37-smartphone-bumper-back.glb",
+          "sha256": "18dd640f2b31b0fdfc41cd8a433f818dd62ff1b384e0abd94f6ca254eaa9a9dc",
+          "bytes": 31100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT38-feature-phone-keypad.glb",
+          "sha256": "d5c62039a7af195ffb129d0282120e49dfd556e0697017d849792006bd45a4af",
+          "bytes": 57864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT39-flip-phone-open.glb",
+          "sha256": "e863c26731750dd810e1181bb5edb851b76592edd7422297688795636a5ad6f8",
+          "bytes": 59592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT40-cordless-desk-phone.glb",
+          "sha256": "75c34ea689f265b48dd25d9f65b0b70f93f016105245b23704826824f539d3dc",
+          "bytes": 61696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT41-power-bank.glb",
+          "sha256": "cb95741a03e6045c4514db3dadffb9690752b115b3d76fdc677510800ca9dff2",
+          "bytes": 20584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT42-desktop-charge-stand.glb",
+          "sha256": "92e1672840666c3b05aaee1e349d5106be9861c06f6da11a7cf961ee7247d1c6",
+          "bytes": 15700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT43-tv-remote.glb",
+          "sha256": "1f5d109f52b2bb0f4e39188aa542c7788c79e82abac9a44177bb1e9e0be6904d",
+          "bytes": 61032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT44-set-top-decoder.glb",
+          "sha256": "675447bf1a80c8ae745cb105e7ea73ad8baf9594fe17be21492dcb7585109617",
+          "bytes": 42620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT45-home-wifi-router.glb",
+          "sha256": "3dcdbe23bdacd32d8230c0aafb2568ee6bf3c13f933e18eee822e1a254b4e370",
+          "bytes": 40464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT46-wireless-mouse.glb",
+          "sha256": "5d31b4599c874ddce1e0d9a61e17772c8c8c1527533258c9835e4e6b2bdf1b41",
+          "bytes": 57820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT47-compact-keyboard.glb",
+          "sha256": "9bf247e8a5d4b40e0545d9270136ffe63698166d5a2ba904fb3767527b5a5650",
+          "bytes": 222740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT48-usb-memory-key.glb",
+          "sha256": "b49ddafd4efc2bff613bb412c642ef8b83ef28cf447260f9906b50c48431888e",
+          "bytes": 17416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT49-photo-memory-card.glb",
+          "sha256": "6884a5635db25c370ea385f044f7116958a4ffa48b1c79ccc293af4fafed4d6d",
+          "bytes": 11448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-TECH-WAVE16/models/HT50-digital-wristwatch.glb",
+          "sha256": "91abd72c46bf51f704d899e91fdfff8e038d01ea0e19e4664f085b58676f6989",
+          "bytes": 46472,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "88-personal-effects-wave16",
+      "file": "packs/88-personal-effects-wave16.zip",
+      "source": "SA-PERSONAL-EFFECTS-WAVE16.zip",
+      "description": "56 personal effects: clothing, bags, watches, jewelry, eyewear, personal-care and household decor",
+      "validation": "56 native exact; zero compiler/error-level findings; 56 documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2914901,
+      "sha256": "f32966018a11633220cece08fac563cd74d163517f56fe66e4a8483a8cd755eb",
+      "files": 295,
+      "glbCount": 56,
+      "glbs": [
+        {
+          "member": "wave16-personal-effects/models/PE01-heirloom-key-charm.glb",
+          "sha256": "7ef333b73152f3997f1e98ace6fa9fba2ab05bb63f0a4cf9c00f004fdaa1ad59",
+          "bytes": 117012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE02-household-key-fob.glb",
+          "sha256": "8ba1f93c58e18fcf34a65fb5ece93fa2d757aaec134730801b51b514424cd123",
+          "bytes": 33280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE03-round-spectacles.glb",
+          "sha256": "f57c4e606ac4d6ed1f565a4cdfa413657ac735ffe634183b570700a8053b1d45",
+          "bytes": 289724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE04-square-spectacles.glb",
+          "sha256": "4e305df393bf0b0f01feba709122f2a046fd2d7fd3e2a0d491076b8876b307ec",
+          "bytes": 115844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE05-cat-spectacles.glb",
+          "sha256": "ce47d0336288c4a9fd892b6e92578366e7973004d0cf0e0433cca0cfcee09f5c",
+          "bytes": 97104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE06-aviator-spectacles.glb",
+          "sha256": "2be0e418d79db9cc203c1d9eb9bc8c24a5af62a99d0d1919ab165491e55aebf5",
+          "bytes": 116956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE07-square-fragrance.glb",
+          "sha256": "09fc093151cde766039fdc364f9abcf44d0b01025dfdd33898a74d929d109ac6",
+          "bytes": 22032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE08-ribbed-fragrance.glb",
+          "sha256": "fd49984ca24a664220148f19834090a626c279de7b1da277520193ab64084378",
+          "bytes": 76332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE09-round-cologne.glb",
+          "sha256": "7f5fc591e6a7062f202dcff8fc67cda0a102b3fe7c3b21bab8fd06769641f351",
+          "bytes": 28600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE10-roll-on-scent.glb",
+          "sha256": "e8ac9f491937408dc887ee69a61b9b521652809975c1f6ce147eac2d919f9883",
+          "bytes": 51496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE11-rectangular-landscape-frame.glb",
+          "sha256": "bae6329fa2e834d09df0cd0db6e698c91d58584ec820394d1b30f3b781c7154c",
+          "bytes": 35480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE12-oval-keepsake-frame.glb",
+          "sha256": "32ed14290020cddd559dda5fb0dae8fb53490d69413ee3553a8b6bb2ba926011",
+          "bytes": 39384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE13-slim-pocket-torch.glb",
+          "sha256": "4e0a827a7e70b429c1352f08975453a98b105e4da17de9e23b8d0ad84651e4ed",
+          "bytes": 102128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE14-rugged-hand-torch.glb",
+          "sha256": "7ed8df363ca1f43edee0cd0213880b91ff04bdb8ab84268467d1bfb6d6265c5c",
+          "bytes": 98064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE15-flat-utility-torch.glb",
+          "sha256": "06836ebafbd5a237fe7856279b0e10ac60112c4dbad7d7d8654d0bdef56f0273",
+          "bytes": 58276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE16-round-cufflinks.glb",
+          "sha256": "d392d964e8177c3bad89ab3131013125462d125dcf41bbe10558a26c2481ebd3",
+          "bytes": 30836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE17-square-cufflinks.glb",
+          "sha256": "4b2de2a1dc0b6b9037e55ea39b29d75cf3f01423ed44b215193290aa562132a9",
+          "bytes": 36036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE18-hex-cufflinks.glb",
+          "sha256": "8febde81597c4ad6d3aea3fcb6e8eea1a5a1afd6d2481fa274b5c216d8d406e5",
+          "bytes": 26912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE19-band-ring.glb",
+          "sha256": "1362ff7461d707546e044c7914c9ef18fd9241e8ce0bf366e3d7d249fbf4792e",
+          "bytes": 57908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE20-signet-ring.glb",
+          "sha256": "2b45e15392621d3edcc357fb87e345faa36ee35d409df02510776cd381f1e35c",
+          "bytes": 27556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE21-stone-ring.glb",
+          "sha256": "7c318933702dd088f11dca6d71af1bb0125c100067dc8060dd042e02fece00b3",
+          "bytes": 47092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE22-fine-necklace.glb",
+          "sha256": "515c4edbd2c6c64671f2d91c803f45f8ad5cdd5080da55c6c9247dc90155d5a8",
+          "bytes": 461436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE23-beaded-necklace.glb",
+          "sha256": "97f6e4032d37d6f23e53be0f065e92558a25a67bc8bfdc8a1c4a5cf27d8bc53a",
+          "bytes": 343992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE24-bold-necklace.glb",
+          "sha256": "8827238f226d41448993326e9b3681e516168567acf463649f1d263e04f2b4fe",
+          "bytes": 315056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE25-classic-wristwatch.glb",
+          "sha256": "935d0bde1918c368da2d9bcc0576a63d3f30a131d07e509f0c3c2896e3586f6b",
+          "bytes": 106904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE26-sport-wristwatch.glb",
+          "sha256": "3a5d36ea389c145d97749728ccff8e21920b211c3ef026b441f301328cca556f",
+          "bytes": 51132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE27-metal-wristwatch.glb",
+          "sha256": "3a70138c26b187f1d13165557a4520005f1d6aaab67173859b0a3894a04b1094",
+          "bytes": 193272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE28-hoop-earrings.glb",
+          "sha256": "9067c3333c0717e4d7f9ce6f0a8d8b4874bbd8869e42a4b38f32000279f1bf84",
+          "bytes": 88864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE29-stud-earrings.glb",
+          "sha256": "4414eccabf89645eeb9dd5185e07048a151b7b15d397219867f115685161ca3c",
+          "bytes": 57012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE30-bead-earrings.glb",
+          "sha256": "602dfa19bd47e33417c4b60b1da44c143c95650c7f2a6afbd95ecd80cb64dd17",
+          "bytes": 238892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE31-drop-earrings.glb",
+          "sha256": "171d32870db580f1a7cf90fd19cb67ec9e143aeaceeef7355f14d4d627026e4b",
+          "bytes": 41388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE32-leaf-brooch.glb",
+          "sha256": "f56bd3a7e0e882c2e038c6f722ca8f29395c7548893ea966e37a826f6477c906",
+          "bytes": 22168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE33-sunburst-brooch.glb",
+          "sha256": "ede42aee48fc12fb6f081f59199de38af302cd099f7a414aeddbce920a1ff953",
+          "bytes": 53300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE34-textile-flower-brooch.glb",
+          "sha256": "0f8c6fa6d9df28d1b7826f05954073ec9e92e6f21bfffe09863b0123fd82ea23",
+          "bytes": 40760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE35-sun-memory-token.glb",
+          "sha256": "88ec33ac3cdcbf98b485387ed79fa1b56f3dee6ec30cc9540e9f6b808ed5369e",
+          "bytes": 50936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE36-mountain-memory-token.glb",
+          "sha256": "ca3ae1f30b8f461374e80af3f58362f2c802e41b4bed91e3ede775ffb1c3d560",
+          "bytes": 10264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE37-folded-pocket-comb.glb",
+          "sha256": "4dbbb1b42aab0daf689022e84379266bceef8f7134ff3425e150e5676be91be5",
+          "bytes": 96864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE38-paddle-hairbrush.glb",
+          "sha256": "a4cabf77968d2b53132054ffc0643245502f8334fdec3f83bcc73134c2698502",
+          "bytes": 155476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE39-lidded-cream-compact.glb",
+          "sha256": "1133f7916d3da126dcace364b1e9f49ff5903ee4da767bd164bda71d7327efd1",
+          "bytes": 45496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE40-lip-colour-tube.glb",
+          "sha256": "e398f9d8f6d51789e286fdd41b24a8511f599599959b7b1d3bd49c1c31f446f6",
+          "bytes": 13220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE41-travel-lotion-tube.glb",
+          "sha256": "383072c896f86f273ba7b434f1454febb4099a8949d189bc46d22e7e41c7ce06",
+          "bytes": 18932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE42-grooming-pouch.glb",
+          "sha256": "db5e9272185f6c917e6ce47e9d4986f68c71db1fd31dd6a9fb00a7c2019b5c7f",
+          "bytes": 63772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE43-spectacle-shell-case.glb",
+          "sha256": "bf731c2fa0b72677ac0fc15217ee1d2ba24d82eaf61a5fc979407164ed574777",
+          "bytes": 15688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE44-woven-coin-purse.glb",
+          "sha256": "c05305dc92308f668af2c59a82bcd7448179494213584919200a2329d4c5d4bf",
+          "bytes": 22048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE45-personal-notebook.glb",
+          "sha256": "ff3b23b96d602fc4da56251a9f9ee511489cca8be578aed57bd92f095e16fcd6",
+          "bytes": 28020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE46-toothbrush-travel.glb",
+          "sha256": "6f17202f9cf8f0f4a769d08a33f3ed69854bbee5551269ac2428074bd9047eac",
+          "bytes": 40496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE47-reed-detail-deodorant.glb",
+          "sha256": "0642b816ed50f613e995597e61f50d12ddc2e3f3b5a60174feecb2e1aed4c5e7",
+          "bytes": 24332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE48-small-manicure-case.glb",
+          "sha256": "0ce593ffd96e7186310335e933082f47aba533eb3d21839864c15d0d48fc54c5",
+          "bytes": 13880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE49-folded-tissue-packet.glb",
+          "sha256": "ddf145382e73b2ac9539de3a8973c93c5430021259eec087e13fb3ced1c588d2",
+          "bytes": 18540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE50-woven-grip-hairband.glb",
+          "sha256": "821a452ab9d03b537d2988b3b3b0e73dca5a85f18c00646f9c80d47f2034c989",
+          "bytes": 170836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE51-stitched-day-handbag.glb",
+          "sha256": "fbc47677c4b767c063d01e32dc167f98c3c9511d0f0c7ba9f201c1a58b6e9fca",
+          "bytes": 112880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE52-sand-linen-folded-set.glb",
+          "sha256": "3116a17c3964e83c5e2d50e06c4f97d8db6b85b0303925f3334c390077353dc2",
+          "bytes": 66220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE53-bottle-green-folded-tracksuit.glb",
+          "sha256": "32b2fa9f9eec5d6f783d2343b0f1cf17e804e34a96ecd8280c8a3d06b5112ed0",
+          "bytes": 89532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE54-ochre-folded-street-set.glb",
+          "sha256": "b583a1f6027b8930c19d96467af110985a536bef7962a98544df0573b9a57ca2",
+          "bytes": 73640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE55-charcoal-folded-suit.glb",
+          "sha256": "f071600b2acd27730210b6ec466af9b0ed35a4d72f3fdce9043cfb2b242111c0",
+          "bytes": 63836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-personal-effects/models/PE56-blue-folded-work-overalls.glb",
+          "sha256": "7bf1e785718b537434e9e584a9edee9340ea199d78c094c09fd20effc20b0412",
+          "bytes": 80164,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "89-household-collectibles-wave16",
+      "file": "packs/89-household-collectibles-wave16.zip",
+      "source": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16.zip",
+      "description": "54 books, stationery, games, original visual media, photos and keepsakes",
+      "validation": "54 native exact; zero compiler/error-level findings; 54 documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2243721,
+      "sha256": "bcf95b61edc38e63fe7a0ddfba42c2589413b3428a1e730a59295c1fc8a44f70",
+      "files": 285,
+      "glbCount": 54,
+      "glbs": [
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC01-paperback-coastal-fiction.glb",
+          "sha256": "a66f62b06a74943f0aa3ab0b0cac6bf55615f47adb13c2d653c4b7bfd5fcba87",
+          "bytes": 28812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC02-hardback-city-fiction.glb",
+          "sha256": "78152e9c3436b9f24c73dcb43d380c553b9bfaa2ac7b0f6a5cfd9b99903b68db",
+          "bytes": 41424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC03-pocket-story-anthology.glb",
+          "sha256": "63a021906a3c57182e03e47dd64d9540c0fdaa0423fec962675f4110ab36857f",
+          "bytes": 29760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC04-open-reading-book.glb",
+          "sha256": "074e885157c40e3c1daf76562ad3669a07b92d0deadf6e8c93e07e9a7c662328",
+          "bytes": 46040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC05-two-volume-stack.glb",
+          "sha256": "78e7b0dbdae94ae999a54980ba756130563ffb54b9d5ebfa7c86b9b6a60e50be",
+          "bytes": 61640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC06-road-atlas-hardback.glb",
+          "sha256": "88bc3dbf536ee88e367f877ad391452e8f5fe83c3cd197daf975f552e13b3567",
+          "bytes": 62532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC07-open-travel-atlas.glb",
+          "sha256": "547d2a9d1981da833c1c2827e8c88a473f6a7d6690829bba1749b0a5ee5a6b45",
+          "bytes": 91764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC08-fold-out-map.glb",
+          "sha256": "302e02d553d0a1b94d18b4cd1201b885027d97d5909c19f2aa35564345cda15c",
+          "bytes": 56308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC09-recipe-notebook.glb",
+          "sha256": "d3802636a4c1aa0946c81d99e2da77087e0d74d174f0460c0a1faa985b1a866a",
+          "bytes": 39608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC10-wire-bound-pad.glb",
+          "sha256": "6a3913ed3121863a95625ed41cd37ce441296b4af4970e160b70a7beaaa036b3",
+          "bytes": 77996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC11-leather-diary.glb",
+          "sha256": "bbf5ae7e04a6cfac7a219bc6f971a1eadee4f92a13106793bef15bf14d60c276",
+          "bytes": 59096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC12-school-exercise-pad.glb",
+          "sha256": "aebb1f320fe0a995d380472423184a854aeaf273df63b8e96b5d7eadc0f71c0a",
+          "bytes": 14364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC13-index-card-file.glb",
+          "sha256": "960d93db5a3f94676a407964082f9a63dfeb8f6f2e1a4f51d6751ecb4ba88bb3",
+          "bytes": 44768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC14-magazine.glb",
+          "sha256": "e1061ec3845bbaab48facc7d7ad88ff41873cb285709468601a18c8ff2102fc5",
+          "bytes": 35324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC15-folded-newspaper.glb",
+          "sha256": "fa6b324733470361664f1ed4ce4197bd298069288a5e32ff566aa5ebaa5c8191",
+          "bytes": 70964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC16-document-folder.glb",
+          "sha256": "5d347925c098d82c612322528573fdd38e17dd45aecbdc0792f8a30702be8ae6",
+          "bytes": 16736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC17-receipt-notes.glb",
+          "sha256": "b2198ec4f1f9b53723694cc447d97ebb2f7cf8daab429896b672b8c40059c6d7",
+          "bytes": 23044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC18-mail-envelope-set.glb",
+          "sha256": "4772e6237414f943ecb0a33da53a1b2da50c921616bbfa333630dd87f4b1609d",
+          "bytes": 13660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC19-capped-ballpoint.glb",
+          "sha256": "3d98cf0570f11b3f67f1eefd4c27b084cc37e820f8099340394b82c83f256461",
+          "bytes": 17492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC20-fountain-pen-display.glb",
+          "sha256": "e8e61a30d9eec1ee78911b5d337516bc268268c7703ae6226f044c8eb71869b5",
+          "bytes": 24112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC21-pencil-eraser-pair.glb",
+          "sha256": "f21fc7b6eeccada006c86481b178e808b92924b0bc93a5ae38469a73fc33d03a",
+          "bytes": 11828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC22-desk-pen-cup.glb",
+          "sha256": "90ef0ba6219ba778a436c8b63983a0e3bf56089ee767bb3e1adad4df50202f5c",
+          "bytes": 39288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC23-desk-stapler.glb",
+          "sha256": "dc2bf171c04c129099d5f318db1b0455149344182d09dba1b5e44b861f49bf7c",
+          "bytes": 17064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC24-tape-dispenser.glb",
+          "sha256": "1f2c26f10f55537108444a19502f92dc6a77cfa49b44daa062517a9f86a4a752",
+          "bytes": 27900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC25-souvenir-stamps-sheet.glb",
+          "sha256": "4aedb212f9d796c0bfa96c5c285e732f59f4deae672fb394c61f85b445c0fdce",
+          "bytes": 217780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC26-stamp-collector-book.glb",
+          "sha256": "3999b8f7bc4561a3d093beddb85c8f3fca43ca165bf0490dbbcdbe0ff39222ac",
+          "bytes": 146164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC27-travel-postcards.glb",
+          "sha256": "024b0a05828c530e680dd1463245b0d56f9fa468f589ba353fb227785a876738",
+          "bytes": 30508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC28-small-photo-print.glb",
+          "sha256": "94053c32e8c977d3fa7731e82d679ded20985ea1b887c7dd6127bac69a2b4a32",
+          "bytes": 12332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC29-instant-photo-fan.glb",
+          "sha256": "38c9e1a1c9b103b474b0e4b1961e959ed3b5e2718548661a827834884b84e101",
+          "bytes": 48344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC30-cloth-photo-album.glb",
+          "sha256": "2200394d4f0561f6a8d2ee84954729e09aeba7842e093e7bcb8b2efc88572fa8",
+          "bytes": 51732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC31-open-album.glb",
+          "sha256": "850db9854106a027e2ab2ff19e1704c5b1a5d2659a38b24a864ef1b14cbf327d",
+          "bytes": 164532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC32-original-ridge-canvas.glb",
+          "sha256": "3b8a59f4a330edd79e5c4af57448d191b81ca5c265bc2750b99644ab2c3f8b01",
+          "bytes": 16124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC33-original-city-canvas.glb",
+          "sha256": "a6b2c7c4afc9e711fab7b77b4cafad873f13dbf384077d56694250bccc2bb089",
+          "bytes": 22688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC34-printmaking-art-board.glb",
+          "sha256": "ef0d504dbc5792e0878741044128c7b5d0244f01a353e58497b1c59bc3fc8d8b",
+          "bytes": 34096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC35-cape-jazz-sleeve.glb",
+          "sha256": "b5649e607d89b4319354fcd2c51c80a67f3f13768550463269437ca40eace481",
+          "bytes": 21308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC36-city-jazz-gatefold.glb",
+          "sha256": "082970f0f3eff5ae2e5fa28bb97923aeee1d8518ae0c6bc9207cdec8eec46103",
+          "bytes": 101816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC37-township-dance-sleeve.glb",
+          "sha256": "7153738dee9b071d39d51a94476914650be1a675b40d724a54aec252a4588d16",
+          "bytes": 37104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC38-kwaito-single-sleeve.glb",
+          "sha256": "734d293031170203385d3a82ad26a220427ae51ce9be34cba76dd0ccc93a580b",
+          "bytes": 96428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC39-three-records-crate.glb",
+          "sha256": "abccbdf83fd0caf8ece5cb8d3e008223a2d71b894d58ba9704b8b27c6aff965e",
+          "bytes": 71804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC40-cassette-case.glb",
+          "sha256": "ef97b191c95acd74ead3c953eb7744b0173edbec22db44f3860c9fc42e22737d",
+          "bytes": 30688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC41-optical-disc-case.glb",
+          "sha256": "f3e4aeafd59ffb7836c72eb569cfceb3a29beb11a444143c6fcb0f9b2dcb01fd",
+          "bytes": 28292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC42-drafts-board.glb",
+          "sha256": "94293b6b500c7acaae305c692f17265dee24a6d8553548d6f0e84559522e40aa",
+          "bytes": 293684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC43-three-in-a-row-board.glb",
+          "sha256": "fad1f19d053305b9e4fa45c267274dec4bd28f9de70428a0cb8a5ca5f0748431",
+          "bytes": 68996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC44-dominoes-box.glb",
+          "sha256": "6872fc9bd3eebe9d98b4699d57cd7e563b16e55cfd6f5dd16a3fc1258103e777",
+          "bytes": 144116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC45-card-deck-and-dice.glb",
+          "sha256": "c1635070508d8294acb84c6a1177a3135d5b16ed1761f61312c146113c3e1609",
+          "bytes": 66312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC46-jigsaw-box.glb",
+          "sha256": "dd88edbfbb2b3df7ca0c21519461b2ad258356f9966bd2874bdda555af83536b",
+          "bytes": 43032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC47-woven-memory-basket.glb",
+          "sha256": "b2e9756a955b212bc7131896c8a8f57f2e880e530d5b2980f001191f79121c12",
+          "bytes": 117724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC48-beadwork-memory-coaster.glb",
+          "sha256": "0a037aa560d44097445c9eb0e6cd8e2d37708893e70592c35524fdbd915cd0b0",
+          "bytes": 316884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC49-carved-bird-ornament.glb",
+          "sha256": "cd233fa59507aac33b6f1d68301293e6d2beec761b16557de5dd339f269670f4",
+          "bytes": 56168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC50-miniature-coastal-boat.glb",
+          "sha256": "cf772a270914db7d6618bcbba6bff50ce5da6d9a5b64b5033c72d6d97f72fb33",
+          "bytes": 23016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC51-small-ceramic-keepsake.glb",
+          "sha256": "90fa34f029e059e0c71197626cc2fd78a51fad8568d33b27200e0c2d3f830b83",
+          "bytes": 78184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC52-memory-box.glb",
+          "sha256": "379b9223838f0fe41b8dbad5ab33accb197c9adb43f2c10e944e6abd5e8c7952",
+          "bytes": 42024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC53-fictional-paper-tokens.glb",
+          "sha256": "7d3087404cdfc793f6a5bea6195e72a28d112e18ecf390fc3a243b71fb23e775",
+          "bytes": 10168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HOUSEHOLD-COLLECTIBLES-WAVE16/models/HC54-standing-original-picture.glb",
+          "sha256": "f5eb9b38074871c0ea28164d321bbf1c3752e3c8690169c7c5c14f641536df45",
+          "bytes": 24348,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "90-kitchen-objects-wave16",
+      "file": "packs/90-kitchen-objects-wave16.zip",
+      "source": "SA-KITCHEN-OBJECTS-WAVE16.zip",
+      "description": "52 kitchen goods, cookware, serving pieces and food",
+      "validation": "52 native exact; zero compiler/error-level findings; 1 strict clean and 51 documented advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1732417,
+      "sha256": "7f5e3bf82ccb364c5098c09238cfbe1a9fe556f573817aa448cf18a8d0dfea26",
+      "files": 222,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO01-red-enamel-kettle.glb",
+          "sha256": "93fd0eca98d61dc5dcca49eaac36ead0003c95c0f8f28bb26173e3842c1be0d6",
+          "bytes": 126644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO02-blue-rim-enamel-plate.glb",
+          "sha256": "f6ea126d4df2c2ef44043543f38ec0d96bccd42218c741ddce50f5e40703320a",
+          "bytes": 52680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO03-presentation-spoon-box.glb",
+          "sha256": "caa1668dff6c51e1e2bfa57c16219d044940408f3ad56079c0a3e26bbfb9c108",
+          "bytes": 146308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO04-domestic-stand-mixer.glb",
+          "sha256": "96a7de4cb2a650d27465369f1551e8feb4c74c98aed046ec61c5f99e28fdc414",
+          "bytes": 100444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO05-electric-jug-kettle.glb",
+          "sha256": "71ffd6688e193bb498feba56f15df87267dbbfaad5fa5010d38e40b0c486878a",
+          "bytes": 63916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO06-two-slot-toaster.glb",
+          "sha256": "3b152491939dc221fda01e059982a1ea416bd2ce119f433f920bddc748b7b143",
+          "bytes": 38816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO07-counter-blender.glb",
+          "sha256": "7ebfb8f1fdddbf928268330b3181dcbc4dcedc642c32797f7e24e6541a09e123",
+          "bytes": 66324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO08-counter-scale.glb",
+          "sha256": "73c4a82f1f9f3455930542636f9efb9431e0881e9ecdba7a311817c1e70326f5",
+          "bytes": 33624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO09-counter-hot-air-oven.glb",
+          "sha256": "92681e3de6ecb43f55ad2e510fb9415f3db16cf288cad677bfe9374688bbfed9",
+          "bytes": 49480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO10-manual-coffee-press.glb",
+          "sha256": "1a734f3e216cd28e71aa2fbb7941b10384bed29f315cc1c200d491939d972f41",
+          "bytes": 105808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO11-stovetop-moka-coffee.glb",
+          "sha256": "10363fe300aae2bb5976d52874363cb5d3d248fcea194ecd42ce73f8a4cc47c8",
+          "bytes": 31556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO12-manual-eggbeater.glb",
+          "sha256": "2d2795c0ecc9e1e9296f250ee8318628e102e74e4a015c16a7d6736d8d178ffd",
+          "bytes": 82636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO13-vacuum-flask.glb",
+          "sha256": "7a0260d6eb5c721d8438ce7f0985ac14dd4c1bb6b0af4689339143a46520a8b3",
+          "bytes": 133084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO14-insulated-water-jug.glb",
+          "sha256": "6548e3f43852c17d93095130978eee9b31050bd80491740013ccf02f1c1b37e8",
+          "bytes": 110644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO15-potjie-three-legged.glb",
+          "sha256": "6458b912d18db852dc5f82025d8cc5e23e8355906155f561ab0c062295e7fd69",
+          "bytes": 113508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO16-low-enamel-casserole.glb",
+          "sha256": "efd5884fe69c964de0d196031a6aa4bf6fecdc050d268f094e7ff82c45f2eced",
+          "bytes": 92256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO17-small-stainless-saucepan.glb",
+          "sha256": "1ae03e6cf9446ee783582862f2cfc4245b12b84c6ca8ce1982f5cd28fe1c1d98",
+          "bytes": 54176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO18-baking-roaster.glb",
+          "sha256": "b7ede87dc623e243a08d8f3a7391f01c7f68fa9dbdfaceed7ed19ab50d9c0deb",
+          "bytes": 91568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO19-shallow-frying-pan.glb",
+          "sha256": "4a1ae9d033a720a8b460a1b7ac4d7dc868fe5d8bfa3a505ff63e0d0eee1d679c",
+          "bytes": 52168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO20-fluted-pie-dish.glb",
+          "sha256": "e3b5df581d0b117e4766a647c5407168c7c2d743ec1e29f6858b4c41c65e4a86",
+          "bytes": 117012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO21-muffin-tray.glb",
+          "sha256": "b6f1a3c576596ad7805434ac13f9710b4b8ddcfdd1f6e9c89342e8a75f2d11fb",
+          "bytes": 208116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO22-clay-bread-cloche.glb",
+          "sha256": "4072f743c466401d0635beb75a6383f286794827841bed9edbb142eb0c34b249",
+          "bytes": 54888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO23-enamel-mug.glb",
+          "sha256": "ba379bef8d51412ff14d30a6033dc81390dafc4a89e14e3eea9be9eea71f528f",
+          "bytes": 58172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO24-stoneware-coffee-mug.glb",
+          "sha256": "8204c1e3ccdb9961d3b854e5e75cb60144f1951f294bb8ddd8ce60ca51f859b8",
+          "bytes": 67292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO25-teacup-saucer.glb",
+          "sha256": "abc566d48cddd5e839a7d5d11f929462305b0f980259244d4490013a1cc38721",
+          "bytes": 77096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO26-rooibos-teapot.glb",
+          "sha256": "bb23ac98ff727da58ea3097329eff42a1a9e76994254d749a9646456acd6f13a",
+          "bytes": 61416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO27-blue-ceramic-cereal-bowl.glb",
+          "sha256": "73f16a05c99b9262a6f6aa51b8862c9219e0a24d0f15d6f91a840e487bfc0a33",
+          "bytes": 68112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO28-scalloped-melamine-bowl.glb",
+          "sha256": "8cabafb095969e4c9c469607462bd399bf33740e441a3b72587a518daae1b082",
+          "bytes": 234600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO29-stainless-egg-cup.glb",
+          "sha256": "5530c4f1d0193228ed202d7880b7e44a1e5ffdba295795573445dcd1b3bb3cc2",
+          "bytes": 24472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO30-stacked-porcelain-plates.glb",
+          "sha256": "4072efdde0a5c6e666c05c5cfb82c6d0e9fd94e085acfdb9ed5a93b8edff274f",
+          "bytes": 163820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO31-gravy-boat.glb",
+          "sha256": "7eab91ba0ace8584e5e20046d1a112edc0ac1f043a4e05d025d821174f4856e2",
+          "bytes": 41844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO32-fluted-water-tumbler.glb",
+          "sha256": "2c45938dac309925cca18510d144298130302532f920ed3991bd39688a751ba9",
+          "bytes": 55816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO33-stemmed-cordial-glass.glb",
+          "sha256": "85e9586c234ac1479c6fb4324377685920778caa5cac3b4d3317ded71c170c4a",
+          "bytes": 39324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO34-glass-water-carafe.glb",
+          "sha256": "b9c945f8fef3587e60a3dadc95bfa247bc6787c65394effadcde4fa75d989422",
+          "bytes": 33036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO35-lidded-butter-dish.glb",
+          "sha256": "fe144240321762e0afbd95f22c95d35a66eeb0f7de43cdf456d6f8c76335d32b",
+          "bytes": 19160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO36-wooden-serving-tray.glb",
+          "sha256": "e798ccab116c4761e948e134acedb059242205401c9c63850a7960bdff2930c3",
+          "bytes": 41524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO37-ceramic-fruit-bowl.glb",
+          "sha256": "d7259ebd6c1e00abfad6bb63ccd9913807a014dd0aeb9d6aaac268422fba1d11",
+          "bytes": 60104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO38-wooden-pap-spoon.glb",
+          "sha256": "81798b1a3dc9fc2eb15e4a248fd06bd260a2213ae9e8ea41390aa53352971feb",
+          "bytes": 24736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO39-wooden-mortar-pestle.glb",
+          "sha256": "956f76653c05026e218314eb8992f2ba37fd113db424306c7bf01b432bba80a0",
+          "bytes": 112924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO40-ceramic-spice-crock.glb",
+          "sha256": "eba8660dd6a35d575f4da12373ff17d4ab706d363fb440eeb8f66a6c32c185e1",
+          "bytes": 80608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO41-ribbed-tea-tin.glb",
+          "sha256": "495f5cfc2b41e62bc5874b89a32b840166ed74c91903eeb101ef0fedab758af4",
+          "bytes": 20344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO42-lidded-biscuit-tin.glb",
+          "sha256": "b617ae30e1292e72577d5c62bc078812442908e0478e195250d3edc39bd43f17",
+          "bytes": 129108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO43-domestic-bread-bin.glb",
+          "sha256": "a825925460b8e1fae195ae1d2f884e44a0f334e085cfae3fdf2b9c5a4c7a40fc",
+          "bytes": 82268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO44-food-storage-lockbox.glb",
+          "sha256": "4d64b3a8c3e2631760a6ebca2b81cb02092ba1a3bf6f38f3a8e720cfc0e7c793",
+          "bytes": 15548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO45-salt-pepper-shakers.glb",
+          "sha256": "f33d040608a0a8b7a7688315f3cebfab07e9e5107e504f7bf8ad1550390d25f2",
+          "bytes": 40180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO46-folded-tea-towel.glb",
+          "sha256": "6f1185ac7baa8a2cbe26f7b29ad3b54f04816298298886f23d4f4f56fc0108e3",
+          "bytes": 59052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO47-bread-loaf-unpacked.glb",
+          "sha256": "757ecc815b3607693ce44423f66a1e04ef7013005559ee1290a02d7605f7d8fe",
+          "bytes": 117156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO48-cold-drink-glass.glb",
+          "sha256": "177335ce287af5405fb94806b9f5d225243e61a76eb4bc0a2d5449259dc29344",
+          "bytes": 37600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO49-loose-biltong-bowl.glb",
+          "sha256": "6e83a94747e2adad154175cc879896e03b04506f016bf49174c3a0e455d911ce",
+          "bytes": 92868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO50-rooibos-cup-filled.glb",
+          "sha256": "a8550babcae7b5b623ab4edd62059eccc90df2f1d5de5e79a084be3eb24f44dd",
+          "bytes": 75524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO51-rusk-tea-plate.glb",
+          "sha256": "b29877595de0c65a50c31bfafe0ca3ad837a95afb58fd8efb5c373a0164ed791",
+          "bytes": 114580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-KITCHEN-OBJECTS-WAVE16/models/KO52-orange-cordial-jug.glb",
+          "sha256": "c2859416aa57511f98684af5652ba56ff29cd45257c3fa4f02ccd5b12aa39f35",
+          "bytes": 41188,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "91-household-hobbies-wave16",
+      "file": "packs/91-household-hobbies-wave16.zip",
+      "source": "SA-HOUSEHOLD-HOBBIES-WAVE16.zip",
+      "description": "48 sport, local craft, toy, hobby, plant and gardening objects",
+      "validation": "48 native exact; zero compiler/error-level findings; 48 documented multipart advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3098794,
+      "sha256": "ef64c0e9e9f927ade4a451920b4776d086ad0abef43501a4b682c04d95fc43ad",
+      "files": 204,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave16-hobbies/models/HH01-wire-roadster-sculpture.glb",
+          "sha256": "e3ee926329f8ad06df8d1ae90d8ab9f0df838293229dc37b143558165f988930",
+          "bytes": 119132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH02-speckled-guinea-fowl.glb",
+          "sha256": "23555ce82f01ccca9b6ab8796c36a0bfe272b49980a22ec3f3a0d0de960da9a3",
+          "bytes": 615968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH03-coiled-storage-basket.glb",
+          "sha256": "2eb909122a8d4550bc9bc236d1e0420e6ad6d34cf18a4d593e30acff2f504b98",
+          "bytes": 581624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH04-deep-wood-serving-bowl.glb",
+          "sha256": "ed09013fa8a6faadbf4ad9b96f7743f554fdcdd3245d4157717f0b4b45f1aa22",
+          "bytes": 114480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH05-burnished-clay-vessel.glb",
+          "sha256": "a0103586baaf931f02c7c444c7c54eac4195065da523329ad6f2141517d0c456",
+          "bytes": 263148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH06-stadium-supporter-horn.glb",
+          "sha256": "066b9f0c1dced3979ca74fe93831c16112e9d9af73a0d40724cdf391c5a46a8c",
+          "bytes": 67648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH07-street-match-ball.glb",
+          "sha256": "c815d7df86f0e0d911f27265950306b1188ff7f92dc39003efe1c71fde1f5e4a",
+          "bytes": 925156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH08-willow-cricket-gear.glb",
+          "sha256": "5582e23838f60452956b9a7d49814798199b85d9622136069c674e5be4fb31d1",
+          "bytes": 153908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH09-plain-skate-deck.glb",
+          "sha256": "139c80624e3383313f093b3b1f1c24e8706d1c9ab58ce6f16ecf55f90a1b5f86",
+          "bytes": 21044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH10-netball-training-ball.glb",
+          "sha256": "95515eff8d4dcd86cf9c4dfbab2d3a8eab5a010ef3ddf221af6687d3d45167c5",
+          "bytes": 442192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH11-rugby-practice-ball.glb",
+          "sha256": "28e860c0e9d14a78b4fa798ac421cef13c16e3ef9547e482f3014e8234da9464",
+          "bytes": 447032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH12-tennis-pair.glb",
+          "sha256": "1ad4e282101f13663189ac74823f2c5352375fb086e16c0b6b20b84b83b862c7",
+          "bytes": 66276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH13-shuttle-tube-set.glb",
+          "sha256": "f1584b9802a75c917851cb306d0fecc1c8c2aaa91d8fc76770be773dc63527f2",
+          "bytes": 156228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH14-curl-rope.glb",
+          "sha256": "c951b77497a8743f6b9966a718b9ff7cb0665b944941b29437ad9448febe3879",
+          "bytes": 74292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH15-fitness-stretch-roll.glb",
+          "sha256": "7a92d381a6cbe2f33e49e998214356ea90f1810a7b93d61f9be90c827e965b0d",
+          "bytes": 579548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH16-bright-water-bottle-belt.glb",
+          "sha256": "34c5fccdd5ac1ad846c2849746d2399f346304544861ef079a112a50531944a7",
+          "bytes": 42680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH17-swimming-goggles.glb",
+          "sha256": "4a982b24c0a6527a9e73f649dd49bec66a01c92328f6672f76335362870b15b4",
+          "bytes": 87588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH18-toy-mini-digger.glb",
+          "sha256": "ea4b51609b38ddd6de4fdc95b645ee4975b9c83d6c78f6c0186a04f30363ccde",
+          "bytes": 50492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH19-painted-stacking-rings.glb",
+          "sha256": "373283fcd387c795f3647f7fc34f46d75662d38d5bf4a031ce4a90feb1bcbb15",
+          "bytes": 126068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH20-soft-patchwork-elephant.glb",
+          "sha256": "8317e137452ffec89fccdb0d22bae8dcda61084a9937872cf2e9a3e9149c6c16",
+          "bytes": 94896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH21-colour-block-bucket.glb",
+          "sha256": "2716df918e0aa8ed58f6f09314d41fd98a9aaae3a5a697dae30661a13f5466ef",
+          "bytes": 66200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH22-marble-cloth-pouch.glb",
+          "sha256": "917916167f1b8dc5497283aa208ee6f29483a492041a948e1e6442964e7c4706",
+          "bytes": 126648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH23-chalk-sidewalk-box.glb",
+          "sha256": "a5d4a43ba1ef3be3a66527158dc975af82c5d3d6fb14bd211e154e4deefee3f0",
+          "bytes": 37456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH24-embroidery-hoop-study.glb",
+          "sha256": "c18fd8535a0836980bb0d3bed321ba877b4403d6097c70e59df8f78cdf76ae19",
+          "bytes": 179480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH25-hand-sewing-basket.glb",
+          "sha256": "faba12e3b3c6299ffbb247e2757042e463e1284c2c65ed7d46b893af7229c71f",
+          "bytes": 253584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH26-yarn-balls-and-project.glb",
+          "sha256": "8f2171db9b87cbc97591a67c33f57ef696ac522a63db1d3da82c0303ff25b5b2",
+          "bytes": 1040384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH27-paint-watercolour-travel-kit.glb",
+          "sha256": "1c69978a909822d48bb50ead40d901da16b7e300bd700abb79359336ff9e91c1",
+          "bytes": 75092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH28-modest-table-easel.glb",
+          "sha256": "847b7478eb5e32f0eb1cff0e78ca8f33f143cb7519993b209256d603b3401a81",
+          "bytes": 30000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH29-terracotta-seedling-tray.glb",
+          "sha256": "0634abc383998829a54c0da1abe8acd165e79fd507c4d721ac7e81f7e088f165",
+          "bytes": 161428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH30-garden-seed-packets.glb",
+          "sha256": "a16d69946af56ba74f5969241fda1b52b06a04f163c05470d5bffe429f9a953e",
+          "bytes": 39788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH31-succulent-in-cement-planter.glb",
+          "sha256": "1b7731935cadb1c0ccffa02f409702b225e25e058255ab0d010da82aaac19f11",
+          "bytes": 118288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH32-aloe-window-pot.glb",
+          "sha256": "a3abd6c4de81d5e2f291a1ef59dfa00530d3a49ce7565c8ba6a0539d372f15b1",
+          "bytes": 170704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH33-upcycled-herb-container.glb",
+          "sha256": "5e33174f91f729240dc13abbc2f2a9af04dc7c828f4fa387bffdbf7b0dfa861e",
+          "bytes": 173648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH34-terracotta-stack.glb",
+          "sha256": "bcf2caff5b061a6b8426583a144f9e0f4d7eb7732775bbc2d8c2f6e9ba870cf4",
+          "bytes": 94844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH35-small-watering-jug.glb",
+          "sha256": "d3cb990845993e60bb7366f5d76872456e374cf0ad3fab7be1fd2ec4aea49280",
+          "bytes": 66492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH36-potting-cloth-and-gloves.glb",
+          "sha256": "8f22d3f2646aa3f9bec58200e1240655832ce01de40c7f442b2ac841f6f97394",
+          "bytes": 116596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH37-small-garden-tie-spool.glb",
+          "sha256": "6ecaf7f066f15cb4033f05155573b514ee733a189e35aa9d0c4440e815f48c1a",
+          "bytes": 297060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH38-wooden-shoebrush-care.glb",
+          "sha256": "f8da712a1a3da82e4871b509b6a723aae682fe15bb086c77875646e2ee6d1865",
+          "bytes": 97552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH39-small-workbench-organizer.glb",
+          "sha256": "3a8acd8db5840a0693dc67d7fd49b51d8183126a235fdda3026240a5035abe15",
+          "bytes": 149716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH40-rolled-measuring-tape.glb",
+          "sha256": "01f0f985234d6b32e6afbb09218ee24f7db3836fb90791de8a4d4e182044e127",
+          "bytes": 68864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH41-repair-adhesive-kit.glb",
+          "sha256": "bc4a50fa98ed4dbd5086da2bcce25219bf075b1786c77e22168b7f56a54d026f",
+          "bytes": 62304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH42-folding-step-stool.glb",
+          "sha256": "e61068bcaab204795de9e24744e6e6a73eba3a94a67da6c83560621d9d822268",
+          "bytes": 54312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH43-simple-canvas-tool-roll.glb",
+          "sha256": "10f40aa9c8fdebc5a2b0e992bc4e1b57ab4607788e90f559f133702ecee176f0",
+          "bytes": 52708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH44-hand-laundry-bag.glb",
+          "sha256": "7a6f5cd3c424e94bf0390c05b01c2058d148cc77002f6ed4a356d0dfb74a691c",
+          "bytes": 193400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH45-wooden-doll-bed.glb",
+          "sha256": "4dfe999117acf4d76550e29bb406ab0eb136a2cd2944be43c424e8e60552832c",
+          "bytes": 119748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH46-mini-wood-block-train.glb",
+          "sha256": "1ffe0df6c3080a04680172bd19e915e556e63c6c148ee1c5aabd33b105980028",
+          "bytes": 66072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH47-toy-peg-puzzle.glb",
+          "sha256": "cbb0061f94a63904c4a47e9ded90f91276a46aded5eb81820a2e1bcca3295682",
+          "bytes": 27832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-hobbies/models/HH48-colourful-tin-windpump-ornament.glb",
+          "sha256": "3cef86c98c52af30e3b53f99ed6c74ba78709b7a5d45995851f99e3b01a792e2",
+          "bytes": 104696,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "92-touchable-furniture-wave16",
+      "file": "packs/92-touchable-furniture-wave16.zip",
+      "source": "SA-TOUCHABLE-FURNITURE-WAVE16.zip",
+      "description": "50 furniture outputs: 40 standalone, 4 alternate poses, 6 independent motion parts",
+      "validation": "50 native exact; zero compiler/error-level findings; 1 strict clean and 49 documented advisories; 22/22 actual geometry open/closed rays, 12/12 component-fit checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1765148,
+      "sha256": "600851eb84cd4413ea142facfc61b7674172ff57c2e2f1ff81f258a386a343b4",
+      "files": 217,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave16-furniture/models/TF01-oak-two-tier-bedside.glb",
+          "sha256": "ffb3e61e085a6e318a2dbfaa1177526a19e3616319a8e3177581abcc94950cd3",
+          "bytes": 106424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF02-oak-two-tier-bedside-open.glb",
+          "sha256": "eabc1760b0b64c3e2574ad02b0bb38e959cb5b76dc330a9f1c76396528775a5a",
+          "bytes": 106420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF03-painted-pine-bedside.glb",
+          "sha256": "0dc0cbf972e96d2857d3d16b2cb6f4279c156fd38860c68377cd7aa4cc8811c9",
+          "bytes": 196576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF04-pine-open-niche-bedside.glb",
+          "sha256": "32f892d6bccf6f0ddba96097cecc33be8ed471cb785b2ea3e3ed61a2625f11e4",
+          "bytes": 63496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF05-tall-narrow-apartment-drawers.glb",
+          "sha256": "c00630fc7ee4eac7cf775b224872fe69266bbf56ccf2485fcb543a2b6a362e0a",
+          "bytes": 140624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF06-wide-family-dresser.glb",
+          "sha256": "fa4a58dee771efba5f908516adb9401a1bd85622b6e32978415b8213e8198608",
+          "bytes": 389272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF07-cream-vintage-lingerie-chest.glb",
+          "sha256": "bd97db9c84a6c4fab7c51285ae48f5a7d0a96a796c19e9493835b75d0cf1be84",
+          "bytes": 278824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF08-walnut-deco-drawers.glb",
+          "sha256": "6003bd70862603c37fbcf3cbda14bef4727b71b1c3cf5dc43e21a8d09a3411e1",
+          "bytes": 503800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF09-blue-workdesk-file-drawers.glb",
+          "sha256": "1e8b78be8f91b11874b7b316abb01f36f9b11696f88bb1f8ca45f9ba6ee25a1a",
+          "bytes": 129496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF10-fabric-three-basket-dresser.glb",
+          "sha256": "3ed69c2d24652ccd9cf5773f726f43fa2dae41856213e061cf8450b7b5312c66",
+          "bytes": 147968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF11-long-slatted-console.glb",
+          "sha256": "57125a97924c28b3e23a874e72320a7543bbbfc0b237e3749058859062300a17",
+          "bytes": 275040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF12-woven-coastal-server.glb",
+          "sha256": "f902bc0c68cae020ff47258ea02f72cac7effcb75fb02ef880f5faff6f5d6ae9",
+          "bytes": 423396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF13-cape-two-tone-press.glb",
+          "sha256": "cf5b2568c4d3954f39b49e0025e85b76891f1d8efe1e2417f8d59cc975414457",
+          "bytes": 159380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF14-coastal-side-cabinet.glb",
+          "sha256": "72e54814ebda6f522246480535637deb4eff3a5cd7b168028a3a887a342871c7",
+          "bytes": 96188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF15-glazed-display-cabinet.glb",
+          "sha256": "3fa64bacd9579b542c19049fcb3f8d5de8a75d57eae0b5350c94c870c7c8bde6",
+          "bytes": 155192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF16-asymmetric-bookshelf.glb",
+          "sha256": "fabb2e1b8d9b3fb4335e2e8cf9bd0591306b9574282c9e9f0f51db1307cd59d9",
+          "bytes": 55188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF17-cream-panelled-wardrobe.glb",
+          "sha256": "2635bd5086236d0dd6d1eafaf0fe1ebf243a840259d00e8fc48ad5956a77ce81",
+          "bytes": 97032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF18-cream-panelled-wardrobe-open.glb",
+          "sha256": "1ccb8e5ece087c243a0cd2c58b0f91add7955fee8c6464804d0d2e5fb28361f0",
+          "bytes": 96960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF19-sage-kitchen-floor-cupboard.glb",
+          "sha256": "ab74ebd8e612814fa625658c10fb6e3df15a96b1a0a0c9f11facb0142ad4ce5b",
+          "bytes": 78812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF20-sage-kitchen-floor-cupboard-open.glb",
+          "sha256": "36d791b1cc6c84a5580956bab64420a93f9d435f5d7d7da3bfa20cde3b866853",
+          "bytes": 78824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF21-modular-open-clothes-rail.glb",
+          "sha256": "17e405f3c098974a436e290c00ee7a9dc660d68047b57a6e33a9f4abdc461ba4",
+          "bytes": 52300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF22-compact-white-broom-press.glb",
+          "sha256": "e5cb5edf81cbadcece798810acc8f94bd14d4dff6058cbc6a2a55055ec1e2395",
+          "bytes": 48892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF23-parquet-wardrobe.glb",
+          "sha256": "85a8eb67c6382f2f1a4f97b7b155d98836ea46c2e6202d886ea56704a3eec696",
+          "bytes": 136296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF24-narrow-laundry-linen-cabinet.glb",
+          "sha256": "104fd3999200420f2225ac6f4dba5e0adf2e80b76a314bf4757117989c1b49b4",
+          "bytes": 487344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF25-writing-desk-pedestal.glb",
+          "sha256": "b0c5cb2cdabe2fef1793df15aaa33cfaae047800de9f14779b407bc831710472",
+          "bytes": 115716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF26-rollaway-file-caddy.glb",
+          "sha256": "5185f79bd66fed4dc39fb44bbade1d3b32c2e1133e1d30901d04fdd857087b13",
+          "bytes": 99820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF27-low-shoe-cupboard.glb",
+          "sha256": "8facf1075c81cf3f699f2a826dfb0b7b638ed0a020b2d27f72a11048b74f90cf",
+          "bytes": 163992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF28-mudroom-bench-cubbies.glb",
+          "sha256": "078fa04e7fcc87fb1c4d608fe6962e7a6529072ed2145860f5d654511aea805a",
+          "bytes": 44912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF29-corner-bookshelves.glb",
+          "sha256": "9e4ec714736377946e315fcbf7dc84e62c7c9a310dda03f7cdb97e070e2c8e36",
+          "bytes": 16424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF30-heritage-blanket-trunk.glb",
+          "sha256": "f16209fe4eacdea816f07aedf72cfa21439ce10ed6952577a52d8923bf697a26",
+          "bytes": 67108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF31-painted-toy-box.glb",
+          "sha256": "6c7b8350ea79fb5265c0d2a38489c4b182f398962634a5918e08c31f822be9c3",
+          "bytes": 80916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF32-upholstered-storage-ottoman.glb",
+          "sha256": "36429ed1bece2d5775519103a95ee759865c76c30040ede7f6ddd7c557a2a2d7",
+          "bytes": 63564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF33-tin-utility-trunk.glb",
+          "sha256": "a069440eaa5761a64f950eeee57ae30e2e4ec4605ff418b71c21a0a22106ef7a",
+          "bytes": 70976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF34-clearlook-stackable-storage-bin.glb",
+          "sha256": "cdfbde241fde778c2b86d92843f9a1cb232459199323a03e66a60bc53f628451",
+          "bytes": 59688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF35-low-sewing-project-box.glb",
+          "sha256": "341baec8fd5af8666677fb27cabb64cc5b7712b7e4c781c5f78cc14a71a33937",
+          "bytes": 67156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF36-woven-rectangular-laundry-hamper.glb",
+          "sha256": "50e406c6db1ab677b18c14a2868bfcd9671b2a8f77f07e21cbb20d0ed6c791fa",
+          "bytes": 488344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF37-round-banded-blanket-basket.glb",
+          "sha256": "ced996de2671506d70d65b259b2e9a6717309508a91f8027396fa987fe8c9913",
+          "bytes": 242420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF38-bed-underflat-storage-box.glb",
+          "sha256": "1fbb96820e1968b259b0b408c579c3b68ea86194259e1a743c50d10f74f66221",
+          "bytes": 63568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF39-open-stack-crate-cubbies.glb",
+          "sha256": "e4963f434daf95af4a538d14fbed24339d91396906cc632c2bf276681e9054e1",
+          "bytes": 126284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF40-folded-linen-stack.glb",
+          "sha256": "7feaeac074efc064e0d3bf3cefce770d4912d9ee89d0be8168dfeb73fad8d383",
+          "bytes": 30544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF41-bathroom-towel-shelf.glb",
+          "sha256": "cd1de901689a1088b61d51954cabd29c65abbe25ca9f4699d100a4d0bc7c181a",
+          "bytes": 171360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF42-wall-floating-shadowbox.glb",
+          "sha256": "654dc550113a25e69d07774bfafb6e50e3827b73de18209e7a0988a95b05a0a5",
+          "bytes": 56152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF43-pine-craft-drawers.glb",
+          "sha256": "d775cccc4e0e4d47e1cf744fec6e8de90f9fe3378f16d2f97b4b29a1a931bd99",
+          "bytes": 267500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF44-pine-craft-drawers-open.glb",
+          "sha256": "632bc6c76fe43f63fe075208c93b0cbbc384df655280e2377aec25d208480657",
+          "bytes": 267488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF45-oak-bedside-drawer.glb",
+          "sha256": "f0f1362143e27e33258ad868814a1dd3e51565a246c3400bddc77d1e7b2f3540",
+          "bytes": 30368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF46-wardrobe-left-door.glb",
+          "sha256": "6bb00d55bf9bff0ade29540e0e839de804e3f10193fb022c1d995078cc571160",
+          "bytes": 33844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF47-wardrobe-right-door.glb",
+          "sha256": "a126768b272f164a3edbc7123e1ad6ecafef6b2f7d70f8dcc24a6b4e74eab818",
+          "bytes": 33860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF48-kitchen-left-door.glb",
+          "sha256": "d02c421fc18357d6806e006cf81eb26afad232189c0e7e5c8445838347afa507",
+          "bytes": 26604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF49-kitchen-right-door.glb",
+          "sha256": "38cee9c4316b99738ed023f5202464376b8ef619eb576fecf7ab7dcd83066ff0",
+          "bytes": 26616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave16-furniture/models/TF50-craft-drawer.glb",
+          "sha256": "b7211c4f38d815e757944b5fbce36f799d6d34a3ac45c1fc8f760141525b6e9c",
+          "bytes": 53708,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 2762,
+  "glbTotal": 3072,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
