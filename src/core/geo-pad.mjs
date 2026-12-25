@@ -9,7 +9,7 @@ export function padLabels(pad) {
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
   return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch']]],
-    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.wheel+' '+L.reload,'In the wheel: another kind of the same gun'],[L.fire,'Punch, fire or spray'],[L.guard,'Guard or aim'],[L.reload,'Reload, or the next colour'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
+    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.wheel+' '+L.reload,'In the wheel: another kind of the same gun'],[L.fire,'Punch, fire or spray'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Game radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
     ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
@@ -108,10 +108,10 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   } else if(foot){
     if(can){if(edge(5))w.brawl.sprayKey('r');if(edge(14))w.brawl.sprayKey('[');if(edge(15))w.brawl.sprayKey(']');if(back)w.brawl.sprayKey('backspace');}
     else{
-      if(edge(5)&&w.brawl&&w.brawl.weapon!=='fists')w.brawl.arsenal?.reload();
+      if(edge(5)&&!w.hug?.toggle()&&w.brawl&&w.brawl.weapon!=='fists')w.brawl.arsenal?.reload();   /* beside a wall it takes cover, anywhere else it reloads */
       if(edge(15)){w.play?.show?.('jobs');return {blocked:true};}
       if(long(14,500))l?.daily?.key('x'); else if(tapped(14))l?.daily?.key('h');
-      if(back&&!swim){if(w.sitting?.on)w.sitting.stand();else if(me?.c)me.letGo();else w.duck?.();}
+      if(back&&!swim){if(w.sitting?.on)w.sitting.stand();else if(me?.c)me.letGo();else if(w.hug?.on)w.hug.leave();else w.duck?.();}
     }
     if(edge(4)&&(!w.home||w.home.visit)){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
   }
@@ -126,7 +126,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     if(w.play?.contracts && w.play.job?.cases){w.play.contracts.held=!!cur[2];}
     /* nothing to use here, or you are in a fight: the same button is a punch, whatever you are holding */
     const idle=!(ready&&l.target)&&!w.play?.job?.cases, brawling=w.brawl?.stance>0&&w.brawl.lock&&!w.brawl.lock.dead&&l.target?.kind==='person';
-    if(use&&foot&&!swim&&!can&&(idle||brawling)&&w.brawl?.canAttack?.()&&(!gy?.bout||gy.bout.t>=0))w.brawl.punch?.();
+    if(use&&foot&&!swim&&!can&&(idle||brawling)&&w.brawl?.canAttack?.()&&(!gy?.bout||gy.bout.t>=0)){if(w.hug?.on&&w.brawl.weapon!=='fists')w.brawl.arsenal?.reload();else w.brawl.punch?.();}
   }
   if(w.brawl && (!gy?.bout || gy.bout.t>=0)){
     if(w.brawl.canAttack()){

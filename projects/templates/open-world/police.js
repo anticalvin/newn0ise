@@ -92,7 +92,7 @@ export class Police {
   }
   /* can anybody in uniform see you? looked at five times a second */
   look(dt, me) {
-    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), clear = (x, z) => sightline(w, x, z, me.x, me.z), night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
+    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), low = w.trespass?.hidden, clear = (x, z) => (!low || Math.hypot(x - me.x, z - me.z) < 5) && sightline(w, x, z, me.x, me.z), night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
     this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night && clear(u.x, u.z)));
     if (hid && w.home?.visit && this.stars && this.officers.some(o => o.in && o.alive && !w.indoors.wall(o.who.x, o.who.z, me.x, me.z))) this.seen = true;
     if (hid && w.home?.visit && w.home.known && w.home.known < 150 && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* somebody told them which house: they come to the door (household.js) */

@@ -160,6 +160,7 @@ export class Stage {
     let laid = false; for (const s of L.spots) { const c = PAVED.test(s.q.name) ? SURF.APRON : WORN.test(s.q.name) ? SURF.YARD : 0; if (c && w.surface.pave(t.key, s.x, s.z, s.yaw, s.q.size[0] + 1, s.q.size[1] + 1, c)) laid = true; }
     if (w.surface.paint(t.key, (x, z) => groundOf(L.land, x, z))) laid = true;   /* lawn, bare earth or paving, as far as the walls */
     if (laid && t.groundTex) { t.groundTex.image.data.set(w.surface.groundPixels(t.key).data); t.groundTex.needsUpdate = true; }
+    if (laid) for (const f of [w.grass, w.blades]) if (f) f.key = '';
     if (laid && t.flora && t.plant) (t.later ||= []).push(t.plant());   // the plants were here first: set them out again round the new ground
     yield; { const g = ribbons([...L.strips, ...(t.stoeps || [])], H); if (g) { const m = S.strips = new THREE.Mesh(g, this.ground ||= pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.receiveShadow = true; m.name = 'paths'; m.userData.shared = true; S.group.add(m); } } yield;
     this.sets.set(t.key, S); t.props.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) { this.solid(S); this.fell(S); } }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
