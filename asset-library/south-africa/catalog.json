@@ -34173,9 +34173,1839 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "149-after-takeaway",
+      "file": "packs/149-after-takeaway.zip",
+      "source": "SA-AFTER-TAKEAWAY-WAVE25A.zip",
+      "description": "Fictional takeaway packaging and food-service waste",
+      "validation": "48 exact native roundtrips, 144/144 geometry checks, 4 strict-clean; 44 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1598409,
+      "sha256": "1f3d40b9076a96c9719646354e863dcbc10cdbcd5d7487ee7418cdb98ff08f6b",
+      "files": 210,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW01-fruit-ice-sachet-squeezed.glb",
+          "sha256": "4ce41f31636ca8ddfc0d62cfa376dd73bac4a2b69d27dc5ea398a971e2c29b88",
+          "bytes": 67684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW02-small-peri-peri-sauce-sachet.glb",
+          "sha256": "a39ab7c0302e20b94bb935ea6a9135ee02082d49248fa73d43ac64110b14da75",
+          "bytes": 67060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW03-atchar-packet-fold.glb",
+          "sha256": "7c4a928ea2e050b381f67eab719dd919a74afad97ed6f24e41b741814d572a20",
+          "bytes": 67928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW04-salt-and-spice-sachet-trio-film.glb",
+          "sha256": "64fa280f23bd1bb714e0da050004d3f506a4ef0fa28a289988821c80574b3695",
+          "bytes": 66624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW05-frozen-yoghurt-pouch-remnant.glb",
+          "sha256": "edc31d3647ef98eafb26504189d99350d43bd2882d1a4a244746baddb9607dc0",
+          "bytes": 68472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW06-empty-roasted-nut-pouch.glb",
+          "sha256": "a7bc67b8932af1f9fc225eadf620aab0d9f6ab9eebedda6159d989798e002f3d",
+          "bytes": 66792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW07-crumpled-dried-fruit-pouch.glb",
+          "sha256": "7042b19d6b6341a01ff051e8a6e2426eee2fa2f870b848314eb9f38f176ee723",
+          "bytes": 68000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW08-sour-sweets-pocket-size-wrapper.glb",
+          "sha256": "b6be5fc3965c20ddd28bc18bf7344cb8f3513a5a0c8bc3fc9c50a89a3bb06707",
+          "bytes": 68140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW09-open-quarter-pizza-box-lid.glb",
+          "sha256": "e38e8b4abc3bf96ae52b8eb130b596f4cf326c31789695b20c1360d88ca7b497",
+          "bytes": 10448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW10-bunny-chow-fibre-pack-open.glb",
+          "sha256": "cfc51205e8d3558238a49ce392d69bbd0a6bd489b7f583b835d9e152d527b7d9",
+          "bytes": 9356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW11-curry-pie-window-carton-crushed.glb",
+          "sha256": "3e880d043569d62bed3a4fc51d6cf18f84c4c1ca69ed918e53019971684f2c3c",
+          "bytes": 10096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW12-vetkoek-grease-tray-folded.glb",
+          "sha256": "ef841436d978a994a40275be5bc73fdf8653854021199e1329b65c5ff01ef945",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW13-three-compartment-pap-and-meat-tray.glb",
+          "sha256": "fd995420c1f1162e3cc7c7cf8fbfb010e6f78b8b2de81f5ff9a7d7667cfd6eed",
+          "bytes": 9356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW14-long-fish-takeaway-carton-foil-flap.glb",
+          "sha256": "4ce0b1f483da599b008ac70d3f797dc300d5c8d3d9a8cb6d8c4b65833917cc07",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW15-square-toasted-sandwich-carton-skewed.glb",
+          "sha256": "75e65b91472327b07f162401cc70c71f4ee738e9787b47ea507034f2b8ff94af",
+          "bytes": 9004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW16-moulded-fibre-sausage-roll-tray.glb",
+          "sha256": "d2b96edd7f95924c10b48ae2a1bb3cec38a7e70ca2e31190fdd1f7ccd98a0ad7",
+          "bytes": 11524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW17-folded-bakery-savoury-sleeve.glb",
+          "sha256": "a4833f1c03fdb7f17d0c951f47ec1dae6accf886b2650b5adfae674f226bf4be",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW18-open-deli-lunch-carton-tongue.glb",
+          "sha256": "631b12d691fef4d1b2e020b93f42ec2ee7e6e61d6e57247257cf0709c03837f6",
+          "bytes": 9008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW19-spent-yoghurt-pot-sideways.glb",
+          "sha256": "0e30f80f3180bf4356cfbac2f333751740820ebe97ee077f584e9301b1c22d74",
+          "bytes": 38268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW20-small-chutney-tub-no-lid.glb",
+          "sha256": "379127937b4bc963218cb095c75b71052740f0ae9fe9c3e134f7a5775fc1f5dd",
+          "bytes": 38268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW21-moulded-juice-corner-tumbler.glb",
+          "sha256": "8b4fbfb39b98cbb5ef3b6ab1b79da718a88174291dccb01500fca2711b1ba001",
+          "bytes": 38564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW22-ribbed-frozen-dessert-tub.glb",
+          "sha256": "96861c4b60a696835ce328ebdae6c1fbb9acb32abdd60adb959fc6d19fad9107",
+          "bytes": 86660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW23-shallow-round-curry-tub.glb",
+          "sha256": "8ccd31fb780d40aa4da959e969df16210669f0e2f80cb0ef17a6f63ef0251a26",
+          "bytes": 38268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW24-oval-salad-pot-discarded.glb",
+          "sha256": "cc5073941ac22b22dc05e7d410abc684714f20c3e44eab8f706ca7cb54d863e4",
+          "bytes": 38196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW25-small-sauce-portion-cup-tipped.glb",
+          "sha256": "4662b2f850789402651384f5424d59cb52a0829cff1d58818e736dca5c82cfdf",
+          "bytes": 38268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW26-tea-takeaway-cardboard-bowl.glb",
+          "sha256": "04754cafb88597795096367d80e5f0ce9f9f4a5f335ca4dd029474b9b472df7c",
+          "bytes": 38260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW27-ribbed-dessert-tub-lid.glb",
+          "sha256": "52d45cd8471c095a21671384dd3df726feb133554be39589f44ef74a0ece1d9b",
+          "bytes": 85504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW28-split-design-salad-lid.glb",
+          "sha256": "b074c4ad858703b428adb25ec28d3ad28836e29099bbc35b313505d7b1ec7f4d",
+          "bytes": 57884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW29-orange-curry-lid-with-ring-emboss.glb",
+          "sha256": "bf51c57597c41ff7270d69e7f51f08fdb25c0ff60a81fe3c3203dbc1e71bb1b2",
+          "bytes": 71680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW30-sauce-tub-small-closure.glb",
+          "sha256": "b7e3ca7d283e260d2764569ec1205e1bf5bbcf6d77bca0ff1b6e1e1ffa221ae1",
+          "bytes": 44036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW31-short-fruit-juice-bottle-open.glb",
+          "sha256": "ed40c206a3c0f673b55c7670fd29b76c4c2e7696c3018dc2ee272cf4c9f0652d",
+          "bytes": 112580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW32-maas-drink-bottle-discarded.glb",
+          "sha256": "b3c434a5655abe4a2d1dca996576ae3f5544af45e52b67517c21db276fa8f007",
+          "bytes": 160952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW33-stubby-amber-ginger-beer-bottle.glb",
+          "sha256": "986dad01917ae060c9d06d5fe63172787dc91b937f7032586ea9ea74976c9ec5",
+          "bytes": 112220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW34-long-green-soft-drink-bottle-neck-open.glb",
+          "sha256": "3875469616fc3178f7fcd498288d93579a99b513febd9ff923c67c719526b731",
+          "bytes": 112992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW35-tiny-condiment-squeeze-bottle-empty.glb",
+          "sha256": "2a58afb27ac96b4e5c90443cece0d958c8537f73071f24057d3b53336f4f1fd6",
+          "bytes": 93792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW36-wide-water-flask-flattened.glb",
+          "sha256": "611c5fd3207fe52787017a1592c9db81fe7bb9754fc89d453ef2d18f83c5581c",
+          "bytes": 158292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW37-three-blunt-takeaway-stirrer-remnants.glb",
+          "sha256": "38dc7e6fe8102ca313ee288c75f6bfbbe5791a32f9cc053fa4b8c60cb659fa28",
+          "bytes": 3228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW38-plastic-takeaway-fork-discarded.glb",
+          "sha256": "9ef1de010c329cea7a59012a9d73182bcf550831ed84c663d3048adc26e06f8f",
+          "bytes": 5392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW39-blunt-takeaway-teaspoon-remnant.glb",
+          "sha256": "37541c45ffd09d83d736bfd29c1cfcc42e4c5742bf8b5d66fc23e64bd39df003",
+          "bytes": 7604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW40-bent-drinking-straw-and-wrapper-twist.glb",
+          "sha256": "93107c3d520f44a07b72fe186e593b265cedbbcae177c76d693abbd8a0003252",
+          "bytes": 14388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW41-crushed-square-counter-napkin.glb",
+          "sha256": "19fa8010c307103fa49afe9f1098b7594d73e8d83fb7fa9b88ddccc96b4526ae",
+          "bytes": 4268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW42-discarded-takeaway-sleeve-label.glb",
+          "sha256": "66a7749c24810f2f269135447a74c4350744a5a8535b5ad0f92165802f4782d5",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW43-peeling-foil-dessert-seal.glb",
+          "sha256": "f6aa06094afebe5bc59e7a010af09e0a4b60045bac638538d8ea0db33ee09f2b",
+          "bytes": 4244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW44-crumpled-paper-food-voucher.glb",
+          "sha256": "fdb81f2b2d46d887035ae149b5097661d75c6dd8f875df5323d18191c61682b1",
+          "bytes": 7216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW45-blunt-broken-wooden-cutlery-strips.glb",
+          "sha256": "1c9d9183e849419b4931d5de3d8548b50e1da2219b5607f76f845a9770ded790",
+          "bytes": 3228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW46-greased-brown-paper-folded-corner.glb",
+          "sha256": "d87830d97bc13fa52fd7d2cfa9bd20a352d60bb9783f2474847800de6b74510a",
+          "bytes": 5500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW47-taxi-queue-snack-remnants.glb",
+          "sha256": "8fcdb429f378f811e881deafc18ee6c7bf6f4fa3da066bcd1c5ff8d189940b25",
+          "bytes": 252040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-takeaway/models/TW48-beachfront-takeaway-end-of-day-cluster.glb",
+          "sha256": "3655c3a034a33c4ac25a4ef86132954f2b86b0001109069b4b06a2e5e656719e",
+          "bytes": 279272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "150-street-edge-drift",
+      "file": "packs/150-street-edge-drift.zip",
+      "source": "SA-STREET-EDGE-DRIFT-WAVE25A.zip",
+      "description": "Gutter drift, fine litter, weathering and surface residues",
+      "validation": "48 exact native roundtrips, 144/144 geometry checks, 7 strict-clean; 41 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1158221,
+      "sha256": "11b8d0112e12ed5ac4c5cc0adadb8a906d797e7ff27f67079d08cf7ee06358ec",
+      "files": 216,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-gutters/models/GD01-plane-canopy-dry-fall.glb",
+          "sha256": "914c9ef6ac8ff320a25c74115cf7f7d624f0151d6f42b73fa061667fca1c2d0d",
+          "bytes": 47432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD02-narrow-gum-leaf-drift.glb",
+          "sha256": "030ab6eaa9b3547bbb399304015b06e21fc5de16ee6d09b67e642bb2d5890b1a",
+          "bytes": 54728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD03-wet-oak-leaf-fan.glb",
+          "sha256": "94c08292db05464729c4a4054084d8a9e35de267f96fcbdcfec51e073b253f69",
+          "bytes": 60876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD04-storm-leaf-ribbon.glb",
+          "sha256": "090ee524199d9d079704cf8fa153f1b6af60341a660dc7b7728e847da0263184",
+          "bytes": 47384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD05-pavement-tree-grate-leaflets.glb",
+          "sha256": "981845110e0c55479de813578c66f83a1fe23de24af36da996f264fe2e48d435",
+          "bytes": 54632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD06-dry-roadside-grass-clippings.glb",
+          "sha256": "af9973f025c669238bef388cb3abd6832ad8ee75986e1dce7a62ad3ff3148b4b",
+          "bytes": 65708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD07-autumn-stem-and-leaf-line.glb",
+          "sha256": "f58212b45efc5c30b0676f6aa6ff3f506c109044832341a3a8c33aa50ea6e5b7",
+          "bytes": 52172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD08-coastal-dry-seedpod-fringe.glb",
+          "sha256": "4e01c81abdf87deb7e1b7aea40707a68f8572b863f465373a4aae178d2e2d1f8",
+          "bytes": 59324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD09-kerb-grit-sand-wedge.glb",
+          "sha256": "b2368a9cf8a5e0b51948558259798dce9e547b011518ee2f2614337b77e7d7e3",
+          "bytes": 20204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD10-stormwater-silt-streak.glb",
+          "sha256": "709a596038cc2aaead239e0931ece964512a5107033de6c1566d8a0162d98830",
+          "bytes": 21736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD11-fine-bitumen-crumble.glb",
+          "sha256": "2591b030d91056325c60c3071794d6a834e33b69dc3218fe5ff15c720789dcb9",
+          "bytes": 19876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD12-mortar-and-brick-crumbs.glb",
+          "sha256": "5cb62e2e20d7612235f7ea2376922450d2996123b8407454134e77786cac8626",
+          "bytes": 21788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD13-windblown-mineral-fringe.glb",
+          "sha256": "6a5bd3310f092e10de0cc6f0db3c864c46c9931ef4248d7d19c07bf4f574bbb4",
+          "bytes": 25244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD14-grit-and-road-dust-spot.glb",
+          "sha256": "a1b7cd0763f4954f3d17647e3e10293011f7a938510e1e9ce2524bd154f3e011",
+          "bytes": 26920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD15-chipped-paint-flakes.glb",
+          "sha256": "7109cb81b70756a12e8eb579105bf2af98181fca8de5bce43dd0570f397d9196",
+          "bytes": 23948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD16-settled-pebbles-streak.glb",
+          "sha256": "5b2857c1bb21fab99936edf2e82302350b50540e8d501b51529b056700b5da1a",
+          "bytes": 25820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD17-torn-bus-timetable-fringe.glb",
+          "sha256": "2036c11128d6256a025a97a27971448c834d7b74eff1e9b84ea126535d1a70b1",
+          "bytes": 24496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD18-split-packing-slip-shreds.glb",
+          "sha256": "febea6b655dd199162048fa72946c9bd68fcb84322cc958f591db668ff932ed4",
+          "bytes": 18400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD19-damp-newspaper-corner-pieces.glb",
+          "sha256": "a685ef2fa60d4777f3389dbf00a6479d7fb0c71b0830d4a6ae04c521ffe8ef70",
+          "bytes": 21800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD20-small-receipt-drifts.glb",
+          "sha256": "d453fb75119f5825ec208696e3aa5b8264f36b1a359c208d4ef2b6c11c4fbeb3",
+          "bytes": 24496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD21-postal-envelope-crease-strip.glb",
+          "sha256": "f13ae4e807b07e37e38c1a5cbee107447b0946e76653703cf70376f8498c1776",
+          "bytes": 18348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD22-wet-flyer-confetti.glb",
+          "sha256": "f3563dd379bed2b4cde56964d35d4141c204c2552e69f7b589e7da59059d09b9",
+          "bytes": 21760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD23-thin-card-edge-remnants.glb",
+          "sha256": "6a543f28b8a531312ec2ee6d84c5bd6dc9196c4d66bb3f2d0b638aef5b340464",
+          "bytes": 14984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD24-brown-paper-tape-curls.glb",
+          "sha256": "0afee75da471bb9eaae1a12b510077f155ab67ca0ddcb2958de18793ea770ff1",
+          "bytes": 30252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD25-clear-shopping-film-corner.glb",
+          "sha256": "f530b712691e29a1ef6bf652923c625f153c7512fb033bcecc5ec28d8cab16c2",
+          "bytes": 9740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD26-faded-red-wrapping-strips.glb",
+          "sha256": "04c9cd8c78e56992e972dcec35be9678c436623b83c5d787548474553ae862d6",
+          "bytes": 12592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD27-white-bag-handle-tangles.glb",
+          "sha256": "37a61aa345b8da033a98012d5df0982d66fc592b7e5809ea6b61ec0eaf2c25b6",
+          "bytes": 19080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD28-blue-woven-sack-threads.glb",
+          "sha256": "ac75592daee3363bc6e91daee4a2bcabc57c31664d6a6c6300a0e773a6bf8f81",
+          "bytes": 11876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD29-black-split-refuse-film.glb",
+          "sha256": "ce19ee2361f1cc407945fdcabc0bc6e57e27fdab7a2a69516e31870d926bda63",
+          "bytes": 12600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD30-packing-band-curls.glb",
+          "sha256": "2b4a1d2b2d08bae646b7e013621f88a7ada6d680e7b8c21c431ba3599f7fd3eb",
+          "bytes": 19104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD31-silver-moisture-film-cluster.glb",
+          "sha256": "b03c602107c6c92005694a34cf7bf6ab44dd5a063305f2c4866ae0f5737e6c8e",
+          "bytes": 9716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD32-torn-green-garden-sack.glb",
+          "sha256": "b26bee7149f70792345f623942fae5d2c0c673b0b89191511070c486bd1f9bcd",
+          "bytes": 12596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD33-dry-rain-runoff-stain.glb",
+          "sha256": "604d436d52dc6ae78431fd3b93fd34678bb805ef374d2a46bf49437d9e63d321",
+          "bytes": 20392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD34-damp-kerb-tide-mark.glb",
+          "sha256": "aea0fd74fc24df1ed90574ae93bd38727966f24b5cd149802e8f98d32cfa2c25",
+          "bytes": 21036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD35-pavement-sand-fan.glb",
+          "sha256": "c639aceecf4342c7adc6615ddb0b2741992c4d796766bdca3d5450d414c7cf8c",
+          "bytes": 22168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD36-service-alley-shallow-wet-edge.glb",
+          "sha256": "1cf44f381f65a946ec5f8db8d711c618d09f5ffaebcde1d49091e0862673f360",
+          "bytes": 28932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD37-dry-mineral-crust-border.glb",
+          "sha256": "98c42b35a8dd40e63161574cb0ee96501125891257f2fa8f1c1f199cd8a0dfa2",
+          "bytes": 30956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD38-uneven-rain-puddle-margin.glb",
+          "sha256": "4d4af238cef186e982007741e7198810ca2ccfbe30fd575bf344a7169eab3a07",
+          "bytes": 37820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD39-dried-dirty-splash-apron.glb",
+          "sha256": "671977e430f95acf169e17856482f1b02029ef87b8d42be921c2c13f16e6acc9",
+          "bytes": 33068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD40-reflective-rain-track-recess.glb",
+          "sha256": "20e5c496aa8fb29b9a95943c35f8b8bd11d1bbf437af86e7e595becd4709eaac",
+          "bytes": 39692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD41-outside-inlet-dry-fringe.glb",
+          "sha256": "5300a5025e97b61914eabb258c8bf9b4d9d53604a408092da4aa6f5116437f19",
+          "bytes": 43976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD42-outside-inlet-wet-silt.glb",
+          "sha256": "3dfeba6a88f501a57aa94304d9598fed4f01e1d995830780ee111d35a0c38090",
+          "bytes": 58540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD43-tree-pit-upstream-apron.glb",
+          "sha256": "8392af9da6646c0d1083c05d4c0e6ae43bfeb5ef4d4940f523a6fa4184a56c7d",
+          "bytes": 57640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD44-setback-kerb-gust-pocket.glb",
+          "sha256": "f83a9c820d16e42d534773b01a76b5795e0bf8930f4167843c4fa49915edc60f",
+          "bytes": 46484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD45-after-rain-commercial-recess.glb",
+          "sha256": "6a65459d21eeedc89d526ad8bef01b784e91c7757e7bd81c3da3ad2da88c00cd",
+          "bytes": 68708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD46-industrial-side-channel-fringe.glb",
+          "sha256": "98ec31ecf497e7e3bffeddb7511bbb706621bc4fafb500eb2af25536c4089adf",
+          "bytes": 83300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD47-residential-swept-residual.glb",
+          "sha256": "390a3c9c1affaa8ae17b420828b3bc9113bd8445b0b518e162e4bdd7af18abe8",
+          "bytes": 50652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-gutters/models/GD48-maintenance-before-cleaning-edge.glb",
+          "sha256": "40e571faeb811c16736ca48f19bc820e45da0399a0224f08df21bc2eb100674a",
+          "bytes": 76724,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "151-street-waste-containers",
+      "file": "packs/151-street-waste-containers.zip",
+      "source": "SA-STREET-WASTE-CONTAINERS-WAVE25A.zip",
+      "description": "Public and commercial bins, lids, liners and refuse",
+      "validation": "48 exact native roundtrips, 96/96 geometry checks, 29 strict-clean; 19 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1203325,
+      "sha256": "a46d97b84ab57471e00222dccdaa05ab7091ea2e33016d56bb116e065890cff1",
+      "files": 218,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-containers/models/WC01-green-post-mouth.glb",
+          "sha256": "fd417379e00af4cad185e8174904642989ed8a82e14e19d98fe9f2677833e9b4",
+          "bytes": 47212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC02-slatted-promenade-hood.glb",
+          "sha256": "f31a84dff85ea28f056353721b22b45c7ac5271d04d9e52b393ef21f46ecabfe",
+          "bytes": 21972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC03-roofed-square-pavement.glb",
+          "sha256": "a0a4547cd5b369ce55e9294786af2091ffd227233abd4f8dcb89d6752de75c8e",
+          "bytes": 47560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC04-wire-post-lined.glb",
+          "sha256": "c49cad152b3908e20cfed6485ae824cffbc1ab1b103fa464295ec772aa8cafda",
+          "bytes": 64488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC05-ribbed-drum-tilting.glb",
+          "sha256": "34efcd316dad4765be00db1972086a1645d4075ecafae2d449eff07da1b6ae83",
+          "bytes": 17656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC06-weathered-overfilled-box.glb",
+          "sha256": "04ea9e6cefd7f3cf8009d0ccb7ea2077d2dcf6da9e93f6db20c4da472bb1d9c0",
+          "bytes": 46328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC07-trade-split-flap.glb",
+          "sha256": "036e3ce605637c618052f6cf67569e21ac343953f4ba008ea5115726441965b2",
+          "bytes": 23816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC08-trade-paper-cart.glb",
+          "sha256": "5d761f07a1913a45c4cfd8abd50d63dcb69592bf15bf50bc316944eca4102a8e",
+          "bytes": 61636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC09-trade-dented-fel.glb",
+          "sha256": "3e540b3d843ad7a82caef2ba61389353d7866747d543a26b4b6419b7a985c611",
+          "bytes": 30772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC10-trade-skewed-lids.glb",
+          "sha256": "4e0fefc7847a0d5b5f3887f11ae92d76f87cb048d7b4ce567f00f555f41b8881",
+          "bytes": 27076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC11-trade-bag-lip.glb",
+          "sha256": "4732803ccfb92de376e1ea0696e9c051c34c0559a88e125e27f0f02be5f708e0",
+          "bytes": 46976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC12-trade-slatted-hopper.glb",
+          "sha256": "d4438cc0934b88e1199c493a772df66f867c64b411274d873107819f2b6518d9",
+          "bytes": 23824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC13-lid-module-1.glb",
+          "sha256": "c652c130c228e5e9f79222c390a4765986c101816b6ec76024404891666a2074",
+          "bytes": 6260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC14-lid-module-2.glb",
+          "sha256": "b6ab332ab70f5dbd800cc217513f4e73ff12c71fe4322643bd4b4cd6bf0b6a86",
+          "bytes": 8412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC15-lid-module-3.glb",
+          "sha256": "7676597b8f3b4f9bff2d6b1421fa5ff25533309235ee7904e0a236e539a40a53",
+          "bytes": 6252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC16-lid-module-4.glb",
+          "sha256": "beaee19449ac2841e2fd7e46a088dc4dcd119cae5f476217d7ba1457b2fcdb58",
+          "bytes": 12928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC17-lid-module-5.glb",
+          "sha256": "fbf510a6c371c5eb2dd2b938c20734ba433961bcb69f24827ed915a345f5b788",
+          "bytes": 6252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC18-lid-module-6.glb",
+          "sha256": "0c40ac6cd68040d3221fa9fe14f96b654e483e216685f17b3adfa0b9b69f09ec",
+          "bytes": 6440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC19-collection-sack-1.glb",
+          "sha256": "44f062bca70f583784cf41753e3d5a4ea3efba3bcf05f1dad0c8e33d87a54f99",
+          "bytes": 56772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC20-collection-sack-2.glb",
+          "sha256": "978aa35d3538aeda92c7fed68fcb66db27e882a62a54e4c848d8cf02032d065b",
+          "bytes": 56768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC21-collection-sack-3.glb",
+          "sha256": "54e7014b496eac2414c9529e5fb5ce37cc793be4134a8e04e945e706b71ccfbd",
+          "bytes": 59108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC22-collection-sack-4.glb",
+          "sha256": "75fdfe676cbe9f86352e05db976b1fb2223bc79605cba9dcb0948dbcaaffb2a3",
+          "bytes": 60012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC23-collection-sack-5.glb",
+          "sha256": "4cd3f7a14a2c504f8ee776d0ca0725fb91c977e216a63ce8cac48f0fb91ee7f2",
+          "bytes": 18260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC24-collection-sack-6.glb",
+          "sha256": "8a1fd7bff497c870d859f697d6b34c6d70460b6518bf5a620ba431136f087fad",
+          "bytes": 18256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC25-torn-mattress.glb",
+          "sha256": "c76af741f237ca2125e06c35ca218fdd7e03e593b13a16d21aee1ab2d1644ff5",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC26-broken-chair.glb",
+          "sha256": "70c42b882dcbf4ad4bf6297d434d5bee42df4e405a45e889f8e0372af6ab542c",
+          "bytes": 4316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC27-discarded-appliance.glb",
+          "sha256": "64aac7a8fa4b08dfd67e828300ccc3f4fdb998f73731aafc36996b304242a02d",
+          "bytes": 5796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC28-sofa-corner.glb",
+          "sha256": "c48217f62639ab1a5d092e2c25928161efc4157220755970894753753b9398ef",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC29-bedframe-slats.glb",
+          "sha256": "fc683a13648421ba9c6bd1e2acb73ed67f89f2693529e5346143a54b5bb8bbcd",
+          "bytes": 7196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC30-broken-cupboard.glb",
+          "sha256": "a9017870458b864277035bddf918a9a03775f4a5d56735149924260f1effcd53",
+          "bytes": 6144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC31-demolition-bricks.glb",
+          "sha256": "fce23747e580d5dbbb563e78f55f0352ba04156e87a1665140ce562aa05437d1",
+          "bytes": 15636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC32-porcelain-chips.glb",
+          "sha256": "d4fd9b7871bdd3240880fd97a2f1d55a998ea35107543f6d43710e927c451626",
+          "bytes": 15440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC33-roof-panel-offcuts.glb",
+          "sha256": "f4124c22acd9eafcd75b49c9559c542151c2818688b2c3ccf300ec56a2485cc1",
+          "bytes": 15988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC34-wood-offcuts.glb",
+          "sha256": "8a682b26ffa78b57e43f49a2f3021fdae461ee4bc95bb0c86a8796244dcea172",
+          "bytes": 11164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC35-plasterboard-remnants.glb",
+          "sha256": "9bde8667b9184592f4d555049e8a76ecba1592c671aae0c92a7a8bfe10a02338",
+          "bytes": 15536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC36-broken-paver-heap.glb",
+          "sha256": "4624e2327675ec26e3104dcc08f111c763b2553aaf9ecc3c62e51cf0102b2b3c",
+          "bytes": 15780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC37-bottle-crate.glb",
+          "sha256": "07a53395349bd45153b47ad6b9b7faa31a0f4e5148572507f7798c94c0171b18",
+          "bytes": 57284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC38-old-newspaper.glb",
+          "sha256": "8f6b4a209355f597dfb3744d35780e5bf3feb0ec3347cb9ac2fcc8b83bbd0470",
+          "bytes": 11884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC39-mixed-plastic.glb",
+          "sha256": "7238da215f617eff07c0fd3f257957a4aac0d52fa12049afe944553f651e185d",
+          "bytes": 57652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC40-metal-scrap.glb",
+          "sha256": "69274090e3fa55bf4de0143e5d0bc780e89e4fbbdcd39c355573c4d754cdb83b",
+          "bytes": 7212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC41-folded-cartons.glb",
+          "sha256": "00b423efa77efa7e6090c9909e3f3524d683e7a8095f8f6aedb60433bbfe5735",
+          "bytes": 14792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC42-reusable-pallet-box.glb",
+          "sha256": "afaeb0a46eee6d9a1b7b93a9ab60968d5723153b184e01856fc995f79f26ebc3",
+          "bytes": 59840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC43-bag-ring-caddy.glb",
+          "sha256": "56394a2e9ee2b098218127a0578db9ca2800aa4677566f8ba22c7d92f557a659",
+          "bytes": 101408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC44-staging-crate-stand.glb",
+          "sha256": "bbae9b9ef621ab0896bd9d2b70be20ba49d22d0ab44526de3bbd9e7c7e9edd40",
+          "bytes": 6116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC45-retail-refuse-bay.glb",
+          "sha256": "e5f20da19e8f0a0e5a8ca3a9351dc166e61f2374c4e6bccb0226887a55d8e70d",
+          "bytes": 42140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC46-yard-bulky-corner.glb",
+          "sha256": "b4a362b89f28e0d122f97b240fe029a2ed69edc6fbb8ba66084a97eb0f1742a8",
+          "bytes": 45740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC47-cleaning-cart.glb",
+          "sha256": "abba2d632f4aa29afc36665dc36dd500eaacdc2bcaa8413e9a76e49022bd1096",
+          "bytes": 17040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-containers/models/WC48-market-sort-trough.glb",
+          "sha256": "71146b00cedfe21964726b641da79e0439d069d45a642057aed09547be4c300f",
+          "bytes": 7560,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "152-bulky-street-discards",
+      "file": "packs/152-bulky-street-discards.zip",
+      "source": "SA-BULKY-STREET-DISCARDS-WAVE25A.zip",
+      "description": "Furniture fragments, discarded shells and bulky waste",
+      "validation": "50 exact native roundtrips, 150/150 geometry checks, 43 strict-clean; 7 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1087698,
+      "sha256": "4131d943c244c24a1b95f9a968c31cb184b998add981e5c9ad9c667684180410",
+      "files": 224,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-bulk/models/BD01-single-stitched-mattress-with-torn-cover.glb",
+          "sha256": "2f5bd17276c4c074fbfced4bf20edd3588e9063a080e8ba043a32bbb5d3c2b85",
+          "bytes": 41432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD02-double-mattress-propped-on-side.glb",
+          "sha256": "18c8ec6d5ece9bfa4ed2c782d76dc2182c5dab2c387f43e385a96eb41c218cf2",
+          "bytes": 36148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD03-folded-camping-foam-and-thin-pad.glb",
+          "sha256": "deb4eeb9b3462a2f90a40f2facf3d068f8a13cc5ca101f1ef94fc622f01fb278",
+          "bytes": 40248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD04-sofa-seat-cushion-and-detached-bolster.glb",
+          "sha256": "77f0930035306b3848c13eb9f204847b8f3447fe42d1287cb2ac43a30474eced",
+          "bytes": 9152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD05-rolled-back-worn-floor-rug.glb",
+          "sha256": "7ac708bd939ebd12f5ae18d34b297726e22077d8c41cd426299737d099346296",
+          "bytes": 14144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD06-discarded-carpet-roll-with-exposed-end.glb",
+          "sha256": "10dbc2965068dc5e11e77ad1cbea37f9562e522c56c3e68123dcc8fe44480f24",
+          "bytes": 22456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD07-broken-dining-chair-with-missing-slat.glb",
+          "sha256": "bb76a95f065bdc51526d44087f2fd5747b6f8281c1c3862a47322a0dd9efca09",
+          "bytes": 8268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD08-torn-waiting-chair-upholstery-frame.glb",
+          "sha256": "0635d745d41e2fd452340a35d84eafbe04aff19b74e613c756c04338fdd16fd9",
+          "bytes": 17520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD09-plastic-patio-chair-cracked-seat.glb",
+          "sha256": "1bf4d0e504083befbcc7be9df1fc21d8bf7e3219f6e3cf871ec6e1d196b65000",
+          "bytes": 11516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD10-low-bedside-stool-with-detached-foot.glb",
+          "sha256": "568513a41c9988beb43bb840dc9c5a068b1df43f1c00208f46e7b2eb985b79f7",
+          "bytes": 5040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD11-two-seat-couch-stripped-arm-and-exposed-frame.glb",
+          "sha256": "cf2d46b88d7210baf9a7417b8ed6330ff2c1d528528dc73d388166d4876704de",
+          "bytes": 9228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD12-empty-bedside-cabinet-missing-drawer.glb",
+          "sha256": "5a332e2cceb49bc3653058dd205a2802fdbb5f54bfbd6684e9846fe110e426a8",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD13-open-laminate-bookshelf-missing-shelf-edge.glb",
+          "sha256": "08b09a53506f06b31c7126f1c2c2eb09f96584d5632812846b7e77c4d749a00c",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD14-upside-down-coffee-table-with-worn-legs.glb",
+          "sha256": "2406e79b3f130ca75e85fa39b663a4a604931ad3b51db3fdba417961717e5c33",
+          "bytes": 5032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD15-detached-kitchen-drawer-with-pull-handle.glb",
+          "sha256": "3941370ec381941c4a2d9098ff371817bce1fd7df8666912fdf3f2f1297dc41b",
+          "bytes": 6128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD16-flat-panel-room-door-discarded.glb",
+          "sha256": "5cb207005c1bc8ff5080dff1234ab6c45d3c21af78b848e04c5e65446ff70b66",
+          "bytes": 5652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD17-retired-washing-machine-cabinet.glb",
+          "sha256": "a469ce78529ed207fa0302f85179c7e46c73bc187a10d901849cd399e5db370c",
+          "bytes": 21944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD18-old-compact-fridge-blank-sealed-front.glb",
+          "sha256": "a330ca761de1e46d9fbcecad768f34d5b2cda99bfa5960e30651bb20004f0f32",
+          "bytes": 6144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD19-discarded-countertop-oven-shell.glb",
+          "sha256": "c0251d9af1d4d1b3d3a8a7bf496fb2c0decb03643d8e7c605c722987a545df6c",
+          "bytes": 8844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD20-old-television-cabinet-with-dull-screen-insert.glb",
+          "sha256": "f3c558d43f4c101433dbdf53073eb1fe6aad7dc09166bf35aa5e9fc38195c66b",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD21-retired-freestanding-cooker-blank-assembly.glb",
+          "sha256": "850c873a68eca2dd953e0d8921be89b19934ea1ba5a310d6e10e665e300b98c8",
+          "bytes": 14512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD22-ceramic-sanitaryware-remnant.glb",
+          "sha256": "d6eeb24ca53224e620b9af2cc20498e598425ec8ce45ad71c0024ff125a2b4be",
+          "bytes": 19120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD23-detached-chipped-wash-basin.glb",
+          "sha256": "a51085da50bade071daea309a0cc33095de5bfb126ddbd2f25764ce4e56991f9",
+          "bytes": 24480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD24-old-shower-tray-fragment.glb",
+          "sha256": "04a179a1513d5ec0af49ccccc5810651fe6534d8d7860e514846eb4b3ab6acbe",
+          "bytes": 6552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD25-broken-tile-and-terrazzo-cluster.glb",
+          "sha256": "4255fcedb51743c667ff48140f5f8d9f2071644bbde1acc9ecea7bbaa53f44f1",
+          "bytes": 13040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD26-salvage-half-bricks-scattered-stack.glb",
+          "sha256": "614c4ca3f2aed9a30afc0bf29661390b919e231b860e3c712a81c7ed8c1f0737",
+          "bytes": 6832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD27-knocked-off-plaster-and-concrete-rubble-pile.glb",
+          "sha256": "5926e1608d6b924bafdb68d56bda7a14d4c72716f74411d8bb68d0a0ed9b7dee",
+          "bytes": 25892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD28-water-marked-timber-offcuts.glb",
+          "sha256": "4611867600986d1169ecaf7720d340ff287f892128334287d9f1ae2b33898a01",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD29-peeling-corrugated-board-offcut.glb",
+          "sha256": "98ea9c5d79e60630786cc0f26e57a5ad8ff25fa4c1c0ca634c40ceb936869ea0",
+          "bytes": 7916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD30-vacant-wooden-window-frame-without-glass.glb",
+          "sha256": "b130d574750d3efac1c95f0f5d38162c25b28b9e546c5d34df6026edeb5eb7f8",
+          "bytes": 5036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD31-broken-fruit-crate-with-detached-slat.glb",
+          "sha256": "166a57dbf21c5da26fb90620e1570599a1b4865aae36d9c72c535256687eecb5",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD32-crushed-produce-transit-crate.glb",
+          "sha256": "848616c64569d2178ac529610a58bb61e8ead75f2662936bc026901014cdf83f",
+          "bytes": 10076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD33-split-half-pallet-and-loose-boards.glb",
+          "sha256": "54a9585dca7848e51dd5d3fee5f66a16a25f89863371cd4cf6cc36059aa5ea78",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD34-large-folded-delivery-carton-panel.glb",
+          "sha256": "87fde5a12fbf3a714a933647dd290c92800685d7d8fd29b240e304c64b9bc420",
+          "bytes": 3960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD35-flattened-bundled-corrugated-sheets.glb",
+          "sha256": "61378344ffbfe0380b62ca158f5639a72d02cbb3483bf6a499651aa018684791",
+          "bytes": 4684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD36-discarded-display-trolley-wheel-and-hub.glb",
+          "sha256": "5ab9fe317bb7363958a15141f28716c72783a105368f4e659267ffc820d7cc27",
+          "bytes": 38072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD37-faded-blank-shop-sandwich-board-panel.glb",
+          "sha256": "4abc88df539c68ebb06f3ca548801ed0505663df11ae4251847ef49215699d36",
+          "bytes": 7560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD38-heavy-sagged-opaque-collection-sack.glb",
+          "sha256": "21ee33e3ae1e1294baa5f7dff55e37f081179ace9d5aabdca0f79ea394a9d81c",
+          "bytes": 7932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD39-old-woven-garden-refuse-sack.glb",
+          "sha256": "ba5482d1b5be2cf2a5c23349b656de1858782aad4fbc8156f220f6aa152b44f6",
+          "bytes": 6412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD40-garden-cuttings-heap-with-woody-ends.glb",
+          "sha256": "d0c27d4efcb18bdfe2c18765574580ad6738d03df6d701fc156ff7bb1f814bc7",
+          "bytes": 41416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD41-trimmed-hedge-and-twig-bundle.glb",
+          "sha256": "336fd260cee74367bb7a849c6d858d1f37b4f685ceaab4e8d64127865fe5e825",
+          "bytes": 14968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD42-broken-terracotta-plant-saucer.glb",
+          "sha256": "3b555cb113862669f3b23339c9e246f5d8fde5f89b69ecc7860e3a6aa3262c08",
+          "bytes": 4912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD43-empty-plastic-nursery-pot-with-snapped-rim-segment.glb",
+          "sha256": "627e4ad4d20adc5eb1e933eeec34d194f65830e5240a0e90413405602b22e788",
+          "bytes": 12008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD44-discarded-entry-mat-with-curled-corner.glb",
+          "sha256": "403778f499f8a136acbcc91374cef24bc35fc1f60a66cab74647eca80e1be781",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD45-weathered-household-linen-bundle.glb",
+          "sha256": "85fb3d18633bcd20c3f3c761a739769360a1222a793b2b945c3340bbc1ae97a3",
+          "bytes": 6656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD46-discarded-folded-tarp-mass.glb",
+          "sha256": "07f61ec65e08ad89fb7695fb1892333e979ad95f53041538e687b76cce135640",
+          "bytes": 6812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD47-residential-scheduled-bulky-collection.glb",
+          "sha256": "6ae0654d0d48149cc0c6752167b5e5a2dd5f5e516c70d57420322bb423e5cc95",
+          "bytes": 58376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD48-rear-shop-discarded-packing-corner.glb",
+          "sha256": "810ca2a42bafd7bf7cc2bfa2ed946cdb934ed4be13ff944f2dc1f49b14952580",
+          "bytes": 19840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD49-renovation-waste-staging-bay.glb",
+          "sha256": "23e714b11561f84acf78da094e0d3a5ec4878c36707ac1a4552963a0c3296b86",
+          "bytes": 47976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-bulk/models/BD50-garden-cleanup-and-bag-collection.glb",
+          "sha256": "24d5aafaedd84d4d5156db7c3f5697f23575898dd97a94d6ae57c798ebbc80e1",
+          "bytes": 67880,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "153-street-waste-clusters",
+      "file": "packs/153-street-waste-clusters.zip",
+      "source": "SA-STREET-WASTE-CLUSTERS-WAVE25A.zip",
+      "description": "Contextual litter and cleanup assemblies",
+      "validation": "48 exact native roundtrips, 144/144 geometry checks, 15 strict-clean; 33 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1555487,
+      "sha256": "1fb4b9095019ca783e93d5a1c96a2e24cea98008edee8d3da89549b14305fac3",
+      "files": 216,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-clusters/models/SC01-quick-stop.glb",
+          "sha256": "7dd723a29bee77d8a03e7b50322ed771dea2cd9b94336bf2d7bde9ed5c064414",
+          "bytes": 41188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC02-morning-transfer.glb",
+          "sha256": "aa0497c646de7a6917009deb22c1d0ce16984a265f76c7688551464b1dc27c8d",
+          "bytes": 40460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC03-last-departure.glb",
+          "sha256": "bb2591a4fc4c364e3350d2aa0af2ccf30b30088bcce94aa1c3fa7421970d0427",
+          "bytes": 70352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC04-weekend-queue.glb",
+          "sha256": "2bbf3eed2e574eb00529dcd7c81343f246c2be991cdb8f0843ef728040453d53",
+          "bytes": 37928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC05-rain-shelter.glb",
+          "sha256": "2975f5dcb30b3c5c5f48cebf789af7b89e1aedd3b0f76e1c5984070ce1914b1f",
+          "bytes": 73968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC06-packed-shelter-service.glb",
+          "sha256": "071318ed639d0649fa7fb2145ccf9dd5b0281f525960de0ca7e0cb4bbeec0ec9",
+          "bytes": 42944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC07-cleared-boarding-edge.glb",
+          "sha256": "a8d35a4c27173364ecad130b4236ed9a036d5d8bd8f20681574b93491708d00c",
+          "bytes": 18552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC08-late-departure-remnant.glb",
+          "sha256": "812133ac60a338258c9a33a3ab0fbaa3fa2600cd22857cd397bd3d0e582d8e63",
+          "bytes": 73092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC09-stock-morning.glb",
+          "sha256": "eec6a5ca751803de0a5b99732b1edb72a6a43f2fe9cb652dd542e404fbc34db7",
+          "bytes": 24580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC10-delivery-corner.glb",
+          "sha256": "152075a2c98587b757dccfca7be993097c9be59a570e9d6ce10d550726ee8e8d",
+          "bytes": 27512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC11-lunch-remnant.glb",
+          "sha256": "e448c802db22585fe92bec2f524f00878ba395dedd2d3e6fae2b9d003ddc1b6d",
+          "bytes": 66972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC12-bagged-shop-sweep.glb",
+          "sha256": "97824cb806a918782253b197e74f83aeac526d7a97175d42b7456258e28ae2f6",
+          "bytes": 35808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC13-uncollected-wrapper.glb",
+          "sha256": "f121316aba47546ff8e244bc214fcaef58a8b5c4b3647f76c77b7b6bbd5b7d80",
+          "bytes": 40504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC14-crate-breakdown.glb",
+          "sha256": "602e6fafc9fd557c887597a3c9edb19fd063adafc6ad5cf627dcc623d5e8c076",
+          "bytes": 27032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC15-packaging-return.glb",
+          "sha256": "760bd2aa5cbb7e64cbaebd0e53ee1765441764cc6ac1d849624fc8e2c90e4b98",
+          "bytes": 22912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC16-freshly-tidied.glb",
+          "sha256": "96b82ab6509563c4339f5ae5ccdaaf5736c197b9734c6dac04bbc7a487129984",
+          "bytes": 34460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC17-fruit-sorting-remnants.glb",
+          "sha256": "2556008bc9aba44e7ee675103bb3e08a5d8de218e5bcf19031cdfe2c28edcbef",
+          "bytes": 54940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC18-greens-trim-corner.glb",
+          "sha256": "8bfe66f2aea3844933005f4f4edd5a3aa371abe9767f458be4504e7b36882e45",
+          "bytes": 78144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC19-mixed-fresh-produce-roll-off.glb",
+          "sha256": "f8b203f2d307f76798e06b69dd69d380db176490980cc6cef9c9c9ed1dd5dade",
+          "bytes": 58488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC20-broken-produce-carrier.glb",
+          "sha256": "70df03d70734ebb15277cdef3445c8a4773e71fa86ffe65653e63743af1814ef",
+          "bytes": 39172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC21-bagged-collection.glb",
+          "sha256": "de4a99bc291a11ab81b227b2f1a685109f7f3d77adeb2a44b114cf044e64c500",
+          "bytes": 30552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC22-end-of-day-sweep.glb",
+          "sha256": "dedd8fa5956be1cf44b42bf331eb6c160538acb5cebdf3fe7bd12aabc3e56567",
+          "bytes": 37096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC23-cardboard-return.glb",
+          "sha256": "f960b04b4fd1a2a83a219af8c337b1fbf4ffa490bc35a92b98219b52f607a580",
+          "bytes": 27740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC24-maintained-stall-remnant.glb",
+          "sha256": "0c635edc06ce46dfab5a5013a040f494638243c640c1c80a150b7a24f8afbae8",
+          "bytes": 16808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC25-ticket-drop.glb",
+          "sha256": "30e7f353aee1c02f325fa62cb53af3c5ce4e38d77a2e7df4bf5142baf9fe7437",
+          "bytes": 69936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC26-picnic-cleanup.glb",
+          "sha256": "314a6b5ad9e54be78319713a3d3410de9cd24e45c307618447d66cd58a3dd824",
+          "bytes": 47096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC27-recycling-point-overflow.glb",
+          "sha256": "5ed0cb837acf64039e69a7646d7659830ae0c5765f47be84be7e7d5a5f2b2953",
+          "bytes": 62148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC28-volunteer-sorted-bags.glb",
+          "sha256": "47c12a87fdfdde138e906420a35e1401e002cf8c700161eef6544f458a42ea0c",
+          "bytes": 32676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC29-after-the-crowds.glb",
+          "sha256": "e45c108815245040a77f378342ca128be26300d93b88f38e86fc17c9b2aeba67",
+          "bytes": 63348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC30-quiet-cleared-lane.glb",
+          "sha256": "d0e4d683419cb4a814c1ea4e8de65bcc9c9df426d08cc416ec78402b25e6c7cd",
+          "bytes": 34460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC31-food-service-teardown.glb",
+          "sha256": "32d60d771b126753128e95bbe09224b1cf6021cb48a9a304d7f792cbee70afed",
+          "bytes": 28876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC32-swept-into-collect-point.glb",
+          "sha256": "69e4601d995a3f2bfecb6b112c4cb44a606bf8b2af21ff090a500309e7036859",
+          "bytes": 43504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC33-packing-reject.glb",
+          "sha256": "b950b4b96b3bfc0441a994594f14a30319972e96349c499195244c0216695286",
+          "bytes": 13592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC34-loose-packing-straps.glb",
+          "sha256": "a8e1edd715d53245260d5b54a0d828bb774f3c1b846eea677000618a20995772",
+          "bytes": 71768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC35-workshop-wipes.glb",
+          "sha256": "af964978bd908cd416290c921e30c91cfed6217e57e8391f04711de29ea37a05",
+          "bytes": 97916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC36-pallet-sorting-ends.glb",
+          "sha256": "80c2baf0ad70761e4cab8821e93396575329487bea0b7c85b98a7949798fdf61",
+          "bytes": 14788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC37-sorted-dispatch-scrap.glb",
+          "sha256": "7f1fdf0fe6420714550769157e205c44c8dc59797bf31bde2ff73df1a9a7db9a",
+          "bytes": 26100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC38-collection-sacks.glb",
+          "sha256": "7b9c689042cd93b4a22f0421efd550091f586870102eea9cd297f78126c15e93",
+          "bytes": 41756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC39-rainy-depot-scrap.glb",
+          "sha256": "044a54d1254f4eeb034c3c03f7a46445e9aa9a78b244ef91c130e5ea21421976",
+          "bytes": 60960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC40-closed-shift-clean-up.glb",
+          "sha256": "8072540025d3eb51d4063fce3774855ad7bf935630b326ed83174117c1853a73",
+          "bytes": 27032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC41-walkway-blown-litter.glb",
+          "sha256": "9f6c7404b94d9c37c8c8475ccd8b10108dca2b474fe1e1a4ac7341dcb0416e9f",
+          "bytes": 20836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC42-wind-shadow-after-gust.glb",
+          "sha256": "7be533cbacd0950ce50c66c1d1a439d236b9442a8ba1b6111cdc30bd095947b7",
+          "bytes": 52016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC43-picnic-verge-residue.glb",
+          "sha256": "615d903a9250223f191780b6e2913d31b1ec4b779ca06c14538142fbfd9b39db",
+          "bytes": 66552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC44-volunteer-pickup-station.glb",
+          "sha256": "22a944b7ebdd7bc3ad691390e5d40e51114761f1f930152cea2d3f0e2868e818",
+          "bytes": 40020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC45-sand-edge-packaging.glb",
+          "sha256": "d93845cb1a3490f5975d07e8af9c4f2cf01c26a0f09eae6162b20148dd7b20a6",
+          "bytes": 20444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC46-recovered-fishing-debris.glb",
+          "sha256": "33a9ac879753d68d23ca4b83df24283c31a104f5b789f49c00a9e7328f3d7078",
+          "bytes": 34584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC47-promenade-bins-serviced.glb",
+          "sha256": "b5887b17f0d9476118fba7ad1ec2cd6a3039eea5540a0d1765cadc9444d6ab2b",
+          "bytes": 35952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-clusters/models/SC48-sparse-after-cleanup.glb",
+          "sha256": "39eb373f62f661c2cb7142f2ac3753a1491bf35e6044e2922397273433bc4a02",
+          "bytes": 15248,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "154-street-cleanup-recovery",
+      "file": "packs/154-street-cleanup-recovery.zip",
+      "source": "SA-STREET-CLEANUP-RECOVERY-WAVE25A.zip",
+      "description": "Collection and recycling objects, tools and carts",
+      "validation": "48 exact native roundtrips, 96/96 geometry checks, 24 strict-clean; 24 intentional thin-wall advisories. No errors/degenerate faces.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1477959,
+      "sha256": "355d452418a36a1ecb61dff9992ffcb458967aaeab63a57a45bc7b58e7c2a5fe",
+      "files": 218,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR01-full-black-refuse.glb",
+          "sha256": "59b3608e8fcca5f49b876d16996bd023f42fdda532abc636db8d67acdf2c7a78",
+          "bytes": 40684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR02-flat-black-refuse.glb",
+          "sha256": "26bb1550dc8c01180b68ba98341f8193157f458f6825bffae0f20f796b44713f",
+          "bytes": 38280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR03-tall-blue-garden.glb",
+          "sha256": "5209e08158c0402a6149c93ff996b206e07e60e5f242b5fc111b2f925c41c1b0",
+          "bytes": 41688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR04-bulging-blue-cuttings.glb",
+          "sha256": "800f7c86c836a89148330ceb41f7a3efe67351330f8c6a857b8caff3fea82e89",
+          "bytes": 38040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR05-yellow-recovery-sack.glb",
+          "sha256": "3aab1706331f85d344769a5dc8a5937611d0efe3f2a915f446233839acd5996c",
+          "bytes": 42216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR06-green-collection-sack.glb",
+          "sha256": "a35cc89a44e84f0d1dfcefc8770ac1a70121475569eccd10ef7e4e724acaa2a0",
+          "bytes": 40876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR07-pale-paper-sack.glb",
+          "sha256": "117f5c7e6ce06c36ffe163f984fc1252659a0c3970e69de6705fb0355901c322",
+          "bytes": 39724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR08-small-cleanup-sack.glb",
+          "sha256": "0063ee47733ba462a4b6d84bdb7da41863c384e326f2e6322343b5d4a0b0f09e",
+          "bytes": 43128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR09-newsprint-bundle.glb",
+          "sha256": "1c4ba4a5b4e9e599ab939e059012b05d3ecf76345068fbcf410521f9a86266b2",
+          "bytes": 29544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR10-flattened-takeaway-cartons.glb",
+          "sha256": "f87f64908aa5b67ee9fd6b77cb737e55bce5644ae6486c21a618e9b2cec19474",
+          "bytes": 20536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR11-long-shipping-cardboard.glb",
+          "sha256": "1b879ce9ed00e4be8f696af088e2cafc2d9a3710a8db8d4b2fe013432f5326ea",
+          "bytes": 32428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR12-wide-store-carton-bale.glb",
+          "sha256": "a8d610b9596a95a2f3ed635317258bbfe8119f44623b4bbff7133886ecbd483a",
+          "bytes": 40704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR13-little-recovered-paper-stack.glb",
+          "sha256": "95d8df820df0e24f7ddea028883c0d0d9480a9d080662e544edf213bd911a688",
+          "bytes": 23784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR14-magazine-bale.glb",
+          "sha256": "b6ef9c553eab4dbe14d8cb11dc378ba1adf9d683c50ac52ea3685921dbac56e1",
+          "bytes": 32064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR15-mixed-municipal-cardboard.glb",
+          "sha256": "8698f2a20eec277f2839843e57f7bf515d0bb65f236cdbf40dbc7045cf2ae622",
+          "bytes": 38188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR16-tall-tied-corrugated-bale.glb",
+          "sha256": "70105fb5f980601b8ea5419e6c6ddcc3ceed3794c56db0855bd554162ad07f28",
+          "bytes": 43580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR17-street-push-broom.glb",
+          "sha256": "47b98b07e88432c66899b88d5dcdf5ad18f1705c5bf836e03276bb5bb2e993d5",
+          "bytes": 35508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR18-compact-yard-broom.glb",
+          "sha256": "ec5a1d6dae8707daff7cf0301c8df92e103992e9a99bcaf0c741991b6adc714a",
+          "bytes": 35512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR19-long-litter-dustpan.glb",
+          "sha256": "933c97a98a36a382ea1235486bb4b4c2662eeac4e44b7af683c5fa3c20cc576a",
+          "bytes": 7092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR20-scrubbing-block.glb",
+          "sha256": "608ce3b42db1cfb7431334d1022a9223c6a92eb3585bd347f33198713405d952",
+          "bytes": 26440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR21-plastic-squeegee.glb",
+          "sha256": "04596018e327927d0d8dbaacf1d7779a273584a220d7d7def8e89defc6bc9b50",
+          "bytes": 6616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR22-coconut-brush.glb",
+          "sha256": "86dcc308dda4a39012f6ffe3c64870f7aeae85d60cc231c11be3bc53d9bab993",
+          "bytes": 25052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR23-bucket-brush-caddy.glb",
+          "sha256": "875f0e8ebed2641c336d9d0c5a6e2ddb237f28064c43d91f31b92a942def9205",
+          "bytes": 16272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR24-utility-handcart-scoop.glb",
+          "sha256": "5f7642c738d4ef023c5d82d0e025c57b4dd11fe74dc0333c11e123db0b459adf",
+          "bytes": 5364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR25-open-recovery-dolly.glb",
+          "sha256": "006d3f123f2f84f93b463c6e22ca50e442d71560bd713526b974c54000b60d28",
+          "bytes": 73036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR26-low-cardboard-cart.glb",
+          "sha256": "997543f4265918e389e610b1c5dd5c7c8fd36ab0fdffa5573a1437ba91e5370b",
+          "bytes": 56228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR27-wire-side-paper-cart.glb",
+          "sha256": "0a304635ea0cf2d11f0735880ee754e0236c9da9a399ca525dc45cd766baf41a",
+          "bytes": 55852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR28-street-event-cleanup-cart.glb",
+          "sha256": "dc8dd92617fe385e5c74068f95c8d3f05668bfdb61ea90802224d652e6d0fe4b",
+          "bytes": 69196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR29-service-alley-bin-trolley.glb",
+          "sha256": "37be3fdab0043110e5721f6019f667f5b4260cc5b2ceb8006f697012999d2423",
+          "bytes": 68668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR30-two-sided-bundle-cart.glb",
+          "sha256": "d1eb5def2661f948e7e4924a92e2bbf3d8826d74a7baa98cf19b7c4bf3af1e05",
+          "bytes": 48652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR31-slim-hotel-cleanup-trolley.glb",
+          "sha256": "eaa1f87235a78c42b24b0d1053b7c4770dbaf22fdb1f48e363d4a747ef9d57a9",
+          "bytes": 30824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR32-market-close-collection-dolly.glb",
+          "sha256": "226777c2d6ed2329e3cc2c9ec61a953b375dd5d9c119b82c9513e52822007cb3",
+          "bytes": 56228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR33-empty-blue-sorting-basket.glb",
+          "sha256": "70b993249592fea3a23a3760ce658cafeea136d53282c7bd80f997e4c5507e6c",
+          "bytes": 30600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR34-green-recovery-crate.glb",
+          "sha256": "0b1a230de4c49190531a8dd1caec66d18bcb6d62b68f67e96fe50674ec2a90cf",
+          "bytes": 30596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR35-wire-paper-sorting-tray.glb",
+          "sha256": "d53b7072be6eac1d44ba29d8bfa3ab483eafbdbc0fc6a0b9b2d06c4e3f39160d",
+          "bytes": 50804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR36-orange-bottle-collection-basket.glb",
+          "sha256": "4c9f881ee71901e89f0de645e4fcd1e134cdc561eadcb7f59ae82c1156351ba7",
+          "bytes": 56748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR37-red-cardboard-folding-tray.glb",
+          "sha256": "d4350412dedd085ded1a697d72233d7d5c0862161a8859d8927d0a77d4c66376",
+          "bytes": 50804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR38-gray-bulk-paper-basket.glb",
+          "sha256": "08b7c39c1b7d3a2aa5c195b2837abfd135059eaa5a00ce88bed0071e3fb54a1d",
+          "bytes": 50800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR39-two-small-municipal-baskets.glb",
+          "sha256": "0b3a2aef5ecffde43ed345c0354f42cc5948e5981b6ad5a91a919c89398f39c8",
+          "bytes": 60492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR40-deep-market-sorting-crate.glb",
+          "sha256": "58a4b64d28946bbe15d33add4030a6ac49fd6104f14a5e10d111a64fd7805c2a",
+          "bytes": 36400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR41-market-cleaning-pickup.glb",
+          "sha256": "d486ac084927261b1dd699d9747eddae04e01d76890917d273afab84b4e0bc86",
+          "bytes": 89900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR42-residential-cardboard-recovery.glb",
+          "sha256": "b575afefaa97b6771e8f5498de5e8e141f07639862d4826e18f158f04f708319",
+          "bytes": 51152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR43-event-bag-trio.glb",
+          "sha256": "b3c62c7ae8124887820b7e486308d2ca800cb1a46d12af62bef1529895f5f5d8",
+          "bytes": 123724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR44-coastal-blue-garden-bags.glb",
+          "sha256": "db156635424df690fe43f34781fd8fe175bebf56930ba4ffd8624498c8eccf3c",
+          "bytes": 123720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR45-workshop-flatpack-pickup.glb",
+          "sha256": "1a848bc4421351a97cd7d1fcb475213208701dc2308481547a63863ad3e416b5",
+          "bytes": 59108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR46-shop-backdoor-recovery.glb",
+          "sha256": "3c489e17d9a689b37d985976520c0c96059742df6b665fe7797a8e971ecb76d1",
+          "bytes": 70764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR47-recovery-bay-cart-and-bundle.glb",
+          "sha256": "6920f2f1c7fe9b97cb3715827635a5df89781d8d76543af681f63f4be0acca18",
+          "bytes": 64496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "street-trash-wave25a-cleanup/models/CR48-community-cleanup-supplies.glb",
+          "sha256": "8a63b94565f3516da1a336128053853685bd2a106e59d464bbd6c4f17a72528a",
+          "bytes": 107120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 5259,
+  "glbTotal": 5549,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
