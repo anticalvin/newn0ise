@@ -1,0 +1,19 @@
+{
+  "seedCount": 1000,
+  "longFaces": 2000,
+  "maxCount": 4,
+  "meanCount": 2.128,
+  "averageHorizontalCoverage": 0.06988286436569131,
+  "emptyFraction": 0.468,
+  "example": {
+    "id": 1,
+    "z": 100,
+    "count": 4,
+    "coverage": 0.14862831703707344,
+    "y": [
+      0.3,
+      0.6,
+      0.7
+    ]
+  }
+}
