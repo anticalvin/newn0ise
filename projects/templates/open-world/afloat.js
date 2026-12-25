@@ -12,7 +12,7 @@ export class Afloat {
   splash(x, z, s = 1) { const w = this.w, y = w.waterTop(x, z); w.ocean.water.splash(x - w.origin.x, z - w.origin.z, s); this.toss(x, y, z, Math.round(10 * s), 2.2 + s * 1.3, .8 + s); w.a.fx?.play?.('splash', Math.min(1, s * .5)); }
   /* swimming down and back up: C or Control dives, Space rises */
   dive(dt, inp) {
-    const w = this.w, m = w.walker, k = w.a.input.keys; if (!m.swimming) { m.dive = 0; m.air = 1; m.gasp = false; return; } const was = m.dive || 0, sea = w.waterTop(m.x, m.z), ask = w.ui_blocked ? 0 : k.has('c') || k.has('control') ? 1 : k.has(' ') ? -1 : 0;
+    const w = this.w, m = w.walker, k = w.a.input.keys; if (!m.swimming) { m.dive = 0; m.air = 1; m.gasp = false; return; } const was = m.dive || 0, sea = w.waterTop(m.x, m.z), ask = w.ui_blocked ? 0 : inp.dive ? inp.dive : k.has('c') || k.has('control') ? 1 : k.has(' ') ? -1 : 0;
     const out = dive(m, dt, ask, sea - .95 - w.heightAt(m.x, m.z) - .35, m.speed > .4); if (out && !this.told) { this.told = true; w.say('Out of breath', 1800); } else if (!out) this.told = false; if ((was < .5) !== (m.dive < .5)) this.splash(m.x, m.z, .8); inp.jump = false;
     if (m.dive > .6 && (this.bub = (this.bub || 0) - dt) < 0) { this.bub = .5 + Math.random() * .7; const o = w.origin; for (let i = 0; i < 4; i++) this.spray.emit(1, m.x - o.x + Math.sin(m.yaw) * .5, m.y + 1.1, m.z - o.z + Math.cos(m.yaw) * .5, 0, .8, 0, .9, .035, .8, .95, 1, .5); }
   }

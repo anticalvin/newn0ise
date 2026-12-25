@@ -8,7 +8,7 @@ import { WORN, tagOf } from './looks.js';
 import { pick as pickBody, colours } from './faces.js';
 import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
-import { decide, jogs, step as errand } from './habits.js';
+import { decide, jogs, poseOf, step as errand } from './habits.js';
 import {impact,respond} from './contacts.js';
 import { bodies,fleetModel,trafficModel } from './traffic-models.js';
 import * as THREE from 'three';
@@ -26,6 +26,7 @@ const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m
 /* how high the seat under a sitting person is, above the floor they were put on. Plastic chairs, stools and picnic benches are all about .46 */
 export const seatOf = (a, y) => a.still?.seat != null ? a.still.seat - y : .46;
 export const LIVELY = {
+  talk: { rate: 2.3, body: bounce(.007, .07), limbs: (t, h) => { const w = Math.max(0, Math.sin(t * .37 + h * 9)), s = Math.sin(t * 1.9) * .22 * w; return [0, .03, 0, .05, h > .5 ? -.35 * w - s : -.06, h > .5 ? 1.15 * w + .15 : .2, h > .5 ? -.08 : -.4 * w + s, h > .5 ? .25 : 1.2 * w + .15]; } },
   dance: { rate: 6.2, body: bounce(.06, .55), limbs: (t, h) => { const s = Math.sin(t), c = Math.cos(t / 2); return [-.34 - .26 * s, .6 + .3 * s, -.34 + .26 * s, .6 - .3 * s, h > .5 ? -1.5 + .6 * c : -.5 + .5 * s, 1.2 + .4 * s, h > .3 ? -.6 - .5 * s : -2.4 + .4 * c, 1.1 - .4 * s]; } },
   clap: { rate: 6.2, body: bounce(.018), limbs: t => { const s = Math.abs(Math.sin(t)) * .18; return [0, .04, 0, .04, -.75 - s, 1.05, -.75 - s, 1.05]; } },
   play: { rate: 9.3, body: bounce(.014), limbs: t => [-.06, .1, .06, .1, -.5 + .16 * Math.sin(t), 1.25 + .35 * Math.sin(t), -.5 - .16 * Math.sin(t), 1.25 - .35 * Math.sin(t)] },
@@ -344,7 +345,7 @@ export class Sim {
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12);
+      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values());
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
@@ -446,8 +447,8 @@ export class Sim {
     const ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => (a.traits ||= {})[n] ??= hash(a.id + n);
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
-    const up1 = !(a.down > this.time), pose = up1 ? a.still?.pose : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
-    const sit = pose === 'sit' || pose === 'bench', hold = a.still?.pose === 'phone' || a.still?.pose === 'hold'; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
+    const up1 = !(a.down > this.time), pose = up1 ? poseOf(a) : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
+    const sit = pose === 'sit' || pose === 'bench', hold = pose === 'phone' || pose === 'hold'; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
     const arm = (up, lo, ox, ang, bend) => { limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };

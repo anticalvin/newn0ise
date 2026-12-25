@@ -179,7 +179,7 @@ export class Input {
     mx += this.stick[0]; mz -= this.stick[1]; if (this.stick[0] || this.stick[1]) analog = true;
     let padApply = false, padInv = false;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
-    let handbrake=false;
+    let handbrake=false,dive=0;
     if (gp && (!a.ui.modalOpen() || a.geo?.active)) {
       const P = this.pad, b = i => gp.buttons[i] && gp.buttons[i].value, down = (i, on = 0.5, off = 0.3) => { const v = b(i); P.held[i] = P.held[i] ? v > off : v > on; return P.held[i]; };
       const C = cfg(), sw = C.swap ? 2 : 0, [lsx, lsy] = dz(gp.axes[sw] || 0, gp.axes[sw + 1] || 0), [rsx, rsy0] = dz(gp.axes[2 - sw] || 0, gp.axes[3 - sw] || 0), rsy = C.invY ? -rsy0 : rsy0;
@@ -190,9 +190,9 @@ export class Input {
       const combatPad = a.mode === 'explore' && !a.geo.active && !(a.shooter && a.shooter.active);
       if (lsx || lsy) analog = true;
       mx += lsx; mz -= lsy; lx += rsx * 2.6 * dt * 60 * 0.02 * 60 / 60; ly += rsy * 1.8 * dt;
-      const geoOwned=!!a.geo?.active;
+      const geoOwned=!!a.geo?.active; Object.assign(P,{lx:lsx,ly:lsy,rx:rsx,ry:rsy0,lt:b(6)||0,rt:b(7)||0,dt});
       const G=geoOwned&&P.active?geoPad(a.geo,P,cur,edge,!!window.__N0_PLAYER__):null;
-      if (geoOwned && !G?.editor) { if(G?.blocked){mx=mz=lx=ly=0; jump=false;}else if(G){if(G.throttle) mz=G.throttle;run=run||G.run; jump=jump||G.jump;handbrake=G.handbrake;}}
+      if (geoOwned && !G?.editor) { if(G?.blocked){mx=mz=lx=ly=0; jump=false;}else if(G){if(G.throttle!==undefined) mz=G.throttle;run=run||G.run; jump=jump||G.jump;handbrake=G.handbrake;dive=G.dive||0;}}
       else if (combatPad) {   // A jump, X punch, Y kick, B dodge, LT block, RT grab, RB lock-on, LB use, L3 run, R3 recentre, Select edit
         run = run || cur[10]; if (edge(0)) { jump = true; this.edge.jump = true; } this.jumpHeld = this.jumpHeld || cur[0]; if (!cur[0] && !k.has(' ')) this.jumpHeld = false;
         if (edge(2)) this.edge.punch = true; if (edge(3)) this.edge.kick = true; if (edge(1)) this.edge.dodge = true; const armedTp = a.guns && a.guns.cur && a.player && a.player.alive && !a.driving && a.session.owner() === 'play'; if (armedTp) { if (cur[6] !== !!was[6]) a.aimv.press(!!cur[6]); if (cur[7] !== !!was[7]) a.guns.firing = !!cur[7]; if (edge(7)) this.edge.punch = true; } else { block = block || cur[6]; grabHeld = cur[7]; }   // armed: LT aims (hold shoulder, double-tap sight), RT fires
@@ -211,13 +211,13 @@ export class Input {
       if (edge(14)) a.radius(-1); if (edge(15)) a.radius(1);
       if (edge(8) && !combatPad && !geoOwned) a.resetCam();
       }
-      if(!G?.blocked){lx = rsx * 2.4 * dt; ly = rsy * 1.6 * dt;}
+      if(!G?.blocked){const eye = geoOwned && a.geo.brawl?.aiming ? .45 : 1; lx = rsx * 2.4 * dt * eye; ly = rsy * 1.6 * dt * eye;}
       if (P.active) { a.padMode = true; } 
     }
     // grab with the pad reticle (RT); mouse and touch grabs start on pointer events
     if (gp && a.mode === 'explore' && !a.geo.active && !a.ui.modalOpen()) { if (grabHeld && !this.padGrab) { this.padGrab = true; a.grab.start(this.cursorNdc(new a.ndcClass())); } else if (!grabHeld && this.padGrab) { this.padGrab = false; a.grab.release(); } }
     const ml = Math.hypot(mx, mz); this.mv.x = ml > 1 ? mx / ml : mx; this.mv.y = ml > 1 ? mz / ml : mz; this.mv.run = run; this.mv.walk = !run && k.has('z'); this.mv.analog = analog && !k.size; this.blockHeld = block;
     if (a.padMode && gp && this.pad.active && !this.pointers.size) { a.padBrush(padApply, padInv); } else if (this.brushDown === false) a.padBrush(false, false);
-    return { mx, mz, lx, ly, run, jump, handbrake };
+    return { mx, mz, lx, ly, run, jump, handbrake, dive };
   }
 }

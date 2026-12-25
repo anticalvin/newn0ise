@@ -167,7 +167,7 @@ export class Touring {
     if (this.mode === 'bike') {
       const b = this.physics;
       if (g.tilePending(b.x+Math.sin(b.yaw)*b.speed*.3,b.z+Math.cos(b.yaw)*b.speed*.3)) return;
-      b.update(dt,input.mz,-input.mx,keys.has(' '),this.track||g);
+      b.update(dt,input.mz,-input.mx,keys.has(' ')||!!input.handbrake,this.track||g);
       this.speed = b.speed;
       this.yaw = b.yaw;
       Object.assign(w,{x:b.x,y:b.y,z:b.z,yaw:b.yaw});
@@ -181,11 +181,11 @@ export class Touring {
       const s = this.air, c = this.item.c; if (this.hold || s.ground && g.tilePending(s.x, s.z)) return; if (!s.ground && s.pitch < 0 && s.y - g.heightAt(s.x, s.z) < 60 && g.tilePending(s.x + Math.sin(s.yaw) * s.speed, s.z + Math.cos(s.yaw) * s.speed)) s.pitch = 0;   // in the air nothing waits for the land to load; it only will not dive into land that is not there yet
      
       const env = this.env ||= { ground: (x, z) => Math.max(g.groundAt(x, z, 1e5), g.heightAt(x, z), 0), wet: (x, z) => g.heightAt(x, z) < -.6 && (g.venues.deckAt(x, z) ?? -1) < 0, solid: (x, y, z) => { const b = g.bi.inside(x, z)?.b; return !!b && y < g.heightAt(x, z) + (b.h || 4) + .5; } };
-      const ev = (c.kind === 'heli' ? hover : fly)(s, c, { mx: input.mx, mz: input.mz, up: input.run || keys.has('shift'), down: keys.has(' ') }, dt, env); this.speed = s.speed; this.yaw = s.yaw; this.bank = s.bank; Object.assign(w, { x: s.x, y: s.y, z: s.z, yaw: s.yaw });
+      const ev = (c.kind === 'heli' ? hover : fly)(s, c, { mx: input.mx, mz: input.mz, up: input.run || keys.has('shift'), down: keys.has(' ') || !!input.handbrake }, dt, env); this.speed = s.speed; this.yaw = s.yaw; this.bank = s.bank; Object.assign(w, { x: s.x, y: s.y, z: s.z, yaw: s.yaw });
       this.item.mesh.rotation.set(-s.pitch, s.yaw, s.bank, 'YXZ'); this.item.mesh.userData.tick(dt, c.kind === 'heli' ? s.throttle : .25 + s.throttle * .75, 0, s.ground ? s.speed : 0);
       if (ev === 'crash') this.wreck(); else if (ev === 'airborne') g.say(c.kind === 'heli' ? 'Up you go' : 'Off the ground', 1600); else if (ev === 'touchdown') g.say(c.kind === 'heli' ? 'Down' : 'Touchdown · hold Space to stop', 2200); return;
     }
-    const brake = keys.has(' '), blend = 1-Math.exp(-3*dt);
+    const brake = keys.has(' ') || !!input.handbrake, blend = 1-Math.exp(-3*dt);
     this.speed += ((brake ? 14 : input.run || keys.has('shift') ? 82 : 48)-this.speed)*dt;
     this.bank += (input.mx*.91-this.bank)*blend;
     this.pitch += ((brake ? -.34 : input.mz*.49)-this.pitch)*blend;

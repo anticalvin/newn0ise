@@ -64,6 +64,7 @@ export class StreetPlay {
         else if(act?.startsWith('raid-'))this.contracts.start(Number(act.slice(5)));
         else if(act==='wheel'||act==='jobs')this.show(act);
         else if(act==='map')this.w.a.map.toggle(true);
+        else if(act?.startsWith('out-')){const k=act.slice(4);this.close();if(k==='ramp')this.w.spawnItem('ramp',this.w.driving?12:8);else this.w.tour.start(k);}
         else if(act==='pause')this.w.shell.pause(true);
         else if(act?.startsWith('equip:'))this.select(act.slice(6));
         else if(act==='cancel'){this.cancel();this.close();}
@@ -164,7 +165,7 @@ export class StreetPlay {
       <button data-do="ammo">One spare magazine per owned weapon · R75</button>
       ${WEAPONS.map((id,i)=>i>1&&!a.has(id)?`<button data-do="buy-${i}">${names[i]} · R${PRICES[i]}</button>`:'').join('')}
       </div><div><small>City guide · travel ends a job</small><div class="za-places"></div></div></div>
-      <p>K trail bike &nbsp; / &nbsp; Y floatplane &nbsp; / &nbsp; M map &nbsp; / &nbsp; Q equipment</p></section>`;
+      <div class="za-out" role="group" aria-label="Take out"><button data-do="out-bike">Trail bike</button><button data-do="out-plane">Floatplane</button><button data-do="out-ramp">A ramp ahead of you</button></div></section>`;
     this.modal.querySelector('h1').textContent=w.shell.place();
     this.places=(w.provider.destinations||[]).filter(p=>p.k==='landmark');
     this.places.forEach((p,i)=>{
