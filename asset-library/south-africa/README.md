@@ -79,8 +79,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [66-durban-everyday-details](packs/66-durban-everyday-details.zip) | Durban Golden Mile amenities and Victoria Street Market spice, food, textile, craft and display details | 48 |
 | [67-jozi-facades](packs/67-jozi-facades.zip) | Jozi CBD architectural grammar: Deco crowns, bays, reliefs, open civic and arcade entries, modernist screen and corridor detail | 54 |
 | [68-rural-ways](packs/68-rural-ways.zip) | Karoo windpumps and water features, Eastern Cape homesteads, stock-route details, Limpopo pottery, KZN craft and small-town roadside objects | 50 |
+| [69-mining-heritage](packs/69-mining-heritage.zip) | Gauteng Reef mining heritage display, period industrial exteriors, worker service and courtyard art | 50 |
+| [70-freight-worlds](packs/70-freight-worlds.zip) | Distinct freight terminal skyline, specialized cargo, warehouse/loading edge, parked trailer and depot amenity visuals | 50 |
+| [71-commercial-food-service](packs/71-commercial-food-service.zip) | Commercial kitchens, bakeries, takeaway service, local plated meals and foodhall fixtures | 48 |
+| [72-creative-studios](packs/72-creative-studios.zip) | Community arts courtyards, painting and print rooms, galleries, rehearsal/costume and original art props; silent visuals | 50 |
+| [73-community-halls](packs/73-community-halls.zip) | Cape heritage visual architecture, civic and community hall entries, gathering space, stage, furnishings and amenities | 50 |
+| [74-regional-lodging](packs/74-regional-lodging.zip) | Coastal chalets, caravan, Karoo, Berg, Lowveld, Wild Coast and backpacker destination visual amenities | 50 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2014 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2312 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -123,3 +129,7 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Distressed Streets Wave 10](references/SA-DISTRESSED-STREETS-RESEARCH.md) describes condition-driven optional wear, damage and repair states for existing settings, with source links. [Wave 10 model index](references/SA-WAVE10-MODEL-INDEX.csv) maps every original asset.
 
 [Lived-in Edges Wave 11](references/SA-LIVED-IN-EDGES-RESEARCH.md) covers local context and placement; [Wave 11 model index](references/SA-WAVE11-MODEL-INDEX.csv) lists 313 distinct new models.
+
+[District Character Wave 12](references/SA-DISTRICT-CHARACTER-RESEARCH.md) gives current Stage/Kit and bake pipeline guidance. [Wave 12 model index](references/SA-WAVE12-MODEL-INDEX.csv) lists 306 district-specific assets.
+
+[Work, Culture & Destinations Wave 13](references/SA-WORK-CULTURE-DESTINATIONS-RESEARCH.md) connects place-specific exterior and interior candidates to existing frontage, indoor planning, commerce and land-use systems. [Wave 13 model index](references/SA-WAVE13-MODEL-INDEX.csv) maps the new individually editable models.

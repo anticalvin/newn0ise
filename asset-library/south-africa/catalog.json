@@ -13188,9 +13188,1887 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "69-mining-heritage",
+      "file": "packs/69-mining-heritage.zip",
+      "source": "SA-MINING-HERITAGE-WAVE13.zip",
+      "description": "Gauteng Reef mining heritage display, period industrial exteriors, worker service and courtyard art",
+      "validation": "50 original GLBs; all exact native reexports, no errors; conservative multipart contact advisories documented, runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1154800,
+      "sha256": "3ed201b976a59057f2c071da3b1137bd26b50149823cbd978fff54094808ec01",
+      "files": 213,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "mining-heritage-wave13/models/MH01-reef-headgear-monument.glb",
+          "sha256": "3f734fd8c9d655137385489f0c97fad13bc84402bd74ddcf11dad5d193a6ee07",
+          "bytes": 56728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH02-museum-stamp-column-art.glb",
+          "sha256": "07b44eddf282d73ce9ae6c7b3df8b23a420f5a5607b5b69922bd95551809da7e",
+          "bytes": 43092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH03-mining-museum-wheel-plinth.glb",
+          "sha256": "ba083eb880e0cd7baa58b03200f673e42aec487296f4fb41758bbc484dbf86e5",
+          "bytes": 47696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH04-reef-strata-display-case.glb",
+          "sha256": "1b30f49f55f1733bebdd9ce97382805ee6993546bb38aefc90e209d6ee1f93c8",
+          "bytes": 30996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH05-rock-sample-courtyard.glb",
+          "sha256": "a25d73f3335dc018f31a9b8e3366bf718a97fccbb89d9342322e403b4743533c",
+          "bytes": 41240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH06-heritage-silhouette-relief.glb",
+          "sha256": "47e7899f830dd05a090346ec8582ddcbb16f61b49cdf49c2d24e853a80c7a67d",
+          "bytes": 37800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH07-memory-brass-name-column.glb",
+          "sha256": "6c4e864c56b9ae8166e3719a485c47b3d6a4cdab0a106b60d09327ad4712ced4",
+          "bytes": 38056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH08-historic-lightbox-kiosk.glb",
+          "sha256": "497493f395fda5a4d290ecbdd4621ae07eab53333b3283653974ff50feb627a5",
+          "bytes": 30760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH09-archive-courtyard-map-table.glb",
+          "sha256": "27021bb840c93eb952a53818cdd60649abdf06583b6a715e06ebea7281d02cfd",
+          "bytes": 34184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH10-retired-ore-wagon-exhibit.glb",
+          "sha256": "2bc050bae4d220b070f8fe3a7b634bc15b0327297d9629396f3ca33e9fe35052",
+          "bytes": 40772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH11-reef-brick-admin-corner.glb",
+          "sha256": "8c90fe27af1af4e93b76b5e27aa9781d54cd4db325f4be77569fb1e938aeeb51",
+          "bytes": 26864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH12-industrial-canteen-serving-window.glb",
+          "sha256": "c0c417a77c4437884e6ad37bf6f1697453a8f34deef1bc97d2b78c11ec962fd7",
+          "bytes": 37960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH13-reef-sawtooth-clerestory.glb",
+          "sha256": "7aee709d68489f7d47473e26a3309906e0bcbff8eca35b2fdd1292e3a5f323fe",
+          "bytes": 52684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH14-industrial-arched-vent-panel.glb",
+          "sha256": "422e74842896316634d0948e857a0e1bd8a0ba300c3d968e269a479b0a8cdb2c",
+          "bytes": 41948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH15-industrial-company-doctor-entrance.glb",
+          "sha256": "3b0cf566007b5b2d6b1360216af82d6c4f3d9701218515be7ac2e1d28075d9b8",
+          "bytes": 38344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH16-reef-company-housing-stoep.glb",
+          "sha256": "ad751e2973a123f8ee5f1d37bc5681fb24846b3e8ff49243d663a61e9d3a4067",
+          "bytes": 34156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH17-corner-industrial-water-table.glb",
+          "sha256": "ee5e728bfed2b18f1177434e8b0bf84e8a08e4699006052392234cbee6c01c5f",
+          "bytes": 39184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH18-canteen-sandwich-counter.glb",
+          "sha256": "8d28e0871545ca8c81c823aa71f5ad77a5dd41a783de6ed44e4d7eaa3a30da35",
+          "bytes": 56580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH19-shift-lunch-tin-display.glb",
+          "sha256": "ff93ea335e4a09022f19543054065dcc3ae4fe6185a50a59c261f991b441faa6",
+          "bytes": 70760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH20-industrial-shift-notice-kiosk.glb",
+          "sha256": "7a39bba72966cd34f6b597ee83f7920086901d838d1cca7da191160baf6ce255",
+          "bytes": 42096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH21-communal-clothes-line-court.glb",
+          "sha256": "ab7345795fd4e4204361985ece6bee928c45c9ddb9c15ac95a2734709759ed58",
+          "bytes": 27328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH22-worker-changing-bench.glb",
+          "sha256": "76edef6fc0cb19a45796a7b7ffb63eaa5c409c1e203d1282b73ca3c1649382c3",
+          "bytes": 45288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH23-worker-locker-row-courtyard.glb",
+          "sha256": "7f0c60d9fe065fdc09d4f8043dcb5949e19f4e1d8dd983f84077286d8fe733f7",
+          "bytes": 71476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH24-unions-meeting-table.glb",
+          "sha256": "0923b465719dde9c250393f6b6bf3abebd1ac8f9cf34b47a1149a918e732a01a",
+          "bytes": 45288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH25-industrial-footwear-drop-rack.glb",
+          "sha256": "58994b3beac3e539492beae46d38a2bd149c64c22ffaa9a2c88a475c314e5b4d",
+          "bytes": 63984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH26-industrial-laundry-trough.glb",
+          "sha256": "753e942c0c5e8bb6e184b251574d5ed2ae50f9f5ccf148646ed2d8bc911d4f85",
+          "bytes": 33880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH27-industrial-braai-meal-bench.glb",
+          "sha256": "1b15e75dd116d42b8fc844bdd2728e4d74956425446686342ed1813c8409a59e",
+          "bytes": 71640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH28-worker-commuter-seat-bank.glb",
+          "sha256": "a077cc49a03043033583dad3ff5f33198af62fdc9d358a3ad4ecebef6dee20d9",
+          "bytes": 26420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH29-payday-street-vendor-crates.glb",
+          "sha256": "2f848559ea697992abb412a02935ed121cd25a459bfe12ab2fde99822c37bc64",
+          "bytes": 91448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH30-industrial-alley-handcart-stall.glb",
+          "sha256": "aea74e8c2d74a9a1a7f829d66ba10e6f3296aa0678cbeaa8c001c98f4c6e57c3",
+          "bytes": 58140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH31-main-reef-wayfinding-obelisk.glb",
+          "sha256": "1b6c96b0b76d16abaceca08beb77ab823e069ea95912426f9ee43cad6b08b2d2",
+          "bytes": 26932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH32-reef-brick-pedestrian-bollard.glb",
+          "sha256": "b83c3b1c9ed80d131843965b8791d64fa19ccf267067a398104c0726aaf218bc",
+          "bytes": 45260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH33-industrial-yard-time-clock-sculpture.glb",
+          "sha256": "ddf8f54a10a42cad824ccab844978fbcf27ec7415d180ad7083364eff8d6cda8",
+          "bytes": 60900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH34-industrial-brick-planter-seat.glb",
+          "sha256": "6594133170d3ef87dc2d85ceecfda7b55ea7550b3d8ef003ed1c28f3e172e465",
+          "bytes": 80484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH35-heritage-courtyard-marker-drain.glb",
+          "sha256": "b24bbf7fa501004f886067e364c23b4128722c310146e8ce3e88df448f27e35d",
+          "bytes": 45412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH36-heritage-walled-ticket-window.glb",
+          "sha256": "01c1055dd7f915df53ebee81a8eda771957f07c4d3dcb54eb5608644ae2170f7",
+          "bytes": 30800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH37-refurbished-foundry-doorway.glb",
+          "sha256": "6b715ace97d83b27cc9a143f504cf73ab0ea79c47aeb03c3ac9083a74cdcca22",
+          "bytes": 56844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH38-public-brick-mosaic-seat.glb",
+          "sha256": "0facb1cfc20d8c2af0113d46250be1129130db80a3cecc83eb7c285c1034d32c",
+          "bytes": 122824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH39-main-reef-painted-arch-marker.glb",
+          "sha256": "874b9a329738ef25dca038f29571fac515272b46114780b9d591a5047ffcaf57",
+          "bytes": 26888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH40-heritage-walk-brass-inlay.glb",
+          "sha256": "c7307be2fc4b72f936ab47d2c7410d4906bc1d3ad8b7eb9497d777dfd7200317",
+          "bytes": 44336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH41-retired-metal-sample-rack.glb",
+          "sha256": "5ae209975d75d97b064aa9400dad05a67171742ecfaf0b81f2819cc71931780a",
+          "bytes": 30928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH42-yard-painted-drum-planter.glb",
+          "sha256": "a827bb808d97dab1ee4c9576ec7c490e364b2f16bd61d1a86316c463fd5943b4",
+          "bytes": 98308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH43-retired-courtyard-sample-barrel.glb",
+          "sha256": "2cf895466b8ebc56dd018147b734c414e6fafb387260d9faa3e1d4dd4fc2d3a3",
+          "bytes": 62500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH44-striped-courtyard-cart-stop.glb",
+          "sha256": "af9e329925a631bf6408cd1ae286d9be63a509a006a39f035f98e53d49cb0a22",
+          "bytes": 22780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH45-weathered-industrial-pallet-benches.glb",
+          "sha256": "145648f47ec420a381374912aad58c1346e723f3b60682e5c986dd5cc94de365",
+          "bytes": 45340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH46-reef-brick-alcove-grille.glb",
+          "sha256": "d52b4ad8aafc4cff1e65a172acfd875fded213d379f4118bce84dba070e1d9e5",
+          "bytes": 34304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH47-industrial-courtyard-pallet-of-sacks.glb",
+          "sha256": "7dc056b06a8c6e27b70d2dc49e68a684591410e22ed99d6a99f78f5959df8db9",
+          "bytes": 36352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH48-reclaimed-yard-spool-table.glb",
+          "sha256": "17c6116ee49712739fffd7ca816be0897af1972609bbdc4b727667022166812f",
+          "bytes": 33516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH49-retired-brick-yard-cistern-shell.glb",
+          "sha256": "16336a24741b33308dfa683c3131bbf50a57ec84e74e998b1b39e8d353b2cf98",
+          "bytes": 95204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "mining-heritage-wave13/models/MH50-industrial-court-plant-box-cart.glb",
+          "sha256": "da590f1d9b833f3278a3c12a65b8b00b80bd3d788bb45651691d9c04d158c31b",
+          "bytes": 65528,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "70-freight-worlds",
+      "file": "packs/70-freight-worlds.zip",
+      "source": "SA-FREIGHT-WORLDS-WAVE13.zip",
+      "description": "Distinct freight terminal skyline, specialized cargo, warehouse/loading edge, parked trailer and depot amenity visuals",
+      "validation": "50 exact native reexports; 50 GLBs all grounded and no errors/degenerate faces; conservative multipart contact warnings documented; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1431594,
+      "sha256": "b42bdcdb3602788d3ed495bdf9966dbb6f55513d6cbfc7073658e92bd3c23c73",
+      "files": 215,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "freight-worlds-wave13/models/FR01-quayside-portal-crane.glb",
+          "sha256": "07731b63e317723f4feed684c67da644854f79665983bc04b179f4744d4ef58d",
+          "bytes": 107240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR02-rubber-tyred-yard-portal.glb",
+          "sha256": "fdb889b7b32655b30868d3aa8ebfc0dabafbcc8224c8056668bdb676f75977f7",
+          "bytes": 149192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR03-straddle-carrier-silhouette.glb",
+          "sha256": "5dcbd5404b242d0a2add57ab7d128c852e557e710b94d06a52ac2a11c50afe8c",
+          "bytes": 140756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR04-heavy-yard-handler-silhouette.glb",
+          "sha256": "2aa96c6bd681b4e7e3e3427c46590c46816e5b25674c14a49fb012bd126edb6a",
+          "bytes": 104208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR05-terminal-yard-tractor.glb",
+          "sha256": "71e54267714a6665e5b63db31be117333430e3ab0d3d8f9bdb407325884db2fa",
+          "bytes": 100260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR06-skeletal-trailer-parked.glb",
+          "sha256": "19cca153db629ca9f55d8b3212ac0ebfdb0a0e9a48c5bfd3b218880408f2d49c",
+          "bytes": 109396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR07-empty-open-top-container.glb",
+          "sha256": "22daeb9fe4ff5bafa6bebc6d03ebfb13545ecd515b104e81f884d32742198fe2",
+          "bytes": 209648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR08-refrigerated-cargo-container.glb",
+          "sha256": "8a493a40be0cb2fa1abf0a4d985862fbc7d427566debe8a3c5ab0e1458c0053f",
+          "bytes": 276552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR09-tank-frame-container.glb",
+          "sha256": "18e02f0632bbd2a825bbe6e38c9c6cb72e2f7794bbad1ff03c7c46e9f1de34d5",
+          "bytes": 99624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR10-flat-rack-stack.glb",
+          "sha256": "798b76eaa7fac8723082d7975f64da8ce699dd5d071633a31f69f7a810d18206",
+          "bytes": 67148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR11-vented-bulk-freight-bin.glb",
+          "sha256": "239edd1be42e04777156c428e81682df5834a6cb19ef718a6b83ec6554b5a7b5",
+          "bytes": 220876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR12-platform-timber-cargo-rack.glb",
+          "sha256": "4b209be0992b685e30afc3e2bd8e73d5daa30942f43bb1eed719e244e4366a26",
+          "bytes": 144920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR13-rolled-paper-reel-rack.glb",
+          "sha256": "57b888973d9fc7e0134ce71599179e4a5d4e149f99eeb652fd76a4030df1f1f6",
+          "bytes": 88752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR14-bulk-sacks-on-skid.glb",
+          "sha256": "f037a65ae0f0bf3fa549414763301b391e83ade461b6e966aefa49c2ccd797ab",
+          "bytes": 63728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR15-steel-coil-skid.glb",
+          "sha256": "af24d4e7ee17773740e4771b991653943879796104a6d36428f8ea9a11bd5833",
+          "bytes": 68604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR16-industrial-cable-reel.glb",
+          "sha256": "a59e18c242da46677ab75dff50e08dc32e0c4f9787be463a55d9d75c5dfe2514",
+          "bytes": 92672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR17-pipe-bundle-cradle.glb",
+          "sha256": "353d3963a490bd4d67562dc4c663baa2480604cd9d8ffa4f68c19b6ab5d22743",
+          "bytes": 46524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR18-industrial-pump-crate-shape.glb",
+          "sha256": "b634bd533719e0f7dbd6962ffcbdbfd22a2fb11a6aa035016b58cff116104761",
+          "bytes": 89580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR19-returnable-metal-stillage.glb",
+          "sha256": "a86508727fee529d3b8bc0c5d879376c7f78ba0f1c8ae10958cc4325532928ee",
+          "bytes": 107544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR20-mesh-pallet-cage.glb",
+          "sha256": "d7f0d0c19fe397206f56e905b6f800fd7220c1564dbe5301cdac905201cc4ded",
+          "bytes": 116372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR21-wrapped-carton-stack.glb",
+          "sha256": "2b23a73be6cbfb772f4afc37a94359dd407d7b3b49dc7f6bcecd0f94a8f28152",
+          "bytes": 108104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR22-drum-tray-pair.glb",
+          "sha256": "8f31881aadef55a55314f2039353f54b4a28a05efb6b51ae682a3c236aa35fc8",
+          "bytes": 123564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR23-empty-bin-hopper-skid.glb",
+          "sha256": "2ac400f9367a46aebd958f7aded021b5d4ca6a506e35e0d546fe5f49592843b8",
+          "bytes": 55968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR24-timber-shipping-skid.glb",
+          "sha256": "cbc6f9eb950c3d48aa002737d77fafcd5fbd4e915eef689a58bba4d0d4a85419",
+          "bytes": 50872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR25-dock-bay-sealed-door.glb",
+          "sha256": "b4b2c91ca020a246baea4b38454fbb147027e55d6b66ca3771633d0bae796cf2",
+          "bytes": 98524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR26-warehouse-loading-platform-edge.glb",
+          "sha256": "8460880f0e521e304d6c7b6524d048bd6b5e1ed39ed570c1c80044ecc6436514",
+          "bytes": 22888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR27-dock-shelter-awning.glb",
+          "sha256": "bb44f52be2bed60637294847fc6990e09e34a629bbfead86a07290c2b58d7a3c",
+          "bytes": 41528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR28-dock-freestanding-bay-marker.glb",
+          "sha256": "fb7cff9a2c7ddecc43b84fbf9488b301c4b91843065806217b44c76f71af0834",
+          "bytes": 26788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR29-warehouse-louvre-vent-panel.glb",
+          "sha256": "2a19aee3437a2724f0841e4833208360b394f652ae89b9e6d14929b016aa0058",
+          "bytes": 41332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR30-warehouse-extract-cowling.glb",
+          "sha256": "4637e6f36b183c7863a110ade23028d63029303ef004f5471ecaeb747c346983",
+          "bytes": 34156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR31-depot-daylight-roof-monitor.glb",
+          "sha256": "edae7ea8d1da211291d2ea29870b14ec6b821fe30e8962bdf0cb4379f0945263",
+          "bytes": 56132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR32-freight-shed-corrugated-end.glb",
+          "sha256": "9cbbc2ab27960a46f6745123431cdfd8c419a90032c4465c0e617151c2ba9327",
+          "bytes": 111616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR33-depot-staff-break-cover.glb",
+          "sha256": "c2af0450a7daa2be95b668dfbba89d6aec2bcd42ea9227cff634bf8997bc4bae",
+          "bytes": 49200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR34-warehouse-footstep-stair.glb",
+          "sha256": "6654c660a0f08f283aa0d805223f3d45dc0898b0a51678ce61f9a225f5441f3d",
+          "bytes": 41500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR35-dock-door-framed-pedestrian.glb",
+          "sha256": "000b21fe42aba21bdcf7402196248211c9fae3c7895aa326b2b84ed785321c19",
+          "bytes": 23412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR36-curtain-side-trailer.glb",
+          "sha256": "c6ddb02bd323d8e5dfacf65a7c40914aad022fa6e19f3fa64fb4df3320d2ede6",
+          "bytes": 321400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR37-insulated-box-trailer.glb",
+          "sha256": "8ca123752085d55f5b105fd2451aa8132fdc3ffd7d954a5f5a5867177352485c",
+          "bytes": 146576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR38-bulk-tip-trailer.glb",
+          "sha256": "f990690517066b9fb7b319b21d3268bb7e224143cb244a7afd6683920e77f62a",
+          "bytes": 173176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR39-covered-flatdeck-trailer.glb",
+          "sha256": "c6e7d4864f6d31d6869e9d574fd67bbf8bf3bb6a3767b37c1c53ca6f71e32bcd",
+          "bytes": 198780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR40-slatted-livestock-trailer.glb",
+          "sha256": "1834a41dd6c51415edc599552ea7018d7c6edf612788ba31bac8da5281a83946",
+          "bytes": 239160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR41-delivery-panel-truck-body.glb",
+          "sha256": "aaa15b896cefa0042b978ff8ad6eb33875334aed9135e4c9061bc03077212c7a",
+          "bytes": 56256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR42-automotive-depot-display-rack.glb",
+          "sha256": "415a33516da3aec5234d55861ce0ece449254f3b09d77a33c054e6de89c33b7c",
+          "bytes": 142560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR43-truck-yard-parking-wedge.glb",
+          "sha256": "6d9246ed26a6c58fef98f21099edd1b2ded5413d12465541b438beb0712d2d81",
+          "bytes": 15308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR44-trailer-storage-stand.glb",
+          "sha256": "543efbd9759f18d0130b6293feb871c672c22de1bc7b3b2632f1b63b61b00ed0",
+          "bytes": 20216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR45-yard-towable-cargo-dolly.glb",
+          "sha256": "48ea8b135f7d93fc4c3ae7a17805d3619cc210f0bdb55df357076fe4b5679c6b",
+          "bytes": 56768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR46-freight-canteen-window.glb",
+          "sha256": "c8641dcbf0575748f7e74e6e4aff27dc2a56e7bf77b5f7a9f48942386f3810f4",
+          "bytes": 34476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR47-freight-scale-office-exterior.glb",
+          "sha256": "a2f96a0d092b032d3718a4eb285ee5f502156b6ccc98e7c761981294a4c750ad",
+          "bytes": 27016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR48-shift-change-timeboard.glb",
+          "sha256": "828d9bb828120b4f2a0f3eba249271be2039195784820d671f5e3ec1ac12d672",
+          "bytes": 38192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR49-freight-forecourt-trolley-return.glb",
+          "sha256": "fed4aed019c89da6782ccbab3a9a9959aa263fe9362adb3586e17d63284fbb54",
+          "bytes": 49008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "freight-worlds-wave13/models/FR50-cargo-yard-shade-rack.glb",
+          "sha256": "6b3cf1074a489b3ea8c4a962b5d768fbac0fae2cfccde9515d299fe11ae7c125",
+          "bytes": 82456,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "71-commercial-food-service",
+      "file": "packs/71-commercial-food-service.zip",
+      "source": "SA-WAVE13-COMMERCIAL-FOOD-SERVICE-48.zip",
+      "description": "Commercial kitchens, bakeries, takeaway service, local plated meals and foodhall fixtures",
+      "validation": "48 GLBs, 32 strict clean/16 thin decorative warnings, exact native reexports; no errors, runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1004229,
+      "sha256": "c21e4a4f2363b56a06302fda82da8119999a4a66ae0fc5d1e8e7a52ad754af3e",
+      "files": 203,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave13-food-service/models/FOOD01-ingredient-rail-prep.glb",
+          "sha256": "e85c63adfe62f4c7deee951d306bee172885702b0cb7cbf3dc0eca8ab5f8647d",
+          "bytes": 34252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD02-two-basin-washup.glb",
+          "sha256": "7843992ca7b68905b61519ba8d0c66d10f9dfa3d50966954c82c70318c262966",
+          "bytes": 29212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD03-overnight-sheet-pan-rack.glb",
+          "sha256": "377f60a58db1f5e80b8ac49c076cdd5a47f4d9e7e97b0c4cfb8ffa20acfd9456",
+          "bytes": 39508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD04-stack-deck-oven.glb",
+          "sha256": "2d7549d61dc072a2353702089bfad03c3a456d5e9b25d16b374634aab1f5ba94",
+          "bytes": 30964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD05-planetary-bakery-mixer.glb",
+          "sha256": "6449b26fceba4239e5ffe3118a20defbc7b6b0f5448cb1cd83104190b262359d",
+          "bytes": 29720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD06-dough-sheet-counter.glb",
+          "sha256": "b7767954251191ef56b5dd6b8ba8e32af2cc63be78336b3e25f9fff3b07a3c75",
+          "bytes": 26792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD07-flat-grill-counter.glb",
+          "sha256": "5ec28a2ffcadd53c5906672dbcb9ca48eab9f4fa4aac503e586dd6d1d4bbe2ff",
+          "bytes": 39592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD08-twin-chips-fryer.glb",
+          "sha256": "18dda786a8f90bc38bd1927c3ec442f1d8beef8ead3a4abd810c38b13f90d519",
+          "bytes": 72392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD09-canopy-hood.glb",
+          "sha256": "cc690e93227bcb5713d767a44110bb46757056c0f4fc01ccabcb4af5bc94ef8b",
+          "bytes": 12952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD10-hot-display-pass.glb",
+          "sha256": "240abd9781a885453a26f5d38e60887d1c746e9dd20692a7b5880641cbbf4e75",
+          "bytes": 117436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD11-underbench-cool-drawers.glb",
+          "sha256": "838e2b4bb93fb8643914725e1ab691e3fb7b9e8b8fd27957483e2afc31a907f5",
+          "bytes": 27740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD12-upright-ice-machine.glb",
+          "sha256": "40f1e8861d1f3d06f8e3ef70a88fed3fee3cfff5ae564b5725cd0ced26f57314",
+          "bytes": 15528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD13-hood-dishwasher.glb",
+          "sha256": "d50a64294aa6127c60f38e05a03544d89dab6b7bade2418caac2d735721877e1",
+          "bytes": 13912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD14-draining-open-rack.glb",
+          "sha256": "74323984780df1a4cf37cb860ee4c7c8c154b819652f059a4ef5adfdf06a8428",
+          "bytes": 41948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD15-mobile-plate-dispenser.glb",
+          "sha256": "9d99e7868b1234e83050af69c01b1f7f8549668cfe356b02db8a4841120527bb",
+          "bytes": 69684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD16-receipt-ticket-rail.glb",
+          "sha256": "ae0a2b6048982310c2b9c184b01570f45f73f9b9710281c34bbc39fcbaa09468",
+          "bytes": 14800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD17-thermal-slip-printer.glb",
+          "sha256": "a9f07f55aac6830ec476b1f1768e7d669ab7140453b4acddf7781f588d980c6e",
+          "bytes": 6156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD18-perforated-colander.glb",
+          "sha256": "d6f55509803650b1b0d14433324ccb874f119a6daa73cc2ca9b52e60767808ce",
+          "bytes": 94420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD19-steel-mixing-bowl.glb",
+          "sha256": "772cb9c5ee659c6eedaa797193bfb6619689e01105b1f85ef8423a4ed9d1f5de",
+          "bytes": 67260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD20-rolling-pin-board.glb",
+          "sha256": "e87ea1c07800c29ed3d19455f16d8df40a300afff9556cadc4addd17025b97a3",
+          "bytes": 8352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD21-soup-ladle.glb",
+          "sha256": "56de9d8457b6d5b95dea5164157673aeb024823a72b825ffc062eaf534018100",
+          "bytes": 11888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD22-turner-utensil.glb",
+          "sha256": "936bfe54a831d716d2df46abf82bf06c93f16afa5ef80cb5c63ad8379117189e",
+          "bytes": 7516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD23-balloon-whisk.glb",
+          "sha256": "981db6b8ca6c287125512b29a14741a67623873afaa082f826f48c18e3e0d90b",
+          "bytes": 181984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD24-box-grater.glb",
+          "sha256": "8d40449f0848131ac5eccbc1243c4e2eceb97f67f59e03ea0c359338b53b92e1",
+          "bytes": 27020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD25-pastry-scraper.glb",
+          "sha256": "979017c60ae4938b55163b30281a918229f4a8e0025ea4099c5ff7783da10621",
+          "bytes": 4932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD26-squeeze-sauce-caddy.glb",
+          "sha256": "ee82ce8ec73a4cc779c7b49ab012fe46a4c415d69c57ec432bd869c103923a89",
+          "bytes": 23220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD27-table-seasonings.glb",
+          "sha256": "c26a7a4fb7e0eaf2158924870afce4f5141c73325261f06d0e84556b9d7243d8",
+          "bytes": 29076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD28-serviette-holder.glb",
+          "sha256": "91596103dc0131f93dcc15ddd4fdf0f83406b2a9a530269315b81de2f73cd28b",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD29-table-marker.glb",
+          "sha256": "d0a1ce22893177503634224a01d6b99f01eb1c637b9c8da06052fcfedf878c3c",
+          "bytes": 39108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD30-samoosa-holding-tray.glb",
+          "sha256": "138c34eb46a5720f92c6f2c9dce7ac98be72e005bcf722a2f9184c38c0c643b8",
+          "bytes": 25576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD31-coconut-koesister-plate.glb",
+          "sha256": "eeda0a7a35ef13b6f64aeb45b419698c4ed963b3aaee3becf4bed5a60f9cc469",
+          "bytes": 44544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD32-pap-chakalaka-plate.glb",
+          "sha256": "cb1bccd4178e450017343e6437c525136d58223ecc1313e4635d42745cc79ed4",
+          "bytes": 63620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD33-bobotie-rice-plate.glb",
+          "sha256": "946ff28ba369e14e500da78c376aa130876a89a58f573a7fd6d9490db418e7ec",
+          "bytes": 105396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD34-snoek-platter.glb",
+          "sha256": "d16399fe5d40162b4135be88f6c05388401d5aed9f055924b7c155c0688ccd79",
+          "bytes": 98524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD35-stew-steam-bread.glb",
+          "sha256": "ab1f79cbe0d1b096489cc6c1e3d669a4971560ae60077c2fa02c5566657804a9",
+          "bytes": 53416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD36-roosterkoek-board.glb",
+          "sha256": "910a5bff07c9747aa159583871bbb3eec949c8613756171be294fcf1c5d788df",
+          "bytes": 26436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD37-milk-tart-serving.glb",
+          "sha256": "9a461238761aa4f696d57a06556de090eeab8767c2014e13532cd821ab0e38fc",
+          "bytes": 26816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD38-fish-chips-paper-plate.glb",
+          "sha256": "5298fda5df70dfca45fd49905d263b08b81b01c3e05acb5152932cd00a378284",
+          "bytes": 86552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD39-canteen-pedestal-table.glb",
+          "sha256": "88a02c6a6cef00c2eb6ea5da026da0de3e7856492e625df55bd2cf8ea1357401",
+          "bytes": 5504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD40-foodhall-bench.glb",
+          "sha256": "29e385a641e52ce4590430b1edce2b2fad31959b580f67ca7596253bf37ea535",
+          "bytes": 7184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD41-stackable-canteen-chair.glb",
+          "sha256": "b568458172b948a0cdad1ee5f4a49f246876d3f40215a4c10a293dee59e0ff11",
+          "bytes": 10080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD42-cutlery-sort-station.glb",
+          "sha256": "29ef413a9d045160d410bb2a545871e09975be6be0741c61b78cbfd0b74c1725",
+          "bytes": 51880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD43-collection-screen-stand.glb",
+          "sha256": "9303483206f7a6f8a2516148395f7084894fb97d369d0d14b9f24afe045088c3",
+          "bytes": 48956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD44-paper-boat-dispenser.glb",
+          "sha256": "13464b4c639dfed7baf35e74801bd5106f69606cc18f72966916da0d20a6c0eb",
+          "bytes": 18340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD45-paper-cup-lid-column.glb",
+          "sha256": "f7153f40b314baee0c4d83ab39ba84675651bb6335b1f488da1175e89ba89cd5",
+          "bytes": 26056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD46-three-stream-tray-sort.glb",
+          "sha256": "de43bc7bda2d61680c8c1e9e46afe9b32a24b614c7dac197f051b5b273a456b1",
+          "bytes": 20880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD47-pickup-sign-low.glb",
+          "sha256": "af534792e3973cfa3db98fe17cb03ac8050f99e9de037d2cfec9173c50b0af19",
+          "bytes": 47180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-food-service/models/FOOD48-menu-tabletent.glb",
+          "sha256": "feb511d0a340ce6c3027c995f2b767bf50f8d8023482df05dd11f7646be9c8f8",
+          "bytes": 9764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "72-creative-studios",
+      "file": "packs/72-creative-studios.zip",
+      "source": "SA-CREATIVE-STUDIOS-WAVE13.zip",
+      "description": "Community arts courtyards, painting and print rooms, galleries, rehearsal/costume and original art props; silent visuals",
+      "validation": "50 GLBs, 39 strict clean/11 decorative thin warnings, 50 exact native reexports, 9/9 geometry rays; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1580300,
+      "sha256": "397bb61dd904eb6565077f070911dccb055e7b9cdb3769c13e80ecd88c0654da",
+      "files": 229,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART01-colour-courtyard-mosaic.glb",
+          "sha256": "6bb1b47d540af43ebc6ac97c2fe8c35678207c17f6fce2eb473b7e6d2cc8ecf0",
+          "bytes": 110692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART02-cratewood-clad-panel.glb",
+          "sha256": "fbe41e9ef0d30a50f9f9d2cf2c75cb51ff1e22b8bf0e69b5a8603134baa1c8b1",
+          "bytes": 62488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART03-open-creative-container-front.glb",
+          "sha256": "10c88b3ab706c601c5c68826d45bc1684e68816788af8438a460529ea3d86f9f",
+          "bytes": 61316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART04-workshop-welcome-table.glb",
+          "sha256": "6ec8a659e4269a2cf27c683d70512b70b92f87e7b842b81233508b39e6f699b8",
+          "bytes": 49984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART05-court-three-tier.glb",
+          "sha256": "7866c75d46e98e21ddfba51d5807174a8f70d6df7ec76b58b2787fb5bac09f02",
+          "bytes": 19524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART06-diamond-air-screen.glb",
+          "sha256": "c7e9998d5e9882b28eb32e2be215779ff720493ce2d0331f32585c4a9806cebb",
+          "bytes": 28320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART07-project-board.glb",
+          "sha256": "5b1ede36d46af36894aad9d8e3f7c55e914f3f2279177e294d06f9ac9f5f59fa",
+          "bytes": 21940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART08-curved-mosaic-seat.glb",
+          "sha256": "d1ca33930cff19ad2bdda5bd3b5eb6f7ef4009584f6b5f7a2aed2e8d8f866259",
+          "bytes": 54436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART09-recycled-disc-art.glb",
+          "sha256": "f2520e7ca88905e864546b944aa1c7d5a096cb51564113c3ace2585a0ab87d1d",
+          "bytes": 129132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART10-unfired-tile-worktable.glb",
+          "sha256": "922f6f9fbac289ba9a215ec59a08f6b969467b4f5b3657939fe7ef76183fd82b",
+          "bytes": 29560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART11-tile-drying-rack.glb",
+          "sha256": "6098cd195755cd9b3b758af92e47015d8da3afea724074f27033afc9465b8009",
+          "bytes": 81232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART12-tactile-relief-lectern.glb",
+          "sha256": "58a94f73cdbb2a0bad428a1b6b3fa967bc0ff096116f377d13df576f50434e8d",
+          "bytes": 14024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART13-artist-floor-easel.glb",
+          "sha256": "df3fda6d10c04b343f4bef799d4dea308d3b6e8060c84616a53db7adb1b47cb5",
+          "bytes": 22532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART14-angled-drafting-table.glb",
+          "sha256": "a67a5e5f7be7c3e22bf4656408e5618ebb54e33ffdd15b959590058e0d4224a6",
+          "bytes": 17000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART15-silk-screen-frame-table.glb",
+          "sha256": "beff6600d8529493d1384329999113704008f04ec6c8163cf25a4f2a93927ca1",
+          "bytes": 12960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART16-flat-file-cabinet.glb",
+          "sha256": "7df100121ff1f1228766396a161c1fc20f2572d4e3ebc857786b9294fd5603cc",
+          "bytes": 19404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART17-pigment-palette-cart.glb",
+          "sha256": "d70805ec3a00600a570392fb9d74f41d0f643ab6d7107bf450601a9ca3977bb1",
+          "bytes": 36468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART18-roller-hook-stand.glb",
+          "sha256": "81fb91f54bec7bd41c8735a76f72977d47278ddca5efa784c50f2663848f5241",
+          "bytes": 26708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART19-art-board-sorting-rack.glb",
+          "sha256": "6b62c492bb4921975ac55827628adbb0a2e1f74492059cc0d6ee6385cb242142",
+          "bytes": 19608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART20-drawing-study-solids.glb",
+          "sha256": "1b1a98becf66dc551893c584121ccf0abb998ba4cf55db2dbfaff041ccef214d",
+          "bytes": 17792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART21-roll-paper-bin.glb",
+          "sha256": "7060d96adc8b4bc6727b1705a290f3ec0912020291546e7a5c08be7d6d2ba52f",
+          "bytes": 33960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART22-print-drying-trolley.glb",
+          "sha256": "65a9a1756f258526c5cd46666fa3f5fbcf9b3eee50bca4de8794c714fadb8847",
+          "bytes": 40364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART23-print-roller-tray.glb",
+          "sha256": "b70e5d5fef49824695dae5d8221ffad26e1352331e835e9104c44354dff6be15",
+          "bytes": 15216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART24-framed-canvas-storage.glb",
+          "sha256": "ab94a0b1e8ed770e6ea5b0f48bc6bbf4e22468b5cc0a0245f24acdd7f695a9c2",
+          "bytes": 45884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART25-sculpture-rising-colour.glb",
+          "sha256": "b8ee6c7cad089820234663ed782320af0ea9aea08e33afab6040d85a54de1e9c",
+          "bytes": 36676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART26-sculpture-orbit-discs.glb",
+          "sha256": "06ffa30e8835501413e2a8051f6c9fb3272eb33ab5d20425bf295e9947a18e72",
+          "bytes": 25284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART27-gallery-display-wall.glb",
+          "sha256": "64c24eec5b825a2b3529bbaa03c0435c7861101e49a3eef935f575036c3c08df",
+          "bytes": 29576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART28-open-art-shipping-crate.glb",
+          "sha256": "dd52b15020c53428abb846971bad44d63e2d4d0e964b6e9e006573270940ccee",
+          "bytes": 31044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART29-frame-moulding-display.glb",
+          "sha256": "db836fb44ee3426915952e5dee300968625f0c0792722f67b797792759efb11d",
+          "bytes": 10824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART30-abstract-panel-tile-grid.glb",
+          "sha256": "47bca18e35cf3f1c9fdc97d69e99a75a1ffd99e8746a01b2a6530825fa5f241b",
+          "bytes": 66700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART31-object-caption-lectern.glb",
+          "sha256": "a66210f1c8d81094076249cefa4e50a8701d8926ab49e604de7cd3135c83d5a1",
+          "bytes": 6492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART32-low-art-stand-off.glb",
+          "sha256": "e918dea2c6e9cc4e4b5270d1bf6f493d47ef9454b08d199ceb68a147220094fe",
+          "bytes": 4692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART33-gallery-wall-interpretation.glb",
+          "sha256": "04acab720c84aec7121057926e1b7b2caf52b99d8f32c999e7fd1b2a92fd361d",
+          "bytes": 36380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART34-gallery-seamed-bench.glb",
+          "sha256": "d99fa52e6133de7632674c36988b6feee7c39baec84a6a313524ae7650eb4c56",
+          "bytes": 13984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART35-portable-fold-exhibition.glb",
+          "sha256": "aa78d8f24a41d203594e147a0cb5654fd3211dca0ef042fd97c7212e8575760f",
+          "bytes": 33732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART36-print-portfolio-browse.glb",
+          "sha256": "b21b7998cf7c776556066b24d094624249260387d72b02a9214a1a1c207a12c0",
+          "bytes": 14072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART37-dance-mirror-bank.glb",
+          "sha256": "d6ee5fd6dfc627fdc374a8b396721922254661969c0ca9c95e9ac19e89796d16",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART38-double-rehearsal-barre.glb",
+          "sha256": "cea5936bd7a931c2f61a0e7ba2782c92dff532797faaa70f53d41911163358a1",
+          "bytes": 11004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART39-dance-roll-storage.glb",
+          "sha256": "be4b9400b03d0d0a3aea113d63f322aa0da6531c42d8bcff34355db2d34675b5",
+          "bytes": 25860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART40-rehearsal-shoe-cubbies.glb",
+          "sha256": "1a381f96fa5858e91f48863d80caaefc66025e5f50b598a07f953a86e1ab4507",
+          "bytes": 64868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART41-theatre-painted-flat.glb",
+          "sha256": "8f4cdebf5d3065a57f073684797dc72263227b99b41641afb5de30def8c7f8e0",
+          "bytes": 19156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART42-rehearsal-three-steps.glb",
+          "sha256": "ea9641b67c473a9e023e098a1b3fa2887d3fa879a34d3c38fdd077e2f83ea502",
+          "bytes": 12680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART43-scenic-open-frame.glb",
+          "sha256": "f45c4f17c4148c4eb4c80a3241ec051f0a2eeba6468816e0dc57db384f82b2c3",
+          "bytes": 25380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART44-curtain-portal.glb",
+          "sha256": "4c33f7275503d37f45d5c2498bc84528b22d25be967bb02b6e4459e0d288dd2e",
+          "bytes": 17656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART45-costume-changing-divider.glb",
+          "sha256": "77ddd04451fa71006f21616b3b629517a4159784c4fb3d4d1469930b60f3e649",
+          "bytes": 28732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART46-costume-draping-form.glb",
+          "sha256": "1f6d38ad876e54e2404cf19d7d8044d59b0e9d95d339ac3c9a5350a076aacd57",
+          "bytes": 22792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART47-rehearsal-costume-rack.glb",
+          "sha256": "d3c2a15b13111f8a645b2a2cfe2c8c4f10cb2f52b99141d56f72ece33ee3e573",
+          "bytes": 19744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART48-paper-sculpture-hanging-tree.glb",
+          "sha256": "ed4ea896bb1ff78cd4cb9b57219f744a61c57d3759c9f8e9e1328c374a7d6b86",
+          "bytes": 26544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART49-zine-worktable.glb",
+          "sha256": "36942d97f5b1a8a09676f7a1bb9e91c8f9377e202ec58d8d4bfa959667247875",
+          "bytes": 18788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CREATIVE-STUDIOS-WAVE13/models/ART50-bead-art-sorting-tray.glb",
+          "sha256": "832b360e39658945ce7749684062128d50b62af80f1cc0ac74c202ef508afe83",
+          "bytes": 255852,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "73-community-halls",
+      "file": "packs/73-community-halls.zip",
+      "source": "SA-COMMUNITY-HALLS-WAVE13.zip",
+      "description": "Cape heritage visual architecture, civic and community hall entries, gathering space, stage, furnishings and amenities",
+      "validation": "50 GLBs, 43 strict clean/7 decorative thin warnings, 50 exact native reexports, 50/50 portal rays; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 882376,
+      "sha256": "f224070708bcefcc19118c0e75182f9790e7ef4424dcc1a3b28de9d98e3447e7",
+      "files": 220,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave13-community-halls/models/HALL01-cape-rounded-stucco-portal.glb",
+          "sha256": "b2a0bc41bf3a7e394b4b1c1ecb6e3f06a08f52b4d4e8292520389b1ac4b02055",
+          "bytes": 34540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL02-cape-pointed-plaster-portal.glb",
+          "sha256": "848839f31a6eb8cd8777c19ed400c6f2769145e1f456422a77b386f284c0e504",
+          "bytes": 61928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL03-green-trim-public-portal.glb",
+          "sha256": "47b0020a1665c2c460cc7c27366047257424c3ff6a58513548bc9a6afd611c94",
+          "bytes": 37816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL04-pointed-timber-window.glb",
+          "sha256": "c8611d707ad80fb8e740c907b423bc018323eb41076559a1cb93aa67fe248793",
+          "bytes": 37720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL05-segment-headed-sash-window.glb",
+          "sha256": "830d54a548a1e4e62043da9791a81dee68a2fef25ea9efffa8d12ca07488b7b9",
+          "bytes": 27304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL06-abstract-color-glazed-lancet.glb",
+          "sha256": "8c0b39c7c076dc0a9693a9f1693a0b7159e32b7285ade19ec4db38199ab470e3",
+          "bytes": 50356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL07-color-glazed-roundel.glb",
+          "sha256": "76d6abbae6d2d230f6b0f6901cda2804a31801ee4f80ef70d48bd06c3c09f7cc",
+          "bytes": 37448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL08-dentil-parapet-cornice.glb",
+          "sha256": "c4acc1f090c04e1b7e97536740e779fddb4eb13867b1aa64f37de308fd877278",
+          "bytes": 16936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL09-moulded-cornice-return.glb",
+          "sha256": "2b8f1c0023d9fd8343234ce221c0a8c3d39163401b9d79b99c0b2f73434db1c5",
+          "bytes": 7916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL10-courtyard-tapered-column.glb",
+          "sha256": "2484de9a3ca12e79ed41ac00422a73aaac23373651c43037d559efd74db43284",
+          "bytes": 10788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL11-masonry-stoep-bankje.glb",
+          "sha256": "68371990665b945d7021019c0d502795d33371e891f16b168e3fc7e1fd8ee4f1",
+          "bytes": 6472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL12-decorative-courtyard-tile-field.glb",
+          "sha256": "20e96edcc141349d806838f81e92401459957779aee0f463e47542596e199b35",
+          "bytes": 25936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL13-octagonal-tower-cupola.glb",
+          "sha256": "2191e671b7861c4e97345209e0521429332a8ca0d316a675c360e2752d42141f",
+          "bytes": 76400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL14-brick-open-belfry.glb",
+          "sha256": "d4716edd2f0fb73e251e17c31f085102943f31354d2ff3cc85c875886c48a405",
+          "bytes": 17076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL15-vaulted-brick-gable.glb",
+          "sha256": "c104e04b754c9baedd2abce004ec9052e741b35a6972192b1e7cfcee63ef5dc6",
+          "bytes": 5916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL16-courtyard-shoe-shelf.glb",
+          "sha256": "8f023f498f8d1c87c42cb1125afade6565aef12355b9a3320eabdb810775493f",
+          "bytes": 43164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL17-wash-station-seating-trough.glb",
+          "sha256": "a90b15114e089d8f0a39119c2cf9fc47db115d3ce569cd1dd2ed17378a645644",
+          "bytes": 33660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL18-wet-room-drain-deck.glb",
+          "sha256": "71899977d50bb2a7225236d79c161a73ed65418efbe1d27014338782a22a5a14",
+          "bytes": 13324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL19-plain-quiet-room-rug.glb",
+          "sha256": "331596564e2aa440d1183a32d739cdbd12ed1403a4770ede3b4936eb0bbac7f8",
+          "bytes": 8300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL20-low-reading-rest.glb",
+          "sha256": "f54be53d33daee55b7e857c5167a4f082ca6bbb51545bece1b0d5ee1c8e0a99d",
+          "bytes": 3596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL21-jozi-brick-hall-entry.glb",
+          "sha256": "5caa36999c4cb32494ae38488e3b86e6bb205c64894e9a520c2fc825607a13ff",
+          "bytes": 10088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL22-durban-deep-canopy-opening.glb",
+          "sha256": "54a3b4e906bc92b64d399704c50e0e61fa4b0d5fab28900d3a4d4462133adde4",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL23-hall-clerestory-strip.glb",
+          "sha256": "c23a3faabc208e120d7b4ff7d7ae3257e03925c2bd5509dd1551a35072983973",
+          "bytes": 13376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL24-ventilated-screen-brick-bay.glb",
+          "sha256": "722e68364902b8ba6001f75318db2889bc6dc545b8b2085e472a3484b34f779a",
+          "bytes": 85708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL25-hall-vent-baffle-box.glb",
+          "sha256": "2b30f625e30cb84468001b31d7312c738cbaa6bec661760fe7f26a3748b4fae5",
+          "bytes": 11128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL26-accessible-landing-textured.glb",
+          "sha256": "a94183c31190269ac9ad8837114cbef234407ac9a7d26878fe47382536e6bac4",
+          "bytes": 19696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL27-wide-hall-entrance-step.glb",
+          "sha256": "7280c0864a00d6e218217f6cbdfda4d8b29ab79f6a8fff1aac960073c53c49f3",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL28-community-information-case.glb",
+          "sha256": "00b150e5bd8768e24b8cd70cc7d1e1c2b16b5d5309cb2226fe48daa8cc7790f7",
+          "bytes": 13352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL29-brick-hall-planter.glb",
+          "sha256": "4882affe0bdba0133990d42a5abea6d0cfcf704c787f348df8bb7164c5acd601",
+          "bytes": 36796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL30-forecourt-standing-rest.glb",
+          "sha256": "ef48683d410e8e6a85645949fc03bb56a7ce57454cd30bc19130a8e55837e4ea",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL31-modular-raised-stage-front.glb",
+          "sha256": "eb4258d97f1ba181cfe65076ad88b39aa34ddf5c967157bbbe2430744733ec7b",
+          "bytes": 10076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL32-portable-stage-tier.glb",
+          "sha256": "706c1873f64255851a7436271d2ba95e8cac4c37d861720fe870fb153dfd5d58",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL33-stage-curtain-wing.glb",
+          "sha256": "d03e45a3003097402075cfd61f866b6819ed712876c1a1aa82a02d94ca8b3297",
+          "bytes": 18756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL34-hall-recessed-speaking-podium.glb",
+          "sha256": "8301b934b099425347b729348acba54d4e4d0629a5c3e43f9852a7de5ac4ff59",
+          "bytes": 5728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL35-trestle-event-folding-table.glb",
+          "sha256": "da0e1cd666afedaab452ae1e407669c710a30599db0fe69c95b86cde152166fa",
+          "bytes": 11808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL36-folding-padded-hall-chair.glb",
+          "sha256": "fbe5e3f9fda335b9ec5e0ec298fb6a4a1db3e38c96495dbf8feca800c0c4cf1e",
+          "bytes": 9528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL37-wooden-choir-chair.glb",
+          "sha256": "0c9d4e7a613c52352c9bb0b8f4dd2e461f30e006e948e5a6be114394f8a6dae8",
+          "bytes": 6452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL38-timber-communal-pew.glb",
+          "sha256": "f376248e143ea58b19554bbe70a42e9bd64296be37d422718fe54316d6d26808",
+          "bytes": 8624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL39-hall-shoe-changing-bench.glb",
+          "sha256": "6117a21c562114caba6d2fd497de9fce2c2accae172da558bdf3b875ecffea67",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL40-open-hall-coat-cubbies.glb",
+          "sha256": "efff59e85d8b2700e52bb96b14d3664a03b09d2ab7aba4245cedc5257cc77ec1",
+          "bytes": 47296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL41-low-tier-audience-seating.glb",
+          "sha256": "e649ed44e689c8e73734e5778d93abd70d3a15d2f85ecc5a5e4a3cb3ca66763d",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL42-timber-acoustic-slat-panel.glb",
+          "sha256": "07901de553255bce420bd75958ce7b7f7d59ae04d46900e4c198c737f67353e0",
+          "bytes": 16212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL43-fabric-acoustic-baffle.glb",
+          "sha256": "d96e0e47e3f4a5098e9360cf346c74e37e7808e96ef5b4291052148f03e81313",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL44-community-catering-trolley.glb",
+          "sha256": "1da8ea704f2caa005bea3e4efcaf7e321ba9aff030045a731bf1f75b2915a0a8",
+          "bytes": 30052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL45-hall-catering-serving-well.glb",
+          "sha256": "f73f43ef37af2d12250c50d4a72410886e996c326e60d6cb9a007834e47de541",
+          "bytes": 24860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL46-event-forms-drawer-cabinet.glb",
+          "sha256": "edeaf09804eea2ab1e1bb2b3897fa53560aea1e9c567724889444230ee8dfadc",
+          "bytes": 10436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL47-event-registration-desk.glb",
+          "sha256": "2bcf26534804bd3103b0a5b966c24ab305ccab06585a2afcb5b2e6127f6c6460",
+          "bytes": 10416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL48-public-workshop-art-rack.glb",
+          "sha256": "617c2bd09701306495b6ad55db8e7d019065dbe8e700f8af8be3f60f71d9e66e",
+          "bytes": 13700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL49-portable-hall-activity-sign.glb",
+          "sha256": "828601d92b3398ca7c8bcf051aa7b4cca918487083214d081e0f51f9c8a2d6af",
+          "bytes": 7832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave13-community-halls/models/HALL50-community-equipment-locker.glb",
+          "sha256": "4d3f672d6f6dbfb7096101f9aba2d46828e47aa746c36bfc1cd7bbc73b47be2b",
+          "bytes": 12288,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "74-regional-lodging",
+      "file": "packs/74-regional-lodging.zip",
+      "source": "SA-LODGING-WAVE13.zip",
+      "description": "Coastal chalets, caravan, Karoo, Berg, Lowveld, Wild Coast and backpacker destination visual amenities",
+      "validation": "50 GLBs, all grounded and exact native reexports, no errors; 1 clean and 49 documented decorative multipart/contact advisories, runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1332803,
+      "sha256": "c00d292c5bd8b2460759cd062c8a0da4698b30bd22cced216096cf56eef9719b",
+      "files": 214,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "regional-lodging-wave13/models/LG01-salt-step-boardwalk.glb",
+          "sha256": "1e08a58f404173ce0761a90fc9c2bf81792ef42d375c9abc22682b0e1b11d565",
+          "bytes": 73896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG02-resort-chalet-veranda.glb",
+          "sha256": "2c16161c9ecc8f5a38e3de51ca358efec437c435e13110218a11319bec085f09",
+          "bytes": 159216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG03-surf-kit-draining-rack.glb",
+          "sha256": "818efaa79d9324b4f31de4d4895737d99d03fca4d743d040850e60cff697f1b8",
+          "bytes": 50448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG04-chalet-sand-rinse.glb",
+          "sha256": "c59348d1c61a369f85b8307856859fee74b6d3aca801fe54f9236a597b92ed27",
+          "bytes": 36416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG05-coastal-booking-kiosk.glb",
+          "sha256": "f0b248658ed0b996ae3799e5bab45abb0870bd69e4251d07af7f5e5c5141c89d",
+          "bytes": 22652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG06-caravan-site-marker.glb",
+          "sha256": "bf91abb2018b05a1bfcb99a59f0c1de04119d4c71f98810762d21c160a906d38",
+          "bytes": 17012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG07-pitch-service-pedestal.glb",
+          "sha256": "9b3b3712f3333b6f77ba09669f1c1a88969aca78593bebf16cad221372aac4cd",
+          "bytes": 20032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG08-caravan-portable-step.glb",
+          "sha256": "280290476e0f1321c167588bcc1dd3cf7d648a1d26592adc07a76b28bc231418",
+          "bytes": 56748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG09-camp-scullery-trough.glb",
+          "sha256": "9cc106d2c76143c04fee35f7b90508d131325fae20c781c4cde1bcc7c8d77a9a",
+          "bytes": 90876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG10-camp-family-picnic-table.glb",
+          "sha256": "277456473ac917b72875be23f046429c2b0cd89056cff7910c54bf6713f97039",
+          "bytes": 77244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG11-karoo-windbreak-nook.glb",
+          "sha256": "50791f63f0731e99ca34fb867637d3625058f174a5f1f0800b928af32f23149e",
+          "bytes": 175176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG12-karoo-shower-screen.glb",
+          "sha256": "8582312e490cfaa0e1b764c53cdd289f5ba7460c51c25b82561d863af2d0c725",
+          "bytes": 59252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG13-karoo-star-deck.glb",
+          "sha256": "aceb260cd8f2db1a951b5047458ec5aa8825c0955f190415bb52c96b6eaf1651",
+          "bytes": 121584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG14-karoo-cottage-doorway.glb",
+          "sha256": "6a926be74b0cd15bec940500a2cc2a910daa8d266831616956cb8678d37d3b19",
+          "bytes": 45756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG15-karoo-veranda-reed-ceiling.glb",
+          "sha256": "5a928e2d3ba12e76c4e0a3ddcb4a51f816ad1dceba43a98aa1e8dfcec5d55885",
+          "bytes": 83776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG16-berg-boot-drying-rack.glb",
+          "sha256": "59db80734e40348234df91b2258abfe51c9056a5df60c840030bc4577abec829",
+          "bytes": 88508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG17-berg-round-timber-hut.glb",
+          "sha256": "120b9450511ac134f4dff54a62150f9cddf1ab43ecc949c244d0ac9624f608a4",
+          "bytes": 83124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG18-berg-trail-storage-locker.glb",
+          "sha256": "8f87e29947760bef2918350a52d975263106d2460a3bf64229a1fc7d9305b710",
+          "bytes": 46980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG19-berg-rain-jacket-station.glb",
+          "sha256": "beabde9a57c4587fa1c66390483958ae66d0fddbe24044bffd4f1e90e4debfe7",
+          "bytes": 58820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG20-berg-covered-trail-shelter.glb",
+          "sha256": "4ea8dcecaf864583b1b887b4e46d082b5c629d0dd5aba23401c771891a26bc74",
+          "bytes": 193968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG21-lowveld-raised-safari-veranda.glb",
+          "sha256": "cf8bff082b9ff1d2b70aa9285de4d72e8759940a95e3aad976e7d700b5f45943",
+          "bytes": 139056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG22-lowveld-screened-vestibule.glb",
+          "sha256": "fad00ff46cc34301698d1bc7c2ec4a72629201afa167fa28a4d977bb906cbcba",
+          "bytes": 106604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG23-lowveld-viewing-hide.glb",
+          "sha256": "80b60d099ab6cf8f2771be5951f9641147f9a3816cb0720fbc876902cf87c9a6",
+          "bytes": 200592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG24-lowveld-trip-display-board.glb",
+          "sha256": "778c33e70df7ba47bd265b02422fc8a91be018a5f0ccb0dc9c73d811b75dbc12",
+          "bytes": 43460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG25-lowveld-luggage-stand.glb",
+          "sha256": "5e5c6865abac6d1308793b7eaab855bbd1bfb64e534214665298757f67ec03eb",
+          "bytes": 31140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG26-lowveld-canopied-linen-rack.glb",
+          "sha256": "95c319133780e96ed6b13ffef2fa43c723567659358bed81c1c191c7691b6be1",
+          "bytes": 60460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG27-lowveld-woven-nightstand.glb",
+          "sha256": "60a9c09e649e47f54e7e4d55602d796839b6d3071f4c7b0c477c1f9637ee984b",
+          "bytes": 48284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG28-lowveld-camp-checkin-counter.glb",
+          "sha256": "6b5bcb0e55e678b44c05ff712129cb231242f1b951d10e6a6d42fdc4bb26dfc9",
+          "bytes": 61776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG29-lowveld-bottle-refill-shelf.glb",
+          "sha256": "f779a6696456c84bc85fbb59b9b9e1bcbdcd78cff30b1493abe0aa5b238fc37d",
+          "bytes": 64496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG30-canvas-lodge-open-entry.glb",
+          "sha256": "1e7afa6fb9333978d4a689407ccdfffddea61a32fbfcbaf955bab44732c0d863",
+          "bytes": 112460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG31-backpacker-offset-bunk.glb",
+          "sha256": "35f63fc48ea4acc521b12e9b21533df426958e657d6415c1b3231ab4d05db4b4",
+          "bytes": 55364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG32-backpacker-cubby-lockers.glb",
+          "sha256": "09348064ef2a2d321a72f1c78b71a12c5fa7296977897e1a1f96a172a6581838",
+          "bytes": 82440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG33-backpacker-communal-charging-cubbies.glb",
+          "sha256": "2f467d9fbf80250db2777f2a25b73043086f4233a49b722ef3180e873e297a05",
+          "bytes": 47068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG34-backpacker-breakfast-island.glb",
+          "sha256": "1464c0ac83961ba857748fa2917618aea43ef5faf7bde3d9791cfcb72fe3fd84",
+          "bytes": 118384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG35-backpacker-folded-linen-cabinet.glb",
+          "sha256": "c27d2376214e96b0164011aeb1f1e57a74c1398a4d22e7a4c3c0e8bb1da16e5f",
+          "bytes": 122956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG36-wildcoast-roundhouse-veranda.glb",
+          "sha256": "b8b8d5342246a29d73ee7f3ec0a055194c2a5617a5ce984664b902bd7edb36a9",
+          "bytes": 80140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG37-wildcoast-rainwater-pot-stand.glb",
+          "sha256": "56d670a121650b0535aef45a0860cce27ad8c9a2c95b3c0ee4c39a0ab7541139",
+          "bytes": 53404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG38-coastal-veranda-hammock.glb",
+          "sha256": "9dce5c0cebf64372a7129743a094af652d303a27a62457d4a6ecee996e570333",
+          "bytes": 209076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG39-coastal-lodge-sand-shoe-rack.glb",
+          "sha256": "079a5a72c4889ee959d6f57adbc4c20171bbb8a7a4f34d86647f5d104e4e4a6b",
+          "bytes": 88664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG40-ecolodge-waste-return-counter.glb",
+          "sha256": "faedb6bf18774546e914d967887c3983406494e1b73be4bb04e50022cb7d9816",
+          "bytes": 95132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG41-visitor-lodge-keyboard.glb",
+          "sha256": "c42a6400f0142c34c4a19b148be9618fec6f81224024a1f28bbbaae125e6a9ba",
+          "bytes": 73528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG42-visitor-camp-towel-screen.glb",
+          "sha256": "a5822e3df7346e5952b505807aab9677282cd6e0cdca37d998a319a29b0a09b6",
+          "bytes": 84128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG43-camp-cleaning-bucket-cart.glb",
+          "sha256": "a30dcc6c4ea0783c8688ff17a13b1d90f66927fcbb4062ac67c697139d999cdd",
+          "bytes": 52484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG44-visitor-outdoor-book-exchange.glb",
+          "sha256": "cc44101b7af78a466d35ede82889f5d5850ac628ab9ba7c1c59e91f6b7a33594",
+          "bytes": 79952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG45-camp-site-map-lectern.glb",
+          "sha256": "60d9815b5d30f16a3ec85270b8d883a6a6b45ee07e9e17885c7586f4f33fb230",
+          "bytes": 22836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG46-coastal-chalet-window-seat.glb",
+          "sha256": "7c649cc48cbd70b2f5c1503f3fad9bdf4df924faa342184a99cc9d66a9ebd781",
+          "bytes": 26968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG47-karoo-cottage-braai-alcove.glb",
+          "sha256": "965afa5b7371221b3e1868597085316fad3e0e676379e8f25c7217d39805a113",
+          "bytes": 25696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG48-berg-hut-blanket-trunk.glb",
+          "sha256": "125392b31affa882d97e2285b6ac77884584b46ff70eda4c64948d1dcaa2a9cc",
+          "bytes": 30044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG49-lowveld-deck-coolbox.glb",
+          "sha256": "c024f4b51df59d8d4342fc2614d1e726888b7ae22c84c8cd5dbc0530e6d51a1b",
+          "bytes": 51132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "regional-lodging-wave13/models/LG50-visitor-reception-welcome-bench.glb",
+          "sha256": "b2d789f2c66a4354075e28eed7485d702a8610ecc4cce4b971a84157e8d06b31",
+          "bytes": 100500,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 2014,
+  "glbTotal": 2312,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
