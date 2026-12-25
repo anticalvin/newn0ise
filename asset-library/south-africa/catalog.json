@@ -31986,9 +31986,2196 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "138-warehouse-stages-part01",
+      "file": "packs/138-warehouse-stages-part01.zip",
+      "source": "138-warehouse-stages-part01.zip",
+      "description": "Fictional warehouse cinematic stages (part 01 of 02; extract together)",
+      "validation": "18 originals across parts, exact native; 114/114 geometry probes, 12 strict, six decorative advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2505622,
+      "sha256": "f674dab6ac460a4bb6099a6f2bcbe351f3ab3d9efa96a532119bd31f15d63ea2",
+      "files": 82,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "wave24b-warehouse-stages/models/01-violet-brick-theatrical-stage.glb",
+          "sha256": "03c8656e7c6ac7d81c1528c8dc4a0fd138bf1fe47c0a3112384775bd05492037",
+          "bytes": 1567624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/02-lilac-plaster-warehouse-stage.glb",
+          "sha256": "6aa416c2e203ffa942a03ca6a6e355e10bf14ee032fb601b672800e96ddf1da3",
+          "bytes": 1591560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/05-violet-disconnected-ceiling-strip.glb",
+          "sha256": "54b70ba310f41ef6834d0af7b20b38db7c29992d96e2ce2d78044ba0e526085f",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/06-lilac-disconnected-ceiling-strip.glb",
+          "sha256": "bf0b255f1550634b872cff04f409057eb32f7d8f4c627039a7bf3f62a2c74820",
+          "bytes": 5416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/07-wide-utilitarian-cream-diffuser-housing.glb",
+          "sha256": "3bedf11d8121bca44fce310f721f5e4268f56e33fa5550dfd6d4f7aea5abdf13",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/08-irregular-broadleaf-scenic-clump-a.glb",
+          "sha256": "d32fd67871029156fc2cfb53996fb785d89ea79980529eb0894181e8541b1b5b",
+          "bytes": 152908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/09-irregular-broadleaf-scenic-clump-b.glb",
+          "sha256": "aa0b16a16977d938dfad15ed8026237e11bbcf36a466a1242d704f54912a5229",
+          "bytes": 152908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/10-low-broadleaf-scenery-and-stems.glb",
+          "sha256": "fa7a612d2d75f355863289b8d5e3b7b08c8eafcfea38788b2898d90d2cdb4708",
+          "bytes": 152912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/11-broad-aged-lilac-plaster-brick-facing.glb",
+          "sha256": "1de8e2be46d36c9561ce93ce26453b27cefcf8884e8353ac3282a2d0aeb922ab",
+          "bytes": 55784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/12-deep-brick-painted-facing.glb",
+          "sha256": "dfd1a59831e363e313387a4a2a3c58af22694e7229a2101cae7a012b6021cdf9",
+          "bytes": 53560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/13-rough-whitewashed-industrial-pier.glb",
+          "sha256": "759d46c8a466388b52eccc22aa2a3740e76d33ae590dfc307d4783b245d8065e",
+          "bytes": 31632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/14-decorative-steel-paired-portal.glb",
+          "sha256": "6133b00f5ac0bbd7187a6e1034ccbfe10de3fcd0153f4d3f0c840e4d5f62d6b7",
+          "bytes": 4320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/15-worn-industrial-floor-finish-module.glb",
+          "sha256": "b8928dcd7816fa425ebfdefbbaa02760cf4c675c08bb25eda82e82d7de003d9c",
+          "bytes": 8884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/16-empty-ordinary-work-stool-variation.glb",
+          "sha256": "87add6b20224087bff86d2af0d46176cd1c1c36ca986f1425fc76fb834bdd35d",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/17-plain-carton-everyday-clutter-cluster.glb",
+          "sha256": "fa0529906115e5636f3ab8a190b7fe78cbc5a1b199d14222e868efa255ba4374",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/18-weathered-board-and-offcut-cluster.glb",
+          "sha256": "c0aa7715acb4adecaeebd9784e614d6fe283a0958ab0c16529c92c581fe2ba63",
+          "bytes": 5784,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "138-warehouse-stages-part02",
+      "file": "packs/138-warehouse-stages-part02.zip",
+      "source": "138-warehouse-stages-part02.zip",
+      "description": "Fictional warehouse cinematic stages (part 02 of 02; extract together)",
+      "validation": "18 originals across parts, exact native; 114/114 geometry probes, 12 strict, six decorative advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1888404,
+      "sha256": "753e4fcb05ced5d193e8cd4904ee288c2a1ecbe96381b8411fcde14bdf7898c5",
+      "files": 12,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "wave24b-warehouse-stages/models/03-coal-and-rose-mill-backdrop.glb",
+          "sha256": "dbdfce58d2a60478bc68827178cedf8718e75151b597e664f9af0fd616e3c7ac",
+          "bytes": 1579964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-warehouse-stages/models/04-wide-whitewashed-warehouse-stage.glb",
+          "sha256": "2c4814754406e682e45e8b31d8c5b50e72b6530b15e03a753215c17672ce082d",
+          "bytes": 1615864,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "139-abandoned-room-studies",
+      "file": "packs/139-abandoned-room-studies.zip",
+      "source": "139-abandoned-room-studies.zip",
+      "description": "24 original abandoned residential stage and architecture studies",
+      "validation": "24 exact native exports; 306/306 geometry probes; 15 strict and 9 decorative advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1541490,
+      "sha256": "92f2257f786f1c1d9a69e1ed0a66117088887ea22c5dc775940fc0f588507ff8",
+      "files": 120,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "wave24b-abandoned-homes/models/AR01-damp-skirting-and-fracture-wall.glb",
+          "sha256": "810e66bfcc8477767e58427adf8f7a80e913451a9bb355b697fb4e8604ab63f4",
+          "bytes": 75860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR02-two-tone-overpainted-room-wall.glb",
+          "sha256": "2c301e7798631ee9169709e143e816190310839666e12877d7cb937b944dacf4",
+          "bytes": 107968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR03-partial-cracked-ceramic-wall-cladding.glb",
+          "sha256": "db027af976bba203443015adac55b7cab248e7993c3ed9c4a3b74290849bf008",
+          "bytes": 130076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR04-worn-plaster-to-brick-wash-wall.glb",
+          "sha256": "bef240021326af5600bd68a8ce53ac71ba46768f5772f79838ee234a27eb0fa3",
+          "bytes": 80872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR05-old-painted-panel-door-scenic-insert.glb",
+          "sha256": "08aa846269c5d9a7590cef456b6f7062dc6a515a7f3abca9f37b7b47d24a94a9",
+          "bytes": 47540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR06-damaged-trim-doorway-surround.glb",
+          "sha256": "0e1008ed92df84a97d750d92e13ea68e45fbd9b02e298986d84b71f2a59195fd",
+          "bytes": 28720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR07-scuffed-spare-timber-boards.glb",
+          "sha256": "6b381a112b1ac299868086a7fe7f529c4e5e73e3ef535804685ed82dfa69af3c",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR08-cracked-ivory-ceramic-floor-insert.glb",
+          "sha256": "5033d9a04fc1cf96dd5655f9885110a72c9eae83f395c459996e86d514f293a3",
+          "bytes": 100588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR09-mixed-damaged-blue-grey-floor-insert.glb",
+          "sha256": "42affb601609298fe5955de745c0805136299cd717fbce9d92c1d54338e9ad9c",
+          "bytes": 101844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR10-weathered-timber-floorboards-insert.glb",
+          "sha256": "fd84f7645f37ffdc42a043bfcf9e7794365c1b0d0612ae4245e8f79f3c931bd4",
+          "bytes": 42508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR11-torn-three-seat-lounge-couch.glb",
+          "sha256": "03a88489ce8fce046ff4df79f985c42a24f45876719c48ada8c7087d5eed8741",
+          "bytes": 17448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR12-thin-discoloured-single-mattress.glb",
+          "sha256": "57f92b79fd363286bd6f94b579cdbb022a365e6bbd49d1b9a94b6cecaf9a1783",
+          "bytes": 20952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR13-bent-legged-side-table-with-scratches.glb",
+          "sha256": "78115456ff03eaf1bca9bcbde444462b5f3b68ce21f1c1a9c1af310c77c99df2",
+          "bytes": 7212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR14-uneven-sweeping-faded-drape.glb",
+          "sha256": "2e1df887a6328c899d8c813ab0e8541099ce8f1cfbc1ef6b0f2e2f8bb317e111",
+          "bytes": 38464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR15-violet-cinematic-ceiling-fascia.glb",
+          "sha256": "2e5c45701a061e53e1762f691c7bcb70bad1fa8bde97668d78f6c7d9e056daac",
+          "bytes": 7948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR16-purple-tinted-decorative-transom.glb",
+          "sha256": "95fffefe5c0b0d233cd8dba00c637accff6cb4c3b2464e1e0ebdb82540f8d7bc",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR17-faded-botanical-framed-illustration.glb",
+          "sha256": "9ce5c4f4b15dcbe28649027ec2a3453f31bce44125aea42282579f12470250b3",
+          "bytes": 31344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR18-dusty-folded-cloth-pile.glb",
+          "sha256": "44981421118c44356f2700e5a127e8c5a1092d1a077c36396d771b80151f2626",
+          "bytes": 6780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR19-discarded-paper-filled-cardboard-carton.glb",
+          "sha256": "c3b05d6b72dd87bbeb6b212e80e0fc50c46c3ac84707861c9795e7df870a6b04",
+          "bytes": 12016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR20-loose-old-timber-drawer-scenic-prop.glb",
+          "sha256": "4fb9a40fe15d1bc570bd74e3da2b1e42a2ce10b2cccdc929bd0188cce17ad439",
+          "bytes": 7184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR21-violet-hour-worn-lounge-cutaway.glb",
+          "sha256": "cb5fb64478f01529fdab40040e17d62903cb5f31d9c6a3cc43c9a76d5b21cc77",
+          "bytes": 324416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR22-old-tiled-room-with-floor-mattress-cutaway.glb",
+          "sha256": "73990d7782e4b391deca0cf5e8c93d22ce350e4648662a52e79b1978a86cdc42",
+          "bytes": 391484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR23-rain-worn-threshold-room-cutaway.glb",
+          "sha256": "0da1ed1f9bba9a43f50ab042db4825fbd056c7c349e1e3a9b685d2b812922159",
+          "bytes": 363436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-abandoned-homes/models/AR24-faded-brick-and-violet-wall-lounge-cutaway.glb",
+          "sha256": "e2ae524cbfdaa264a264c0c8d404bd796fba34f495da3262a246a278290bd44a",
+          "bytes": 408568,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "140-fictional-story-evidence",
+      "file": "packs/140-fictional-story-evidence.zip",
+      "source": "140-fictional-story-evidence.zip",
+      "description": "32 original abstract fictional story props and decorative fixture designs",
+      "validation": "32 native exact; 64/64 geometry checks; 15 strict, 17 cosmetic thin-wall advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 884527,
+      "sha256": "4a1c366c3b6c0c2eaa2108733fa7ee7b3b9f66cb1f0c91aaeec66f24eca9431b",
+      "files": 154,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "wave24b-story-evidence/models/SE01-pale-story-sculpture-1.glb",
+          "sha256": "2f8ccb459e52b15656fb201dcc8ea7af7c4d503f1b28615d48d4d75a17f37e86",
+          "bytes": 32940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE02-pale-story-sculpture-2.glb",
+          "sha256": "58cf3f0b3506308d590b801db17829cb6377ca8a01ba74f558ad76f7256c2b05",
+          "bytes": 32992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE03-pale-story-sculpture-3.glb",
+          "sha256": "1ddb0e87be42730bbd56984f4774b3e6a71854189db1ed97a0d989b8233357fa",
+          "bytes": 32984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE04-pale-story-sculpture-4.glb",
+          "sha256": "3c77d37780c71099c181ca417877a7e94c0bc4e34c89d9f73886447bab80aa25",
+          "bytes": 33036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE05-pale-story-sculpture-5.glb",
+          "sha256": "faeefac6054e2a9a4dc957688baba8d70633c78d3e151601be0596cd8b4c095b",
+          "bytes": 33088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE06-pale-story-sculpture-6.glb",
+          "sha256": "9b0d87930106aa8f8009f4843a6b72705f434dc489405c4d428d760394130848",
+          "bytes": 33032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE07-pale-story-sculpture-7.glb",
+          "sha256": "ae56917abbf3e4d5d6d46f497fdfc320f3f955f0a3341d03a51c20c127a520bf",
+          "bytes": 32988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE08-pale-story-sculpture-8.glb",
+          "sha256": "342daac10390f8266735e40a66f856e82a707fd5f22b9faf2d00cfe36fb63292",
+          "bytes": 32940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE09-decorative-paper-fragment-1.glb",
+          "sha256": "e721b8b2b93c349b5a5d771e3e6d3a91a08dd569671108f38b5f9966e8a38a1b",
+          "bytes": 5720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE10-decorative-paper-fragment-2.glb",
+          "sha256": "ab9b9ba536454b1efb93ce1f0ad745b4647221911deb769dd247dacf53f528e7",
+          "bytes": 4184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE11-decorative-paper-fragment-3.glb",
+          "sha256": "f462b399ac55d7a2f0dfb6f259fc7758e7649f4250f0bbe5896f319cf15b6098",
+          "bytes": 5716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE12-decorative-paper-fragment-4.glb",
+          "sha256": "3769e1e5def4f1af501a0efdcaba8e36a7d9afe5fe090d07afd52dfcef439b53",
+          "bytes": 4232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE13-decorative-paper-fragment-5.glb",
+          "sha256": "86e848ef953f57a0a254c590672708c053d502c51da22e253746888c843e60b1",
+          "bytes": 5672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE14-decorative-paper-fragment-6.glb",
+          "sha256": "32f0b2c985c5d394d9f60252e4038d2128d1f6988b070e153f279011e491092f",
+          "bytes": 4176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE15-fiction-archive-token-1.glb",
+          "sha256": "7a9ca487fc4ba2fccce752a8324fbf21a2d0e02d51de0dcb7ad1276d3d6e17a3",
+          "bytes": 34196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE16-fiction-archive-token-2.glb",
+          "sha256": "4b5fe239f96e9f0b205058492d17423e2e33fcd827c6a92491ed10ed90eebb4a",
+          "bytes": 38516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE17-fiction-archive-token-3.glb",
+          "sha256": "60a9a0ed4adb5c98c8ff9d6b3fcbdde11920a71cba462d26becf100ab694fa5e",
+          "bytes": 31984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE18-fiction-archive-token-4.glb",
+          "sha256": "7dcf9bd0f0a50618d965e36d6ca7895e889a2b20b3bd8d14c9e28163532663d1",
+          "bytes": 30592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE19-fiction-archive-token-5.glb",
+          "sha256": "8cc685ebda009af235828e15993033d3f48d2215d80ccdc5cf9f403f64e96fc2",
+          "bytes": 40624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE20-fiction-archive-token-6.glb",
+          "sha256": "453c15e7fbd679cf411d74dc3c2adec98df6cf5a68c4216fd958237050065b11",
+          "bytes": 31940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE21-old-closed-case-1.glb",
+          "sha256": "f8940e7705dfb6a99b8a905559db973d72cbb9a80c0119b9bb6427d717242a32",
+          "bytes": 11532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE22-old-closed-case-2.glb",
+          "sha256": "bf50452804c1192a4784791f3ef3ece980c5422db383122b8f60631c2def235e",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE23-old-closed-case-3.glb",
+          "sha256": "e6b0c1d9bb476323aac3e114ee9ba1c12e7db61a26fe899840ea94168c132f41",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE24-old-closed-case-4.glb",
+          "sha256": "87d20e7066852ed0c9309924d274ef0b782d40e6699d89959a0d858b309a8972",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE25-old-closed-case-5.glb",
+          "sha256": "6f20b7287201e3250effcf7110f0baf1cd638bdbbac4d96fbcd7c9395acf9541",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE26-old-closed-case-6.glb",
+          "sha256": "2df92abea2f4b82990eccebfd4abcf4635dd57889058a2ed1e2db1c5d179a694",
+          "bytes": 11528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE27-decorative-light-art-1.glb",
+          "sha256": "0906bfb0baa10953ee4bed471985d57c558c14222a2802ed516a6b3e72e03694",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE28-decorative-light-art-2.glb",
+          "sha256": "edd309285d4dbdffec9c7ec3407127ca99c37fc5cb2a9cf2ce76f82df4dc1972",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE29-decorative-light-art-3.glb",
+          "sha256": "0d5fee43a0fb7fcd1ea8828c4a095906bf56958d05ec48b01d157d6d4ce7223b",
+          "bytes": 4324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE30-decorative-light-art-4.glb",
+          "sha256": "3e0627f31b158bf704fec2678cbdb231855b579db3cad4625756460c8bff8b75",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE31-decorative-light-art-5.glb",
+          "sha256": "cfc2fa25af7fde9bac9f8c443a445eda7b0c7bd5964dbcfd97323ce56a95d58c",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24b-story-evidence/models/SE32-decorative-light-art-6.glb",
+          "sha256": "63107625392885ae83106caa5f71b22a1ebcafad321445d17a7686945e868fea",
+          "bytes": 21852,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "141-noir-industrial-vignettes",
+      "file": "packs/141-noir-industrial-vignettes.zip",
+      "source": "141-noir-industrial-vignettes.zip",
+      "description": "16 original violet noir scene fragments and visual pieces",
+      "validation": "16 native exact; 31/31 geometry probes; eight strict, eight cosmetic thin-wall advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1573330,
+      "sha256": "a1882008aaf573c69d793af56c115899a31c54eda9df7dfa0f62433858c59664",
+      "files": 82,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/NV08-brick-fragments.glb",
+          "sha256": "8be4c2faf6f873537a854733691ed66999fe3d5a5a9b90b1d6d37a12552ba47f",
+          "bytes": 23432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV13-arch-shadow.glb",
+          "sha256": "f887357addaa0f369d4798b89e22eda57e965a4f7e6eb7aa84ea4ed0302258f2",
+          "bytes": 516176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV02-ornamental-sculpture.glb",
+          "sha256": "cbb48b51c38cf3e4216607137f24a4861f5e9fae4f603e79f9dcfdb26c001205",
+          "bytes": 144296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV01-violet-lantern.glb",
+          "sha256": "41992253dd8cd82d096f13b59f1cee6d2ed2a376e6bc599fb7b2fba95cda8e0a",
+          "bytes": 7676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV03-distressed-sofa.glb",
+          "sha256": "65125855afc2c3d6f47dd31a11ee58dcac10c881948e42727f69e6010aabbbc0",
+          "bytes": 11904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV15-brick-silhouette.glb",
+          "sha256": "5874dfde1fdd3548ce5b3403bf708dfd4a64a03c627090e1285a3844e5f38889",
+          "bytes": 660264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV11-broken-frame.glb",
+          "sha256": "7d3e0fd1cdef99bde819ff8519e2b931db6e2f1a92228647c56c30f366c2b123",
+          "bytes": 9692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV16-midnight-room.glb",
+          "sha256": "4791174050c95b5f750d7f4c86ec95484b919b3fb0d88ee276aac0b8152a1a7b",
+          "bytes": 495300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV12-textile-hall.glb",
+          "sha256": "216d440c8a6c3569cae706d35387dac80004722006043887a2adb8ad1a50b63b",
+          "bytes": 577824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV06-closed-story-prop.glb",
+          "sha256": "b9d92193054cca2cfc477b32933ad2755a490fc2bce2564196dbee9f468a48ae",
+          "bytes": 5792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV07-arched-infill.glb",
+          "sha256": "b979a941a5fe7cf9d03fa6ed237708d6fdfc516af326dbee1a1146091256cb3b",
+          "bytes": 123016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV04-weathered-cabinet.glb",
+          "sha256": "323fdf2bbd89e8d27d9bb4d6dd773c61468ce21e22664ff3a321412d0d846b2b",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV09-distressed-stool.glb",
+          "sha256": "f5cfa3ddb86b3e50e6bae88dc43f13ea3c8bd8bbfa91b9ce69a3609b76eca6f9",
+          "bytes": 9500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV10-frayed-drape.glb",
+          "sha256": "7e422b8c4bfcfdf6a2da67dc17d4aad574b3dfec625edddbf2c0f86bc95764ef",
+          "bytes": 11540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV14-window-room.glb",
+          "sha256": "6caa49f7a8e30b0016546f90d73f0f187206dc0a67df7bbc2d20ba68850f318d",
+          "bytes": 370264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/NV05-plain-debris-bundle.glb",
+          "sha256": "d66753a57bad147ddd2509515bb39bbc0e089d57714915754097299c1e2d19c4",
+          "bytes": 9376,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "142-violet-foliage-scenes-part01",
+      "file": "packs/142-violet-foliage-scenes-part01.zip",
+      "source": "142-violet-foliage-scenes-part01.zip",
+      "description": "Three original fictional violet foliage cinematic stage compositions (part 01 of 02)",
+      "validation": "3 exact native reexports across parts; 6/6 geometry checks; decorative warnings only, no runtime",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2512385,
+      "sha256": "ad5e20c002f4e5c284a9c0e420d44edcad5a79f0fcb546285c037d7f47c8caee",
+      "files": 26,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "wave24c-violet-foliage-scenes/models/01-indigo-botanical-stage-fragment.glb",
+          "sha256": "ac90a81f91c9058e786ff6efbf4f41fcef03cfdd14a7a476670d0e58a4a92ade",
+          "bytes": 2012740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24c-violet-foliage-scenes/models/02-lilac-warehouse-theatrical-fragment.glb",
+          "sha256": "d412b92693e202b0e317b5b9d1720a8df5e6cf0f275a53fa19044adbf872fe2e",
+          "bytes": 2053780,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "142-violet-foliage-scenes-part02",
+      "file": "packs/142-violet-foliage-scenes-part02.zip",
+      "source": "142-violet-foliage-scenes-part02.zip",
+      "description": "Three original fictional violet foliage cinematic stage compositions (part 02 of 02)",
+      "validation": "3 exact native reexports across parts; 6/6 geometry checks; decorative warnings only, no runtime",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1150785,
+      "sha256": "fef1ce79abf78976a6534f50283170b3ad7b4f0e81232f65146139cc64f1b779",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "wave24c-violet-foliage-scenes/models/03-rose-violet-industrial-scenic-fragment.glb",
+          "sha256": "c9eed677f3124e67d465013ddca3349223628cba4b9521df21c9097396ea8334",
+          "bytes": 2055316,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "143-woodstock-working-corridors",
+      "file": "packs/143-woodstock-working-corridors.zip",
+      "source": "143-woodstock-working-corridors.zip",
+      "description": "36 original Woodstock period frontage, trade microdetail and three street studies",
+      "validation": "36 exact native; 108/108 sampled entry/ground/route; 25 strict clean, 11 cosmetic advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1835391,
+      "sha256": "2f7179523350502bfc0fa3140988735094f7a9a040a7417e04b6d1304416c81a",
+      "files": 160,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "models/WC15-shutter.glb",
+          "sha256": "aabaa15a9f6c8e80a1db3f4639407fb06f31358370bb8ec6ebf1d60c81f3f7a7",
+          "bytes": 23068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC31-repair-shop.glb",
+          "sha256": "f353f0ba9c2dd2ee8bac7e49b172ff0eae1e5f5a864d060c8f75031f4ba801fe",
+          "bytes": 132736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC02-sash-slate.glb",
+          "sha256": "1ee0033cee6661adef91ac3d83a41d75be8be858fb765dd373041f1d53d78e80",
+          "bytes": 7544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC22-raised-threshold.glb",
+          "sha256": "cc2629974a09521edba6fd5d42b3349b787e8a6f9af527f4367041e1b62e92e5",
+          "bytes": 3960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC27-a-board.glb",
+          "sha256": "34129b6e33e73fd20e0e74551e8fb1a3d559d4e98f6406383c53cfb5269cd78d",
+          "bytes": 7220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC36-street-section-3.glb",
+          "sha256": "4309578387b268d86cf585b704b6e0bfe616c5bc4122d37a745741301191ca87",
+          "bytes": 989808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC07-parapet-step.glb",
+          "sha256": "465d1f6b7d1569cf9e93618efe6d4888eba1ae81ebb2541232903e49a7e82a5f",
+          "bytes": 5776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC01-sash-ochre.glb",
+          "sha256": "40fabfc6ce6615fc65fde9d355d7b28b697e63167cfb80966a7ec49f472660bd",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC29-clothing-display.glb",
+          "sha256": "e15b22205da5f5da41bba1e4df14fc75b8e3fc5f8b525aee8657fc1e7e6d11ad",
+          "bytes": 8308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC08-parapet-square.glb",
+          "sha256": "a0cf2f849afb38bb5fd905b70e3b79d52cd26e2291854dd9d70c343e77a4a03d",
+          "bytes": 8636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC09-vent.glb",
+          "sha256": "98c807c42f8d0b1710d2a71493e4880b11e3147b26f3f9da57c3c61759504570",
+          "bytes": 8280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC17-sign-tea.glb",
+          "sha256": "693cabbef8dc85fa46eea8fe36e6296793d819f0bd54d476c107dae7f7298702",
+          "bytes": 48968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC20-art-panel.glb",
+          "sha256": "4c5e45a339cd0f82b51838feee216efc19d2f25f01af01462f243a907edc26db",
+          "bytes": 20200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC10-awning-solid.glb",
+          "sha256": "bfa415ec5070c698faa06bcebbc1689c85085c2d9441452f9b1d88f84dbb558d",
+          "bytes": 5668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC11-awning-stripe.glb",
+          "sha256": "64854c7ff6fc957be2a6bc67ee2a1767bb2adac8aa6889a835309a43415efb1c",
+          "bytes": 11792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC24-gutter-grate.glb",
+          "sha256": "4dd26009d8316d15fe2d9349e4ba16263b3655a9e88d14967e40b66c9d2ba135",
+          "bytes": 11172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC32-tea-shop.glb",
+          "sha256": "356443a2fdfd71d753604967b0aa9e1e7393a97926781560893338b533d5da01",
+          "bytes": 156728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC06-cornice-long.glb",
+          "sha256": "1cc9a2bd6aba81df8b4e0cea6cf94b5091d5416680901d44334a93164e8213b8",
+          "bytes": 14400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC35-street-section-2.glb",
+          "sha256": "06971c87f00ce7e105f6b18e5c9ef0d3fd051ea35ad7190b90ec84f75d3b2928",
+          "bytes": 919112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC13-shopfront.glb",
+          "sha256": "9cd27ffc7e858287f24d03fb380449e7f30770169c2050efd268dc1ef881c0a0",
+          "bytes": 9016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC26-paper-counter.glb",
+          "sha256": "640c7f0fa9cef1474013f997354cf921269ea6238f64d86c35e39ca9b6e5b79d",
+          "bytes": 13176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC28-frontage-planter.glb",
+          "sha256": "3dcd4c13c9eb8ba703a96a82a37e8580da52501e5f4ca177e91d365c151973dc",
+          "bytes": 44316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC12-transom.glb",
+          "sha256": "fe676673be9c48ca91f85a705810bca32d1ef755cf5378ee83a1bb5d1ea8e00f",
+          "bytes": 7928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC23-curb-joints.glb",
+          "sha256": "942c4f349df493123677720246d16b3c6e64a36d885b08d4b9f8959c56a19370",
+          "bytes": 5040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC05-cornice-dentil.glb",
+          "sha256": "46d6a3392bbd6cb639da9ebd9a04c697a35ae4795707ce422e4dac616ae27de1",
+          "bytes": 11160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC16-sign-fix.glb",
+          "sha256": "1564ee8002348322492d97a32130189c09c13f3687ca1a1508c4c969da57bc65",
+          "bytes": 34568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC25-paving-repair.glb",
+          "sha256": "1ea3e6024dcdf768a0749d19085ce763e303ff751d0adf211809bef830c86503",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC03-pilaster.glb",
+          "sha256": "8af7d8035e9c2841a2ea98875f0b23f5756c59f42c2157600aa0138af44a8d3b",
+          "bytes": 13708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC34-street-section-1.glb",
+          "sha256": "8868c1004899910f33f8eb8aea482391e2896a66b98a7f8b686ce15342e3f8b5",
+          "bytes": 942920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC30-trade-crates.glb",
+          "sha256": "caeeea75ff6095648f7ee408771d7fa3da65dd0761a06ba2c00bd6830a7b7133",
+          "bytes": 10828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC21-flat-threshold.glb",
+          "sha256": "78f9e9b763c44668dc81ea40034083399ba10f85723bc2c6f984ccb5f8ad50b8",
+          "bytes": 3560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC19-poster-column.glb",
+          "sha256": "c7637ad1b2601bdff47c1d5f036e6f548fdd284acbd3ece53bfc3ce2368406fd",
+          "bytes": 9024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC18-sign-print.glb",
+          "sha256": "3c4d93ab6285f005c29c942dfdf2fa30bc9f4b59b5d3e8ccaaa5459481a4b699",
+          "bytes": 78488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC33-print-shop.glb",
+          "sha256": "54a7da2c62b082bf722203b2a531baf14e21d880e6ca4c66c8176db2b0f42430",
+          "bytes": 275892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC14-portal.glb",
+          "sha256": "d6b27d37732712d1a732c620069531cd88e9484efc0e9460468c8fff8df0c9bf",
+          "bytes": 11176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/WC04-pilaster-dark.glb",
+          "sha256": "2a2ced4c2e741f8e3f6878891496c51493576aaf0650c7ce9fa140ffab30ceae",
+          "bytes": 14140,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "144-salt-river-workshop-edges",
+      "file": "packs/144-salt-river-workshop-edges.zip",
+      "source": "144-salt-river-workshop-edges.zip",
+      "description": "38 original Salt River workshop and industrial street edge modules and studies",
+      "validation": "38 exact native; 669/669 geometry checks; 36 strict clean, 2 advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1341938,
+      "sha256": "f02d127959bdb367fb04f927a9c3be631eb9e0f4a56d3dcab33b8552293592c0",
+      "files": 176,
+      "glbCount": 38,
+      "glbs": [
+        {
+          "member": "wave24-salt-river-alleys/models/SR01-brick-and-stone-quoin-pier.glb",
+          "sha256": "3d43590215a9a68679547977b4d3f3b1ed20f3ebea7d9ff7afd4eb232becb09d",
+          "bytes": 67732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR02-industrial-plinth-band-and-stone-coping.glb",
+          "sha256": "4261dbf1d59554ac9efb62bb724f2a8dc59f16da3cf2c4fab8bfd1ab201e8f75",
+          "bytes": 88536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR03-weathered-vertical-concrete-rib-wall.glb",
+          "sha256": "5f14fd5700a4cede6dc9e5cf721dbdf52332de25b9d5d33bae9b00996b07453a",
+          "bytes": 98456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR04-repainted-brick-lower-course-with-tile-remnants.glb",
+          "sha256": "118e4960f5caaae91551365fee6ba37cacf8e7180d0fc945d6e24ccc9ca6286f",
+          "bytes": 62696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR05-old-finned-parapet-crown.glb",
+          "sha256": "34ca52ec5b3eb0acc8a0ebbb580ebe32621581cb9bb35cdcd2569ce3a500d41b",
+          "bytes": 35668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR06-raised-asymmetric-ridge-cap.glb",
+          "sha256": "2834a3142630620b2bfe9ecbf72598672f84d00f90b0e2b02ed2cfd2f82d6475",
+          "bytes": 16552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR07-bent-old-roof-eave-edge-red-metal.glb",
+          "sha256": "fccf4613cb67499e988d394cf8f0c1990d41c47bd2316bd523a2e5a269304199",
+          "bytes": 12616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR08-repaired-deep-rectangular-roof-verge.glb",
+          "sha256": "0cbcd34f68bf0d5c7a193c1047bb1b3b802453df6ab78030771f12f8ee258316",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR09-timber-soffit-with-galvanised-flashing.glb",
+          "sha256": "83416f658d6192b15392d065b75cf55986a421c02bc02445875bd0a7373164d0",
+          "bytes": 10096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR10-small-high-sloped-projecting-hood.glb",
+          "sha256": "a28b4c5c7e6e3f9c5015b915bed2c3ba41c61142401469bea743e9fae299e109",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR11-rainwater-downpipe-against-painted-return.glb",
+          "sha256": "6b717c1ac3f2139eb4099b18bdc290ce49934560a480778d3b15bc4e1037394f",
+          "bytes": 18612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR12-box-rain-collector-and-repainted-drop-pipe.glb",
+          "sha256": "19921774cf944fb9029c0a81c442f4a0ace66d9ccb95400593da02238f3c7ed9",
+          "bytes": 13368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR13-circular-surface-drain-medallion-insert.glb",
+          "sha256": "c48bedd50143dae02c9c1e00e3b9163fec8c0268a6a6660b7d688d221685e0f0",
+          "bytes": 16924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR14-narrow-diagonal-slotted-service-channel-insert.glb",
+          "sha256": "405dae4c16bafc180feeae499ad129c8975f66ae4f6e7644f7aee364131dcfbe",
+          "bytes": 13332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR15-repaired-drainage-strip-beside-silt-fan.glb",
+          "sha256": "16d16a18df280c3adfed767ce88c1a8b78b3671a160df0c1d9179a84dedd76b6",
+          "bytes": 11632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR16-old-rectangular-service-hatch-slab.glb",
+          "sha256": "f5a1d47e71eb8fadba4856869264f525be329e8f20b1607e878aa003c11922a5",
+          "bytes": 12044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR17-repointed-stone-shop-threshold-slabs.glb",
+          "sha256": "5a04566f213cd1ba9394a84afcee5dfa1c84f9448f68ee6859b44b6c7c33d9e4",
+          "bytes": 56716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR18-commons-facebrick-apron-with-worn-nosing.glb",
+          "sha256": "7e1e36b389a75662ec856db57f98e37f8b43486627e755a61419f9f1e563f589",
+          "bytes": 63292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR19-level-workshop-sill-with-two-material-strips.glb",
+          "sha256": "0d75cef2e8372b7d679eb66063891ac5c21fadfe84ec087c4b89ddec3a1c052e",
+          "bytes": 19740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR20-rounded-patched-loading-yard-surface.glb",
+          "sha256": "65e8a1559bcfa2ae99f5e82e123e68464fb770a8fe053069fd4697ddd900b1de",
+          "bytes": 19236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR21-painted-service-yard-boundary-panel.glb",
+          "sha256": "e9886e7643335197a5b51b0c97da3004e938ee414d84b3d2010427fce8b6c333",
+          "bytes": 12624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR22-old-bar-and-timber-mixed-boundary-panel.glb",
+          "sha256": "f85cafcdd53134a9fd077f5a2562294ab8f478ad7edf62e6f982c0f4b172dce9",
+          "bytes": 12992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR23-short-repaired-loading-yard-rail-panel.glb",
+          "sha256": "823b9bb3f9e950171fe3917bb866e491dbaa889f361dc59fb3f751f3a2eb88c9",
+          "bytes": 11184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR24-reclaimed-timber-low-yard-edge.glb",
+          "sha256": "fb5f8e4adee1deb9a6f74d906c602e42c73a3676a5283258e6d4efdf4cbde828",
+          "bytes": 6120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR25-small-pavement-repair-work-table-scenic.glb",
+          "sha256": "5e9c036c7383aeed28da1ed1cd23cf35c2f4e0502631d2aa48ab98f16d4e0e2a",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR26-weathered-waiting-chair-with-cushion.glb",
+          "sha256": "53cff56d5608e8146a4e90c4e4e66ff1873c8d6f567c64d985c2c727532d1347",
+          "bytes": 8664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR27-two-seat-workshop-waiting-bench.glb",
+          "sha256": "14da823ccc98dba9346c7729eba46c190243343c1ee8068c510c49add82e6cad",
+          "bytes": 10468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR28-old-goods-repair-trolley-scenic.glb",
+          "sha256": "1f53791db87563e407187cd85572286493c0f99b6adaf0517fbc374ab7af8bf4",
+          "bytes": 12872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR29-stacked-salvaged-timber-samples.glb",
+          "sha256": "777691ffdb9170925a2bf70d4b2e8a02b85a7983474589e8799ff41e18c2b9ca",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR30-workshop-delivery-pallet-with-cartons.glb",
+          "sha256": "972bdecb15f33652aa01ddde78a24f12d84099ec8634b6ead17a36202b3496e8",
+          "bytes": 9024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR31-reused-planter-at-workshop-doorstep.glb",
+          "sha256": "3882e697ae29cd08757fa0c56c87b071724192bcf50bd1c7ff0ddea0f9c4785e",
+          "bytes": 24004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR32-small-service-courtyard-rubbish-receptacle.glb",
+          "sha256": "7e65232b1b481e92ec5e4b2dc6ec9f4943a4b6ea72b8fa88a195e28d83ae1d19",
+          "bytes": 10760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR33-original-painted-repair-workshop-plaque.glb",
+          "sha256": "fc97e12b9d7059a7d4eccfad38a378399313471e8cbe08e77306938f38f62be7",
+          "bytes": 47876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR34-hand-painted-mending-service-plaque.glb",
+          "sha256": "6c7a3b757a88f97e3bc71578c93cc4cb89e3f22ac4bff80dd22b710d84256c3a",
+          "bytes": 78304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR35-oxide-red-fictional-workshop-fascia.glb",
+          "sha256": "d44773999c6dbdc46e870158828481b3c3c439daf3ab3786d70cdc2f29b3a8e5",
+          "bytes": 48268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR36-layered-notices-and-paper-workshop-board.glb",
+          "sha256": "e16eb9181b1a7e88b6d66bd5e32a02fd6b2a59707c8fc27a5dd1e7ed51bb07b7",
+          "bytes": 12260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR37-working-repair-yard-frontage-study.glb",
+          "sha256": "3726b4a48ebf797611ba3bcf02e4e83a3d2c8380a990ac75fd87d5bed93d7c5a",
+          "bytes": 442188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-salt-river-alleys/models/SR38-mixed-condition-refurbished-workshop-edge-study.glb",
+          "sha256": "a5d1a6b9c719ff1bed7ddea0d4394a8d192870c8b5b3d4be59164bf2ad54677d",
+          "bytes": 414628,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "145-jozi-retail-corridors",
+      "file": "packs/145-jozi-retail-corridors.zip",
+      "source": "145-jozi-retail-corridors.zip",
+      "description": "45 original Gauteng retail corridor signage, notices, shutters and pavements",
+      "validation": "45 native exact; 1116/1116 geometry probes; 40 strict clean, 5 advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1727834,
+      "sha256": "f272f5ba74014051aa64cee62be9052a54273a86bdf65bcb6ecdbbf10120bac9",
+      "files": 194,
+      "glbCount": 45,
+      "glbs": [
+        {
+          "member": "models/JRC01-copperline-tailors.glb",
+          "sha256": "06c2e2cedaa0d2439b5d91b66fc08dd26b719ad8cde610f75d7e55f283ced3a4",
+          "bytes": 125508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC02-jeppe-stitch.glb",
+          "sha256": "f3dd0a3e32265d05a9ac6fdbfaaf627421b5e54ace6a9259019e1698aaaeb326",
+          "bytes": 153236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC03-daybreak-food.glb",
+          "sha256": "3b70e88f5792a96b2cc946afd4defa24e3d35952918bab13516b421d2bd1f84d",
+          "bytes": 109304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC04-loop-mobile.glb",
+          "sha256": "502d17bb03d4a3fd8e344d57826f318c5f9e1bc5fbde3be830de530178e5e054",
+          "bytes": 131272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC05-corner-thread.glb",
+          "sha256": "d544b2f5cbf36f9ff99565f7f3bb94b13605a3133afe4e28304b3705bcaf1e66",
+          "bytes": 107516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC06-goldleaf-hair.glb",
+          "sha256": "46edc5d5b759ea327dc8515943ac6c39ac6132cdbec153a04188871d34ad6dda",
+          "bytes": 136660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC07-mosaic-optic.glb",
+          "sha256": "dd7c6fc394d779579c404c57411be8b21386bc31ad8694cd2721a121f5d17ca5",
+          "bytes": 93800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC08-lime-line-shoes.glb",
+          "sha256": "8e05e9683c30494fa8d3cbfb0d672ab4e2d76da666a9aac97804ac48e64e9149",
+          "bytes": 120844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC09-city-pocket.glb",
+          "sha256": "b19c68af2bf1e59ff986e8cb50b0f1aceea2e398b82b7e3c00e348fdfffcab50",
+          "bytes": 168348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC10-second-bell.glb",
+          "sha256": "6ec7bcccea897f57a794d005edb87bc0e2488c8778e462dfffc693b112797992",
+          "bytes": 118292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC11-taxi-lunch.glb",
+          "sha256": "7dd0479e45e51637e313fd2392e5505257b8ab1b6331fea0d8b3afe0c4e84a6c",
+          "bytes": 144216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC12-sunny-side.glb",
+          "sha256": "18ce4d1b4c77c26b27488b7d0b1d63272a884c7d4cc635a33bc0dc126581a377",
+          "bytes": 122976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC13-opening-hours.glb",
+          "sha256": "9598b3035a439f1591cf1f6d476d1f7c3c1890215aa6b65962010a668184b82c",
+          "bytes": 83744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC14-queue-this-side.glb",
+          "sha256": "6b68ec504e240a547d1ad9ddaa541198d532e597d312cc5295b4b644f8a56291",
+          "bytes": 98496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC15-repairs-here.glb",
+          "sha256": "d2af47b5ac3f59ae3a1ce52d0fbedaeb867fe295fb5508f2d724b2e156c2fe57",
+          "bytes": 100304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC16-fresh-today.glb",
+          "sha256": "fb38de1ddedfe8d7043247aed23ef9691a59c34b63d79b3822a91c51964d12d8",
+          "bytes": 83028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC17-fitting-room.glb",
+          "sha256": "90eaf8d78b9903bbfa96685518a287e5091a1bcd16c76b72057002fe0b577c39",
+          "bytes": 92380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC18-please-knock.glb",
+          "sha256": "bd3f911abe97bfa0f1872891ee2251f98d7bc50db039dda0114c6c39c550d9c2",
+          "bytes": 91668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC19-card-cash.glb",
+          "sha256": "fab59183f2b340dce4dfc48281bd0e858712de0745189355bc2c05bcfbb87ec9",
+          "bytes": 73668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC20-collection-window.glb",
+          "sha256": "f9dc4c3dd42cfd8e9ba89b4267bd341d92c0ac616e1e560b0607e9bcb38d5101",
+          "bytes": 81588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC21-cream-closed.glb",
+          "sha256": "32708d4e503a7ca367f1218e7758e16c88a5a325cfa9b3cefd50a83e6cc8c414",
+          "bytes": 43952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC22-steel-worn.glb",
+          "sha256": "aeff8d85a545f067999b4cc32bcaefc8a1da806b99e7628335279116cedf89a6",
+          "bytes": 51532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC23-blue-patched.glb",
+          "sha256": "729b42ac9bf4354b889fcdee4ca1fc9f2ad8fd5924f65a273323413e48aaab69",
+          "bytes": 55700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC24-red-repainted.glb",
+          "sha256": "5a56a475216827f2b3ab8ff14424aae9121adfa179e6457fb725b80db8a39f00",
+          "bytes": 51164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC25-jade-half.glb",
+          "sha256": "1e4676ece7aa684f6ce2b407561c99d82c711a59b64040248cb0f73c3a3b2966",
+          "bytes": 32436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC26-sand-half.glb",
+          "sha256": "8108843646364627ed746745aceda7fdc42df0d4e9fb4e1d9f687f594c0e67cc",
+          "bytes": 29552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC27-graphite-open.glb",
+          "sha256": "72642b878b9e53de8f8214159698aac77302de15be0c872c6146704328a239e3",
+          "bytes": 11896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC28-silver-open.glb",
+          "sha256": "0a30ffd1274568b6a08cb58bf489aa45a5b77f370b3fe596475c4279a30ab78c",
+          "bytes": 11896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC29-clinker-paver-inlay.glb",
+          "sha256": "535f1b2f5ac1940c0931468d4d83e2e1cc4fba6eb1533fc87f72127a8c50ac4f",
+          "bytes": 33488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC30-mosaic-repair-panel.glb",
+          "sha256": "1c567b21d0b28aee0d8c44139d8096c44ccdf9a3407596cf3e615aa7b1b7f8ec",
+          "bytes": 24472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC31-cbd-cut-patch.glb",
+          "sha256": "75355b065fbbb9ada8c407baccd6f446b1a2e9009c35b3f3eb45965ba1652fdd",
+          "bytes": 4292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC32-twin-service-covers.glb",
+          "sha256": "f88cdb03c3707fb48d9ea9f643b314902b4ab178ae2f56a2754bbb7bfd7a0db2",
+          "bytes": 23688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC33-drain-inlay.glb",
+          "sha256": "35a8a62cc531aafe9abd84b8b2c9feafbc16df21c4f53761f02d4f3260fe1494",
+          "bytes": 11868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC34-crack-seam-panel.glb",
+          "sha256": "0556be0270a3617936b0381e6053151452bf70528cb62faaf132131a4d67fe0f",
+          "bytes": 5012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC35-granite-threshold.glb",
+          "sha256": "023b7ef413169e07d3a1c89770a0dfad2a5368e348282570da18834f9985677f",
+          "bytes": 3964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC36-mixed-repaired-pavers.glb",
+          "sha256": "672dff72300cff832ee00e6bf6794f022aa74724ab23d31ad45f82469bffd89e",
+          "bytes": 43224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC37-active-copperline-tailors.glb",
+          "sha256": "66766f6fe90fc4ffc9201a786145b8b5d976d4039babf3412afa824559a80d74",
+          "bytes": 360956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC38-active-daybreak-food.glb",
+          "sha256": "7b4d43c61de97e2418589cb172309d959c56f98ad3064f6b17c8769ac01ac30b",
+          "bytes": 345492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC39-active-loop-mobile.glb",
+          "sha256": "87ffcb1d4bcf22fbdca7b210be770faf866763e69104f2215a790386af9e62c9",
+          "bytes": 368916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC40-active-mosaic-optic.glb",
+          "sha256": "a9ba1ab4041db0db9480155e0668fcb23b123a3cde8681704e24ad1250514ea4",
+          "bytes": 331100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC41-garment-edge-display.glb",
+          "sha256": "8ee64bfdbddaf4efd3637bc8b166815d0022f415b47e1ea81d3bdef69615e17e",
+          "bytes": 11184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC42-produce-edge-display.glb",
+          "sha256": "05485e9e7980a51483a833ce41ff67eca82d929b3bcbc00b45eb850e110d79fe",
+          "bytes": 26264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC43-book-edge-display.glb",
+          "sha256": "fffccdddd78c3d55cb6147818540938959387b89e41b2521130a886b3d925547",
+          "bytes": 15144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC44-corridor-study-1.glb",
+          "sha256": "e75feb9b5801185f315d8853b38ff97d189217ab5cba28ad7249d8927f5e25f8",
+          "bytes": 774352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/JRC45-corridor-study-2.glb",
+          "sha256": "28d673b790970b2b99b75a2d7aca84af0b4e1aba9d4b81e4a6bab750e0455e71",
+          "bytes": 778680,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "146-durban-market-edges",
+      "file": "packs/146-durban-market-edges.zip",
+      "source": "146-durban-market-edges.zip",
+      "description": "38 original Durban trade and market-edge scenery with opening/closing studies",
+      "validation": "38 exact native; 570/570 geometry probes; 25 strict clean, 13 advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2114472,
+      "sha256": "0963ee63f8adf15244509e5ac8338f2812fecdcb49506486263f74d4ca565f33",
+      "files": 168,
+      "glbCount": 38,
+      "glbs": [
+        {
+          "member": "wave24-durban-market-edges/models/DM01-bridge-market-corrugated-shelter.glb",
+          "sha256": "194f67e4ece206b03baa57a3f93548fa5069a2e9adc645e030d715701cd2e6a4",
+          "bytes": 41424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM02-alternating-canvas-strip-canopy.glb",
+          "sha256": "843eb0b09f0e2d25c795d934adb78351e3bfa99f71e99b14a8890389f2dc70bb",
+          "bytes": 34220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM03-patched-seaside-market-awning.glb",
+          "sha256": "baec63967baf3d95e0ce5a3ab10435bd7c5d7f2d159692c092e41b20317be1bc",
+          "bytes": 53312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM04-shuttered-produce-bay.glb",
+          "sha256": "b3e5c19bc8cffc4645e86261e3378e0b74bd031591d7544baa5fc2c1d678c2fb",
+          "bytes": 19816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM05-shuttered-fabric-bay.glb",
+          "sha256": "911c4134a35e66f8f4f119ae8270cdc372fce0b49caea43532267c034b19efbb",
+          "bytes": 19788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM06-wide-fresh-market-bench.glb",
+          "sha256": "767236d636d8223ed9f71e5878b200d4f15a294b1384d45d9b5769c93b40be9c",
+          "bytes": 17648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM07-lower-market-shelf-table.glb",
+          "sha256": "c31d8f32fc3482238c057b35f771d67a07306b5a7729a857f12d32020962b2ed",
+          "bytes": 20528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM08-narrow-packing-counter.glb",
+          "sha256": "81f2a4c4c00163362e4296f651308ae61c0c2affda3214add214bcfdc7a674c4",
+          "bytes": 14772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM09-paired-stacking-produce-crates.glb",
+          "sha256": "c1a3cffad64aa563c860f8ddee88fab98246379380d61b99e5d6bb4495b5a795",
+          "bytes": 31696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM10-single-empty-weathered-crate.glb",
+          "sha256": "54e04c237b683d69e0065556ec0ddaef7c506d81cd069b1b4f619e444681f291",
+          "bytes": 16200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM11-citrus-crate.glb",
+          "sha256": "738c9ee1dcbfb3e73e75cd0a574c39c559b52ba31c9e7deef452c566a0b090fd",
+          "bytes": 163972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM12-potato-crate.glb",
+          "sha256": "356e7f50eefd2843370f7cee0dc4f15a05b4e693e3a8369483f0b5541a06862e",
+          "bytes": 127264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM13-mixed-red-fruit-crate.glb",
+          "sha256": "ba93c910a1164067c9c765b1acefe6edf4f0e1d5c508535175bb5a25282cc2b7",
+          "bytes": 162532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM14-onion-crate.glb",
+          "sha256": "f884865f5422c2633d79e727c169d28c3cfcfa1ac1e95f85ce751043bddd3cfb",
+          "bytes": 162240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM15-mealie-crate.glb",
+          "sha256": "8eff2a8cb43df212f97aa30dfd367b0d08827af9e8e2efca8b55e48f4c59bb6b",
+          "bytes": 202804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM16-decorative-lime-ball-tray.glb",
+          "sha256": "09208ba13bd87d1c02767e7a0a4a54acdab0a3674191f8693bceacd785e335fc",
+          "bytes": 130000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM17-stacked-burlap-stock-sacks.glb",
+          "sha256": "03b5e92b5cfa4997f3f0cb78f35c549b119f6b4ddbd4185c9499607b34bd34f2",
+          "bytes": 59520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM18-dry-husk-and-mealie-tray.glb",
+          "sha256": "ffab47524abf564f0298ac18151c05f923b2a8c8f3ab000b828c0812a3370406",
+          "bytes": 32408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM19-half-empty-fruit-sorting-tray.glb",
+          "sha256": "be60fc3ccd226c19f79bceb9e7b7cb54b716278e8614af826027b0efb6d62ec1",
+          "bytes": 55440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM20-lidded-wash-basin.glb",
+          "sha256": "c01294569163da17b93860292562d733e385727ed3706193af42259895f84289",
+          "bytes": 31828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM21-open-nested-wash-bowls.glb",
+          "sha256": "594932da807b95109c4b26ce12a0c52002837db0162bb6e5a1fe156d4222b5c5",
+          "bytes": 54932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM22-broom-with-dense-bristles.glb",
+          "sha256": "cd63c1e3869914a8216e49daf7fbfc1cca7e96d6a0428489cea2e092206d6d91",
+          "bytes": 43960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM23-upright-cleanup-trolley.glb",
+          "sha256": "4636d60d6da66620371ff53f6944f24a01a2fcee223c0209f659aec0ccdc0e37",
+          "bytes": 31152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM24-after-hours-stacked-benches.glb",
+          "sha256": "41d3da8a5a2bdfe73d58c78ca6f8d6ed82b09257961aacd6e69c86a6eca374b6",
+          "bytes": 28108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM25-folded-canvas-roll.glb",
+          "sha256": "03756b5a2f0d05be6a05a537b09ed9c4b70b06f60ca32d1011c3d9d3b7786140",
+          "bytes": 36284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM26-hanging-cloth-sample-rack.glb",
+          "sha256": "0859fa92513699ae1767ef96a12f669280cfe92962bc1865c00a4739703a3d73",
+          "bytes": 14796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM27-beadwork-colour-sample-tray.glb",
+          "sha256": "d8ed5f05ac1bc0da040e3b1f100e6c444aff42a889df0768bf55d6d892b31cd7",
+          "bytes": 177928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM28-woven-display-basket.glb",
+          "sha256": "9f93c200b5488b103f3a61de447c598114ae76891f8efa344e8dc63a64bdaf24",
+          "bytes": 186496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM29-two-differentiated-woven-baskets.glb",
+          "sha256": "3c9335c21342561ebce35c427e7fd193b99e5d894e271c03518cdf5f9fe2333a",
+          "bytes": 371540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM30-covered-notice-board.glb",
+          "sha256": "9658041ec622fccf0b313a51f5f15ef281f998201d7da6dab4328ef55831a536",
+          "bytes": 28828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM31-counter-price-marker.glb",
+          "sha256": "0452b6ae06b6c53eb8a5c5964fef1d8299d0de55e3bd6e59baf9efa61bffad0a",
+          "bytes": 13680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM32-flush-stormwater-grate-insert.glb",
+          "sha256": "dc9d0c413bfa20cc7ce2dfe4f78e2526c11e887d7a95911cef86793c03a4b4fe",
+          "bytes": 11184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM33-low-market-queue-rail.glb",
+          "sha256": "f42ee1c5f3d66acfea6568d3fe0abe19ebb8815dbe90f25a07cea989e06f6b16",
+          "bytes": 8116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM34-patch-painted-market-bollard.glb",
+          "sha256": "4b204f46fd5973ed7bd794e4e4f3c6b16680dca1aaacc923cda0fdd456b75c29",
+          "bytes": 11032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM35-closed-counter-cloth-cover.glb",
+          "sha256": "6eeac3c2b358888c8be6d3a126a6439e270123b48911daa8f93819bd1d14ee6e",
+          "bytes": 17304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM36-neat-cleanup-crate-rack.glb",
+          "sha256": "b1228b06ed7dd6d410e7da3133db475f13a5f1614fd7a94361d57832dcca3f56",
+          "bytes": 40692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM37-fresh-market-opening-edge.glb",
+          "sha256": "7b0a9c821f3a1b006ae4dc3c38fcc37e62ccb98ad0e93188c6b4d8044ab3affb",
+          "bytes": 2064444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-durban-market-edges/models/DM38-market-close-and-cleaning-edge.glb",
+          "sha256": "5cb4a36a8d7d77afc01baf3d5b910348a0f48bcad1c1cb17cb8c5dfc005043ad",
+          "bytes": 545376,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "147-street-service-patina",
+      "file": "packs/147-street-service-patina.zip",
+      "source": "147-street-service-patina.zip",
+      "description": "42 original region-aware maintained and worn service hardware exterior art",
+      "validation": "42 native exact; 84/84 geometry probes; 15 strict clean, 27 advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1163633,
+      "sha256": "c0e4bf81021a12ded20a17d0f99ba2b41422f4f4fb65bf00f15434740eb3b691",
+      "files": 194,
+      "glbCount": 42,
+      "glbs": [
+        {
+          "member": "wave24-service-patina/models/SP01-closed-meter-cover-cape-restored.glb",
+          "sha256": "1f11c0b91a601819ec08fee78afae51224feabe40aa3329f42d0d60d25e538de",
+          "bytes": 50336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP02-closed-meter-cover-cape-weathered.glb",
+          "sha256": "63981a0866da759bf84bf0b19f961925b6cf89136ad7019cef1433479c88a1d2",
+          "bytes": 54772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP03-closed-meter-cover-jozi-restored.glb",
+          "sha256": "b1753d7a0e16b4601006c851abaa017c3a8922508b7178e52134838527969d4f",
+          "bytes": 50916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP04-closed-meter-cover-jozi-weathered.glb",
+          "sha256": "f49cc818fafa5d23a02d8227d19b14f8d49ad2fcf7505259c912211142268779",
+          "bytes": 55492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP05-closed-meter-cover-durban-restored.glb",
+          "sha256": "441541aae2ba2dee06941bba139da1d4eb0d85945f395c2e345b6d73d16af028",
+          "bytes": 54132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP06-closed-meter-cover-durban-weathered.glb",
+          "sha256": "8e78e975ffc2e34e10f49e038c38e009700c9f4b07ef12d55edfda21fa39ddc7",
+          "bytes": 58796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP07-closed-service-cabinet-cape-restored.glb",
+          "sha256": "c1eb0f1ffc4a005dc23368e51af06fcbfac3841bb0e13b12d062eb32aa6e3082",
+          "bytes": 9428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP08-closed-service-cabinet-cape-weathered.glb",
+          "sha256": "8f19d7335ab0cb374565705c3d83a8e5d09ef0f8baff9724b630b64271416b04",
+          "bytes": 9780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP09-closed-service-cabinet-jozi-restored.glb",
+          "sha256": "aee86c80891fffbf3c92b65eb2213383a10223fb7d1650b5fade50ef4ec5c888",
+          "bytes": 10496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP10-closed-service-cabinet-jozi-weathered.glb",
+          "sha256": "40d960fedafc7b62c86555fe4ec52484ae2b2f1155fc625fdd849b5cb544765c",
+          "bytes": 11220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP11-closed-service-cabinet-durban-restored.glb",
+          "sha256": "13791da1ff27b5d543a77d7444379b0ce5414fe5066487c1cb02e6c7ff7e8817",
+          "bytes": 10868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP12-closed-service-cabinet-durban-weathered.glb",
+          "sha256": "e0c5436f6bc000d9fd4cc6d802a4778561e3479c9a32090ce9068e1ec8057310",
+          "bytes": 11220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP13-reinstated-pole-foot-cape-restored.glb",
+          "sha256": "e99440647cc58bf72c7b300b854aec0951a3b0494348f51ae5658b354eef90dc",
+          "bytes": 18572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP14-reinstated-pole-foot-cape-weathered.glb",
+          "sha256": "65a7d439220515152a3a4c6ddd18655671b64f8b25e685b8236200ffc3d1f1ad",
+          "bytes": 19392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP15-reinstated-pole-foot-jozi-restored.glb",
+          "sha256": "52ecc262dc2e7325a67f0d46d014c688606d40dd0eca4168aaad4d72803e7c4e",
+          "bytes": 19340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP16-reinstated-pole-foot-jozi-weathered.glb",
+          "sha256": "207cc66f44eea28e7296b08d567724e8260f46f92a820450c5570797d6654d87",
+          "bytes": 20016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP17-reinstated-pole-foot-durban-restored.glb",
+          "sha256": "7230531300729efbf3965a7040b83f0345ff25ae8e90533366adb1380f63df3a",
+          "bytes": 24284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP18-reinstated-pole-foot-durban-weathered.glb",
+          "sha256": "255c053ac21a0fb6823e034a6ed444581c229aad80ef00906bfb7ca00746b6ed",
+          "bytes": 24908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP19-curb-repair-interface-cape-restored.glb",
+          "sha256": "63619abcd265b096d884f654cb41c41d41d64adddf68e280d97fdc71c69bb2b2",
+          "bytes": 16480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP20-curb-repair-interface-cape-weathered.glb",
+          "sha256": "8cbe0d0c1679575bd270f613c54b648dea42ef1647f681950bcfab03f2e9bc67",
+          "bytes": 26492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP21-curb-repair-interface-jozi-restored.glb",
+          "sha256": "2b0270a3b55ce619f66f49775727fc1302a0fe198852841658f3c169d72bb4fe",
+          "bytes": 21128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP22-curb-repair-interface-jozi-weathered.glb",
+          "sha256": "e2bee0091e5f53c53350e02c46d63a8058c836ebf52086c7a11349c2be92f0cb",
+          "bytes": 23956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP23-curb-repair-interface-durban-restored.glb",
+          "sha256": "6562f26f821edc440f74ef35aea847dfbeb2fdc6f1ef5cb8a8ae8ffa232f2644",
+          "bytes": 18588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP24-curb-repair-interface-durban-weathered.glb",
+          "sha256": "09adff7f5dc836e1dc6cdb0a2f09aae010bc8e7654b2b8dee0e7f8cd898962ea",
+          "bytes": 28652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP25-parking-separator-cape-restored.glb",
+          "sha256": "5927e51dbb836b30b2232957ee273d585799efd4d8cfc57541e70be4dc63f5bd",
+          "bytes": 4184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP26-parking-separator-cape-weathered.glb",
+          "sha256": "1c0f56add9b9d885a4b35868e799612698e232fff264e176ae03ee47b2260806",
+          "bytes": 4188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP27-parking-separator-jozi-restored.glb",
+          "sha256": "8b058e9458497ef025a1e746ae50af1e41472c397676fb56d608d20a7c050d60",
+          "bytes": 5432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP28-parking-separator-jozi-weathered.glb",
+          "sha256": "f19702c76035b540954114ccc24a1869f9f54c4e67d348ae6091fb2a0d407b30",
+          "bytes": 5432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP29-parking-separator-durban-restored.glb",
+          "sha256": "910b0f51f51b27027cfdac7838eb75c4c7027b07d9b9fc4e7404e3a5ef1ae59b",
+          "bytes": 15116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP30-parking-separator-durban-weathered.glb",
+          "sha256": "6937abf7e1e575001af237ac0dfbee1b2e8c5946996174dee26e38e73e47bcec",
+          "bytes": 15120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP31-drain-contact-surround-cape-restored.glb",
+          "sha256": "094716be1c4262375b5dceec3140ba4c000765808739f34eaf3d798e1d5b5fa9",
+          "bytes": 13768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP32-drain-contact-surround-cape-weathered.glb",
+          "sha256": "c80e556ba93ea7bfa2424ac17fc517f787f18076be810617fc4608095940fb30",
+          "bytes": 22384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP33-drain-contact-surround-jozi-restored.glb",
+          "sha256": "29b255546810a14347a1adac7afd0d9bf11d405ca588e254eec9b7514a0f79d4",
+          "bytes": 15816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP34-drain-contact-surround-jozi-weathered.glb",
+          "sha256": "f2b46f67866d0b7f3ff4a909e4e50c908142a2b57934388490cb3eea257b3ffc",
+          "bytes": 23824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP35-drain-contact-surround-durban-restored.glb",
+          "sha256": "6211fd2d68b5f187bc027c7adf42fb95c187abe41d2f86da086d8c447f80816f",
+          "bytes": 16880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP36-drain-contact-surround-durban-weathered.glb",
+          "sha256": "d288e726766f4fab121799d998d916e945732336c68b83bf919312983032ced3",
+          "bytes": 25732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP37-service-edge-furniture-cape-restored.glb",
+          "sha256": "91c678081ea321250bd5229f8218ac7973ce41ed4057799660152ff1d0414f15",
+          "bytes": 22256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP38-service-edge-furniture-cape-weathered.glb",
+          "sha256": "85e6ad4f8b8214df93a01a57d446b7d9f79959d903f833c6d653e6bfff5bcd99",
+          "bytes": 5804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP39-service-edge-furniture-jozi-restored.glb",
+          "sha256": "1f3c9660a5f174d1a77bab82d186e9d7f67140e6771a989b25f8cd403f2b43e2",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP40-service-edge-furniture-jozi-weathered.glb",
+          "sha256": "7629a448a91b68c6328554505dc9ebbbddee08df7bd71d50acb578ad06b3950d",
+          "bytes": 6896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP41-service-edge-furniture-durban-restored.glb",
+          "sha256": "36a6e754da1256bc8cb7ecba6dc940f8431c9f56788ea70c2027688021f3fe06",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-service-patina/models/SP42-service-edge-furniture-durban-weathered.glb",
+          "sha256": "7263277407cec433d0c792b96f223af883558c61f9434af53614b28d3516a5e9",
+          "bytes": 13252,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "148-working-industrial",
+      "file": "packs/148-working-industrial.zip",
+      "source": "148-working-industrial.zip",
+      "description": "40 original lawful working industrial and freight/repair interior scenery",
+      "validation": "40 native exact; 63/63 actual geometry checks; 28 strict clean, 12 advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 963570,
+      "sha256": "7790d8677de57aa367129fa5014b0c2aa40568d954ae15f56ed1ebd8bf6b4d5c",
+      "files": 178,
+      "glbCount": 40,
+      "glbs": [
+        {
+          "member": "wave24-working-industrial/models/01-local-repair-workshop-cutaway.glb",
+          "sha256": "78821608b2a9d783379e4d8a89840f2618ad62bf8fb65bc1b2e9e7d58c03e5e5",
+          "bytes": 165444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/02-freight-dispatch-furniture-cutaway.glb",
+          "sha256": "6c92cea166804128c6d81df1406cd25267eccf526fcb2c4544a1dd8f1ef7e2a8",
+          "bytes": 222740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/03-heavy-timber-and-enamel-service-bench.glb",
+          "sha256": "85bc491073ee699210f97934ba56b637515326b27caf1f033f1f029c12e19931",
+          "bytes": 22404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/04-clean-broad-steel-worktable.glb",
+          "sha256": "f83b6098c833bcc39978e3411947a27c1b637a419049604ed387ef00e202eb7f",
+          "bytes": 9748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/05-repair-bench-with-closed-drawer-pedestal.glb",
+          "sha256": "f08d755db409949f479fda31b265a845b01a61dc037c015e74397592a630b458",
+          "bytes": 42244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/06-worktable-with-empty-perforated-panel.glb",
+          "sha256": "5891ae70e3d36a03c1ded1e0951053f8d55ceb66265144d88b723033edd845d1",
+          "bytes": 84964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/07-low-wide-worn-packing-table.glb",
+          "sha256": "dc195f1ee310f1ca6dd96d2bf87bc39973f8f699599b73c413eb2861a3d0e0b2",
+          "bytes": 22372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/08-twin-faded-steel-locker.glb",
+          "sha256": "bb0e644c142bc396892cad1dd7e54f08fdff3b502bb7504015e3c1b27976bdc2",
+          "bytes": 27072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/09-tall-blue-refurbished-triple-locker.glb",
+          "sha256": "11c04ecd562ed7c58d54b40aefa52c0ae80d0e568e7c7bac58274939d1c153a7",
+          "bytes": 18396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/10-mustard-short-utility-cupboard.glb",
+          "sha256": "bf8b34f9ec878e530e8f0677c825f694e9d4cfece3c322d3c41fc7b450fdcd71",
+          "bytes": 27052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/11-red-rolling-drawer-chest-silhouette.glb",
+          "sha256": "f86974f30835e6a573aeb6dfce8384ea1074372a5a73cecf63128456ffabee94",
+          "bytes": 24188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/12-cream-shop-office-drawer-chest.glb",
+          "sha256": "cf2d4b7cb86ea87ff818af9bdbde0152a0ffc8bb303cd9f26eaa5eaf94bdf109",
+          "bytes": 9020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/13-industrial-open-three-shelf-bay.glb",
+          "sha256": "0df653c344ff9127ed8d7133a9f6077861536dacfec631f4650a267626b43d64",
+          "bytes": 74412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/14-tall-narrow-maintenance-shelf.glb",
+          "sha256": "6b3b1e8c08026b70d68d023387a28c1fd5a5cd0502cf3838134fa51a629427b5",
+          "bytes": 39644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/15-worn-mustard-stock-rack.glb",
+          "sha256": "56798635edf5605f9d2e0bb4baa15ee7d09a9da0c982c20cdcb43d96c73c12cf",
+          "bytes": 88520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/16-enamel-low-parts-shelving.glb",
+          "sha256": "85399476707260f074c0b2a1e529c9ed7f2e2da85c47bc3b7a5b1655eb0f4e0c",
+          "bytes": 37888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/17-large-worn-freight-pallet.glb",
+          "sha256": "56bc1b76de15ee63248550f0639e9ee0e9e4348455792ddef4cdcc6c14418f47",
+          "bytes": 12248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/18-lightweight-clean-timber-pallet.glb",
+          "sha256": "538d9c9a8b94e9a962075469f312fa2b512d03f94d56f7ff85cf10ca04bc02d8",
+          "bytes": 7916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/19-large-scuffed-boarded-crate.glb",
+          "sha256": "1e233e9d2171b3c8e97361f8363e135e4c9c62b6be62764b5f136b6581735e59",
+          "bytes": 17384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/20-open-timber-crate-body.glb",
+          "sha256": "60d13aa197bcf890cfce3814322224e5d4564dfc78304febb9a691cc689459ce",
+          "bytes": 11172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/21-shallow-blue-open-parts-crate.glb",
+          "sha256": "2a61356d89a81071d1d42bf142305781778c9aed0e6b9a3fecfa435500bc082b",
+          "bytes": 20596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/22-plain-freight-crate-stack.glb",
+          "sha256": "44bba59f438ec07855890d6e1884589c9623a147b5c2712d07f603bb67a4572a",
+          "bytes": 24184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/23-enamel-maintenance-two-tier-trolley.glb",
+          "sha256": "bbe0788fbb08c04b17b650bd47ab12fa07139bb4c308230efde82afffc078122",
+          "bytes": 27220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/24-mustard-wide-service-cart.glb",
+          "sha256": "d30b140f665c29be11e6d52219137da8b7ecb30d793eb3cc5bf7a4542ef834e2",
+          "bytes": 27192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/25-short-steel-workshop-dolly.glb",
+          "sha256": "1b1eed41120ceb32e84baee980ea6d51e0bce7103a31d9e9099902935a5dac4b",
+          "bytes": 26160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/26-blue-hand-trolley-silhouette.glb",
+          "sha256": "415ca9b3dc647dfdf53d8d82f98f5f7c2e4c1fc54867f26e911ce945eff64b87",
+          "bytes": 15596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/27-worn-enamel-hand-trolley-silhouette.glb",
+          "sha256": "9d4fab9cee21cc29d06b390e01b841cbd85b6321b16e62d59d3fab503d651e28",
+          "bytes": 16688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/28-closed-faded-blue-service-machine-shell.glb",
+          "sha256": "a8fee983a7fd065cdec7a2a6804bbcee3a1feac42db677ca52b1ad080ed306d3",
+          "bytes": 6524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/29-old-oxide-workshop-machine-housing.glb",
+          "sha256": "7636ca9c247ee698e652654385f8e797482608e3787b64c0c972284fa15d4f78",
+          "bytes": 7240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/30-industrial-low-bench-service-enclosure.glb",
+          "sha256": "cc6214de248ddf621a4b14f170e72815af2616c3064d055897fbc7dba1c51fd6",
+          "bytes": 6148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/31-retired-finned-service-appliance-shell.glb",
+          "sha256": "2e791f56428f7ee7865da47d457a5c005fae98679838f427a42a3339ec499282",
+          "bytes": 10220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/32-closed-portable-toolbox-red.glb",
+          "sha256": "5d06ac83434a2df29dbaceff478f541a7c47154d927862527ee0fc30bf66ed8c",
+          "bytes": 6148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/33-closed-portable-toolbox-enamel.glb",
+          "sha256": "c2dd5a93ca4445cd5dcbf376827812ee93c3a4ba59409c8c19e2297029c9b013",
+          "bytes": 7240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/34-closed-cleaning-pail-and-rag.glb",
+          "sha256": "1febf45a3228e2e561a1bb6a3a4bfee5039c6872316738047f6ac282eda9f68c",
+          "bytes": 9292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/35-industrial-floor-cleaning-brush.glb",
+          "sha256": "a862535f27289f48f421623449adeb1fea3c49edd430aedc48aaea7f39687365",
+          "bytes": 4644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/36-utility-cleaning-cloth-and-bucket-cluster.glb",
+          "sha256": "525cee8760f572a819fc9f84c7757002e1f0e33e8c9ded25458bea6c9d5fd4f5",
+          "bytes": 9304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/37-dustpan-and-brush-visual-set.glb",
+          "sha256": "3bf46f78c1953d6899c31b0c6925265459475fba29b1b693c5de73056452ada5",
+          "bytes": 6508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/38-folded-brown-packing-paper-and-tape.glb",
+          "sha256": "4317233dd57543490093a5e85683b36ce5a820a49ef3e3c1e57e7ad170b8ecc1",
+          "bytes": 8704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/39-public-workshop-threshold-and-painted-apron.glb",
+          "sha256": "dccb2900f87b9e877b63816ed45636b7ef9942b3de140001446568bceaa2440d",
+          "bytes": 5416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24-working-industrial/models/40-public-workshop-waiting-perch.glb",
+          "sha256": "8cf598ef19c45a57089a6e30c9df1f96027f52709132079cef70f2a74f6b3985",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4927,
+  "glbTotal": 5259,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
