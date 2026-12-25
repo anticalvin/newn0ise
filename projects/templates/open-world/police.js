@@ -2,6 +2,7 @@
 // (data/world/za/police.json, built by tools/build-police.mjs). Crimes the player commits (hitting people with a car or fists, shooting, wrecking cars) raise heat; heat is shown as
 // stars; at 1+ stars patrol cars leave the nearest station, drive the real road graph to you, and their officers (rigged Core fighters in navy) get out and chase you. Leave them behind and
 // the heat cools off. The pure parts (heat, stars, station choice, waypoint following) are exported and tested in node; the cars and officers are the thin three.js and Actor layer.
+import { Trail } from './chase.js';
 import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
 import { Shooter, struck } from './armed.js';
@@ -41,7 +42,7 @@ export function sightline(w, ax, az, bx, bz) {
 }
 
 export class Police {
-  constructor(world) { this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 };
+  constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 };
     this.mat = { body: new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 }), band: new THREE.MeshStandardMaterial({ color: 0x14284b, roughness: 0.6 }), red: new THREE.MeshBasicMaterial({ color: 0x551111 }), blue: new THREE.MeshBasicMaterial({ color: 0x111155 }), glass: new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.2 }) };
     this.geo = { body: new THREE.BoxGeometry(1.9, 0.75, 4.7), cab: new THREE.BoxGeometry(1.7, 0.6, 2.2), band: new THREE.BoxGeometry(1.92, 0.3, 4.72), bar: new THREE.BoxGeometry(0.5, 0.14, 0.3) };
     this.off = world.sim.events.on(e => this.crime(e));
@@ -84,7 +85,7 @@ export class Police {
       } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = ahead(u, r ? r.map(p => ({ x: p.x, z: p.z })) : [to]); u.plan = this.t; } follow(u, u.path, dt, 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260) this.remove(u); }
       const y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
     }
-    this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
+    if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
     { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: this.unseen || 0, met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
     if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
@@ -98,6 +99,8 @@ export class Police {
     if (hid && w.home?.visit && w.home.known && w.home.known < 150 && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* somebody told them which house: they come to the door (household.js) */
     if (this.seen) { if ((this.unseen || 0) > LOST) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost sight of you · stay hidden', 2600); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
   }
+  /* the way round for an officer with something in between: along the path you took; null when they can come straight at you */
+  way(o) { const w = this.w, T = this.t; if (w.home || w.driving) return null; if (T > (o.wayT || 0)) { o.wayT = T + .35; const x = o.who.x, z = o.who.z, open = (X, Z) => sightline(w, x, z, X, Z) && !w.cover?.between({ x, y: w.groundAt(x, z) + .7, z }, { x: X, y: w.groundAt(X, Z) + .7, z: Z }); o.way = open(w.walker.x, w.walker.z) ? null : this.trail.next(x, z, open); } return o.way && Math.hypot(o.way.x - o.who.x, o.way.z - o.who.z) > .4 ? o.way : null; }
   /* a car whose officers are all down brings nobody: another one is sent */
   spent(u) { if (!u.met || !u.arrived) return false; const mine = this.officers.filter(o => o.u === u); if (mine.some(o => o.alive)) u.live = true; return !!u.live && !mine.some(o => o.alive); }
   /** a blue lamp, a sign and two parked patrol cars at every real station near the player */

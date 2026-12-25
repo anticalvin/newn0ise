@@ -157,7 +157,7 @@ export class Brawl {
       if (hit) { this.confirm=.14; this.stats.hits++; if (hit.kind === 'ped') { const was = hurt.get(hit); if (!was || !vital(was.zone) && vital(zone)) hurt.set(hit, { zone, n: (was?.n || 0) + 1, at: hp, d }); else was.n++; } else { W.aim.struck('hit'); hit.stopT = W.sim.time + 2.5; hit.panic = W.sim.time + 14; } }
     }
     for (const [a, h] of hurt) this.shotPed(a, h.zone, Math.atan2(h.d.x, h.d.z), D.dmg * Math.min(3, h.n), h);
-    W.cover?.brass(mz, p.yaw, this.weapon, p.y); this.flash.position.copy(mz); this.flash.intensity = D.quiet < 1 ? 1.2 : 6; this.panic(p.x, p.z, 45 * D.quiet); this.report('shot', p.x, p.z, 0.8 * (D.quiet < 1 ? .6 : 1), 60 * D.quiet, 10);
+    W.cover?.brass(mz, p.yaw, this.weapon, p.y); this.flash.position.copy(mz); this.flash.intensity = D.quiet < 1 ? 1.2 : 6; if (!(D.quiet < 1)) W.wits?.shot(p.x, p.z); this.panic(p.x, p.z, 45 * D.quiet); this.report('shot', p.x, p.z, 0.8 * (D.quiet < 1 ? .6 : 1), 60 * D.quiet, 10);
     W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + (0.15 + (D.pellets > 1 ? 0.15 : 0)) * D.steady;
   }
   /* Hit points, knock-back and knock-downs for pedestrians. Everyone starts with 100. Every hit shoves the person back along the line of the blow (a.vx / a.vz, applied and decayed in sim.js);
@@ -225,7 +225,7 @@ export class Brawl {
     if (typeof A === 'string') A = STRIKES[A];
     const end = A.role === 'finish'; if (a.rig) return this.struck(a, A, yaw, end ? .4 : A.role === 'link' ? .1 : .03); this.hurt(a, { dmg: A.dmg * 1.4, push: A.kb * 1.9, fell: end ? 0.4 : A.role === 'link' ? 0.15 : 0.05, crit: end, yaw });
   }
-  panic(x, z, r) { if (this.w.life?.gyms?.bout) return; const T = this.w.sim.time; for (const a of this.w.sim.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; if (Math.hypot(a.x - x, a.z - z) < r) { a.panic = Math.max(a.panic || 0, T + 10 + Math.random() * 6); if (a.kind === 'ped' && Math.random() < 0.5) a.dir = -a.dir; } } }
+  panic(x, z, r) { if (this.w.life?.gyms?.bout) return; const T = this.w.sim.time; for (const a of this.w.sim.actors.values()) { if (a.tier !== 'near' && a.tier !== 'medium') continue; if (Math.hypot(a.x - x, a.z - z) < r) { if (a.trip?.kind === 'fear') continue; a.panic = Math.max(a.panic || 0, T + 10 + Math.random() * 6); if (a.kind === 'ped') { a.dread = { x, z }; this.w.sim.flee(a); } } } }
   tracer(a, b) { const i = this.tn++ % 8, P = this.tracerGeo.attributes.position; P.setXYZ(i * 2, a.x, a.y, a.z); P.setXYZ(i * 2 + 1, b.x, b.y, b.z); P.needsUpdate = true; this.tracerLife[i] = 0.06; }
   spark(x, y, z, col) { this.sparks.material.color.setHex(col); for (let k = 0; k < 10; k++) { const i = this.sn++ % 96; this.sv.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); this.sparks.geometry.attributes.position.setXYZ(i, x, y, z); this.sl[i] = 0.35; } }
   /* per frame, after the walker moved */

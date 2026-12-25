@@ -20,6 +20,8 @@ import {ICONS,landmark} from './landmarks.js';
 import { KEEP } from './homeplan.js';
 import { Flair } from './flair.js';
 import { Onlookers } from './onlookers.js';
+import { Wits } from './wits.js';
+import { ShopFolk } from './shopfolk.js';
 import { Lives } from './lives.js';
 import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
@@ -268,7 +270,7 @@ export class GeoWorld {
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
   /* what a drop does to you: four metres is nothing, seven hurts, from ten you do not land on your feet (v: how fast you came down) */
   landed(v) {
-    const P = this.a.player; if (v < 14.5 || !P || this.home || this.walker.swimming) return; const w = this.walker; P.hp -= Math.round((v - 14.5) * 9); P.hurtT = 2.5; this.a.camera.userData.shake = Math.min(1, v * .04); this.a.fx?.play?.('hurt', .9);
+    const P = this.a.player; if (v < 14.5 || !P || this.home || this.walker.swimming || performance.now() < (this.softT || 0)) return; const w = this.walker; P.hp -= Math.round((v - 14.5) * 9); P.hurtT = 2.5; this.a.camera.userData.shake = Math.min(1, v * .04); this.a.fx?.play?.('hurt', .9);
     if ((v > 18.8 || P.hp <= 0) && P.state !== 'dead') { P.pos.set(w.x - this.origin.x, w.y + .05, w.z - this.origin.z); P.startDown({ x: Math.sin(w.yaw), z: Math.cos(w.yaw) }, 2 + w.speed * .4, P.hp <= 0); }
   }
   brink(x, y, z, dx, dz) { return this.roofs.brink(x, y, z, dx, dz); }
@@ -585,13 +587,13 @@ export class GeoWorld {
       const state=this.storeStates[S.id]||this.storeState; if(state)spec.state=structuredClone(state); this.storeState=null;
       a.entities.create(spec); this.storeActive = true; this.buildDoor(S,w,d,yaw,y+0.02);
       const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; for (const t of this.tiles.values()) if(t.shops?.get(S.id)?.mesh)t.shops.get(S.id).mesh.visible=false;
-      this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
+      (this.shopfolk ||= new ShopFolk(this)).come(); this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
     } catch (e) { this.say('Store interior unavailable: ' + e.message, 4000); this.store.failed = true; }
   }
   /* are you in the shop itself (or this spot, region metres)? A shop is built once you are near it; that says nothing about the street round it */
   inStore(pad = .3, x = this.walker.x, z = this.walker.z) { const f = this.storeActive && this.storeFrame; if (!f) return false; const dx = x - f.cx, dz = z - f.cz, c = Math.cos(f.yaw), s = Math.sin(f.yaw); return Math.abs(dx * c - dz * s) < f.w / 2 + pad && Math.abs(dx * s + dz * c) < f.d / 2 + pad; }
   deactivateStore() {
-    const a = this.a; if (!this.storeActive) return;
+    const a = this.a; if (!this.storeActive) return; this.shopfolk?.go();
     try { this.storeStates[this.store.id]=structuredClone(a.entities.get('geo.store').state); a.entities.remove('geo.store'); } catch {}
     this.disposeDoor();
     if (this.storeFloor) { this.group.remove(this.storeFloor); this.storeFloor.geometry.dispose(); this.storeFloor.material.dispose(); this.storeFloor = null; }
@@ -928,7 +930,7 @@ export class GeoWorld {
       this.t.frame = (this.t.frame || 0) + dt; if (this.t.frame > 1) { this.t.frame = 0; this.frameCheck(); if (this.sunField) { inShadowAll(a.character.root); for (const ac of this.rig.map.values()) if (ac.char?.root || ac.character?.root) inShadowAll((ac.char || ac.character).root); } }
       this.placeFar(); this.ramps.update(this.origin); this.doorTick(dt);
       { const tk = a.input.keys.has('t'); if (!this.driving && tk && !this.tDown && !this.ui_blocked) this.spawnItem('ramp', 8); if (!this.driving) this.tDown = tk; }
-      this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.summit.update(dt, inp); this.ranger.update(dt, inp);
+      this.flair?.update(dt); (this.onlookers ||= new Onlookers(this)).update(dt); (this.wits ||= new Wits(this)).update(Math.min(dt, .1)); (this.lives ||= new Lives(this)).update(Math.min(dt, .1)); this.summit.update(dt, inp); this.ranger.update(dt, inp);
       this.sim.origin=this.origin;this.sim.hour=a.env.p.time;this.sim.others??=()=>[...(this.life?.foes||[]).map(f=>f.who),...(this.police?.officers||[]).map(o=>o.who)];this.sim.rain=a.weather?.rain||0;this.sim.doors??=(x,z)=>{const t=this.tileAt(x,z),l=t?.doors;if(!l?.length)return null;if(!t.doorCells){t.doorCells=new Map();for(const d of l){const k=Math.floor(d.x/20)+','+Math.floor(d.z/20);(t.doorCells.get(k)||t.doorCells.set(k,[]).get(k)).push(d);}}const o=[],i=Math.floor(x/20),j=Math.floor(z/20);for(let u=-1;u<2;u++)for(let v=-1;v<2;v++)o.push(...(t.doorCells.get((i+u)+','+(j+v))||[]));return o;};this.sim.actorFloor=(a)=>this.actorFloor(a.x,a.z,a); this.sim.obs = this.driving ? this.car : this.tour.mode === 'bike' ? this.tour.physics : null; this.sim.foot = this.driving || this.tour.mode ? null : this.walker; this.sim.parked = !this.driving && this.car?.root.visible ? this.car : null; this.sim.update(dt, w.x, w.z); (this.sim.crash = this.crash ||= new Crashes(this)).update(Math.min(dt, .05)); this.rig.update(dt); this.trafficHits(); if (this.driving && !this.life.rides.on) { const h = this.sim.hitByVehicle(this.car, this.brawl); h.cars += this.crash.told || 0; this.crash.told = 0; if (h.cars + h.peds) this.say(h.peds ? 'You hit someone.' : 'You hit a car.', 2500); } this.sim.render(this.origin.x, this.origin.z, (x,z,actor)=>this.actorFloor(x,z,actor),a.camera);
       (this.audio || (this.audio = new CityAudio(this.a, this))).update(dt);
       (this.law || (this.law = new Law(this))).update(dt); (this.police || (this.police = new Police(this))).update(dt); this.life.update(dt);
@@ -950,6 +952,8 @@ export class GeoWorld {
 
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
+    /* just set down somewhere, by a journey, a door or a load: the ground may still be on its way, so the first drop does not hurt and a body left behind does not pull you back */
+    if (Math.hypot(w.x - (this.wasX ?? 1e9), w.z - (this.wasZ ?? 1e9)) > 30) { this.softT = performance.now() + 3000; const P0 = a.player; if (P0 && P0.state !== 'dead' && (P0.fall || P0.state === 'down' || P0.state === 'getup')) { P0.clearFall?.(); P0.state = 'free'; P0.stateT = 0; P0.vel.set(0, 0, 0); P0.pos.set(w.x - this.origin.x, w.y + .02, w.z - this.origin.z); P0.prev?.copy(P0.pos); } } this.wasX = w.x; this.wasZ = w.z;
     { const P0 = a.player, dn = !this.driving && !this.god && !!(P0.fall || P0.state === 'down' || P0.state === 'getup' || P0.state === 'dead'); if (dn) { w.x = P0.pos.x + this.origin.x; w.z = P0.pos.z + this.origin.z; w.y = P0.pos.y; a.character.root.visible = true; } this.knocked = dn; if (dn) w.c = w.m = null; }   // run over: the player's own body is a ragdoll now, the walker follows it until you are up
     const px = w.x - this.origin.x, pz = w.z - this.origin.z;
     const contact = this.contact, bike = this.tour.mode === 'bike';
@@ -1280,7 +1284,7 @@ export class GeoWorld {
         this.tour.start(k === 'k' ? 'bike' : 'plane');
       }
       else if (k === 'g' && this.mode === 'edit') { e.preventDefault(); this.god ? this.exitGod() : this.enterGod(); }
-      else if ((k === '.' || k === ',') && this.mode === 'play' && !this.a.ui.modalOpen() && this.radio.has()) { e.preventDefault(); e.stopImmediatePropagation(); this.radio.tune(k === '.' ? 1 : -1); }
+      else if ((k === '.' || k === ',') && this.mode === 'play' && !this.a.ui.modalOpen() && this.radio.has()) { e.preventDefault(); e.stopImmediatePropagation(); { const d = k === '.' ? 1 : -1; this.shell.liveTune(d) || this.radio.tune(d); } }
       else if (k === 'v' && this.mode === 'play' && !this.prompting) { e.preventDefault(); this.cycleClass(); }
       else if (k === 'enter' && this.god) { e.preventDefault(); this.dropFromGod(); }
     }, true);

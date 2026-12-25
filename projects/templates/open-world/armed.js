@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { loadGun, makeGun } from '../../../src/core/gunmodels.js';
 import { carried, shape } from './variants.js';
 import { firstBox, madeOf } from './cover.js';
+import { flankAt, hideOut, part } from './chase.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* put a real gun in a character's hand; dress(rig) may repaint it or add parts */
@@ -32,6 +33,20 @@ export class Shooter {
     const w = this.w; if (!w.walker.duck || w.driving || w.home || b !== w.a.player.pos) return false; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, ox = w.origin.x, oz = w.origin.z; if (d < 4) return false;
     const over = (x, z) => { const X = b.x + ox - x, Z = b.z + oz - z, f = X * ux + Z * uz; return f > .4 && f < 4.2 && Math.abs(X * uz - Z * ux) < 1.5; }; if (w.car?.root.visible && over(w.car.x, w.car.z)) return true; for (const c of w.sim.actors.values()) if (c.kind === 'car' && c.tier === 'near' && !c.gone && over(c.x, c.z)) return true; return false;
   }
+  /* a clear way on foot between two places in region metres, a step at a time */
+  open(ax, az, bx, bz) { const w = this.w, d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (w.bi.inside(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; const y = w.groundAt(ax, az) + .7; return !w.cover?.between({ x: ax, y, z: az }, { x: bx, y: w.groundAt(bx, bz) + .7, z: bz }); }
+  /* run at a place (region metres), gun down */
+  dash(x, z, run = true) { const e = this.ac, w = this.w, dx = x - w.origin.x - e.pos.x, dz = z - w.origin.z - e.pos.z, d = Math.hypot(dx, dz) || 1, it = e.intent; it.mx = dx / d; it.mz = dz / d; it.run = run && d > 1.2; it.walk = !it.run; e.faceTarget = false; e.yaw += wrap(Math.atan2(dx, dz) - e.yaw) * .2; e.weaponPose = { mode: it.run ? 'run' : 'ready' }; return d; }
+  /* what they do when they are not simply standing and shooting: out of sight they follow, hit they get behind something, and in a group they take turns to go round you. True while they are on the move. */
+  manoeuvre(dt, P, d, nx, nz, see) {
+    const e = this.ac, w = this.w, T = w.sim.time, x = e.pos.x + w.origin.x, z = e.pos.z + w.origin.z, px = P.pos.x + w.origin.x, pz = P.pos.z + w.origin.z; if (w.home) return false;
+    if (e.hp < (this.hp0 ?? e.hp) && !(T < (this.duckT || 0)) && d > 5) { this.duckT = T + 5; const y = e.pos.y; this.hide = hideOut(x, z, px, pz, (X, Z) => !!w.cover?.between({ x: px, y: P.pos.y + 1.3, z: pz }, { x: X, y: y + .9, z: Z }), (X, Z) => !w.bi.inside(X, Z) && this.open(x, z, X, Z)); this.hideT = T + 3.2; } this.hp0 = e.hp;
+    if (this.hide && T < this.hideT) { if (Math.hypot(this.hide.x - x, this.hide.z - z) > .5) { this.dash(this.hide.x, this.hide.z); return true; } if (T < this.hideT - 1.2) { e.intent.mx = e.intent.mz = 0; e.weaponPose = { mode: 'ready' }; return true; } this.hide = null; }
+    if (!see) { const L = this.law && w.police?.trail; if (!L) return false; if (T > (this.wayT || 0)) { this.wayT = T + .35; this.way = L.next(x, z, (X, Z) => this.open(x, z, X, Z)); } if (!this.way || Math.hypot(this.way.x - x, this.way.z - z) < .45) return false; this.dash(this.way.x, this.way.z); this.t = Math.max(this.t, .55); return true; }
+    if (d > 26) { this.dash(px, pz); this.t = Math.max(this.t, .45); return true; }
+    const J = part(this.slot || 0); if (J.role === 'flank' && d > 6) { if (T > (this.legT || 0)) { this.legT = T + (this.going ? 2.2 + Math.random() : 1.7); this.going = !this.going; if (this.going) { const q = flankAt(px, pz, nx, nz, J.side, Math.min(11, Math.max(7, d * .75))); this.goal = !w.bi.inside(q.x, q.z) && this.open(x, z, q.x, q.z) ? q : null; } } if (this.going && this.goal && this.dash(this.goal.x, this.goal.z) > .8) { this.t = Math.max(this.t, .4); return true; } }
+    return false;
+  }
   think(dt, P) {
     const e = this.ac, w = this.w, B = e.brain, it = e.intent; if (e.hp <= 0 || !e.character.gun) { it.mx = it.mz = 0; e.weaponPose = null; e.faceTarget = false; return; }   /* beaten people can stay on their feet for a moment */
     this.kick = Math.max(0, this.kick - dt * 6); e.weaponPose = null; if (!e.alive || e.fall || e.state !== 'free') { this.t = Math.max(this.t, .7); if (e.alive && !e.fall && e.state === 'attack') B.update(dt, P); return; }
@@ -39,7 +54,7 @@ export class Shooter {
     const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d; if (!B.aggro || d > (this.kind === 'rifle' ? 62 : 44) || w.driving && !inCar || !P.alive) { it.mx = it.mz = 0; e.weaponPose = { mode: 'ready' }; e.faceTarget = false; if (!B.aggro && d < 11) B.aggro = true; return; }
     if (!inCar && (d < 2.6 || B.combo.length)) { B.update(dt, P); this.t = Math.max(this.t, .8); return; }   // too close for a gun
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
-    const see = this.sees(e.pos, P.pos); if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
+    const see = this.sees(e.pos, P.pos); if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     if (!see) { e.weaponPose = { mode: 'ready' }; this.t = Math.max(this.t, .75); return; }
     this.dir.set(dx, P.pos.y + 1.2 - e.pos.y - 1.4, dz).normalize(); e.weaponPose = { mode: this.kick > .2 ? 'fire' : 'aim', direction: this.dir, recoil: this.kick, reload: 0 }; if ((this.t -= dt) > 0) return;
     if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .34 + Math.random() * .16 : 1.3 + Math.random() * 1.1;

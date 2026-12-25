@@ -65,3 +65,8 @@ test('parks, harbours and provinces get their own things, and nobody else\'s', (
   const dock = go({ ...base, areas: [], docks: [[500, 520, 300]] }, 'capetown'); assert.ok(dock.filter(n => ['quayedge', 'catchsort', 'netmending', 'fishsale', 'washbench', 'boatyard'].includes(n)).length > 5, dock.join());
   const towns = Object.values(LOTS).filter(q => q.prov); assert.ok(towns.length >= 5); for (const q of towns) { assert.ok(elsewhere(q, 'capetown', 'WC'), q.name); assert.ok(!elsewhere(q, null, q.prov[0]), q.name); } assert.ok(elsewhere(LOTS.farmstore, null, 'WC'));
 });
+test('hardly anybody sits in the middle of nothing', async () => {
+  const { lonely } = await import('../projects/templates/open-world/stage.js'); let all = 0, lone = 0;
+  for (const [r, k] of [['capetown', '1_5'], ['johannesburg', '0_0'], ['durban', '0_0']]) { const { cls, L } = planned(r, k), near = (x, z) => { for (let a = 0; a < 6.28; a += .785) for (const d of [4, 8, 12]) if (cls(x + Math.sin(a) * d, z + Math.cos(a) * d) === 7) return true; return false; }, s = L.spots.filter(q => !q.home), n = lonely(s, near).length, p = s.filter(q => (q.q.people || []).length).length; all += p; lone += n; }
+  assert.ok(all > 100, String(all)); assert.ok(lone / all < .05, lone + ' of ' + all);
+});

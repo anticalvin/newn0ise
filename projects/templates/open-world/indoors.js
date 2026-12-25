@@ -71,6 +71,8 @@ const ISLE = {
 const shade = (c, k) => k === 1 ? c : [16, 8, 0].reduce((a, s) => a | Math.min(255, Math.round((c >> s & 255) * k)) << s, 0);
 
 const PEACEFUL = /worship|school|kindergarten|college|university|hospital|clinic|doctors|police|fire_station|courthouse|townhall|embassy|social_facility|tourism:|historic/;
+/* is somebody running at this door, and square enough to it to go through? */
+export const through = (p, f) => { const dx = f.x - p.x, dz = f.z - p.z, off = Math.abs(dx * f.nz - dz * f.nx), gap = -(dx * f.nx + dz * f.nz); return off < .75 && gap > -.3 && gap < 1.3 && -(Math.sin(p.yaw) * f.nx + Math.cos(p.yaw) * f.nz) > .7; };
 export class Indoors {
   constructor(world) { this.w = world; this.kit = world.homes.kit; this.furn = new Kit(this.kit.base, 'home'); this.sorts = {}; this.H = null; this.at = null; this.t = 0; this.cache = new Map(); this.people = []; this.job = new BankJob(this); this.house = new Household(this); this.hotels = new Hotels(this); this.deeds = new Deeds(this); this.banks = new Map(); this.ghosts = new Map(); this.stats = { entered: 0, forced: 0, safes: 0, taken: 0 }; }
   get book() { return this.w.life.data.me.inside ||= {}; }
@@ -120,6 +122,13 @@ export class Indoors {
     if (k === 'offer') return this.deeds.ask(I); if (k === 'buy') { if (this.deeds.buy(I)) this.enter(I); return; } if (k === 'sell') return this.deeds.sell(I);
     if (k === 'knock') { w.life.event = 'in:knock'; w.a.fx?.play?.('crate', .5); if (!p.home) return w.say(pick(NOBODY, Math.random()), 3000); if (p.asleep) return w.say(pick(ASLEEP, Math.random()), 3000); this.log(I.id).wary = 1; return w.say('“' + pick(HELLO, h1(I.seed, this.n = (this.n || 0) + 1, 637)) + '”', 4600); }
     if (k === 'force') { const f = F.back ? I.back : I.f, y = w.walker.y; w.walker.yaw = f.yaw + PI; w.law.theft.pick({ lock: I.kind, x: f.x, z: f.z, y, win: () => { this.stats.forced++; this.log(I.id).open = 1; this.crime(f.x, f.z, .5); this.enter(I, { forced: true }); }, lose: () => { w.say('Too loud. Half the street heard that', 3000); this.log(I.id).wary = 1; this.crime(f.x, f.z, .9, true); }, slip: () => { w.a.fx?.play?.('block', .5); } }); }
+  }
+  /* straight through a front or back door at a run. It is loud, it is quick, and nobody fades to black. */
+  charge() {
+    const w = this.w, me = w.walker, T = w.sim.time; if (w.driving || w.home || w.god || this.busy || me.swimming || me.c || w.knocked || w.play.panel) return; if (me.speed > 4.3) { this.ran = T; this.ranYaw = Math.atan2(me.vx ?? Math.sin(me.yaw), me.vz ?? Math.cos(me.yaw)); this.ranV = me.speed; }
+    if (!(T - (this.ran ?? -9) < .3) || T < (this.burstT || 0)) return; const a = this.near(); if (!a?.door || a.I.bank || !this.furn.ok || !this.kit.ok) return; const I = a.I, f = a.back ? I.back : I.f; if (!through({ x: me.x, z: me.z, yaw: this.ranYaw }, f)) return;
+    const open = I.kind === 'flats' || this.who(I).open || this.log(I.id).open || this.deeds.owns(I), y = me.yaw, v = Math.min(6.5, this.ranV); this.burstT = T + 2; this.for = a; if (!open) { this.stats.forced++; this.log(I.id).open = 1; w.a.fx?.play?.('crate', 1); w.a.fx?.play?.('thud', .9); w.a.camera.userData.shake = Math.max(w.a.camera.userData.shake || 0, .32); this.crime(f.x, f.z, .8, true); }
+    w.a.hap?.(); this.go(I, { forced: !open, ...(a.back && I.F.back !== undefined ? { u: I.F.back, v: -I.F.d / 2 + .55 } : {}) }); me.speed = v * .7; me.vx = Math.sin(me.yaw) * v * .7; me.vz = Math.cos(me.yaw) * v * .7; void y; this.stats.burst = (this.stats.burst || 0) + 1;
   }
   /* round the side: quick, and you can hear it from the road */
   window(a) { const w = this.w, I = a.I; w.a.fx?.play?.('glass', .8); w.a.fx?.play?.('crate', .8); this.stats.forced++; if (this.deeds.owns(I)) return this.enter(I, { u: a.u, v: a.v }); this.crime(w.walker.x, w.walker.z, .7, true); this.enter(I, { forced: true, u: a.u, v: a.v }); }
@@ -249,7 +258,7 @@ export class Indoors {
     if (q.brave && q.ac.brain) { q.ac.brain.aggro = true; q.ac.target = w.a.player; q.fights = true; } w.a.camera.userData.shake = Math.max(w.a.camera.userData.shake || 0, .1); w.say('“' + pick(SHOUT, h1(q.seed, this.day, 661)) + '”', 3600); w.a.hap?.(); this.house.begun(q);
   }
   update(dt) {
-    const w = this.w, H = this.H; this.house.tick(dt); if (!H) return; if (w.home !== H) { if (this.H) this.shut(); return; } const F = H.I.F, me = w.walker, P = w.pitU; this.sit(); w.homes.move(); P.uPit.value.set(F.x - w.origin.x, F.z - w.origin.z, F.w / 2 + .12, F.d / 2 + .3); P.uPitYaw.value = F.yaw;
+    const w = this.w, H = this.H; this.house.tick(dt); if (!H) return this.charge(); if (w.home !== H) { if (this.H) this.shut(); return; } const F = H.I.F, me = w.walker, P = w.pitU; this.sit(); w.homes.move(); P.uPit.value.set(F.x - w.origin.x, F.z - w.origin.z, F.w / 2 + .12, F.d / 2 + .3); P.uPitYaw.value = F.yaw;
     const [u, v] = toHome(H, me.x, me.z); if (!H.level && !this.L && v > F.d / 2 + .5) return this.leave(); if (H.I.back && !H.level && !this.L && v < -F.d / 2 - .5) { const B = H.I.back; this.leave(); Object.assign(me, { x: B.x + B.nx * .7, z: B.z + B.nz * .7 }); me.y = w.groundAt(me.x, me.z); return; }
     /* the eight lamps nearest to you are the ones that are worked out */
     if ((this.t -= dt) < 0) { this.t = .2; tune(H.room.mat, H.lamps, H.panes, u, me.y - H.base + 1.5, v, w.a.env, F.yaw, H.plans[0]?.high); w.a.env.inner = fill(H.lamps, u, me.y - H.base + 1.5, v, H.torch); w.a.env.hemi.intensity = Math.max(w.a.env.hemi.intensity, w.a.env.inner); }

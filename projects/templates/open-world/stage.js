@@ -41,6 +41,9 @@ const LONG = { 'sa-arch-privacy-slats': 2.3, 'sa-arch-palisade-bay': 2.2, 'sa-ar
 export const long = m => LONG[m] || 3;
 
 /* Lay out one tile. H(x, z) ground height, cls(x, z) surface class, free(x, z) nothing else stands there; all in tile metres. Yields now and then; returns { items: [model, x, y, z, yaw, tint, scene, wall], spots, cars }. */
+/* scenes with people that have no other scene within a dozen metres and nothing else beside them */
+export const lonely = (spots, beside) => spots.filter(s => (s.q.people || []).length && s.zone !== 'road' && s.zone !== 'beach' && !spots.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < s.r + o.r + 9) && !beside(s.x, s.z));
+const SHADE = { name: 'shadepair', size: [1.6, 1], flat: 1.2, zones: {}, parts: [['tree', -1.1, 0], ['bree-planter', .9, .2]], people: [] };
 export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, most = 7600, homes = 1500, fixed = [], rear = null) {
   const T = tile.size || 1000, at = zones(tile, region), items = [], spots = [], cars = [], trees = [], seen = new Map(), key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4), PAD = 6;
   const busy = (x, z) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of seen.get(key(x + a * 4, z + b * 4)) || []) if (Math.abs(q[0] - x) < 1 && Math.abs(q[1] - z) < 1) return true; return false; };
@@ -95,7 +98,12 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
     let zone = at(x, z)?.zone; if (!zone) for (const [a, b] of DIR) if ((zone = at(x + a * 55, z + b * 55)?.zone)) break; if (!zone || h1(seed, 475) > FILL[zone] || k === BEACH && zone !== 'beach') continue;
     let back = null, bd = 99; for (const q of DIR) for (let d = 3; d < 15; d += 3) if (cls(x + q[0] * d, z + q[1] * d) === BUILDING) { if (d < bd) { bd = d; back = q[2]; } break; } const yaw = back === null ? h1(seed, 477) * 6.28 : back + PI, ban = new Set([last, last2]); for (const k of local) if (elsewhere(YARDS[k], region, tile.prov) || made[k] >= YARDS[k].most) ban.add(k);
     for (let t = 0; t < 4; t++) { const q = k === BEACH ? h1(seed, 479) > .12 ? null : SAND.volley : pick(YARDS, zone, h1(seed, 481 + t * 2), ban); if (!q) break; const L = fits(x, z, yaw, ...q.size, q.flat, 1); if (!L) { ban.add(q.name); continue; } last2 = last; last = q.name; made[q.name] = (made[q.name] || 0) + 1; put(q, x, z, yaw, seed, zone, L); break; }
-  } } yield;
+  }
+  /* nobody sits at a table in the middle of nothing: a scene with people and nothing round it gets neighbours on the sides that are open, or shade when nothing else fits */
+  const lone = lonely(spots.filter(s => !s.home), (x, z) => DIR.some(q => [4, 8, 12].some(d => { const c = cls(x + q[0] * d, z + q[1] * d); return c === BUILDING || c === WATER || c === BEACH; }))); for (const o of lone) {
+    let got = 0; for (let i = 0; i < 8 && got < 3; i++) { if (++n % 10 === 0) yield; if (items.length > most) break; const seed = Math.abs(Math.round(o.seed + i * 131)), a = (i * 3 % 8) * PI / 4 + h1(seed, 491) * .5, ban = new Set([o.q.name, last]); for (const k of local) if (elsewhere(YARDS[k], region, tile.prov) || made[k] >= YARDS[k].most) ban.add(k);
+      for (let t = 0; t < 5; t++) { const q = t < 4 ? pick(YARDS, o.zone, h1(seed, 493 + t * 2), ban) : SHADE; if (!q) continue; const r = o.r + Math.hypot(...q.size) * .8 + .8, x = o.x + Math.sin(a) * r, z = o.z + Math.cos(a) * r, L = fits(x, z, a + PI, ...q.size, q.flat, 1); if (!L) { ban.add(q.name); continue; } last = q.name; made[q.name] = (made[q.name] || 0) + 1; put(q, x, z, a + PI, seed, o.zone, L); got++; break; } } }
+  } yield;
   // the sea side of a beach road has a rail or a low wall
   let walls = 0; for (const o of roads) { if (/service/.test(o.r.c)) continue; for (const sd of [1, -1]) {
     let plot = -1, kind = '', gate = 0, skip = false; for (let s = 5; s < o.L - 5;) {

@@ -8,6 +8,7 @@ import { WORN, tagOf } from './looks.js';
 import { pick as pickBody, colours } from './faces.js';
 import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
+import { away } from './wits.js';
 import { decide, jogs, poseOf, step as errand } from './habits.js';
 import {impact,respond} from './contacts.js';
 import { bodies,fleetModel,trafficModel } from './traffic-models.js';
@@ -34,6 +35,8 @@ export const LIVELY = {
   work: { rate: 3.6, body: (t, a, m, r) => m.multiply(r.makeRotationX(.2 + .1 * Math.sin(t * 3.6 + a.seed % 11))), limbs: t => [.1, .2, -.35, .4, -.9 + .5 * Math.sin(t), .5, -.8 + .5 * Math.sin(t), .6] },
   train: { rate: 2.6, body: (t, a, m, r) => m.multiply(r.makeTranslation(0, -.17 + .15 * Math.cos(t * 2.6), 0)), limbs: t => { const d = .5 - .5 * Math.cos(t); return [-.75 * d, 1.45 * d, -.75 * d, 1.45 * d, -1.5 * d - .1, .1, -1.5 * d - .1, .1]; } },
   cheer: { rate: 5, body: bounce(.05), limbs: (t, h) => [0, .08, 0, .08, h > .4 ? -2.7 + .25 * Math.sin(t) : -.2, .4, -2.6 - .25 * Math.sin(t), .5] },
+  hands: { rate: 9, body: (t, a, m, r) => m.multiply(r.makeRotationX(-.05)), limbs: t => { const s = Math.sin(t) * .02; return [.04, .06, -.08, .12, -2.2 + s, .8, -2.2 - s, .8]; } },
+  cower: { rate: 11, body: (t, a, m, r) => { m.multiply(r.makeTranslation(0, -.5 + Math.sin(t * 11) * .004, 0)); m.multiply(r.makeRotationX(.42)); }, limbs: t => { const s = Math.sin(t) * .02; return [-1.75, 2.1, -1.4, 2.1, -2.35 + s, 1.95, -2.35 - s, 1.95]; } },
   film: { rate: 1.1, body: (t, a, m, r) => m.multiply(r.makeRotationX(-.07 + .015 * Math.sin(t))), limbs: t => [0, .03, 0, .05, -1.28 + .03 * Math.sin(t), .72, -1.42 + .03 * Math.sin(t), .5] },
   point: { rate: 1.6, body: (t, a, m, r) => m.multiply(r.makeRotationX(-.06)), limbs: (t, h) => { const s = Math.max(0, Math.sin(t * .7 + h * 9)); return [0, .04, 0, .04, -.9 * (1 - s), 1.9 * (1 - s) + .2, -.3 - 1.75 * s, .12 + .5 * (1 - s)]; } }
 };
@@ -213,7 +216,7 @@ export class Sim {
     const cars = this.obs ? [{ x: this.obs.x, z: this.obs.z, yaw: this.obs.yaw || 0, v: Math.abs(this.obs.speed || 0) }] : []; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (const c of this.cells?.get(cellOf(Math.floor(leg.mx / 14) + i, Math.floor(leg.mz / 14) + j)) || []) cars.push(c); return gapInTraffic(leg, cars, a.speed);
   }
   /* on foot, the busier of two turns: that is how a high street stays full */
-  wander(a, opts) { const p = opts[Math.floor(this.rng(a) * opts.length)]; const q = opts[Math.floor(this.rng(a) * opts.length)]; return a.kind !== 'ped' ? busy(q) > busy(p) ? q : p : (q.pull || 0) > (p.pull || 0) ? q : p; }
+  wander(a, opts) { if (a.kind === 'ped' && a.panic > this.time && a.dread && opts.length > 1) { const g = this.graph.nodes, at = opts[0].a.k === opts[1].a.k || opts[0].a.k === opts[1].b.k ? opts[0].a.k : opts[0].b.k, i = away(a.dread, a, opts.map(o => g.get(o.a.k === at ? o.b.k : o.a.k) || a)); if (i >= 0) return opts[i]; } const p = opts[Math.floor(this.rng(a) * opts.length)]; const q = opts[Math.floor(this.rng(a) * opts.length)]; return a.kind !== 'ped' ? busy(q) > busy(p) ? q : p : (q.pull || 0) > (p.pull || 0) ? q : p; }
   /* Car speed with momentum. Target = the slowest of: the road's pace, the car ahead (IDM-style safe speed from the measured gap), a red or late-amber signal (the speed from which it can still stop at the line), and an active crash or hazard nearby (crawl past). Then accelerate at 2 m/s2 or brake at up to 6. */
   carSpeed(a, e, dt) {
     const T = this.time;
@@ -248,8 +251,10 @@ export class Sim {
   notice(a, T) {
     const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
     if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
-    else { a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); if (this.rng(a) < 0.5) a.dir = -a.dir; }
+    else { if (a.trip?.kind === 'fear') return; a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); a.dread = { x: ev.e.x, z: ev.e.z }; this.flee(a); }
   }
+  /* turn round on this street if the trouble is ahead */
+  flee(a) { const e = a.dread && a.kind === 'ped' && !a.still && !a.trip && this.edgeOf(a); if (!e) return; const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return; const i = away(a.dread, a, [A, B]); if (i >= 0 && a.dir !== (i ? 1 : -1)) { a.dir = i ? 1 : -1; if (a.leg) a.leg = null; } }
   trafficHits(me, brawl) {
     const T = this.time; let out = null, peds = null;
     for (const c of this.actors.values()) {

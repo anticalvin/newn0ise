@@ -21,7 +21,7 @@ export class Custody {
   update() {
     const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; this.grip = 0; return; } let hand = false; if (w.play.panel || this.busy) return;
     for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'grab' && d < REACH && !w.driving && w.a.player.alive && !w.walker.c) hand = true; if (s === 'fight') { if (ac.sentry && !o.gun && !o.in) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
-      ac.sentry = (dt, p) => { const dx = p.pos.x - ac.pos.x, dz = p.pos.z - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > (s === 'grab' ? .7 : 2.4); ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = s === 'grab' || k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; };
+      ac.sentry = (dt, p) => { const dx = p.pos.x - ac.pos.x, dz = p.pos.z - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > (s === 'grab' ? .7 : 2.4); ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = s === 'grab' || k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; const q = go && k > 3 && P.way(o); if (q) { const X = q.x - w.origin.x - ac.pos.x, Z = q.z - w.origin.z - ac.pos.z, m = Math.hypot(X, Z) || 1; ac.intent.mx = X / m; ac.intent.mz = Z / m; ac.intent.run = true; ac.yaw = Math.atan2(X, Z); } };
       if (s === 'talk' && !this.asked && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
     this.grip = hand ? (this.grip || 0) + 1 / 60 : 0; if (this.grip > GRIP) { this.grip = 0; w.say('A hand on your shoulder. That is that', 2600); this.arrest(); }
   }

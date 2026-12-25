@@ -151,6 +151,15 @@ export function meetDecks(hf, tile) {
 }
 
 
+/* The stretches of a line that are clear, looked at every `step` metres and not only at its corners: [points, levels] each. The corners in between are kept, so no triangles are added. ok(point, corner index, level) */
+export function clearRuns(sub, ys, ok, step = 2) {
+  const out = []; let run = null; const put = (p, y) => { if (!run) run = [[], []]; const l = run[0].at(-1); if (l && Math.hypot(l[0] - p[0], l[1] - p[1]) < .05) return; run[0].push(p); run[1].push(y); }, end = () => { if (run && run[0].length > 1) out.push(run); run = null; }; let last = null;
+  for (let i = 0; i < sub.length - 1; i++) {
+    const A = sub[i], B = sub[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(L / step));
+    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, p = k === 0 ? A : k === n ? B : [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], y = ys[i] + (ys[i + 1] - ys[i]) * t; if (!ok(p, t > .5 ? i + 1 : i, y)) { if (last && run) put(last[0], last[1]); end(); last = null; continue; } if (!run || k === n) put(p, y); last = [p, y]; }
+  }
+  end(); return out;
+}
 /* Where is carriageway? One index per tile, used to keep pavements and street lamps off every road except their own. cover(x, z, margin, skipId) is true when (x, z) lies within
    half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
 export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
@@ -265,13 +274,12 @@ export function* layRoads(tile, height, closed, decks) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
         for (const side of [1, -1]) {
-          const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i);
-            return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, ys[i]) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); });
-          for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; if (j > i) {
-            const run=cut(sub,i,j), levels=ys.slice(i,j+1);
+          const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
+            return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); };
+          for (const [run, levels] of clearRuns(sub, ys, clear)) {
             finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H));
             ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xd1d0c9),.118+up,H);
-          } i = j + 1; }
+          }
         }
       }
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
