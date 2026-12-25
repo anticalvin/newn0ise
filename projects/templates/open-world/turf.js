@@ -3,6 +3,7 @@
 // The rules are pure and tested in node; Turf puts them in the street.
 import { h1 } from './stalls.js';
 import { GOODS } from './goods.js';
+import { Haunts } from './prowl.js';
 
 export const CREWS = [['Nightjars', ['Evening. This street has a price after dark.', 'You walk like somebody with a wallet.']], ['Glass Tide', ['Stop there. Tide takes its cut.', 'Nice shoes. Let us talk about the rest of it.']], ['Kestrels', ['We saw you coming from the corner. Everyone pays.', 'Hands where I can see them, and nobody trips.']]];
 export const QUIET = 40 * 60e3, NOTICE = 13, CARE = 75;
@@ -24,7 +25,7 @@ export function corners(areas, edges, tx, tz) {
 }
 
 export class Turf {
-  constructor(life) { this.l = life; this.w = life.w; this.on = null; this.list = []; this.t = 0; }
+  constructor(life) { this.l = life; this.w = life.w; this.on = null; this.list = []; this.t = 0; this.haunts = new Haunts(this.w); }
   get me() { return this.l.data.me.turf ||= {}; }
   now() { return Date.now(); }
   plan() {
@@ -35,8 +36,8 @@ export class Turf {
   live(s) { return out(s.kind, this.w.a.env.p.time, s.seed) && !(this.now() - (this.me[s.id] || 0) < QUIET); }
   crew(s) { return CREWS[Math.floor(s.seed * 97) % CREWS.length]; }
   update(dt) {
-    const w = this.w, me = w.walker; if ((this.t -= dt) < 0) { this.t = 1.2; this.plan(); const s = this.list[0]; if (!this.on && s && s.d < 62 && !w.home && this.live(s) && !w.police?.stars && !this.l.quest?.s?.spawned && !w.tilePending(s.x, s.z)) this.gather(s); }
-    const O = this.on; if (!O) return; const left = O.men.filter(f => !f.out && this.l.foes.includes(f)), d = Math.hypot(O.s.x - me.x, O.s.z - me.z);
+    const w = this.w, me = w.walker; if ((this.t -= dt) < 0) { this.t = 1.2; this.plan(); this.haunts.want(this.list.filter(s => this.live(s) || this.on?.s.id === s.id)); const s = this.list[0]; if (!this.on && s && s.d < 88 && !w.home && this.live(s) && !w.police?.stars && !this.l.quest?.s?.spawned && !w.tilePending(s.x, s.z)) this.gather(s); }
+    this.haunts.update(dt); const O = this.on; if (!O) return; const left = O.men.filter(f => !f.out && this.l.foes.includes(f)), d = Math.hypot(O.s.x - me.x, O.s.z - me.z);
     if (O.state !== 'paid' && !left.length) { if (O.men.some(f => f.out)) this.won(); else this.on = null; return; }
     if (d > 150) return this.end();
     if (O.state !== 'fight' && O.men.some(f => f.ac.hp < f.hp0)) return this.fight();
@@ -64,7 +65,7 @@ export class Turf {
   }
   /* they lose interest: gone, or standing where they were */
   end(stay) { const O = this.on; if (!O) return; if (stay) { O.state = 'paid'; return; } for (const f of O.men) { const i = this.l.foes.indexOf(f); if (i >= 0) { this.w.a.combat.remove(f.ac); this.l.foes.splice(i, 1); } } this.on = null; }
-  clear() { this.on = null; this.list.length = 0; }
+  clear() { this.on = null; this.list.length = 0; this.haunts.clear(); }
   /* on the small map: a ring round every corner somebody is holding now */
   marks(at, c) { for (const s of this.list) if (s.d < 420 && this.live(s)) at(s.x, s.z, () => { c.strokeStyle = '#ff5a4d'; c.fillStyle = 'rgba(255,90,77,.16)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 24, 0, 7); c.fill(); c.stroke(); }); }
 }
