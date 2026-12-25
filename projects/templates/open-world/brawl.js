@@ -62,7 +62,7 @@ export class Brawl {
     if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
     const ch = this.w.a?.character; hold(ch, id === 'fists' || id === 'spray' ? null : id, this.dress(id)); if (id === 'spray') ch?.setGun?.(id);
     this.arsenal.equip(id === 'fists' || id === 'spray' ? null : id);
-    if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · stand at a wall, hold click or J to paint · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
+    if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · hold click or J and move, the paint goes where you look · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
     const d = id === 'fists' ? null : this.def(id);
     this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
   }
@@ -268,7 +268,7 @@ export class Brawl {
     return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
-  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.weapon !== 'spray' && this.aiming) return this.camYaw(); const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
+  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.aiming) { const n = this.weapon === 'spray' && this.w.graffiti.near; return n && n.far > .5 ? Math.atan2(n.x - p.x, n.z - p.z) : this.camYaw(); } const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
   /* hands on the edge you climb, or up against the wall you ran into, in scene metres */
   hands(w, up) { const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
   hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); const s = this.arsenal.state, n = this.def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }

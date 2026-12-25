@@ -64,7 +64,7 @@ export class Aim {
   }
   /* mouse travel to view, slower along the sights and slower still while the mark is on somebody */
   look(mx, my) {
-    if (!this.free()) return; const s = window.__n0look ?? 1, k = .0021 * s * lerp(1, .52, this.in[0]) * (this.armed && this.over > 0 ? .62 : 1), c = this.w.a.cam; mx = clamp(mx, -180, 180); my = clamp(my, -180, 180);
+    if (!this.free()) return; const s = window.__n0look ?? 1, k = .0021 * s * lerp(1, this.w.brawl.weapon === 'spray' ? .8 : .52, this.in[0]) * (this.armed && this.over > 0 ? .62 : 1), c = this.w.a.cam; mx = clamp(mx, -180, 180); my = clamp(my, -180, 180);
     c.yaw -= mx * k; c.pitch = clamp(c.pitch + my * k, this.low(), 1.45);
   }
   /* how far up you can look: all the way on foot, hardly at all behind a car */
@@ -80,9 +80,9 @@ export class Aim {
     if ((this.scan = (this.scan || 0) - dt) < 0 && this.out[0] > .5) { this.scan = .08; const cam = w.a.camera, d = cam.getWorldDirection(this.v).clone(); if (lean(d, B.marks(cam.position), this.in[0])) this.over = .16; }
   }
   /* the view: how far it sits to the right, how far back, how high, and the lens */
-  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; return { side: .5 * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), 1.95, i), up: .1 * o + .06 * i, zoom: F.zoom * i }; }
+  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray'; return { side: (can ? .62 : .5) * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: .1 * o + .06 * i, zoom: F.zoom * i }; }
   draw(el, D, fov) {
     const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
-    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null, key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
+    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray') { const p = w.graffiti.nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
   }
 }

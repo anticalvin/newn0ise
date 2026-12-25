@@ -49,7 +49,7 @@ function gunshop() {
   for (const x of [-1.6, -1.3]) k.box(x, .16, -1.2, .26, .24, .34, 0x4c5a3a); k.box(0, 2.88, .1, 4.9, .1, 3.9, 0x2a2d30); k.box(0, 2.5, D + .14, 4.5, .62, .1, 0x202326); for (const y of [2.17, 2.83]) k.box(0, y, D + .2, 4.5, .03, .03, br);
   return k.done();
 }
-const RACK = [['rifle', -1.35, 2.1], ['smg', -.35, 2.1], ['rifle', .55, 2.1], ['smg', 1.5, 2.1], ['shotgun', -1.35, 1.68], ['pistol', -.4, 1.68], ['revolver', .05, 1.68], ['shotgun', .95, 1.68], ['revolver', -1.5, 1.3], ['pistol', -1.05, 1.3], ['shotgun', -.2, 1.3], ['pistol', .65, 1.3], ['revolver', 1.1, 1.3], ['pistol', 1.55, 1.3]], ARMS = ['Klipspringer Arms', 'Drie Riviere Gunsmith', 'Ironwood Outfitters'];
+const RACK = [['rifle', -1.35, 2.1], ['smg', -.35, 2.1], ['rifle', .55, 2.1], ['smg', 1.5, 2.1], ['shotgun', -1.35, 1.68], ['pistol', -.4, 1.68], ['revolver', .05, 1.68], ['shotgun', .95, 1.68], ['revolver', -1.5, 1.3], ['pistol', -1.05, 1.3], ['shotgun', -.2, 1.3], ['pistol', .65, 1.3], ['revolver', 1.1, 1.3], ['pistol', 1.55, 1.3]], ARMS = ['Klipspringer Arms', 'Drie Riviere Gunsmith', 'Ironwood Outfitters', 'Kudu Ridge Arms', 'Blesbok & Sons', 'Dassie Point Firearms', 'Rooikat Tactical'];
 const walkIn = s => s.kind === 'spaza' || s.kind === 'guns';
 /* A jeweller's front, 6.4 m wide, facing +z: dark stone, two barred windows with lit trays, a steel door. */
 function jeweller() {
@@ -83,14 +83,16 @@ export class Stalls {
         if (lvl.some(([a, b]) => { const X = x + c * a + q * b, Z = z - q * a + c * b; if (!ok(X, Z, 1.3)) return true; const h = w.heightAt(X, Z); lo = Math.min(lo, h); hi = Math.max(hi, h); return hi - lo > tol; })) continue; const seed = h1(Math.round(x), Math.round(z), 12); out.push({ x, z, y: hi + .04, yaw, seed, r, variant: 0, road: e.r.name || '', ...make(Math.round(x) + '_' + Math.round(z), Math.floor(seed * 997)) }); return; } } };
     plot(91, .42, 8.4, [-7, -3.5, 0, 3.5, 7], [-5, -1.6, 1.8, 5.2], 6, .5, (id, n) => ({ id: 'f' + id, kind: 'gym', name: NAMES[n % NAMES.length], stand: [1.0, 3.3] }));
     plot(57, .82, 9.4, [-4.2, -1.4, 1.4, 4.2], [-5.6, -2.4, 1.2, 4.6], 5, .5, (id, n) => ({ id: 'c' + id, kind: 'garage', name: GNAMES[n % GNAMES.length] }));
+    plot(58, .45, 9.4, [-4.2, -1.4, 1.4, 4.2], [-5.6, -2.4, 1.2, 4.6], 5, .5, (id, n) => ({ id: 'c' + id, kind: 'garage', name: GNAMES[n % GNAMES.length] }));
+    for (const q of t.stations || []) { const g = this.bay(t, q, out); if (g) out.push(g); }
     const bigs = out.length;
     for (const [r, e] of order) {
       if (out.length - bigs >= n) break; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
       for (const side of r > 0.5 ? [1, -1] : [-1, 1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = 0.35 + r * 0.3, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < (o.r ? 11 + o.r : 78))) continue;
         const seed = h1(Math.round(x), Math.round(z), 5); out.push({ id: 's' + Math.round(x) + '_' + Math.round(z), kind: 'spaza', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: Math.floor(seed * 6), name: SPAZAS[Math.floor(seed * 997) % SPAZAS.length], road: e.r.name || '' }); break; }
     }
-    // in about two of five squares with houses, a gun shop on the first good spot no spaza took
-    if (out.length > bigs && h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), 77) < .42) seekGun: for (const [r, e] of order) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = .3 + r * .4, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < 40)) continue;
+    // nearly every square with houses has a gun shop on the first good spot no spaza took, and one in three has a second well away from it
+    if (out.length > bigs) for (const [salt, share] of [[77, .9], [78, .34]]) if (h1(Math.round(t.ox / w.T), Math.round(t.oz / w.T), salt) < share) seekGun: for (const [r, e] of order) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len; for (const side of [1, -1]) { const off = carriageWidth(e.r) / 2 + 5.1, f = .3 + r * .4, x = e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z = e.a.z + (e.b.z - e.a.z) * f + dx * off * side; if (!ok(x, z, 2.7) || !flat(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < (o.kind === 'guns' ? 260 : 24 + (o.r || 0)))) continue;
       const seed = h1(Math.round(x), Math.round(z), 6); out.push({ id: 'g' + Math.round(x) + '_' + Math.round(z), kind: 'guns', x, z, y: Math.max(...[[0, 0], [2.4, 1.9], [-2.4, 1.9], [2.4, -1.9], [-2.4, -1.9]].map(([a, b]) => w.heightAt(x + dz * side * b + dx * a, z - dx * side * b + dz * a))) + .02, yaw: Math.atan2(dz * side, -dx * side), seed, variant: 0, name: ARMS[Math.floor(seed * 997) % ARMS.length], road: e.r.name || '' }); break seekGun; } }
     // jewellers: at the real ones, on the pavement side of the nearest street
     let j = 0; for (const p of t.data.pois || []) {
@@ -99,6 +101,17 @@ export class Stalls {
         out.push({ id: 'j' + Math.round(x) + '_' + Math.round(z), kind: 'jeweller', x, z, y: w.heightAt(x, z), yaw: Math.atan2(dz * side, -dx * side), seed: h1(Math.round(x), Math.round(z), 8), variant: 0, name: 'Blackwater Jewellers', road: e.r.name || '' }); j++; break seek; }
     }
     return out;
+  }
+  /* a drive-in mechanic beside a petrol station: on level open ground round the canopy, with its roller door towards the forecourt or the road so that a car can get to it */
+  bay(t, q, out) {
+    const w = this.w, box = (s, x, z, p) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = x - t.ox - s.x, b = z - t.oz - s.z; return Math.abs(a * c - b * n) < s.hx + p && Math.abs(a * n + b * c) < s.hz + p; }, free = (x, z) => !w.bi.inside(x, z) && w.graph.clearOfRoads(x, z, 1) && !box(q, x, z, 1.4) && !(q.shop && box(q.shop, x, z, 1.6)) && w.heightAt(x, z) > 1;
+    for (const gap of [7, 10, 14, 19, 25]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const slide of [0, 6, -6, 12, -12, 20, -20]) {
+      const [lx, lz] = dx ? [dx * (q.hx + gap), slide] : [slide, dz * (q.hz + gap)], c0 = Math.cos(q.yaw), n0 = Math.sin(q.yaw), x = t.ox + q.x + lx * c0 + lz * n0, z = t.oz + q.z - lx * n0 + lz * c0; if (x < t.ox + 12 || z < t.oz + 12 || x > t.ox + w.T - 12 || z > t.oz + w.T - 12 || out.some(o => Math.hypot(o.x - x, o.z - z) < 9 + (o.r || 5))) continue;
+      for (const turn of dx ? [-dx * Math.PI / 2, 0, Math.PI] : [dz > 0 ? Math.PI : 0, Math.PI / 2, -Math.PI / 2]) { const yaw = q.yaw + turn, c = Math.cos(yaw), n = Math.sin(yaw), P = (a, b) => [x + c * a + n * b, z - n * a + c * b]; let lo = 1e9, hi = -1e9;
+        if ([-4.4, 0, 4.4].some(a => [-6, -3, 0, 3, 6].some(b => { const p = P(a, b); if (!free(...p)) return true; const h = w.heightAt(...p); lo = Math.min(lo, h); hi = Math.max(hi, h); return hi - lo > .7; }))) continue;
+        let way = false; for (let b = 7; b <= 16 && !way; b += 1.5) { if ([-2, 0, 2].some(a => w.bi.inside(...P(a, b)))) break; const p = P(0, b); if (Math.abs(w.heightAt(...p) - hi) > 1.1) break; way = b > 8 && (box(q, ...p, 4) || !w.graph.clearOfRoads(...p, 0)); } if (!way) continue;
+        const seed = h1(Math.round(x), Math.round(z), 14); return { id: 'c' + Math.round(x) + '_' + Math.round(z), kind: 'garage', x, z, y: hi + .04, yaw, seed, r: 5, variant: 0, road: q.name, name: GNAMES[Math.floor(seed * 997) % GNAMES.length], station: q.id }; } }
+    return null;
   }
   /* the shops of a square, chosen the first time anybody asks: whatever else stands in its streets has to ask first */
   of(t) { let l = this.tiles.get(t); if (!l) this.tiles.set(t, l = this.plan(t)); return l; }

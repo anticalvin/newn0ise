@@ -50,6 +50,7 @@ export class Errands {
     if (k === 'crack') return sh.talk('Shipping container', 'Padlocked', 'Somebody will hear this. Somebody may also be paid to hear this.', [['life:spot:crack', 'Force it'], ['close', 'Leave it']]) || (this.at = s);
     this.at = s;
     if (k === 'search') { const h = haul(seed, this.log.day, k); this.log.done[this.key(s)] = 1; this.gain(h, 'found'); this.l.save(); return; }
+    if (k === 'sit' && w.sitting.sit(w.sitting.street())) return;
     if (k === 'sit') return sh.fade(() => { const P = w.a.player, e = w.a.env; e.set({ time: (e.p.time + .5) % 24 }); this.l.gyms.rested(.5); P.hp = Math.min(P.maxHp || 120, P.hp + 25); w.say('Half an hour, well spent', 2600); });
     if (k === 'wait') return this.l.rides.ask(null);
     if (k === 'tip' || k === 'guard') { if (!this.d.spend(k === 'tip' ? 10 : 5)) return; const l = k === 'tip' ? BUSK : GUARD; return w.say('“' + l[Math.floor(h1(seed, this.stats.played++, 511) * l.length)] + '”', 4200); }

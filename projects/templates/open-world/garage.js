@@ -4,7 +4,7 @@ import { kit, sign } from './stalls.js';
 import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
 import { COLOURS, FINISH, GLASS, PARTS, RIMS, WRAP, applyStyle, clean, mend, price } from './style.js';
 
-export const GHALF = [4, 5.6], GNAMES = ['Kwela Motors', 'Second Gear Mechanics', 'Bay Nine Auto', 'Oxide Auto Repairs', 'Koeksister Motors', 'Long Drop Garage'], KEEP = 6, DOOR = { w: 2.3, h: 3.35, z: 5.45 };
+export const GHALF = [4, 5.6], GNAMES = ['Kwela Motors', 'Second Gear Mechanics', 'Bay Nine Auto', 'Oxide Auto Repairs', 'Koeksister Motors', 'Long Drop Garage', 'Tortoise Tyre and Motor', 'Padkos Panelbeaters', 'Vetkoek Motors', 'Hadeda Auto', 'Bakkie Hospital', 'Third Shift Mechanics'], KEEP = 6, DOOR = { w: 2.3, h: 3.35, z: 5.45 };
 /* [x, z, half width, half depth, half height, middle height] */
 export const GSOLID = [[-3.9, 0, .1, 5.6, 2, 2], [3.9, 0, .1, 5.6, 2, 2], [0, -5.5, 4, .1, 2, 2], [-3.15, 5.45, .85, .12, 2, 2], [3.15, 5.45, .85, .12, 2, 2], [-3.35, -3.6, .4, 1.3, .5, .5], [3.45, -4.4, .3, .8, .9, .9]], GDOOR = [0, 5.45, 2.3, .08, 1.7, 1.7];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), hex = n => '#' + n.toString(16).padStart(6, '0'), num = n => Math.round(n).toLocaleString('en-ZA');

@@ -1,7 +1,7 @@
 // Your things in the world: what lies in the street, what real shops sell, the shelf in your flat, the wardrobe, the Things page and Stoep Market on the phone. The rules are in goods.js.
 import * as THREE from 'three';
 import { GOODS, COND, SHELVES, BAG, migrate, worth, title, wait, limits, stock, loose } from './goods.js';
-import { FOOD } from './daily-rules.js';
+import { FOOD, OUTFITS } from './daily-rules.js';
 import { h1 } from './stalls.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), rand = n => 'R ' + Math.round(n).toLocaleString('en-ZA').replace(/,/g, ' ');
@@ -31,6 +31,7 @@ export function goodMesh(def) {
 }
 const wipe = g => { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); };
 
+const CLOTH = [['Bone', '#d9d2c6'], ['Black', '#2b2b2f'], ['Navy', '#2f3b4a'], ['Slate blue', '#39556b'], ['Brick', '#7d2f2a'], ['Olive', '#5a5f3c'], ['Bottle green', '#1f4d3a'], ['Ochre', '#b5742a'], ['Sand', '#cdbb95'], ['Plum', '#4a2a44'], ['Rust', '#99512e'], ['Sky', '#7fa9c4']];
 export class Belongings {
   constructor(daily) { this.d = daily; this.l = daily.l; this.w = daily.w; this.lying = new Map(); this.kind = 'All'; this.pick = 0; this.price = 0; this.shown = ''; }
   get g() { const me = this.l.data.me; if (this.of !== me) { this.of = me; this.gg = migrate(me); } return this.gg; }
@@ -63,8 +64,22 @@ export class Belongings {
   // ---------- shops with real names ----------
   shop(s, got) { const w = this.w, seed = Math.floor(w.a.env.p.time / 24 + this.g.d.clock / 24), list = stock(s.k).map(d => [d, Math.round(GOODS[d][2] * (.92 + .2 * h1(s.n.length, d.length, seed)))]); this.counter = { s, list }; const c = this.d.cash; w.shell.open(`<header><b>${esc(s.n)}</b><span>${rand(c)}</span></header><p>${got ? esc(got) + '. It is in your bag.' : 'Look around. Everything is what it says it is.'}</p><div class="z-menu">${list.map(([d, p], i) => `<button class="z-row" data-z="own:buy:${i}"${p > c || this.g.room < 1 ? ' disabled' : ''}><span>${esc(GOODS[d][0])}<small>${esc(GOODS[d][5])}</small></span><span>${rand(p)}</span></button>`).join('')}</div><footer style="margin-top:18px">${list.map(([d], i) => GOODS[d][6] ? `<button class="z-btn" data-z="own:try:${i}"${this.trying === d ? ' aria-pressed="true"' : ''}>${this.trying === d ? 'Wearing' : 'Try'} ${esc(GOODS[d][0].toLowerCase())}</button>` : '').join('')}<button class="z-btn" data-z="close">Leave</button></footer>`, s.n, list.some(([d]) => GOODS[d][6])); }
   /* see it on yourself before you pay; leaving without buying puts your own clothes back */
-  tryOn(i) { const [def] = this.counter?.list[i] || [], w = this.w; if (!def || !GOODS[def][6]) return; if (w.a.bchars?.building || w.a.bchars?.busy) { const at = this.counter.s; this.next = i; clearTimeout(this.wait); this.wait = setTimeout(() => { this.next = null; if (w.play.panel === 'talk' && this.counter?.s === at) this.tryOn(i); }, 200); return; } this.before ??= { T: w.a.bchars?.userT, c: w.a.player.character.mats[0].color.getHex() }; this.trying = def; w.a.cam.yaw = w.walker.yaw; w.a.cam.pitch = .06; w.a.cam.dist = 2.9; this.dress({ def }, true); this.shop(this.counter.s); }
+  tryOn(i) { const [def] = this.counter?.list[i] || []; if (!def || !GOODS[def][6]) return; const at = this.counter.s; this.see(def, () => this.dress({ def }, true), () => this.counter?.s === at); this.shop(at); }
+  /* put something on your own body to look at. A body takes a moment to make, so while one is on its way only the last thing you chose is remembered. */
+  see(key, put, still) {
+    const w = this.w, bc = w.a.bchars; clearTimeout(this.wait); if (!this.before) { this.before = { T: bc?.userT, c: w.a.player.character.mats[0].color.getHex() }; this.turn = 0; w.a.cam.pitch = .06; w.a.cam.dist = 2.9; w.a.cam.yaw = w.walker.yaw; } this.trying = key;
+    const go = () => { if (w.play.panel !== 'talk' || this.trying !== key || !still()) return; if (bc?.building || bc?.busy) this.wait = setTimeout(go, 120); else put(); }; go();
+  }
+  /* the mirror at home: every outfit you have, in any colour you like, on you before you decide */
+  outfits() { const m = this.d.me, on = this.g.in('worn')[0]; return [...OUTFITS.map((o, i) => ({ key: 'o' + i, i, name: o[0], pair: this.d.cut(i), color: m.tint?.[i] || o[2], on: !on && Math.max(0, m.outfit) === i })), ...this.g.items.filter(it => GOODS[it.def]?.[6] && it.at !== 'market').map(it => ({ key: 'g' + it.id, id: it.id, name: title(it), pair: GOODS[it.def][6], color: '#' + GOODS[it.def][4].toString(16).padStart(6, '0'), on: on === it }))]; }
+  mirror(key, color) {
+    const L = this.outfits(), w = this.w, q = L.find(x => x.key === key) || L.find(x => x.on) || L[0], own = q.id != null, c = !own && color || q.color; if (key) { this.fit = { q, c }; this.see(q.key + c, () => this.d.style(q.name, q.pair, c, true), () => !!this.fit); } else this.fit = { q, c };
+    w.shell.open(`<header><b>Wardrobe</b><span>${esc(q.name)}</span></header><p>Pick something and it is on you. Drag to turn round.</p><div class="z-menu">${L.map(x => `<button class="z-row" data-z="own:fit:${x.key}" aria-pressed="${x === q}"><span><i class="z-dot" style="background:${x === q ? c : x.color}"></i>${esc(x.name)}${x.id != null ? '<small>Bought</small>' : ''}</span><span>${x.on ? 'Wearing' : ''}</span></button>`).join('')}</div>${own ? '' : `<h4>Colour</h4><div class="z-paint">${CLOTH.map(([n, h]) => `<button data-z="own:tint:${h}" class="${h === c ? 'on' : ''}" aria-pressed="${h === c}" aria-label="${n}" title="${n}" style="background:${h}"></button>`).join('')}</div>`}<footer style="margin-top:18px;display:flex;gap:10px"><button class="z-btn" data-z="own:keep"${q.on && c === q.color ? ' disabled' : ''}>Wear this</button><button class="z-btn" data-z="close">Stay as I am</button></footer>`, 'Wardrobe', true);
+    w.shell.$.talk.querySelector(`[data-z="${color ? 'own:tint:' + c : 'own:fit:' + q.key}"]`)?.focus({ preventScroll: true });
+  }
+  keep() { const f = this.fit, m = this.d.me, w = this.w; if (!f) return; const seen = this.trying; clearTimeout(this.wait); if (f.q.id != null) { this.g.move(f.q.id, 'worn'); } else { this.g.takeOff(); m.outfit = f.q.i; (m.tint ||= {})[f.q.i] = f.c; } this.trying = this.before = this.fit = null; this.save(); w.play.close(); if (!seen || w.a.bchars?.building) this.d.style(f.q.name, f.q.pair, f.c, true); w.a.fx?.play?.('click', .6); w.say(f.q.name, 1800); }
   tried() {
+    if (this.fit && !this.w.play.panel) { this.fit = null; clearTimeout(this.wait); } if (this.before && this.w.play.panel === 'talk') { this.turn += .016; const w = this.w; w.walker.yaw = w.a.cam.yaw + Math.sin(this.turn * .55) * .75; }   /* a slow turn in front of the glass */
     if (!this.trying || this.w.play.panel || this.w.a.bchars?.building) return; const def = this.trying, b = this.before, bc = this.w.a.bchars, P = this.w.a.player; this.trying = this.before = null;
     const it = this.boughtTry === def && this.g.d.items.find(q => q.def === def && q.at === 'bag'); this.boughtTry = null; if (it && this.g.move(it.id, 'worn')) return this.save();
     P.character.mats[0].color.setHex(b.c); if (b.T && bc.userT !== b.T) { bc.detach(P); bc.userT = b.T; bc.attach(P, b.T, true); }
@@ -87,7 +102,7 @@ export class Belongings {
   }
   step(it, d) { const [lo, hi] = limits(it), p = this.price || worth(it), s = Math.max(1, Math.round(worth(it) * .1)); this.price = Math.max(lo, Math.min(hi, p + d * s)); }
   act(a) {
-    const w = this.w, g = this.g, [k, v, x] = a.split(':'); if (k === 'buy') return this.buy(+v); if (k === 'try') return this.tryOn(+v); if (k === 'kind') this.kind = v; else if (k === 'pick') { this.pick = +v; this.price = 0; } else if (k === 'price') { const it = g.get(this.pick); if (it) this.step(it, +v); } else if (k === 'sell') { const it = g.get(v), l = it && g.list(v, this.price || worth(it)); this.pick = 0; this.price = 0; if (l) w.say(`Listed for ${rand(l.price)}`, 2200); } else if (k === 'cancel') { const it = g.cancel(v); if (it) w.say(`${title(it)} is back ${it.at === 'bag' ? 'in your bag' : 'at home'}`, 2600); }
+    const w = this.w, g = this.g, [k, v, x] = a.split(':'); if (k === 'buy') return this.buy(+v); if (k === 'try') return this.tryOn(+v); if (k === 'fit') return this.mirror(v); if (k === 'tint') return this.mirror(this.fit?.q.key, v); if (k === 'keep') return this.keep(); if (k === 'kind') this.kind = v; else if (k === 'pick') { this.pick = +v; this.price = 0; } else if (k === 'price') { const it = g.get(this.pick); if (it) this.step(it, +v); } else if (k === 'sell') { const it = g.get(v), l = it && g.list(v, this.price || worth(it)); this.pick = 0; this.price = 0; if (l) w.say(`Listed for ${rand(l.price)}`, 2200); } else if (k === 'cancel') { const it = g.cancel(v); if (it) w.say(`${title(it)} is back ${it.at === 'bag' ? 'in your bag' : 'at home'}`, 2600); }
     else if (k === 'wear') { const it = g.get(v); if (it && g.move(v, 'worn')) this.dress(it); } else if (k === 'off') { g.takeOff(); w.life.daily.wear(Math.max(0, w.life.daily.me.outfit), true); } else if (k === 'move') { const it = g.get(x); if (it && w.home) g.move(x, v); } else if (k === 'drop') { g.drop(v); this.pick = 0; } else if (k === 'hold') { const it = g.get(v); if (it?.at === 'bag') { w.shell.pause(false); w.life.daily.hold(it.def); return this.save(); } }
     this.save(); if (w.shell.paused) { const i = [...w.shell.$.page.querySelectorAll('button')].indexOf(document.activeElement); w.shell.page('things'); w.shell.$.page.querySelectorAll('button')[Math.max(0, k === 'pick' || k === 'sell' ? 0 : i)]?.focus({ preventScroll: true }); }
   }
