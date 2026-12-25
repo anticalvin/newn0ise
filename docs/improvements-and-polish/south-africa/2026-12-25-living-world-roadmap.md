@@ -8,7 +8,7 @@ The world already has enormous breadth: national elevation and map data, streets
 ## 1. A city of people, not just pedestrians
 
 ### Existing leverage
-- `projects/templates/open-world/sim.js`: stable actor records, graph edge cursors, near/medium/far representation and budget. Current constructor caps actors at 700; it has tiering and interpolation already. Do not multiply full-body rigs or per-frame pathfinding countrywide.
+- `projects/templates/open-world/sim.js`: stable actor records, graph edge cursors, near/medium/far representation and budget. Constructor default is 700; the region manager overrides this to 8,200 Cape Town / 7,400 other city / 3,000 country, with profile-dependent overrides (see the [deeper identity audit](deep-audit-2026-12-25/identity-depth.md)). It has tiering and interpolation already. Do not multiply full-body rigs or per-frame pathfinding countrywide.
 - `shifts.js`: seeded time-of-day roles and a small fixed stations array; `updateShift` sets pace while `towardHub` biases transit turns toward a hub. This is a start, not a confirmed full origin/destination schedule.
 - `habits.js`: small events, door/stop selection, conversation, call, shop, jogging. `streetlife.js` has locally gathered people at real stalls/café tables; `market.js` already declares keeper and guest anchors.
 - `rig.js`, `looks.js`, shared SOMA, `climate.js`: existing body, appearance, weather. Fix mismatch between logical and visual poses, umbrella anchors and LOD before adding an entirely independent animation stack.
