@@ -38,6 +38,13 @@ export function armsAvoidTorso(ch) {
 
 /** Put a hand on a point of the world: arm is ch.armR or ch.armL, `at` a scene position, w 0..1. The elbow keeps to the side it is on and drops a little, as an arm that bears weight does. */
 const Tw = new V(), Pw = new V(), q0 = new Q(), q9 = new Q();
+/* a foot on a wall or a rung: the ankle goes to a point in scene metres and the knee comes out in front and a little to the side */
+export function stepTo(ch, leg, at, w) {
+  if (!(w > .002)) return; leg.up.updateWorldMatrix(true, true); leg.up.getWorldPosition(S); leg.lo.getWorldPosition(El); leg.end.getWorldPosition(H); const a = S.distanceTo(El), b = El.distanceTo(H); Tw.set(at.x, at.y, at.z); H2.copy(H).lerp(Tw, w); const R = (a + b) * .995; if (H2.distanceTo(S) > R) H2.sub(S).setLength(R).add(S);
+  const out = leg === ch.legR ? -1 : 1, y = ch.root.rotation.y; Pw.set(Math.sin(y) * .5 + Math.cos(y) * out * .55, .45, Math.cos(y) * .5 - Math.sin(y) * out * .55); twoBone(S, H2, a, b, Pw, K, A);
+  leg.up.parent.getWorldQuaternion(q0); v.copy(K).sub(S).normalize().applyQuaternion(q9.copy(q0).invert()); angles(v, AN); leg.up.rotation.set(AN.x, 0, AN.z); q0.multiply(q9.setFromEuler(leg.up.rotation));
+  v.copy(A).sub(K).normalize().applyQuaternion(q9.copy(q0).invert()); angles(v, AN); leg.lo.rotation.set(AN.x, 0, AN.z); leg.end.rotation.set(-.35, 0, 0); leg.up.updateMatrixWorld(true);
+}
 export function reachTo(ch, arm, at, w) {
   if (!(w > .002)) return; arm.up.updateWorldMatrix(true, true); arm.up.getWorldPosition(S); arm.lo.getWorldPosition(El); arm.end.getWorldPosition(H);
   const a = S.distanceTo(El), b = El.distanceTo(H); Tw.set(at.x, at.y, at.z); H2.copy(H).lerp(Tw, w); const R = (a + b) * .995; if (H2.distanceTo(S) > R) H2.sub(S).setLength(R).add(S);

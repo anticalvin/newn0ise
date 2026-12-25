@@ -361,7 +361,7 @@ export class BuildingIndex {
   resolve(x, z, rad, skip, y = -Infinity) {   // `y`: how high you are; on a deck you are above the roof of what stands under it
     let moved = false;
     for (const rec of this.near(x, z, rad + 2)) {
-      if (rec.id === skip || y > rec.top || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
+      if (rec.id === skip || y > rec.top || y > rec.low || x < rec.x0 - rad || x > rec.x1 + rad || z < rec.z0 - rad || z > rec.z1 + rad) continue;
       const p = rec.pts; let inside = false, bestD = 1e9, bx = 0, bz = 0;
       for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
         const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];

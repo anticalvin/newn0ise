@@ -138,7 +138,7 @@ export class WorldRig {
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
     }
     if (P && P.ready) P.interp(al);
-    for (const ac of a.combat.actors) { if (ac.isPlayer && !w.knocked) continue; ac.render(al, dt); }
+    for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue; ac.render(al, dt); }
     // the player's own body: out of health is out cold, until you get up (ko.js)
     const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }
