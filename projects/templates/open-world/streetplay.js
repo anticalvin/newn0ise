@@ -131,6 +131,7 @@ export class StreetPlay {
       if(this.panel===next)this.close();else this.show(next);
     }else if(this.panel==='wheel'){
       if(/^[1-9]$/.test(k)){if(RING[+k-1])this.ring.take(+k-1);}
+      else if(k==='['||k===']')this.ring.kind(k===']'?1:-1);
       else if(k==='arrowright'||k==='arrowdown')this.ring.step(1);
       else if(k==='arrowleft'||k==='arrowup')this.ring.step(-1);
       else if(k==='enter'||k===' ')this.ring.take();

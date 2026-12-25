@@ -208,7 +208,7 @@ export function instantiate(T, ch) {
   const rest = new Map(); const bonePos = r => { const x = roles.find(z => z.role === r); return x ? at(x.bone, new V()) : null; };
   for (const x of roles) { const m4 = new M().multiplyMatrices(rinv, x.bone.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)); let dir = null; if (AIM[x.role]) { let c = bonePos(AIM[x.role][0]); if (!c) { const k = x.bone.children.find(z => z.isBone); if (k) c = at(k, new V()); } if (c) dir = c.sub(at(x.bone, new V())).normalize(); } rest.set(x.role, { q, dir, local: x.bone.position.clone() }); drv.bones[x.role] = x.bone.name; }
   // fingers (MakeHuman-style finger1-1.L ... finger5-3.R): curl about the hand's across axis so a held gun or a guard closes the hand. Rigs without these bones keep their authored fingers.
-  const fing = { L: [], R: [] }, fingAxis = { L: null, R: null };
+  const fing = { L: [], R: [] }, fingAxis = { L: null, R: null }, handAx = { L: null, R: null };
   scene.traverse(n => { if (!n.isBone) return; const m = /^finger([1-5])-([1-3])\.?([LR])$/i.exec(String(n.name).replace(/\s/g, '')); if (m) fing[m[3].toUpperCase()].push({ b: n, f: +m[1], j: +m[2], q: n.quaternion.clone(), ax: null }); });
   for (const sd of ['L', 'R']) {
     const F = fing[sd], pick = (f, j) => { const x = F.find(z => z.f === f && z.j === j); return x ? x.b : null; }, wr = bonePos('hand.' + sd), m1 = pick(3, 1) && at(pick(3, 1), new V()), th = pick(1, 1) && at(pick(1, 1), new V());
@@ -216,7 +216,7 @@ export function instantiate(T, ch) {
     const f = m1.clone().sub(wr).normalize(), t = th.clone().sub(m1); t.addScaledVector(f, -t.dot(f)).normalize();
     const n = sd === 'R' ? new V().crossVectors(t, f) : new V().crossVectors(f, t), axW = new V().crossVectors(f, n).normalize();   // a right hand pointing forward with the thumb toward the body has its palm facing down: n = t x f
     for (const z of F) { const m4 = new M().multiplyMatrices(rinv, z.b.matrixWorld), q = new Q().setFromRotationMatrix(new M().extractRotation(m4)), qi = q.clone().invert(); z.ax = axW.clone().applyQuaternion(qi); z.sx = n.clone().normalize().applyQuaternion(qi); }
-    fingAxis[sd] = axW;
+    fingAxis[sd] = axW; handAx[sd] = { f: f.clone(), n: n.clone().addScaledVector(f, -n.dot(f)).normalize(), palm: wr.distanceTo(m1) * .88 };
   }
   const CURLJ = [[0.55, 0.6, 0.5], [0.95, 1.25, 0.8], [1.0, 1.3, 0.85], [1.0, 1.3, 0.85], [1.05, 1.3, 0.8]], qc = new Q();
   drv.fingers = { L: fing.L.length, R: fing.R.length };
@@ -231,6 +231,10 @@ export function instantiate(T, ch) {
   const hipsRest = at(roles.find(r => r.role === 'hips').bone, new V()), procHipsRestY = 0.96, hs = Math.max(0.2, hipsRest.y / procHipsRestY);
   const rootQ = new Q(), pq = new Q(), d1 = new V(), d2 = new V(), pp = new V(), cp = new V();
   const procQ = (node, out) => { const m4 = new M().multiplyMatrices(rinv, node.matrixWorld); return out.setFromRotationMatrix(new M().extractRotation(m4)); };
+  // A hand on a gun (weaponpose.js): the palm faces the grip and the fingers lie along the barrel. gW: where the wrist has to be, gQ: the turn from rest, both in root space; gK: how much.
+  const gW = new V(), gQ = new Q(), gF = new V(), gN = new V(), gX = new V(), gM = new M(), gI = new Q(); let gK = 0;
+  const hold = sd => { const P = ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
+    gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028); return true; };
   drv.sync = () => {
     ch.root.updateMatrixWorld(true); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
@@ -265,7 +269,7 @@ export function instantiate(T, ch) {
           if (u) qw2.premultiply(q2.setFromEuler(ce.set(0, -sg * u[0], sg * u[1]))); qw2.multiply(C.q); C.b.parent.updateWorldMatrix(true, false); C.b.parent.matrixWorld.decompose(tmp, pq, cv); qw2.premultiply(rootQ); C.b.quaternion.copy(qp2.copy(pq).invert().multiply(qw2)); C.b.updateMatrixWorld(true); }
         if (ak && armIK[ak] && reach>.01) { const natural = d2.clone(), I = armIK[ak], hd = ch['arm' + ak].end;
           if (role.startsWith('upArm.')) {
-            bone.getWorldPosition(tmp); I.S.copy(tmp).applyMatrix4(rinv); at(hd, I.W); at(ch['arm' + ak].lo, I.E0);
+            bone.getWorldPosition(tmp); I.S.copy(tmp).applyMatrix4(rinv); at(hd, I.W); at(ch['arm' + ak].lo, I.E0); if (hold(ak)) I.W.lerp(gW, gK);
             const dv = tmp.copy(I.W).sub(I.S), len = Math.max(Math.abs(I.a-I.c)+.001,Math.min(dv.length(), I.a + I.c - .002)); dv.normalize();
             I.pole.copy(I.E0).sub(I.S); I.pole.addScaledVector(dv, -I.pole.dot(dv)); if (I.pole.lengthSq() < 1e-8) I.pole.set(0, -1, 0); I.pole.normalize();
             const along = (I.a * I.a + len * len - I.c * I.c) / (2 * len), h = Math.sqrt(Math.max(0, I.a * I.a - along * along));
@@ -274,6 +278,8 @@ export function instantiate(T, ch) {
           d2.lerp(natural, 1-Math.min(1,reach)).normalize();
         }
         want = q1.setFromUnitVectors(r.dir, d2).multiply(r.q);
+        // half of the wrist's turn is made by the forearm, as it is in an arm: the skin does not wring at the wrist
+        if (role.startsWith('lowArm.') && hold(ak)) { q2.setFromUnitVectors(r.dir, d2); q3.copy(gQ).multiply(q2.invert()); const tw = 2 * Math.atan2(q3.x * d2.x + q3.y * d2.y + q3.z * d2.z, q3.w), a = Math.atan2(Math.sin(tw), Math.cos(tw)); want.premultiply(q3.setFromAxisAngle(d2, a * .55 * gK)); }
       }
       else if (role.startsWith('hand.')) {
         // Keep the wrist in the forearm frame rather than applying the
@@ -283,6 +289,7 @@ export function instantiate(T, ch) {
         const parent=roles.find(x=>x.role==='lowArm.'+role.slice(-1)).bone;
         parent.getWorldQuaternion(q2);
         want=q1.copy(rootQ).invert().multiply(q2).multiply(q3.copy(fore.q).invert()).multiply(r.q);
+        if (hold(role.slice(-1))) want.slerp(q3.copy(gQ).multiply(r.q), gK);
       }
       else if (FULL.has(role)) { want = procQ(proc[role] || proc.chest, q1).multiply(r.q); }
       else if (role === 'spine') want = q1.copy(procQ(proc.spine, q2)).slerp(procQ(proc.chest, q3), rest.has('chest') ? 0 : 0.7).multiply(r.q);

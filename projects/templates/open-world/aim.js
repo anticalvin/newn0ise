@@ -80,7 +80,7 @@ export class Aim {
     if ((this.scan = (this.scan || 0) - dt) < 0 && this.out[0] > .5) { this.scan = .08; const cam = w.a.camera, d = cam.getWorldDirection(this.v).clone(); if (lean(d, B.marks(cam.position), this.in[0])) this.over = .16; }
   }
   /* the view: how far it sits to the right, how far back, how high, and the lens */
-  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray'; return { side: (can ? .62 : .5) * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: .1 * o + .06 * i, zoom: F.zoom * i }; }
+  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray'; return { side: (can ? .62 : .5) * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: .1 * o + .06 * i, zoom: (this.w.brawl.weapon === 'spray' ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
   draw(el, D, fov) {
     const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
     const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray') { const p = w.graffiti.nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }

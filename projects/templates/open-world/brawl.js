@@ -12,6 +12,7 @@ import { SPECS } from '../../../src/core/gunmodels.js';
 import { sample as reloadSample } from '../../../src/core/weaponanim.js';
 import { hold, loose } from './armed.js';
 import { fit } from './gunkit.js';
+import { numbers, of as modelOf, shape } from './variants.js';
 import { lean, spreadOf } from './aim.js';
 import { PART, verdict, vital, zoneAt } from './vitals.js';
 
@@ -55,7 +56,9 @@ export class Brawl {
   }
   sprayKey(k) { return W_(this).key(k); }
   /* a gun's numbers with whatever you had fitted to it (gunkit.js) */
-  def(id) { return fit(base(id), this.w.life?.smith?.kit(id)); }
+  def(id) { const k = this.w.life?.smith?.kit(id); return fit(numbers(base(id), id, k?.model), k); }
+  /* the next kind of the gun in your hand (or in the slot you point at) */
+  cycle(d = 1, id = this.weapon) { const n = this.w.life?.smith?.cycle(id, d); if (n) { this.w.a.fx?.play?.('click', .7); this.w.a.hap?.(); } return n; }
   dress(id) { return rig => this.w.life?.smith?.dress(rig, id); }
   /* the gun in the hand was changed at the bench: hold it again */
   refit(id) { const ch = this.w.a?.character; if (!ch || this.weapon !== id) return; ch.setGun(null); hold(ch, id, this.dress(id)); }
@@ -69,10 +72,10 @@ export class Brawl {
   }
   equipGun(id) { if (!this.arsenal.has(id)) { this.w.say('No ' + this.def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
   /* a gun lying at x, z, turning slowly over a ring; `ammo` limits what is in it (one dropped by somebody is never full) */
-  lay(id, x, z, yaw = 0, ammo = null) {
-    const g = new THREE.Group(), model = loose(id); model.rotation.z = .5; g.add(model);
+  lay(id, x, z, yaw = 0, ammo = null, kind = 'std') {
+    const g = new THREE.Group(), model = loose(id, r => shape(r, id, kind)); model.rotation.z = .5; g.add(model);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.015, 6, 28), new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.55 })); ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; g.add(ring);
-    this.fx.add(g); if (this.pickups.length > 11) this.lift(this.pickups[0]); this.pickups.push({ id, g, model, ring, x, z, t: 0, spin: yaw, ammo });
+    this.fx.add(g); if (this.pickups.length > 11) this.lift(this.pickups[0]); this.pickups.push({ id, g, model, ring, x, z, t: 0, spin: yaw, ammo, kind });
   }
   /* take it off the ground. Every copy has its own geometry and shares its materials. */
   lift(k) { const i = this.pickups.indexOf(k); if (i < 0) return false; this.pickups.splice(i, 1); this.fx.remove(k.g); k.model.userData.gone = true; k.model.traverse(o => o.geometry?.dispose()); k.ring.geometry.dispose(); k.ring.material.dispose(); return true; }
@@ -82,8 +85,8 @@ export class Brawl {
     this.lay(id, x, z, yaw); this.w.say(this.def(id).name + ' ahead · walk onto it · B for the next gun', 2200); try { this.w.a.hap && this.w.a.hap(); } catch (e) { void e; }
   }
   pickUp(k) {
-    if (!this.lift(k)) return;
-    const had = this.arsenal.has(k.id), A = this.arsenal; if (k.ammo == null) A.give(k.id); else if (had) A.ammo[k.id].reserve += k.ammo; else { A.give(k.id); Object.assign(A.ammo[k.id], { mag: Math.min(k.ammo, this.def(k.id).mag), reserve: Math.max(0, k.ammo - this.def(k.id).mag) }); } if (!had || this.weapon === 'fists') this.equip(k.id); this.w.a.fx?.play?.('pickup', .8); this.w.say((had ? 'Ammo · ' : 'Picked up · ') + this.def(k.id).name, 1600);
+    if (!this.lift(k)) return; const fresh = this.w.life?.smith?.found(k.id, k.kind);
+    const had = this.arsenal.has(k.id), A = this.arsenal; if (k.ammo == null) A.give(k.id); else if (had) A.ammo[k.id].reserve += k.ammo; else { A.give(k.id); Object.assign(A.ammo[k.id], { mag: Math.min(k.ammo, this.def(k.id).mag), reserve: Math.max(0, k.ammo - this.def(k.id).mag) }); } if (!had || this.weapon === 'fists') this.equip(k.id); this.w.a.fx?.play?.('pickup', .8); this.w.say(fresh ? 'New · ' + fresh + ' · ' + modelOf(k.id, k.kind).note + '. Q, then [ and ] to change' : (had ? 'Ammo · ' : 'Picked up · ') + this.def(k.id).name, fresh ? 4200 : 1600);
   }
   trigger() { if (this.weapon === 'spray') return; if (this.weapon !== 'fists') this.fire(); else this.punch(); }
   /* nearest pedestrian (sim actor) within r metres, inside a cone of `cos` around yaw */
@@ -117,7 +120,7 @@ export class Brawl {
   fire() {
     const r = this.arsenal.fire(); if (r === 'empty') { this.w.say(this.arsenal.state && this.arsenal.state.reserve > 0 ? 'Reloading…' : 'Out of ammo · B spawns another gun', 1200); return; } if (r !== 'fired') return;
     const W = this.w, cam = W.a.camera, p = W.walker, D = this.def(this.weapon), ox = W.origin.x, oz = W.origin.z; cam.getWorldDirection(this.dir); const aim = this.dir.clone();
-    const bloom=this.recoil*D.steady, k=W.aim.in[0]; lean(aim, this.marks(cam.position), k, D.range); W.aim.shot(this.weapon, D.steady);
+    const bloom=this.recoil*D.steady, k=W.aim.in[0]; lean(aim, this.marks(cam.position), k, D.range); W.aim.shot(this.weapon, D.steady * (D.kick || 1));
     p.yaw = Math.atan2(aim.x, aim.z); this.stance = 2; this.recoil = 1; this.stats.shots++;
     // trace from the camera (so you hit what the mark covers), in region metres; start past the player
     const o = new THREE.Vector3(cam.position.x + ox, cam.position.y, cam.position.z + oz), start = Math.max(.6, cam.position.distanceTo(new THREE.Vector3(p.x - ox, p.y + 1.4, p.z - oz)) - 0.3);

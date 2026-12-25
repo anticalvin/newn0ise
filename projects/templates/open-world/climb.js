@@ -3,7 +3,7 @@
 // Skin and Climb are plain maths (tools/climb-test.mjs); Roofs feeds them from the streamed city; `pose` puts the hands and feet on the wall.
 import { reachTo, stepTo } from '../../../src/core/soma/limbs.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const GAP = .36, PACE = { up: 1.75, fast: 2.75, side: 1.55, down: 2.1 }, LEAP = { far: 1.75, dur: .36 }, REACH = 2.15;
+export const GAP = .36, PACE = { up: 1.75, fast: 2.75, side: 1.55, down: 2.1 }, LEAP = { far: 1.75, dur: .36, chain: 3 }, REACH = 2.15;
 
 /* the triangles of one building (nine numbers each, region metres) */
 export class Skin {
@@ -25,12 +25,14 @@ export class Skin {
     if (at < 0) return null; const ax = T[at + 3] - T[at], ay = T[at + 4] - T[at + 1], az = T[at + 5] - T[at + 2], bx = T[at + 6] - T[at], by = T[at + 7] - T[at + 1], bz = T[at + 8] - T[at + 2]; let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const L = Math.hypot(nx, ny, nz) || 1, s = nx * dx + ny * dy + nz * dz > 0 ? -1 / L : 1 / L; return { t: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: nx * s, ny: ny * s, nz: nz * s };
   }
   /* the highest floor at or under y; steeper than about 50 degrees is not a floor */
-  floor(x, z, y) { let from = y; for (let i = 0; i < 6; i++) { const h = this.ray(x, from, z, 0, -1, 0, 400); if (!h) return -Infinity; if (h.ny > .62) return h.y; from = h.y - .02; } return -Infinity; }
+  floor(x, z, y) { let from = Math.min(y, this.top + 1); for (let i = 0; i < 6; i++) { const h = this.ray(x, from, z, 0, -1, 0, 400); if (!h) return -Infinity; if (h.ny > .62) return h.y; from = h.y - .02; } return -Infinity; }
 }
 
 /* you on a wall. skin: what is held; n: which way the wall faces (away from the building) */
 export class Climb {
-  constructor(skin, hit, x, y, z) { this.s = skin; this.nx = hit.nx; this.nz = hit.nz; this.flat(); this.phase = 0; this.up = this.side = 0; this.leap = null; this.t = 0; this.x = x; this.y = y; this.z = z; this.px = hit.x + this.nx * GAP; this.pz = hit.z + this.nz * GAP; }
+  constructor(skin, hit, x, y, z) { this.s = skin; this.nx = hit.nx; this.nz = hit.nz; this.flat(); this.phase = 0; this.up = this.side = 0; this.leap = null; this.t = 0; this.x = x; this.y = y; this.z = z; this.px = hit.x + this.nx * GAP; this.pz = hit.z + this.nz * GAP; this.lift = 0; this.wait = false; this.sw = this.swV = this.was = 0; }
+  /* onto the wall from the ground: the faster you came, the higher your first steps carry you */
+  run(speed) { const k = clamp((speed - 2.5) / 4, 0, 1); this.leap = { t: 0, x: 0, y: .75 + k * .75, dur: LEAP.dur * (1 + k * .3), n: 0, run: k }; }
   flat() { const L = Math.hypot(this.nx, this.nz) || 1; this.nx /= L; this.nz /= L; }
   get yaw() { return Math.atan2(-this.nx, -this.nz); }
   /* which way is right, facing the wall */
@@ -40,10 +42,12 @@ export class Climb {
   /* ix right, iy up, -1..1. Returns null while you hang on, or { top } | { off: [vx, vy, vz] } | { ground: true } */
   step(dt, ix, iy, run, jump, groundAt) {
     this.t += dt; const [rx, rz] = this.right(), L = Math.hypot(ix, iy), m = L > 1 ? 1 / L : 1;
-    if (jump && !this.leap && this.t > .16) { if (iy < -.3) return { off: [this.nx * 4.3, 4.4, this.nz * 4.3] }; const q = L > .2 ? [ix / L, iy / L] : [0, 1]; this.leap = { t: 0, x: q[0], y: q[1] }; }
-    let vu, vs; if (this.leap) { const l = this.leap; l.t += dt / LEAP.dur; const v = LEAP.far / LEAP.dur * 1.5 * (1 - (2 * Math.min(1, l.t) - 1) ** 2); vu = l.y * v; vs = l.x * v; if (l.t >= 1) this.leap = null; }
-    else { const beat = .5 + .5 * Math.abs(Math.sin(this.phase * Math.PI)); vu = iy * m * (iy < 0 ? PACE.down : run ? PACE.fast : PACE.up) * beat * 1.2; vs = ix * m * PACE.side * (run ? 1.45 : 1) * beat * 1.2; }
-    const k = 1 - Math.exp(-16 * dt); this.up += (vu - this.up) * (this.leap ? 1 : k); this.side += (vs - this.side) * (this.leap ? 1 : k); this.phase += Math.hypot(this.up, this.side) * dt / (this.leap ? 1.2 : .56);
+    if (this.wait) { if (L < .3 || this.t > .9) this.wait = false; else { ix = iy = 0; } }   /* over an edge backwards: the push that took you there is not a climb */
+    const out = run ? 5.6 : 4.5; if (jump && this.t > .16) { if (iy < -.3) return { off: [this.nx * out + rx * ix * 2.6, run ? 5.2 : 4.6, this.nz * out + rz * ix * 2.6] }; if (!this.leap) this.jump(ix, iy, L, 0); else if (this.leap.t > .4) this.next = true; }   /* pressed before the last one lands: they run into each other */
+    let vu, vs; if (this.leap) { const l = this.leap; l.t += dt / l.dur; const v = LEAP.far / LEAP.dur * 1.5 * (1 - (2 * Math.min(1, l.t) - 1) ** 2); vu = l.y * v; vs = l.x * v; if (l.t >= 1) { this.leap = null; if (this.next) { this.next = false; this.jump(ix, iy, L, Math.min(LEAP.chain, l.n + 1)); } } }
+    else { const beat = .5 + .5 * Math.abs(Math.sin(this.phase * Math.PI)); vu = iy * m * (iy < 0 ? PACE.down * (run ? 2.1 : 1) : run ? PACE.fast : PACE.up) * beat * 1.2; vs = ix * m * PACE.side * (run ? 1.45 : 1) * beat * 1.2; }
+    const k = 1 - Math.exp(-16 * dt); this.up += (vu - this.up) * (this.leap ? 1 : k); this.side += (vs - this.side) * (this.leap ? 1 : k); { const w = Math.min(dt, .04); this.swV += (-150 * (this.sw + this.side * .1) - 9 * this.swV) * w - (this.up < -1 && this.was >= -1 ? .8 : 0); this.sw = clamp(this.sw + this.swV * w, -.5, .5); this.was = this.up; }   /* the body hangs from the hands: it lags, swings through and settles */
+    this.phase += Math.hypot(this.up, this.side) * dt / (this.leap ? 1.2 : .56);
     let nx = this.px + rx * this.side * dt, nz = this.pz + rz * this.side * dt, y = this.y + this.up * dt; const sg = Math.sign(this.side);
     // into an inside corner: the other wall takes over
     if (Math.abs(this.side) > .05) { const h = this.s.ray(this.px, y + 1.1, this.pz, rx * sg, 0, rz * sg, GAP + Math.abs(this.side) * dt); if (h && Math.hypot(h.nx, h.nz) > .8) { this.turn(h); return null; } }
@@ -56,6 +60,7 @@ export class Climb {
     this.px = nx; this.pz = nz; this.y = y; this.x += (nx - this.x) * (1 - Math.exp(-22 * dt)); this.z += (nz - this.z) * (1 - Math.exp(-22 * dt));
     const g = groundAt(this.px, this.pz, this.y); if (this.y <= g + .02 && this.up <= 0 && this.t > .3) { this.y = g; return { ground: true }; } return null;
   }
+  jump(ix, iy, L, n) { const q = L > .2 ? [ix / L, iy / L] : [0, 1], k = 1 + n * .09; this.next = false; this.leap = { t: 0, x: q[0] * k, y: q[1] * k, dur: LEAP.dur * (1 - n * .06), n }; }
   turn(h) { this.nx = h.nx; this.nz = h.nz; this.flat(); this.px = h.x + this.nx * GAP; this.pz = h.z + this.nz * GAP; }
   /* somewhere to stand within reach over the edge */
   ledge(x, y, z) {
@@ -80,6 +85,13 @@ export class Roofs {
     for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
     if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; return new Climb(best.s, best.h, x, y, z);
   }
+  /* low at the edge of a roof, going over: turn round and hang from it. Null while there is roof ahead, or nothing much below */
+  brink(x, y, z, dx, dz) {
+    for (const s of this.map.values()) {
+      if (!s || y < s.low - .35 || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || Math.abs(s.floor(x, z, y + .3) - y) > .4) continue; if (s.floor(x + dx * .55, z + dz * .55, y + .3) > y - 2.4) return null;
+      const h = s.ray(x + dx * 1.5, y - .5, z + dz * 1.5, -dx, 0, -dz, 2.2); if (!h || h.nx * dx + h.nz * dz < .55) return null; const c = new Climb(s, h, h.x + h.nx * GAP, y - 1.92, h.z + h.nz * GAP); c.lift = 1.92; c.wait = true; return c;
+    } return null;
+  }
   /* the roof under your feet, if you are up there */
   at(x, z, y) { let best = -Infinity; for (const s of this.map.values()) { if (!s || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue; const h = s.floor(x, z, y + .45); if (h > best) best = h; } return best; }
   /* walls, lift houses and parapets that stand on the roof */
@@ -97,6 +109,6 @@ export function pose(ch, c, dt, ox, oz) {
     if (p.t >= 1 && (step && set === half && v > .05 || off > GAP + .62 || v < .05 && off > GAP + .3 && set === (Math.floor(c.t * 3) & 1))) { p.from = p.at; p.to = at(s + ux * lead, y * k + uy * lead); p.t = 0; }
     if (p.t < 1) { p.t = Math.min(1, p.t + dt / (c.leap ? .11 : .17)); const e = ease(p.t), arc = Math.sin(e * Math.PI) * .09; p.at = { x: p.from.x + (p.to.x - p.from.x) * e + c.nx * arc, y: p.from.y + (p.to.y - p.from.y) * e, z: p.from.z + (p.to.z - p.from.z) * e + c.nz * arc }; }
   });
-  const sway = (P[0].at.y - P[1].at.y) * .22; ch.body.rotation.set(.1, 0, sway * .5); ch.body.position.set(sway * .25, .97 + .02 * Math.sin(c.t * 2), -.03); ch.hips.rotation.set(-.05, 0, -sway * .7); ch.spine.rotation.set(-.06, 0, sway * .6); ch.headG.rotation.set(c.up < -.2 ? .35 : -.42, clamp(-c.side * .35, -.6, .6), 0);
+  const sway = (P[0].at.y - P[1].at.y) * .22; const lp = c.leap ? Math.sin(Math.min(1, c.leap.t) * Math.PI) : 0; ch.body.rotation.set(.1 + lp * .16, 0, sway * .5 + c.sw); ch.body.position.set(sway * .25 + c.sw * .3, .97 + .02 * Math.sin(c.t * 2), -.03); ch.hips.rotation.set(-.05, 0, -sway * .7 + c.sw * .5); ch.spine.rotation.set(-.06, 0, sway * .6); ch.headG.rotation.set(c.up < -.2 ? .35 : -.42, clamp(-c.side * .35, -.6, .6), 0);
   const F = i => ({ x: P[i].at.x - ox, y: P[i].at.y, z: P[i].at.z - oz }); reachTo(ch, ch.armR, F(0), 1); reachTo(ch, ch.armL, F(1), 1); stepTo(ch, ch.legR, F(2), 1); stepTo(ch, ch.legL, F(3), 1);
 }

@@ -22,7 +22,7 @@ export function fingerStep(ch, side, dt) {
   const st = (ch.fing || (ch.fing = {}))[side] || (ch.fing[side] = { curl: Float32Array.from([].concat(...POSE.relaxed.c)), spread: Float32Array.from(POSE.relaxed.s), tgtC: new Float32Array(15), tgtS: new Float32Array(5), t: Math.random() * 10 });
   const i = side === 'R' ? 0 : 1, hold = Math.max(0, Math.min(1, ch.rig ? ch.rig[i] || 0 : 0)), main = (ch.handedness === 'right') === (side === 'R'), gun = ch.gun, aim = ch.aimW || 0;
   const long = gun && /rifle|shotgun|repeater|smg/.test(ch.gunKind || '');
-  const gripW = gun ? (main ? 1 : sstep(aim * 1.4 - 0.1)) : 0, fistW = gun && main ? 0 : sstep(hold * 1.2 - 0.1) * (1 - gripW), gripP = main ? POSE.grip : long ? POSE.fore : POSE.support;
+  const gripW = gun ? (main ? 1 : sstep(Math.min(aim, ch.supW ?? 1) * 1.4 - 0.1)) : 0, fistW = gun && main ? 0 : sstep(hold * 1.2 - 0.1) * (1 - gripW), gripP = main ? POSE.grip : long ? POSE.fore : POSE.support;
   st.t += dt;
   for (let f = 0; f < 5; f++) {
     for (let j = 0; j < 3; j++) {
