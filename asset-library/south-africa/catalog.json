@@ -38607,9 +38607,1263 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "167-hospital-exteriors",
+      "file": "packs/167-hospital-exteriors.zip",
+      "source": "SA-HOSPITAL-EXTERIORS-WAVE25C.zip",
+      "description": "Regional fictional hospital facades, public and emergency approaches",
+      "validation": "24 exact native roundtrips, 127/127 sampled geometry checks, 15 strict-clean; 9 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 891860,
+      "sha256": "5a2672cf2df51da4fdf7284d95a4936ca1c7e4950d5d6db2881d9d15a0cc640d",
+      "files": 113,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-exteriors/models/HX01-public-glazed-open-portal-with-blue-frame.glb",
+          "sha256": "493ba61e56566ae60fd31bc615ba656acd4f15aa4954edcf40f4fb1356957613",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX02-emergency-carriage-open-portal-with-red-lintel.glb",
+          "sha256": "ed0aed6b071e064421c13d8f21baf6c64ace2fad12fc7b45f2ef2cb157d30372",
+          "bytes": 72744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX03-coastal-recessed-canopy-with-fins.glb",
+          "sha256": "175a97bfa8037efb6104c5ab20bcc8ff352fbb089094e735296a27028cf00a66",
+          "bytes": 16956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX04-deep-ambulance-weather-canopy.glb",
+          "sha256": "291e264a491ee5530fe2605c1386a14d6d7160028264f5c23cf074f8b73bdd40",
+          "bytes": 13348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX05-urban-glazed-entrance-vestibule-shell.glb",
+          "sha256": "46f624b8b2b4ad98abb11cb44615ffb3a32df4a20cb5a7220c1624b0dcc5d2eb",
+          "bytes": 6816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX06-double-height-curtain-wall-panel.glb",
+          "sha256": "bae235b2d3c1c617b14b2b9197ca85f69df2ac123d7d66702179d1ea902ccf7c",
+          "bytes": 10824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX07-concrete-sunshade-ribbon-glazing-bay.glb",
+          "sha256": "36973a79d79195bcf69b8d99b29b70bd470f55a847f11a0848bdd0a0d9670c6d",
+          "bytes": 12268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX08-raised-facebrick-ward-window-bay.glb",
+          "sha256": "2c97066e58202223e5445d7c014def68f09adfc624cf0a3df0015ebd29fa2977",
+          "bytes": 26332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX09-perforated-bronze-fins-facade-screen.glb",
+          "sha256": "ca8c05d525d1e7d916844df4a30f9b2ba2853220da35e6870a3cbd3e01eb43ca",
+          "bytes": 12992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX10-coastal-breeze-block-facade-lattice.glb",
+          "sha256": "67444e042e0ecca5a944e761665563e4c44160e8e7eba5d3933632c405c0543e",
+          "bytes": 97924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX11-inset-tiled-stair-enclosure-glazing.glb",
+          "sha256": "1371a6c6e04eed7d00cb4e173c631c59a5f971c57fad538e9c933befa8674948",
+          "bytes": 11908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX12-external-mechanical-louvre-screen.glb",
+          "sha256": "1da983dd868f2881d5ffa3011e5c20471222e67ae27aff2400d221b9fcffe3ee",
+          "bytes": 14752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX13-step-free-handrail-walkway-ramp.glb",
+          "sha256": "f97e0a9f564cab3f3bf0b55452cbaa1e776bf3cb38513dcd153d3b2c8de932f2",
+          "bytes": 15684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX14-wide-approach-threshold-tactile-path.glb",
+          "sha256": "c9c2d490b2e16fd453e1c785512df4e03f0b486f7cad6627daf50041a2cef8d6",
+          "bytes": 130888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX15-twin-sided-hospital-direction-pylon.glb",
+          "sha256": "414433eb1180fe450b8303e07acc11296e1f42ce931d3f8eeef178a6ce1fb82e",
+          "bytes": 109468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX16-hospital-directory-landscaped-monument.glb",
+          "sha256": "8037b4f73d99773c1e67fdb6c5966db2a14d5f522c1a14b6dd5bf4ac0ce25ee0",
+          "bytes": 97224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX17-raised-protective-curb-with-bollards.glb",
+          "sha256": "dd674f5efa70be89f0e0f692bffe57a7a3eb1409b4f015f41ec09be99d9d34dd",
+          "bytes": 16012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX18-landscaped-access-island-with-foliage.glb",
+          "sha256": "21ad5ae681c96051c13eb13394b7394b29ec95033afdf04f694425c3c4181ec6",
+          "bytes": 49048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX19-covered-outdoor-visitor-queue-shelter.glb",
+          "sha256": "7ec4d6734d57ca30c1da66f800ea5dfb29d7d04085cf932feb45d993a3afd43c",
+          "bytes": 15884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX20-ambulance-forecourt-marking-pad.glb",
+          "sha256": "ef4b66a0ea3682b85d42a9517412f1be720f5ba722dfdd03172212bf181d1139",
+          "bytes": 5008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX21-pedestrian-planted-retaining-edge.glb",
+          "sha256": "0b6ae76afcbf48cd28ad1920e7b24d9fd832f2e201ef9f265296a8786783bd26",
+          "bytes": 6836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX22-cape-sandstone-day-hospital-arrival.glb",
+          "sha256": "615bd9aa06e54727d9ca94fe702f267b1295230dd0935500102390963d34c853",
+          "bytes": 520840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX23-gauteng-vertical-public-hospital-campus.glb",
+          "sha256": "73209d6f1bf8c755860741453ae59c2907466067dd10acdead06f23aa30f9bdf",
+          "bytes": 785808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-exteriors/models/HX24-durban-coastal-hospital-ventilated-frontage.glb",
+          "sha256": "28a8116fbbd3917a5fa83220dc5449b455afed555be74efc255a5d491a3d6672",
+          "bytes": 682844,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "168-hospital-public-interiors",
+      "file": "packs/168-hospital-public-interiors.zip",
+      "source": "SA-HOSPITAL-PUBLIC-INTERIORS-WAVE25C.zip",
+      "description": "Hospital reception, public waiting, lifts, discharge and amenities",
+      "validation": "36 exact native roundtrips, 160/160 sampled geometry checks, 28 strict-clean; 8 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1071114,
+      "sha256": "24a3bcfffa10ff6d52274dee043f900a6eec281d3df41e2bbe649c39742ad967",
+      "files": 164,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-public/models/HP01-arrival-cutaway.glb",
+          "sha256": "8235dbc6b1d9c35bdcfcd8c0fc0092ecbc71c6f9db9a8cccd122add20001cbb7",
+          "bytes": 253960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP02-admissions-cutaway.glb",
+          "sha256": "c4491631b1944018162cd14fe3b095c539bdeb782796be9ae9635bea689e15ce",
+          "bytes": 266968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP03-visitor-cutaway.glb",
+          "sha256": "a8f4ceca16526e29a43ec626405744a775b12228bdd9987582a59a138e85ffff",
+          "bytes": 398124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP04-checkin-desk.glb",
+          "sha256": "aea154b3e337010112f9ab33a593227a18ab53403ba1b8c5c68135afdf31ed28",
+          "bytes": 12624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP05-admissions-window.glb",
+          "sha256": "019445c3f958f74c6fb1a3b51c7277f2ee73df6f24522be54631f1aa4dec8ba7",
+          "bytes": 81396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP06-discharge-desk.glb",
+          "sha256": "f143cc64ea23215b47edbe2a3138d0ca96b25e60dc1f5aedc27b219867fe1821",
+          "bytes": 15172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP07-records-cabinet.glb",
+          "sha256": "d53e1c5be3ed8c54bb678d0088cb6237823d289d5f4365371833d9cbfc613711",
+          "bytes": 11492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP08-public-kiosk.glb",
+          "sha256": "31ab277b5060ad6a7284882c6e2e9784614a21b102c4fe26ad5685d95abbf21d",
+          "bytes": 5780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP09-ticket-dispenser.glb",
+          "sha256": "2bcc92f000b2b824d0e577ca2318bcbfddc9c64f1a74c4a750c3805cde3475b4",
+          "bytes": 8020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP10-queue-stanchions.glb",
+          "sha256": "85958f8be483be09006408579b597c38ec65a6edc601520eb36a5c956f57724a",
+          "bytes": 14340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP11-seats-three.glb",
+          "sha256": "5b44ed751ff845220e5273de8abd7966749a0e572e6bef6e2f14ad6d95ecf43c",
+          "bytes": 11892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP12-seats-five.glb",
+          "sha256": "00199af0adb2d3f7ce619bb3fb606448331087de4859c0881e93562b9b7d3641",
+          "bytes": 16216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP13-companion-seat.glb",
+          "sha256": "30e7a12e4a766831ca236194a191c04f6c1db3a8155ffe7c6d0ee9abeb393c3d",
+          "bytes": 10816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP14-child-bench.glb",
+          "sha256": "5e068cc7e74810c8d76bff734c93344d2d99101ea4c4fa38c8566e23e3bd573c",
+          "bytes": 51172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP15-quiet-armchair.glb",
+          "sha256": "8588e8f26ff361732569328302c53d31169bd83ec83cbf2b0afe44e6373591dd",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP16-long-timber-seat.glb",
+          "sha256": "bfe469921574712471fc58e161787297e51fbf9c08b34efc10a58c2bd5443183",
+          "bytes": 5040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP17-lift-portal.glb",
+          "sha256": "933764f0aa7f429d6d1ba4f600d30ffbaee3062a38f2ae891ca1d3fa0eede642",
+          "bytes": 8988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP18-lift-call-pillar.glb",
+          "sha256": "b566e640edff2a8f03bd01d22ddea4f76ecde0bc37df53d27e64a528b5d57bf6",
+          "bytes": 7696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP19-corridor-wall.glb",
+          "sha256": "f0f4c5b0e5531ac00112c0341fda3a9e209970b1e1c41dbe5d9af143f2671c4f",
+          "bytes": 49696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP20-glass-entry.glb",
+          "sha256": "11951fc7a73ea98e21ded2381db0c838f3349bdc334445e12d44a8bfd4d7c779",
+          "bytes": 6872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP21-floor-wayfinding.glb",
+          "sha256": "8715afbfb0d65d43fe8b28622dc441832b64ac3c67461c9e6706964537d711f0",
+          "bytes": 52252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP22-directory.glb",
+          "sha256": "4da86fa6cee4716d127263ef031c8f9d5cd5a2e1be8f8a05329bc3d2da4d03eb",
+          "bytes": 36396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP23-overhead-guide.glb",
+          "sha256": "4343c1d9141b533444dc188c7de5abaa5e0edec4b2a363434b185621c79a046d",
+          "bytes": 28440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP24-toilets-marker.glb",
+          "sha256": "b0ea10023721e747793b1ad49c0473a2cde09c49419d3dd47b7f897968e14952",
+          "bytes": 21240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP25-noticeboard.glb",
+          "sha256": "0db404cd67aa99c2f450bf5daed238a6466f2620cdc101bd82c65e4eb88ff31c",
+          "bytes": 21632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP26-water-point.glb",
+          "sha256": "3b627f2a08cff21c3d78b66f7be0829a88ef6b8fd81bea0258db73eb1b04724e",
+          "bytes": 6320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP27-waste-bin.glb",
+          "sha256": "b4cdef65a9bfacb18329d736fcb2eaebfdfc06382d27b63b613ec1724366b781",
+          "bytes": 6988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP28-recycling-station.glb",
+          "sha256": "082f7a7f794a62e1d3bb21a7ea2789b95349d00c568549efde790083bed3097f",
+          "bytes": 7592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP29-flower-display.glb",
+          "sha256": "20d06ef26b69af742f12ad445070f5eb94233e74ef05fba0f6539d620888d20a",
+          "bytes": 230996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP30-planter.glb",
+          "sha256": "4410e07073dcfa4205f25dd5eaf6f37dee6742baabd6f6d017f5bf9f662b72e3",
+          "bytes": 28704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP31-public-handwash.glb",
+          "sha256": "aca5cbb078fed32bc2f9db2a7b9b5fba83152af5580179d061a096ddd4fd4e6f",
+          "bytes": 10668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP32-public-toilet.glb",
+          "sha256": "16705bef1c22284c878d327002bb04d76bda81b0abaa2a3985778041e45f62a8",
+          "bytes": 15528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP33-washroom-cubicle.glb",
+          "sha256": "c77d9b63618972d04275f5bcfa6de2d5ed0d7bf3023d7498bfd29045edafe98e",
+          "bytes": 18064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP34-grab-rail-wall.glb",
+          "sha256": "0cbf8f5a0118514ebb89df9babe1ca47943710c08c3f48e6ce434b55a3b6e1b5",
+          "bytes": 6332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP35-mirror-dispensers.glb",
+          "sha256": "b378f0daa02d90eefcf4be639850d8295e923d9f500b42d6d4db0f77b90feb55",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-public/models/HP36-wall-clean-hardware.glb",
+          "sha256": "30310381d43e25a8063a772c76c268d3ff6ecb9af81df7226a2b9aa8494461a4",
+          "bytes": 3952,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "169-hospital-wards",
+      "file": "packs/169-hospital-wards.zip",
+      "source": "SA-HOSPITAL-WARDS-WAVE25C.zip",
+      "description": "Patient-room and recovery ward visual art",
+      "validation": "38 exact native roundtrips, 130/130 sampled geometry checks, 19 strict-clean; 19 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1106217,
+      "sha256": "82310ab5b48724b9ba82e488b049c0e307901378e0a59f7afbdf7d46e968e44d",
+      "files": 174,
+      "glbCount": 38,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-wards/models/HW01-shared-ward-bed.glb",
+          "sha256": "a278512c8abbdba69d13f0a551b44186317036d25b709c1eec0bd9fc30ae217b",
+          "bytes": 50288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW02-recovery-bed.glb",
+          "sha256": "65c9f7d7ecf96c63745837c60b14a9a4383ceee05f572f45bb75cefc78437ae2",
+          "bytes": 50288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW03-warm-private-bed.glb",
+          "sha256": "93d7bd698241499b52ff81eaa1a196464a8a2f422630cd621cd02e657c64b9ab",
+          "bytes": 47584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW04-bedside-locker-aqua.glb",
+          "sha256": "4857267642bc35ce761a52dc2ff261bf85072e450ad75c3c657a67bd2530fde7",
+          "bytes": 9744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW05-bedside-locker-wood.glb",
+          "sha256": "63c3deab38e9dfd5661eb0e6dae1f19e588cad8b4589163fe099ebb4a0d71f88",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW06-bedside-wide-cabinet.glb",
+          "sha256": "8ed89de08a4cc22b42d00cf3873a1b6cd5568dbfc6091cca265cf748387b7eb6",
+          "bytes": 9744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW07-meal-overbed-table.glb",
+          "sha256": "75b5381a547001db5b982af1c5f23a15dfa5b813f7d0eda203bd1227394897ce",
+          "bytes": 24416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW08-overbed-table-wood.glb",
+          "sha256": "d177c5eb4191c13c400400b6e5f6f2365798be97613f102ac454a5d5400fafcc",
+          "bytes": 24412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW09-visitor-chair-turquoise.glb",
+          "sha256": "1222fbb58cbcf57989c511152e7a66efd3f1f1c510635b05d5891af57d2d460f",
+          "bytes": 10084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW10-visitor-chair-blue.glb",
+          "sha256": "0866ce8ba6db91f4d65a66527c5836e386a09d5424b3358e2c5006a3657753d7",
+          "bytes": 7204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW11-visitor-chair-pink.glb",
+          "sha256": "ac0b3104b9ff4f9eb779aaf77e09cdab3e1441a0e618d5b632a06e40fb317781",
+          "bytes": 10084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW12-visitor-bench.glb",
+          "sha256": "ac30b583f5c6d39ccd8792297c6132675c9e6e72b11ff4ed651ed53130c05079",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW13-pleated-curtain-closed.glb",
+          "sha256": "afd202b74c65ca349524719d312f62110809056f04ed0f45edd3f34e28231fe7",
+          "bytes": 42488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW14-pleated-curtain-open.glb",
+          "sha256": "882d24087dcbeca4edabeade3112e6df70b51191f994078180a828e3eab9cf49",
+          "bytes": 18724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW15-privacy-screen-triple.glb",
+          "sha256": "9ec4eb581c5f254af0c548e09cc891f20ae072e46ddb9c3eb1fb79c4f8c46066",
+          "bytes": 85340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW16-linen-folds.glb",
+          "sha256": "47c07b12249a713b902fa55cd456a51b545fef97b283b0c22e102f40e8348ac4",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW17-folded-blanket.glb",
+          "sha256": "6eecdb3596a2e0da837b2939021eb95e641e106cb5cfc46534491ebfcd699ba3",
+          "bytes": 3964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW18-pillow-pair.glb",
+          "sha256": "ba7a2086b2d753a19c4fd7bf6609f2e8da979ee08788e19ae495e974fb60c94a",
+          "bytes": 15164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW19-linen-cupboard.glb",
+          "sha256": "c06f75ec341e609b2b5b693aaa9a6d457fa886e6b772db4ec14dfdf3933614e1",
+          "bytes": 12252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW20-linen-trolley.glb",
+          "sha256": "2892b2a7f701da26806391306ec987be59b165d51f616736e2545514c6843f6f",
+          "bytes": 32664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW21-supply-trolley.glb",
+          "sha256": "268cb13df058d65ee63439117b7e0902a22a372cd749295f6439e4bbf7087c1e",
+          "bytes": 31228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW22-handwash-cabinet.glb",
+          "sha256": "1aeb02933e34dd0de01c4f0652eb47a1e342501eee7782d6813381de59b114c4",
+          "bytes": 10304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW23-wall-wash-counter.glb",
+          "sha256": "1236f9a79f1dbe5e973e821fb86769af5e069347adacab686b409dbcbed3d63e",
+          "bytes": 12856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW24-mirror-splashback.glb",
+          "sha256": "bacca895fe6e97622535c71f7e0033a049e93767159215bd34dbcfc07041eada",
+          "bytes": 4696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW25-headboard-light.glb",
+          "sha256": "6d582a1b2240012a9c7a9d961168fd97d67716ebc1c2ced4c06979254ae78dc3",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW26-reading-light-fixture.glb",
+          "sha256": "587591205b3905e5fb620eac0da7a8bca63a2f21ccccd31ecfe8db9a2876d0b3",
+          "bytes": 9396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW27-ceiling-light-pair.glb",
+          "sha256": "f09bda673e6e096cc32790e1f6d3e8d012738cbcb5d6c9c19bfd5b0546b86927",
+          "bytes": 4312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW28-wall-directory.glb",
+          "sha256": "9ab4bcccbf2b00509d1c1c90f9760848d49af306be10283b56de8884ad299947",
+          "bytes": 39612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW29-ward-notice-board.glb",
+          "sha256": "09cdb4e35b16cdc6dd9f100a888f93403e6f3e35b47653fa5f84eee09547018f",
+          "bytes": 5404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW30-nurse-counter-aqua.glb",
+          "sha256": "5031c44e1f77e8a3de2676eed789710d4d47a027fe43ad2c62081a093f78596f",
+          "bytes": 13712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW31-nurse-counter-teal.glb",
+          "sha256": "f6ff12cbc821bc6d6380f20a51cd904489eda818304e9857abe1f7001865f21a",
+          "bytes": 14076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW32-staff-task-chair.glb",
+          "sha256": "5c499095b8200253526ba618029d7425136790bd325e08e4eb636e7834aed0b3",
+          "bytes": 26300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW33-ward-window-bay.glb",
+          "sha256": "b0b7c2ddc745b1eb79640b0faada41c7ada5e4ce1fe6a8713ab3427cd03ce78d",
+          "bytes": 6132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW34-wall-protection-rails.glb",
+          "sha256": "7e9f3fd7c3c7f4b095a00f17750988fecf5217c3a2c49edcec96029456971524",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW35-four-bed-ward.glb",
+          "sha256": "aa42bb44f44fa9dcb3996844b78b13cf297eb0edba442448f567798ad68c6a41",
+          "bytes": 322264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW36-private-recovery-room.glb",
+          "sha256": "74464a48cccc654ef02d9ba2b76dddf11d97f84a3639c669635045f2a01fedb1",
+          "bytes": 119092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW37-paired-recovery-room.glb",
+          "sha256": "a87f75c43dd02c30cb463d45ae7f2eab7cd5a4eefbb7c72da576df397eb05536",
+          "bytes": 179680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-wards/models/HW38-ward-station-family-wait.glb",
+          "sha256": "a0b59c9336240da5e41601d997b232029df5f874d366e97dfed83e0d0f5a2909",
+          "bytes": 98488,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "170-hospital-emergency",
+      "file": "packs/170-hospital-emergency.zip",
+      "source": "SA-EMERGENCY-ARRIVAL-WAVE25C.zip",
+      "description": "Fictional emergency arrival and examination room visual art",
+      "validation": "36 exact native roundtrips, 144/144 sampled geometry checks, 35 strict-clean; 1 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1133340,
+      "sha256": "a0151371adeec4137fcc21f925226c95857cc7e04bf8637b6f0fd8109b2a9a88",
+      "files": 170,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-emergency/models/EM01-wheelchair-silhouette.glb",
+          "sha256": "1daecead85a0a37e8f38270a0df3c4e03c2f5c7a0901caa224674cff046a122d",
+          "bytes": 29548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM02-padded-transfer-stretcher.glb",
+          "sha256": "c8020670ec9afbf095958bcbd5309bdffcd6a935a35f27732c304ef739a45fa1",
+          "bytes": 39540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM03-blanket-transfer-stretcher.glb",
+          "sha256": "8c565b98142e86ece5a093357535aa27513286472c5d60e3c25462f45ee07c5a",
+          "bytes": 40988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM04-three-seat-reception-row.glb",
+          "sha256": "bb32bd46aaa751b45053feb453d0a5ec94747fb90f2afed49cd9ca93eb49b872",
+          "bytes": 10080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM05-visitor-armchair.glb",
+          "sha256": "5b9c7ef2e07f95939e7629f8330410ee2c383fc664b70863593c45f869f3ec4e",
+          "bytes": 9008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM06-reception-desk.glb",
+          "sha256": "9692bb96246015cfdf949b85454b5445216c532109996dc6d14a930a7d46a4fa",
+          "bytes": 8324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM07-arrival-route-plaque.glb",
+          "sha256": "193ed235492ddb80c332edc6b1da8db620d8b20af8aa0d57d668e3a572b015b4",
+          "bytes": 69136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM08-waiting-room-plaque.glb",
+          "sha256": "bfa6479625ab08d2ea1bf3c347141ae63b08e691c93b28541b9f7a1f662e58ba",
+          "bytes": 55452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM09-reception-plaque.glb",
+          "sha256": "fca43b33487b7742e977ae735532bb47f5d3ad5ad7f99a5976d43b29f1b10cb3",
+          "bytes": 63372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM10-entry-door-bay.glb",
+          "sha256": "9df934fd34c74c427db37c6b705fe1b6b1feccec8cb66e09930f9d3f5382ee71",
+          "bytes": 6504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM11-wall-crashguard-section.glb",
+          "sha256": "3fcea514accce290870d439917a6775f7ef43c501ebc636490d6af80ac94ca13",
+          "bytes": 5052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM12-privacy-curtain-screen.glb",
+          "sha256": "1b663ddc7952e536208e740bf205d3c1daeea17f7a7cfdaca231cf7e2615b967",
+          "bytes": 24132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM13-tall-storage-cabinet.glb",
+          "sha256": "2f139e862c3bb366dfc1c3c60acb647ce65185e88b2cdcc2e37edf318c860692",
+          "bytes": 7220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM14-glassfront-storage.glb",
+          "sha256": "2b1bd44d94f1f00c5dc0e9c2eb8616d4f2f6e27f5136c2ee3b4de0d553bc78e6",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM15-supply-drawer-cart.glb",
+          "sha256": "38ec60d7f1bfb34bd4089c7896c671ab4bea6d0b8992f0c4ab46b94246b08981",
+          "bytes": 33708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM16-utility-cabinet-low.glb",
+          "sha256": "39d57a2f0baa45e857a7a5b1b4943d9061a31ca560e30125647bacab852bb2ed",
+          "bytes": 7912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM17-generic-wall-handwash-cabinet.glb",
+          "sha256": "057305edc794f5e202c8b4fc43b6204fedebd9f7c0c6a43e133bd49dd594db00",
+          "bytes": 13300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM18-examination-seat.glb",
+          "sha256": "e1cefd90745d9bdb1b6342b93e79f21924b3881acaca546b99cbc5c6d0cf58fa",
+          "bytes": 9936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM19-cushioned-exam-table.glb",
+          "sha256": "1b4ce97d2d4938ee6a1286234bb96f1e5b752a7f0de0c2c76f982696ad4b7332",
+          "bytes": 7184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM20-abstract-display-shell.glb",
+          "sha256": "d64df1a4ce1d8d1dd50666bf4997e5fe86c3a904d24a2fd2260d2985fe516254",
+          "bytes": 9740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM21-blank-wall-display-shell.glb",
+          "sha256": "3631f0740af6c864c22c0778099462a9d020fa75a96268f1a2a3d0f6b2637573",
+          "bytes": 3964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM22-bedside-wall-column.glb",
+          "sha256": "a5bebf958cc84693cbee2f910a6dde90d4362d32fbb867b05d285d720fb6c162",
+          "bytes": 7216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM23-privacy-track-overhead.glb",
+          "sha256": "451141cc2c7e87a14c6f718d37c6799e680d4e0226b5f8d07cc41af9984dc741",
+          "bytes": 20404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM24-ceiling-softbox-shell.glb",
+          "sha256": "bcf69fde997078ffd7c1a6e5729a6fc1d7d7c0b5fd4701055ba8b40d856d91ba",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM25-floor-surface-crossband.glb",
+          "sha256": "19ad2523f4b19d7c49953e98b93589675c6afe28e80fae56669c68203a9cf21b",
+          "bytes": 3924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM26-lidded-general-bin.glb",
+          "sha256": "4003466916c4dcf6f098a27b0ecc6fd18979814afd1d167365ceb98e7f4af9c8",
+          "bytes": 8764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM27-visitor-water-table.glb",
+          "sha256": "552f715e2735ba09afe571b80ad8f23e3d86767e2151f6dbf2f6f2dea132b0af",
+          "bytes": 8180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM28-waiting-nook-planter.glb",
+          "sha256": "527306919bf0aeec32f0edfd1887d69b14d208d642cced94757cbaafd78560e0",
+          "bytes": 23972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM29-noticeboard-abstract.glb",
+          "sha256": "1de29a202e6aa672acc30333ce1d513b82bc309f4025d618aea9eda7e9f6a3fd",
+          "bytes": 12256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM30-reception-queue-pair.glb",
+          "sha256": "4aa6e16c3c394084975c1e98230fd289b0486e202ab2d7c32e442b21a5002628",
+          "bytes": 11552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM31-arrival-seat-and-sign.glb",
+          "sha256": "faa2ffdfbdd98f63fc079ae313a7450a3f2b062588ff5d274736354c9f5ba89a",
+          "bytes": 66268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM32-exam-furniture-cluster.glb",
+          "sha256": "0c890a7f413159963e0433f00bb8fd9bc0a195fb7555c926c0b8eac7b2a45444",
+          "bytes": 56348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM33-generic-storage-cluster.glb",
+          "sha256": "9aafbe1ec5dc8cfee04f17c742bb62e8e224cb1dc226236a815152efff4d686a",
+          "bytes": 50604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM34-cape-arrival-hall.glb",
+          "sha256": "badea88deb4053c76f6614c30d424452e0328243367eae050add60321a6efd99",
+          "bytes": 171352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM35-jozi-examination-bays.glb",
+          "sha256": "43fc02275ba4e7d4b8fdaaacbe1c66e20c67ee6e11badb73eceaaed237480f39",
+          "bytes": 205880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-emergency/models/EM36-durban-coastal-emergency.glb",
+          "sha256": "9f0bb3867f69a7df9412a2f49c19d856da5559dd505835610b3625396b705da7",
+          "bytes": 171848,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "171-hospital-diagnostics",
+      "file": "packs/171-hospital-diagnostics.zip",
+      "source": "SA-HOSPITAL-DIAGNOSTICS-WAVE25C.zip",
+      "description": "Nonfunctional diagnostic and public clinic visual props",
+      "validation": "36 exact native roundtrips, 112/112 sampled geometry checks, 31 strict-clean; 5 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 837357,
+      "sha256": "b2b566cd3896008e3d1dec144ed2d7e13f5ad38ffe1fad256682a7128e5624d5",
+      "files": 162,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD01-abstract-imaging-portal-white-and-teal.glb",
+          "sha256": "ac61cc379ca136923951ce0482e0656ce87d69e8f8cf65aa3c5a2ebb2f958487",
+          "bytes": 51524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD02-abstract-imaging-portal-blue-fascia.glb",
+          "sha256": "d37ba967c044a3fc71ecf3ab2d2a9bf5ceebe2d44db6801baf644d5fda53ce06",
+          "bytes": 51908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD03-low-padded-scan-room-couch.glb",
+          "sha256": "dc5c7cf5bdbfdc4219a596b0830ebc62498a2b84ba13f05bfa86ae2eea3229cf",
+          "bytes": 5772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD04-wide-padded-consultation-couch.glb",
+          "sha256": "4b597c68944c1b95cbb673ec673e023f6553170d23a47c6932027b6431fa6607",
+          "bytes": 7960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD05-narrow-examination-couch-with-headrest.glb",
+          "sha256": "68d12a203529cfb7421ea302ec06afab5057d5c0f427b6503fe099fbacbeb68d",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD06-blank-ultrasound-inspired-console.glb",
+          "sha256": "cedccaf5b20f1c401567bf3c403c7f74bd2d7af46a0b2df1a2dbf01d521ba452",
+          "bytes": 13532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD07-blank-standing-diagnostic-terminal.glb",
+          "sha256": "840e0a169b86573862139afc42d9707cd9b79e9a3cb8f5fe536a0cb0aa8bab34",
+          "bytes": 9032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD08-dual-blank-screen-workstation.glb",
+          "sha256": "85968000b98ef4c5915be1deb667a3cd28e99986f2ece5402b6a18d57b1f4610",
+          "bytes": 14612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD09-blue-blank-desktop-display.glb",
+          "sha256": "612dcb9ef1b620930aa7ebfa183ccc96aeb9d60ad3153097fc72fa192dd9bbe8",
+          "bytes": 7760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD10-wide-pale-blank-display.glb",
+          "sha256": "a970d25fe465eabd950d5e08fb839b7cd341e96e7f5887cf63c0751431cc8960",
+          "bytes": 7756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD11-white-consultation-cupboard.glb",
+          "sha256": "6c75d5e951ae4860c01a9a97d5d6f93687fff816fef99643d5d8ba2272b1dbd0",
+          "bytes": 7220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD12-tall-frosted-storage-cupboard.glb",
+          "sha256": "377473ca9ac5c28195b911bf2aefdb83d5c7e8c7d6e65aacf4e76604ffd7b6b0",
+          "bytes": 10860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD13-three-door-storage-island.glb",
+          "sha256": "46a7cda83d451beb2236e89c1c7ca4dd1bdf3a5f293ee4392db3904cc01bf7a0",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD14-compact-sealed-drawer-shell.glb",
+          "sha256": "0dacd00e4c9493019b5d98d9d14b180fa826c2a0b07ee146f4195e25e1c32fe9",
+          "bytes": 6148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD15-clean-utility-counter-and-basin-silhouette.glb",
+          "sha256": "8cea2936050bf8beab66d2a1345c0916ec2ff1c69b014044c87b7c2f9392e3e6",
+          "bytes": 23580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD16-three-level-utility-trolley.glb",
+          "sha256": "830fd30d29b9303b87a4c7ef94a226cc32a6a4e0e7f5d588e1e225db6804ff3d",
+          "bytes": 39152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD17-wide-service-trolley.glb",
+          "sha256": "90eb61b8e57f7849488ea454e89aa660d1d8359fe5440033fb6fc45db9435b70",
+          "bytes": 39152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD18-compact-utility-trolley-cobalt.glb",
+          "sha256": "18045034176685b5c1bea0bda63e5c5bb53cbdaea92027fe761dc5d9c3484ff2",
+          "bytes": 39156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD19-teal-consultation-chair.glb",
+          "sha256": "46a956d7a925143094d312665c6a64a7600b9c98edd7c50462b1d199f720845c",
+          "bytes": 14204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD20-maroon-public-clinic-chair.glb",
+          "sha256": "e65428d2831c5cf99788a86fe92e71880676f8b6bf732bf24fa064bebd79e6cc",
+          "bytes": 14208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD21-three-place-waiting-bench.glb",
+          "sha256": "5863cc3683953634f282b0afbced6c6c2d6f4e6eddf82d03e650cddc892cfd31",
+          "bytes": 39704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD22-cream-privacy-divider-frame.glb",
+          "sha256": "2e6122858f2fe11abb97757219693f4828bac5256daa41733ded2dde72cf6cf0",
+          "bytes": 10792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD23-green-double-privacy-divider.glb",
+          "sha256": "dccc235147540c638b977d3ea1eea8258305818058e52ef5b1b9fc0a6df0252a",
+          "bytes": 13480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD24-pharmacy-open-public-shelving-muted-cartons.glb",
+          "sha256": "8b22c976d24a9824434fbe988476a0056a7ad16fdca0f08fc87c0888c2ad2d9e",
+          "bytes": 24164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD25-pharmacy-low-shelf-with-neutral-boxes.glb",
+          "sha256": "fe006b759a0126e6e9c540b6bc71fb21b6aadfb2f39a1408f0a9a7069e7c71ad",
+          "bytes": 19848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD26-wide-clinic-information-bookshelf.glb",
+          "sha256": "a68191a40944f41c07e44d5661283dcd425e71e01ba10f8f8cb31f20dab3088c",
+          "bytes": 19844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD27-dispensing-public-counter-frosted-screen.glb",
+          "sha256": "7f20e80872ea41c3729f636f8a54e19115c7d085b69f53ded8a3c876e89d669f",
+          "bytes": 11224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD28-low-accessibility-consultation-counter.glb",
+          "sha256": "a43a1708c7522e71af9954f38d044a278a1a694bc8a24a33a6ebe31526232ad0",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD29-countertop-sealed-generic-cartons.glb",
+          "sha256": "a3cce346a8469230a5966b7901ad166fef42bc08c89170c025780a133ec9d60b",
+          "bytes": 5020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD30-countertop-brochure-rack.glb",
+          "sha256": "4aadc94bb50532a1c42f9f263c83b08f3701e2d8dd3035571d20bfce51fadae3",
+          "bytes": 5768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD31-public-clinic-queue-pedestal.glb",
+          "sha256": "18bad91ddd67350f4763e75bebb3f69586676026fa43219a34b840ac9a9566ff",
+          "bytes": 10444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD32-clinical-neutral-waste-receptacle.glb",
+          "sha256": "8a93f60730acef3f0efdf9e0e3ee95bb723a1f32010e9cd292eef3a0f247cd1a",
+          "bytes": 13068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD33-wall-notice-frame-on-stand.glb",
+          "sha256": "9e2ee5264b987ed0904be45893f2eebb3933e73a6d8640e5851a0710f7a2460d",
+          "bytes": 10276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD34-tall-fictional-reception-directory.glb",
+          "sha256": "5b755e37b173b9015ccfe247a143f0b54d47c1466f4a1c21cf6ba29634bea093",
+          "bytes": 9392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD35-fictional-imaging-and-consultation-cutaway.glb",
+          "sha256": "a95c383d6bcf6a77f962bffc6c71cb0a9740491a3c03afff6ebaf0b0c378f6be",
+          "bytes": 127628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-diagnostics/models/HD36-fictional-public-clinic-pharmacy-cutaway.glb",
+          "sha256": "dc19c9365fdd56502b4bf2e407d66fc4a0728de8d2cdc15a3662cedb40e9434b",
+          "bytes": 109488,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "172-hospital-journeys",
+      "file": "packs/172-hospital-journeys.zip",
+      "source": "SA-HOSPITAL-JOURNEYS-WAVE25C.zip",
+      "description": "Coherent fictional hospital public circulation and recovery cutaways",
+      "validation": "24 exact native roundtrips, 376/376 sampled geometry checks, 19 strict-clean; 5 documented thin-wall advisories. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 964365,
+      "sha256": "71afcc04ee53e8797a3ef46eee03c11b12ab58f1854d9848f29a2036c8525440",
+      "files": 120,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "hospital-wave25c-composition/models/HJ01-low-glazed-visitor-partition-with-patterned-stripe.glb",
+          "sha256": "b36ed8d9296cd42d5c9607ac660899e31f67616a92f10b5b4b6419343d54afdf",
+          "bytes": 7224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ02-wide-open-visitor-threshold-and-jamb.glb",
+          "sha256": "14b215a1f31d4b396bb6bdb6f88c7e9a11dfc097fb9ba891cfc2defad93bef62",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ03-ward-doorway-with-low-protective-rail.glb",
+          "sha256": "eede698822b3b41be9f1f6ec9cf37d6304ab66f073cafd633ddb27aece2288f2",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ04-sectioned-wall-with-resilient-handrail.glb",
+          "sha256": "ffbf150849480f797581967964e863cebd1e2a2513ed70f00ec0f3502fc2c70e",
+          "bytes": 8276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ05-corner-bumper-pair-and-base-trim.glb",
+          "sha256": "31635b290cfacab11c3def41182b4a4c6f41f1606688c7f0aa327259b71e32c6",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ06-level-change-threshold-with-angled-sides.glb",
+          "sha256": "c67c5f336525a8889b4537d513074528e28b7638b715750d725a36a00fefd15e",
+          "bytes": 5404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ07-two-tone-tiled-route-junction.glb",
+          "sha256": "02800d460062f5724f4c92e778d6ead079daf991232ec32c2cf529cfbc857218",
+          "bytes": 5376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ08-public-arrival-weather-canopy.glb",
+          "sha256": "726a7b73aed8885dac0ac42a50b36852311fb0968b4bce60b338de9febb2143d",
+          "bytes": 4676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ09-neutral-service-direction-totem.glb",
+          "sha256": "732ef3b2f0d6edf9e0fdab1bb94522cbe7f5dd047a3090f31c66483fa9d635d0",
+          "bytes": 7928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ10-visitor-information-double-panel.glb",
+          "sha256": "a4fa5fa05c286c0386cb78f49d0ff64a9125f9f1a63c39d7eeeb4e32c89d1e6f",
+          "bytes": 14064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ11-public-island-bench-split-seats.glb",
+          "sha256": "b45fef7273adb558c635b983a7ed3e4516e7140ed4895aa03af083b962fccab4",
+          "bytes": 8284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ12-care-family-waiting-seat-bundle.glb",
+          "sha256": "a700fddb9bf3165699d473a6c2c0b18ac14ecb74176eb796ddd3bae3f0e50940",
+          "bytes": 12976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ13-admission-desk-with-small-welcome-surface.glb",
+          "sha256": "6183e4364965c7b3d0823cc0d5d4cb64c17589187191b5b00a74482b8d1e9520",
+          "bytes": 8664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ14-return-desk-standing-and-lowered-interface.glb",
+          "sha256": "23d40723d05df8e76c199f54df8145a88f41a3fc2cf126af8e4b60a535408dc7",
+          "bytes": 9716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ15-small-public-resource-shelf-with-leaflets.glb",
+          "sha256": "abd87d75eb8275b97cb216c663844988ff0481f4dbb17eb1b39ff3abce9643b7",
+          "bytes": 15852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ16-corridor-artwork-and-wall-niche.glb",
+          "sha256": "1e7ae2aa32b3922d0d67d4cac2a53955d0a8c90f871feddee07cf78e89a2b8e2",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ17-recovery-day-space-visitor-table.glb",
+          "sha256": "dc4c26dcec096036abfa7c2ebb6f8d482a8592f8faa55ce61e24484477dec7bd",
+          "bytes": 16288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ18-ward-privacy-screen-freestanding.glb",
+          "sha256": "f91c04766f055c9622334fe84430f05a12f36b0949959e9fc1a473bf2fa1790d",
+          "bytes": 14052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ19-quiet-recovery-bay-with-bed-and-locker.glb",
+          "sha256": "a439445892c3c189ba30cb4a95cf9cb4cc57f98b534d1272a5f2fce8aa8941cb",
+          "bytes": 33760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ20-public-window-seat-and-indoor-planting.glb",
+          "sha256": "5d69a179d8bf3c17e9abc0e1aaaaa625d46e879255bd3ce98797b932e1e9790e",
+          "bytes": 41424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ21-district-arrival-and-recovery-connected-cutaway.glb",
+          "sha256": "4085ebf2e5044a1819aed436bac315e428f364b04f411a89d7215a7182053e39",
+          "bytes": 309788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ22-metropolitan-reception-and-discharge-ward-spine.glb",
+          "sha256": "8854e67e15afc974791d1734c092043c78b931515355f23b1d07cc7ce1d5e305",
+          "bytes": 320556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ23-coastal-community-hospital-public-circulation-floor.glb",
+          "sha256": "6e339a7aa706685f9b7b29e0176eba6118105af763a19da5332ef5b831bb463b",
+          "bytes": 361944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "hospital-wave25c-composition/models/HJ24-regional-family-waiting-and-recovery-pavilion.glb",
+          "sha256": "9ab1081885f00af8433c82f507220f6a8631d989596312d454dacdd03cb73e1b",
+          "bytes": 391588,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 5953,
+  "glbTotal": 6147,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
