@@ -24,6 +24,8 @@ export class Wheel {
     this.point(Math.max(0, cur)); this.moved = false;
   }
   point(i) { if (i === this.hot) return; const el = this.el; if (!el) return; this.hot = i; this.moved = true; el.querySelectorAll('path.s').forEach((s, k) => s.classList.toggle('on', k === i)); el.querySelectorAll('.w-slot').forEach((s, k) => s.classList.toggle('on', k === i)); const [a, b] = this.about(RING[i]); el.querySelector('.w-mid b').textContent = a; el.querySelector('.w-mid span').textContent = b; this.p.w.a.hap?.(); }
+  /* the slot a stick points at */
+  slot(x, y) { return slotAt(x, y, RING.length, .5); }
   /* arrow keys walk round the ring */
   step(d) { this.point(((this.hot ?? 0) + d + RING.length) % RING.length); }
   take(i = this.hot) { const id = RING[i]; if (id) this.p.select(id === 'fists' ? 'hands' : id); }

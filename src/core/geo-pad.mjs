@@ -2,14 +2,24 @@
 export const sonyPad = id => /054c|dualsense|dualshock|wireless controller/i.test(id || '');
 export function padLabels(pad) {
   const sony = pad?.family === 'sony', active = !!pad?.active;
-  const p = sony ? { use:'□', secondary:'△', timing:'×', cancel:'○', handbrake:'×', mode:pad.touchpad?'Touchpad':'Create', move:'L stick', run:'L3', left:'D-pad ←', right:'D-pad →', pause:'Options', map:'D-pad ↓', phone:'D-pad ↑', radio:'D-pad →' } : {use:'X',secondary:'Y',timing:'A',cancel:'B',handbrake:'A',mode:'View',move:'L stick',run:'LS',left:'D-pad ←',right:'D-pad →',pause:'Menu',map:'D-pad ↓',phone:'D-pad ↑',radio:'D-pad →'};
-  const k={use:'E',secondary:'F',timing:'J',cancel:'Esc',handbrake:'Space',mode:'Tab',move:'WASD',run:'Shift',left:'A',right:'D',pause:'Esc',map:'M',phone:'O',radio:';'};
+  const p = sony ? { use:'□', secondary:'△', timing:'×', jump:'×', cancel:'○', handbrake:'×', mode:pad.touchpad?'Touchpad':'Create', move:'L stick', run:'L3', behind:'R3', wheel:'L1', reload:'R1', guard:'L2', fire:'R2', left:'D-pad ←', right:'D-pad →', pause:'Options', map:'D-pad ↓', phone:'D-pad ↑', radio:'D-pad →' } : {use:'X',secondary:'Y',timing:'A',jump:'A',cancel:'B',handbrake:'A',mode:'View',move:'L stick',run:'LS',behind:'RS',wheel:'LB',reload:'RB',guard:'LT',fire:'RT',left:'D-pad ←',right:'D-pad →',pause:'Menu',map:'D-pad ↓',phone:'D-pad ↑',radio:'D-pad →'};
+  const k={use:'E',secondary:'F',timing:'J',jump:'Space',cancel:'Esc',handbrake:'Space',mode:'Tab',move:'WASD',run:'Shift',behind:'',wheel:'Q',reload:'R',guard:'Right click',fire:'Click',left:'A',right:'D',pause:'Esc',map:'M',phone:'O',radio:';'};
   return active ? p : k;
+}
+/* the Controls page, for the controller in your hands */
+export function padHelp(L) {
+  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Let go of a wall, stand up'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch']]],
+    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.fire,'Punch, fire or spray'],[L.guard,'Guard or aim'],[L.reload,'Reload, or the next colour'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
+    ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Game radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
+    ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
+    ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
+    ['Map and menus',[[L.map,'Map'],['Sticks','Move the map'],[L.fire+' '+L.guard,'Zoom'],[L.jump,'Choose'],[L.use,'Route to the place you chose'],[L.wheel+' '+L.reload,'Next page in the pause menu'],[L.phone,'Phone'],[L.pause,'Pause'],[L.mode,'Edit or Play']]]];
 }
 export function geoModeAllowed(w, exported=false) {
   return !!w?.active && !!w.ready && !exported && !w.profile && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open && !w.a?.ui?.modalOpen?.();
 }
 export function clearGeoPad(w,pad) {
+  if(pad){pad.turn=0;pad.downAt={};if(pad.wheelHeld){pad.wheelHeld=false;if(w?.play?.panel==='wheel')w.play.close();}}
   if (!pad?.geoHeld) return;
   pad.geoHeld=false;
   if(w?.life)w.life.holding=false;
@@ -21,25 +31,44 @@ function focusMenu(el,edge) {
   if (!el) return;
   const buttons=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden && b.getClientRects().length);
   const i=buttons.indexOf(document.activeElement), next=edge(13)||edge(15), prev=edge(12)||edge(14);
-  if ((next||prev)&&buttons.length)buttons[(Math.max(-1,i)+(prev?-1:1)+buttons.length)%buttons.length]?.focus({preventScroll:true});
+  if ((next||prev)&&buttons.length)buttons[(Math.max(-1,i)+(prev?-1:1)+buttons.length)%buttons.length]?.focus({preventScroll:true}), document.activeElement?.scrollIntoView?.({block:'nearest'});
   else if(edge(0)) (buttons[i]||buttons[0])?.click();
 }
 export function geoPad(w,pad,cur,edge,exported=false) {
   const a=w.a, sh=w.shell, l=w.life, theft=w.law?.theft, gy=l?.gyms;
   if(!w.ready||w.profile){clearGeoPad(w,pad);return {blocked:true};}
   const pressed=Object.values(cur).some(Boolean); if(pressed)pad.geoHeld=true;
+  /* how long a button has been down, and whether it was only tapped */
+  const now=pad.clock??performance.now(), at=pad.downAt||={}, long=(i,ms)=>{if(edge(i))at[i]=now;if(at[i]!=null&&cur[i]&&now-at[i]>=ms){at[i]=null;return true;}return false;}, tapped=i=>{const t=at[i]!=null&&!cur[i];if(t)at[i]=null;return t;};
+  const dt=pad.dt||0, dead=v=>Math.abs(v||0)>.18?v:0, side=(sx=0)=>dead(sx)||(cur[15]?1:0)-(cur[14]?1:0);
   const back=edge(1), confirm=edge(0), use=edge(2), secondary=edge(3);
   if (w.prompting){if(confirm)w.answerPrompt(true); else if(back)w.answerPrompt(false);return {blocked:true};}
-  if(a.ui.modalOpen?.()) {if(back)a.ui.closeAll();return {blocked:true};}
+  /* the pause page and a conversation count as open sheets for the rest of Core, but here the pad works them itself */
+  if(!sh?.paused&&w.play?.panel!=='talk'&&!sh?.computer?.opened&&!sh?.radioPicker&&a.ui.modalOpen?.()) {if(back)a.ui.closeAll();return {blocked:true};}
   if(sh?.computer?.opened){if(back)sh.computer.close();else focusMenu(sh.computer.el,edge);return {blocked:true};}
   if(sh?.radioPicker){if(back)sh.setRadioPicker(false);else focusMenu(sh.$.radioPicker,edge);return {blocked:true};}
-  if(sh?.paused){if(back||edge(9))sh.pause(false);else focusMenu(sh.$.pause,edge);return {blocked:true};}
+  if(sh?.paused){if(back||edge(9))sh.pause(false);else if(edge(4)||edge(5)){const l=['missions','you','things','travel','controls','settings'],i=l.indexOf(sh.tab);sh.page(l[(Math.max(0,i)+(edge(5)?1:l.length-1))%l.length]);}
+    else {focusMenu(sh.$.pause,edge);if(sh.$.page&&dead(pad.ry))sh.$.page.scrollTop+=pad.ry*1100*dt;}return {blocked:true};}
+  if(w.play?.panel==='wheel'){   // held: point with either stick and let go. Tapped: it stays open
+    const r=w.play.ring, x=Math.hypot(pad.rx||0,pad.ry||0)>Math.hypot(pad.lx||0,pad.ly||0)?[pad.rx,pad.ry]:[pad.lx||0,pad.ly||0], i=r?.slot?.(x[0],x[1]);
+    if(i!=null)r.point(i);
+    if(back||edge(4)&&!pad.wheelHeld){pad.wheelHeld=false;w.play.close();} else if(confirm){pad.wheelHeld=false;r?.take();}
+    else if(edge(15)||edge(13))r?.step(1); else if(edge(14)||edge(12))r?.step(-1);
+    else if(pad.wheelHeld&&!cur[4]){pad.wheelHeld=false;r?.release();}
+    return {blocked:true};
+  }
+  pad.wheelHeld=false;
   if(w.play?.panel){if(back)w.play.close();else focusMenu(w.play.panel==='talk'?sh?.$?.talk:w.play.el,edge);return {blocked:true};}
-  if(a.map?.el?.classList.contains('on')){if(back)a.map.toggle(false);else focusMenu(a.map.el,edge);return {blocked:true};}
+  if(a.map?.el?.classList.contains('on')){if(back||edge(13))a.map.toggle(false);
+    else {const z=Number(!!cur[7])-Number(!!cur[6]);a.map.steer?.(dt,dead(pad.lx)||dead(pad.rx),dead(pad.ly)||dead(pad.ry),z);
+      if(use)a.map.card?.querySelector('[data-z=route]')?.click(); else if(confirm&&!a.map.el.contains(document.activeElement?.closest?.('button')||null))a.map.pick?.({clientX:innerWidth/2,clientY:innerHeight/2}); else if(!edge(13))focusMenu(a.map.el,edge);}
+    return {blocked:true};}
   if(a.phone?.open){if(back)a.phone.toggle?.(); else focusMenu(a.phone.el,edge);return {blocked:true};}
+  if(w.ko?.down){if(use||confirm||secondary)w.ko.wake();return {blocked:true};}
   if(theft?.job){
+    pad.turn=theft.job.kind==='dial'?side(pad.lx):0;
     if(back||secondary){const engine=theft.job.kind==='engine';theft.stop();if(engine)w.say(w.interact().msg,2200);}
-    else {theft.held=!!cur[0];if(confirm&&theft.job.kind==='door')theft.press();}
+    else {theft.held=!!cur[0];if(confirm&&theft.job.kind!=='engine')theft.press();}
     return {blocked:true};
   }
   if(gy?.job){
@@ -60,7 +89,23 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   if(edge(9)){sh?.pause(true);return {blocked:true};}
   if(edge(12)){a.phone?.toggle?.();return {blocked:true};}
   if(edge(13)){a.map?.toggle(true);return {blocked:true};}
-  if(edge(15)&&w.driving&&sh?.radioAvailable()){sh.setRadioPicker(true);return {blocked:true};}
+  const air=!!w.tour?.mode&&w.tour.mode!=='bike', wheels=w.driving||w.tour?.mode==='bike', sail=!!w.launch?.root?.visible, me=w.walker, foot=!w.driving&&!w.tour?.mode&&!sail, swim=foot&&!!me?.swimming, can=foot&&w.brawl?.weapon==='spray';
+  if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
+  if(w.driving){
+    if(edge(15)&&sh?.radioAvailable()){sh.setRadioPicker(true);return {blocked:true};}
+    if((edge(4)||edge(5))&&w.radio?.has?.())w.radio.tune(edge(5)?1:-1);
+    if(edge(14))w.cycleClass?.();
+    if(long(1,550))w.recoverCar?.();
+  } else if(foot){
+    if(can){if(edge(5))w.brawl.sprayKey('r');if(edge(14))w.brawl.sprayKey('[');if(edge(15))w.brawl.sprayKey(']');if(back)w.brawl.sprayKey('backspace');}
+    else{
+      if(edge(5)&&w.brawl&&w.brawl.weapon!=='fists')w.brawl.arsenal?.reload();
+      if(edge(15)){w.play?.show?.('jobs');return {blocked:true};}
+      if(long(14,500))l?.daily?.key('x'); else if(tapped(14))l?.daily?.key('h');
+      if(back&&!swim){if(w.sitting?.on)w.sitting.stand();else if(me?.c)me.letGo();}
+    }
+    if(edge(4)&&!w.home){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
+  }
   if(secondary){
     if(!w.driving&&w.summit?.nearCable?.()!=null)w.summit.startCable();
     else w.say(w.interact().msg,2200);
@@ -77,5 +122,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
       if(edge(7))w.brawl.trigger();
     }
   }
-  return {jump:!w.driving&&confirm, handbrake:w.driving&&!!cur[0], run:!!cur[10], throttle:w.driving?Number(cur[7])-Number(cur[6]):undefined};
+  /* the triggers are read as far as they are pressed; the stick only steers */
+  const press=(v,on)=>v===undefined?Number(!!on):v>.06?Math.min(1,(v-.06)/.9):0, pull=press(pad.rt,cur[7])-press(pad.lt,cur[6]);
+  return {jump:foot&&confirm, handbrake:wheels&&!!cur[0]||air&&(!!cur[6]||!!cur[0]), run:!!cur[10]||air&&!!cur[7], throttle:wheels||sail?pull:undefined, dive:swim?(cur[1]?1:cur[0]?-1:0):0};
 }

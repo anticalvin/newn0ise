@@ -53,6 +53,7 @@ export class Brawl {
     addEventListener('pointerup', e => { if (e.button !== 0 || !down) return; const d = down; down = null; if (!ok() || this.w.aim.locked) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7 && performance.now() - d.t < 320) this.trigger(); });
     addEventListener('contextmenu', e => { if (this.w.active && e.target.tagName === 'CANVAS') e.preventDefault(); });
   }
+  sprayKey(k) { return W_(this).key(k); }
   /* a gun's numbers with whatever you had fitted to it (gunkit.js) */
   def(id) { return fit(base(id), this.w.life?.smith?.kit(id)); }
   dress(id) { return rig => this.w.life?.smith?.dress(rig, id); }

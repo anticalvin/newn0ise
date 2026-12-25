@@ -41,6 +41,12 @@ export async function dressed(root, ms = 12000) {
   let bare = 0; for (const m of mats) for (const k of MAPS) if (!drawn(m[k])) { m[k] = null; if (k === 'map' || k === 'alphaMap') { m.alphaTest = 0; m.alphaToCoverage = false; m.transparent = false; } m.needsUpdate = true; bare++; } return bare;
 }
 
+/** What this look should be wearing and is not. A garment whose file failed to load is left out without a word, and the body under it would be worn by everybody who gets this look. */
+export function missing(root, look) {
+  const on = new Set(); root.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') on.add(n.name); }); const whole = look.suit?.style && look.suit.style !== 'none';
+  return (whole ? ['suit'] : ['top', 'bottom']).map(k => look[k]?.style).filter(id => id && id !== 'none' && !on.has(id));
+}
+
 export class BuilderChars {
   constructor(app, o = {}) {
     this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 18); this.range = o.range || (lowTier() ? 24 : 34);
@@ -58,7 +64,7 @@ export class BuilderChars {
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
   makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
   async makeNow(look, name) {
-    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); for (let i = 0; name.startsWith('npc') && missing(h.root, look).length; i++) { if (i > 2) throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
     h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
   }

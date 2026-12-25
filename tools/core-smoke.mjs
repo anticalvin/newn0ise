@@ -145,6 +145,7 @@ try{const sf=await import('./core-smoke-surface.mjs');extra=extra.concat(sf.test
 try{const wp=await import('./core-smoke-weapons.mjs');extra=extra.concat(wp.tests||[]);}catch(e){console.error('weapon tests failed to load:',e.message);}
 try{const jb=await import('./core-smoke-jobs.mjs');extra=extra.concat(jb.tests||[]);}catch(e){console.error('job tests failed to load:',e.message);}
 try{const lf=await import('./core-smoke-life.mjs');extra=extra.concat(lf.tests||[]);}catch(e){console.error('life tests failed to load:',e.message);}
+try{const fl=await import('./core-smoke-flow.mjs');extra=extra.concat(fl.tests||[]);}catch(e){console.error('flow tests failed to load:',e.message);}
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}
 try{const fx=await import('./core-smoke-files.mjs');extra=extra.concat(fx.tests||[]);}catch(e){console.error('files tests failed to load:',e.message);}
