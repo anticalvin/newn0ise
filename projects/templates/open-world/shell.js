@@ -255,7 +255,7 @@ export class Shell {
   shop(s, list, cash, got) { this.menu(s.name, s.road || 'Spaza', list, cash, got, 'life:buy:', true); }
   menu(name, role, list, cash, got, z, rob) { const at = [...this.$.talk.querySelectorAll('button')].indexOf(document.activeElement); this.open(`<header><b>${esc(name)}</b><span>R ${num(cash)}</span></header><p>${got ? esc(got) + '. It is in your hand, or your bag if your hands are full.' : esc(role) + '. What can I get you?'}</p><div class="z-menu">${list.map(([n, p, h], i) => `<button class="z-row" data-z="${z}${i}"${p > cash ? ' disabled' : ''}><span>${esc(n)}<small>Health + ${h}</small></span><span>R ${p}</span></button>`).join('')}</div><footer style="margin-top:18px"><button class="z-btn" data-z="close">Leave</button>${rob ? '<button class="z-btn" data-z="life:rob">Rob the till</button>' : ''}</footer>`, name); if (got && at >= 0) this.$.talk.querySelectorAll('button')[at]?.focus(); }
   /* the screen goes dark, `then` runs, and it comes back */
-  fade(then) { const f = this.$.fade; f.classList.add('on'); setTimeout(() => { then(); setTimeout(() => f.classList.remove('on'), 500); }, 700); }
+  fade(then) { const f = this.$.fade; f.classList.add('on'); setTimeout(() => { try { then(); } finally { setTimeout(() => f.classList.remove('on'), 500); } }, 700); }
   note(t) { this.w.say(t, 2600); }
   card(title, line, now, hold) { const last = this.cards.at(-1); if (last && last[0] === title) return; if (now) this.cards.length = 0; this.cards.push([title, line, hold ? 3.4 : 3]); if (now) this.cardT = Math.min(this.cardT, 0.3); }
   update(dt) {

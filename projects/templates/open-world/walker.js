@@ -60,8 +60,8 @@ export class Walker {
     else { this.x = nx; this.z = nz; }
     this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
     const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
-    const fresh = w.freshAt?.(this.x, this.z) ?? null, sea = fresh !== null ? fresh : w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity, bed = fresh !== null ? ground - fresh : ground;
-    const pool = w.home?.waterAt ? .45 : 0;   /* a roof pool is waist deep: you swim in it as soon as you push off */
+    const fresh = (w.freshAt || w.waterAt)?.call(w, this.x, this.z) ?? null, sea = fresh !== null ? fresh : w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity, bed = fresh !== null ? ground - fresh : ground;
+    const pool = w.waterAt ? .45 : 0;   /* a roof pool is waist deep: you swim in it as soon as you push off */
     this.swimming = bed < (this.swimming ? -.75 : -1.05) + pool && this.y < sea+.12;
     this.swim = (this.swim||0) + (Number(this.swimming)- (this.swim||0))*(1-Math.exp(-6*dt));
     if(this.swim<.01)this.swim=0;

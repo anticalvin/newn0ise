@@ -95,7 +95,7 @@ export class Homes {
   }
   /* the stairs down the back to where your cars are, and the ramp out of it */
   park() { const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = parking(this); h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); this.stand(h, ...h.enter, h.face); w.life.event = 'home:parking'; w.say(w.life.garages.kept.length ? 'Your cars' : 'Six bays, all yours', 2600); }); }
-  drive(said) { const w = this.w, L = this.L, h = w.home; w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = L; this.out(true); this.wall(); w.life.valet(0); w.life.save(); w.life.event = 'home:drive'; if (said) w.say(said + '. It is at the kerb', 3400); }); }
+  drive(said) { const w = this.w, L = this.L, h = w.home; if (!L || !h?.dispose) return; w.shell.fade(() => { if (w.home !== h) return; h.dispose(); w.home = L; this.out(true); this.wall(); w.life.valet(0); w.life.save(); w.life.event = 'home:drive'; if (said) w.say(said + '. It is at the kerb', 3400); }); }
   flat(h) {
     const w = this.w, F = FLATS[h.flat], R = new Room(this.kit, h.name + ' flat'), jozi = h.flat === 'jozi', angle = jozi ? h.yaw + PI : h.yaw, o = toWorld(h, 0, jozi ? -3.62 : -4.56), y = this.L.y + h.up; R.put(jozi ? 'jhb-flat-shell' : 'durban-shell', 0, 0); for (const [m, x, z, r, b] of F.things) R.put(m, x, z, r, b);
     if (jozi) { R.box(0, 2.62, 0, 6.4, .12, 7.2, 0xe9e4d8); R.box(2.01, 1.08, 3.5, 1.06, 2.16, .06, 0x6a4a35); R.box(1.62, 1.05, 3.45, .05, .14, .05, 0xc9c4b8); R.box(-.6, 2.5, .3, .3, .06, .3, 0xffedc8, true); R.box(-1.9, .02, 1.1, 1.9, .02, 1.5, 0x8a4f3a); }

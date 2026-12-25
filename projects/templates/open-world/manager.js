@@ -908,7 +908,7 @@ export class GeoWorld {
       }
       if(!swimming&&w.swimming){
         this.afloat.splash(w.x,w.z,Math.min(2.4,.8+Math.max(0,-w.vy)*.25));
-        this.say('Hold C to dive · F for a speedboat');
+        if (!this.home) this.say('Hold C to dive · F for a speedboat');
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.ko.update(dtc); this.homes.update(dtc); this.indoors.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }

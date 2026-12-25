@@ -13,7 +13,7 @@ export function panes(P, y = 0) {
 }
 /* is the lamp of this room on? 0 off, up to 1. seed: of the building; p: who is in (insides.js dweller) */
 export function lampOn(t, i, seed, hour, p, kind, sunny) {
-  const r = h1(seed % 1000003, i, 701), dark = hour < 6.4 || hour > 18; if (/lobby|corridor/.test(t)) return dark ? .85 : .55; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
+  const r = h1(seed % 1000003, i, 701), dark = hour < 6.4 || hour > 18; if (t === 'lobby') return dark ? .85 : .8; if (t === 'corridor') return dark ? .85 : .7; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
   if (!dark) return sunny ? 0 : /bath|hall/.test(t) ? .5 : .6; if (!p.home) return t === 'hall' || r > .86 ? .4 : 0; if (p.asleep) return t === 'hall' ? .28 : t === 'bath' && r > .6 ? .4 : 0; return /living|open|one|motel|landing/.test(t) ? .95 : t === 'kitchen' ? .9 : t === 'hall' ? .55 : r > .55 ? .7 : 0;
 }
 
@@ -36,8 +36,10 @@ reflectedLight.directDiffuse=vec3(0.); reflectedLight.indirectDiffuse=vec3(0.); 
   }; m.customProgramCacheKey = () => 'room-light-2'; return m;
 }
 /* the lamps and windows nearest to you, and the sky as it is now. lamps: [x, y, z, strength, rect, colour] */
-export function tune(m, lamps, windows, u, y, v, env, yaw) {
-  const U = m.userData.room; if (!U) return; const near = (l, f) => l.map(q => [f(q), q]).sort((a, b) => a[0] - b[0]), A = near(lamps, q => { const r = q[4]; return (r && u > r[0] && u < r[1] && v > r[2] && v < r[3] ? -20 : 0) + Math.hypot(q[0] - u, (q[1] - y) * 1.6, q[2] - v); }), B = near(windows, q => (u > q.r[0] && u < q.r[1] && v > q.r[2] && v < q.r[3] ? -20 : 0) + Math.hypot(q.x - u, (q.y - y) * 1.6, q.z - v));
+/* how high a ceiling is and how far apart the floors are. A lobby, a bank or a shop is taller than one storey and stands alone: its lamps must not count as the floor above's */
+export const storeys = (high, rise = 2.8) => high > rise - .1 ? [high, high + .4] : [2.6, rise];
+export function tune(m, lamps, windows, u, y, v, env, yaw, high = 2.6) {
+  const U = m.userData.room; if (!U) return; U.uStorey.value.set(...storeys(high)); const near = (l, f) => l.map(q => [f(q), q]).sort((a, b) => a[0] - b[0]), A = near(lamps, q => { const r = q[4]; return (r && u > r[0] && u < r[1] && v > r[2] && v < r[3] ? -20 : 0) + Math.hypot(q[0] - u, (q[1] - y) * 1.6, q[2] - v); }), B = near(windows, q => (u > q.r[0] && u < q.r[1] && v > q.r[2] && v < q.r[3] ? -20 : 0) + Math.hypot(q.x - u, (q.y - y) * 1.6, q.z - v));
   for (let i = 0; i < LAMPS; i++) { const q = A[i]?.[1]; if (q) { U.uLampAt.value[i].set(q[0], q[1], q[2], q[3]); q[4] ? U.uLampR.value[i].set(q[4][0], q[4][1], q[4][2], q[4][3]) : U.uLampR.value[i].set(0, 0, 0, 0); if (q[5]) U.uLampC.value[i].set(...q[5]); } else { U.uLampAt.value[i].set(0, 0, 0, 0); U.uLampR.value[i].set(0, 0, 0, 0); } }
   for (let i = 0; i < PANES; i++) { const q = B[i]?.[1]; if (q) { U.uPane.value[i].set(q.x, q.y, q.z, q.w); U.uPaneN.value[i].set(q.nx, q.nz, q.h, 0); U.uPaneR.value[i].set(...q.r.slice(0, 4)); } else U.uPane.value[i].set(0, 0, 0, 0); }
   const day = env.day ?? 1, c = Math.cos(yaw), s = Math.sin(yaw), d = env.lightDir, over = env.p?.cloud ?? .3, k = env.sun; U.uSkyIn.value.set(.86, .92, 1).multiplyScalar(.05 + .95 * day); const f = Math.min(1, k.intensity / 5) * (day > .3 ? 2.3 : .16) * (1 - .6 * over); U.uSunIn.value.set(k.color.r * f, k.color.g * f, k.color.b * f); U.uSunTo.value.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
