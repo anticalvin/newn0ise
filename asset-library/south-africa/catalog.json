@@ -28239,9 +28239,1131 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "122-cape-civic-wave22",
+      "file": "packs/122-cape-civic-wave22.zip",
+      "source": "SA-CAPE-CIVIC-WAVE22.zip",
+      "description": "Cape City civic entrances and public architecture",
+      "validation": "30 original GLBs; 277/277 probes; 30 exact native; documented cosmetic advisory; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2317668,
+      "sha256": "71850cea0856fd29aee91ac0917e18223547629df118e35c7fbafa8641e5aa41",
+      "files": 150,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "wave22-cape-civic/models/CC01-parade-civic-hall.glb",
+          "sha256": "cd0389847f44f5de8761faf28ee21bf57eca0c3a7ca4771a052f1e5021a9c4a1",
+          "bytes": 720780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC02-drill-library.glb",
+          "sha256": "18a2f7341e2ad82a1f98532cc5dab1fd31794587b4833bcebc4b95a3e5aef960",
+          "bytes": 1405288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC03-city-bowl-art-gallery.glb",
+          "sha256": "a9dc31863c059437e1599f19d352ec7ff933a89f93e9efa72103eb63d27e401c",
+          "bytes": 233396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC04-campus-arts-college.glb",
+          "sha256": "6ba8c91368949d40d3b5ac31a1cfca6671d1c6a4cfafe9372f010cc63f0c164a",
+          "bytes": 1666624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC05-culture-deco.glb",
+          "sha256": "6d2ebf4ced95a65c4c69e01302c2744d67256bbf7dec5ee4f528b1b93a63bee0",
+          "bytes": 334948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC06-modern-civic-office.glb",
+          "sha256": "51b3635da0bd138497ef2a76aeaafad4d0c019be0d9b80b570a896537f960a76",
+          "bytes": 447276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC07-contemporary-gallery.glb",
+          "sha256": "df026f0e0c4fc09270124b3f3b63593afa8b4779d715e585512e41c5f936bf82",
+          "bytes": 225216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC08-archive-house.glb",
+          "sha256": "8a12b4cda5218121e349330f3a37340cd612738ba59946ef1ed5a7fd7352b3a5",
+          "bytes": 473400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC09-ion-column.glb",
+          "sha256": "c024b9dc6e127c8dd96ca70d3bbda170adf11892199bbedc0cf2c98144ecb4ce",
+          "bytes": 13792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC10-fluted-pilaster.glb",
+          "sha256": "1ac301cede6b9effd1e6177e8bc208a6768179402e26d9b2c3cd812b78f121c9",
+          "bytes": 22904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC11-square-concrete-pier.glb",
+          "sha256": "977721106c920b6f3f72f8d22f2ed6bf6c3fede2bf30e0de3a02e4b05491df0d",
+          "bytes": 3596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC12-arch-open-portal.glb",
+          "sha256": "df2824267511d37b783842edea66f211ff80c30746cdcbfc92d290fceada11fe",
+          "bytes": 14032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC13-rectangular-open-portal.glb",
+          "sha256": "94707bbb9acb94bbe0f1c004d2add5aa1565eb15acf611a75de5db80c01e5991",
+          "bytes": 7196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC14-heritage-arched-window.glb",
+          "sha256": "99391c394793c019bd4bbdf5027b29897a57150fc7eb05d72c36abe0036bc6f6",
+          "bytes": 18112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC15-sash-window.glb",
+          "sha256": "f8abb650837257294ab1a009fc45b427c88e3d86f607f5b886f9b4da18060a03",
+          "bytes": 9040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC16-steel-window.glb",
+          "sha256": "f408ec9a48af33f26d43cae50814aa1fcd42aef6515e91db0bb97a81f93ce21d",
+          "bytes": 9032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC17-triple-clerestory.glb",
+          "sha256": "9098f9cd488dba1b2249c3f1c9df70b42bf7f983d0c65acf499a17e7b0b5684f",
+          "bytes": 23444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC18-deco-spandrel.glb",
+          "sha256": "6287974ad9bc53a72c39efdc57bb59f2ea1c9086553aebc79dc2953ca7f11f10",
+          "bytes": 10444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC19-stone-cornice.glb",
+          "sha256": "73d8cffcc5ab99894fce15c610078f0ab20c48dbfd515fb9c39a6d0111d79571",
+          "bytes": 9728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC20-rusticated-wall.glb",
+          "sha256": "68fd108c706645bde445f4055ecd8a9e61a15b71e6483a9622fe03823862eba0",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC21-brick-wall-bay.glb",
+          "sha256": "62eac907d607ddd9401698e71c23c43af672dba35c969284e926759edef2a783",
+          "bytes": 137556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC22-modern-fin-array.glb",
+          "sha256": "c065202ff1eec27e3ea5b8de03726c3ce52845ee80fe60f3a25dda974777c963",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC23-portico-canopy.glb",
+          "sha256": "91067e0ef162a3eb4c0bf182315bd4c5b0991730160ee764859cd29bb85a6de8",
+          "bytes": 28108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC24-steel-glazed-canopy.glb",
+          "sha256": "f7739aa45d854e3ca8412f0b635beb57741374e6418ba03db72fd03c69149f3e",
+          "bytes": 9720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC25-flush-threshold.glb",
+          "sha256": "1b0cdc7bdbcb6f21db62fbaca5992508ce372f055fec6d93c76fddd8f4530db5",
+          "bytes": 13680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC26-shallow-public-steps.glb",
+          "sha256": "378681374ce154636a61a4cdb966cfd629a7227e0ed05944abfa0af618289243",
+          "bytes": 3224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC27-approach-ramp.glb",
+          "sha256": "c55f5d705d8f665178ac3d8dd38c4676ee7e48199c188c858c6abb936da1986a",
+          "bytes": 4280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC28-notice-pier.glb",
+          "sha256": "0efc1f18dbbea117de5b866a7e8d197aedcf203bb27d8de545231c5a2d1f62da",
+          "bytes": 48640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC29-stone-seat-wall.glb",
+          "sha256": "a4807fef6c52013494ef66e1daac3cf17bc738c1ba24706913570e80874a949e",
+          "bytes": 5404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-cape-civic/models/CC30-round-planter.glb",
+          "sha256": "8261928587cadd7bc048699531ac3df805ed7efac1446a638e244f654d3c85c2",
+          "bytes": 32744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "123-gauteng-civic-wave22",
+      "file": "packs/123-gauteng-civic-wave22.zip",
+      "source": "SA-GAUTENG-CIVIC-WAVE22.zip",
+      "description": "Gauteng civic architecture and arcades",
+      "validation": "30 original GLBs; 246/246 probes; 30 exact native; documented cosmetic advisories; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2351302,
+      "sha256": "a2e644cc6a56258c9b3097bc8e64ca07567394f7764e37e6d76a57beb7e064ed",
+      "files": 154,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "wave22-gauteng-civic/models/GC01-heritage-reading-hall.glb",
+          "sha256": "2ecc53e4303c4e72936f653c5a0a2c7ea29ac4613bf9f71cf2bb06a4210cb652",
+          "bytes": 501360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC02-deco-merchant-house.glb",
+          "sha256": "f92821132da91149e85acc2cb39bf583a6cbd6432542d79ee6dfc772899d75d3",
+          "bytes": 504352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC03-newtown-culture-hall.glb",
+          "sha256": "6b3bde4d92cdbae840bd362c5c145dd7bfffa45d2b3f67e6eee77324829c45f7",
+          "bytes": 785800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC04-pretoria-terrace-chambers.glb",
+          "sha256": "ccb21e6854f2bebebf3b71d208bdd531883362d2f6b1f336e15fc1461e1541f3",
+          "bytes": 559692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC05-arcade-entrance-block.glb",
+          "sha256": "53469c431a5c6b3ed3baa66ddc227b5917f6338adc5fac9701b1155401ecc24a",
+          "bytes": 356408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC06-glazed-office-podium.glb",
+          "sha256": "a14e5cc3ce0fbd5357afb1243eb577280b2ce232134a13a7d19bd4cffd5772c6",
+          "bytes": 334140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC07-public-gallery-pavilion.glb",
+          "sha256": "738fc593a5eff114540faeb1ca4f1dfc7f9b6723e654c4594f0edf1a1d9184f9",
+          "bytes": 722540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC08-street-book-arcade.glb",
+          "sha256": "e8b1b520d45bf7c3bf50ef19ef672ca198e4149bd5153b62caaabce262fb29d4",
+          "bytes": 291548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC09-civic-information-hall.glb",
+          "sha256": "fb0fd372d43b3d48c1dd6c261020696c1a6a72d0af12e3797ee225224e1eeecb",
+          "bytes": 211280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC10-corner-stone-terrace.glb",
+          "sha256": "8b0adbe6376a83f2a674c8b24b00374023ba7888d45ce71d348d465f6a75c6c6",
+          "bytes": 413968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC11-classical-column.glb",
+          "sha256": "6af675dc4e9c51e422479fcb05cb5f9c6409e46d5c64f491301a6608b0f473bf",
+          "bytes": 18308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC12-deco-pier.glb",
+          "sha256": "ef2e5d0fd5ef4baec7a8603072976c1f412c6282eb27d97b6059189f1fb09067",
+          "bytes": 4296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC13-raking-column.glb",
+          "sha256": "50eb6ae5d4adac0f96fb5fa2cbc1c977b871df335a821c2aeb90975c14aa8cff",
+          "bytes": 5144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC14-stone-arch.glb",
+          "sha256": "6899535a5e3ecb56f6e6d4ed577ada61e8f7b256297e69eed78aef7015442a03",
+          "bytes": 11156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC15-deco-open-portal.glb",
+          "sha256": "93e99dd797ae34d94f2d47a7de9369c88f02cdd91ec5e89879b0869a853c72dc",
+          "bytes": 6828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC16-arch-window.glb",
+          "sha256": "fc4a0e0f5db274aec737eef674dca7811ed8bbbeb08af8767cd694a4964f8ec4",
+          "bytes": 16328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC17-deco-window.glb",
+          "sha256": "d37b1ce9ae94b7e7ccad96485c07bc1aaab1ef7b9b359f9d6872b7d65d94ef2a",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC18-finned-glazing.glb",
+          "sha256": "faf5ddefb2979137b10dd6910b06f3d26fd7bc5cfd74e3c13e9ada72c3279940",
+          "bytes": 10460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC19-stepped-cornice.glb",
+          "sha256": "3ccfac22bcaf7e6ec511b3b5d6cae4697e94da7bbb105995344d729268bef096",
+          "bytes": 3228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC20-hanging-canopy.glb",
+          "sha256": "4b189d6dd428952a4f7db71e2c42d5653d734cd987aac54266dfc25ce0efa5d4",
+          "bytes": 6044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC21-glazed-arcade-roof.glb",
+          "sha256": "d92563758b0b4937624651bce0abab5907d543be37fca149a82be1da63bf9536",
+          "bytes": 38920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC22-checkerboard-pavement.glb",
+          "sha256": "d24c7a59fb1acda46779dca404974f2e3de7bce0df73af72637fe6c07d0ef6ce",
+          "bytes": 24104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC23-stone-terrace-stairs.glb",
+          "sha256": "d9d49b8ce19515d4080ff39cc3c17087a0c96b72b032194c64bf9a8a851882e9",
+          "bytes": 7156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC24-plinth-seat.glb",
+          "sha256": "2a0bc255067fa46ec231d859100dd3dc928de4971a9deff71f4f29b419bed077",
+          "bytes": 3972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC25-civic-planter-plinth.glb",
+          "sha256": "bce3dcbf389f108a971f8c5d4b706da74841ba4de6f27eba9f80637b77bc1493",
+          "bytes": 33944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC26-cast-lantern.glb",
+          "sha256": "86caa1abe27bd44c01e7cbc01a4581f8af4a55ce37336049ad8581e6d6a61010",
+          "bytes": 5788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC27-plaza-wayfinding.glb",
+          "sha256": "ef64bfa1c079a652b978a7d62e74115f8aadf9bb4d28448b085c103240ee2713",
+          "bytes": 35664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC28-low-civic-rail.glb",
+          "sha256": "e0941721d3fe0560d00430d01a14eb43beaf4a0d626d8ad51beccc1545c451f0",
+          "bytes": 9388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC29-plaza-name-panel.glb",
+          "sha256": "36a999821943e0613d2fc3a6e672ee6362ea53bb0c19eddba71dd6847d2a1ba6",
+          "bytes": 89292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-gauteng-civic/models/GC30-arcade-bench.glb",
+          "sha256": "5c5a7cbda8daf14520e389b3adea73649faa79001d26b61929fe6b17359e6914",
+          "bytes": 12616,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "124-soweto-destinations-wave22",
+      "file": "packs/124-soweto-destinations-wave22.zip",
+      "source": "SA-SOWETO-PUBLIC-DESTINATIONS-WAVE22.zip",
+      "description": "Soweto public destinations and street edges",
+      "validation": "26 original GLBs; 198/198 probes; 26 exact native; documented cosmetic advisories; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1841825,
+      "sha256": "e52b9d881f44ac9444d31d11c65f82356b0b0a76d316a9b2cc0676d11c7b7f83",
+      "files": 134,
+      "glbCount": 26,
+      "glbs": [
+        {
+          "member": "wave22-soweto-civic/models/SC01-reading-library.glb",
+          "sha256": "de819a8d138faac0486e09bba7ac1cafdbe44ba5c86755dda4468614d031de22",
+          "bytes": 511704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC02-market-gallery.glb",
+          "sha256": "7354eb7c4b67e20feed732db8cbb229875faa8883ad5034eb02737352d3eeeee",
+          "bytes": 571080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC03-street-cafe.glb",
+          "sha256": "310f1ace2f73b55872afa930347f6828c6cb8dc48fcfc98a2d3ac28f96f9a8fb",
+          "bytes": 285892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC04-community-arts.glb",
+          "sha256": "b62efeae7f21c3560a0422cdd7f63c8fe06baac032f4ff9ff5f3524ce011c8ca",
+          "bytes": 549876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC05-youth-club.glb",
+          "sha256": "a6c5fd03fbf4fb32403ac5b68b711c1986006523a207cb884a68a1d979da9b81",
+          "bytes": 364056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC06-heritage-gallery.glb",
+          "sha256": "da969f58acfcc8bc306aed3ea30d8bfb9899e7775e3b9da939532c143a4aa0f9",
+          "bytes": 481840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC07-trade-court.glb",
+          "sha256": "2df3b72fcc2b8cbbcc22bb624187b2997fe54ab9e7f4865ef7b342dce17b01c1",
+          "bytes": 608596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC08-theatre-foyer.glb",
+          "sha256": "2a7f978db501246293d8028eadd75be7feb406e7ae10176eec92e9b27a556846",
+          "bytes": 279148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC09-wide-civic-portal.glb",
+          "sha256": "4d8e73637cbede7162e6588ef61cf85fff04fc62a0d40622d57b3dd28995acd4",
+          "bytes": 5024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC10-brick-jamb-portal.glb",
+          "sha256": "0df28ba9a2a17362f11091966176ba19dd758420b26d9c80925cb2bcc3bc469b",
+          "bytes": 5032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC11-brick-arch.glb",
+          "sha256": "4b6d2d88ba8927708dd8fa47747a350771102db300f542fb148bda50bda9482f",
+          "bytes": 11856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC12-reading-glazing.glb",
+          "sha256": "0e4d1f456d2928557aeeefcd662c300653751a1049316d2a605cfe06b5ad517b",
+          "bytes": 10476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC13-clerestory.glb",
+          "sha256": "09cdd5ddeb4f194ba63b153c8c39d14942fdd7c5e85c50cef5f84e94733a115d",
+          "bytes": 11888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC14-brick-panel.glb",
+          "sha256": "5cad01e7be009c0eb61d4a9f3966aefafa72ee5e5f4b83936a2f7f339345c81b",
+          "bytes": 144404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC15-breeze-screen.glb",
+          "sha256": "20f32f6611e863e3f887fe93fbdf2c7e4f1dcca52920c88681f86d307611ba91",
+          "bytes": 104056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC16-timber-fins.glb",
+          "sha256": "7bd3e69aedc6008cad5a9ca6341b9b51422f95c924f204fe7f663d006a7e7e18",
+          "bytes": 13328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC17-flat-shade.glb",
+          "sha256": "40e67d6acd210dd7ec9a36d4050ef0c509979bbfe462054fef50c8ce250e8055",
+          "bytes": 6120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC18-ribbed-shade.glb",
+          "sha256": "65bb97542b9d5e151200f962d3854d2214e2702b32da4d2eaf453864c66a4cc5",
+          "bytes": 12608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC19-timber-pergola.glb",
+          "sha256": "9944105e540bf64e201ac8f71a069836f6b0598d1b716dfdd0480e3d46b9b5ef",
+          "bytes": 11856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC20-street-bench.glb",
+          "sha256": "df435501e6bd4c04436f9d45c0a3de9ad4554314ba8ec200edf3f2134fbf7d79",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC21-large-planter.glb",
+          "sha256": "669fb933dec9a8d71b52a3654cf1478e6e6f61cbfe313f961878010b458f927c",
+          "bytes": 17648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC22-seat-plinth.glb",
+          "sha256": "e720e3ee12953dba58309a532362ab85d37688f3510447947cc4d37f7ac2531c",
+          "bytes": 2852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC23-event-noticeboard.glb",
+          "sha256": "7db41de9866d488ac15f5ae79e06b492a0648ebf2371edb16d84adb8e74c30b0",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC24-wayfinding-post.glb",
+          "sha256": "66f943b8f80bbf202ca13d551016f061d79c0c2883cef95f0c4b248fe8a26b27",
+          "bytes": 31336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC25-court-paving.glb",
+          "sha256": "aa88d6624c86a474eeeace44a7e31b6fae0114c953b2d3158bb2095209e9072b",
+          "bytes": 12932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-soweto-civic/models/SC26-tiered-step.glb",
+          "sha256": "6852b56e645c9181b004b9d153931f818ffd8150af1ed7fa702fd6f69bc8473e",
+          "bytes": 9812,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "125-durban-civic-wave22",
+      "file": "packs/125-durban-civic-wave22.zip",
+      "source": "SA-DURBAN-CIVIC-WAVE22.zip",
+      "description": "Durban coastal and civic destinations",
+      "validation": "30 original GLBs; 258/258 probes; 30 exact native; documented cosmetic advisories; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1515508,
+      "sha256": "a69002dc0b750dfc5d7e997ffa4f20f9afc384a032926c196665ecadc44b8c90",
+      "files": 154,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "wave22-durban-civic/models/DB01-deco-picture-house.glb",
+          "sha256": "d90cf6600d0025ade7db9fc0d957a127dbf0f09f600c6c92ef23c3cc2c9843a3",
+          "bytes": 217824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB02-shaded-arcade.glb",
+          "sha256": "2f158701ad59ad988ce4585914319aa15fd0572b715cebd51a6e827815d59f20",
+          "bytes": 228484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB03-resort-entry.glb",
+          "sha256": "870e0ec8abf1b10f10fa45f8b18301ab7e9a777cff049576ad9ac135010f9ee9",
+          "bytes": 227336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB04-bathers-pavilion.glb",
+          "sha256": "24866c968ae6bc4ea4b431a2f8e07194df7e93222eb3d394b30a338da7cc2aff",
+          "bytes": 195928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB05-family-play.glb",
+          "sha256": "25600dadfb2da02035d2ff1f9bb9cb9f869bf183680ebb1444a0261aeb655727",
+          "bytes": 209312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB06-reading-room.glb",
+          "sha256": "90e5554dcbab1c2dd2637de2a6911e55029c507c6da3d910a2f1ec4a4e71f71a",
+          "bytes": 209612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB07-quayside-food.glb",
+          "sha256": "de2754123c956deb353bd9962f44ff696fe6d8ca944dfeda18197b7d96f45f9a",
+          "bytes": 218376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB08-wellness.glb",
+          "sha256": "94558c2ab5090504a13610d52972c9e6498ec5efd6e8571918eb109768659e19",
+          "bytes": 210328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB09-culture-gallery.glb",
+          "sha256": "e983f85d3035b97d77c3c50f3093a8c1c0184b392a88eeeb172a1c9312520b61",
+          "bytes": 170128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB10-surf-club.glb",
+          "sha256": "e099a3c377787cc085d5812d5f51fe08bf7c75760a90f180169f7e69a4c254b6",
+          "bytes": 143384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB11-deco-crown.glb",
+          "sha256": "fd65a79af99ce193d08460d8ca2939a4390e8626cff542c8dfc8814051ad2941",
+          "bytes": 4312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB12-deco-window.glb",
+          "sha256": "1856c6faaa134cde11c3f75326bc406ec6e92c88fd1de28d10472a7d4a9bf8b0",
+          "bytes": 16916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB13-arcade-arch.glb",
+          "sha256": "962b70ff76729b44626d2fe76749b2ae6f2259b5255a091e795cec2772a13fdb",
+          "bytes": 11152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB14-round-column.glb",
+          "sha256": "3105a33b7b18e97b30017e53c64777cb0a9e8301735a1e3040a75fd83d2b5341",
+          "bytes": 9936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB15-square-pier.glb",
+          "sha256": "4263c1964918a5ad3fa4751afa4aebef0a2c4d6604623cc829a07dcfd9b01b30",
+          "bytes": 3592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB16-fins.glb",
+          "sha256": "d558c6a4cd2ef052fdd5b05dab73cdbcfe29f111143b1f1b7f6807d6758ae5de",
+          "bytes": 10776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB17-brick-portal.glb",
+          "sha256": "d2eb3b16a60f351b26db5e709f1fc766816d7b3645ab92f33a40b7685e221a31",
+          "bytes": 4312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB18-stripe-canopy.glb",
+          "sha256": "bb0b41d9c72a2912d11677a9ff382b1ca81fdb86440865b9a1ddc7b28c1e1353",
+          "bytes": 28352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB19-flat-canopy.glb",
+          "sha256": "80d5802b678593e0cc84bd6b9fb1fe8e4e405567b4e2ff0b693e898304d2967a",
+          "bytes": 11792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB20-breeze-panel.glb",
+          "sha256": "cf0842e768a095192c5cf4e66a7274ed87356c439498955f4056a6be95096f50",
+          "bytes": 20512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB21-wind-glass.glb",
+          "sha256": "d274b9a897d842cb3940bd71b340d2c1f1391e888f1f4306e8774356aeff4662",
+          "bytes": 6868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB22-terrace-bench.glb",
+          "sha256": "249907d3db221e8927b3e142a0ed6b1dd0d5adbebe3a461b77fa07c9777601da",
+          "bytes": 9180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB23-timber-bench.glb",
+          "sha256": "316845f08bfcbbb2d4f6bf3c2a5af97fcd3acec5bb83cffbc8f67e980783c814",
+          "bytes": 9360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB24-planter-plinth.glb",
+          "sha256": "26859690039a1ca01e29c25463145e90ae5fadeb4990b19146660318bf9683e6",
+          "bytes": 23212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB25-prom-paving.glb",
+          "sha256": "1d6f6147bd7ff2ebc979bbf0fb41c36a5630f4a58427106c11826dbe8328f38e",
+          "bytes": 19812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB26-coastal-ramp.glb",
+          "sha256": "efab9ce1a96167d9811eca1917e27aaeeec7921e13ffa018f232c8fefd2afedb",
+          "bytes": 3224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB27-terrace-steps.glb",
+          "sha256": "b928893a0264ffd576fb7ad9e89fb051c2d7df5ed80baaf36ec977a9ffae3acd",
+          "bytes": 4608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB28-wayfinding.glb",
+          "sha256": "f9e97a216dcd9f8fbdd71a83f7a29e147e2dc332cbe2f9f97121a02430a194c3",
+          "bytes": 115548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB29-pavilion-roof.glb",
+          "sha256": "a0727269de8a2065099e355f9a2f3ebf7983089d0a4024d98150036ca96e979b",
+          "bytes": 15840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-durban-civic/models/DB30-rainwater-edge.glb",
+          "sha256": "afb9a36c5f0aea6dede0f9d5c6f66fae5115e55dc0c1029607aee0e7bd3e5918",
+          "bytes": 4544,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "126-dorp-destinations-wave22",
+      "file": "packs/126-dorp-destinations-wave22.zip",
+      "source": "SA-DORP-DESTINATIONS-WAVE22.zip",
+      "description": "Winelands Karoo and inland dorp public architecture",
+      "validation": "28 original GLBs; 171/171 probes; 28 exact native; documented cosmetic advisories; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1885343,
+      "sha256": "6b91285361e7349e351203e7e553533c55414309ec3840f123e9bafa681733ae",
+      "files": 142,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "wave22-dorp-destinations/models/DD01-village-heritage-centre.glb",
+          "sha256": "670d5d25c687ee02dc409deb4af4007f3f586ed13753b68bba16fe653482472d",
+          "bytes": 427528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD02-karoo-library.glb",
+          "sha256": "340ff9cbeec6e353ee3c9e450d9dc43afa193adf530cae5ca7b6163663c11594",
+          "bytes": 325944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD03-winelands-museum.glb",
+          "sha256": "796f9d1615ee40f3b265afb17c51d1956763114045b70f202cc1c0443c5b2923",
+          "bytes": 868648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD04-dorp-little-theatre.glb",
+          "sha256": "ea4cf270800a7c57cc5385fda3295102d8f1b4e54af366a503fe9250a15aafe8",
+          "bytes": 230176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD05-clock-civic-office.glb",
+          "sha256": "4d74cf8ea5a860388235c2a2ef5eb067f9b8deef4131001b55fb6041183d381c",
+          "bytes": 299232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD06-artisan-gallery.glb",
+          "sha256": "dd7c6ba4f7193998f38ba614e3522485472b43f9e15319da5e2a797c5ec9479b",
+          "bytes": 337124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD07-harvest-hall.glb",
+          "sha256": "45213ad28dac0fd1620297ab9687e5e85aa3c744dbaf339ae6fc3195cf74b708",
+          "bytes": 273760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD08-old-market-office.glb",
+          "sha256": "040104e3db390ce77e5371779f06939a9f92e6bf136271cdf59fc60a9a5c892d",
+          "bytes": 397368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD09-gable-curved.glb",
+          "sha256": "cd80a5f8f718a027f3d119f22da3d79df7e34b261f3f668b510ddaa65f724b83",
+          "bytes": 27324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD10-gable-baroque.glb",
+          "sha256": "9f70df39be8a6b3f667959761d2208a065d171217393ef9d30082cf455938c2a",
+          "bytes": 26940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD11-gable-stepped.glb",
+          "sha256": "adbe107fcdef92773fa31f9fa90f887eb2cb825304768e807e9533acacc37948",
+          "bytes": 25356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD12-gable-triangle.glb",
+          "sha256": "875fdc1b9cd24a0db7cb4e709b2bd8c58e8dedaa10621dd3749428ebf5acbc37",
+          "bytes": 13496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD13-rounded-masonry-portal.glb",
+          "sha256": "5a72f1e7be076df100e746e0bd65c1999090d9d2534bb61049c8a9f132160705",
+          "bytes": 15844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD14-square-plaster-portal.glb",
+          "sha256": "af5f74221d38543b5018a4c6422eee058f2dc7c9f7f01f7ad23afdea57e94c2e",
+          "bytes": 5400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD15-sash-shutters.glb",
+          "sha256": "f5b0f795f912cdf4b2fb45068fdc80039abbb13edf7ef0903cf22ae166bb9591",
+          "bytes": 29904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD16-sixlight-sash.glb",
+          "sha256": "69689bef0eb986801c68f69c096a7d88ea6863375e7fb9bc263781cf94cf9f88",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD17-radial-fanlight.glb",
+          "sha256": "6a174b9bc19799643eb22f0f15d143f7ec302d243ea38ed69988e4f273e528df",
+          "bytes": 21952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD18-cast-post.glb",
+          "sha256": "e599bbdd6a5f24fc140770730d0d51b5e5025b026d66a2efc709c25a46c2c8d6",
+          "bytes": 9444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD19-timber-braced-post.glb",
+          "sha256": "9f9ac2db91a73e320c3258e7d2a449f26d27ad50d724a3f661f0d633645c0838",
+          "bytes": 5028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD20-bullnose-veranda.glb",
+          "sha256": "1f48b71cb035a524e5816aa062559f8bb1ea8d3799e0911264c01414fd73a834",
+          "bytes": 75044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD21-pergola-stoep.glb",
+          "sha256": "290d9d07501500187e6adc409c97b0534e02e1333a4afa6790e931ef41c30914",
+          "bytes": 12960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD22-clay-tiled-stoep.glb",
+          "sha256": "cf9e67aebbefb998ed56eeecaf3948dc9ed25df590a38ec73b595ebd39fa0b56",
+          "bytes": 17652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD23-sandstone-steps.glb",
+          "sha256": "20cbc22844485b6bf17dd99259c2c01076014f2a674a4f41bbdfe670c800180e",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD24-stoep-stone-seat.glb",
+          "sha256": "41ff18d41d90b5099212e394efc87192ecd280f95f5913a3798f5dfde9433adb",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD25-channel-footbridge.glb",
+          "sha256": "76c064849794d3ddeb0b6c93d57825daa394c46fc1d9c992b94d486cbd9fff30",
+          "bytes": 8288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD26-heritage-interpretation-board.glb",
+          "sha256": "091d7e90758744e72dafc1027dad63c8b5779a1596e739ba68d860addf15e9cb",
+          "bytes": 41072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD27-public-notice-cabinet.glb",
+          "sha256": "a1e28b95ae8d308d0ba00d96bd4acf6af63c1c6c2a3d90625eeb208c0f128079",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-dorp-destinations/models/DD28-low-lime-boundary-return.glb",
+          "sha256": "bc0b46a8f9360f1a3227a65bcc47872101e62170be64997783e71785d25c3678",
+          "bytes": 5768,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "127-provincial-destinations-wave22",
+      "file": "packs/127-provincial-destinations-wave22.zip",
+      "source": "SA-PROVINCIAL-DESTINATIONS-WAVE22.zip",
+      "description": "Regional public destinations and landscape thresholds",
+      "validation": "28 original GLBs; 192/192 probes; 28 exact native; documented cosmetic advisories; game runtime untested",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1255069,
+      "sha256": "c3888c2e6615cd2ae87165dc5d9e11d29e78f2c307e645f5cb903e60f3d96421",
+      "files": 127,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "wave22-provincial-destinations/models/PD01-gorge-orientation.glb",
+          "sha256": "10b1b24ebe1d906128d071c6c3966f6cd6da4e705d46511b4493d6411f3cdc94",
+          "bytes": 321612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD02-lowveld-visitor.glb",
+          "sha256": "b1c1cf0d414dd27178c02706eb7e5050e5beada71b9df1ede7a915140b7fc3af",
+          "bytes": 182164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD03-forest-deck.glb",
+          "sha256": "67302e44df1d9038dd64e922e3a122bea768a2d81b5bf1becefae2a39d25252c",
+          "bytes": 130056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD04-stone-interpretive.glb",
+          "sha256": "a6fbf2e6bc0c923833ad0a4b21f5567af7b384c2b05ceb5fdc6175c23595dd30",
+          "bytes": 667804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD05-craft-court.glb",
+          "sha256": "fdae045b0bee8bc6b62b5177733b0af3dcd7f61923f2b9c0e92e0832377c605d",
+          "bytes": 215392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD06-growers-pavilion.glb",
+          "sha256": "62d74d3d00c65013609840a4c910a9228d32935c7e97f318c8d76259e04f0a08",
+          "bytes": 266672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD07-coastal-info.glb",
+          "sha256": "9406fba3a485325ca20caf2124b29d27edf58f6247c15354b5c20f405acf45c8",
+          "bytes": 319788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD08-birdwatch-shelter.glb",
+          "sha256": "8df51fa872c0aa2f3f20200159e0340cb24e3d6c892e66653b95e38301538681",
+          "bytes": 223312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD09-forest-deck-span.glb",
+          "sha256": "e9223c17e3a5ce5118f95e072b8fc9ea4e68d2d6900a2f20c85ce4667ab383f0",
+          "bytes": 11872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD10-timber-entry-portal.glb",
+          "sha256": "65d1ffb980d74208a5ccaa5b509dc724e4e17fe85f03e8f191624adf96e550b5",
+          "bytes": 10544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD11-sandstone-edge.glb",
+          "sha256": "04b58f888d0994eb5996936966deed013993cacc2675e790591c9094845f5135",
+          "bytes": 25220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD12-stone-lintel.glb",
+          "sha256": "08fa2a24c7143c3f14e2acac106170ec836ab1086af22c0f264782d0898a8fef",
+          "bytes": 7196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD13-timber-screen.glb",
+          "sha256": "578c1bbd70acc20a468dcff2bda51963f1055430a79722de45b098585523b478",
+          "bytes": 17284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD14-louvre-window.glb",
+          "sha256": "94e474bd7ccc4ef84fa40f0c3f0a786a40bc4748d8f9392c7ce22212c649c82f",
+          "bytes": 13312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD15-lightweight-canopy.glb",
+          "sha256": "a2b26fbe634d82dd42f18c2e0808b8835b030af7277028278fb72a8291c4fda6",
+          "bytes": 17628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD16-pergola-sun.glb",
+          "sha256": "5aabf11126b17742548aa29b073c9b3b2c494086fe0ebbd8b89e50d286317662",
+          "bytes": 20504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD17-landscape-panel.glb",
+          "sha256": "fc490ef0afc7e2995811553fad753fa799969c0a7fd115fbc8ba6f5884bd4384",
+          "bytes": 74540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD18-stone-waymarker.glb",
+          "sha256": "3c13abb934866bf15bd71e548a8ead75d0d0f70a91cd556735005e93f2a19dff",
+          "bytes": 36372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD19-trail-direction.glb",
+          "sha256": "e15705516a027264925b99b9309441bff8ebd3f8489a0d9096dc47e3c392b853",
+          "bytes": 43384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD20-stone-interpretation.glb",
+          "sha256": "cb0eaa005c15c9ea7e566ce5c42fdc169ded20626b41497aad825a3529199e4e",
+          "bytes": 118828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD21-visitor-bench.glb",
+          "sha256": "7e991557a2352a3d63152166a9a71b3b5584c967fb2852b7addaf33188bd9236",
+          "bytes": 9356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD22-stone-timber-seat.glb",
+          "sha256": "ecf5cfb3f60c8ccb0466e407dbc54c5b5220e5fee1cffe46e56d9a65cdd43017",
+          "bytes": 4680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD23-viewing-rail.glb",
+          "sha256": "192fbb7fb545cddae4ba2b901cc7b206e0f52eed1c3e40d362e52c7cce90008c",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD24-teaching-planter.glb",
+          "sha256": "4de7c6ab50233d39b57b7de1b213acced13c178aeaf8dcd89fcfae35d702030d",
+          "bytes": 52556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD25-entry-information-nook.glb",
+          "sha256": "2820b627af3d707a5ba2701fcff544741f4b7db8ca9f820eb953aa3c08b1246c",
+          "bytes": 61588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD26-bird-view-screen.glb",
+          "sha256": "d1ce7b6e689074eb7fae694b8695257c1e1ae2951c366db459f33d8657f8c95c",
+          "bytes": 12612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD27-maker-table.glb",
+          "sha256": "9d5f6794fade74cc024c6cc64393666a0b4b0fa95fcff18952053a57a5d2bf5f",
+          "bytes": 16368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave22-provincial-destinations/models/PD28-stone-plinth.glb",
+          "sha256": "8e131cfb18a955e65e5440b4618325695f97dca959dc33b1b5d4811e28f5c7d7",
+          "bytes": 18740,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4355,
+  "glbTotal": 4527,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
