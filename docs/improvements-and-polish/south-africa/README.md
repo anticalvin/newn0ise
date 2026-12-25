@@ -14,6 +14,8 @@ A living, additive design and engineering handoff for agents working on the open
 8. [Courts, physical items & spray painting](2026-12-25-courts-items-spray.md) — newer playtest feedback and source-backed court hard-surface/vegetation, actual basketball, Items wheel and held-can alignment contracts.
 9. [RotOS phone icon refresh](2026-12-25-rotos-phone-icon-refresh.md) — 16 original icons with [editable artwork and candidate Canvas integration](rotos-phone-icon-refresh.zip), no runtime edits.
 
+10. [Rock-road clearance](2026-12-25-rock-road-clearance.md) — real mesh scale vs fixed radius, reproduced synthetic intrusion, shared geometry and streaming acceptance tests.
+
 ## How to use
 - Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
 - Preserve user-approved experiences: real terrain and road feel, instant first-person interiors and darker lighting, TV/radio, controller mapping, established save and economy, recent regional asset variation. Fix systemic defects instead of bypassing or flattening them.
