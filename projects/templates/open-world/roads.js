@@ -344,12 +344,11 @@ function junctionPatches(tile, height, out, closed) {
     finish(a, kind, () => { put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); } });
     for (let k = 0; k < 16; k++) { const q = (k + 1) % 16, i0 = base + 1 + k, i1 = base + 1 + q; a.i.push(base, i1, i0, i0, i1, i0 + 16, i1, i1 + 16, i0 + 16); }
   }
-  stopLines(tile, height, out);
+  arrows(tile, height, out);
   void closed;
 }
-/* A white stop line across the incoming lane (we drive on the left) of every street that runs into a junction. One-way streets only get one where they flow into it, and a short
-   stub or a motorway link gets none. */
-function stopLines(tile, height, out) {
+/* Lane arrows on the way in to a junction, where there are two lanes or more. The stop lines, signs and STOP on the tar are in stops.js, which knows who has right of way. */
+function arrows(tile, height, out) {
   const nodes = junctionNodes(tile), at = new Map(); for (const n of nodes) at.set(Math.round(n.x * 10) + ',' + Math.round(n.z * 10), n);
   const white = new THREE.Color(0xe9e6da);
   for (const r of tile.roads) {
@@ -360,9 +359,7 @@ function stopLines(tile, height, out) {
       if (info.oneway && !end) continue;
       const px = r.p[i] / 10, pz = r.p[i + 1] / 10, qx = r.p[j] / 10, qz = r.p[j + 1] / 10, L = Math.hypot(qx - px, qz - pz); if (L < n0.w * 0.55 + 6) continue;
       const dx = (qx - px) / L, dz = (qz - pz) / L, D = n0.w * 0.5 * 1.05 + 0.9, lx = -dz, lz = dx;   // outward direction, and the left of a vehicle driving in
-      const c = [px + dx * D, pz + dz * D], span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
-      const A = [c[0] + lx * span[0], c[1] + lz * span[0]], B = [c[0] + lx * span[1], c[1] + lz * span[1]];
-      paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.4, 0, white, 0.085, height));
+      const span = info.oneway ? [-width / 2 + 0.2, width / 2 - 0.2] : [0.15, width / 2 - 0.25];
       const lanes = info.oneway ? info.lanes : Math.floor(info.lanes / 2); if (lanes < 2 || lanes > 4 || L < D + 16) continue;   // two lanes or more: an arrow in each, the kerb lane's also points left
       for (let k = 0; k < lanes; k++) { const s = span[0] + (span[1] - span[0]) * (k + .5) / lanes, x = px + dx * (D + 11) + lx * s, z = pz + dz * (D + 11) + lz * s; paint(out.minor, () => laneArrow(out.minor, x, z, -dx, -dz, k === lanes - 1, height, white)); }
     }

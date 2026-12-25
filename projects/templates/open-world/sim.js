@@ -39,6 +39,7 @@ const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
+import { StopRule, StopSigns } from './stops.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
 const SWIM = [0x1f6f8b, 0xd8572a, 0x1e2024, 0xe8b93a, 0x23324a, 0xc23b4e, 0x2f8f6a, 0xf1ece0, 0x7a3f8a, 0x2c6fb0];
@@ -66,7 +67,7 @@ export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
 /* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
 function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
 export class Sim {
-  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
@@ -97,7 +98,7 @@ export class Sim {
     this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
     this.heads = tinted(new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220));
     for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim));
+    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim)); this.stopSigns = new StopSigns(this.group, this.graph, this.stops, this.signals);
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   /* how much a street draws people, 0 to 1: the real shops, cafés, ranks and sights within 45 m of its middle */
@@ -216,17 +217,17 @@ export class Sim {
     if (a.down > T || a.wreck > T) { a.v = 0; return 0; } if (a.stopT > T) return a.v = Math.max(0, (a.v || 0) - 9 * dt);
     const panic = a.panic > T, L = this.look(a), base = Math.min(e.cls.speed * (panic ? 1.6 : 1), 24) * a.speed * L.speed;
     if (a.v === undefined) a.v = base;
-    let vt = base; const B = 3.2;
+    let vt = base, halt = false; const B = 3.2;
     const node = this.graph.nodes.get(a.dir > 0 ? a.bk : a.ak);
     if (node && !panic) {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
         const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
         if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
-      }
+      } else if (!st) { const p = this.stops.pace(a, e, node, T, B, this.long(a) / 2); if (p < 99) { halt = true; vt = Math.min(vt, p); if (p < 1) a.redHold = T; } }
     }
     if (a.gap !== undefined) { vt = Math.min(vt, Math.sqrt((a.vl || 0) ** 2 + 2 * B * Math.max(0, a.gap - 1.5))); const des = 2 + a.v * 1.3; if (a.gap < des) vt = Math.min(vt, Math.max(0, (a.vl || 0) + (a.gap - 2) / 1.3)); }
-    if (a.nx && !panic && a.tier === 'near') { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, line = Math.min(9, e.len * .42) + this.long(a) / 2 + .6; if (room < line + 5 + a.v * a.v / (2 * B) && !(a.redHold > T - .1) && !this.claim(a, e, room)) { a.held = T; vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, room - line))); } }
+    if (a.nx && !panic && !halt && a.tier === 'near') { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, line = Math.min(9, e.len * .42) + this.long(a) / 2 + .6; if (room < line + 5 + a.v * a.v / (2 * B) && !(a.redHold > T - .1) && !this.claim(a, e, room)) { a.held = T; vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, room - line))); } }
     if (a.nx && !panic) { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; a.nx.c ??= this.bend(e, a.nx.e, a.nx.at); vt = Math.min(vt, Math.sqrt(cornerSpeed(a.nx.c) ** 2 + 2 * 2.4 * Math.max(0, room - 6))); } else if (a.pv && !panic && (a.dir > 0 ? a.t : 1 - a.t) * e.len < 7) { a.pv.c ??= this.bend(a.pv.e, e, a.pv.at); vt = Math.min(vt, cornerSpeed(a.pv.c)); }   // brake for the corner, then pull away out of it
     if (a.vc === 'taxi' && !panic && a.tier === 'near') { if (!(a.hail > T) && !(a.rest > T) && a.v > 3 && e.len * Math.min(a.t, 1 - a.t) > 14 && !/^(motorway|trunk)/.test(e.c) && this.rng(a) < dt / 26) { a.hail = T + 5 + this.rng(a) * 5; a.rest = T + 40; } if (a.hail > T) vt = 0; }   // minibus taxis stop where somebody puts a hand up
     if (a.dodge > .3) vt = Math.min(vt, 5);   // easing round a parked car
@@ -408,7 +409,7 @@ export class Sim {
       }
       else { if (a.rig || np + ns >= 640) continue; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height);
+    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {

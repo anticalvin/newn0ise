@@ -1,0 +1,63 @@
+// Stop streets. Where streets meet without a traffic light, the smaller one gives way: a sign at the kerb, a line across the lane, STOP on the tar, and drivers who do stop, look and go.
+// stopEdges() is pure (tools/stops-test.mjs): it answers from the street graph alone, so a junction is the same every time it streams in.
+import * as THREE from 'three';
+import { carriageWidth, laneInfo, direction } from './roads.js';
+
+const RANK = { primary: 7, primary_link: 6, secondary: 6, secondary_link: 5, tertiary: 5, tertiary_link: 4, unclassified: 3, residential: 3, living_street: 2, service: 1 };
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+const away = (e, n) => { const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z) || 1; return [(o.x - n.x) / L, (o.z - n.z) / L]; };
+/* can a car arrive at n along e? */
+export const arrives = (e, n) => { const d = direction(e.r); return !d || (d > 0 ? e.b === n : e.a === n); };
+/* the approaches of a junction that have to stop, as a Set. on: does it have a traffic light? */
+export function stopEdges(n, on = false) {
+  const none = new Set(); if (on) return none; const car = [...n.edges].filter(e => e.cls.car && e.c !== 'service'); if (car.length < 3 || car.some(e => /^(motorway|trunk)/.test(e.c) || e.r.dirt)) return none;
+  const dir = car.map(e => away(e, n)), top = Math.max(...car.map(e => RANK[e.c] || 1)), low = car.filter(e => (RANK[e.c] || 1) < top), pick = l => new Set(l.filter(e => arrives(e, n) && e.len > 7));
+  if (low.length && car.length - low.length >= 2) return pick(low);   /* side streets of a bigger road */
+  /* streets of the same size: the pair that runs straightest through has right of way, the rest stop; half of the plain crossings stop everybody */
+  let best = null, s = -.75; for (let i = 0; i < car.length; i++) for (let j = i + 1; j < car.length; j++) { const d = dir[i][0] * dir[j][0] + dir[i][1] * dir[j][1]; if (d < s) { s = d; best = [car[i], car[j]]; } }
+  if (!best || car.length > 3 && hash(n.k) < .5) return pick(car); return pick(car.filter(e => !best.includes(e)));
+}
+/* how far from the middle of the junction the line is */
+export const lineAt = (n, e) => { let w = 0; for (const o of n.edges) if (o !== e && o.cls.car && o.c !== 'service') w = Math.max(w, carriageWidth(o.r)); return w / 2 + 1.5; };
+/* at a stop street it is further back, clear of the corner a turning car cuts: the same place sim.js holds cars that wait for a gap */
+export const stopAt = (n, e) => Math.max(lineAt(n, e), Math.min(8.6, e.len * .42));
+
+export class StopRule {
+  constructor(signals) { this.s = signals; this.cache = new Map(); }
+  at(node) { const c = this.cache.get(node.k); if (c && c.n === node.edges.size) return c; const all = stopEdges(node, this.s.info(node).on), o = { n: node.edges.size, all, line: new Map([...all].map(e => [e, stopAt(node, e)])) }; if (this.cache.size > 4000) this.cache.clear(); this.cache.set(node.k, o); return o; }
+  /* how fast a driver may go towards the line: 99 when nothing is asked of them */
+  pace(a, e, node, T, B, front) {
+    const o = this.at(node); if (!o.all.has(e)) return 99; if (a.stopped === node.k) return 99; const ds = (a.dir > 0 ? 1 - a.t : a.t) * e.len - o.line.get(e) - front - .4; if (ds < -2.5) return 99;
+    if (ds < 1.3 && (a.v || 0) < .35) { a.looked ??= T; if (T - a.looked > .9 + hash(a.id + node.k) * .8) { a.stopped = node.k; a.looked = undefined; return 99; } }
+    return Math.sqrt(2 * B * Math.max(0, ds));
+  }
+}
+
+const NEAR = 170, MAX = 260;
+let _face; function face() { if (_face || typeof document === 'undefined') return _face || null; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), oct = r => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.closePath(); g.fill(); }; g.fillStyle = '#f4f2ec'; oct(64); g.fillStyle = '#b3171c'; oct(57); g.fillStyle = '#f4f2ec'; g.font = '700 39px Arial,Helvetica,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); _face = new THREE.CanvasTexture(c); _face.colorSpace = THREE.SRGBColorSpace; _face.anisotropy = 4; return _face; }
+let _word; function word() { if (_word || typeof document === 'undefined') return _word || null; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e9e6da'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.setTransform(1, 0, 0, 2.75, 128, 134); g.font = '700 88px Arial,Helvetica,sans-serif'; g.fillText('STOP', 0, 0); _word = new THREE.CanvasTexture(c); _word.colorSpace = THREE.SRGBColorSpace; _word.anisotropy = 8; return _word; }
+
+/* what you see of it, for the junctions round you. Worked out when the list changes, not every frame */
+export class StopSigns {
+  constructor(group, graph, rule, signals) {
+    this.g = graph; this.rule = rule; this.signals = signals; this.t = -9; this.key = ''; this.list = []; const im = (geo, m, name) => { const o = new THREE.InstancedMesh(geo, m, MAX); o.count = 0; o.frustumCulled = false; o.name = name; group.add(o); return o; }, flat = (m, w, d) => im(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m, 'Stop paint'), paint = o => new THREE.MeshStandardMaterial({ color: 0xe9e6da, roughness: .82, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...o });
+    this.pole = im(new THREE.CylinderGeometry(.032, .032, 2.75, 6).translate(0, 1.375, 0), new THREE.MeshStandardMaterial({ color: 0x8b8f92, roughness: .5, metalness: .5 }), 'Stop poles');
+    this.back = im(new THREE.CylinderGeometry(.37, .37, .012, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).translate(0, 2.42, .036), new THREE.MeshStandardMaterial({ color: 0x9a9d9f, roughness: .6, metalness: .4 }), 'Stop backs');
+    this.sign = im(new THREE.PlaneGeometry(.76, .76).translate(0, 2.42, .045), new THREE.MeshStandardMaterial({ map: face(), emissiveMap: face(), emissive: 0xffffff, emissiveIntensity: .1, roughness: .45, alphaTest: .5 }), 'Stop signs');
+    this.pole.castShadow = this.back.castShadow = true; this.line = flat(paint(), 1, .42); this.word = flat(paint({ map: word(), color: 0xffffff, transparent: true, depthWrite: false }), 2.3, 2.6);
+  }
+  update(T, fx, fz, ox, oz, height) {
+    const key = ox + ',' + oz + ',' + this.g.nodes.size; if (key === this.key && T - this.t < 3 && T >= this.t) return; this.key = key; this.t = T; let n = 0, k = 0; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
+    /* lay a flat mark on the tar: its own tilt from the ground at its edges. u: the way the driver looks */
+    const lay = (o, i, x, z, ux, uz, w, d, wide) => { const rx = -uz, rz = ux, h = (a, b) => height(x + rx * a + ux * b, z + rz * a + uz * b), l = h(-w / 2, 0), r = h(w / 2, 0), f = h(0, d / 2), b = h(0, -d / 2); if (Math.abs(l - r) > w * .3 || Math.abs(f - b) > d * .35) return false; X.set(rx * w, r - l, rz * w).normalize(); Z.set(-ux * d, b - f, -uz * d).normalize(); Y.crossVectors(Z, X).normalize(); X.crossVectors(Y, Z).normalize(); M.makeBasis(X, Y, Z); M.scale(s.set(wide, 1, 1)); M.setPosition(x - ox, Math.max((l + r) / 2, (f + b) / 2) + .125, z - oz); o.setMatrixAt(i, M); return true; };
+    for (const node of this.g.nodes.values()) {
+      if (node.edges.size < 3 || Math.abs(node.x - fx) > NEAR || Math.abs(node.z - fz) > NEAR) continue; const st = this.rule.at(node), lights = this.signals.info(node), list = lights.on ? [...lights.axis.keys()].filter(e => arrives(e, node)) : [...st.all];
+      for (const e of list) {
+        if (e.r.deck || e.r.dirt || e.r.tunnel && e.r.tunnel !== 'no' || e.r.bridge && e.r.bridge !== 'no' || e.cls.w < 5 || n >= MAX || k >= MAX) continue; const [ux, uz] = away(e, node), D = lights.on ? lineAt(node, e) : st.line.get(e), wide = carriageWidth(e.r), one = laneInfo(e.r).oneway, span = one ? [-wide / 2 + .2, wide / 2 - .2] : [.12, wide / 2 - .2], mid = (span[0] + span[1]) / 2, w = span[1] - span[0]; if (e.len < D + 1) continue;
+        const at = (d, o) => [node.x + ux * d - uz * o, node.z + uz * d + ux * o]; let [x, z] = at(D, mid); if (!lay(this.line, k, x, z, -ux, -uz, w, .42, w)) continue; let shown = false; if (!lights.on && e.len > D + 6) { [x, z] = at(D + 2.6, mid); shown = lay(this.word, k, x, z, -ux, -uz, 2.3, 2.6, Math.min(1.1, (w - .5) / 2.3)); } if (!shown) this.word.setMatrixAt(k, M.makeScale(0, 0, 0)); k++; if (lights.on) continue;
+        for (const extra of [0, .5, 1.2, 2.2]) { [x, z] = at(D + .5 + extra, wide / 2 + .62 + Math.min(.9, extra)); if (!this.g.clearOfRoads(x, z, .3)) continue; p.set(x - ox, height(x, z), z - oz); q.setFromAxisAngle(up, Math.atan2(ux, uz)); M.compose(p, q, s.set(1, 1, 1)); for (const o of [this.pole, this.back, this.sign]) o.setMatrixAt(n, M); n++; break; }
+      }
+    }
+    for (const o of [this.pole, this.back, this.sign]) { o.count = n; o.instanceMatrix.needsUpdate = true; } for (const o of [this.line, this.word]) { o.count = k; o.instanceMatrix.needsUpdate = true; } this.shown = { signs: n, lines: k };
+  }
+}
