@@ -91,7 +91,7 @@ export class Homes {
   face(yaw, dt) { const w = this.w, c = w.a.cam, d = Math.atan2(Math.sin(yaw + PI - c.yaw), Math.cos(yaw + PI - c.yaw)), k = 1 - Math.exp(-5 * dt); c.yaw += d * k; c.pitch += (.02 - c.pitch) * k; w.walker.yaw = c.yaw - PI; }
   room(L) { return L.h.flat === 'suite' ? suite(this.w) : this.flat(L.h); }
   /* the rooms upstairs are built while the lift is moving, and their materials readied, so the doors open on them and not on a black screen */
-  ready(R) { R.asked = true; const w = this.w, h = R.next = this.room(this.L); if (h) try { w.a.renderer.compileAsync?.(h.group, w.a.camera, w.a.scene)?.catch?.(() => {}); } catch {} }
+  prepare(R) { R.asked = true; const w = this.w, h = R.next = this.room(this.L); if (h) try { w.a.renderer.compileAsync?.(h.group, w.a.camera, w.a.scene)?.catch?.(() => {}); } catch {} }
   up() {
     const w = this.w, L = this.L; w.shell.fade(() => { if (w.home !== L) return; const h = this.ride?.next || this.room(L); this.ride = null; if (!h) { this.open = 0; w.say('The lift is out of breath. Try again in a moment', 3000); return; }
       h.returnTo = L.returnTo; w.home = h; w.group.add(h.group); if (h.enter) this.stand(h, ...h.enter, h.face); else this.stand(h, 0, -6.2, 0); w.hud.querySelector('#ghome').textContent = 'Street'; w.say(h.name + ' · floor ' + L.h.floor, 2600); });
@@ -118,7 +118,7 @@ export class Homes {
     if (d > 260 && !w.home) return this.drop(); this.move(); const L = this.L, me = w.walker, P = w.pitU; L.group.position.set(L.x - w.origin.x, L.y, L.z - w.origin.z); if (!w.storeActive && this.pit) { P.uPit.value.set(this.pit.x - w.origin.x, this.pit.z - w.origin.z, 5, 6.1); P.uPitYaw.value = L.angle; }
     L.group.visible = !w.home || !!w.home.lobby; const want = d < 45 && L.group.visible; if (want && !this.host) this.staff(); else if (!want && this.host) this.unstaff();
     const [u, v] = toHome(L, me.x, me.z), foot = !w.driving && !w.tour.mode && !w.god; if (!w.home && foot && Math.abs(me.y - L.y) < 1.2 && Math.abs(u) < .95 && v > 4 && v < 5.62) { const s = Math.sin(L.angle), c = Math.cos(L.angle); if (me.vx * s + me.vz * c < -.2 || v < 5) this.enter(); } else if (w.home === L && v > 5.66) this.out();
-    const R = this.ride; let to = 0; if (R) { R.t += dt; if (!R.down && R.t < 1.3) this.face(L.angle, dt); if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > 1.35 && !R.asked) this.ready(R); else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
+    const R = this.ride; let to = 0; if (R) { R.t += dt; if (!R.down && R.t < 1.3) this.face(L.angle, dt); if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > 1.35 && !R.asked) this.prepare(R); else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
     this.open += Math.max(-dt / RIDE.doors, Math.min(dt / RIDE.doors, to - this.open)); const e = this.open * this.open * (3 - 2 * this.open); this.leaves.forEach((o, i) => { o.position.x = (i ? 1 : -1) * (.36 + .62 * e); });
   }
 }
