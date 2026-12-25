@@ -45,7 +45,7 @@ export const THINGS = {
   bed: [1.5, 2.05, .9], single: [1, 2, .9], night: [.45, .4, .5, 'small'], wardrobe: [1.2, .6, 2, 'clothes'], dresser: [1.1, .48, 1.5, 'jewels'], sofa: [2, .88, .85], chair: [.8, .8, .85], tv: [1.5, .45, 1.3, 'tech'], books: [1, .34, 1.9, 'books'], desk: [1.2, .6, 1.2, 'papers'], counter: [2.2, .62, 1, 'kitchen'], fridge: [.7, .68, 1.75, 'food'], bath: [1.65, .75, .6], loo: [.45, .7, .85], basin: [.6, .45, .95, 'cabinet'], shower: [.95, .95, 2.1], washer: [.62, .6, .9], safe: [.62, .55, .8, 'safe'], plant: [.42, .42, 1.3], side: [1.3, .42, .85, 'small'],
   drums: [1.7, 1.3, 1.2], guitars: [1.3, .35, 1.4, 'tech'], easel: [.8, .7, 1.6, 'small'], weights: [1.5, 1.35, 1.25], bike: [1.7, .5, 1.05], trophies: [1.1, .36, 1.85, 'trophies'], tank: [1.25, .45, 1.35], sewing: [1.1, .55, 1.1, 'clothes'], bar: [1.9, .6, 1.12, 'bar'], tools: [1.7, .6, 1.9, 'tools'], records: [1.2, .42, 1, 'books'], boxesup: [1.4, .8, 1.2, 'stock'], cage: [.7, .5, 1.5], arcade: [.72, .8, 1.75],
   teller: [1.8, .75, 1.3, 'drawer'], cash: [.9, .6, 1.1, 'cash'], boxes: [1.4, .45, 2, 'boxes'], atm: [.8, .6, 1.8],
-  rack: [2.4, .7, 2.1, 'stock'], shelf: [2, .5, 1.7, 'stock'], crate: [.95, .95, .95, 'stock'], till: [1.8, .7, 1.05, 'till'], cooler: [.4, .4, 1.3], files: [.9, .5, 1.35, 'papers'], bench: [1.6, .5, .5], mail: [1.6, .25, 1.6, 'post'], front: [2.6, .75, 1.15], pool: [1.5, 2.6, .85], piano: [1.5, .62, 1.2], cot: [1.9, .8, .5],
+  rack: [2.4, .7, 2.1, 'stock'], shelf: [2, .5, 1.7, 'stock'], crate: [.95, .95, .95, 'stock'], till: [1.8, .7, 1.05, 'till'], cooler: [.4, .4, 1.3], files: [.9, .5, 1.35, 'papers'], bench: [1.6, .5, .5], mail: [1.6, .25, 1.6, 'post'], front: [2.6, .75, 1.15], bag: [.8, .5, .45, 'bag'], minibar: [.56, .56, .85, 'minibar'], pool: [1.5, 2.6, .85], piano: [1.5, .62, 1.2], cot: [1.9, .8, .5],
 };
 /* a thing that stands in the middle: half width, half depth */
 export const ISLES = { table: [.8, .5, .76], coffee: [.55, .32, .42], meet: [1.3, .6, .76], desks: [1.5, .8, 1.15], rug: [1.1, .8, 0], gondola: [1.6, .42, 1.6], pallet: [.9, .7, 1.4], queue: [1.3, .55, 1] };
@@ -156,12 +156,16 @@ function house(W, D, door, seed, level, two, see, motel = false, back = null) {
   /* one safe in some houses, in the open or behind a picture */
   const s = S(3, 613), want = !two || level === 1, rooms = P.rooms.filter(r => !/bath|hall|living|open|kitchen|landing/.test(r.t)); if (want && s > .42 && rooms.length) { const r = rooms[Math.floor(S(4, 613) * rooms.length)]; if (s > .74 && P.picture(r, true)) P.has = 1; else if (P.add(r, 'safe')) P.has = 1; } const l = P.rooms.find(r => /living|open|landing/.test(r.t)); if (l) P.picture(l, false); return P;
 }
+/* who has a hotel room tonight, from what is standing in it. Nobody: made up and empty. The last kind is the one worth the walk. */
+export const GUESTS = { none: { bags: 0 }, work: { bags: 1, says: 'A laptop bag, a shirt on a hanger, and a very early alarm' }, couple: { bags: 2, says: 'Two bags, and sand in the bath' }, long: { bags: 2, safe: true, says: 'Somebody has been here for weeks. They have moved the furniture' }, heavy: { bags: 3, safe: true, says: 'Three bags and no luggage tags' } };
+export const guest = seed => { const r = h1(seed % 1000003, 41, 829); return r < .2 ? 'none' : r < .56 ? 'work' : r < .82 ? 'couple' : r < .95 ? 'long' : 'heavy'; };
 /* one flat off a corridor: the door is on +v, the windows on -v */
 function unit(w, d, seed, see, sides = [false, false], use = 'flat') {
   const T = use === 'hotel' ? ['motel', 'motel', 'motel'] : use === 'office' ? ['boss', 'study', 'meet'] : ['open', 'bed', 'one'];
   const P = new Plan(w, d, seed), x0 = -w / 2, x1 = w / 2, z0 = -d / 2, z1 = d / 2; P.high = HIGH; P.wall(x0, z0, x1, z0, lights(P, see, x0, z0, x1, z0, [0, -1]), { outer: true }); for (const [x, o, s] of [[x0, -1, 0], [x1, 1, 1]]) P.wall(x, z0, x, z1, sides[s] ? lights(P, see, x, z0, x, z1, [o, 0]) : [], { outer: sides[s] });
   if (w >= 5.6 && d >= 4.4) { const m = x0 + w * .56, b = z1 - Math.max(1.9, Math.min(2.4, d * .4)); P.wall(m, z0, m, z1, [[(b - z0) * .5, DOOR, 'in'], [(b + z1) / 2 - z0, .86, 'in']]); P.wall(m, b, x1, b); P.door = (x0 + m) / 2; P.doors.push({ x: P.door, z: z1, along: true, w: DOOR, k: 'front' }); furnish(P, P.room(T[0], x0, m, z0, z1)); furnish(P, P.room(use === 'hotel' ? 'study' : T[1], m, x1, z0, b)); furnish(P, P.room('bath', m, x1, b, z1)); }
   else { P.door = 0; P.doors.push({ x: 0, z: z1, along: true, w: DOOR, k: 'front' }); furnish(P, P.room(use === 'office' ? 'study' : T[2], x0, x1, z0, z1)); }
+  if (use === 'hotel') { const g = guest(seed), q = P.rooms[0]; P.guest = g; P.add(q, 'minibar'); for (let i = 0; i < GUESTS[g].bags; i++) P.add(q, 'bag'); if (GUESTS[g].safe && P.add(q, 'safe')) P.has = 1; P.picture(q, false); return P; }
   const s = h1(seed % 1000003, 3, 613), r = P.rooms.find(q => q.t === 'bed') || P.rooms[0]; if (s > .55) { if (s > .8 && P.picture(r, true)) P.has = 1; else if (P.add(r, 'safe')) P.has = 1; } P.picture(P.rooms[0], false); return P;
 }
 /* put a small plan into a bigger one, turned by half a circle when s is -1 */
@@ -251,6 +255,7 @@ export const flatPlan = (U, see = () => true) => { const P = unit(U.w, U.d, U.se
 
 // ---------- what is worth taking, and who might mind ----------
 const LOOT = {
+  bag: ['laptop', 'camera', 'headphones', 'tablet', 'perfume', 'watch', 'novel', 'linen', 'glasses', 'phone', 'handbag'], minibar: ['Cold drink', 'Biltong', 'bottle'],
   trophies: ['vuvuzela', 'ball', 'silver', 'goldcoin', 'photo', 'bat'], bar: ['bottle', 'silver', 'glasses', 'radio'], tools: ['torch', 'radio', 'lamp', 'key'],
   small: ['key', 'glasses', 'perfume', 'photo', 'torch', 'cufflinks'], clothes: ['linen', 'greentrack', 'ochre', 'charcoal', 'jacketblue', 'handbag'], jewels: ['ring', 'chain', 'watch', 'earrings', 'perfume', 'brooch'], tech: ['speaker', 'console', 'radio', 'camera', 'headphones', 'tablet'], books: ['novel', 'atlas', 'jazz', 'kwaito', 'stamps'], papers: ['laptop', 'pen', 'tablet', 'camera', 'phone'], kitchen: ['kettle', 'plate', 'silver', 'mixer'], food: ['Loaf of bread', 'Cold drink', 'Biltong'], cabinet: ['perfume', 'glasses'], stock: ['torch', 'speaker', 'jacketblue', 'radio', 'lamp', 'ball', 'headphones'], post: ['stamps'],
 };
@@ -259,7 +264,7 @@ const LOOT = {
 export const luck = (seed, day = 0) => { const r = h1(seed % 1000003, day, 851); return r < .22 ? 0 : r < .74 ? 1 : r < .95 ? 2 : 3; };
 const RICH = ['goldcoin', 'watch', 'chain', 'painting', 'camera', 'laptop', 'silver', 'ring'];
 export function contents(k, seed, day = 0, lucky = 1) {
-  const c = basic(k, seed, day), r = i => h1(seed % 1000003, i + day * 13, 853); if (lucky === 1 || /^(till|desktop|cash|drawer|boxes|food|picture|post)$/.test(k)) return c; const vault = k === 'safe' || k === 'hidden';
+  const c = basic(k, seed, day), r = i => h1(seed % 1000003, i + day * 13, 853); if (lucky === 1 || /^(till|desktop|cash|drawer|boxes|food|picture|post|bag|minibar)$/.test(k)) { if (k === 'bag' && !c.cash && !c.goods.length) c.cash = 80 + Math.round(r(6) * 30) * 10; return c; } const vault = k === 'safe' || k === 'hidden';
   if (!lucky) return vault ? { cash: Math.round(c.cash * .25 / 10) * 10, goods: r(1) > .5 ? ['photo'] : [] } : { cash: 0, goods: r(1) > .8 ? c.goods.slice(0, 1) : [] };
   const goods = [...c.goods]; if (lucky === 3 ? r(2) > .25 : r(2) > .62) goods.push(RICH[Math.floor(r(3) * RICH.length)]); return { cash: Math.round((c.cash * (lucky === 3 ? 2.2 : 1.4) + (r(4) > (lucky === 3 ? .5 : .8) ? 150 + r(5) * (lucky === 3 ? 1400 : 350) : 0)) / 10) * 10, goods };
 }
@@ -267,7 +272,7 @@ function basic(k, seed, day) {
   const r = i => h1(seed % 1000003, i + day * 13, 617); if (k === 'safe' || k === 'hidden') return { cash: 600 + Math.round(r(0) ** 2 * 64) * 100, goods: [r(1) > .35 ? 'chain' : 'watch', ...(r(2) > .5 ? ['goldcoin'] : []), ...(r(3) > .75 ? ['stamps'] : [])] };
   if (k === 'desktop') return { cash: 0, goods: [r(0) > .3 ? 'computer' : 'laptop'] }; if (k === 'cash') return { cash: 2400 + Math.round(r(0) * 52) * 100, goods: [] }; if (k === 'drawer') return { cash: 300 + Math.round(r(0) * 110) * 10, goods: [] }; if (k === 'boxes') return { cash: Math.round(r(0) * 9) * 100, goods: ['goldcoin', ...(r(1) > .4 ? ['watch'] : []), ...(r(2) > .6 ? [r(3) > .5 ? 'brooch' : 'stamps'] : [])] };
   if (k === 'till') return { cash: 120 + Math.round(r(0) * 90) * 10, goods: [] }; if (k === 'picture') return { cash: 0, goods: r(0) > .8 ? ['painting'] : [] }; const L = LOOT[k]; if (!L) return { cash: 0, goods: [] };
-  const some = k === 'post' ? .12 : k === 'food' ? .75 : .62; return { cash: r(1) > .72 && k !== 'food' ? 10 + Math.round(r(2) ** 2 * 40) * 10 : 0, goods: r(3) < some ? [L[Math.floor(r(4) * L.length)], ...(r(5) > .82 ? [L[Math.floor(r(6) * L.length)]] : [])] : [] };
+  const some = k === 'post' ? .12 : k === 'food' || k === 'minibar' ? .75 : k === 'bag' ? .92 : .62; return { cash: r(1) > (k === 'bag' ? .5 : .72) && k !== 'food' && k !== 'minibar' ? 10 + Math.round(r(2) ** 2 * 40) * 10 : 0, goods: r(3) < some ? [L[Math.floor(r(4) * L.length)], ...(r(5) > .82 ? [L[Math.floor(r(6) * L.length)]] : [])] : [] };
 }
 /* who is in at this hour: { home, asleep, brave, alarm }. The same people keep the same habits. */
 export function dweller(seed, kind, hour, day = 0) {
