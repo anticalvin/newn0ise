@@ -221,7 +221,14 @@ export class GeoWorld {
     for(const floor of t.floors)y=Math.max(y,floor.at(x-t.ox,z-t.oz,h));
     return y;
   }
+  /* asked a thousand times a frame, mostly for people who have hardly moved: the last answer is kept while they stand within a hand's breadth of it, further off within a step */
   actorFloor(x,z,actor){
+    if(!actor||actor.loose)return this.floorOf(x,z,actor);
+    const k=actor.floorK||={x:1e9,z:0,g:-1,n:0,h:0},w=this.walker,near=Math.abs(x-w.x)+Math.abs(z-w.z)<50?.05:.35;
+    if(k.g===this.heightGen&&k.e===actor.ak&&k.b===actor.bk&&this.frameN-k.n<90&&Math.abs(x-k.x)<near&&Math.abs(z-k.z)<near)return k.h;
+    k.h=this.floorOf(x,z,actor);k.x=x;k.z=z;k.g=this.heightGen;k.e=actor.ak;k.b=actor.bk;k.n=this.frameN;return k.h;
+  }
+  floorOf(x,z,actor){
     const sf=this.life?.stalls.inside(x,z);if(sf)return sf.y+.03;
     const h=this.heightAt(x,z);
     if(!actor)return h;
@@ -864,7 +871,7 @@ export class GeoWorld {
     this.clutter?.update(dt); this.stage?.update(dt); this.fences?.update(); this.pylons.update(this.focus()); (this.trains ||= new Trains(this)).update(Math.min(dt, .1));
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
-    this.runJobs();
+    this.frameN = (this.frameN || 0) + 1; this.runJobs();
     const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, dt);
     if (this.ready) {
       this.t.stream += dt; if (this.t.stream > 0.25) { this.t.stream = 0; this.stream(); this.storeTick(); }
