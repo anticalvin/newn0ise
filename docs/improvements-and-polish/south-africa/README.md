@@ -11,6 +11,9 @@ A living, additive design and engineering handoff for agents working on the open
 6. [Earlier feedback carry-forward index](earlier-briefs-summary.md) — prior Master V5, AAA, visual identity, housing, controls and world-integrity requirements, with historical status caveats.
 7. [Asset library](../../../asset-library/south-africa/README.md): reusable model catalog, previews, placements and regional research. It is a design-time library; pull selected assets and integrate through the existing runtime, not wholesale.
 
+8. [Courts, physical items & spray painting](2026-12-25-courts-items-spray.md) — newer playtest feedback and source-backed court hard-surface/vegetation, actual basketball, Items wheel and held-can alignment contracts.
+9. [RotOS phone icon refresh](2026-12-25-rotos-phone-icon-refresh.md) — 16 original icons with [editable artwork and candidate Canvas integration](rotos-phone-icon-refresh.zip), no runtime edits.
+
 ## How to use
 - Treat player-reported observations as evidence of experienced bugs, not automatically verified root causes. Capture live build/reproduction and compare source, gameplay and render.
 - Preserve user-approved experiences: real terrain and road feel, instant first-person interiors and darker lighting, TV/radio, controller mapping, established save and economy, recent regional asset variation. Fix systemic defects instead of bypassing or flattening them.
