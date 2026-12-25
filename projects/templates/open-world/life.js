@@ -22,6 +22,7 @@ import { Incidents } from './incidents.js';
 import { Turf } from './turf.js';
 import { Guards } from './guards.js';
 import { Finds, KINDS } from './finds.js';
+import { kerbOf } from './lives.js';
 import { dress, lookOf } from './looks.js';
 import { STARS } from './police.js';
 
@@ -165,7 +166,7 @@ export class Life {
     if (p && !p.snapped && Math.hypot(p.x - me.x, p.z - me.z) < 420 && w.tileAt(p.x, p.z) && !w.tilePending(p.x, p.z)) { const n = w.graph.nearest(p.x, p.z, 140, st.do !== 'hold' && st.do !== 'fight'); if (n) { const q = st.do === 'hold' || st.do === 'fight' ? this.spot(n.edge, n.t, 1) : n; p.x = q.x; p.z = q.z; } p.snapped = true; }
     const d = p ? Math.hypot(p.x - me.x, p.z - me.z) : 0;
     if (st.do === 'fight' && !s.spawned && p.snapped && d < 95) { s.spawned = true; this.foesAt(p, st.n, st.crew, 'quest'); }
-    if (st.park && !s.parked && p.snapped && d < 300) { const n = w.graph.nearest(p.x, p.z, 80, true); if (n) { const id = 'job#' + Q.q.id, _ = 0; w.sim.actors.set(id, this.carRecord(id, st.vc, n.edge, n.t, { stopT: 1e12, v: 0, kerb: 1.2 })); s.parked = true; s.parkedAs = id; void _; } }
+    if (st.park && !s.parked && p.snapped && d < 300) { const n = w.graph.nearest(p.x, p.z, 80, true); if (n) { const id = 'job#' + Q.q.id, _ = 0; w.sim.actors.set(id, this.carRecord(id, st.vc, n.edge, n.t, { stopT: 1e12, v: 0, kerb: kerbOf(n.edge.r) ?? .1 })); s.parked = true; s.parkedAs = id; void _; } }
     if (s.parkedAs) { const a = w.sim.actors.get(s.parkedAs); if (a && a.x) { s.at.x = a.x; s.at.z = a.z; } if (!a || a.gone) s.parkedAs = null; }
     if (st.van && this.van?.x) s.at = this.van; else if (st.do === 'loot' && this.van?.x) s.at = this.van; else if (st.do === 'rob') s.at = this.stalls.near(me.x, me.z, 1500, st.kind) || null; else if (st.do === 'buy') { const o = this.stalls.near(me.x, me.z, 900, 'spaza'); s.at = o ? this.stalls.front(o) : null; }
     if (st.do === 'in' && p && !p.id && p.snapped) this.building(st, p); if (st.find && (s.lookT = (s.lookT || 0) - dt) < 0) { s.lookT = 2; const o = this.stalls.near(me.x, me.z, REACH, st.find); s.at = o ? this.stalls.front(o) : null; }

@@ -74,7 +74,7 @@ export class WorldRig {
     };
   }
   spawn(s) {
-    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: w.sim.palette(s) || (s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id)) }), body = w.sim.bodyOf(s); if (body) { ac.face = s.face0; ac.faceId = s.id; } if (!s.still?.beach) dress(ac, { ...lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }), ...(body ? { hat: body.hat, hatCol: body.hatCol, vest: body.tag === 'work' } : null) });
+    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: w.sim.palette(s) || (s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id)) }), body = w.sim.bodyOf(s); if (body) { ac.face = s.face0; ac.faceId = s.id; } if (!s.still?.beach) dress(ac, { ...lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }), ...(body ? { hat: body.hat, hatCol: body.hatCol, vest: body.tag === 'work' } : null), ...(s.carry ? { bag: s.carry } : null) });
     // Foot IK uses the full-resolution street, including the selected bridge deck.
     ac.groundFn=()=>ac.streetFloor;
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);

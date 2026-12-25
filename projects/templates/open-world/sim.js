@@ -473,7 +473,7 @@ export class Sim {
   /* who this is, decided once and kept (faces.js). Nothing without the wardrobe: node, and people in swimwear, who never get the full body. */
   bodyOf(a) { const L = this.bodies; if (!L || a.still?.beach) return null; if (a.face0 === undefined) { a.face0 = pickBody(L, a.id, tagOf(a.still), this.usedBodies ||= new Map()); a.paint = null; } return L[a.face0]; }
   palette(a) { const b = this.bodyOf(a); if (!b) return null; const c = colours(b, a.id), n = h => parseInt(h.slice(1), 16); return { jacket: n(c.top), pants: n(c.leg), skin: n(c.skin), hair: n(b.hair), trim: n(c.shoe) }; }
-  serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
+  serialize() { return [...this.actors.values()].filter(a => !a.id.startsWith('home#')).map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
   dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
