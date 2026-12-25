@@ -46,6 +46,8 @@ export class SomaRig {
     const link = (a, b, p, kind, key) => {
       const jd = kind === 'hinge' ? R.JointData.revolute(local(a, p), local(b, p), V(1, 0, 0)) : R.JointData.spherical(local(a, p), local(b, p));
       const j = world.createImpulseJoint(jd, this.parts[a], this.parts[b], true); if (kind === 'hinge') j.setLimits(key === 'elbow' ? -2.45 : 0, key === 'elbow' ? .12 : 2.4);
+      /* a ball joint only turns as far as a real one (limp.js): the three angular axes are 3, 4 and 5 in Rapier's own joint */
+      const reach = opts.reach?.[b]; if (reach && kind === 'ball') reach.forEach(([lo, hi], i) => j.rawSet.jointSetLimits(j.handle, 3 + i, lo, hi));
       this.joints.push({ a, b, key, kind, j });
     };
     for (const s of [-1, 1]) {
@@ -73,15 +75,15 @@ export class SomaRig {
   anklePos(n) { return this.p('foot' + n).add(new THREE.Vector3(0, this.def.foot.hy, -this.def.foot.hz * .4).applyQuaternion(this.q('foot' + n))); }
   inertia(a, b) { const f = n => { if (!this._I) this._I = {}; if (!this._I[n]) { const i = this.parts[n].principalInertia(); this._I[n] = (i.x + i.y + i.z) / 3; } return this._I[n]; }; const ia = f(a), ib = f(b); return ia * ib / (ia + ib); }
   /* torque PD on every joint toward this.target[child]; torque = kp * rotationError - kd * (w_child - w_parent), clamped */
-  drive(dt) {
+  drive(dt, part) {   // part(child) 0..1: how much of its strength each muscle has left
     for (const { a, b, key } of this.joints) {
-      const tq = this.target[b]; if (!tq) continue; const g0 = GAINS[key], qc = this.q(b), I = this.inertia(a, b);
+      const tq = this.target[b], left = part ? part(b) : 1; if (!tq || left <= 0) continue; const g0 = GAINS[key], qc = this.q(b), I = this.inertia(a, b);
       // explicit torque control is only stable while kd*dt/I < ~1 and kp*dt^2/I < ~0.25, so gains are capped by the joint's effective inertia
       const g = [Math.min(g0[0], 0.2 * I / (dt * dt)), Math.min(g0[1], 0.6 * I / dt), g0[2]];
       const e = tq.clone().multiply(qc.clone().invert()); if (e.w < 0) { e.x = -e.x; e.y = -e.y; e.z = -e.z; e.w = -e.w; }
       const ang = 2 * Math.acos(Math.min(1, e.w)), s = Math.sqrt(Math.max(1e-12, 1 - e.w * e.w)), ax = new THREE.Vector3(e.x / s, e.y / s, e.z / s);
       const t = ax.multiplyScalar(g[0] * (ang > Math.PI ? ang - 2 * Math.PI : ang)).addScaledVector(this.w3(b).sub(this.w3(a)), -g[1]);
-      if (t.length() > g[2]) t.setLength(g[2]);
+      if (t.length() > g[2]) t.setLength(g[2]); if (left < 1) t.multiplyScalar(left);
       this.parts[b].applyTorqueImpulse({ x: t.x * dt, y: t.y * dt, z: t.z * dt }, true); this.parts[a].applyTorqueImpulse({ x: -t.x * dt, y: -t.y * dt, z: -t.z * dt }, true);
     }
   }

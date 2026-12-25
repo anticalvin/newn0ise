@@ -63,7 +63,7 @@ function part(k) {
 export function dress(ac, L) {
   const c = ac.character; if (!c?.headG || c.dressed) return; c.dressed = true; if (ac.root) { ac.root.scale.setScalar(L.tall); ac.scaleVis = L.tall; }
   const put = (to, k, col, keep) => { if (keep) { let g = to.children.find(n => n.name === 'carried'); if (!g) { g = new THREE.Group(); g.name = 'carried'; g.userData.equipment = true; to.add(g); } to = g; } const m = new THREE.Mesh(part(k), tinted(col)); m.castShadow = true; m.userData.shared = true; m.name = 'worn ' + k; to.add(m); return m; }, col = i => TINT[Math.floor(L.hue * 97 + i) % TINT.length];
-  if (L.hat) put(c.headG, L.hat, col(0)); if (L.vest) put(c.chest, 'vest', 0xffffff); if (L.blanket) put(c.chest, 'blanket', RUG[Math.floor(L.hue * 41) % RUG.length]); else if (L.bag === 'tote') put(c.armL.end, 'tote', col(3), true); else if (L.bag) put(c.chest, L.bag, col(3), true); void mat;
+  if (L.hat) put(c.headG, L.hat, L.hatCol ? new THREE.Color(L.hatCol).getHex() : col(0)); if (L.vest) put(c.chest, 'vest', 0xffffff); if (L.blanket) put(c.chest, 'blanket', RUG[Math.floor(L.hue * 41) % RUG.length]); else if (L.bag === 'tote') put(c.armL.end, 'tote', col(3), true); else if (L.bag) put(c.chest, L.bag, col(3), true); void mat;
 }
 
 /* where somebody has made a place to sleep: cardboard, a roll of bedding, a crate, sometimes a trolley. One mesh for all of it. */

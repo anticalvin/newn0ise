@@ -285,7 +285,7 @@ export class Actor {
       this.board.position.y=-.02;
       this.board.rotation.set(this.onGround ? this.slopeF : -.035*this.vel.y,0,.18*this.leanR);
     }
-    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR, stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
+    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR + (this.rock || 0), stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
     this.applyMotionPose(c, dt);
     // A seated clip can keep the pelvis at standing height. Fit the rendered
     // head under the cabin without moving the physics body or exit anchor.

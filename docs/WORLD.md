@@ -444,3 +444,10 @@ Street trees are planted before the scenes. Once a square's scenes stand, any tr
 - `python3 tools/world/level_bumps.py` runs after `despike.py`: it takes rooftops, cranes, ships and single false survey points out of the ground in the three cities and along the coast. Real hills stay. `--check` reports without writing. Follow it with `airfields.mjs` and `lakes.mjs`.
 - The far sea turns into the sky above it with distance (`meltIntoSky` in `src/core/glsl.js`), so there is no grey bar where they meet.
 - Measured in the game at Cape Town, Johannesburg and Durban airports: about 117,000 points on runways and taxiways, none with grass and none with ground above the tar.
+
+## Shooting, hits, falls, faces and going somewhere at once (2026-12-25)
+- `aim.js` owns the mouse. Click the world once and it is captured: move to look, left to fire or punch, right to aim, Esc for the menu. Your character stands to the left of the reticle, both walking and aiming. Every gun has its own kick, zoom, spread and mark. A small aim help bends the shot, never the camera.
+- `vitals.js` decides what a hit does. Head and chest: down for good. Belly: down and staying down. Leg: hurt, limping, cannot run. Arm: hurt and drops what they hold. Hurt people recover after about a minute and a half. The mark turns white, amber or red to say which.
+- `src/core/soma/limp.js` gives every fall its own plan: how long each part keeps its strength and how the body comes to rest, with hard joint ranges in the physics. Bench of 60 falls (`tools/limp-test.mjs`): before, 30 ended in a ball; now none, and no two are alike.
+- `faces.js` decides who somebody is once, the first time they are needed. The far figure, the near figure and the full body are the same person in the same clothes. People who come and go by the clock only do it where you are not looking.
+- `travel.js` covers a jump across the map: the street pulls away into the grainy map, the map glides there, and it opens when the new place has loaded. Under a quarter of a kilometre there is no cover. Reduced motion gets a plain dissolve.

@@ -5,6 +5,7 @@
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
 import * as THREE from 'three';
 import { LIVELY, seatOf } from './sim.js';
+import { gait } from './vitals.js';
 import { fold } from './seats.js';
 import { dress, lookOf, tagOf, WORN } from './looks.js';
 const SKIN = [0xb98363, 0x8d5a3c, 0x6b4430, 0xd2a07c, 0x4e3324], HAIR = [0x1a120d, 0x2a1d14, 0x0c0a09, 0x3a2a1c], TOP = [0x7d2f2a, 0x2d3b4a, 0xd9d2c6, 0x3f5a3c, 0xc9a24a, 0x1f2933, 0xa44a3f, 0x5b6f86, 0xe7e1d4, 0x6a4a7a], BOT = [0x1e2024, 0x2c3340, 0x4a4036, 0x15171a, 0x3b4a5c];
@@ -72,7 +73,7 @@ export class WorldRig {
     };
   }
   spawn(s) {
-    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id) }); if (!s.still?.beach) dress(ac, lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }));
+    const w = this.w, a = w.a, ox = w.origin.x, oz = w.origin.z, ac = a.combat.add('civilian', s.x - ox, s.z - oz, s.yaw, { y:w.actorFloor(s.x,s.z,s), palette: w.sim.palette(s) || (s.still?.kind === 'rough' ? { ...palette(s.id), jacket: pick(WORN.jacket, h32(s.id), 2), pants: pick(WORN.pants, h32(s.id), 6) } : palette(s.id)) }), body = w.sim.bodyOf(s); if (body) { ac.face = s.face0; ac.faceId = s.id; } if (!s.still?.beach) dress(ac, { ...lookOf(s.id, { rough: s.still?.kind === 'rough', hour: a.env.p.time, cold: a.env.p.wind || 0, work: /crew|site|dock|trench/.test(s.still?.scene || '') }), ...(body ? { hat: body.hat, hatCol: body.hatCol, vest: body.tag === 'work' } : null) });
     // Foot IK uses the full-resolution street, including the selected bridge deck.
     ac.groundFn=()=>ac.streetFloor;
     ac.streetFloor=(x,z)=>w.actorFloor(x+w.origin.x,z+w.origin.z,s);
@@ -103,7 +104,7 @@ export class WorldRig {
       const st = s.still; if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
       const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
-      else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = s.panic > T || dd > 1.6; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
+      else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = (s.panic > T || dd > 1.6) && !(s.injured && !gait(s.injured).run); ac.rock = s.injured ? gait(s.injured).rock * Math.sin(T * 6.2 + s.seed % 7) * Math.min(1, dd * 2) : 0; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
       else { ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; }
       if (s.gawk > T && s.face !== undefined) ac.yaw = s.face;
     }

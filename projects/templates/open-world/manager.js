@@ -3,6 +3,10 @@ import { CAST } from './looks.js';
 import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';
+import { Aim } from './aim.js';
+import { Travel } from './travel.js';
+import { bodies, dye } from './faces.js';
+import { makeLook } from '../../../src/core/builderchars.js';
 import { Lakes } from './lakes.js';
 import { Contact } from './contact.js';
 import { lightCars } from './carfinish.js';
@@ -148,7 +152,7 @@ export class GeoWorld {
     this.walker = new Walker(); this.bumps = new Contact(this); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this);
     this.grainU = { uOrg: GROUND.uOrg }; loadSurfaces();
-    this.graffiti = new Graffiti(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.graffiti = new Graffiti(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.travel=new Travel(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -287,12 +291,12 @@ export class GeoWorld {
     } catch (e) { this.say('Could not open the world: ' + e.message, 8000); this.ready = false; this.loading = false; this.leave(); return { ok: false, msg: e.message }; }
     this.loading = false; return { ok: true, msg: 'World open' };
   }
-  enter() { this.brawl.attach(this.a.scene);
+  enter() { this.brawl.attach(this.a.scene); this.aim.bind();
     const a = this.a, s = a.scene; a.session && a.session.enter('geo'); this.group.visible = true; this.hidden = [];
     const keep = new Set([...(a.envChildren || []), this.group, a.character.root, a.entities.group]);
     for (const c of s.children) if (!keep.has(c)) { this.hidden.push([c, c.visible]); c.visible = false; }
     this.entHidden = []; a.entities.rt.forEach((rt, id) => { this.entHidden.push([rt.object, rt.object.visible]); rt.object.visible = false; });
-    if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.cast = CAST; a.bchars.want = CAST.length; }   // roughly who lives here
+    if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.cast = CAST; a.bchars.want = CAST.length; this.wardrobe = bodies(CAST, i => makeLook(i + 1, 11, a.bchars.skins, CAST[i])); a.bchars.colour = (ac, slot) => dye(this.wardrobe[ac.face], ac.faceId, slot); }   // roughly who lives here
     this.saved = { far: a.camera.far, near: a.camera.near, fog: a.scene.fog && a.scene.fog.density, fogColor:a.scene.fog?.color.clone(), shadow: a.env.sun.shadow.camera.right, time: a.env.p.time, mode: a.mode, post: a.post && { on: a.post.on, strength: a.post.strength, threshold: a.post.threshold, radius: a.post.radius, vignette: a.post.vignette, grain: a.post.grain, grade: a.post.grade, ao: a.post.ao } };
     if (this.look) this.applyGrade();
     this.prevName = a.name; a.name = 'SOUTH AFRICA'; a.ui.brand();
@@ -351,7 +355,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
-  leave() { this.ko.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (a.post) a.post.air = null;
@@ -440,7 +444,7 @@ export class GeoWorld {
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
     const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
-    this.buildFar(); this.sim = new Sim(this.graph); const capeCrowd=key==='capetown'&&!this.profile;
+    this.buildFar(); this.sim = new Sim(this.graph); this.sim.bodies = this.wardrobe; const capeCrowd=key==='capetown'&&!this.profile;
     const city=key&&!this.profile; this.sim.maxActors=capeCrowd?8200:city?7400:3000; this.sim.caps={car:city?130:64,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
     for (const id of Object.keys(this.edits.roads)) if (this.edits.roads[id].closed) this.graph.closed.add(+id);
@@ -934,32 +938,20 @@ export class GeoWorld {
     /* the driving view settles low behind the car, and leaves you alone for a moment after you move it yourself */
     if (this.driving && !this.god) { if (this.lastPitch !== undefined && Math.abs(c.pitch - this.lastPitch) > 1e-4) this.pitchT = 2.5; else this.pitchT = Math.max(0, (this.pitchT || 0) - dt); if (!this.pitchT && Math.abs(this.car.speed) > 2) c.pitch += ((this.camLow ?? .15) - c.pitch) * (1 - Math.exp(-2.4 * dt)); this.lastPitch = c.pitch; } else this.lastPitch = undefined;
     this.lastYaw = c.yaw;
-    if(this.reticle){
-      const gun=this.brawl;
-      this.reticle.hidden=gun.weapon==='fists'||!gun.canAttack();
-      if(!this.reticle.hidden){
-        const radius=6+Math.round((gun.aiming?0:5)+gun.recoil*9+Math.min(w.speed,6));
-        this.reticle.style.outline='1px solid '+(gun.confirm?'#ffbb65':'#ffffff99');
-        this.reticle.style.outlineOffset=radius+'px';
-        this.reticle.style.background=gun.confirm?'#ffbb65':'white';
-      }
-    }
-    const aiming = !vehicle && !this.god && !this.home && this.brawl.aiming;
-    this.shoulder = (this.shoulder || 0) + (Number(aiming) - (this.shoulder || 0)) * (1 - Math.exp(-12 * dt));
+    this.aim.update(Math.min(dt, .05));
     const pullback = this.driving ? Math.min(2.2,Math.abs(this.car.speed)*.077) : 0;
     this.chase = (this.chase || 0) + (pullback - (this.chase || 0)) * (1 - Math.exp(-3*dt));
-    const dist = this.driving ? Math.max(c.dist, 6.4) + this.chase : c.dist + (Math.min(2.8,c.dist) - c.dist) * this.shoulder;
+    const dist = this.driving ? Math.max(c.dist, 6.4) + this.chase : (this.view = this.aim.place(c.dist)).dist;
     if (!this.god) {
-      target.x += .62 * this.shoulder * Math.cos(c.yaw);
-      target.z -= .62 * this.shoulder * Math.sin(c.yaw);
-      c.target.lerp(target, 1 - Math.exp(-14 * dt));
+      c.target.lerp(target, 1 - Math.exp(-(14 + 14 * this.aim.out[0]) * dt));
     }
     if (this.driving) c.dist = Math.min(11, Math.max(6.4, c.dist)); if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
-    const cp = Math.cos(c.pitch), cam = a.camera; cam.position.set(c.target.x + Math.sin(c.yaw) * cp * dist, c.target.y + Math.sin(c.pitch) * dist, c.target.z + Math.cos(c.yaw) * cp * dist);
+    const cp = Math.cos(c.pitch), cam = a.camera; const V = this.driving || this.god ? { side: 0, up: 0, zoom: 0 } : this.view, eye = (this.eye ||= new THREE.Vector3()).set(c.target.x + V.side * Math.cos(c.yaw), c.target.y + V.up, c.target.z - V.side * Math.sin(c.yaw)); cam.position.set(eye.x + Math.sin(c.yaw) * cp * dist, eye.y + Math.sin(c.pitch) * dist, eye.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && !!this.life.stalls.inside(w.x, w.z, true); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
-    if (!this.god && !this.storeActive) this.boom(c.target, cam.position);
+    if (!this.god && !this.storeActive) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); }
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
-    const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); if (cam.position.y < fl) cam.position.y = fl; cam.lookAt(c.target); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
+    const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
+    cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom; if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }
     if(this.home&&this.shell.tv.focusCamera(cam)){
       // Television-only camera: same world mesh/video, no avatar obstruction.
       a.character.root.visible=false;
@@ -1125,7 +1117,7 @@ export class GeoWorld {
 <div class="gh2" id="ghint"></div><div class="ga">© OpenStreetMap contributors · terrain: AWS Terrain Tiles</div>`;
     this.reticle = document.createElement('div');
     this.reticle.hidden = true;
-    this.reticle.style.cssText = 'pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 0 1px #0009,0 0 8px #000a;z-index:3';
+    this.reticle.style.cssText = 'pointer-events:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:140px;height:140px;z-index:3';
     document.getElementById('ui').appendChild(this.reticle);
     h.insertAdjacentHTML('afterbegin', `<style>
       @media (pointer:fine) and (min-width:760px) {
@@ -1207,7 +1199,7 @@ export class GeoWorld {
     $('#ggod').onclick = () => this.god ? this.exitGod() : this.enterGod(); $('#gdrop').onclick = () => this.dropFromGod();
     $('#gtime').oninput = e => { this.a.env.set({ time: +e.target.value }); this.nightfall(); };
     $('#gday').onclick = e => { this.dayRate = this.dayRate ? 0 : 1 / 90; e.target.setAttribute('aria-pressed', !!this.dayRate); this.say(this.dayRate ? 'Day cycle on' : 'Time held', 2000); };
-    $('#gplace').onchange = e => { const v = e.target.value; if (!v) return; const [lat, lon] = v.split(',').map(Number); this.exitGod(); ex({ cmd: 'world.goto', lat, lon }); e.target.value = ''; };
+    $('#gplace').onchange = e => { const v = e.target.value; if (!v) return; const [lat, lon] = v.split(',').map(Number); this.exitGod(); this.travel.go(lat, lon, () => ex({ cmd: 'world.goto', lat, lon })); e.target.value = ''; };
     $('#gput').onclick = () => { const w = this.walker, f = this.driving ? this.car : w, x = f.x + Math.sin(f.yaw) * 4, z = f.z + Math.cos(f.yaw) * 4; ex({ cmd: 'world.assets.place', type: $('#gprop').value, x, z, yaw: f.yaw }); };
     $('#groad').onclick = () => { const r = this.graph.nearest(this.walker.x, this.walker.z, 40); if (!r) return this.say('No mapped street within 40 m. Road tools work in the detailed regions.', 3500); const id = r.edge.way; ex({ cmd: 'world.road.edit', id, patch: { closed: !this.graph.closed.has(id) } }); };
     $('#gslow').onclick = () => { const r = this.graph.nearest(this.walker.x, this.walker.z, 40); if (!r) return this.say('No mapped street within 40 m. Road tools work in the detailed regions.', 3500); ex({ cmd: 'world.road.edit', id: r.edge.way, patch: { speed: 8 } }); };

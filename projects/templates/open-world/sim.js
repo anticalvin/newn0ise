@@ -3,7 +3,9 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
-import { WORN } from './looks.js';
+import { gait } from './vitals.js';
+import { WORN, tagOf } from './looks.js';
+import { pick as pickBody, colours } from './faces.js';
 import { fold } from './seats.js';
 import {updateShift,towardHub} from './shifts.js';
 import { decide, jogs, step as errand } from './habits.js';
@@ -61,6 +63,8 @@ const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new F
 export const carSide = r => { const w = carriageWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
 /* how fast a careful driver takes a corner; c is the cosine of the angle */
 export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
+/* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
+function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
 export class Sim {
   constructor(graph) { this.graph = graph; this.signals = new Signals(); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
@@ -136,7 +140,7 @@ export class Sim {
     if (a.trip && errand(a, dt, this.time)) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
-    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
       if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
@@ -292,7 +296,7 @@ export class Sim {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
     const cells = new Map(), over = [], taxis = [];
     /* somebody far off is looked at twice a second, not every frame: that is what lets a whole city be out there. A jump of yours wakes them all. */
-    const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; this.lx = fx; this.lz = fz;
+    const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; if (jump) this.landed = this.time; /* people come and go where you are not looking: only while a place is being filled for the first time may they appear in front of you */ const watched = (a, d) => d < 190 && this.time - (this.landed || 0) > 4 && !!this.sight?.(a.x, a.z, d); this.lx = fx; this.lz = fz;
     for (const a of this.actors.values()) {
       if (a.inside > this.time) { a.tier = 'far'; S.far++; continue; } if (a.gone) continue; if (a.nap > this.time && a.tier === 'far' && !jump) { S.far++; continue; }
       // Stored procedural actors from older sessions may have been assigned to a
@@ -305,11 +309,11 @@ export class Sim {
         tier=dist<NEAR?'near':dist<MEDIUM?'medium':'far';
         a.px=a.x; a.pz=a.z; a.last=this.time;
       } else { S.far++; continue; } }
-      if (a.still && !awake(a.still.from, a.still.to, this.hour ?? 12) && !a.rig && d > 50) tier = 'far';
+      if (a.still && !a.rig && tier !== 'far') { const up = awake(a.still.from, a.still.to, this.hour ?? 12); if (up ? a.tier === 'far' && a.met && watched(a, d) : d > 50 && !(a.tier !== 'far' && watched(a, d))) tier = 'far'; if (!up && tier === 'far') a.met = true; }
       if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
-        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80)tier='far';
+        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
       }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time;a.nap=this.time+.4+a.hue*.25; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
@@ -357,7 +361,7 @@ export class Sim {
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc=0,np=0,ns=0;const seen=viewTest(camera);
+    let nc=0,np=0,ns=0;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0;
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && !a.rig) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
@@ -422,11 +426,18 @@ export class Sim {
     else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, la, le); arm(P.armR, P.foreR, .23, ra, re); }
     else if (sit) { leg(P.legL, P.shinL, -0.12, F.leg, F.shin); leg(P.legR, P.shinR, 0.12, F.leg, F.shin); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
     else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
+    const body = this.bodyOf(a); if (body) {
+      const C = a.paint ||= Object.fromEntries(Object.entries(colours(body, a.id)).map(([k, v]) => [k, new THREE.Color(v)])); P.head.setColorAt(i, C.skin); P.foreL.setColorAt(i, C.skin); P.foreR.setColorAt(i, C.skin); P.hair.setColorAt(i, C.hair);
+      P.torso.setColorAt(i, C.top); P.armL.setColorAt(i, C.top); P.armR.setColorAt(i, C.top); P.legL.setColorAt(i, C.leg); P.legR.setColorAt(i, C.leg); P.shinL.setColorAt(i, C.shin); P.shinR.setColorAt(i, C.shin); return;
+    }
     const sk = SKIN[Math.floor(h('k') * SKIN.length)], hr = HAIR[Math.floor(h('h') * HAIR.length)], tone = 0.9 + h('l') * 0.2;
     P.head.setColorAt(i, c.setRGB(sk[0] * tone, sk[1] * tone, sk[2] * tone)); P.foreL.setColorAt(i, c); P.foreR.setColorAt(i, c); if (beach) { P.armL.setColorAt(i, c); P.armR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c); } P.hair.setColorAt(i, c.setRGB(hr[0], hr[1], hr[2]));
     const rough = a.still?.kind === 'rough'; P.torso.setColorAt(i, c.setHex(rough ? WORN.jacket[Math.floor(h('s') * 5)] : SHIRTS[Math.floor(h('s') * SHIRTS.length)]).multiplyScalar(.8 + h('v') * .3)); if (beach) { P.torso.setColorAt(i, c.setHex(SWIM[Math.floor(h('s') * SWIM.length)])); P.legL.setColorAt(i, c.setHex(SWIM[Math.floor(h('t') * SWIM.length)])); P.legR.setColorAt(i, c); return; } P.armL.setColorAt(i, c); P.armR.setColorAt(i, c);
     const tr = TROUSERS[Math.floor(h('t') * TROUSERS.length)]; P.legL.setColorAt(i, c.setRGB(tr[0], tr[1], tr[2])); P.legR.setColorAt(i, c); P.shinL.setColorAt(i, c); P.shinR.setColorAt(i, c);
   }
+  /* who this is, decided once and kept (faces.js). Nothing without the wardrobe: node, and people in swimwear, who never get the full body. */
+  bodyOf(a) { const L = this.bodies; if (!L || a.still?.beach) return null; if (a.face0 === undefined) { a.face0 = pickBody(L, a.id, tagOf(a.still), this.usedBodies ||= new Map()); a.paint = null; } return L[a.face0]; }
+  palette(a) { const b = this.bodyOf(a); if (!b) return null; const c = colours(b, a.id), n = h => parseInt(h.slice(1), 16); return { jacket: n(c.top), pants: n(c.leg), skin: n(c.skin), hair: n(b.hair), trim: n(c.shoe) }; }
   serialize() { return [...this.actors.values()].map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
   load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
