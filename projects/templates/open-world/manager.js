@@ -454,7 +454,8 @@ export class GeoWorld {
     await this.summit.setRegion(this.regionKey); this.walker.cliffs = this.summit.active; this.ranger.reset(this.regionKey);
     this.life.setFrame();
     const p = this.frame.toLocal(lat, lon); await Promise.all([this.land.load(p.x, p.z), this.provider.relief.load(lat, lon)]); this.coarse.clear(); this.walker.x = this.car.x = p.x; this.walker.z = this.car.z = p.z;   /* the ground is loaded round whichever of the two you are in */ this.rebase(Math.round(p.x / 1000) * 1000, Math.round(p.z / 1000) * 1000);
-    this.buildFar(); this.sim = new Sim(this.graph); this.sim.bodies = this.wardrobe; const capeCrowd=key==='capetown'&&!this.profile;
+    this.buildFar(); { const now = this.sim?.time || 0; this.sim = new Sim(this.graph); this.sim.time = now; }   /* the clock runs on: a dozen parts of the game wait for a moment on it, and would wait for hours if it began again at nought */
+    this.sim.bodies = this.wardrobe; const capeCrowd=key==='capetown'&&!this.profile;
     const city=key&&!this.profile; this.sim.maxActors=capeCrowd?8200:city?7400:3000; this.sim.caps={car:city?130:64,ped:capeCrowd?240:city?220:60};
     this.sim.scheduled=capeCrowd; if (this.profile) { this.sim.maxActors = Math.max(1650,this.profile.population.maxActors); this.sim.caps = { car: this.profile.population.maxCarsPerTile, ped: this.profile.population.maxPedsPerTile }; } this.group.add(this.sim.group);
     for (const id of Object.keys(this.edits.roads)) if (this.edits.roads[id].closed) this.graph.closed.add(+id);

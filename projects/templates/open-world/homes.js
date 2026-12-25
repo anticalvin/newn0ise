@@ -30,8 +30,8 @@ export class Room {
     const k = '=' + [w, h, d, col, glow].join(); if (!this.kit.extra[k]) { const g = new THREE.BoxGeometry(w, h, d), n = g.attributes.position.count, c = new Uint16Array(n * 3), q = rgb(col); for (let i = 0; i < c.length; i++) c[i] = Math.round(q[i % 3] * 65535); this.kit.extra[k] = { b: [-w / 2, -h / 2, -d / 2, w / 2, h / 2, d / 2], full: { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array, c } }; }
     (glow === 2 ? this.glass : glow ? this.glow : this.list).push([k, x, y, z, a, 0xffffff]);
   }
-  finish(lamps, paint) {
-    const mesh = (l, m) => { if (!l.length) return null; const o = new THREE.Mesh(weld(this.kit, l, false, 0, 0).g, m); this.g.add(o); return o; }; this.mat = lampLit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }), lamps);
+  finish(lamps, paint, own = null) {
+    const mesh = (l, m) => { if (!l.length) return null; const o = new THREE.Mesh(weld(this.kit, l, false, 0, 0).g, m); this.g.add(o); return o; }; const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }); this.mat = own ? own(plain) : lampLit(plain, lamps);
     const o = mesh(this.list, this.mat); o.receiveShadow = true; if (paint) repaint(o.geometry, paint); mesh(this.glass, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08, transparent: true, opacity: .16, depthWrite: false })); mesh(this.glow, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); this.paint = paint; return this;
   }
   leaf(m, x, z) { const g = weld(this.kit, [[m, 0, 0, 0, 0, 0xffffff]], false, 0, 0).g; if (this.paint) repaint(g, this.paint); const o = new THREE.Mesh(g, this.mat); o.position.set(x, 0, z); this.g.add(o); return o; }
