@@ -15066,9 +15066,1035 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "75-passenger-cars-wave14",
+      "file": "packs/75-passenger-cars-wave14.zip",
+      "source": "SA-PASSENGER-CARS-WAVE14.zip",
+      "description": "10 original passenger cars with category-specific revised body and lamp geometry",
+      "validation": "10 native exact; 10 documented contact advisories, zero error level; four-wheel/axle checks 10/10",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2374935,
+      "sha256": "30bb627903a5b914cde259ab6d989c8d9dad5242f74cabcb01b861b9e61fce31",
+      "files": 52,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "passenger-cars-wave14/models/PC01-kestrel-city.glb",
+          "sha256": "2ad38ee3d5ef27f25c39e75fa592a96f8b0f4235529bd8db1b6fa84a274883fb",
+          "bytes": 536380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC02-alto-compact.glb",
+          "sha256": "8811399e4125e834e622981059aaea5a4d5154962bc164b73d4b4499599e9d53",
+          "bytes": 548920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC03-karoo-sedan.glb",
+          "sha256": "3559b8e5b756e8d1809d3daf7ab8f5dddd3cd8909d0332344820b8b200a8a165",
+          "bytes": 558544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC04-atlas-saloon.glb",
+          "sha256": "2ee3ca4cea6aa469edeb124dd2ef4d1b527cfe6b9a027e0465d315be873a0a79",
+          "bytes": 560956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC05-trail-estate.glb",
+          "sha256": "b509f3113f3ddd3c16e66fc04c6d84c47d3c866cbacf833e692eb9c62f027136",
+          "bytes": 582852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC06-cape-crossover.glb",
+          "sha256": "f8796baf8685fdbe7165a2ee72af8feabe6146fce78aca69337c2cd92485a672",
+          "bytes": 658336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC07-bushline-suv.glb",
+          "sha256": "8eeb8afe8961779d38b524908db3158a661d3319845a60ef5ed828a8294e635e",
+          "bytes": 704812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC08-comet-coupe.glb",
+          "sha256": "d5b3106541d2f744a62a4ee6ab2b1ef73d5f119f371bd4ec20a34c8a5c49437d",
+          "bytes": 525196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC09-drift-mpv.glb",
+          "sha256": "17a6e7cce3e928ed160ce41d1d6d03bfe7e85775e1c6d4429c8319b0585ba8a5",
+          "bytes": 572376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "passenger-cars-wave14/models/PC10-ridge-fastback.glb",
+          "sha256": "97ccf8d4e34f3aa99c6e057a9f3948d404020e44aa89432d29c2bcf3d6db33c7",
+          "bytes": 545172,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "76-working-fleet-wave14",
+      "file": "packs/76-working-fleet-wave14.zip",
+      "source": "SA-WORKING-FLEET-WAVE14.zip",
+      "description": "11 original bakkies, vans, shuttles and buses, four-view geometry proof",
+      "validation": "11 native exact; 11 documented contact/near-gap advisories; wheel/axle/ground checks 11/11; no runtime integration",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2691370,
+      "sha256": "ea078da880c6974c2f6802f6dfc03675722af470556b346632ff999620a22dbc",
+      "files": 68,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "working-fleet-wave14/models/CF01-long-bed-single-cab.glb",
+          "sha256": "dd58c8d12d789473adf7a27544e4fbdcb9b97de1e02a30fd2cd17df4999d4241",
+          "bytes": 949776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF02-trade-crew-double-cab.glb",
+          "sha256": "d3327f69e111120518cc5e5c6a7077f1528be8c50f18911ff62b19280e7f791c",
+          "bytes": 976584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF03-canopy-field-bakkie.glb",
+          "sha256": "089f206cb56bcceee34a0eb8cd83334c558b80dbb147a3c611f4bf1f6ce436aa",
+          "bytes": 964916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF04-utility-locker-bakkie.glb",
+          "sha256": "c0cecdeda6605a3056462c9bbbbb6059ba5dd5c74a133317d6cf1d02f618f4ef",
+          "bytes": 1017608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF05-compact-panel-van.glb",
+          "sha256": "a1c16e309e94addb17474c95b8234db1f0b9193f3b96dbb41fd2585bd5cb1389",
+          "bytes": 957412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF06-high-roof-courier.glb",
+          "sha256": "d75299c4ac0cbf638335bb5398272d53cc94109d88781add8a244c841ad93d09",
+          "bytes": 961324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF07-workshop-service-van.glb",
+          "sha256": "f695a47e97db68ff9b0620800a03cc98885b04ec6624f20c54e05a4f2de494d4",
+          "bytes": 1031716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF08-community-shuttle.glb",
+          "sha256": "2487be737c9aeb493d9d43bf89441fd8ec4d2c6b27a2eb1e0c38582484c91217",
+          "bytes": 994804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF09-cape-city-bus.glb",
+          "sha256": "b8157159d2a949a5309a16b0510ab4d20b0f7fd530bb5a29add396ab486d469b",
+          "bytes": 1229156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF10-regional-commuter-bus.glb",
+          "sha256": "79eec2b616bbffa1669c480404ee7823bcc8d4c3a259d60b1023b6a284f28ef9",
+          "bytes": 1266680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "working-fleet-wave14/models/CF11-intercity-coach.glb",
+          "sha256": "49dc4d49523bd1950c4b1bfa9347ab9af4d9836a0075f92448948e36db4035a2",
+          "bytes": 1304668,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "77-two-wheel-worlds-wave14",
+      "file": "packs/77-two-wheel-worlds-wave14.zip",
+      "source": "SA-TWO-WHEEL-WORLDS-WAVE14.zip",
+      "description": "52 bicycles, scooters, motorcycles and commuter/courier/retail props",
+      "validation": "52 exact; 30 strict clean, 22 thin-wall; 13/13 separate wheel-contact checks; design-time",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2091626,
+      "sha256": "42f8997dafa268707899d56a8e24ce405750771ea52dc648c817ec6533095ccc",
+      "files": 234,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "models/TW43-paper-food-bag.glb",
+          "sha256": "cd082b21908da3793f76534de446aae321531b587ef7e75904d986d4bb60807e",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW45-cold-drink-carrier.glb",
+          "sha256": "cca7ee4210776a426f891d27114d8b1eae1540fe2cedc75e22e4aa3a87dfd577",
+          "bytes": 20584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW36-bike-cover.glb",
+          "sha256": "1e53d5e3f9bcc10e5806b89462ccbf5c9d1323a32a6d76a7967d79c826d7177c",
+          "bytes": 12380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW01-workhorse.glb",
+          "sha256": "c10a2e20d437542ee26184c5379924a0c66a9a596b00dd11a34b82e77eb4684c",
+          "bytes": 324704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW07-fold.glb",
+          "sha256": "4b1fab0d20dbbcb31513641ed837bbadf08479fbaec301d39af52ecb75ef9e87",
+          "bytes": 313656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW46-folded-hi-vis.glb",
+          "sha256": "0ae50d5842fed1afa25503ae2a66fbe5658f86cf8ffd4e6f733fbd46ae57cf38",
+          "bytes": 3592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW35-courier-bay-sign.glb",
+          "sha256": "e50f4367ec4f0de957b75d73f7ecb757e952c63b417ec7e4fc27b876b4ccd27f",
+          "bytes": 46464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW32-vertical-hook.glb",
+          "sha256": "749823646dda30a4033fab75cbd9481346c9bcedda231f12d52b8b75891dfc1e",
+          "bytes": 5496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW19-canvas-satchel.glb",
+          "sha256": "c6b7a3efb738685f1c30cd6eace1f9091b98f7a993f1142ffc4b158558a34516",
+          "bytes": 7088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW40-display-tyre.glb",
+          "sha256": "02be2d83d41e40b2e86220b5759533f1191958d494a52b143eb957704885f43e",
+          "bytes": 28732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW29-three-wave.glb",
+          "sha256": "741ae8912d93751cca36d898cb6855a037682797b754b58ee6b2a42cc6599c4d",
+          "bytes": 17880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW28-staple-loop.glb",
+          "sha256": "637893e2d9c00999a2da94cf6123855a8e6c9f7b10b79a5de3c870cfcc4d8939",
+          "bytes": 14408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW49-wet-gear-mat.glb",
+          "sha256": "e0d494f7f1966af845abeae7a89285c5103e4b46c957ac644ebbda8c5ec25e43",
+          "bytes": 9368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW52-storefront-display.glb",
+          "sha256": "ac5e31ec9c6cb786c41cad4a0af431b967c7f21c374e43abbe8b773007cf4a97",
+          "bytes": 38536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW04-mtb.glb",
+          "sha256": "beacbfac66952d4732e2cb87762811d58940316119712ede99aeec6354a402e4",
+          "bytes": 282360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW37-work-stand.glb",
+          "sha256": "fdfba5a4dbfe72244ca05c00560cf4c3333433e181c0f30939fc9b4fed49c3d3",
+          "bytes": 7192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW02-stepthrough.glb",
+          "sha256": "db364c8bbfe0663457b61aa364cbef6c69600634aa3240cb0c30824deb6f2bfa",
+          "bytes": 326380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW21-helmet-mtb.glb",
+          "sha256": "fd1a2afac0ddcf56aee213a608eaa212ac6c4a8bfa4c1cd52d3fda9f48b9dee2",
+          "bytes": 22960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW23-helmet-classic.glb",
+          "sha256": "9851e6e287efafca68b1434a3d8e96bda6661f2f40bef589fedc849a7cdff187",
+          "bytes": 27124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW13-retro.glb",
+          "sha256": "85d35c488b96ea682220575877cd308598c0b4f14c9b3c647bc7a606ceb2b101",
+          "bytes": 275136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW05-bmx.glb",
+          "sha256": "1f51cd9caa10b982e96d1342082d90a597835e793cca5cd23d492cb563dc9f27",
+          "bytes": 277848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW08-cargo.glb",
+          "sha256": "7ef3594330f44074eb3b3455e4e1b3e6ff0000a51c1ddbfdfc5a5ac7af02007a",
+          "bytes": 327600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW25-phone-cradle.glb",
+          "sha256": "ab7e1136e3dae8ef2bc9e37c9664bff5d48d60c66f2f572b3862d0caf2526410",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW10-delivery.glb",
+          "sha256": "411c02f620f9ea0852b054f73fcfe9da55eb19018333b56e6916bc5a5aaf6136",
+          "bytes": 270584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW22-helmet-fullface.glb",
+          "sha256": "75bf7e5dd0194fbb8a9baa04f9c54a12b3e0f7d82bb787381e8c1485d696beb7",
+          "bytes": 29912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW17-front-basket.glb",
+          "sha256": "25dbd4704e5c2c540bc3e484e34359b651fc7a01ce7ac8a0c1c202d2dc92c23b",
+          "bytes": 22340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW42-parcel-locker.glb",
+          "sha256": "3e6278ca2c6d1e75af2074860d2f8cc6c5a5ba73105d3e8a0024e9b6f4f73a17",
+          "bytes": 7224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW48-delivery-wait-bench.glb",
+          "sha256": "e3512c32b1c60eacd25a63d1f7416cc20b2e12fd8497ffec0216d49294cc2acd",
+          "bytes": 3596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW47-service-ticket.glb",
+          "sha256": "a82b9402ce95f0b1cd04d13b97e0661311306123065899af89d06289e0ed2738",
+          "bytes": 3960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW12-adventure.glb",
+          "sha256": "51900eb888a0717cc8e15d9733504f1c21fda1de956a4280a6c32b00305bff22",
+          "bytes": 265304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW33-wall-rail.glb",
+          "sha256": "858dfd564f58d64969f61609daa142341cafa233b36805405328554f69ad5eb0",
+          "bytes": 5524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW16-double-pannier.glb",
+          "sha256": "961c1638168628067ec59518e0e6a4f36f55c8f7bcafe7f61649da1f4f8d0d9a",
+          "bytes": 4696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW26-water-cage.glb",
+          "sha256": "2db1b1b64deae33b8ff3e6941e913905105c7f761d154486cca23e2c9539b061",
+          "bytes": 9456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW06-cruiser.glb",
+          "sha256": "d1586d3951f8504f94519433c984f7b6f6e9bc4d2647ffe57b014498dc8be583",
+          "bytes": 312936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW41-spare-helmet-shelf.glb",
+          "sha256": "6a611c058825276474da4ffd11e3dc24c9986f027deaca28eff872e52540c66b",
+          "bytes": 20272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW51-stacked-bins.glb",
+          "sha256": "220c15e16daeb04e854c4496a97daa2f9a9ff47d2b4339dd8892afb5c2bf1420",
+          "bytes": 5060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW11-roadster.glb",
+          "sha256": "9abf14543b1074f153e64498c8fcb3bdcd1c205d312f44e3956a7930b6c4f852",
+          "bytes": 259300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW03-road.glb",
+          "sha256": "0de965a7f3e98cf6a03e63c7edd4dcf68bf6f6a7e1570456b788372cb2751a10",
+          "bytes": 279528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW24-rain-cape.glb",
+          "sha256": "87c2a8356de1787bd3259d16090208820e8592d7e4cfebc7b890e2c894728160",
+          "bytes": 3972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW09-scooter.glb",
+          "sha256": "f66020dca9a19701e486ab0f5d9ef1bb447e2f93c2c50ee011b627ecbf3de2c7",
+          "bytes": 264344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW14-courier-pack.glb",
+          "sha256": "6f54ad5ee302b96a18aaea49c93c79db735b26cfd9a4dab279e6a2aa72dd319b",
+          "bytes": 5416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW39-display-wheel.glb",
+          "sha256": "c162ba12077549ae48b1bbfc1c85e93a36df4eca2ed0fbf63ed7b21391051fcc",
+          "bytes": 114500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW20-helmet-urban.glb",
+          "sha256": "7901719f6d27e605d6547602cc8e8a131049c5a2dee4ab179afd917750154502",
+          "bytes": 27132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW38-tube-box.glb",
+          "sha256": "0a456ec0060a2dd18da8d678e4ba8c7a5b31b1b2386ef5c7ea0c48a922fde0d9",
+          "bytes": 30624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW34-bike-bay-sign.glb",
+          "sha256": "89f76e5eb78ea71405f1e8af250ffa2ccf7bfaf303cc233ac49212f29128934a",
+          "bytes": 30620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW15-insulated-box.glb",
+          "sha256": "e238b2baffd3530b916b5fd9e8d5605f335265ff51ccb8c9ffec6150202b5d99",
+          "bytes": 6132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW30-leaning-rail.glb",
+          "sha256": "d3fa8f9d616ebe47b466cc4d5e227740a96eda6f7e47f7e4bb23ebdc9be70978",
+          "bytes": 7800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW44-stacked-pizza.glb",
+          "sha256": "d5d4b7f936132202d85a6ff7b9eece30886cebc1c648ef8b56e0471cabd861f8",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW31-floor-stand.glb",
+          "sha256": "03e91e584b5ecefe82b74e1973e1837aaa7faaa72f6809cab5eab96ece5567c8",
+          "bytes": 15128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW50-charging-cabinet.glb",
+          "sha256": "9451b42c8f50da03a5e159d867e759ab6f692ad241f6554149932919944928fd",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW18-crate-cargo.glb",
+          "sha256": "a6d0743a81dc02cc256edcdb4ce9ebc9d5d5c8ed628bb02a9ea4e8e708616fe9",
+          "bytes": 22328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/TW27-repair-bag.glb",
+          "sha256": "38084ad9c6887abbd3e9e9cfa4e30d5e530bf1918510c08d6b730f10f2ed659b",
+          "bytes": 7208,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "78-car-service-wave14",
+      "file": "packs/78-car-service-wave14.zip",
+      "source": "SA-CAR-SERVICE-WAVE14.zip",
+      "description": "47 vehicle wash, fitment, detailing and workshop site modules",
+      "validation": "47 exact; 42 strict clean, 5 thin-wall; 1001 open portal and 49 closed controls passed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 893434,
+      "sha256": "653889c48e0daba254645b284b7d2fd717da41807015aa9681541c85109df7c7",
+      "files": 206,
+      "glbCount": 47,
+      "glbs": [
+        {
+          "member": "wave14-car-service/models/AUTO01-handwash-canopy-double.glb",
+          "sha256": "5b156bfe67a2c40b50c7e500064becdf88b25cd6a0bd6729b7d99f3b69ec0f54",
+          "bytes": 125732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO02-tyre-fitment-shop.glb",
+          "sha256": "1d83d86298a1d9f8886f5fb8582665e220c82a9c5685278e49b03645cbd53536",
+          "bytes": 213696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO03-detail-studio.glb",
+          "sha256": "26099472f2d8c73fdfbccbd6f25f49a29f985a93404252e2f5740a320b297137",
+          "bytes": 180928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO04-compact-valet-bay.glb",
+          "sha256": "460c3936dcbd12d26b22949dfd56d881c97eee3970d2ca1cd97d86c1a306b5f5",
+          "bytes": 52248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO05-panel-paint-front.glb",
+          "sha256": "0e1e8d38c8312fdbe8bf120e3bd699e75a298571f0ac12b0c7639b30a2a97bb0",
+          "bytes": 174104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO06-wash-menu.glb",
+          "sha256": "b664c59cf111732f7cb870e82f948704a4248ed681829c7952ea0121ad012973",
+          "bytes": 41420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO07-service-quote-board.glb",
+          "sha256": "67f1ce47b0253143ce46b7169ae26457c56cacd849feea9762f86007af1e66ce",
+          "bytes": 45016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO08-pay-counter.glb",
+          "sha256": "fafc351242615a2a5255a40fa75511b176f969d544eabe908d7b7f8dfab2e213",
+          "bytes": 28108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO09-waiting-bench.glb",
+          "sha256": "872f10b6ad9c45c418a233f1669dccb6a09e9c5fa39a5e3b1a1a327bb81ce119",
+          "bytes": 6448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO10-waiting-armchair.glb",
+          "sha256": "4b0afd98d4e15aeed2a2615bc227b439666194ea5c555f5c7b6cb71029a2b2d6",
+          "bytes": 8292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO11-bay-trench-grate.glb",
+          "sha256": "b506e398ab923d8a275713d5c5a3ed0abde17893d59b147a01b75373282b1ac1",
+          "bytes": 20168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO12-queue-mark.glb",
+          "sha256": "7b26f2cc729e653b54dfae89e37b7ddfc0f3c14e05bf9ae9bc8e5445be04ddb3",
+          "bytes": 35320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO13-rubber-bay-stop.glb",
+          "sha256": "170af562d1076bc061d291fc56d7312db9d943e23f7a83635ed683e7d52ff236",
+          "bytes": 5416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO14-bay-edge-rail.glb",
+          "sha256": "f0553abafa06eb018bf946f41b4dfb95212125678c3bf1396b9f30c0392bb093",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO15-pylon-wash.glb",
+          "sha256": "15a15c9223303d85c03d66eb07b5707c70d6ec9ff6833406ae73ec25d012169a",
+          "bytes": 39628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO16-exit-marker.glb",
+          "sha256": "947a0c64ddb8b3cd3c2a280483894b4f39fb40bb7216242c4a84a8ec461379a3",
+          "bytes": 29548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO17-wash-bucket.glb",
+          "sha256": "e9c68f3cfe622f6ce56b8041f513ca6f7d36d268abfa116e788d233bbb613127",
+          "bytes": 38640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO18-towel-stack.glb",
+          "sha256": "bceb39f4c40cbfccd194fc6375f260765f33e5e4bfc1f96a1602a85a6f3f2379",
+          "bytes": 5772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO19-sponge-tray.glb",
+          "sha256": "2f049a0155936dcfe6630dfb5fb7c17949f39485bfa6bffd93db12ba551283e3",
+          "bytes": 9376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO20-spray-bottle.glb",
+          "sha256": "45cd2344245bbf61989800eb89fb9bc53ba65934554c6f48b7629047056c1c58",
+          "bytes": 11172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO21-shampoo-jug.glb",
+          "sha256": "97356579887f55d319e93fefcec080a5c4e049056643a38942dcc9e231537697",
+          "bytes": 6232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO22-detail-caddy.glb",
+          "sha256": "3e0309b670691c19f6430790c1ff9d0cef2b1ac69173c6b1b7022dd0496a7040",
+          "bytes": 9928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO23-three-tier-cart.glb",
+          "sha256": "80cbdaf3671124abd26356dc5f53d68924bc957ae02207d4d66978cf41d9624f",
+          "bytes": 15020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO24-vac-cart.glb",
+          "sha256": "a66de89aa5bfaf7cab8d3a793669cd1844cc9fae482153988043bd0b8259e7d8",
+          "bytes": 9148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO25-vac-pedestal.glb",
+          "sha256": "b34efe16013fb68062f3e74c0d28b879199c1800300b65542e03a921aa2ed3e0",
+          "bytes": 13084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO26-valet-stock-row.glb",
+          "sha256": "63c7f2b10ab6d6c356b41d04a270d6bd7fed41db9540d9f7575901c9a02490eb",
+          "bytes": 9732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO27-display-wheel-rack.glb",
+          "sha256": "191dd60ade39184c1248563546a8ef85fd7f7e2a707ce0a4148bc66304124e3d",
+          "bytes": 65128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO28-showroom-mag.glb",
+          "sha256": "887580cb8b2b8ffb5b67348491164d588364b152f6645c8bc21faad58f242bcb",
+          "bytes": 22740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO29-tyre-pallet.glb",
+          "sha256": "023c320addcf75f5329cadb4cd2b34ca0ae4e5f0ee3aaa7caad11489ed2902f4",
+          "bytes": 24716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO30-cased-stockrack.glb",
+          "sha256": "f79372de9a1bd56c9b3dff26cd6852e58d566654dd971623bc604c490df9cb00",
+          "bytes": 19436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO31-display-battery.glb",
+          "sha256": "775692f61443916cfd206560b5faf25b7653ebeed20c35f2825638e88f0c0c68",
+          "bytes": 7712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO32-service-drawer.glb",
+          "sha256": "cf40a9e5208a399de5509db52219f3bc42716e13f8ad72731f9a5180fb5bec28",
+          "bytes": 10100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO33-fitment-reception-desk.glb",
+          "sha256": "15b98be844f3f504a251e4851cfa84228fd85d87434b7e0aebc22446047150fd",
+          "bytes": 6876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO34-tyre-price-board.glb",
+          "sha256": "f40990d5fe36e56455adccfaccd894d93d20fc5e2d0cd122f3871747d91f67ff",
+          "bytes": 37104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO35-locker-cabinet.glb",
+          "sha256": "3d6448de145c967ca1f6ef38abe622f90e40591b576ab5906538829cf551ee1e",
+          "bytes": 7944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO36-raised-bay-shutter.glb",
+          "sha256": "c3065bdd2fa36c94f7d5e4afe7d213363cbbfbc9f345115be9a968820b030558",
+          "bytes": 13632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO37-closed-bay-shutter.glb",
+          "sha256": "e66edd629da352629e8c7e7e587e09e4191873589dcf11938278f30476895e8b",
+          "bytes": 21588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO38-corner-reception-glass.glb",
+          "sha256": "6cb480007f9614f82664c5468665d721eeb6fa9eb3df00b9fed78434f6edfe10",
+          "bytes": 6504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO39-reception-glass-door.glb",
+          "sha256": "965454594907885ff7c8a45d51ad3bf342ba18402b0efc9c66c9756bbd02359f",
+          "bytes": 7248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO40-bay-strip-light.glb",
+          "sha256": "c9a7aa752cf20c4520f8a7e009cf8316d1c31475b84a763b94b474282078729d",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO41-service-fascia.glb",
+          "sha256": "120b0bf9f77711eba8c8889b4f69efe513e22aae183b860df87c501282489d5c",
+          "bytes": 46808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO42-valet-roof-sign.glb",
+          "sha256": "f860a9f7fcf1de1fa071a2a24d0daf25a1234d1f5ae45b56a12f0134b613414e",
+          "bytes": 37096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO43-drying-shelf.glb",
+          "sha256": "5a9a38cb353f8971099b62a2f03ef7b908e2d1348336edb67c8c7ece844a5027",
+          "bytes": 12984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO44-cleaning-waste.glb",
+          "sha256": "e295c2b20685d51ceb87d94286395e3e4a43d76369a6facaa345db5598705b55",
+          "bytes": 5060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO45-wet-mat.glb",
+          "sha256": "ffb0d61ee100df8177b8333e87ba56d565c2fec148c1cc87c3885118e5a62262",
+          "bytes": 8988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO46-towel-rail.glb",
+          "sha256": "218b104ad12c57ad0f66c624307f85bdb696c216e3059ff1688aafdb05bcd2ea",
+          "bytes": 8296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave14-car-service/models/AUTO47-wash-supply-checkout.glb",
+          "sha256": "f8d3349e4638acb37c48dd4a3ca71feb39ce1fa59ac6b4626a21ba40a6b4fba4",
+          "bytes": 6228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "79-residential-parcels-wave14",
+      "file": "packs/79-residential-parcels-wave14.zip",
+      "source": "SA-RESIDENTIAL-PARCELS-WAVE14.zip",
+      "description": "16 regional house-yard assemblies and threshold modules",
+      "validation": "16 exact and strict clean; 360/360 geometry access rays; representative exteriors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1550416,
+      "sha256": "53c25e751cd333b054360bc3d5446db1fa529d0825f0fd7d194f36e635bcb5b7",
+      "files": 91,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/clinker-entry.glb",
+          "sha256": "678df275b556fd87478f0341b5f3178afb3c15fc4d8a978367a5fc429ed1384c",
+          "bytes": 3200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/compact-street-gate.glb",
+          "sha256": "0842c3487849de3a5ed2bc7082f050d90b292f029a2b90f685916f44fa546457",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/low-wall-palisade.glb",
+          "sha256": "1c40955bd8038412067ad0e4c6c8b6eeabcf78431303c27ffbe6c4eabd9aca91",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/painted-stoop.glb",
+          "sha256": "80e2fff3a201b4495e7d915b1d031ad7387a63534d38d0fad60e71adc157c787",
+          "bytes": 3196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-01-soweto-four-room.glb",
+          "sha256": "fd9440ef44b24b372b7c755e468704c678b4fd9369e22554cf9cbc0fe8d433d4",
+          "bytes": 451856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-02-soweto-expanded.glb",
+          "sha256": "938b894379e6038b2ed0156fe3280c11ad71982abbae37c8325ee1eb08fe0c4a",
+          "bytes": 252712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-03-delft-gable.glb",
+          "sha256": "9699e8f141009839bb58abe317076bea2b4f6dbf661c3b3703dadfec0492d8a1",
+          "bytes": 240476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-04-mitchells-plain-duplex.glb",
+          "sha256": "31bd09958dbdcf55fbe0d005cd2eb7bc00df6a4640d20ab971a9efbcc4add28b",
+          "bytes": 371176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-05-langa-row.glb",
+          "sha256": "a419d8c8b5e1c69bebddab94d76e66f32c550ce5504d3adee36fcffcfa6b9569",
+          "bytes": 222388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-06-woodstock-paired-villas.glb",
+          "sha256": "337cde83652e05d65c6739aae1943383e2170df58b432513d20f9c6c13fafe5a",
+          "bytes": 307096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-07-woodstock-workers-cottage.glb",
+          "sha256": "45aa8dc7ec0face594080758c92a090c439e514d372c8eda65df9a17bc278a34",
+          "bytes": 271636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-08-jozi-clinker.glb",
+          "sha256": "4d9751a9b303eeaeb6def03ac3a1b0cec15e6014765f9d4a703ad98511dab47e",
+          "bytes": 556608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-09-jozi-art-deco.glb",
+          "sha256": "de44c2480547efadeea70d7695aa687f7ed1ba49dfd594d6aacf8a1f56437f81",
+          "bytes": 345640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/parcel-10-cape-flats-infill.glb",
+          "sha256": "badd72bec06607d85eccb857cd4d55ef83077dd42f34d184e67d0f50b2b17502",
+          "bytes": 462344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/plastered-sill.glb",
+          "sha256": "d6d3a73bd3e44364c432413947d2359734acd0caa54a8a32b8054504c5ef767a",
+          "bytes": 3196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wide-side-gate.glb",
+          "sha256": "6111c25d84acdf37821c896f1db3971617974267c2c5b62de657d236a47ab48e",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "80-apartment-edges-wave14",
+      "file": "packs/80-apartment-edges-wave14.zip",
+      "source": "SA-APARTMENT-EDGES-WAVE14.zip",
+      "description": "20 Durban and Gauteng apartments, rowhouses and property modules",
+      "validation": "20 exact; 20 documented multipart/contact advisories; 200 entry, 800 support, 20 blocked controls passed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2085702,
+      "sha256": "ec3ce8694cc28f092a886ed50d12c07492982e6603fcfdb0c2851ceceb1481df",
+      "files": 96,
+      "glbCount": 20,
+      "glbs": [
+        {
+          "member": "apartment-edges-wave14/models/AE01-berea-fluted-court.glb",
+          "sha256": "0a8055ea498a8f72084eec6494009c77880e5c0ca49c724a3bf7bad60846113c",
+          "bytes": 870064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE02-grey-street-arcaded-apartments.glb",
+          "sha256": "4a3c4dbe73483b6fc1bd3b1a25aa6fe4f8473da9e4c37c87d8d4cea87959c19a",
+          "bytes": 557544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE03-south-beach-stepped-streamliner.glb",
+          "sha256": "9bc6d0ebd552cc124d067d5431a643a2f76625bc8217cded13cc019c5e106a6b",
+          "bytes": 1398264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE04-musgrave-shaded-veranda-flats.glb",
+          "sha256": "c110439742d7dd59270531b136cf9e3e9f0a0ea77d119de50b0e85cc4065949f",
+          "bytes": 877356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE05-morningside-modern-screen-walkup.glb",
+          "sha256": "9b6a4d47bea31427818ee3fa25fd80c3832b5c87a2bde3816aa30ff6c2c9f5fa",
+          "bytes": 903980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE06-melville-courtyard-corner-wing.glb",
+          "sha256": "af88831608310fb92758eee832decb353c0e973d3837f044992a087b450fd281",
+          "bytes": 931680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE07-newtown-brick-courtyard-block.glb",
+          "sha256": "a2a5aa56937284c10b47d7e23aaeef4ebc928e68164098fb0b2cc562e0f75e38",
+          "bytes": 1162360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE08-highveld-walled-garden-row.glb",
+          "sha256": "36a9f1b2a4b35cb99ab12c656b636e69edbbe359b10ba62c5e106fb9ddc4e628",
+          "bytes": 502572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE09-royal-park-loft-walkup.glb",
+          "sha256": "11058c9ed45ab16aef6641faf156609e7e879be6467cb6fddcf39a23609fbdc2",
+          "bytes": 951092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE10-jeppestown-access-gallery-flats.glb",
+          "sha256": "5ac449ab4ca6b628abf64769ec890bd7a5539421fd67cbf13bdcf2b5a5598b35",
+          "bytes": 1388320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE11-apartment-shared-mailbox-bank.glb",
+          "sha256": "8c027e8b558de48aefbf7cbb70d23d5340b8021fc9dd6ed7ba73dfb3d4ed2313",
+          "bytes": 179912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE12-coastal-concrete-breeze-screen.glb",
+          "sha256": "651457a676c3c3ba7cc8b476a8342af89390b845eb9d587fde664a0626a68206",
+          "bytes": 217288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE13-highveld-garden-pergola-entry.glb",
+          "sha256": "8f3561bea2d1cc6e35b17a2658885732ce71f30a176a085b661d8401aec5412a",
+          "bytes": 20052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE14-resident-shade-net-double-carport.glb",
+          "sha256": "7a40c12a0156ccd93c6bcbb0e827169619d0cb49056c5e92aa0bca851235a455",
+          "bytes": 24540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE15-apartment-visitor-intercom-porch.glb",
+          "sha256": "baa431e5e22c44c09c7a6e6782c0c15e5d9da052d1c4f9787185ffbe731f3a8e",
+          "bytes": 17144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE16-communal-courtyard-seated-planter.glb",
+          "sha256": "39220dc95a614a1ef826a0a8bd3b8e8ecd4889db3f676ce0c331600220adda5f",
+          "bytes": 33552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE17-gallery-stair-marker-tower.glb",
+          "sha256": "8f2dee4e13cfe0c4033fdff8feaaa64b203ab676def7c246885f04f4372b22be",
+          "bytes": 70320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE18-durban-apartment-round-entrance-awning.glb",
+          "sha256": "6c5f0ed53d7daa34eee997562e361dcee8a78856b7ff66133aa2b211d5c80539",
+          "bytes": 71764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE19-shared-courtyard-drying-terrace.glb",
+          "sha256": "ae99a952ef3637bfc2c9a0066b6f1b671b94e0ad9891f23fcfb19f808e02bf23",
+          "bytes": 35352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "apartment-edges-wave14/models/AE20-apartment-perimeter-refuse-bay.glb",
+          "sha256": "40bd10140a6fbb97c1b2f6e2c778ddc0e33dc4a61ea4bbb4fc541915f38a7d27",
+          "bytes": 42960,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 2312,
+  "glbTotal": 2468,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
