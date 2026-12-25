@@ -17,6 +17,8 @@ import {frontages,yards} from './yards.js';
 import {StreetPlay} from './streetplay.js';
 import {CapeLife} from './cape.js';
 import {ICONS,landmark} from './landmarks.js';
+import { KEEP } from './homeplan.js';
+import { Icons, TRUE_HEIGHT, hidden, solids, taken } from './icons.js';
 import { Touring } from './touring.js';
 import { Decks, level, StreetFloor } from './decks.js';
 import { quays } from './quays.js';
@@ -164,7 +166,7 @@ export class GeoWorld {
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
     sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;'); meltIntoSky(sh, app.env.shared); };   // only out where the real sea ends: nearer in it showed through at the tide line
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
-    this.ocean = new GeoOcean(this); this.afloat = new Afloat(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set(ICONS.keys());   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
+    this.ocean = new GeoOcean(this); this.afloat = new Afloat(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set([...ICONS.keys(), ...hidden()]);   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
   }
   // ---------- coordinates ----------
   get sx() { return this.walker.x - this.origin.x; } get sz() { return this.walker.z - this.origin.z; }
@@ -432,7 +434,7 @@ export class GeoWorld {
     const man = this.manifest; if (this.storeActive) this.deactivateStore(); this.shell.cards.length = 0; this.shell.cardT = 0; this.unloadAll(); this.wilds.reset(); this.disposeCountry(); this.coarse.clear();
     let key = regionKey && man.regions[regionKey] ? regionKey : this.regionAtLL(lat, lon, EDGE);   // the same edge frameCheck uses, or a place just outside it (Cape Town airport) loads twice
     if (key && regionKey === undefined) { /* inside a detailed region */ }
-    this.regionKey = key || null; this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
+    this.regionKey = key || null; KEEP.taken = taken(this.regionKey); this.region = key ? man.regions[key] : this.land.on ? COUNTRY : null;
     this.look = identityOf(this.regionKey, lat, lon); plates.region = key || provinceOf(lat, lon); setLand(this.look.ground); setRock(rockOf(lat, lon)); this.dressRock(rockOf(lat, lon)); uSoil.value.fromArray(this.look.ground.soil); this.flora.style = this.look.trees; this.flora.wildStyle = rockOf(lat, lon) === 'berg' && this.provider.demAt(lat, lon) > 900 ? 'berg' : this.look.trees; this.grass.key = this.blades.key = ''; if (this.saved) this.applyGrade();
     this.summit.clear(); this.summit.active = false; this.summit.trail = null; this.summit.cells = null;
     if (key) { this.frame = new RegionFrame(this.region.zone, this.region.e0, this.region.n0); this.T = this.region.tile; this.tileList = Object.keys(this.region.tiles).map(k => { const [tx, tz] = k.split('_').map(Number); return { key: k, tx, tz }; }); }
@@ -678,10 +680,11 @@ export class GeoWorld {
     if(this.regionKey==='capetown'&&t.key==='-1_4'&&this.provider.cape){
       t.data=data={...data,buildings:data.buildings.filter(b=>b.id!==424212273)};
     }
+    for(const b of data.buildings)if(TRUE_HEIGHT[b.id])b.h=TRUE_HEIGHT[b.id];
     const icons=data.buildings.filter(b=>this.landmarks.has(b.id));
     for(const b of icons)landmark(t,b);
     // The stadium's arch spans the field. Its polygon must not block the street.
-    this.bi.addTile(t.key, icons.length ? {...data,buildings:data.buildings.filter(b=>b.id!==172893308)} : data, t.ox, t.oz);
+    this.bi.addTile(t.key, solids(this.regionKey, icons.length ? {...data,buildings:data.buildings.filter(b=>b.id!==172893308)} : data, t.ox, t.oz, this.T), t.ox, t.oz);
     t.mTerrain = tileMaterial({ side: THREE.DoubleSide, rough: 1, pit: this.pitU, org: this.grainU }); t.mRoad = tileMaterial({ polygonOffset: 4, pit: this.pitU }); t.mBld = tileMaterial({ windows: true, side: THREE.DoubleSide, rough: 0.85, hole: this.homes.hole }); t.mats = [t.mTerrain, t.mRoad, t.mBld]; for (const m of t.mats) m.userData.u.uNight.value = this.dark;
     for (const m of t.mats) m.userData.u.uFade.value = 0;
     t.jobs = this.tileJobs(t);
@@ -924,7 +927,7 @@ export class GeoWorld {
       this.car.apply(this.origin.x, this.origin.z);
       this.ko.update(dtc); this.homes.update(dtc); this.indoors.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
       { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
-      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : this.grassKind(x, z) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();
+      { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : this.grassKind(x, z) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 
     }
     // character, Core's player mirror (so the store's door and shelves keep working), camera
