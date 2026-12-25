@@ -6,6 +6,7 @@ import { GOODS } from './goods.js';
 import { fleetModel } from './traffic-models.js';
 import { craftMesh } from './craftmodels.js';
 import { inShadow } from './ground.js';
+import { Oddities } from './oddities.js';
 
 export const CELL = .03, SEEN = 420, NEAR = 700;
 export const CLASSICS = ['karoogt', 'kewer', 'ouma'];
@@ -41,7 +42,7 @@ function shape(kind) {
 }
 
 export class Finds {
-  constructor(life) { this.l = life; this.w = life.w; this.on = new Map(); this.t = 0; this.group = new THREE.Group(); this.group.name = 'finds'; life.group.add(this.group); }
+  constructor(life) { this.l = life; this.w = life.w; this.on = new Map(); this.t = 0; this.group = new THREE.Group(); this.group.name = 'finds'; life.group.add(this.group); this.odd = new Oddities(this); }
   get me() { return this.l.data.me.finds ||= {}; }
   get count() { return Object.values(this.me).filter(v => v === 1).length; }
   solid(kind, x, y, z, yaw) { const box = (a, b, hw, hd, hh) => ({ c: [x + Math.cos(yaw) * a + Math.sin(yaw) * b, y + hh, z - Math.sin(yaw) * a + Math.cos(yaw) * b], h: [hw, hh, hd], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] }); return kind === 'barn' ? [box(-2.6, 0, .12, 3.5, 1.35), box(2.6, 0, .12, 3.5, 1.35), box(0, -3.45, 2.6, .12, 1.3)] : kind === 'plane' ? [box(0, 0, .7, 3.2, .9)] : kind === 'claim' ? [box(0, 0, .6, .65, .55)] : [box(0, 0, .5, .36, .32)]; }
@@ -55,18 +56,18 @@ export class Finds {
     f.boxes = this.solid(f.kind, f.x, f.y, f.z, f.yaw); this.group.add(g); return true;
   }
   drop(f) { f.g?.removeFromParent(); f.car?.dispose(); f.g = f.car = null; f.x = undefined; f.boxes = null; }
-  clear() { for (const f of this.on.values()) this.drop(f); this.on.clear(); this.t = 0; }
+  clear() { for (const f of this.on.values()) this.drop(f); this.on.clear(); this.t = 0; this.odd.clear(); }
   update(dt) {
-    const w = this.w; for (const f of this.on.values()) if (f.g) f.g.position.set(f.x - w.origin.x, f.y, f.z - w.origin.z); if ((this.t -= dt) > 0 || w.home || !w.ready) return; this.t = 1.5; const me = w.focus(), ll = w.frame.toLatLon(me.x, me.z), A = Math.floor(ll.lat / CELL), B = Math.floor(ll.lon / CELL);
+    this.odd.update(dt); const w = this.w; for (const f of this.on.values()) if (f.g) f.g.position.set(f.x - w.origin.x, f.y, f.z - w.origin.z); if ((this.t -= dt) > 0 || w.home || !w.ready) return; this.t = 1.5; const me = w.focus(), ll = w.frame.toLatLon(me.x, me.z), A = Math.floor(ll.lat / CELL), B = Math.floor(ll.lon / CELL);
     for (let a = A - 1; a <= A + 1; a++) for (let b = B - 1; b <= B + 1; b++) { const id = a + ',' + b; if (this.on.has(id)) continue; const f = findIn(a, b, !!w.regionKey); if (f) this.on.set(id, f); }
     for (const [id, f] of this.on) { if (Math.abs(f.a - A) > 2 || Math.abs(f.b - B) > 2) { this.drop(f); this.on.delete(id); continue; } if (f.g) { if (Math.hypot(f.x - me.x, f.z - me.z) > NEAR + 250) { this.drop(f); } continue; } if ((f.tries || 0) > 12) continue; const s = spotOf(f, 0), p = w.frame.toLocal(s.lat, s.lon); if (Math.hypot(p.x - me.x, p.z - me.z) < 2300 && this.within(f, me)) this.build(f); }
   }
   /* only when one of its spots is close enough to have its ground loaded */
   within(f, me) { for (let i = 0; i < 10; i++) { const s = spotOf(f, i), p = this.w.frame.toLocal(s.lat, s.lon); if (Math.hypot(p.x - me.x, p.z - me.z) < NEAR) return true; } return false; }
   boxes(x, z) { const l = []; for (const f of this.on.values()) if (f.boxes && Math.abs(f.x - x) < 12 && Math.abs(f.z - z) < 12) l.push(...f.boxes); return l; }
-  aim() { const w = this.w, me = w.walker; if (w.driving || w.home || me.swimming) return null; for (const f of this.on.values()) { if (!f.g || this.me[f.id]) continue; const r = f.kind === 'barn' ? 5.2 : f.kind === 'plane' ? 4.6 : 2.6; if (Math.hypot(f.x - me.x, f.z - me.z) < r) return { kind: 'find', f, text: KINDS[f.kind][1] }; } return null; }
+  aim() { const w = this.w, me = w.walker; if (w.driving || w.home || me.swimming) return null; const odd = this.odd.aim(); if (odd) return odd; for (const f of this.on.values()) { if (!f.g || this.me[f.id]) continue; const r = f.kind === 'barn' ? 5.2 : f.kind === 'plane' ? 4.6 : 2.6; if (Math.hypot(f.x - me.x, f.z - me.z) < r) return { kind: 'find', f, text: KINDS[f.kind][1] }; } return null; }
   use(f) {
-    const w = this.w; if (f.kind === 'box') return w.law.theft.dial({ seed: Math.floor(f.seed * 1e6), title: 'The strongbox', x: f.x, z: f.z, y: f.y, slip() {}, win: () => this.win(f) });
+    if (f.odd) return this.odd.use(f); const w = this.w; if (f.kind === 'box') return w.law.theft.dial({ seed: Math.floor(f.seed * 1e6), title: 'The strongbox', x: f.x, z: f.z, y: f.y, slip() {}, win: () => this.win(f) });
     if (f.kind === 'barn') return w.law.theft.pick({ x: f.x, y: f.y, z: f.z, lock: 'shed', title: 'A seized door', win: () => this.win(f), lose: () => w.say('It will not budge. Try again', 2400) }); this.win(f);
   }
   win(f) {
