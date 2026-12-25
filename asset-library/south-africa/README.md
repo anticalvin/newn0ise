@@ -73,8 +73,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [60-repair-afterlife](packs/60-repair-afterlife.zip) | Cobbler, tailor, bicycle stock, salvage electronics, reused furniture and visual material-condition props | 50 |
 | [61-courtyard-homes](packs/61-courtyard-homes.zip) | Nine distinct housing shells, modular patched and maintained walls, openings, stoep and shared services | 55 |
 | [62-everyday-backyards](packs/62-everyday-backyards.zip) | Lived-in South African laundry, food gardens, yard storage, courtyard life and play objects | 52 |
+| [63-night-shift](packs/63-night-shift.zip) | Cape and Jozi nightlife entry, rooftop social, late service and event close-down objects; silent visual only | 50 |
+| [64-social-fields](packs/64-social-fields.zip) | Community sports grounds, court and athletics equipment, and independent small-enterprise stock and display props | 52 |
+| [65-woodstock-period-details](packs/65-woodstock-period-details.zip) | Woodstock period veranda, fretwork, fanlights, cornice, stoep tiles, roof and industrial workshop attachments | 52 |
+| [66-durban-everyday-details](packs/66-durban-everyday-details.zip) | Durban Golden Mile amenities and Victoria Street Market spice, food, textile, craft and display details | 48 |
+| [67-jozi-facades](packs/67-jozi-facades.zip) | Jozi CBD architectural grammar: Deco crowns, bays, reliefs, open civic and arcade entries, modernist screen and corridor detail | 54 |
+| [68-rural-ways](packs/68-rural-ways.zip) | Karoo windpumps and water features, Eastern Cape homesteads, stock-route details, Limpopo pottery, KZN craft and small-town roadside objects | 50 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 1708 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2014 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
