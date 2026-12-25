@@ -102,7 +102,7 @@ export class Daily {
   }
   stay(p) { this.w.shell.talk(p.n, 'Reception', 'One room left, breakfast is at seven and the geyser needs ten minutes.', [['life:stay:7', 'Sleep until morning', 'R ' + STAY], ['life:stay:18', 'Nap until evening', 'R ' + STAY], ['close', 'Just looking']], kindName(p.k)); this.bill = STAY; }
   sleep(hour, free) {
-    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); this.l.gyms.rested(8); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free ? 'Your place' : 'Rested') + ' · game saved', true); });
+    const w = this.w, sh = w.shell; w.play.close(); if (!free && !this.spend(this.bill || STAY)) return; const P = w.a.player; sh.fade(() => { w.a.env.set({ time: hour }); w.nightfall(); this.l.gyms.rested(8); P.hp = P.maxHp || 120; this.me.nights++; if (w.police) w.police.heat = 0; if (free === true && this.fridge().length < 6) for (const n of ['Loaf of bread', 'Cold drink']) this.goods.add(n, { at: 'fridge', by: 'bought' }); this.l.save(); w.save(); sh.card(hour < 12 ? 'Good morning' : 'Good evening', (free === true ? 'Your place' : free ? 'Your room' : 'Rested') + ' · game saved', true); });
   }
 
   // ---------- home ----------
