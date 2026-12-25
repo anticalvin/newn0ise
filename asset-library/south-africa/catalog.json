@@ -23664,9 +23664,1827 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "105-kitchen-personality-wave19",
+      "file": "packs/105-kitchen-personality-wave19.zip",
+      "source": "SA-KITCHEN-PERSONALITY-WAVE19.zip",
+      "description": "50 kitchen personality objects: microwave/toaster/kettle variants, pantry and countertop studies",
+      "validation": "50 native exact; zero errors; 50 documented multipart advisories; 32/32 actual geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1568267,
+      "sha256": "292aeb7806a96ffa51d2390ce03f4fa500bf941efe93ffdf12a8d02963d8b7a8",
+      "files": 217,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave19-kitchens/models/KP01-compact-rotary-microwave.glb",
+          "sha256": "3e4ef311d642c21c19f47bceec1420545abbf6fca1a83540acd44984f4ab55d9",
+          "bytes": 67292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP02-wide-digital-microwave.glb",
+          "sha256": "afb2473d501002303cbaaa6e1e60154931c9c6c5847af031f873c893b9c3c388",
+          "bytes": 102652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP03-open-studio-microwave.glb",
+          "sha256": "f57a92df9053a2cf5d91c96b3a9a6c357d71ace2d8e61424a745ddd5d25491fd",
+          "bytes": 127800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP04-four-slot-family-toaster.glb",
+          "sha256": "de37950e0194d05032902b5abcdd2bad86598e06b15e82e9ca0f39425ae25b82",
+          "bytes": 56776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP05-long-slot-toaster-toast.glb",
+          "sha256": "529e90c146ad6add627f0216b8c7b2ff9bd17048b4118df224ae749df9c8cb1c",
+          "bytes": 42708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP06-steel-curved-spout-kettle.glb",
+          "sha256": "05c9b6a7f695d68c15c380b9397298d38c0e12e65d62085b3cbe7073a67ae974",
+          "bytes": 64624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP07-glass-look-jug-kettle.glb",
+          "sha256": "c6439acc91995287491baf0f7800fc7406c82c302bae3a7f176d3a2732e70b79",
+          "bytes": 120872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP08-closed-sandwich-press.glb",
+          "sha256": "c1541129a9ddbd8ee71cee88dee6b1fd1185d010ca19ff63dcf904345f7298fe",
+          "bytes": 29348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP09-counter-rice-cooker.glb",
+          "sha256": "aba8b54ee79b61b92ca0ae8da9df90afc016ba0901a01716493aba56005ef4c6",
+          "bytes": 53048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP10-compact-espresso-station.glb",
+          "sha256": "cb7875762110cd1ce61a9f730de69bcb4075ad5f6a4479ddc09d796725463df8",
+          "bytes": 75268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP11-pod-coffee-pillar.glb",
+          "sha256": "249789e895ee16d074f00964baf3371fb8e6fa7a52b426edd45f8ac122cbd11c",
+          "bytes": 60284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP12-retro-mini-counter-oven.glb",
+          "sha256": "3e5275bb15e5b693c1809513b98b87845a2ae1ce7595fea962c5b721ff00e356",
+          "bytes": 38060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP13-wide-clad-induction-plate.glb",
+          "sha256": "0b7425622ba5582b950a0a887d73790a731ebcb20d31bdea46eb58e3f5214ded",
+          "bytes": 81364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP14-upright-fridge-note-display.glb",
+          "sha256": "005ca9ee8c9fd6fe46ae342ea8e3235e41b469ed93a28f1d6f4db726b1d91c1b",
+          "bytes": 36648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP15-bamboo-board-handle.glb",
+          "sha256": "f10459dd564f3224dcfaf50e47456e17f33006a71b94b19a46367a9f4914b92c",
+          "bytes": 30308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP16-round-wood-prep-board.glb",
+          "sha256": "d498f89ee4764761a0394f12c43b982bb77fea3e816a89c9e764a97df0092cb1",
+          "bytes": 18748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP17-marble-pastry-slab.glb",
+          "sha256": "5a3bd83640f6f24eb2c746fbbd82b060aba71560b87c0b704ff28b7385fd72f0",
+          "bytes": 8408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP18-dish-drying-wire-rack.glb",
+          "sha256": "b60fde988d694f80684d97cf83ab31fbf24c5df17c160572522c3698b1c06666",
+          "bytes": 128560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP19-utensil-crock.glb",
+          "sha256": "b31e1c495a5f3f57e974b25b91493966982b728d7cd258ea6547d946f6b03ca1",
+          "bytes": 57340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP20-stacked-colander-bowls.glb",
+          "sha256": "6a051c7d4e95bd46f08cfd1b42e5aaac17a4045404ae33dce59599919bddc39c",
+          "bytes": 99976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP21-dishcloth-scrub-pair.glb",
+          "sha256": "88a5a39fac01c30d7bd0f3c5c5925dd17ceb47f0ee0ca7482245f63cef8685dd",
+          "bytes": 20052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP22-sink-cleaning-caddy.glb",
+          "sha256": "a3e79c3a074fb288a5e31670f49beb99a0f8687891c5546f63310d512dd6dcc7",
+          "bytes": 40540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP23-rectangular-lunchbox-stack.glb",
+          "sha256": "845b9701e7d9c11479dff1e4df1aaa04bade9d6387cf8cf656843a9466da0b4e",
+          "bytes": 45416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP24-tea-coffee-sugar-ribbed-set.glb",
+          "sha256": "7ac98d3ad2005981a61b0da2e11432ea317e54d158c320d8df3dfb0bcbf63c6f",
+          "bytes": 186148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP25-square-glassy-pantry-canister.glb",
+          "sha256": "c0e5df1fcdc59b8a7d6658bcf8e13a6f3968250eb2a146dead9479890314f5b6",
+          "bytes": 15704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP26-stacked-deep-pantry-jars.glb",
+          "sha256": "85ac970ff41be6f17ab1d55f28638aef2c609e9882fa9ab1ccd14f6bf6643ecd",
+          "bytes": 24256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP27-oil-vinegar-set.glb",
+          "sha256": "c703bfea732951e1511c820c576df07cba73384dfc59d703f78de79a85098648",
+          "bytes": 54496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP28-stackable-spice-drawer.glb",
+          "sha256": "161ea2bbf690d63b8748c691547d52f25039e2219081f5709f0652538810bd75",
+          "bytes": 56256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP29-rooibos-paper-carton.glb",
+          "sha256": "5d8d616d5c00760ad5dadaf62d6dd654b605352b52d49ab6db96bb747df17a32",
+          "bytes": 19528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP30-paper-flour-folded-bag.glb",
+          "sha256": "113936ab7a77411e26b893e4d0b548ab7d595c65a9a1c622ed3e80e91cb59c34",
+          "bytes": 19940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP31-oatmeal-pouch.glb",
+          "sha256": "021e753a20871d05a2f3d775db9385f17fab306197cc842fbe2c01314205d462",
+          "bytes": 46440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP32-soft-bread-bag.glb",
+          "sha256": "eff06a25d7a5fa3dbe9bbbafa9d6091fb5513b7e3406609232ab5b9ded507d12",
+          "bytes": 24880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP33-opened-cracker-carton.glb",
+          "sha256": "18bd59896457c2ad33d09c043b923692a17435c8491ea306d2b8febab96d840a",
+          "bytes": 22924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP34-cereal-breakfast-carton.glb",
+          "sha256": "29da7f5c900896ee7936436943bf84d533ca5d29a88fd580da0b2b9828faebb3",
+          "bytes": 40512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP35-folded-meal-takeout-box.glb",
+          "sha256": "d8e5a399b4cb3c5ed369d3e45dd819d3cd9cd1a4d1dc9c2d6a43316204abd56e",
+          "bytes": 18360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP36-paper-coffee-cup-and-sleeve.glb",
+          "sha256": "23882527b86efe95ead9c5cd699c7d9260339278d91ee70e85ede33f0692e991",
+          "bytes": 40644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP37-half-empty-cup-saucer.glb",
+          "sha256": "fe56482c5e070624898f95efb586309112207b6948565563120e3d6945ca6164",
+          "bytes": 71136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP38-unwashed-dinner-plate.glb",
+          "sha256": "2bc85a9b0b56d573ae450527fef9d13d6075cff69740d7f7c281e7e5613d50df",
+          "bytes": 63924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP39-empty-can-and-paper.glb",
+          "sha256": "aef544f95ca64ee6378dbb293c6f30f377d8e3b4a6d6e6f664adef462818b0a3",
+          "bytes": 35872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP40-fruit-bowl-oranges-naartjies.glb",
+          "sha256": "a95ef9aeebf3c03cd8b1a7a74941b1b78ca3ad7ee7acee6e065de68b5da5af30",
+          "bytes": 91264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP41-woven-market-fruit-basket.glb",
+          "sha256": "c4da89025af8fd0f2413dc5c11461621c12aaa0adb968eb51f35f8079c3ba493",
+          "bytes": 135524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP42-paper-towel-holder.glb",
+          "sha256": "70006881d67ce2cfddcc53a88165fc929b916b02c2380ae057463b215ace9b29",
+          "bytes": 86500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP43-counter-herb-planter-trio.glb",
+          "sha256": "13b457ed381ed0d2733e79e7f55b159bef8663654b5f9a2aa3bc5274194438d1",
+          "bytes": 171372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP44-magnetic-family-notes.glb",
+          "sha256": "23fb05447c95961e46be6b11540bebcfe93490e2f8446df08040fd55f0c9d1dd",
+          "bytes": 40544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP45-wall-hanging-tea-towels.glb",
+          "sha256": "effb2e1624cc9fac2905e533ef7745c25178849d6d38b58f6921084a748caa29",
+          "bytes": 42536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP46-dish-drying-mat-cups.glb",
+          "sha256": "b2cbada2e4a1b31203fe3702ee27d34a729e21efe1d23132ad2dc9e44fa21a41",
+          "bytes": 124592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP47-compact-breakfast-counter.glb",
+          "sha256": "98fc01a60136bcdfbc4dc566c355731f5ba2f28c6641e32782ff443b775c7e69",
+          "bytes": 248972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP48-quiet-coffee-nook.glb",
+          "sha256": "fafc237637c3da2b2429252d07318d10e92544a9a668b383b401f43f09720424",
+          "bytes": 446556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP49-family-meal-prep-counter.glb",
+          "sha256": "abaf600aac2bc4300d085a765cf9c40e9511ed8ca6b780f7418cb0ac2d0f3bfa",
+          "bytes": 290888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-kitchens/models/KP50-lived-in-evening-counter.glb",
+          "sha256": "e2866fcbcedd7f63d5bb5b9205ce17697d57825f9eff79c173c4c59e6e6177c1",
+          "bytes": 199400,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "106-living-room-character-wave19",
+      "file": "packs/106-living-room-character-wave19.zip",
+      "source": "SA-LIVING-ROOM-CHARACTER-WAVE19.zip",
+      "description": "50 living-room models: 15 distinct sofas, chairs, side tables, textiles, decor and four coherent studies",
+      "validation": "50 native exact; 1 strict clean, 49 documented advisories; 88/88 geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1908797,
+      "sha256": "5f2cca3c3a42860ad82937631d3b20558197fcfda9d54d52a27c045a873251ea",
+      "files": 214,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave19-living-rooms/models/LR01-compact-town-flat-loveseat.glb",
+          "sha256": "258a48b6597d15c9b494940fb5747995a54c6a555fe9f67a00b2eb7db1ae25e1",
+          "bytes": 74480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR02-family-three-seater.glb",
+          "sha256": "d58005c147e8c8539da3d93c1aa32cb621f18e669def4e1ac742636c86bd3a3a",
+          "bytes": 92068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR03-tall-roll-arm-settee.glb",
+          "sha256": "badbe3c7adaef67a0cce1d465d00cd6e31a15c3d1d52d511091b6a91d15e1038",
+          "bytes": 107364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR04-low-saddle-leather-couch.glb",
+          "sha256": "f38c7c46ed67444d0256fec3197c80b9ac99bc709e094cf0bb4c9b4c0d7d3521",
+          "bytes": 66296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR05-deep-tufted-chester-couch.glb",
+          "sha256": "93ea39ce57c4f73017e2a83eaa197ef0069d06a68772a93df0949aeaf8290e60",
+          "bytes": 172668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR06-coastal-slipcovered-couch.glb",
+          "sha256": "bd894425c95e7f5cf146713b2a9aa3e8b479ea417173a39b01dc0f5bdd47f892",
+          "bytes": 155456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR07-oak-frame-retro-couch.glb",
+          "sha256": "02c2639255f93d1020f4e7473d164a02e28540d93c8b51ddbae312221126fb2e",
+          "bytes": 71628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR08-modern-tall-channel-sofa.glb",
+          "sha256": "b9d475f25323fcd5356989d55eb88e7f4a2d2b9a80640027baaead6bb316026b",
+          "bytes": 93748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR09-wide-soft-modular-chaise.glb",
+          "sha256": "cf1ea24f85db27dfd3982f05e8ed8b4f6ce42a292b70900c6a4185b50ea98bc5",
+          "bytes": 87888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR10-family-corner-sectional.glb",
+          "sha256": "1771c23678d6e7c7d99d9a77071a9117ad4cb8c1011aceb5e37a58234a0b9740",
+          "bytes": 102712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR11-small-high-wing-loveseat.glb",
+          "sha256": "0473a09e6db3323cac0269957463e22c4c8387bdc6e0dd6ef9e5828ec820c53b",
+          "bytes": 78632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR12-repaired-fabric-couch.glb",
+          "sha256": "cfd6645b7d5d1be93074b53b5ebb73a70ef2f36cf5a7ee79f5db18b35174b4b1",
+          "bytes": 110264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR13-daybed-sleeper-sofa.glb",
+          "sha256": "44cc851625f59f9bfd53c246ca246fe827133f227a40b472bec1b675a31fc6dc",
+          "bytes": 33984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR14-arched-conversation-sofa.glb",
+          "sha256": "2f66e38cca17e780987f7a9e207773f65d029ac3fb099f8eb046ce4d8288afa6",
+          "bytes": 95532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR15-two-toned-loose-scatters.glb",
+          "sha256": "6b96ee7263d0682de05b2a1e8c92a403e3a7d9067dacee7ff5b6b79a1201dbb7",
+          "bytes": 89184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR16-oak-reading-chair.glb",
+          "sha256": "b9113b4651733b84f353ac69ee089736f2f97ed0d1cd8a73e0816ecf6f92250e",
+          "bytes": 53244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR17-small-slipcover-chair.glb",
+          "sha256": "757a660af1a62d6aae25370357ed0cb60b3c9e71e85369cca6a9cf20669dc755",
+          "bytes": 122488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR18-rounded-tub-chair.glb",
+          "sha256": "4c15ea97de4b3747202c35d98245e0cd814f3a27d2b4442049043646962b7e86",
+          "bytes": 132208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR19-woven-open-frame-lounge-chair.glb",
+          "sha256": "a8931bf6802381bcd80d226b6061e7aa9d0662d1836b1adda1f1c377d712844e",
+          "bytes": 107044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR20-high-button-wing-chair.glb",
+          "sha256": "10a62ae9e216986f44157db6f1b260e490815377de2ccfbafb3c9424a9f9741b",
+          "bytes": 105672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR21-small-round-footstool.glb",
+          "sha256": "8724de0a9681e708dcfdce64e2a3299807ac58f3de0ab25c2712531fb4bb5d6d",
+          "bytes": 48320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR22-leather-recliner-still.glb",
+          "sha256": "58261f40800191013d62ec748b1870a1d998f0ef0ca5d6c719c5cf28c3c882d6",
+          "bytes": 57132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR23-bench-bolster-seat.glb",
+          "sha256": "adb349e838599d660fa311c26458db479ea44283514a711c58f1704d1f2a47c6",
+          "bytes": 27904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR24-oak-liftless-coffee-table.glb",
+          "sha256": "5ed7057da5ecd950ca8ab276b11e1d630bfbbb52c9ef049fb2be59e6847a7122",
+          "bytes": 16644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR25-round-stone-disc-coffee.glb",
+          "sha256": "b062c54ea62d35a490430c9f3cc17910e8a2e24149a52bb2fb634c98ecaca08f",
+          "bytes": 53932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR26-nesting-oval-coffee-tables.glb",
+          "sha256": "40560138fcaf97fc593e89e77e76d7d5ae4e56b673ae8b3b9422d59993cd3af4",
+          "bytes": 66044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR27-box-steel-pipe-side-table.glb",
+          "sha256": "b60947234943f5b84bda387e8d4ae4c8f5c4b90304ca72ed82155ddd84685f06",
+          "bytes": 48684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR28-travertine-rounded-pedestal-table.glb",
+          "sha256": "c54f421ac1e4b4afd725ec653dba8327ed1226e7310e4decf25ad125fbdcb15d",
+          "bytes": 21528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR29-heritage-folding-tray-stand.glb",
+          "sha256": "70f4269abc4e9d56617ae633fcc16bcaa7588b8d28acc255f7bbebb2a156ddb0",
+          "bytes": 27732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR30-half-moon-hall-console.glb",
+          "sha256": "caf2635ed6ef7f3b2ded08fae6f101c40145591ecd7d886370e5c768a241a57e",
+          "bytes": 21444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR31-folded-chevron-throw.glb",
+          "sha256": "5fe36b1d7f885029bddae2a510970b7c488022e87d94f0a064ad5d15d9df1b71",
+          "bytes": 114152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR32-draped-arm-throw.glb",
+          "sha256": "b7d9da946f7469573c01320843e4c6c386818c8632bbb5abb74f7a1f5751976e",
+          "bytes": 77108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR33-geometric-scatter-cushion.glb",
+          "sha256": "1b7bde6a05315dcb9998a375c60b84845172cb8251d354b10bd0d7ad120e2251",
+          "bytes": 88016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR34-button-round-cushion.glb",
+          "sha256": "ad41a82d42981d48d861c8b8e0c3732cefd05bea85e26b031829f24195150e4b",
+          "bytes": 122840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR35-long-striped-bolster.glb",
+          "sha256": "4132a1c5a8d666253bf7d86c5e4598802a3d65be11ffcbeec8f17c8d5b347851",
+          "bytes": 99376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR36-woven-flatweave-rug.glb",
+          "sha256": "4364ea9ed8d91763f1df38af4c192adcfd54b8e95973fb7644e8c20c6e4c78ee",
+          "bytes": 144996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR37-round-woven-rug.glb",
+          "sha256": "4f2c11b6c48efb4646a77ac287020e85b7f08332eac54ae349fdb03332740cef",
+          "bytes": 380656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR38-patched-geometric-rug.glb",
+          "sha256": "cc195ca31bcd2f0f37bbd6184a6a0a40d72c146a3e5f7fca0d9eb08153fe2a5c",
+          "bytes": 94256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR39-ribbed-trophy-vase.glb",
+          "sha256": "3c830d0a5a5fb95b25a1edeefe098a1064cfe71f478ba25b5eb39d95cc53a923",
+          "bytes": 121176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR40-three-ceramic-small-pots.glb",
+          "sha256": "23da0c5122b777aed893ec4171cd9c44b8b8e3d2d30c5529247d7289b134ced1",
+          "bytes": 41808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR41-sculptural-arch-ornament.glb",
+          "sha256": "ac0d54ecd733bed06d235a9a9745cbf9be416e36707a0974d10a4d099e0ae050",
+          "bytes": 59852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR42-two-toned-woven-bowl.glb",
+          "sha256": "b13ac2def8e71ff71cfed5b91b0f023a96bc2b8a443bb944d078defbf99218ca",
+          "bytes": 241132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR43-open-book-and-reading-tray.glb",
+          "sha256": "3287753422c731d1451e98ae4fb33f20ddddbfa7485b082022efe21752679661",
+          "bytes": 90848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR44-brass-glass-table-light.glb",
+          "sha256": "e24e32086718ef937bc5fe6e078b9c2182847fddbbb79cf4cb6421dd2f6d7e40",
+          "bytes": 49344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR45-tabletop-sculpture-personal-art.glb",
+          "sha256": "e3c07929509326d6b911c5b98fec36898f7dcf9fdd7450b74f0af6969c8957ea",
+          "bytes": 30484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR46-mail-and-tray-console-clutter.glb",
+          "sha256": "de31e6857de4247401306a98186f68e2af2d12460e45e2769f210fd662d1449b",
+          "bytes": 48356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR47-compact-apartment-reading-study.glb",
+          "sha256": "1c4d60d5a97ff2c3c2f4b37658defa9a07d679937e09197bc6fa3199d5c44e45",
+          "bytes": 438080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR48-heritage-reading-nook-study.glb",
+          "sha256": "29436fc90b4a348ea28bac5810323f8def09e8c76b4ce4dc53cd5380dd832cd0",
+          "bytes": 548232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR49-coastal-conversation-study.glb",
+          "sha256": "346d6206c09e81f2148582813b09c69db3cbc4e42be231a7acd0a6b4ed7804dc",
+          "bytes": 514356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-living-rooms/models/LR50-eclectic-creative-lounge-study.glb",
+          "sha256": "52cb887704f6ad71dc6738a0f9035cc90c94e4033a179a5b7818db519c760fc6",
+          "bytes": 396324,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "107-gaming-hobby-corners-wave19",
+      "file": "packs/107-gaming-hobby-corners-wave19.zip",
+      "source": "SA-GAMING-HOBBY-CORNERS-WAVE19.zip",
+      "description": "52 hobby/media pieces: displays, PC and console formats, audio, desks, skate props and four corner studies",
+      "validation": "52 native exact; zero errors; documented assembly/contact advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1249894,
+      "sha256": "210b9121b929b43fa25367abdf91400937883e6a32d8e99a8febb51697785290",
+      "files": 222,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "wave19-gaming-hobbies/models/GC01-retro-crt-monitor.glb",
+          "sha256": "db61467eba320f70b3c37477493a9a1ecc5a6a00277455c61612bafca22171f8",
+          "bytes": 27336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC02-thin-bezel-desktop-monitor.glb",
+          "sha256": "77ff5c016f110b822ce4345fab36988ca61917453bedb33911d220130e279d42",
+          "bytes": 19232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC03-curved-ultrawide-monitor.glb",
+          "sha256": "4d4ef003593b4accfeb6665f8835eeb0eed5029fb8abbc1cac0d559ec1bc5c5e",
+          "bytes": 60696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC04-vertical-portrait-monitor.glb",
+          "sha256": "2540cce5877b35c541f372842b56f43fb5dd531d25786457ee4dcefa16b286f0",
+          "bytes": 19912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC05-living-room-panel-tv.glb",
+          "sha256": "fba899ddd5da5e71773f25d74254c9dae94bed9b9c7ebe4466370387ea175ed3",
+          "bytes": 16200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC06-mesh-front-tower.glb",
+          "sha256": "b530cf74f03b2a7b6993727afb49248d161b58a81227d856ad5416653ebc9f87",
+          "bytes": 101096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC07-wide-panel-creator-tower.glb",
+          "sha256": "2cedc72bf5e9e0d0e7acecf771ed8ff568037e1ad5639ef0fa4cde411a53c8ca",
+          "bytes": 42100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC08-compact-mini-pc.glb",
+          "sha256": "cb4e9b86b734bfe2952dc32ee7108bb19b4443fb69e0627f80d522049e44e402",
+          "bytes": 29080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC09-retro-beige-tower.glb",
+          "sha256": "0016775cd079f6ce75df2deba41bf6bf9fa61bfd8f2426a26bc6f9c7ba7eefde",
+          "bytes": 75028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC10-horizontal-media-pc.glb",
+          "sha256": "5cdebb57207ece3c9daa20a62f4ab3840fd076745c3afdadd29332bff8e998f2",
+          "bytes": 41604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC11-retro-cartridge-box-console.glb",
+          "sha256": "d1a3ddb2d10b15a9990f2af0ecfd8f30185143a0dbef8f02cb2b7bfbc2253633",
+          "bytes": 23304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC12-slim-offset-disc-console.glb",
+          "sha256": "22906392ab91856be370eaca277e0da747af2b829ceaef47e2a3df5fbd05041f",
+          "bytes": 15680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC13-handheld-docked-display.glb",
+          "sha256": "dfd8819d1ccb5362399f71cfd595ecfa7d9174ff37aadc7e72e9cc4a1ca831f8",
+          "bytes": 28724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC14-low-double-controller-dock.glb",
+          "sha256": "dfb4c9e2ad926b92ed685ae5cd48a370b0ced646b3c41c059561d133a3e9ee23",
+          "bytes": 96056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC15-arcade-button-desktop-stick.glb",
+          "sha256": "7524118f08714cd1b16493535583d540938a5fded6039e372d74cb51f1ab3e2b",
+          "bytes": 47044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC16-underdesk-subwoofer.glb",
+          "sha256": "2320d47327c90b53f6f6b34e70354ef6a41dcd5efee7720c304999023956ff44",
+          "bytes": 15988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC17-tall-tower-speaker.glb",
+          "sha256": "2aafd5a6a2c537cca2ae5ebfc27b0437c3dff146344f2f24b9cce4c1220f7d5a",
+          "bytes": 41776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC18-triangular-wedge-monitor-pair.glb",
+          "sha256": "3b2b4e67ab8efa6fafdc0f32b791207f91b8a0821ddab65f87da17e4c79dc6ad",
+          "bytes": 61288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC19-coaxial-round-desk-monitor.glb",
+          "sha256": "9334afc100ba7b8b00cc3e4d8e1e0b3ccc189b80fafa4e4fc72aa8ab5c2808d2",
+          "bytes": 21368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC20-vintage-mini-hifi-component.glb",
+          "sha256": "7a22f11a66301438508c2bfe9715ecb53e5c314ac8b49273a062cda65adf18e8",
+          "bytes": 65452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC21-full-size-mechanical-keyboard.glb",
+          "sha256": "e8e1b571b27ecb0b402d97ca7971b21f3b46ee85bb80e1c837d81dccdfe14ee9",
+          "bytes": 319228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC22-upright-ergonomic-mouse.glb",
+          "sha256": "c34c9a40f5d4cc223d8d537c52f82b1ca1d0e039c1b2564afa1df7d2978aba6e",
+          "bytes": 20852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC23-extended-desk-mat.glb",
+          "sha256": "ad2f6910938a54f6c35fdf9861ef950742939e4d9a7b9a9e5f98ac6283deee14",
+          "bytes": 30348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC24-wired-racing-wheel-desk-prop.glb",
+          "sha256": "bb0ef00bdc64a46543be514c9ac1ce60f4efc5a8e092c5c4245a0b414883e170",
+          "bytes": 33400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC25-desk-switch-pad.glb",
+          "sha256": "a586f807c1866d334061195c0a39985499a683de890fd0849b0b9b45d1d925f6",
+          "bytes": 41252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC26-arched-headphone-stand.glb",
+          "sha256": "f95fca466c9af734b1bdc25d2c5179056e03ea8ae91e8637b1a90a11ba448c79",
+          "bytes": 14508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC27-double-headset-hooks.glb",
+          "sha256": "ed201b867d7fd99bd2c30834ca7409e15410ee05b471e099214db1f8cf738c27",
+          "bytes": 30660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC28-monitor-riser-drawer.glb",
+          "sha256": "3880c57ff061a6fed6ca32788f8b6d3c3909de1d8a2d13c676ac71aca6bfb2ab",
+          "bytes": 19184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC29-dual-monitor-arm-display-stand.glb",
+          "sha256": "e5fd712f796be884315e9c3fc523df44e1c68695df3e9fe37f485281e2c21705",
+          "bytes": 22412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC30-controller-storage-wall-cubby.glb",
+          "sha256": "76668be4ace333a51ef80db28b1d7977d64293d950866141ad2a0455ecfb6788",
+          "bytes": 110952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC31-angular-compact-gaming-desk.glb",
+          "sha256": "feded6eda67ed09bc33aa32ff528dda2b6a9f39961b79d85f856fa926315cff6",
+          "bytes": 31476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC32-corner-study-double-desk.glb",
+          "sha256": "884f6927bb9c57d3e7c8d35eb49969242d39713395bacc1aaab9c140e3b412e0",
+          "bytes": 59668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC33-media-display-open-shelf.glb",
+          "sha256": "50a9ff92260e591f03d9da7b40e19459e1e3faf654799702f8118862000bb215",
+          "bytes": 30096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC34-low-living-room-media-stand.glb",
+          "sha256": "1a84acd8a990deb51b2b492838cafc2fa0d807129e85a5c5c22fc47164e274e3",
+          "bytes": 41168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC35-rolling-pc-platform.glb",
+          "sha256": "708141eb53ac0ec8a82261e56dad63068f19e241f26304535c98be0812221c86",
+          "bytes": 23472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC36-complete-street-skateboard.glb",
+          "sha256": "ac2b8fc56ef8c924b24d92deb3d6efdc9030d1bba46b9f7dde1cea087b0b99ca",
+          "bytes": 42252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC37-compact-cruiser-skateboard.glb",
+          "sha256": "34250131532a25f2cf1eafbf4cb1ae4b556a5c329ecc1d93de11cd4ea6b0bca2",
+          "bytes": 42228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC38-pintail-longboard.glb",
+          "sha256": "07674f5cbb6c3f4bc1a6b6b6c42da0d799c5b0a154a22d011479f75f62bf7e87",
+          "bytes": 42032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC39-standing-skateboard-rack.glb",
+          "sha256": "92a066131a1a14ee16a7757444245796d61374868834bc1d42c87a1820e96e91",
+          "bytes": 33212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC40-deck-wall-art-pair.glb",
+          "sha256": "de068bac1bcd8d1db35d8bb765bc5b1009437b8392a3e9c6343fccc4351d6128",
+          "bytes": 42284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC41-graphics-drawing-tablet.glb",
+          "sha256": "4f6d585c4a0705bada3dc279e450286dbe2f65ed9b01db78b56bda8f0045aa38",
+          "bytes": 28828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC42-desktop-podcast-microphone.glb",
+          "sha256": "a4052f4a098070695ce480a85546c59724ffb4bacfabfbbb1c112100a9354d7a",
+          "bytes": 100784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC43-low-boom-desk-microphone.glb",
+          "sha256": "996cfe421fb294017e40a7bfb91a516cf429c26c533bf81d5c8b9e3e975f666d",
+          "bytes": 15736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC44-textured-acoustic-tile-set.glb",
+          "sha256": "73df602a2255e91f1e162079610fb6cc4d83cc52aabdf5cc19bc5a8c003f77fe",
+          "bytes": 134196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC45-small-video-ring-light.glb",
+          "sha256": "023942c844496daa6ce54ce6372ece857efbe625aebb50e872c7c53ff9e9d309",
+          "bytes": 34276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC46-blank-beat-pad-controller.glb",
+          "sha256": "af480abfb3f5400ad6cb64f52cc5c9591896e1d30e196debf12b4cf5618965e2",
+          "bytes": 75440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC47-study-room-gaming-corner.glb",
+          "sha256": "8a585f6f1b5e59c752f7eeb11c866181fb96722e2ac67e13f62f025e0392cbdb",
+          "bytes": 414196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC48-dual-screen-gaming-corner.glb",
+          "sha256": "4758ddfb51bd23f87fab54ec55a0230c92b8c37f692d917302181afcfdfe7b87",
+          "bytes": 536316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC49-family-tv-console-corner.glb",
+          "sha256": "c939614b86aef2142946caf5514c2564225fb85ee27ef55805bfb03e5489a8ca",
+          "bytes": 198520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC50-creative-skate-bedroom-corner.glb",
+          "sha256": "a494079d01db1f49e49a05f63ff5ea86d497a61a81ab2d0f2d6b6e713f6f70a3",
+          "bytes": 127368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC51-desk-cable-organizer-tray.glb",
+          "sha256": "0a333228b4d9773a867eb52a7e9c2a1a8589ba9b72930456b07dcddc87399732",
+          "bytes": 68944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-gaming-hobbies/models/GC52-headphones-on-desk-stand.glb",
+          "sha256": "07f68b59b35f696941596cd828bb4c806c6e4e6ded9b06e65c7e52ef96df0408",
+          "bytes": 129084,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "108-wardrobe-bedroom-life-wave19",
+      "file": "packs/108-wardrobe-bedroom-life-wave19.zip",
+      "source": "SA-WARDROBE-BEDROOM-LIFE-WAVE19.zip",
+      "description": "50 bedroom and wardrobe assets: five populated plus empty shells, doors, separate garments/shoes, bed styles and layouts",
+      "validation": "50 native exact; zero errors; documented advisory; 232/232 actual exported fit/clearance checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3298297,
+      "sha256": "60a7958badd7a16fc13825cea501567fdadd8b19cfe565390e09521526e02b0f",
+      "files": 216,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB01-compact-pine-filled-open.glb",
+          "sha256": "a59872e1e01cadd0644cc64fa2630a291095699668f61864a96877cfb6811b45",
+          "bytes": 757160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB02-slide-mirror-filled-open.glb",
+          "sha256": "e471c5375284009ad96b5d6b86c7fc734491a24dbfe247cac7f6d7e3cabbfb3a",
+          "bytes": 721276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB03-stinkwood-filled-open.glb",
+          "sha256": "36a2ed14a918d3ab3917a6547fa9d9703c7188e71e0347088793eef1accef296",
+          "bytes": 785404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB04-wide-oak-filled-open.glb",
+          "sha256": "e6d9b9fca296a5b3a8ea2885eedcb048fcc0d6ad60233514c62977429fb13bec",
+          "bytes": 739728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB05-sage-family-filled-open.glb",
+          "sha256": "8055d473a16ff59fecfb01b1f58a9410195b51357e08ea610fa7a597a77bfa8e",
+          "bytes": 715756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB06-compact-pine-empty-body.glb",
+          "sha256": "d687445274d73dc09f70e049ea9262b84c01f3a105e4f5f49c7252ff075d10a2",
+          "bytes": 55488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB07-slide-mirror-empty-body.glb",
+          "sha256": "f8dd9e1f05cf40b2249e28d88d6072566d27f62840b9d34d51afd8d9420772e5",
+          "bytes": 51756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB08-stinkwood-empty-body.glb",
+          "sha256": "9cdfeade1510a01eeab84d05cbfe555da2e7f80da6c4459c0417336b59077a39",
+          "bytes": 55472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB09-wide-oak-empty-body.glb",
+          "sha256": "b4a101528df6f9a3af99dafb3481fd2ddeeb3f830a547d56dc0cfec627b59168",
+          "bytes": 51776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB10-sage-family-empty-body.glb",
+          "sha256": "c3cc88b1ac24392ce25e274d25163fb24f9974a127d08eb01211115ad854dbdb",
+          "bytes": 51780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB11-compact-pine-door-pivot.glb",
+          "sha256": "9d53cb6ff96122a0a8c3515dd41b4f3f48145d44d52c1abab0ef3741d1f8b635",
+          "bytes": 30288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB12-stinkwood-door-pivot.glb",
+          "sha256": "10c90a4c5692eb7146636ff5ed8a6f85174ec7df9fcafddb722b935d18db3bec",
+          "bytes": 30288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB13-wide-oak-door-pivot.glb",
+          "sha256": "5245fd330447843c20a58177c983ab5eb54ee02891215918dbf1d53dc77cf5b6",
+          "bytes": 11792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB14-striped-nightshirt.glb",
+          "sha256": "96a70ff500c332a4034039182c4f234b4844f4f2979665ed67d4d5f25422e4aa",
+          "bytes": 85480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB15-rib-knit-cardigan.glb",
+          "sha256": "e73a80a3f7de36e44af4c59dfeac8b9d1043ecb68f13373aef60a9ff7764b07c",
+          "bytes": 87804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB16-linen-daydress.glb",
+          "sha256": "09b4ec83ef3d76b0062543246e2b7af02415d42d088f326edd9f501b5824de59",
+          "bytes": 84960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB17-school-pinafore.glb",
+          "sha256": "63d0893ff2c96518d5ed793bbdb09ad11e2a5ba0ff8f47ad264f83e9f6aa11a1",
+          "bytes": 84548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB18-winter-robe.glb",
+          "sha256": "cae3a60568d19ad43c292772454de555c0f84b126ec9856920eeb59b7dd8e161",
+          "bytes": 89828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB19-rain-poncho.glb",
+          "sha256": "b5dca319528f9452a7dbbdff14a5cb14a56162e8b36586abc53f175ff08be726",
+          "bytes": 65172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB20-hanging-knitted-vest.glb",
+          "sha256": "02e54b31a29149cb8768df104f2da384868a6242bc95aee282132229327c090a",
+          "bytes": 80924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB21-casual-cord-jacket.glb",
+          "sha256": "c534e6c91e2fa0b8c1a9c0d9932c244007bdcf8fe824fae9bf4f8d2a8931ffd7",
+          "bytes": 85140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB22-clipped-trousers.glb",
+          "sha256": "86c2a82c0551cb4bad344495a051dd13b0d6fdd58622b9372ed03cda7a9865b1",
+          "bytes": 84308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB23-sleep-hoodie.glb",
+          "sha256": "896091c0e67079772b6799b861911244d8e1c17da531acf174f6aafb444b37ce",
+          "bytes": 143004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB24-fleece-house-slippers.glb",
+          "sha256": "b4b8e83693ffac03dee6367b323aad9a63ade9def24dbd6cce6ff6882e9e792e",
+          "bytes": 188884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB25-strappy-garden-sandals.glb",
+          "sha256": "0ea2945c4a4eb9b69e0bc48f4b4ea095cff5a0c54b0ee5298851420e82bb4139",
+          "bytes": 263920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB26-soft-moccasin-pair.glb",
+          "sha256": "f5fa1b34e4c42a3409de2673b817da07150a216294a11c12a0f4a836a41a5b83",
+          "bytes": 160488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB27-high-rubber-gumboots.glb",
+          "sha256": "72a26f3cd377f32fd4581196f094fa6a4a7d131d091ebf7baf1d0ce8792f41d5",
+          "bytes": 186988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB28-child-school-trainers.glb",
+          "sha256": "7583872c6634c9d871d1b8fb3d854118b98e99186dd2a285b417ea4389b42b23",
+          "bytes": 183792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB29-low-round-ballet-flats.glb",
+          "sha256": "3f4140d61a1c99fd538ace03908f1d9ce3b318a3641fe1d340fef3860b96815e",
+          "bytes": 189628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB30-hanging-cloth-cubicles.glb",
+          "sha256": "68a171b70f84d8b16a3deb437371d0e59e7673e6daacac0da59f56828559e0a2",
+          "bytes": 51020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB31-underbed-clear-zip-case.glb",
+          "sha256": "920864cf93890c7b606d224a0701bcbe8b5ed2755864c1775304ab1c564fb892",
+          "bytes": 21124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB32-woven-tall-hamper-lid.glb",
+          "sha256": "c3087f9fd6d415f218a7fb6002b208830f3e50dedf446ada30bb7dee1c004688",
+          "bytes": 228616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB33-stackable-shoe-cubbies.glb",
+          "sha256": "080d07a31d08850154e94fb8bc8b9967e650e558315e5e2bb6772631dd75fef6",
+          "bytes": 37660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB34-fabric-sock-divider.glb",
+          "sha256": "7b6050c0f837f751d30e00369997a88fb62fb0adeeb9047e85f904ce3fe8186f",
+          "bytes": 42556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB35-accessory-drawer-tray.glb",
+          "sha256": "4141eed4e4717b496e9ef4e65278157b1513196babd5b549a71e22fe42e53b41",
+          "bytes": 42724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB36-fabric-crate-clothing.glb",
+          "sha256": "2af74c49dbfe19a2a555c6d257bb22c7877a483efe712f30b1b97f776e541059",
+          "bytes": 22920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB37-single-pine.glb",
+          "sha256": "1792cbf11e2a3df48fa9b2ecc41d0a3569d5918d099a2618a9008bf835935d60",
+          "bytes": 104144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB38-iron-single.glb",
+          "sha256": "91b4d7bc83ac39660863e378606c2fb27d5e4297954a4c6a3505271f1f28bb6a",
+          "bytes": 90316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB39-double-panel.glb",
+          "sha256": "93b70272f20cea31d6477ccd54254c9a2ddd760375a1c59545b83cfe49515297",
+          "bytes": 89432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB40-queen-low.glb",
+          "sha256": "3dec2d3b6673f06b173cb7055d958e092f6d110c7984017c433322aab04e57f6",
+          "bytes": 66828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB41-divan-upholstered.glb",
+          "sha256": "d49ec68279c68d7c55baa2f03f8d01821d9ef19ad8f6a88a1dff5bd772509e76",
+          "bytes": 100116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB42-lived-in-double.glb",
+          "sha256": "478007a14674132615396796160e164d4b91f2a7dace57b24a592622fd580a00",
+          "bytes": 66764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB43-floor-mattress-daybed.glb",
+          "sha256": "f549de3bc44cdbf9ac1c23889e5bb178433ab0f903ebe91bd8f8025ad2be9676",
+          "bytes": 20860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB44-fanned-bed-pillow-pair.glb",
+          "sha256": "7e60571406acce0ba9c38ef172d7c8129863d492fe0b82596c06bda8d67694f5",
+          "bytes": 18968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB45-rolled-duvet-storage.glb",
+          "sha256": "7362231cedca4c5a1ba1c3d71ca460a50e5892e896f8bd8ceee9efd2b3eb0fe0",
+          "bytes": 37980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB46-stacked-bedlinen-set.glb",
+          "sha256": "f4adab14eb3553ea6483b410faf8fd63b989cee0a09d0dce0ab1586520c9577f",
+          "bytes": 43200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB47-casual-laundry-cluster.glb",
+          "sha256": "1dc9b4c97b9fed5d0d95ef734931b292c3324adae85d87e3547db988e6f1fb46",
+          "bytes": 17656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB48-soft-bedroom-runner.glb",
+          "sha256": "e4f1b88e4af0d01723bab9c8574476be7c9bd6420ff4ebcd17cd65ca3c9fa0bf",
+          "bytes": 104360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB49-compact-bedroom-study.glb",
+          "sha256": "1c4788fe2c9f45090ce9f2e1522bc701d74f1785909a7b9ee6d55ec855a6d562",
+          "bytes": 872920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-wardrobes-bedroom/models/WB50-large-bedroom-study.glb",
+          "sha256": "324cfd281e1a79127bc66276f974aef33db574654e4016ec152a35d3862c69d3",
+          "bytes": 838220,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "109-lived-in-conditions-wave19",
+      "file": "packs/109-lived-in-conditions-wave19.zip",
+      "source": "SA-LIVED-IN-CONDITIONS-WAVE19.zip",
+      "description": "50 domestic activity and condition pieces: pizza/takeout, bathroom care, shopping/mail, laundry and clusters",
+      "validation": "50 native exact; 2 strict clean, 48 documented advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 993993,
+      "sha256": "f12408a6d9667eb019c5f6650fedb47e0bfd1c90d4e659ab8977a7c110275c4f",
+      "files": 214,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave19-home-clutter/models/LC01-closed-kraft-pizza.glb",
+          "sha256": "ddd10345c3f5c90db913e240194c7aea97107edf5613b31a2a140aeee3e803ae",
+          "bytes": 43648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC02-open-pizza-one-slice.glb",
+          "sha256": "61ad659061e19b88e3700c49069239b5d1ae961e31497dfaffee3a70a4f56e5a",
+          "bytes": 57360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC03-flattened-pizza-board.glb",
+          "sha256": "7c2ac016d9e90b9e117dd832052bb2322e37ff663f6a5a7bfcb62d0771c70e60",
+          "bytes": 28548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC04-stacked-small-takeout.glb",
+          "sha256": "8487b55eb6b597a3b4f1f178ae6e8c32cfcfc171325a6faaf66023dc7c65da4c",
+          "bytes": 86528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC05-moulded-meal-clamshell.glb",
+          "sha256": "90a69efe6cef677de24070007c9fa503ebfb24edcf651cff387573e15b375fac",
+          "bytes": 26252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC06-open-empty-clamshell.glb",
+          "sha256": "073cf98a98addee816bf1dccbc5119fdbf79fede1f9d348963be3125141f3d37",
+          "bytes": 29948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC07-open-foil-leftover-tray.glb",
+          "sha256": "998c88509db22d4e33af5e66e25c95e8c4f189c652bd081e291f6c5f4c15c02c",
+          "bytes": 128752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC08-ribbed-kraft-drink-cup.glb",
+          "sha256": "7dd5f802091baed4e47beaf5d3efed326e08d0541085b5106aa11d7c1b2b4de5",
+          "bytes": 144888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC09-sideways-crushed-cup.glb",
+          "sha256": "917c644b4f52659feffbae162b01b9fd1cf5e1d735a2f9bcecc26d3c06cb9ac5",
+          "bytes": 26964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC10-chip-carton.glb",
+          "sha256": "e1e2555c8512bc00c1e21c919cd1adfe57759f066576f14cf450f24aa17cc0b3",
+          "bytes": 63448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC11-takeout-paper-bag.glb",
+          "sha256": "8226dfd0a23358ee37e2c4348352a348dc8c705f8d46c914aa76f7bb98fead89",
+          "bytes": 44144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC12-sandwich-clear-wedge.glb",
+          "sha256": "f15cf2a480ea2c04f66102dcc9cc9fb7257e96d56588e6b5153455d3d5faf085",
+          "bytes": 12352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC13-folded-snack-bag.glb",
+          "sha256": "b3550e3edc3544c82af7ebca8d932b36444846e30c2dbbd934f563fe01157d53",
+          "bytes": 14732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC14-sauce-pot-pair.glb",
+          "sha256": "ee70b4a6fdaa97f2ade7e8c0ce0380ce644ff0d7f2afaaf73687126eceb71598",
+          "bytes": 28224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC15-creased-paper-serviette.glb",
+          "sha256": "cb940fc6278bb8d33b432d46efe12135e83fca8cc65d172e6f4e55ff3b7594e4",
+          "bytes": 7000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC16-ceramic-soap-rest.glb",
+          "sha256": "c445c20ac0e407561b47f1d2d9be28ec0a83de930cdfbd2c8438ba0e6f91469b",
+          "bytes": 27432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC17-family-toothbrush-cup.glb",
+          "sha256": "2f9ecb2e12a6a6c300a4249515e1905e46ebff05c913188f81ebbebbf8ed0056",
+          "bytes": 75368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC18-toothpaste-tube-open-cap.glb",
+          "sha256": "468db13327f5b5afb81136dd95dd62cf12e36a8b35306a402d2fd79231a21a11",
+          "bytes": 15528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC19-pump-handwash.glb",
+          "sha256": "82dcbe5b792ca11f2fd4c47b960a4257ddeaeb0e2efc9d5aef3cd4fc22296daf",
+          "bytes": 28000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC20-toilet-roll-standing.glb",
+          "sha256": "385008b3b4b1f6aea9044e2b9b151dc17d4fd829b4e17baea7746b913ddc1a06",
+          "bytes": 18028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC21-tissue-box.glb",
+          "sha256": "36457d88e4e308a4bc27a21e75818b9182fa1647709c0afedd02d9cceb7b4ef5",
+          "bytes": 16948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC22-cotton-round-jar.glb",
+          "sha256": "74a1432f13ba1f81601db9260df43bee0bd2593dd0fa7a802b7b2d7d1c898fbb",
+          "bytes": 43460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC23-folded-facecloth-pair.glb",
+          "sha256": "53c94e06f74961a5d9c9c140de2058ff7ba49f6d6addf7be73621bb7c3e3f3d7",
+          "bytes": 37920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC24-bath-scrub-puff.glb",
+          "sha256": "b9f24181049739cbd0785d4683eee9bfc4854c38cc8eda141144e5e83f18279f",
+          "bytes": 79260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC25-sink-routine-caddy.glb",
+          "sha256": "639628901b2bc7bacacf19a137d5a9ffeefbc01ac756609dd6b436d09ef3c813",
+          "bytes": 49388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC26-letter-pile.glb",
+          "sha256": "8aabf1a7a14c1c4fca7936f5dd78d0339bbeefa93781c76a2c1f4cbc76044fff",
+          "bytes": 16820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC27-paper-shopping-bag.glb",
+          "sha256": "6fdaec8746c52f626f05ef968a837d359a7d6f615e03f57de0199c0ebd01944d",
+          "bytes": 44144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC28-folded-fabric-shopping-tote.glb",
+          "sha256": "d4a441aa500f2b234932052332c8f6d4405874b2de3096ed68c294fe34c6ee47",
+          "bytes": 27968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC29-open-household-parcel.glb",
+          "sha256": "b54d8437056c9ff17745c136170b51a147f65cb512332f0311a803b16d151a5c",
+          "bytes": 33764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC30-sealed-parcel-mailer.glb",
+          "sha256": "01bcaffaf3723df8237e3426e575e0d814d055ea4692e53f544cad7dc13866bd",
+          "bytes": 27284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC31-packing-paper.glb",
+          "sha256": "7933cddf1fa7a1ab855b1624625b41165494af1259ea14611668ea93c61bade1",
+          "bytes": 17412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC32-small-gift-wrap-project.glb",
+          "sha256": "1c1428c1903dcc73b293fad6427b1cddc839ba35f9cc2a46489aa2e8ac7f43b0",
+          "bytes": 20116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC33-entry-small-key-tray.glb",
+          "sha256": "dc07710f1a8f82a99549c7143c0267be7189acace230ce8549f89391941303f2",
+          "bytes": 28148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC34-clipped-note-on-counter.glb",
+          "sha256": "0f3e4f7f515f3262f026dccc96fb12a4e3291cbfc49c2a9f9d13f4b1136aaada",
+          "bytes": 35904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC35-refill-cleaning-pouch.glb",
+          "sha256": "6c1793b511d45dbf65537e1365aea78f36817fba253eaf790c1a9a5543d32530",
+          "bytes": 12412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC36-loose-sock-pair.glb",
+          "sha256": "8b7e23d8d822a0deb36f0403928895e7aa895bd0bc380951e1c5f2860b1a052d",
+          "bytes": 26564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC37-soft-crumpled-shirt.glb",
+          "sha256": "f245d98d5c807ded27cf2c44e8c037cbd04a1cad248e2913b2c5080bf5ca6722",
+          "bytes": 31104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC38-stacked-folded-towels.glb",
+          "sha256": "ca401b27d3e2ec1b40779293af5f76a68a832f31b9f8c56647fb87d16b5bdba2",
+          "bytes": 34140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC39-lint-roller.glb",
+          "sha256": "8010f39d1f5992562b481f99e493a52156c24429b1a7dfeaf7b9fb5a4264fb8d",
+          "bytes": 12032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC40-folded-ironing-mat.glb",
+          "sha256": "419dfbafac4e7d04cf571152da4bd3b6df9eeb57fb9ede6c2a43a2f398e62dd8",
+          "bytes": 11200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC41-stain-remover-and-washcloth.glb",
+          "sha256": "da8b9e8ecdddbb44e36a751bc6f6c3254a7657bad77389b883d3505b1bb5207d",
+          "bytes": 43880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC42-washing-pod-display-tin.glb",
+          "sha256": "55393be220aeb570cf6559b6e6ed681ae1397afbacee12890280fb0f1270c331",
+          "bytes": 20912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC43-small-mended-textile.glb",
+          "sha256": "ad062d29c48296f9ddc9ff8f897ccba75da63b7b861c2195801e0d7990e200a1",
+          "bytes": 24016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC44-coiled-fabric-ribbon.glb",
+          "sha256": "b71ad88b623afcc360aa662d452e77d6e476e022e49ba7ac53f09d2f666d90bd",
+          "bytes": 14356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC45-household-cleaning-sponges.glb",
+          "sha256": "f7fedace7466495cf9a576fb079ce9990a846bc56f2718822bb1fd3fa3a4c75c",
+          "bytes": 19504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC46-movie-night-after-meal.glb",
+          "sha256": "ed316b8ff20bba111669c0be2b6ce4e28023621553274c5662b8ad2ca90f4d76",
+          "bytes": 197812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC47-arrival-groceries-mail.glb",
+          "sha256": "153af965b13631c359a9facc091b4ee05cd60d7ecc31743d0ffdbee56638f2a7",
+          "bytes": 56488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC48-morning-basin-ready.glb",
+          "sha256": "ec52f8835906d369f512b9723be1a9fa662efe670687df019f4638e7a34319c0",
+          "bytes": 96792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC49-laundry-sort-in-progress.glb",
+          "sha256": "69e90ee6a596b554ff6a0e47902406c0d3126384b4e77d7af56e424266c7fdc1",
+          "bytes": 49244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-home-clutter/models/LC50-parcel-unpack-in-progress.glb",
+          "sha256": "38c3ba8e6df25104e0eef36ebb04eb973e81f5f0796f441de32e3a20c9411034",
+          "bytes": 57036,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "110-interior-style-recipes-wave19",
+      "file": "packs/110-interior-style-recipes-wave19.zip",
+      "source": "SA-INTERIOR-STYLE-RECIPES-WAVE19.zip",
+      "description": "36 outputs: six furnished concept room studies and 30 decor/finish modules",
+      "validation": "36 native exact; 3 strict clean and 33 documented advisories; 216/216 actual floor/ingress probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2376720,
+      "sha256": "b2a4b52f6216c90c01eb0bbcdb5e79bf4ff5cfb978a43422d20cf25430696216",
+      "files": 171,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "wave19-interior-styles/models/IS01-compact-well-loved-flat.glb",
+          "sha256": "912053ac5758b092c326add77ad2351517b7487341e3f4a5773fe4255d44a691",
+          "bytes": 409504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS02-contemporary-family-room.glb",
+          "sha256": "f3cf9dc11c01010550bf25d0b84629227a6bab028dc4161eb16888e04a108a46",
+          "bytes": 485052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS03-vintage-eclectic-room.glb",
+          "sha256": "2064c7b767dc69f7ba416801a259b9bfbdd52b34da6a2e6dbf5b07b70c3889cc",
+          "bytes": 463268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS04-creative-hobby-room.glb",
+          "sha256": "53ec0e6afaf99b56295c418a826478f53adb8829ed751282102022b2e368fe75",
+          "bytes": 329828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS05-premium-calm-room.glb",
+          "sha256": "19973ef43c52008c4bf0d50ca4ec47e75f3a0298d729e3d68a70079190ee86a3",
+          "bytes": 458280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS06-repaired-lived-in-room.glb",
+          "sha256": "411530ac7384839799cb7cd0a465ad43112f44209dfd642be991169f2cccda5b",
+          "bytes": 405188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS07-woven-ray-wall-disc.glb",
+          "sha256": "4593051790a82ec3dccfd3fa7c153881b9f52784c47e378e17f91d9a2e51cf7e",
+          "bytes": 201776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS08-three-dune-textile-hanging.glb",
+          "sha256": "44d08c5d14e331e31316d02b71ce039489aea276ba9e278fc9b3832bcc6773ee",
+          "bytes": 90932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS09-reed-screen-wall-triptych.glb",
+          "sha256": "60bf8d9a086ff2d9db827bd910e46f64692e34b69fe21423fc148a9b6cbe2cc4",
+          "bytes": 129184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS10-woven-basket-wall-cluster.glb",
+          "sha256": "b08109f89d658ccfd4e0b7418bd7552f7bb03cc979302aad29139e1f1bd523b3",
+          "bytes": 147228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS11-panelled-cape-reed-divider.glb",
+          "sha256": "d8966a6e4fa7c2fc736e0e3779f0a69aa34ba2dd584e9a5527749defa7fae371",
+          "bytes": 133520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS12-crisscross-walnut-lattice-partition.glb",
+          "sha256": "304cd35867411256d7115d0dd556804823154a862ce9cf3b474a3f63f6093a39",
+          "bytes": 53132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS13-brass-round-mirror-ledge.glb",
+          "sha256": "7dcdcbcae2924cddf706388c375c2ce7ea24f80c60b72306fa11228f68e45c5a",
+          "bytes": 40300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS14-arched-frame-mirror.glb",
+          "sha256": "adf9ba3b513727d6129c698e929c36a703c9b04723adb6fb76a091b6d8c55146",
+          "bytes": 18416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS15-shadow-box-wall-ledge.glb",
+          "sha256": "bba691e96f64024790f0002826186aefbb2abec5aee4dfa24ac6ee273c4d2d9b",
+          "bytes": 26376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS16-staggered-wood-display-shelf.glb",
+          "sha256": "48c9fc1843e8b5caeb24bb5562f75d1da2caf833dd030279347f98dc2d1af66f",
+          "bytes": 24628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS17-tripod-pot-bracket.glb",
+          "sha256": "24ff7bb71cd00cb93717326288d0bd672f384f538d2279bedca642763a98eabe",
+          "bytes": 59904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS18-low-woven-planter-stand.glb",
+          "sha256": "ec6a9c155e50bb4609985261d13b65818a747e53a522497a2abc4dd8d2522a1d",
+          "bytes": 117964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS19-black-clay-vessel.glb",
+          "sha256": "5785063ce93a26824ef096f01f56d589ffa1f5dc2f5628d76aefc9ec3be983c8",
+          "bytes": 89532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS20-stacked-ceramic-object.glb",
+          "sha256": "144b7329aaf14ac3677345f3b2b0918a39bd0c7f98db3cbccdd2f344bde982d2",
+          "bytes": 23396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS21-asymmetric-hollow-clay-sculpture.glb",
+          "sha256": "9fc8440b02a6a72cf5c658eadc22a36d87348c96aa3200baefca0cc26c1b36b9",
+          "bytes": 28600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS22-folded-paper-wave-pendant.glb",
+          "sha256": "92ebf914c1828721e35c322ef311f8ccb75cb8cd47f6966fb09a9b9c6687e4f7",
+          "bytes": 62436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS23-tiered-woven-shade.glb",
+          "sha256": "d9e724dcf299a62c2b95cc4729511beba300c1e473e03e5f7700222c1ff72fb9",
+          "bytes": 145860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS24-milk-glass-disc-pendant.glb",
+          "sha256": "e8d4631a34943b29ffdd4bd151a0135e21600404bae2e174aa6458151553c782",
+          "bytes": 38988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS25-solid-rippled-curtain-half.glb",
+          "sha256": "76c0a478083a99c64c36afad1971fd9681283b2b1df4b5418c09a52f63e7bbb3",
+          "bytes": 70204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS26-striped-cafe-curtain.glb",
+          "sha256": "83cb2f225ad2b523591609ae735a0a516013dd9233c3931eea50a5f8bc5e2390",
+          "bytes": 114944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS27-rolled-reed-window-blind.glb",
+          "sha256": "244d0514ea41b2fc0b8bfa790a68033452c87edda0cf6e8481bd6718ac0f1fb0",
+          "bytes": 138340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS28-pleated-roman-blind.glb",
+          "sha256": "372ee9f1064ac2a9da1311c12364dc2822163f705b3928f716c10e78572c287a",
+          "bytes": 35308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS29-slatted-wood-wall-panel.glb",
+          "sha256": "fc5e297dc3239368d02e2510a7ce1903e26fe1612ca753c10a59ed7a83c05fb2",
+          "bytes": 50156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS30-arched-wall-bead-moulding.glb",
+          "sha256": "40e15d6f690356996bc99d76f3568b326907345fcd579b5a8fe8553b84658084",
+          "bytes": 110200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS31-herringbone-cork-wall-piece.glb",
+          "sha256": "ac787e2ad9d7e1b98c7c91562108055f83025e37bcdd8953580264ed6acd519a",
+          "bytes": 48748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS32-hexagonal-interior-tile-art.glb",
+          "sha256": "6e24d7d87bddde734cda863f1d30120e8090fb5bfd6cda36179973260b6444d4",
+          "bytes": 33216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS33-inset-parquet-floor-swatch.glb",
+          "sha256": "10503d18c4bbff5dd5b46f5df2389a72e0a071a9762ba63142eb95bbf0725dd9",
+          "bytes": 69252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS34-woven-inset-mat-floor-swatch.glb",
+          "sha256": "bb976e03c0422eccdebfb6b9b8c3d9c266283fecbc068a18d9d5f7d8015dc158",
+          "bytes": 226116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS35-patch-repair-plaster-study.glb",
+          "sha256": "3eec10c22ba8d15ba369fc4243cffb176b1c204a3814086c11e8ba14ca0c4ade",
+          "bytes": 15648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave19-interior-styles/models/IS36-patterned-ceramic-handled-urn.glb",
+          "sha256": "49b4376bd983f234ded26e2bbb713ea7c741a0396dbf665dfff6e8bc71c8e41e",
+          "bytes": 133644,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 3635,
+  "glbTotal": 3923,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
