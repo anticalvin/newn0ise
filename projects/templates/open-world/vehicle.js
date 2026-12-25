@@ -11,6 +11,8 @@ import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export { Walker } from './walker.js';
 
+/* a small lump tips the car slowly, a hill or a ramp at once */
+const tilt = (now, to, dt) => 1 - Math.exp(-(5 + 9 * Math.min(1, Math.abs(to - now) / .07)) * dt);
 export class Car {
   constructor({physicsOnly = false} = {}) {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
@@ -105,9 +107,11 @@ export class Car {
     if (gone) { this.air = true; this.airT = 0; this.vy = Math.max(0, up, Math.min(this.rise || 0, v * .5)); this.y = Math.max(this.y, ty); } this.rise = up;
     }
     if (!this.air) {   // squat under power, dive under braking; lean into the bend
-      this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * sk;
-      this.roll += (Math.atan2(hl - hr, 1.9) - this.roll) * sk;   // positive: up on the left
+      this.pitch += (Math.atan2(hb - hf, 2.7) - this.aLong * 0.0032 * (C.mass / 1500) ** 0.5 - this.pitch) * tilt(this.pitch, Math.atan2(hb - hf, 2.7), dt);
+      this.roll += (Math.atan2(hl - hr, 1.9) - this.roll) * tilt(this.roll, Math.atan2(hl - hr, 1.9), dt);   // positive: up on the left
     } else this.roll += (0 - this.roll) * (1 - Math.exp(-3 * dt));
+    /* the wheels follow every ripple; the body does not. What the road does over a second goes through, what it does in a tenth of one stays in the springs. */
+    const climb = (this.y - py) / Math.max(dt, 1e-3); this.trend = this.air ? climb : (this.trend || 0) + (climb - (this.trend || 0)) * (1 - Math.exp(-5 * dt)); this.soft = this.air ? (this.soft || 0) * Math.exp(-6 * dt) : clamp(((this.soft || 0) - (climb - this.trend) * dt) * Math.exp(-6 * dt), -.1, .1);
     this.wheelSpin += this.speed * dt / 0.34;
     if (!this.bike) {   // the body leans on its springs: out of a bend, back when it is let go of, and once past the middle; nose down under the brakes, tail down under power. The wheels stay flat on the road
       const heavy = clamp((C.mass / 1500) ** .5, .8, 1.5), g = this.air ? 0 : clamp(this.speed * yawRate, -9, 9), s = Math.min(dt, .033); this.swayV = ((this.swayV || 0) + (g * .0095 * heavy - (this.sway || 0)) * 95 * s) * Math.exp(-9 * s); this.sway = clamp((this.sway || 0) + this.swayV * s, -.11, .11);
@@ -127,8 +131,8 @@ export class Car {
   lean() { return [this.pitch, 0, -this.roll]; }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);
-    this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; this.mesh.position.y = this.rideY + (this.sus || 0); carry(this);
-    if (this.sus) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - this.sus / (this.mesh.scale.y || 1); });
+    this.model.rotation.set(...this.lean(), 'ZXY'); this.mesh.rotation.z = this.sway || 0; this.mesh.rotation.x = this.squat || 0; const hang = (this.sus || 0) + (this.bike ? 0 : (this.soft || 0)); this.mesh.position.y = this.rideY + hang; carry(this);
+    if (hang) this.wheels.forEach(m => { m.userData.y0 ??= m.position.y; m.position.y = m.userData.y0 - hang / (this.mesh.scale.y || 1); });
     this.wheels.forEach((m, i) => { m.children[0].rotation.x = this.wheelSpin; m.children[1].rotation.x = this.wheelSpin; if (i < 2) m.rotation.y = this.steer; });
   }
 }

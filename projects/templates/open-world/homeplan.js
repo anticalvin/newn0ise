@@ -28,6 +28,8 @@ export const ROOF = {
   solid: [[-7.4, 9.3, 2.7, .5], [7.4, 9.3, 2.7, .5], [0, 15.25, 4.3, .15], [-4.15, 13.2, .15, 2.2], [4.15, 13.2, .15, 2.2], [-2.75, 11.15, 1.55, .15], [2.75, 11.15, 1.55, .15], ...[-2.9, -1.3, 1.3, 2.9].map(x => [x, 17, .34, .95]), ...[[-5.2, 17.4], [5.2, 17.4], [-8.4, 16], [8.4, 16]].map(([x, z]) => [x, z, .5, .5])],
 };
 export const roofFloor = (u, v) => { if (v < 7.7) return 0; if (Math.abs(u) < 1.2) { if (v > 10.05 && v < 10.4) return -.05; if (v >= 10.4 && v < 10.75) return .24; if (v >= 10.75 && v < 11.3) return ROOF.rim; if (v >= 11.3 && v < 11.8) return .1; } return Math.abs(u) < 4 && v >= 11.3 && v < 15.1 ? ROOF.bed : ROOF.deck; };
+/* is (u, v) over the water of the roof pool? */
+export const inPool = (u, v) => Math.abs(u) < 3.95 && v > 11.85 && v < 15.05;
 /* push a point out of boxes it is inside, each time along the shorter way */
 export function clear(u, v, list, r = .3) { for (const [a, b, w, d] of list) { const x = u - a, z = v - b, W = w + r, D = d + r; if (Math.abs(x) >= W || Math.abs(z) >= D) continue; if (W - Math.abs(x) < D - Math.abs(z)) u = a + (x < 0 ? -W : W); else v = b + (z < 0 ? -D : D); } return [u, v]; }
 export function inLobby(u, v, open) { [u, v] = clear(u, v, open ? LOBBY.solid : [...LOBBY.solid, LOBBY.shut]); const L = LOBBY, r = .3, out = v > 4.62; const w = out ? L.door - r : v < -4.7 ? .82 - r : L.half - r; return [Math.max(-w, Math.min(w, u)), Math.max(L.back + r, Math.min(5.8, v))]; }

@@ -3,7 +3,7 @@
 import { garden, water } from './suite-garden.js';
 import {dressSuite} from './suite-props.js';
 import {rooms} from './suite-rooms.js';
-import { ROOF, onRoof, roofFloor } from './homeplan.js';
+import { ROOF, onRoof, roofFloor, inPool } from './homeplan.js';
 import {grain} from './finish.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -214,6 +214,7 @@ export function suite(world) {
   }
   const undress=dressSuite(group);
   return { group,y,x,z,angle,name:'16 on Bree',tvScreen,tvMaterial,couchSeat:{x:-3.86,z:1.30,y:.47,yaw:Math.PI/2},groundAt:(X,Z)=>y+roofFloor((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c),
+    waterAt:(X,Z)=>inPool((X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c)?y+ROOF.water:null,
     resolve(X,Z){
       let u=(X-x)*c-(Z-z)*s,v=(X-x)*s+(Z-z)*c;
       for(const [a,b,w,d] of solid){

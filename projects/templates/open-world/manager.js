@@ -201,6 +201,7 @@ export class GeoWorld {
   hasTile(k) { if (this.region?.tiles[k]) return true; if (!this.land.on) return false; const [x, z] = k.split('_'); return this.land.has(+x, +z); }
   /* the top of the dam, vlei or river over a spot, or null: asked several times a frame, so the last answer is kept for as long as you stand still */
   freshAt(x, z) {
+    if (this.home) return this.home.waterAt?.(x, z) ?? null;
     const c = this.freshK ||= []; for (const q of c) if (q.g === this.heightGen && Math.abs(q.x - x) < .15 && Math.abs(q.z - z) < .15) return q.y;
     const list = this.regionKey && this.provider.lakes?.[this.regionKey]; if (list && this.lakesOf !== list) { this.lakesOf = list; this.lakes = new Lakes(list); }
     let y = list ? this.lakes.at(x, z) : null; if (y === null && !this.region?.tiles?.[Math.floor(x / (this.T || 1000)) + '_' + Math.floor(z / (this.T || 1000))]) y = this.wilds.freshAt(x, z) ?? null;
@@ -944,12 +945,12 @@ export class GeoWorld {
     a.character.root.rotation.z=0;
     const swim=this.driving?0:(w.swim||0);
     const flat=Math.min((w.speed+Math.abs(w.dv||0)*(w.dive>.2?1:0))/1.5,1); a.character.root.rotation.x=swim*(.16+1.1*flat+(w.dive>.2?.55*(1-flat):0)+(w.dive>.2?clamp(w.dv||0,-1,1)*.42:0));
-    a.character.root.position.set(px, w.y+.83*swim*flat, pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); { const ch = a.character; if (w.c) { ch.poser = this.wallPose ||= (k, t) => w.c && holdWall(k, w.c, t, this.origin.x, this.origin.z); } else if (ch.poser && ch.poser === this.wallPose) ch.poser = null; } a.character.update(dt, cst, w.onGround, 0, w.vy); this.life.daily.late(w.yaw);
+    a.character.root.position.set(px, w.y+(this.home?.waterAt?.64:.83)*swim*flat, pz); a.character.root.rotation.y = w.yaw; const cst = this.ready && !this.driving ? this.brawl.charState(w) : w.speed; this.life.daily.pose(cst); { const ch = a.character; if (w.c) { ch.poser = this.wallPose ||= (k, t) => w.c && holdWall(k, w.c, t, this.origin.x, this.origin.z); } else if (ch.poser && ch.poser === this.wallPose) ch.poser = null; } a.character.update(dt, cst, w.onGround, 0, w.vy); this.life.daily.late(w.yaw);
     }
     a.player.pos.set(px, w.y, pz); a.player.yaw = w.yaw; a.player.vel.set(0, 0, 0);
     }
     poseDoor(this,dt);
-    const target = this.driving ? new THREE.Vector3(px, w.y + Math.max(1.05, this.car.H ? this.car.H * .72 : 1.12), pz) : new THREE.Vector3(px, w.y + (this.knocked ? .4 : 1.45), pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z);
+    const target = this.driving ? new THREE.Vector3(px, w.y + (this.car.soft || 0) + Math.max(1.05, this.car.H ? this.car.H * .72 : 1.12), pz) : new THREE.Vector3(px, w.y + (this.knocked ? .4 : 1.45), pz); if (this.god) c.target.set(this.god.x - this.origin.x, Math.max(0, this.heightAt(this.god.x, this.god.z)), this.god.z - this.origin.z);
     const vehicle=this.tour.mode?this.tour:this.launch.root.visible?this.launch:this.driving?this.car:null;
     if (vehicle && !this.god && Math.abs(c.yaw - this.lastYaw) < 1e-4 && Math.abs(vehicle.speed) > 2) { const want = vehicle.yaw + Math.PI; let d = ((want - c.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; c.yaw += d * (1 - Math.exp(-2.2 * dt)); }
     /* the driving view settles low behind the car, and leaves you alone for a moment after you move it yourself */
