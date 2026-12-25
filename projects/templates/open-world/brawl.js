@@ -165,7 +165,7 @@ export class Brawl {
      seconds (sim.js eases the get-up over the last 0.6 s); at 0 they stay down. */
   /* crimes the player commits are world events: people react to them, and the police (police.js) count them */
   report(kind, x, z, strength = 0.6, radius = 40, ttl = 15) { if (this.w.life?.gyms?.bout) return;   // a match in the ring is nobody's crime
-    this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
+    this.w.life?.mood?.crime(kind, strength, x, z); this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
   /* somebody who can fight sees it coming, sometimes: the better they are, the more often their hands go up */
   warn(ac, dice) { const B = ac.brain; if (B && ac.state === 'free' && !(B.blockT > 0) && dice() < B.skill * (this.combo ? .45 : .3)) B.blockT = .4 + dice() * .3; }
   /* a fist or a boot on a real body: Core's own strike result, so they flinch where they were hit, stagger, block, parry or go down */

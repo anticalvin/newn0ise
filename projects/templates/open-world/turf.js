@@ -4,6 +4,7 @@
 import { h1 } from './stalls.js';
 import { GOODS } from './goods.js';
 import { Haunts } from './prowl.js';
+import { cut } from './mood.js';
 
 export const CREWS = [['Nightjars', ['Evening. This street has a price after dark.', 'You walk like somebody with a wallet.']], ['Glass Tide', ['Stop there. Tide takes its cut.', 'Nice shoes. Let us talk about the rest of it.']], ['Kestrels', ['We saw you coming from the corner. Everyone pays.', 'Hands where I can see them, and nobody trips.']]];
 export const QUIET = 40 * 60e3, NOTICE = 13, CARE = 75;
@@ -41,7 +42,7 @@ export class Turf {
     if (O.state !== 'paid' && !left.length) { if (O.men.some(f => f.out)) this.won(); else this.on = null; return; }
     if (d > 150) return this.end();
     if (O.state !== 'fight' && O.men.some(f => f.ac.hp < f.hp0)) return this.fight();
-    if (O.state === 'wait') { if (d > CARE + 20) return this.end(); if (!w.driving && !w.home && !w.play.panel && !w.walker.swimming && d < NOTICE) { O.state = 'ask'; O.ask = toll(this.l.daily.cash, O.s.seed); const [name, lines] = this.crew(O.s); w.a.hap?.(); w.shell.talk(name, 'Their corner', lines[Math.floor(O.s.seed * 13) % lines.length], [['life:turf:pay', 'Hand it over', 'R ' + Math.min(O.ask, this.l.daily.cash)], ['life:turf:walk', 'Keep walking'], ['life:turf:fight', 'Hit first']], name); } }
+    if (O.state === 'wait') { if (d > CARE + 20) return this.end(); if (!w.driving && !w.home && !w.play.panel && !w.walker.swimming && d < NOTICE) { O.state = 'ask'; O.ask = Math.max(50, Math.round(toll(this.l.daily.cash, O.s.seed) * cut(this.l.mood?.fame || 0) / 10) * 10); const [name, lines] = this.crew(O.s); w.a.hap?.(); w.shell.talk(name, 'Their corner', lines[Math.floor(O.s.seed * 13) % lines.length], [['life:turf:pay', 'Hand it over', 'R ' + Math.min(O.ask, this.l.daily.cash)], ['life:turf:walk', 'Keep walking'], ['life:turf:fight', 'Hit first']], name); } }
     else if (O.state === 'ask' && !w.play.panel) this.fight();   // closing the talk is an answer too
     else if (O.state === 'walk') { if (d > 26) { O.state = 'wait'; O.men.forEach(f => { f.calm = true; }); return this.end(true); } if ((O.t -= dt) < 0) this.fight(); }
   }

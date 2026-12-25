@@ -148,6 +148,7 @@ try{const lf=await import('./core-smoke-life.mjs');extra=extra.concat(lf.tests||
 try{const fl=await import('./core-smoke-flow.mjs');extra=extra.concat(fl.tests||[]);}catch(e){console.error('flow tests failed to load:',e.message);}
 try{const pr=await import('./core-smoke-prowl.mjs');extra=extra.concat(pr.tests||[]);}catch(e){console.error('prowl tests failed to load:',e.message);}
 try{const ic=await import('./core-smoke-icons.mjs');extra=extra.concat(ic.tests||[]);}catch(e){console.error('icons tests failed to load:',e.message);}
+try{const dn=await import('./core-smoke-dens.mjs');extra=extra.concat(dn.tests||[]);}catch(e){console.error('dens tests failed to load:',e.message);}
 try{const yd=await import('./core-smoke-yards.mjs');extra=extra.concat(yd.tests||[]);}catch(e){console.error('yards tests failed to load:',e.message);}
 try{const lv=await import('./core-smoke-living.mjs');extra=extra.concat(lv.tests||[]);}catch(e){}
 try{const lv2=await import('./core-smoke-level.mjs');extra=extra.concat(lv2.tests||[]);}catch(e){}

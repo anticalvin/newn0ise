@@ -13,3 +13,4 @@ node_modules
 # LEVIATHAN reference clones (untrusted, large): reproduce with tools/acquire-references.mjs
 references/repositories/
 references/assets/
+__pycache__/

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { kit, sign } from './stalls.js';
 import { STRIKES } from '../../../src/core/moves.js';
+import { zest } from './mood.js';
 import { mend, hunger, WORK, LADDER, card, clean, eat, health, judge, mark, pass, power, press, run, settle, shape, speed, stride, train, word } from './body.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), clamp = THREE.MathUtils.clamp, num = n => Math.round(n).toLocaleString('en-ZA');
@@ -101,7 +102,7 @@ export class Gyms {
   fence(B) { const w = this.w, me = w.walker, lim = RING.r - .3, keep = (x, z) => { const [a, b] = local(B.s, x, z), p = clamp(a, RING.x - lim, RING.x + lim), q = clamp(b, RING.z - lim, RING.z + lim); return p === a && q === b ? null : at(B.s, p, q); }; let o = keep(me.x, me.z); if (o) { me.x = o.x; me.z = o.z; } const p = B.ac.pos; o = keep(p.x + w.origin.x, p.z + w.origin.z); if (o) { p.x = o.x - w.origin.x; p.z = o.z - w.origin.z; w.a.phys?.teleport?.(B.ac); } }
   /* hunger and healing: you mend when you are fed and left alone */
   live(dt) {
-    const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt)); this.hpWas = P.hp;
+    const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt * (m > 0 ? zest(this.l.mood?.joy ?? 58) : 1))); this.hpWas = P.hp;
     const h = hunger(b); if (h > (this.told ?? h)) w.say(['', 'Getting hungry. Any spaza, stall or shop will sort you out', 'Very hungry. You are slowing down', 'You have not eaten. Your health is going'][h], 4200); this.told = h;
   }
   update(dt) { if(this.job)this.hint();

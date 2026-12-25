@@ -6,6 +6,7 @@ import { Trail } from './chase.js';
 import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
 import { Shooter, struck } from './armed.js';
+import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
 
@@ -87,14 +88,14 @@ export class Police {
     }
     if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
-    { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: this.unseen || 0, met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
+    { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: (this.unseen || 0) / pull(w.life?.mood?.fame || 0), met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
     if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
     if (this.stars === 0) this.standDown(dt);
   }
   /* can anybody in uniform see you? looked at five times a second */
   look(dt, me) {
-    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), low = w.trespass?.hidden, clear = (x, z) => (!low || Math.hypot(x - me.x, z - me.z) < 5) && sightline(w, x, z, me.x, me.z), night = (w.dark || 0) > .5 && !w.driving ? .65 : 1;
-    this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night && clear(u.x, u.z)));
+    const w = this.w; if ((this.lookT = (this.lookT || 0) - dt) > 0) { if (!this.seen) this.unseen = (this.unseen || 0) + dt; return; } this.lookT = .2; const hid = !!(w.home || w.indoors?.H), low = w.trespass?.hidden, clear = (x, z) => (!low || Math.hypot(x - me.x, z - me.z) < 5) && sightline(w, x, z, me.x, me.z), night = (w.dark || 0) > .5 && !w.driving ? .65 : 1, far = eyes(w.life?.mood?.fame || 0);
+    this.seen = !!this.stars && !hid && (!!this.fly?.over || this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - me.x, o.who.z - me.z) < 62 * night * far && clear(o.who.x, o.who.z)) || this.units.some(u => u.state === 'respond' && !this.spent(u) && Math.hypot(u.x - me.x, u.z - me.z) < 95 * night * far && clear(u.x, u.z)));
     if (hid && w.home?.visit && this.stars && this.officers.some(o => o.in && o.alive && !w.indoors.wall(o.who.x, o.who.z, me.x, me.z))) this.seen = true;
     if (hid && w.home?.visit && w.home.known && w.home.known < 150 && this.stars) { this.unseen = 0; this.last = { x: w.home.returnTo.x, z: w.home.returnTo.z }; return; }   /* somebody told them which house: they come to the door (household.js) */
     if (this.seen) { if ((this.unseen || 0) > LOST) w.say('They have seen you', 1800); this.unseen = 0; this.last = { x: me.x, z: me.z }; this.met = true; } else { const was = this.unseen || 0; this.unseen = was + .2; if (this.met && this.stars && was <= 4 && this.unseen > 4) w.say('They have lost sight of you · stay hidden', 2600); } if (!this.stars) { this.met = false; this.last = null; this.unseen = 0; }
