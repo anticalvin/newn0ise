@@ -2,6 +2,7 @@
 // Models come from the asset library (data/world/za/kit.json, packed by tools/world/bake_kit.py) or from kitmore.js. Metres; the front faces +z, towards the street or the way people come from.
 // A place gets scenes by what the map says it is: how small and how close its homes are, where its shops, sheds, sea and bridges are. Never by who lives there, and never as a mark of danger.
 import { locale } from './locale.js';
+import { grounds } from './grounds.js';
 export const ZONES = ['centre', 'industrial', 'kasi', 'suburb', 'beach', 'under', 'rail', 'open', 'road', 'park', 'harbour'];
 
 /* parts: [model or [choices], x, z, yaw = 0, y = 0, chance = 1, tint]. people: [x, z, yaw, pose, kind]. buy: what the shop rules know it as. size: half width, half depth. flat: the most the ground may rise across it. at: where you buy, in front; also: more such places [x, z]. */
@@ -200,6 +201,7 @@ home('vegpatch', [2.4, 2], { suburb: 5, kasi: 6 }, [['veg', 0, .2], ['galvanised
 home('shadeyard', [2.2, 2], { suburb: 7, kasi: 4 }, [['tree', .6, .7], [SEAT2, -1, -.6, .4], ['round-patio-table', -.3, -.9], ['terracotta-stoep-succulent', -1.8, -1.4]], [[-1, -.55, .4, 'sit']], { flat: 1.4 });
 home('workshopyard', [2.6, 1.8], { suburb: 3, kasi: 3 }, [['shed', -.8, -.6], ['portable-toolbox', 1.3, .2, .5], ['repair-material-stack', 1.8, -1], ['woodpile', 1.2, 1.2]], [[1.2, .8, PI, 'hold', 'worker']], { from: 8, to: 17 });
 locale({ add, lot, yard, home });
+grounds({ add, lot, yard });
 export const HOMES = Hm;
 export const YARDS = Y, FILL = { kasi: .8, centre: .72, industrial: .74, suburb: .62, beach: .3, rail: .4, open: .34, road: .009, park: .3, harbour: .5 };
 /* games that belong on the sand itself */

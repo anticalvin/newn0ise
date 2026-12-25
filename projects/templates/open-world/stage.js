@@ -143,7 +143,7 @@ export function weld(kit, list, far, cx, cz) {
   const B = new THREE.BufferGeometry(); B.setAttribute('position', new THREE.BufferAttribute(p, 3)); B.setAttribute('normal', new THREE.BufferAttribute(n, 3)); B.setAttribute('color', new THREE.BufferAttribute(c, 3, true)); B.setIndex(new THREE.BufferAttribute(ix, 1)); B.computeBoundingSphere(); return { g: B, from };
 }
 
-const PAVED = /^(shortleft|truckstop|paddock|skidpan|washbay|rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation)/, WORN = /^(scrapyard|buildsite|halfhouse|blockyard|modular|padstal|tyreplace|containervillage|farmyard|boatstore|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir)/;
+const PAVED = /^(shortleft|truckstop|paddock|skidpan|washbay|rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation|freightyard|quaycrane|truckdepot|cargocorner|shiftcanteen|reefcourt|artyard|chalets)/, WORN = /^(scrapyard|buildsite|halfhouse|blockyard|modular|padstal|tyreplace|containervillage|farmyard|boatstore|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir|campsite|stocktrailers|hallconcert|roundhouses|stardeck)/;
 /* is there something solid within a trunk's reach of this spot? */
 function inThings(stage, x, z, y, r = .4) { for (const o of stage.boxes(x, z, 9)) { if (o.c[1] - o.h[1] > y + 6) continue; const a = 2 * Math.atan2(o.q[1], o.q[3]), dx = x - o.c[0], dz = z - o.c[2]; if (Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < o.h[0] + r && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < o.h[2] + r) return true; } return false; }
 export class Stage {
