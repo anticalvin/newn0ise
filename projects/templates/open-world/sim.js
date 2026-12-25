@@ -33,7 +33,9 @@ export const LIVELY = {
   sing: { rate: 3.1, body: bounce(.012, .12), limbs: t => [0, .03, 0, .03, -.25 - .2 * Math.max(0, Math.sin(t)), .9, -.25 - .2 * Math.max(0, Math.sin(t)), .9] },
   work: { rate: 3.6, body: (t, a, m, r) => m.multiply(r.makeRotationX(.2 + .1 * Math.sin(t * 3.6 + a.seed % 11))), limbs: t => [.1, .2, -.35, .4, -.9 + .5 * Math.sin(t), .5, -.8 + .5 * Math.sin(t), .6] },
   train: { rate: 2.6, body: (t, a, m, r) => m.multiply(r.makeTranslation(0, -.17 + .15 * Math.cos(t * 2.6), 0)), limbs: t => { const d = .5 - .5 * Math.cos(t); return [-.75 * d, 1.45 * d, -.75 * d, 1.45 * d, -1.5 * d - .1, .1, -1.5 * d - .1, .1]; } },
-  cheer: { rate: 5, body: bounce(.05), limbs: (t, h) => [0, .08, 0, .08, h > .4 ? -2.7 + .25 * Math.sin(t) : -.2, .4, -2.6 - .25 * Math.sin(t), .5] }
+  cheer: { rate: 5, body: bounce(.05), limbs: (t, h) => [0, .08, 0, .08, h > .4 ? -2.7 + .25 * Math.sin(t) : -.2, .4, -2.6 - .25 * Math.sin(t), .5] },
+  film: { rate: 1.1, body: (t, a, m, r) => m.multiply(r.makeRotationX(-.07 + .015 * Math.sin(t))), limbs: t => [0, .03, 0, .05, -1.28 + .03 * Math.sin(t), .72, -1.42 + .03 * Math.sin(t), .5] },
+  point: { rate: 1.6, body: (t, a, m, r) => m.multiply(r.makeRotationX(-.06)), limbs: (t, h) => { const s = Math.max(0, Math.sin(t * .7 + h * 9)); return [0, .04, 0, .04, -.9 * (1 - s), 1.9 * (1 - s) + .2, -.3 - 1.75 * s, .12 + .5 * (1 - s)]; } }
 };
 /* how much of the traffic a kind of road carries */
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
