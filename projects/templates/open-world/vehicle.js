@@ -45,7 +45,7 @@ export class Car {
     const blend = 1 - Math.exp(-6 * dt);
     this.traction = (this.traction ?? 1) + (targetGrip + (rough && utility ? .09 : 0) - (this.traction ?? 1)) * blend;
     const drag = (sand ? .26 : loose ? .064 : rough ? .105 : 0) * (utility ? .75 : 1);
-    const hv = this.handling(), bo = w.boost || 1;
+    const hv = this.handling(), bo = (w.boost || 1) * (1 + .38 * (this.push || 0));   /* push: the boost you earn (flair.js) */
     const top = (rough ? (sand ? 15 : loose ? 24 : 20) : Math.min(40, Math.max(14, road.edge.cls.speed * 1.5))) * bo * hv.topSpeed;
     const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
@@ -53,7 +53,7 @@ export class Car {
     if (throttle > 0) a = 7.5 * (this.power ?? 1) * hv.accel * Math.sqrt(bo) * throttle * (1 - Math.max(0, this.speed) / topNow);
     else if (throttle < 0) a = (this.speed > 0.5 ? -13 * hv.braking : -4.5) * -throttle;
     else a = -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, this.air ? .25 : 2.6);
-    if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking);
+    if (brake) a += -Math.sign(this.speed) * Math.min(Math.abs(this.speed) / dt, 12 * hv.braking * (1 - .72 * Math.min(1, Math.abs(this.strIn || 0) * 1.3) * (this.speed > 7 ? 1 : 0)));   /* turned in, the locked back wheels skate sideways instead of stopping you */
     // Let momentum bleed off across verges and changes of road class.
     if (!this.air) {
       const grade = rough ? clamp(-Math.sin(this.pitch), -.55, .55) : 0;
@@ -65,16 +65,18 @@ export class Car {
     // Velocity keeps its direction while the body turns, then the rear tyres pull it back: where the pull is too weak the car slides. Understeer at the front limit, power oversteer, handbrake drifts.
     const C = this.cls, muG = 9.8 * 1.05 * hv.grip * this.traction * (w.gripMul || 1), load = Math.min(1, Math.abs(this.aLong) / (muG * 1.1)), circ = Math.sqrt(1 - load * load * 0.8);
     const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
-    const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.28 : 1);
+    const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.2 : 1);
     // same rule as the level car: full lock asks for what the front tyres can hold at this speed, and keys are ramped so a tap is not a swerve
-    const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.9 * (back ? 2.7 : 1) / (1 + Math.abs(this.speed) * 0.034); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
+    const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.9 * (back ? 2.7 : brake || this.sliding > .3 ? 2.2 : 1) / (1 + Math.abs(this.speed) * 0.034); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
     const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.92 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-(back ? 13 : 9) * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
+    /* held sideways on the throttle the car stays there: the back tyres spin and stop pulling it straight. Lift off, or straighten up, and it grips again. */
+    const wants = !this.bike && !this.air && throttle > .25 && this.speed > 7 && Math.abs(this.spin || 0) < .8, sl = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed)); this.sliding = wants && (brake || (this.sliding || 0) > .05 && sl > .12) ? Math.min(1, (this.sliding || 0) + dt * 5) : Math.max(0, (this.sliding || 0) - dt * 3.2); const held = this.sliding * clamp(1.5 - sl * 1.4, .35, 1);
     let yawRate = this.speed / C.wb * Math.tan(this.steer + (this.toe || 0));
-    const lim = frontCap * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else yawRate *= 1.2;   // front tyres saturate: understeer. Handbrake: the tail swings
+    const lim = Math.max(frontCap, muG * .93 * (this.sliding || 0)) * 1.05 / Math.max(Math.abs(this.speed), 2); if (!brake) yawRate = clamp(yawRate, -lim, lim); else { const flick = this.speed > 7 ? this.strIn * 2 : 0; yawRate = clamp(Math.abs(flick) > Math.abs(yawRate) ? flick : yawRate * 1.2, -2.4, 2.4); }   // front tyres saturate: understeer. Handbrake: the tail swings
     if (this.air) yawRate = 0; if (this.spin) { yawRate += this.spin; this.spin -= Math.sign(this.spin) * Math.min(Math.abs(this.spin), (this.air ? .1 : 2.4 + Math.abs(this.spin) * 1.6) * dt); }   // a crash leaves the car turning until the tyres catch it
     const dy = yawRate * dt, cd = Math.cos(dy), sd = Math.sin(dy); this.yaw += dy;
     const f2 = this.speed * cd + this.lat * sd, l2 = this.lat * cd - this.speed * sd; this.speed = f2; this.lat = l2;
-    const pull = this.air ? 0 : Math.abs(this.spin || 0) > .8 ? rearCap * .45 * dt : rearCap * dt + Math.abs(this.lat) * (1 - Math.exp(-2.5 * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
+    const pull = this.air ? 0 : Math.abs(this.spin || 0) > .8 ? rearCap * .45 * dt : rearCap * (1 - .5 * held) * dt + Math.abs(this.lat) * (1 - Math.exp(-(2.5 - 1.9 * held) * dt)); this.lat -= Math.sign(this.lat) * Math.min(Math.abs(this.lat), pull);
     this.slip = Math.abs(this.lat) / Math.max(3, Math.abs(this.speed));   // 0 = gripping, >0.15 is visibly sideways; read by audio and effects
     const hx = Math.sin(this.yaw), hz = Math.cos(this.yaw), lx = Math.cos(this.yaw), lz = -Math.sin(this.yaw);
     // Move in steps shorter than the car is wide, so nothing thin is ever jumped over between two frames.

@@ -72,7 +72,7 @@ export class Climate {
     let n = 0; const f = w.focus(), INK = [0x1b1d20, 0x1b1d20, 0x23324a, 0x7e2320, 0x2f5a44, 0xd9b23c, 0x6b6e72]; for (const a of w.sim.actors.values()) { if (n >= 70) break; if (a.kind !== 'ped' || a.dead || a.tier === 'far' || Math.abs(a.x - f.x) > 90 || Math.abs(a.z - f.z) > 90) continue; const r = (a.seed % 997) / 997; if (r > .62) continue; const y = (a.y ?? w.groundAt(a.x, a.z)) + (a.still?.pose === 'sit' ? 1.52 : 1.98); this.M.makeRotationY(a.yaw).scale(new THREE.Vector3(up, 1, up)).setPosition(a.x - w.origin.x + Math.cos(a.yaw) * .12, y, a.z - w.origin.z - Math.sin(a.yaw) * .12); this.brolly.setMatrixAt(n, this.M); this.brolly.setColorAt(n++, this.C.setHex(INK[a.seed % 7])); }
     this.brolly.count = n; this.brolly.visible = n > 0; this.brolly.instanceMatrix.needsUpdate = true; if (this.brolly.instanceColor) this.brolly.instanceColor.needsUpdate = true;
   }
-  leave() { const a = this.w.a; this.dust?.leave(); a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist', 'brolly']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
+  leave() { const a = this.w.a; this.dust?.leave(); if (this.w.flair) { this.w.flair.leave(); this.w.flair = null; } a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist', 'brolly']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
 }
 /* shared by every road, ground and wall material (buildings.js) */
 export const WET = { uWet: { value: 0 }, uRain: { value: 0 }, uClock: { value: 0 } };

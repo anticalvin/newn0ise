@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const N = 260, GROUND = { Sand: [.90, .84, .72], Gravel: [.76, .68, .57], 'Off-road': [.70, .63, .52], Road: [.70, .70, .71], Water: [.82, .88, .90] };
 /* how much a car raises: [puffs per second, opacity]. Pure, so node can test it. */
 export function raise(ground, speed, slip, wet) {
-  const v = Math.abs(speed), dry = Math.max(0, 1 - wet * 1.6); if (ground === 'Road') return slip > .22 && v > 6 ? [26, .16 * dry] : [0, 0];
+  const v = Math.abs(speed), dry = Math.max(0, 1 - wet * 1.6); if (ground === 'Road') return slip > .22 && v > 6 ? [26 + 34 * Math.min(1, slip * 2), (.12 + .3 * Math.min(1, slip * 1.6)) * dry] : [0, 0];
   if (ground === 'Water') return v > 1.2 ? [Math.min(60, 12 + v * 7), Math.min(.5, .16 + v * .05)] : [0, 0];
   if (v < 3) return [0, 0]; const k = ground === 'Sand' ? 1.15 : ground === 'Gravel' ? 1 : .75; return [Math.min(70, v * 3.2 * k + slip * 40), Math.min(.6, .2 + v * .024) * k * dry];
 }
