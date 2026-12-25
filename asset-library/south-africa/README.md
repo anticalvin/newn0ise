@@ -186,8 +186,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [152-bulky-street-discards](packs/152-bulky-street-discards.zip) | Furniture fragments, discarded shells and bulky waste | 50 |
 | [153-street-waste-clusters](packs/153-street-waste-clusters.zip) | Contextual litter and cleanup assemblies | 48 |
 | [154-street-cleanup-recovery](packs/154-street-cleanup-recovery.zip) | Collection and recycling objects, tools and carts | 48 |
+| [155-public-sports](packs/155-public-sports.zip) | Sports, training, club and spectator areas | 36 |
+| [156-mall-arcades](packs/156-mall-arcades.zip) | Public shopping arcades and food hall interiors | 36 |
+| [157-public-culture](packs/157-public-culture.zip) | Library, museum, gallery interiors and original exhibits | 36 |
+| [158-public-baths-aquatics](packs/158-public-baths-aquatics.zip) | Public bath and pool venue candidates | 36 |
+| [159-auto-courts](packs/159-auto-courts.zip) | Original dealership, showroom and car forecourt art | 35 |
+| [160-outdoor-adventure](packs/160-outdoor-adventure.zip) | Outdoor recreation gateways, trails, boardwalks and shelters | 36 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5549 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5764 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -264,3 +270,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [The Working Street Wave 24](references/SA-THREE-CITY-STREET-EDGES.md) and [model index](references/SA-WAVE24-MODEL-INDEX.csv) add 239 original editable regional asset outputs: 36 Woodstock main road frontage, 38 Salt River workshop edges, 45 Johannesburg retail corridors, 38 Durban market trade/clean-up edges, 42 street service patina and 40 ordinary working industrial modules. Locally informed representative scene assemblies and clear route/host-placement rules are included; selected static art only, no gameplay integrations.
 
 [Street Waste & the City’s Edges Wave 25A](references/SA-STREET-WASTE-DETAIL.md) and [model index](references/SA-WAVE25A-MODEL-INDEX.csv) add 290 original editable GLBs across six packs: takeaway waste, gutter drift, bins and lids, bulky discard, contextual clusters, street cleaning and recovery. Optional region- and host-aware art, no gameplay integration; keep travel clear, ground correctly, distinguish clean/maintained from worn states.
+
+[Public Life Wave 25](references/SA-PUBLIC-LIFE-INTERIORS.md) and [model index](references/SA-WAVE25-MODEL-INDEX.csv) add 215 original editable GLBs: community sports and fitness, public arcade/mall, cultural interiors, public pool, fictional dealership, and outdoor visitor gateways with actual geometry studies. Match real POI, host footprint, region, grade, routes and existing simulation identity; static art only, not live functionality.
