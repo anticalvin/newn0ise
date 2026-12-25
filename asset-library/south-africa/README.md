@@ -135,8 +135,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [108-wardrobe-bedroom-life-wave19](packs/108-wardrobe-bedroom-life-wave19.zip) | 50 bedroom and wardrobe assets: five populated plus empty shells, doors, separate garments/shoes, bed styles and layouts | 50 |
 | [109-lived-in-conditions-wave19](packs/109-lived-in-conditions-wave19.zip) | 50 domestic activity and condition pieces: pizza/takeout, bathroom care, shopping/mail, laundry and clusters | 50 |
 | [110-interior-style-recipes-wave19](packs/110-interior-style-recipes-wave19.zip) | 36 outputs: six furnished concept room studies and 30 decor/finish modules | 36 |
+| [111-bathroom-worlds-wave20](packs/111-bathroom-worlds-wave20.zip) | 52 bathroom worlds: diverse vanities, hollow basins, baths, toilets, showers, mirrors, decor and four bathroom studies | 52 |
+| [112-dining-room-life-wave20](packs/112-dining-room-life-wave20.zip) | 52 domestic dining pieces: tables, chairs, sideboards, original local meal display, place settings and five furnished studies | 52 |
+| [113-house-entry-halls-wave20](packs/113-house-entry-halls-wave20.zip) | 50 home entry hall models: four coherent foyers and 46 modular storage, coats, umbrella, mirrors and lighting | 50 |
+| [114-family-rooms-wave20](packs/114-family-rooms-wave20.zip) | 50 family room objects: beds, youth furniture, toys, care, reading and three layout studies | 50 |
+| [115-home-work-craft-wave20](packs/115-home-work-craft-wave20.zip) | 50 home-work and craft assets: desks, seating, art/craft, sewing, visual storage and four room corners | 50 |
+| [116-interior-architecture-wave20](packs/116-interior-architecture-wave20.zip) | 48 architectural interior assets: arches, doorways, trim, wall/floor/ceiling finishes and decorative hearths | 48 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 3923 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4225 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -195,3 +201,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [The Backyard Is a Room Too Wave 18](references/SA-YARD-LIFE-DETAIL.md) and [model index](references/SA-WAVE18-MODEL-INDEX.csv) add 279 everyday garden, household exterior, pet, cultivated planting, pool and outbuilding assets. Edible Gardens is split across seven ZIPs (102-edible-gardens-part01–07); extract all seven into the same folder preserving paths. For the orange basketball (PG43 in 101-pool-gardens-wave18), use the Items-wheel design brief in docs; art only, not an implemented item. Combine selectively with terrain-aware Wave17 layout, not wholesale runtime import.
 
 [A House with a Personality Wave 19](references/SA-HOUSEHOLD-STYLE-SYSTEM.md) and [model index](references/SA-WAVE19-MODEL-INDEX.csv) add 288 original household assets, including six furnished style studies, kitchen appliances, 15 couch silhouettes, inhabited wardrobes, gaming corners, and everyday clutter. Select by coherent aesthetic, interests, room dimensions and independent condition. Use the existing plan/ownership/state and actual supported surface anchors; do not copy a whole concept room over actual building geometry.
+
+[Every Room Has a Purpose Wave 20](references/SA-INTERIOR-ROOM-LIFE.md) and [model index](references/SA-WAVE20-MODEL-INDEX.csv) add 302 original models: bathroom, dining, entry, family, working/craft and architectural interiors. Extend Wave19's household profile and physical anchor contract into every room without overwriting navigable room geometry. Static art and research only.

@@ -25482,9 +25482,1911 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "111-bathroom-worlds-wave20",
+      "file": "packs/111-bathroom-worlds-wave20.zip",
+      "source": "SA-BATHROOM-WORLDS-WAVE20.zip",
+      "description": "52 bathroom worlds: diverse vanities, hollow basins, baths, toilets, showers, mirrors, decor and four bathroom studies",
+      "validation": "52 native exact; 4 strict clean, 48 documented advisories; 134/134 exported geometry checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2082896,
+      "sha256": "5b8ff13533b4518f519c953527bd54ef214282e9b7ab0691b600c49555310e68",
+      "files": 226,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "wave20-bathroom-worlds/models/BW01-compact-floor-standing.glb",
+          "sha256": "b34f189afead0a01884a5948440c020f4f7005353d30a083c224b1cda9ee0c3b",
+          "bytes": 79044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW02-fluted-sage-wall-hung.glb",
+          "sha256": "a5158c0c93e5069327fd9c3e798caf275f21ce401b55b6e1282cb90a1f4667b2",
+          "bytes": 103596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW03-double-family-oak.glb",
+          "sha256": "0749c48bb2f5a3bf2351d6181d4c58b4131313ac6b824b8c35d5f5356aeed618",
+          "bytes": 145616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW04-narrow-vintage-wood-leg.glb",
+          "sha256": "76f3485a33f01486973fc60bb78cf6b82e76001e07f7a801f02f8829790c7ccb",
+          "bytes": 110956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW05-offset-shelf-vanity.glb",
+          "sha256": "e16ffdf1babbf907b26824ec6b63c28f5c0b3815bb54068f8fc032c130d522ac",
+          "bytes": 101928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW06-freestanding-pedestal-cupboard.glb",
+          "sha256": "559791e465c04e066cd475c5f3f96aad66b872820305ebc9d02ee9440a5efb5b",
+          "bytes": 85660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW07-corner-triangular-vanity.glb",
+          "sha256": "0b5d440691911db4bedf85cf94137b40a401abf2fb7986d4a58d07ba705bdeb0",
+          "bytes": 61912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW08-round-pedestal-basin.glb",
+          "sha256": "eb13268699dad5b82e0a6a40b08bd9518247e0c19083394c62ba293e1c226bb2",
+          "bytes": 87232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW09-round-white-vessel.glb",
+          "sha256": "662d1aea7b37217e4428df41cb05f847985accca568653d32222dbc388586a60",
+          "bytes": 29600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW10-oval-stone-vessel.glb",
+          "sha256": "52fe37c6190ece5c549b4c60e4c343c7c2fea5b378ec1c5f52e1eec8423feb3b",
+          "bytes": 30460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW11-rectangular-rim-basin.glb",
+          "sha256": "93d75541a1b97d08c58e361b40a2285429a3a74151f5f1e5e8e7aa49e3eec9c3",
+          "bytes": 66268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW12-small-wall-basin.glb",
+          "sha256": "61e2ecf5fd06fd6bba8386df44ebe5a6b0bbb7cd1534711c8486a47d2e3f2b13",
+          "bytes": 51772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW13-coupled-open-seat.glb",
+          "sha256": "c73b526e13046a97d7b65ab8612d3c0889f94573311c1574c6d931f7ee4a9f18",
+          "bytes": 79620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW14-back-to-wall-closed.glb",
+          "sha256": "77b4e66c039d421d34508975d6e8734ea9c781516cab3d11a7d82ec1ed5bdfdb",
+          "bytes": 89132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW15-wall-hung-short-pan.glb",
+          "sha256": "1e518fa5d2ce813de9ef04c413cc609063ec438416fd350a71b1ac8908f3bb5b",
+          "bytes": 66604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW16-heritage-high-cistern.glb",
+          "sha256": "06d7c2a1f199eefba90c9fe309c94aae80edab6980ad9efdb2dc011c4199cc70",
+          "bytes": 79004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW17-oval-freestanding-bath.glb",
+          "sha256": "60fc34447adfcb96834d1f1108383eede419940ccda1b8b5c7a9d6959fd912f9",
+          "bytes": 38672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW18-heritage-footed-bath.glb",
+          "sha256": "592af0dfa74ef143ff837a9041d2b5e547250b150d369ac9d13996bb94425104",
+          "bytes": 76296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW19-rectangular-apron-bath.glb",
+          "sha256": "8fffafa646182d1042baee8ab573755e573162beac0bc32aa704baaffd2b6321",
+          "bytes": 51736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW20-compact-short-soaking-bath.glb",
+          "sha256": "7903c5b03fd3830bba2ea68c6035d90347244eea09fd3822ab591a810cbf97dc",
+          "bytes": 38864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW21-dark-modern-island-bath.glb",
+          "sha256": "d90bf32846c62b9b42ee7d0962cc23ff35f8dbc7b95dc7137240cbf4659f0a03",
+          "bytes": 51860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW22-compact-square-shower-tray.glb",
+          "sha256": "897372365bf60f9c820376e07552c85245adbc330658cd1984b7715798b45874",
+          "bytes": 23192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW23-walk-in-fixed-screen.glb",
+          "sha256": "757a60806d4309c05c1747c72dab93ff016947d782d79a1681f6995f988db9bd",
+          "bytes": 19092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW24-l-return-walk-in-screen.glb",
+          "sha256": "a3e235c287fb6fcfac85a9d48b679e9dee9dcce235441478a3fd2d2f8675d761",
+          "bytes": 37580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW25-open-sliding-shower-screen.glb",
+          "sha256": "603b59701ed1ad241a29ee5cebcd613c2421cca475b7ce32638a4b182643941d",
+          "bytes": 34064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW26-curved-quarter-shower-screen.glb",
+          "sha256": "5fbd4da5752a806631917b11540f57655c44ecace3583c9dd490e5f2bd958456",
+          "bytes": 93040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW27-shower-curtain-open.glb",
+          "sha256": "35d324669ed9cd924b0f1e6d153058353994012ac7f55f93188af51100728f4a",
+          "bytes": 195304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW28-round-oak-mirror.glb",
+          "sha256": "7799ece45f96de057b9c9d437564e315aac3e6d742e0062323ea64dc83e70a9b",
+          "bytes": 20280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW29-upright-rect-mirror.glb",
+          "sha256": "b4504bb781d701b6f27d38eb15ec901cddd921da51c4b66727bbc60530ce0ea8",
+          "bytes": 7984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW30-arch-top-mirror.glb",
+          "sha256": "f1755dc22e5b0210cdd810c9c99b09299ddb6cc5db170ff1024033c4d7c9dbec",
+          "bytes": 23096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW31-wide-mirrored-cabinet.glb",
+          "sha256": "bd8e8305afff576b7bbdd860a4ee92b09f485d44d772d91ec0158727f81f9064",
+          "bytes": 26676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW32-double-led-look-mirror.glb",
+          "sha256": "9c8af4300881ec555bf5b0fee66b6c247d6b24786e81e483123a3511e526f0e2",
+          "bytes": 30296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW33-mirror-shelf-display.glb",
+          "sha256": "b9cf46b32a03a5a462134225460ad16cbe81ca24feb804ebfe865cd6a8a259fa",
+          "bytes": 15540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW34-short-mono-fixture.glb",
+          "sha256": "722fd231671438b5825b4b165c20172fa10c9f32f5081b0043c7efb45f560a9a",
+          "bytes": 18672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW35-arched-bathroom-fixture.glb",
+          "sha256": "1f84ed6b0116b4f8356a56bf110a36bc72e26b1ebe02cda2fb3219512820a1c9",
+          "bytes": 26808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW36-traditional-cross-fixture.glb",
+          "sha256": "ad4792b69d5ced6379d264c5be1fd50a6e298198fdcb38157f763ecddcb132a0",
+          "bytes": 40268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW37-twin-towel-wall-rail.glb",
+          "sha256": "4a9d50afa5db533019cdd1a176d3709221af1d8c7479a5aa55501361286617b3",
+          "bytes": 31368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW38-single-towel-ring.glb",
+          "sha256": "b4792811af445fa39a24d2b34dbd6a23afed55c7b67adceacee0da0a0c159cd6",
+          "bytes": 38060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW39-ladder-towel-rack.glb",
+          "sha256": "9f4ea4adfed3e1c33ad81366ad5d7ca5c98b32e7829a48501b75d03295dadd29",
+          "bytes": 31932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW40-open-bathroom-shelf.glb",
+          "sha256": "4d31fc7c66f65572c32d6d2452c06b41b97b6e2353ae8f817cd15c32840e2ab3",
+          "bytes": 70340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW41-covered-bathroom-hamper.glb",
+          "sha256": "0331b1bd5681b376d1013eceb95c183ed9d630e804c8363ccba19b4862312949",
+          "bytes": 308004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW42-round-woven-bathmat.glb",
+          "sha256": "32573a2f540167c100d240c69318f416167fe9c33df169efc21195468637de5f",
+          "bytes": 198508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW43-ribbed-runner-bathmat.glb",
+          "sha256": "c50c61034fa0b0b5e791579d437e95b4028b806ed585e1babc9d7cfdae0a3542",
+          "bytes": 59904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW44-towel-stack-and-rolled.glb",
+          "sha256": "35922f996ab9b261106d876f65e0768c874d478d42b9b378cf3a18054bc561eb",
+          "bytes": 31764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW45-bath-side-tray.glb",
+          "sha256": "317c5161d056af50dd3f6c6f1cf1fd26d26f1ba9010567a6e4e84a1d2fbc7bfc",
+          "bytes": 31644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW46-bathroom-wall-trio.glb",
+          "sha256": "f8eaaa937bf0bc0ff98504a560c7da20477b1a54178db86e62953fbbbbfa57b9",
+          "bytes": 40784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW47-compact-apartment-bathroom-study.glb",
+          "sha256": "4521963c19624ae0e9aa62fbfbd120a2195c3fa1e692f5ef9be2f1ca40ebe30b",
+          "bytes": 370516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW48-older-heritage-bathroom-study.glb",
+          "sha256": "054332883cc9d95e147b9e9fef58fa9cafe8bfef391a7e30c1653671266e4ff2",
+          "bytes": 547048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW49-family-shared-bathroom-study.glb",
+          "sha256": "3eaec913fa0f762bdba7f98a3d457c3a7310eabbd080d9dd98bcca85f0bbabb6",
+          "bytes": 498672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW50-coastal-premium-bathroom-study.glb",
+          "sha256": "d75ee66ae799fd78ce246639cc223bb7b9624b84a82c848a6f603af6eb789349",
+          "bytes": 569992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW51-rainfall-shower-wall-display.glb",
+          "sha256": "6702bcbf9a406c56a2b4d717889188fa1e3e25ec5488c31f165ec878d4629f51",
+          "bytes": 32460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-bathroom-worlds/models/BW52-bathroom-cleaning-brush-stand.glb",
+          "sha256": "279ac96d6e7f43467fa6ce6ad1bafbf141b039f6975414ec18f7c9ebb8e4062c",
+          "bytes": 34212,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "112-dining-room-life-wave20",
+      "file": "packs/112-dining-room-life-wave20.zip",
+      "source": "SA-DINING-ROOM-LIFE-WAVE20.zip",
+      "description": "52 domestic dining pieces: tables, chairs, sideboards, original local meal display, place settings and five furnished studies",
+      "validation": "52 native exact; 3 strict clean, 49 documented advisories; 128/128 actual geometry checks",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1978759,
+      "sha256": "e6fb2b76bd9aecd69abdacfb2d7ca7c52831257c5d70219620f7aa2f4cd138fd",
+      "files": 224,
+      "glbCount": 52,
+      "glbs": [
+        {
+          "member": "wave20-dining-rooms/models/DL01-compact-square-breakfast-table.glb",
+          "sha256": "049ec695252d7f9aa868a9dbd44efa98410ee809225dcfedcf436a0bbf5d049f",
+          "bytes": 33712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL02-family-plank-six-seater.glb",
+          "sha256": "0d0d68942407f8acbac66191558c68d01fa001545e4e2fc98def02c765f0782f",
+          "bytes": 39400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL03-turned-leg-heritage-table.glb",
+          "sha256": "62605217a24f436d54262bd05033c969c81b088aa22724026417aa1781f22be4",
+          "bytes": 45956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL04-rounded-cafe-breakfast-pedestal.glb",
+          "sha256": "4fe1b488f8766a80985b9163d4c37a04f9a2bf8e7b8b13f60046513ba8219985",
+          "bytes": 23256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL05-round-tripod-dining-table.glb",
+          "sha256": "de7d28b5b4fcd98d5b6f7cecb321757caa1f47a496a30f24ce323fba88aec654",
+          "bytes": 14204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL06-industrial-steel-frame-table.glb",
+          "sha256": "74aa7b2a5b1cfb65b01bb87840cda2781e87a9f04acc3a0dd0848f654b042e86",
+          "bytes": 33856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL07-paired-slab-table.glb",
+          "sha256": "f6b18e9d8b1d683b9978321746117cca42b89a1f8afa158ca736ebc4d66a89e5",
+          "bytes": 22652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL08-black-trestle-table.glb",
+          "sha256": "ad89bac0a5edae64d233260a3c0a4de632336d1b5fad8a2744e4d87d721c7b57",
+          "bytes": 30240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL09-oval-ribbed-double-pillar.glb",
+          "sha256": "e8899865c024b6e458196f97077085e2a1e1c79d3f0d86f3a91ffa768b19246e",
+          "bytes": 91208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL10-hinged-leaf-visual-table.glb",
+          "sha256": "b0586500c4b02acb9912ccaec22cad5d7ba7356d7744fda83d7a43a7dba54f52",
+          "bytes": 56360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL11-pine-ladderback-diner.glb",
+          "sha256": "97b93848bf1cc94771b958e9d768a775856f1852ab487e4d1080916ac5e7aa27",
+          "bytes": 37368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL12-spindle-back-dining-chair.glb",
+          "sha256": "e5e3c9092d0dc0b7a423dc2eaed350314f0a4000c7f05c72b8b22275e99cfbb0",
+          "bytes": 30632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL13-upholstered-fabric-diner.glb",
+          "sha256": "4917f20bd1e1edd5e7e50ed799adf05b1a121de6da378e91de5506adf141a2ff",
+          "bytes": 31888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL14-curved-bow-back-diner.glb",
+          "sha256": "25ea393398fb649f6df24e863b5bcb317565ff6c6388255f63387b4515600e59",
+          "bytes": 33076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL15-simple-painted-openback.glb",
+          "sha256": "62ed84d5d77a0caef55e28fc8af7dab3e8d706b75c08eeb167ea178bea9b5817",
+          "bytes": 29968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL16-woven-seat-dining-chair.glb",
+          "sha256": "bfc3ef8496f93b33ffb35767d58964ff6dfd11af7ea1b0cd2b7139380728c20f",
+          "bytes": 238848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL17-cantilever-metal-seat.glb",
+          "sha256": "dd71cf491759152e7de569a96ba006c5fba6e96edfdc6787c6b68d4b7d8af3f2",
+          "bytes": 40712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL18-moulded-shell-chair.glb",
+          "sha256": "15156a364f74444087cc59a81df31b5323bfbd7be90139f18609c9cf151d3e1d",
+          "bytes": 27764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL19-wood-bench-dining-seat.glb",
+          "sha256": "bb2dd0e732e77ad62633717c8ca8da66a70bb284296c4e99dbc5b7724610c0ac",
+          "bytes": 15376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL20-backless-woven-dining-stool.glb",
+          "sha256": "5a1eebe6c534f1c9b284170037eb633cd9c75de92161e6e36993c3d50d5377ab",
+          "bytes": 106080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL21-low-fluted-sideboard.glb",
+          "sha256": "d611077b52310f2307f02e237dc35e6cf48b22df2c26f8a1aa6bc957810acfae",
+          "bytes": 167980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL22-painted-family-dresser.glb",
+          "sha256": "7a2e4814c1075b06134234571821467c7e0b22ab6adca00ae9a82c7987280865",
+          "bytes": 48840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL23-open-crockery-buffet.glb",
+          "sha256": "997b05727a0cdbdddceafd08d05d77642ad4b8fbb59f2de3c63a58f72d6430d7",
+          "bytes": 69488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL24-three-bay-drawer-buffet.glb",
+          "sha256": "90d68936515a2db1620b06c2149843c0a15568d5f3b02f21ea25f7e1044a316f",
+          "bytes": 100600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL25-woven-rectangular-place-mat.glb",
+          "sha256": "85d45fcbb20dc9343b92a6d94bf606532610dc816ae2723189f71cc43cb39f25",
+          "bytes": 37628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL26-braided-round-placemat.glb",
+          "sha256": "bd96ecfc997d5198f1234a034f426d0c05c6b2e25996d917dcde3682aa2deef2",
+          "bytes": 291788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL27-striped-dining-runner.glb",
+          "sha256": "2d723a3ac888fa54d0669d1d19abdc6b05c0ab381d06e50fc8df794d898e7c7e",
+          "bytes": 100340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL28-folded-napkin-and-ring.glb",
+          "sha256": "01d790675c042ca129836f0d29d2850d3a4c42239421dd38b232a465302c19d4",
+          "bytes": 22640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL29-striped-cloth-napkin-stack.glb",
+          "sha256": "85b0c2729947dd3f3f90182f4b1ad2911a66100a573cd74ab590e916d5b5d549",
+          "bytes": 23140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL30-oval-stoneware-serving-platter.glb",
+          "sha256": "1c6f94d9c76dc3339a2fd9ca633f7b05b648be572e551fc3239a43e4baee6c01",
+          "bytes": 17136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL31-divided-sharing-dish.glb",
+          "sha256": "46b99ac24fcd624c23c42dda3dc6f361b38db611a401fba73bf881cb33a7fb13",
+          "bytes": 63664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL32-pedestal-cake-stand-dome.glb",
+          "sha256": "215d4479476e8f39567c937911aea69e78dd5989370a84eedb9cb8273ce83de0",
+          "bytes": 42652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL33-stone-carved-salad-bowl.glb",
+          "sha256": "900f5b1e887d81dbdc121fef7dd97837e4593d8f692392a75f49c679498abea8",
+          "bytes": 17556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL34-stacked-stemless-water-glasses.glb",
+          "sha256": "662d12317f83f13ca1235c251181ffee02610eec5dfb341b3d0b58b82808ddb3",
+          "bytes": 65572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL35-simple-place-setting.glb",
+          "sha256": "4673d57300e3aab627f668e0940e170421bd9889fa8dcdd386274e18c5adb21f",
+          "bytes": 95984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL36-seven-colour-sunday-plate.glb",
+          "sha256": "17aee3d34f309be20472840bf3fb02856bd34c7f55f049b634641325caab9e28",
+          "bytes": 73160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL37-samp-beans-serving-bowl.glb",
+          "sha256": "1531e438599a4150e4c4a75c57672fdae542b2dd0ab9932eae116674657e8c5c",
+          "bytes": 201360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL38-malva-pudding-and-custard.glb",
+          "sha256": "e109ef4e1a909afb28c2a0dda162ee3220f76ba4a8b6a1c49991c6ad69753c10",
+          "bytes": 33132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL39-magwenya-jam-plate.glb",
+          "sha256": "2d96c824f27a0dd43f108368d03e2ba9bab54308aa6ea3d4d62e2fa59d9dd224",
+          "bytes": 50200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL40-curry-rice-shared-bowl.glb",
+          "sha256": "273bcc8e8147dd9e6684214e6f1f9d55b5f8e96b4bcb14aed8fca94435cb26b7",
+          "bytes": 118000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL41-atchar-condiment-trio.glb",
+          "sha256": "18f357c8c9b964f93e2925907c760fca6ded09f9d0260433d906a09230c40d77",
+          "bytes": 88272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL42-roast-butternut-family-dish.glb",
+          "sha256": "7bc2be40e7ecf420957b4d6e6b9db753afd857f3b4ddb6d07b50a976bc6b74b0",
+          "bytes": 109956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL43-tomato-bredie-casserole.glb",
+          "sha256": "0cda6616dfbb1edabfc016e6f1a8a8ffe498e3d6eac5e00acecf801ef5c304ac",
+          "bytes": 155532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL44-fruit-salad-dessert-bowl.glb",
+          "sha256": "84ff0ff53045193c7154750f22599d00a4d1b1334e4c17e2aaeb72c8e838d863",
+          "bytes": 99036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL45-shared-breakfast-rusk-jam.glb",
+          "sha256": "e88f1dd8f28c4ae6856d3df1122c29bfc23d648ad6a15afdcaf00766131ee2ee",
+          "bytes": 78092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL46-small-breakfast-pair-study.glb",
+          "sha256": "76925451ae2ea1151eb9ccb4fccdd81642a085af0037d6e4c13c1ca1b64a3943",
+          "bytes": 290576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL47-family-sunday-table-study.glb",
+          "sha256": "e4d6f481670e733af7e107c603844f5a6afc56367652e6cd2ba8bc72ecb1aff5",
+          "bytes": 828124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL48-round-everyday-sharing-study.glb",
+          "sha256": "a0d01e27f8e53f928cb3ead944b0c307549c49fd6a0a486a02f452d632d01cfa",
+          "bytes": 595608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL49-formal-oval-entertaining-study.glb",
+          "sha256": "edabad6933e61ea30177c32015ed4ec4e10cc2a96f8adb0f42913335af15f969",
+          "bytes": 506184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL50-mixed-bench-dining-study.glb",
+          "sha256": "c5bbedbbb24a62a7630d4025d56e8cca7c60cc87d5dcc531db6733a325831133",
+          "bytes": 748816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL51-single-petal-dining-pendant.glb",
+          "sha256": "cb5bf433143378c59d1ab856c229d357dd1440c14f2a03f43de901dc1f61fbe5",
+          "bytes": 35556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-dining-rooms/models/DL52-three-shade-dining-bar.glb",
+          "sha256": "fb2a24e7b80ca7804ff3c176a7f6947bfaed81d0262faae7699abd00e5ea6eca",
+          "bytes": 51636,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "113-house-entry-halls-wave20",
+      "file": "packs/113-house-entry-halls-wave20.zip",
+      "source": "SA-HOUSE-ENTRY-HALLS-WAVE20.zip",
+      "description": "50 home entry hall models: four coherent foyers and 46 modular storage, coats, umbrella, mirrors and lighting",
+      "validation": "50 native exact; 1 strict clean, 49 documented advisories; 420/420 floor/ingress probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2322214,
+      "sha256": "5cac058d469dfc1b6cac6035d2fe402fc6c23159f6c20c59aad0eeeb2801a1dd",
+      "files": 223,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave20-entry-hall/models/EH01-compact-entry-study.glb",
+          "sha256": "a73e85cdde08702d187446c869f9f79a0882f18c535033f11b093b5195bb60cd",
+          "bytes": 833840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH02-family-foyer-study.glb",
+          "sha256": "1eef61a73045859dc1cc2dbc5a5f3b82e028d1020ef14337333ddfaa562eb610",
+          "bytes": 377892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH03-urban-console-foyer.glb",
+          "sha256": "5557a2de495706f10ccd109a66e66d629dad6d237af9216cd9492db996316eb4",
+          "bytes": 448500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH04-narrow-hall-study.glb",
+          "sha256": "3825f1bab938e393d0cb5fea528a0d57d7b3ef4c3fab91e0399e6122b6daa796",
+          "bytes": 583332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH05-bamboo-two-tier.glb",
+          "sha256": "bd93113648511d4a10ce1ce6f869c1c914d95f0679d05e0afbcd57be1d5fb668",
+          "bytes": 290480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH06-metal-four-tier.glb",
+          "sha256": "34bdb345ddeed8b9be560a218e1384656e085235caa30763986724966a11bdab",
+          "bytes": 278160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH07-painted-cubby-shoe-store.glb",
+          "sha256": "89f70ed953bfd07b10b8ff884b4ccd172d4db47c7e683d3398c341f41ff23349",
+          "bytes": 111780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH08-padded-shoe-bench.glb",
+          "sha256": "dec50d2c04ba5e42e8843383065b613432a89f1015bfb70da9244281067fc713",
+          "bytes": 297956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH09-open-cubby-bench.glb",
+          "sha256": "627998883e202f400226ff2bf5f44022b9ba578c09acbfe29780e03bf4c89d42",
+          "bytes": 22564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH10-narrow-wood-seat.glb",
+          "sha256": "597ce5d94dc225b042e32a3b0abd80cc7b4c0e4ae277e57c7be90c8f5b653a7f",
+          "bytes": 37480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH11-reclaimed-timber-console.glb",
+          "sha256": "01da17a0af75f97ba12564c466fad5d2d2af336f9cda265090eab4062fb036da",
+          "bytes": 26176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH12-slim-metal-console.glb",
+          "sha256": "d861e695e21ef8c7d4816193a8fb9c38e7d7542dc61b4c543bb08457e4811360",
+          "bytes": 44936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH13-sculptural-side-console.glb",
+          "sha256": "c09e53aa8f95f52f5d9ef8da14f278d569f0785c868e5df7d29fbe86bfc8f579",
+          "bytes": 15188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH14-hall-drop-tray.glb",
+          "sha256": "f48ff879f800f382749060efd964e69508ba65001d8e41b4cea1d7269c3ab38a",
+          "bytes": 30104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH15-natural-peg-rail.glb",
+          "sha256": "429f376bcbb2fddc3e6bdcdb04cf8cb86b05c84ce5c03547e5c76da2165c39b1",
+          "bytes": 42820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH16-metal-hook-strip.glb",
+          "sha256": "5ee517e7c9a90646f082d4f8fd29b47fa898ffcc799630d592cae7bd9db3bfde",
+          "bytes": 45164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH17-double-prong-brass-rail.glb",
+          "sha256": "825820cff01e565e58386435cc16e09c6eeb49001057774bccc2b9deeeb53203",
+          "bytes": 55672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH18-standing-hat-coat-tree.glb",
+          "sha256": "8380ac914598120101dfcd098e5ddf1c6e6216929c679e6c4d994b059fd21792",
+          "bytes": 68624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH19-freestanding-hall-tree.glb",
+          "sha256": "c4f6b8eac9ee8ef08814042310afd6f35839d6dba79053343c0aaa3b1ae36053",
+          "bytes": 165140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH20-hat-and-peg-shelf.glb",
+          "sha256": "2a965d329975534ef52d76ad35e2a79e299aff1ea18afed7832415a8625e224e",
+          "bytes": 53920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH21-ceramic-umbrella-pot.glb",
+          "sha256": "2cd84fe08a7db0dd938e8519fb2b41246c4a9fb51042c91adff7507a64ddcf0d",
+          "bytes": 57644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH22-round-umbrella-cage.glb",
+          "sha256": "0ba23dffb125a77549bd41b6fc867dab3a32b459fb7fab38ae7599ebf962a0af",
+          "bytes": 114788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH23-square-rain-stand.glb",
+          "sha256": "abf1c46757b4f12dc4247e2cac295535950ee24a91cbe23e302b5d4dfdf1ad97",
+          "bytes": 48064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH24-walking-umbrella.glb",
+          "sha256": "1f28c2c61a09cfc1833766597cb6b2260fbda44caa519423f2701bbc1b4426ec",
+          "bytes": 22200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH25-short-folded-umbrella.glb",
+          "sha256": "06c346bba6cd14d067f4bed4f136ee0c0bff15567089c6dbd7964cefda95205f",
+          "bytes": 7632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH26-timber-rectangular-mirror.glb",
+          "sha256": "a233a15e26e3d0a39fbb23bd03fcb91fc6d939c201b9aab8a85c3113bc868c7d",
+          "bytes": 19032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH27-round-brass-mirror.glb",
+          "sha256": "29059b14de9d3674a0a3e38b9b855d7732dfa64645cf92724c483b0423a3a7aa",
+          "bytes": 36468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH28-arch-rattan-mirror.glb",
+          "sha256": "84ea0b034183b0ca5f77696a18e6bc91ee64cc245056941d17fe2083e320d53f",
+          "bytes": 36012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH29-three-panel-hall-mirror.glb",
+          "sha256": "a15e57652789372b903d9081d47cbdcf2490c68fddf31763f27fabe69003d237",
+          "bytes": 55972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH30-leaning-tall-mirror.glb",
+          "sha256": "1240b2cfb6c1dbc63888a0df6fd6564e4ea5a97850fb606301b1b619d4880eb6",
+          "bytes": 43888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH31-woven-stripe-runner.glb",
+          "sha256": "0478018c4bbc762c94a5f94a1ef962029b860d318ba4e36da94fc15b3a09f593",
+          "bytes": 44976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH32-diamond-pattern-runner.glb",
+          "sha256": "0cc1e283c607a25d0942538658988df7267816f1c2e87b5c9dbd755d27e38ee5",
+          "bytes": 74704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH33-long-narrow-pinstripe-runner.glb",
+          "sha256": "c1b9d1fb69f8fc507ec234b85f73210e4ac1deaaec4282d86f00a4ae2e5b2849",
+          "bytes": 44988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH34-reed-fibre-threshold-mat.glb",
+          "sha256": "5d31f381cb6525df72102f84c167ce3d28e7c642f6283a39c985583064be56fb",
+          "bytes": 226544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH35-semicircular-entrance-mat.glb",
+          "sha256": "884805483c82cd59092cf5e917237069556beada71b9facb4617f3f97f790c1a",
+          "bytes": 9188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH36-open-woven-hall-basket.glb",
+          "sha256": "4dbff7483e56b0c3fd83315064c4eccb65b92502983ff58c3a1dd9c115fbe9f7",
+          "bytes": 146556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH37-handled-tall-basket.glb",
+          "sha256": "2b8aaf910f0029934793308269d48c4e9f31619fa7130267a8cd3c1b9c60b9d3",
+          "bytes": 170948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH38-rectangular-entry-basket.glb",
+          "sha256": "3d908db0ac4ec14b4043c4b3f5ba042eb6e16526d8c438e50bf708af3e748e37",
+          "bytes": 137300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH39-hall-post-organiser.glb",
+          "sha256": "5fecac6ffe4ffcf4e1e81fedef9d852a1286121ccd3aad23acbb5cb6394b6c83",
+          "bytes": 30140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH40-cloth-handbag-and-scarf.glb",
+          "sha256": "832c8bdd5acf48a42b95acc8b033fdb7e618f93f5e8eba82efef50eeb3fbb2e9",
+          "bytes": 32860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH41-metal-shade-hall-pendant.glb",
+          "sha256": "4186939d7040e6606c6808a213c76e1b25559b374af1cf60f14b2a43c0cd452f",
+          "bytes": 33964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH42-opal-globe-hall-pendant.glb",
+          "sha256": "8458e7fa38dcd5a550eb31cebb253c640d78c0bd3b076013ea3b915fa8da37d8",
+          "bytes": 23488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH43-woven-cage-hall-pendant.glb",
+          "sha256": "565c75f4ba14af861dadb7f1a82d17128e2146a9c0380db0fc6f24f25c9c7ff6",
+          "bytes": 98472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH44-arched-opal-wall-sconce.glb",
+          "sha256": "3bad523021663ae27649c26c88cf827f4edf6154a2f8a98a910a60e932a8b966",
+          "bytes": 18188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH45-textile-shade-wall-sconce.glb",
+          "sha256": "6fa1c43dba1139ed066d41aae9e9879e931715142ef2e38da4e2aca0163996b9",
+          "bytes": 24984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH46-vertical-wall-lantern.glb",
+          "sha256": "e7a8a8726cee24667ba1e7e42cb9a30eb4f2c82d0fef6ec6243f9db61d1e2bb0",
+          "bytes": 11632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH47-corner-landing-plant-support.glb",
+          "sha256": "59d0abe4d36fee043e0426eff1e4ca59e9527a33f3a9f8304ba16056f7e46570",
+          "bytes": 77232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH48-stair-landing-console-shelf.glb",
+          "sha256": "96fa29722ef45d35008b102338aabc9b78bd4ce6cae8d8082f66be9abbfb3b45",
+          "bytes": 28680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH49-geometric-hall-art-triptych.glb",
+          "sha256": "0ba77560b629471d4bf24dde002ed1482d588f2f4e878a8006ae9221eb4bd78b",
+          "bytes": 56540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-entry-hall/models/EH50-hallway-carryall-return.glb",
+          "sha256": "27d4264e8ecf462d914d470b796f8b7f7df84f4950902683252d3722a5c2b70e",
+          "bytes": 242284,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "114-family-rooms-wave20",
+      "file": "packs/114-family-rooms-wave20.zip",
+      "source": "SA-FAMILY-ROOMS-WAVE20.zip",
+      "description": "50 family room objects: beds, youth furniture, toys, care, reading and three layout studies",
+      "validation": "50 native exact; 1 strict clean, 49 documented advisories; 270/270 floor/headroom probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1253243,
+      "sha256": "e3f7029b6b3cc805285bd7faad0472f15ec0768b797bbe8d6460282e7823ff4a",
+      "files": 216,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave20-family-rooms/models/FR01-pine-low-daybed.glb",
+          "sha256": "8ffe35b95b2f1fbf2151acb7fbe33707dc39fc667ad63ec78bccaef4921132b6",
+          "bytes": 38384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR02-two-tier-bunk.glb",
+          "sha256": "0b087487642b4d3e9b03ef31f26ad440311f816776e84c45524d23fc4abf208e",
+          "bytes": 96996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR03-floor-reading-day-mat.glb",
+          "sha256": "3f34ab434a72deff750a0c1a08f38ea791fb082f3078adda54a1287c33263057",
+          "bytes": 19180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR04-slatted-cot.glb",
+          "sha256": "9cc73d7faaa852ab967f004554afb80fdecd7bcbec1d71cc1d9c17fc587a7dd1",
+          "bytes": 144964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR05-house-display-bookshelf.glb",
+          "sha256": "e9e39e510d24523fd76f17f371fa455aaad34e30436e34b272ac254d9614a844",
+          "bytes": 83712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR06-low-cubby-unit.glb",
+          "sha256": "1e4cdcece6308c0e71904fbb178a50705cb9430c193f305afabfca71ffe42f77",
+          "bytes": 126724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR07-trapezoid-toy-bin.glb",
+          "sha256": "a2d2fda72b74c912282afb638cc9ab923443c07e05a8586c830f7638503e509f",
+          "bytes": 160076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR08-toy-bench-lid.glb",
+          "sha256": "c2584c02435ed91bb3af9199102096274d3bf1e24dc812bbeb5cd55bb8a9e8d7",
+          "bytes": 15496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR09-open-face-book-rack.glb",
+          "sha256": "8a75a7f1751d001e8a1ba6a8ed460a764f7c06f7337fcf9f0702fdffc9ffec5f",
+          "bytes": 67756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR10-open-suitcase-toy-bin.glb",
+          "sha256": "23c22165b3da89de4941e976cc0b2410e87da99497cbe0fe673620b08e8c92b6",
+          "bytes": 44836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR11-junior-study-table.glb",
+          "sha256": "f5d2bb6f546ee2d2c7fcf7ff5fdb983bf953e5d59827129c81e81514f8c44911",
+          "bytes": 26352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR12-drawer-study-table.glb",
+          "sha256": "23500c7b32575e74a8cb17cb6c141f74cf49cf6f3135e4cde9e9392f2020fee2",
+          "bytes": 48876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR13-adjusted-height-study-station.glb",
+          "sha256": "6e5d6b8a45373926e455cb58c74386fab05a9d87ae99921d59a45e2f019739ab",
+          "bytes": 19164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR14-junior-chair-plywood.glb",
+          "sha256": "d66a529553b2d7de595b1de1751fca6eb5879fd8dc6242fc90eb4bb21c0c0f5e",
+          "bytes": 30060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR15-classroom-worktable-chair.glb",
+          "sha256": "0b79210568c9d1d4add77cf4e39a1aa6e4a14b4cca002cd314953c2bafca4293",
+          "bytes": 14416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR16-school-satchel.glb",
+          "sha256": "cc94be2dfd55040472ce61d97ce7580f2a6cac2f85eca43d2aee29e0d3200c62",
+          "bytes": 43168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR17-pencil-case-two-zip.glb",
+          "sha256": "7939fd7792723b2f216c7380a4358f9dda369b911174ebdd204becba32b6524b",
+          "bytes": 11820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR18-workbooks-ruler-set.glb",
+          "sha256": "de4d05545e185f26c62fc5880f7d52d120430bdb15eba24648938874642b5d3b",
+          "bytes": 45252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR19-homework-pencil-pot.glb",
+          "sha256": "40ff4e78ded195e40e718a7f087ce008ff910cb99e929cccd63af00e1d89bd48",
+          "bytes": 36032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR20-soft-bear.glb",
+          "sha256": "b1d7b96ec0c9499db3f735b161d31f34b4890822238c00498c990585e54432c0",
+          "bytes": 70264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR21-soft-rabbit.glb",
+          "sha256": "bda12c99861e0b9893ad64b2ba0345742138c0fd15eae932e04a63cd8d3ad234",
+          "bytes": 69596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR22-wooden-shape-sorter.glb",
+          "sha256": "82d78fc618c9a33ea9782b2131c0ad2b45d7c33b92323f75ec5faa7fcf7cd80c",
+          "bytes": 45012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR23-stacking-ring-tower.glb",
+          "sha256": "39641baa9424b8933709ea35c747e727d4dfe8c1e670f6ba29801abaf0210768",
+          "bytes": 93972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR24-stacked-cup-play.glb",
+          "sha256": "29c4de97bdba222f93643ef3978ae51039e288c8fcd508a609ccd856498241fc",
+          "bytes": 31416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR25-wooden-train-toy.glb",
+          "sha256": "9a756fa8dca955f2bacbb1f31a213539bd777fd56f446fea3af742420f281fa7",
+          "bytes": 76388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR26-wood-car-toy.glb",
+          "sha256": "1655df5ad54e54284c4b2e67411ed99ec896b32e6004b504066ef22f82a0ec90",
+          "bytes": 36248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR27-toy-kitchen-set.glb",
+          "sha256": "fbaaca337eefea3b246ab96e9cda68dbee25c9ee67bb8eb7549544809c354d7c",
+          "bytes": 37076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR28-wooden-abacus.glb",
+          "sha256": "2852f6debb7a1e506442167dc45c2c50ced08a760155eec6ea1efa9efa263a87",
+          "bytes": 251960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR29-jigsaw-board-landscape.glb",
+          "sha256": "6c77e3b3de07ecb9e575bb55b4ee598cfc3e874309e81bbc9e0200f82a1e49e8",
+          "bytes": 24960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR30-foam-shape-mat.glb",
+          "sha256": "d2c203a275d1e1e7a36ef557ab2c56a65820b9b398613e1ae9ea0d7b0548d278",
+          "bytes": 37724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR31-open-board-game-geometric.glb",
+          "sha256": "bdcae9c6c50f66b7dc8ae759304281f088ff3acd637b0c637462e65777cec27c",
+          "bytes": 114324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR32-domino-family.glb",
+          "sha256": "23d436e580bf55ae5ca8ad8f70d2fa732cdd2787f742f6ef398908eeb9cbced7",
+          "bytes": 67420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR33-story-time-miniature-cards.glb",
+          "sha256": "b15ffc17ea72867a3eff5dba0853aeaf67017cd110734f9360f3955355e12b42",
+          "bytes": 28712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR34-small-toy-rocket-model.glb",
+          "sha256": "1bcba92450edf536644f523306ee7c48a42de944f37b8c1ddd90b5b7f3bb43d1",
+          "bytes": 31184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR35-nursery-change-dresser.glb",
+          "sha256": "929c01571ec1ca0e943f65cb2a231a6544a0c32de85e8f9ed56fbccf2bac339f",
+          "bytes": 34132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR36-nursery-rocking-chair.glb",
+          "sha256": "4cedcbaec69d15de315f0362691aa4e6194cd553e3529df2c09e734f71c41fa5",
+          "bytes": 57936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR37-soft-nursery-mobile.glb",
+          "sha256": "46a456c94e4ca406af1c96ee84aab9384e7fca49133795824812f85ab2f12558",
+          "bytes": 45788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR38-woven-toy-basket.glb",
+          "sha256": "953950fda4ffe29d9756372564783b3a235ce1ca677606278c92b5e7618f8bc9",
+          "bytes": 223256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR39-nursery-soft-bedding-bundle.glb",
+          "sha256": "351dd25b9191d8450b77226fd7700e5a773f545e7a0907cc2ce2335328aabed7",
+          "bytes": 59260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR40-small-night-light.glb",
+          "sha256": "7b36e2a549152309d773ec9a9b7c2c57583e7ee83b9d22e7f3798d338ee69ed8",
+          "bytes": 27856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR41-bookend-pair.glb",
+          "sha256": "ba701bf3d11ae2950628e5d42faa9085642825850ae2522f0093b424e41addd2",
+          "bytes": 40704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR42-little-storybook-open.glb",
+          "sha256": "2cfb510e64f683786ac9726d7adc25f5a2d4cb98a5bca37a3d64583fc55db689",
+          "bytes": 22628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR43-school-art-drawing-kit.glb",
+          "sha256": "deddcdd77f1c7b60fb718ce269e7ba859bf2b3ca3ccaa9784cc5732fa4795ed7",
+          "bytes": 49584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR44-sports-duffel-child.glb",
+          "sha256": "1ee22adb2969a39968e00f6ca0a0c49fee86e245504bd9b47cf16b12983762bc",
+          "bytes": 32244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR45-sports-shirt-laid-flat.glb",
+          "sha256": "e1f21d9f505a45eb4eb3670fa671d94032b38ec05bf82f83392ea1a622f1ca7d",
+          "bytes": 7124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR46-drawstring-block-bag.glb",
+          "sha256": "c543c9698e10e2331209f9d6562004a290a873be72325389f47d0e2dd71c7749",
+          "bytes": 34136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR47-wall-decor-geometric-growth.glb",
+          "sha256": "573f21340cb320c4b55920dfda1a691e4c7b77880904394ae77b7aa57be5135c",
+          "bytes": 60828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR48-compact-study-and-play.glb",
+          "sha256": "e51fe2e5a88a544ad8456fc046680a8ea65f4d728acecb03ec9632373dce40ba",
+          "bytes": 243072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR49-shared-two-bed-family-room.glb",
+          "sha256": "7aaf5ef9c0744d9c36574c6535eb8079290be1a6a2b00a9fca4dae8ae71e8ce4",
+          "bytes": 193148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-family-rooms/models/FR50-nursery-read-and-care.glb",
+          "sha256": "ec3f093a05697a30d1c3b90cb3d4178c2988e7b5cb1de50c2e6d763910bb5401",
+          "bytes": 199428,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "115-home-work-craft-wave20",
+      "file": "packs/115-home-work-craft-wave20.zip",
+      "source": "SA-HOME-WORK-AND-CRAFT-WAVE20.zip",
+      "description": "50 home-work and craft assets: desks, seating, art/craft, sewing, visual storage and four room corners",
+      "validation": "50 native exact; 1 strict clean, 49 documented advisories; 71/71 geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1209833,
+      "sha256": "99be796b2f4b322dfee0d95d77ba0d2fdbcdb5b055f6db4d492bff324cb4fa80",
+      "files": 215,
+      "glbCount": 50,
+      "glbs": [
+        {
+          "member": "wave20-home-work/models/HW01-home-study-drawer-desk.glb",
+          "sha256": "ce665b2de923160c2685420a5883b0450ea222513b3f6663621d4aa02c734d21",
+          "bytes": 39960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW02-compact-panel-study.glb",
+          "sha256": "170e8ddce735667dc520a3c0dd808196f5ef870a27328d629fccf80e213b2b27",
+          "bytes": 22900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW03-foldable-cross-frame-table.glb",
+          "sha256": "9cb437dd70d8dfd7bbd967479fd95d2158afb50ec2647045f2d314477abf5e9d",
+          "bytes": 30024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW04-traditional-writing-desk.glb",
+          "sha256": "2e4be4af56b1516a9d8034d0845ce3b6ec4e8726a4fc77e00fe3dd12bf9bbf0f",
+          "bytes": 49520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW05-craft-trestle-table.glb",
+          "sha256": "668d6da6eb0fecf001119e4d7573f7fda57dd690cca1eb36705549b682265388",
+          "bytes": 19572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW06-fixed-tilted-drafting-table.glb",
+          "sha256": "8cd03d46f1008d524091ad2f85f8299627ce2a83729ee23c01213073696cc5a3",
+          "bytes": 34976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW07-sewing-cabinet-table.glb",
+          "sha256": "b8c47c981f72088ce144e9eb13321d3490ced8caf5cf1c9052197a3b2837980a",
+          "bytes": 30168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW08-compact-secretary-study.glb",
+          "sha256": "d2ddcbfa8c396fd100d24a1c196a2fa04ff416ec97e3e3d235b1ac691a277722",
+          "bytes": 62224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW09-round-timber-studio-stool.glb",
+          "sha256": "8f9083b1a4b3b6823f605429ea9850ebc555f733eafd511fac95db0e5af08649",
+          "bytes": 22744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW10-radial-padded-study-stool.glb",
+          "sha256": "821a2ffef912a0d50bf8b13d0026438857cebc0517bcd0af6ec9e10080f2d106",
+          "bytes": 31960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW11-woven-square-study-stool.glb",
+          "sha256": "673bd7bcd91c07a84f3f79b6b1c06450bf7b772979e9959496c3e41f83f5411d",
+          "bytes": 346488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW12-slatback-writing-chair.glb",
+          "sha256": "4810ae5425537833304921594489ee4429a7d0aab1edd1b3768841ae5ee13215",
+          "bytes": 30208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW13-low-craft-kneeling-bench.glb",
+          "sha256": "f80c64f430cb18587d8465d5b07da585a317760bc3f5d5deb80f8d20d74280f1",
+          "bytes": 15536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW14-vertical-paper-rack.glb",
+          "sha256": "b9f96fa9fc043ddf02112bd522cda6d82bbb7e159f4cab34005e245cab2495de",
+          "bytes": 59692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW15-rolling-three-tier-craft-caddy.glb",
+          "sha256": "61b2fdece28570c0cb304c988f09bfc58e3e30af9d105de9400f43ac7b6b3fbc",
+          "bytes": 128608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW16-desk-sorter-cubby.glb",
+          "sha256": "2cd44156db36e1b6a482afeb0204c7add47b4bc6507f204a72d82e0caf8e759c",
+          "bytes": 41948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW17-stacked-pull-out-work-drawers.glb",
+          "sha256": "10a4554fe65d26ce38eb953bcfefd2ff8c017886c09562106514af83fddf70eb",
+          "bytes": 30496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW18-folded-fabric-bolt-rack.glb",
+          "sha256": "ff2582371ed7871ca95e885b077d93399d68883f24fb4df298558f66bba0cae1",
+          "bytes": 33324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW19-angled-book-rest.glb",
+          "sha256": "1714c70e30189f2c1a26d97862dfa6c74c9d5fab5cf6c2916b70f7ee1c912a72",
+          "bytes": 16168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW20-desktop-inbox-file.glb",
+          "sha256": "c4d1e59df2d28620553c8897507ef65d4531e9737314df3142ba95d1817f481d",
+          "bytes": 37636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW21-marked-drafting-pad.glb",
+          "sha256": "d52673df8bfd205fdaf833ace288dbbd081a0005bdd49653e2a97235de83588d",
+          "bytes": 27264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW22-spiral-sketchpad-open.glb",
+          "sha256": "5cb20b4907d72a2e0b444e50da4bd571f4e589d2d6d078f154472eb867159782",
+          "bytes": 141132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW23-desk-clipboard-sheet.glb",
+          "sha256": "100a06af9b0de8521ce61c64d49649010fb6c84cb24072f2abb7c7a027607727",
+          "bytes": 23096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW24-desktop-pencil-caddy.glb",
+          "sha256": "58d5f8c83119517ecfafe0791b6f29d7b6ebbfe9ff239eda60e6ecc325059666",
+          "bytes": 81568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW25-abstract-pinboard.glb",
+          "sha256": "2bce1335f0e5628a5c55928364cbfefc542e2acb9eff553e07e618f33630bb89",
+          "bytes": 46788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW26-large-studio-floor-easel.glb",
+          "sha256": "432c298b0cc8ab79672d811ede0924cfbc835a8805e514d07133eca34444019a",
+          "bytes": 20672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW27-stacked-canvas-boards.glb",
+          "sha256": "76b0a7302b64c47d65a0efb9035e4729a8c839c12f0687262de51e972e50263c",
+          "bytes": 15648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW28-paint-tubes-and-tray.glb",
+          "sha256": "d036454b6fbf1e916f9d8f049714962dbfaa65c07d3be4aaac91bd251e512c3d",
+          "bytes": 83596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW29-oval-paint-palette.glb",
+          "sha256": "6f896636ac9fc8016cf44d8e4038a03339bc4762a06efa96051bc01aa341adb5",
+          "bytes": 31164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW30-studio-brush-jar.glb",
+          "sha256": "d2cd3df2d09aaff099ddc5419c66fd5254efe24041958cf8610ef0f142e36e86",
+          "bytes": 45644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW31-pastel-tray.glb",
+          "sha256": "d2382fb24241ced746aab471992929fd5ef338b73ab69ce8b56fff4be3edacd1",
+          "bytes": 94388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW32-large-pencil-roll.glb",
+          "sha256": "8a1d68abcb4a7b0551f75fb6971a8a4af48d4bfa6de0d8487bfd340c62daf0ca",
+          "bytes": 89184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW33-ink-and-lettering-set.glb",
+          "sha256": "faa87dc08201a4255d0a3ba13ebd11fce844f0cc8d039f10bcdebbfb01c62873",
+          "bytes": 20292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW34-watercolour-pan-studio-box.glb",
+          "sha256": "2f8e101ab0ec1fb92c97af58605f9907e024c3cfa0270db60fa199b57efc600a",
+          "bytes": 109476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW35-tabletop-sewing-machine-shell.glb",
+          "sha256": "fc833122590206f8d78a748b967719cbe977bab52e24d4f079d494bdececddcc",
+          "bytes": 57880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW36-tailor-dress-form.glb",
+          "sha256": "d3709e9ebd241a4fae256019eb5702ebde10fa2c404388054566eeb427a19d29",
+          "bytes": 29420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW37-thread-spool-display.glb",
+          "sha256": "93799c8b5c845f490b47a5a8a61056f5e6ded67447c676dda1567f8bc8af6010",
+          "bytes": 249732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW38-thread-caddy-basket.glb",
+          "sha256": "f0ba8d92fb33647184018d01b3abbf1baf5df5dcf3e977f762b28a1e8f19303c",
+          "bytes": 168120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW39-three-folded-textile-swatches.glb",
+          "sha256": "322c1a42069606501d9063dd0b580e897528564865a60988a921e014dd590287",
+          "bytes": 33060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW40-paper-pattern-fragments.glb",
+          "sha256": "c25cb0e359eb03d76fadf9eb39fc41281621980f487d5ed5cd17a7c525e27a51",
+          "bytes": 13276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW41-handwork-floss-cards.glb",
+          "sha256": "9059e6c076edb28525754d806fb15a61f7bae76103e338544066abf2f53ed374",
+          "bytes": 183072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW42-open-textile-notion-tray.glb",
+          "sha256": "7bbcbea730ac5f3c5c1fe5890ff54ee9797dbc2be0e5bc935ae3005758cdc759",
+          "bytes": 86584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW43-large-textile-display-frame.glb",
+          "sha256": "67fce00313098fc9f9c0ea5098aa4bf05006ccc5b4a69f3782434b9d43e4865e",
+          "bytes": 78616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW44-closed-fabric-press-shell.glb",
+          "sha256": "f378a9660e784d7393b264ee75cc4beae46684b1c49f193fd164b17d2ec3a2dd",
+          "bytes": 24188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW45-clay-studio-band-wheel.glb",
+          "sha256": "24add92f02021fe84d5d7d5afb8123b1d0caa4f4d1835ba0c1db3f4a7a4f9af7",
+          "bytes": 29596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW46-little-craft-parts-organizer.glb",
+          "sha256": "9e25ae16602d14b9bd85d8bab4fbbae89f8bc458c678e73b3c2a9f4d78f25076",
+          "bytes": 155892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW47-compact-home-study-composition.glb",
+          "sha256": "6c30658558dff8af5aceea51cbe3c80026cfb6cf5d563d90af18503b602522a2",
+          "bytes": 178336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW48-domestic-sewing-nook.glb",
+          "sha256": "22f08bcf82a0befaacd9803bf0b1b840c55f99d963af99b683cd70208d8c1d68",
+          "bytes": 455240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW49-painting-studio-corner.glb",
+          "sha256": "5b3b3cfdcc95d3e14d0c9f225d4a809f2bf3f81d27f77d3e44c1667eab0edcd7",
+          "bytes": 124852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-home-work/models/HW50-small-home-learning-space.glb",
+          "sha256": "56b744dd9b49315c4c778b4c157565bb6f7e261ef625dd97193389e947bb4979",
+          "bytes": 240640,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "116-interior-architecture-wave20",
+      "file": "packs/116-interior-architecture-wave20.zip",
+      "source": "SA-INTERIOR-ARCHITECTURE-WAVE20.zip",
+      "description": "48 architectural interior assets: arches, doorways, trim, wall/floor/ceiling finishes and decorative hearths",
+      "validation": "48 native exact; 2 strict clean, 46 assembly/contact advisories; 376/376 geometry probes",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1336977,
+      "sha256": "c53c85bc81c491f2095f40d791085cb9771a6e15ff17c65ec02d92494a6d0525",
+      "files": 220,
+      "glbCount": 48,
+      "glbs": [
+        {
+          "member": "wave20-interior-architecture/models/IA01-heritage-plaster-round-arch.glb",
+          "sha256": "10f0745d64c0abf186cf40b23a2b18d67698e6e2f6b98b05df4ecba6e7d3f09d",
+          "bytes": 72844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA02-facebrick-segmented-arch.glb",
+          "sha256": "0e0274c7014a750c345f74fc3c323d77e49b39635d29d23cd3e448f534a6696e",
+          "bytes": 210320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA03-splayed-cape-plaster-arch.glb",
+          "sha256": "1933d96d5419f99cb44ec23d20000f6858abf6b6daa8fb758a8aeb08caf2a889",
+          "bytes": 89620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA04-narrow-lancet-arch.glb",
+          "sha256": "531afb25818c311a0137783c092cbcd9d8aa4c1b23ce453db29513e449a60c8a",
+          "bytes": 84116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA05-timber-wide-room-divider.glb",
+          "sha256": "d1c2d642cc0dbf19361aa250bcc54a8edc24621b1297bce9f11eedc658e7fb18",
+          "bytes": 22644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA06-heritage-pilaster-room-opening.glb",
+          "sha256": "e9e142159201abb74bbb9db8b307ab63a552bb2d9af6b48f737013bf2ed92606",
+          "bytes": 44844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA07-slim-graphite-portal.glb",
+          "sha256": "44bc803a14b9f38c88cab5903ca73fae7acf440af72095b5f516857fb0c1d4ee",
+          "bytes": 15304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA08-double-door-fanlight-frame.glb",
+          "sha256": "6b0e56c4d8bad03913b520f7df74d946daffc3b7bfb3dc7c23e7e6c06b2d941d",
+          "bytes": 53908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA09-bay-window-interior-trim.glb",
+          "sha256": "a07c25357d996c748bd64f73933443095036447b3abaa80276a6f502b63961ff",
+          "bytes": 33012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA10-reed-transom-screen-opening.glb",
+          "sha256": "2f99781d2f212d4540f1d226cd1e1a24d5efba3e8af190b7e200a62943f4425a",
+          "bytes": 104348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA11-four-panel-timber-leaf.glb",
+          "sha256": "81d2b21d8e3b697de52dcf7e4460fc9f903842ab91983b8109da6445b49666ab",
+          "bytes": 22972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA12-painted-shaker-room-leaf.glb",
+          "sha256": "6554b0552716209519668a6275d5c3172aadfe58c3265cd02734c4f6a150a4a1",
+          "bytes": 15504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA13-oak-batten-modern-leaf.glb",
+          "sha256": "7fd70139e46f1fb9c45fb2e1d09cee40eb8bf88fc8fa4e64bf7d0eb5ee1ce40e",
+          "bytes": 37652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA14-glazed-interior-room-leaf.glb",
+          "sha256": "891ac9793e9ecc46fc31aa88a8ff1f573601fd3a5b291cdb39a96cfa950cd771",
+          "bytes": 26840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA15-old-plank-interior-leaf.glb",
+          "sha256": "1eb9b79c68ae1e6f395e6f0de4b6b839cc534aef3b09ccf11e7d476aead10f64",
+          "bytes": 34312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA16-closed-room-door-assembly.glb",
+          "sha256": "df8e8d4d5659e31a3c219fe320de6a10d8fd8fabd6617aa63e234574d9225098",
+          "bytes": 26556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA17-open-timber-door-assembly.glb",
+          "sha256": "9eba2bc475fec722989d14b98ce562cffe59ffa2c0045cfbb1b9d4a35470a11b",
+          "bytes": 34156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA18-simple-sliding-room-panel.glb",
+          "sha256": "aa6253f76fa82250dc0ffcf1bd91426ba7129fd2845999be96640cf67c862d0f",
+          "bytes": 52424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA19-plain-baseboard.glb",
+          "sha256": "5a92235387383c354ca68b09751ec41e04279ac853148b6f3ee81f0864d6fa33",
+          "bytes": 11404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA20-ogee-baseboard.glb",
+          "sha256": "3ac1f67d5ad74789893c3a705055088d967fcb969504e9e4e0dbe4fddb76dbf8",
+          "bytes": 8504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA21-beaded-timber-dado.glb",
+          "sha256": "66469bd94f31907b3109421f290eb66ec62143476e981ceb488cc9956630ab19",
+          "bytes": 8508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA22-low-timber-plinth.glb",
+          "sha256": "2b2ca68f06aed7a211257a9d0f3811e54148fc89f583620365130298c586b00e",
+          "bytes": 11404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA23-picture-rail-moulding.glb",
+          "sha256": "b1d2d43fa5b7b0d0ef98096c35908a32ecb65937819338ecf649e89414f46e59",
+          "bytes": 8504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA24-stepped-cornice.glb",
+          "sha256": "7524443126d03b6eccbbbb81a9ce6f044ebd83b771b601377ecb4e606c50ed11",
+          "bytes": 11404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA25-scallop-cornice.glb",
+          "sha256": "b73c8c86c66257bbf8a2170a58e66879284d9c87a531666f0de3b82440c28784",
+          "bytes": 18668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA26-square-architrave-kit.glb",
+          "sha256": "5fd8806daa6b2b4afa7f436cd67ca63101319b41228b4f1ec9273d1ec42447e3",
+          "bytes": 19684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA27-heritage-raised-wainscot.glb",
+          "sha256": "4610f31ad7370844f38cd50b5e7971a6a11f7ccdf1ce2c1b2a1f8e17698f5820",
+          "bytes": 67332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA28-painted-shiplap-wall.glb",
+          "sha256": "57064d3c3b3d9373770b7f914261c13d122b079fb599ea3407ff28e3d6df371c",
+          "bytes": 46516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA29-deep-tongue-groove-wall.glb",
+          "sha256": "6fb04f43bf7369564366529632454be7340798c687d2e0d1b2a73f582c90fc46",
+          "bytes": 69672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA30-half-height-glazed-subway.glb",
+          "sha256": "790bff3ccfa1c4ae31a5629b5c34bfc05d6cc505dc54b363efb3fecde5c827c9",
+          "bytes": 153000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA31-ribbed-clay-wall-cover.glb",
+          "sha256": "8f7147e916e2cb49a3d8a2d59e82de1d8151482101850a6017360906a560b598",
+          "bytes": 37176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA32-exposed-stone-interior-wall.glb",
+          "sha256": "b9830402dc68a8db92f7cb8efa6395664755c474b1b67fc63c592fb9fb2adfa3",
+          "bytes": 164196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA33-decorative-victorian-pressed-panel.glb",
+          "sha256": "fdc7dcc6fb0cf14a75305081fbe670f4aadc6861e1946f481dc3f68250cda346",
+          "bytes": 240012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA34-modern-slim-ribbed-timber-wall.glb",
+          "sha256": "040b970eaa8c2830832285ca6485886e577b3286f9494f86a82fa82fc2605c73",
+          "bytes": 70648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA35-checker-heritage-floor.glb",
+          "sha256": "2210fcf6c66e8ea1509f6454c4a84a6c132697a6e556bdba355036001df1778a",
+          "bytes": 135252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA36-wide-offset-timber-floor.glb",
+          "sha256": "b012b00756de3c3559baef57608c6f8eac6ddf5b3242a530499d7b009b2906d6",
+          "bytes": 54032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA37-terracotta-rectangular-floor.glb",
+          "sha256": "b694514f61bd41a7020d8cacf6263cb12937ca15b655003a72d269efa799de73",
+          "bytes": 135696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA38-slate-large-format-floor.glb",
+          "sha256": "38f182c3b7477c1f4c06e87043bfd68bae77b4ed1d453ac1725fe3616b99a2ea",
+          "bytes": 35440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA39-terrazzo-floor-detail.glb",
+          "sha256": "fe2fefff60f0d84b6604e87b6b3f760cc242d2971038bf895fa3733cc89a1ca4",
+          "bytes": 103004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA40-diagonal-square-mosaic-floor.glb",
+          "sha256": "829ba02904e6faac92035e4137b4934c390f5dc20939d23452b2ea9a53e1ecce",
+          "bytes": 284332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA41-threshold-inlaid-border.glb",
+          "sha256": "c016a85d7b51807a21a5f8b9e17bba4b6d55c0f7a9697ff5daa37f5d9654f3c2",
+          "bytes": 41676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA42-boxed-exposed-ceiling-beams.glb",
+          "sha256": "4a60ec34fba03dc365868cca4d16a62d3d168a1695998a943ea2d9f733fc3b9d",
+          "bytes": 37648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA43-decorative-ceiling-coffer.glb",
+          "sha256": "4e9502dd1019220d76d8090f60b65f585096f06415539733351cabd924b2bd6b",
+          "bytes": 48612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA44-ceiling-rosette-insert.glb",
+          "sha256": "abd6f2ea81c0863686c3ba3104ddba0568de45ec1e533e0de291ff0bb79fc288",
+          "bytes": 137428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA45-decorative-cast-vent-grille.glb",
+          "sha256": "de06c6b1651ed5edc39fdb1d8c83cfd5037ce5de9147babb92f21f8b406fd2bb",
+          "bytes": 58828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA46-wood-slatted-vent-panel.glb",
+          "sha256": "c19973a0a7686e7c5cd86ed8c56cbb6aefe29f8fcadb93ea387cc57d3a04ea68",
+          "bytes": 37516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA47-unlit-traditional-fireplace-surround.glb",
+          "sha256": "f15bebcd59fce2d652be187754485ded1db11286c7aaa8c8ecb5fad30019d2ea",
+          "bytes": 30516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave20-interior-architecture/models/IA48-unlit-modern-stone-surround.glb",
+          "sha256": "6f1c6ca86a853f6e2a9f16557f4e148e3b767ebbe980a5ae24d2ea598d6d83fc",
+          "bytes": 27772,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 3923,
+  "glbTotal": 4225,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
