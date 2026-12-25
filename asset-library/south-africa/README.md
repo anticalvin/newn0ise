@@ -192,8 +192,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [158-public-baths-aquatics](packs/158-public-baths-aquatics.zip) | Public bath and pool venue candidates | 36 |
 | [159-auto-courts](packs/159-auto-courts.zip) | Original dealership, showroom and car forecourt art | 35 |
 | [160-outdoor-adventure](packs/160-outdoor-adventure.zip) | Outdoor recreation gateways, trails, boardwalks and shelters | 36 |
+| [161-longstreet-heritage](packs/161-longstreet-heritage.zip) | Narrow heritage commercial shells, iron lace and attached rows | 24 |
+| [162-after-dark-clubs](packs/162-after-dark-clubs.zip) | Original grunge club and music-venue cutaways plus modules | 30 |
+| [163-longstreet-upstairs](packs/163-longstreet-upstairs.zip) | Upper-floor bars, stairs, landing, terrace and lounges | 32 |
+| [164-longstreet-signcraft](packs/164-longstreet-signcraft.zip) | Original visual nightlife signage, plaques and abstract lighting | 48 |
+| [165-longstreet-nightwalk](packs/165-longstreet-nightwalk.zip) | Adjacent nightlife thresholds and street-level props | 36 |
+| [166-longstreet-corridor](packs/166-longstreet-corridor.zip) | Three adjacent mixed-use heritage rows and constituent modules | 19 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5764 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5953 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -272,3 +278,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Street Waste & the City’s Edges Wave 25A](references/SA-STREET-WASTE-DETAIL.md) and [model index](references/SA-WAVE25A-MODEL-INDEX.csv) add 290 original editable GLBs across six packs: takeaway waste, gutter drift, bins and lids, bulky discard, contextual clusters, street cleaning and recovery. Optional region- and host-aware art, no gameplay integration; keep travel clear, ground correctly, distinguish clean/maintained from worn states.
 
 [Public Life Wave 25](references/SA-PUBLIC-LIFE-INTERIORS.md) and [model index](references/SA-WAVE25-MODEL-INDEX.csv) add 215 original editable GLBs: community sports and fitness, public arcade/mall, cultural interiors, public pool, fictional dealership, and outdoor visitor gateways with actual geometry studies. Match real POI, host footprint, region, grade, routes and existing simulation identity; static art only, not live functionality.
+
+[Long Street After Dark Wave 25B](references/SA-LONG-STREET-AFTER-DARK.md) and [model index](references/SA-WAVE25B-MODEL-INDEX.csv) add 189 original editable GLBs across six packs: narrow attached heritage rows, three ground-level dark club cutaways, two upper-floor lounge/venue cutaways, original signage, adjacent door and queue prop cluster, and three continuous street corridor studies (5–7 distinct building bays). The guide includes a source-only low-rise facade diagnostic and tests (not actual Long Street verification). Locally grounded fictional art, silent static models, preserve real places and current runtime.

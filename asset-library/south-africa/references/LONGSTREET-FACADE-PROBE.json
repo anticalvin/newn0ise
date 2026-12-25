@@ -1,0 +1,149 @@
+{
+  "note": "Only classifier and style<6,height>6.4 veranda preconditions; actual code also checks parts, grade, pavement, seed and facade geometry. Synthetic records, not real site evidence.",
+  "results": [
+    {
+      "kind": "commercial",
+      "height": 6.8,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "6": 500
+      },
+      "styleAndHeightEligibleForVeranda": 0
+    },
+    {
+      "kind": "commercial",
+      "height": 8.1,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "commercial",
+      "height": 10.2,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "retail",
+      "height": 6.8,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "6": 500
+      },
+      "styleAndHeightEligibleForVeranda": 0
+    },
+    {
+      "kind": "retail",
+      "height": 8.1,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "retail",
+      "height": 10.2,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "terrace",
+      "height": 6.8,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "6": 500
+      },
+      "styleAndHeightEligibleForVeranda": 0
+    },
+    {
+      "kind": "terrace",
+      "height": 8.1,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "terrace",
+      "height": 10.2,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "yes",
+      "height": 6.8,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "6": 500
+      },
+      "styleAndHeightEligibleForVeranda": 0
+    },
+    {
+      "kind": "yes",
+      "height": 8.1,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    },
+    {
+      "kind": "yes",
+      "height": 10.2,
+      "syntheticAreaM2": 80,
+      "samples": 500,
+      "styleCounts": {
+        "0": 46,
+        "2": 275,
+        "3": 130,
+        "4": 49
+      },
+      "styleAndHeightEligibleForVeranda": 500
+    }
+  ]
+}
