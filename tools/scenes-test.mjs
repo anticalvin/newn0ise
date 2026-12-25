@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SCENES, LOTS, YARDS, HOMES, ZONES, wanted, zones, pick, elsewhere } from '../projects/templates/open-world/scenes.js';
+import { SCENES, LOTS, YARDS, HOMES, ZONES, PLACES, wanted, zones, pick, elsewhere } from '../projects/templates/open-world/scenes.js';
 import { MORE, make } from '../projects/templates/open-world/kitmore.js';
 import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
 import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
@@ -16,8 +16,8 @@ const K = JSON.parse(fs.readFileSync('data/world/za/kit.json')), all = [...Objec
 const run = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 function planned(r, k) { const d = load(r, k), hf = new HeightField(d), S = rasterizeTile(d, 1000), cls = (x, z) => S.g[Math.floor(z / CELL) * S.n + Math.floor(x / CELL)]; return { d, cls, L: run(layout(d, r, (x, z) => hf.at(x, z), cls, () => true)) }; }
 
-test('every model a scene asks for exists', () => { for (const m of wanted()) assert.ok(K.models[m] || MORE.includes(m), m); });
-test('the extra models are small, stand on the ground and have sane colours', () => { for (const m of MORE) { const g = make(m); assert.ok(g.i.length / 3 < 1800, m + ' ' + g.i.length / 3); assert.ok(g.b[1] > -.2 && g.b[1] < .1, m + ' stands at ' + g.b[1].toFixed(2)); assert.ok(g.p.every(Number.isFinite), m); } });
+test('every model a scene asks for exists', () => { for (const m of wanted()) assert.ok(K.models[m] || MORE.includes(m) || /^boards:[\d.]+:[\d.]+:[012]$/.test(m), m); });
+test('the extra models are small, stand on the ground and have sane colours', () => { for (const m of MORE) { const g = make(m); assert.ok(g.i.length / 3 < 1800, m + ' ' + g.i.length / 3); assert.ok(/^picture/.test(m) || g.b[1] > -.2 && g.b[1] < .1, m + ' stands at ' + g.b[1].toFixed(2)); assert.ok(g.p.every(Number.isFinite), m); } });
 test('people and things stay on the plot, and nobody stands inside anything solid', () => { for (const q of all) { for (const p of q.parts) assert.ok(Math.abs(p[1]) <= q.size[0] + .6 && Math.abs(p[2]) <= q.size[1] + .6, `${q.name}: ${p[0]} at ${p[1]}, ${p[2]}`); for (const p of q.people) assert.ok(Math.abs(p[0]) <= q.size[0] + 1.2 && Math.abs(p[1]) <= q.size[1] + 1.2, `${q.name}: person at ${p}`); for (const z in q.zones) assert.ok(ZONES.includes(z), z); } });
 test('everything for sale is something the game knows how to sell', () => { for (const q of all) if (q.buy) assert.ok(menu(q.buy[0], 'WC') || stock(q.buy[0]), q.name + ' ' + q.buy[0]); });
 test('places are told apart by the size and spacing of their homes', () => {
@@ -72,3 +72,11 @@ test('hardly anybody sits in the middle of nothing', async () => {
 });
 test('a level building on a slope stands on something', async () => { const { footing, plinth } = await import('../projects/templates/open-world/stage.js'); const b = [-3, 0, -2, 3, 3, 2], q = ['x', 10, 5, 20, .4, 0xffffff, 1, 0]; assert.equal(footing(q, b, () => 5), null, 'flat ground needs none'); const p = footing(q, b, x => 5 - (x - 7) * .05); assert.ok(p && /^plinth:6:4$/.test(p[0]) && Math.abs(p[2] - 5.015) < 1e-9); assert.equal(footing(q, [-.4, 0, -.4, .4, 2, .4], () => 4), null, 'a post needs none'); const g = plinth(6, 4); assert.ok(g.b[4] === 0 && g.b[1] === -1.5 && g.c.length === g.p.length); });
 test('no garden wall crosses the pavement, and one along its back edge stays', async () => { const { acrossPavement } = await import('../projects/templates/open-world/stage.js'); const cls = (x, z) => z < 0 ? 6 : z < 2.4 ? 4 : 1; assert.equal(acrossPavement(cls, 10, 1.2, Math.PI / 2, 2), true); assert.equal(acrossPavement(cls, 10, 2.3, 0, 2), false); assert.equal(acrossPavement(cls, 10, 4, Math.PI / 2, 2), false); });
+test('public buildings: nobody and nothing stands in a wall, the door is reachable and the room is furnished', () => {
+  for (const [name, model] of PLACES) {
+    const q = LOTS[name], m = K.models[model], at = q.parts[0][2], wall = (x, z, r) => m.k.find(([a, b, w, d]) => Math.abs(x - a) < w + r && Math.abs(z - at - b) < d + r); assert.equal(q.parts[0][0], model); assert.ok(m.k.length, model + ' has no walls');
+    for (const p of q.people) assert.ok(!wall(p[0], p[1], .1), `${name}: ${p} stands in a wall`); for (const p of q.parts.slice(1)) if (!/^boards|^picture|^rug/.test(p[0])) assert.ok(!wall(p[1], p[2], .02), `${name}: ${p[0]} at ${p[1].toFixed(2)}, ${p[2].toFixed(2)} is in a wall`);
+    if (!m.r) continue; assert.ok(q.parts.length > 12 && q.people.length > 6, name + ' is empty'); const front = at + m.b[5] + .8, room = at + m.r[1], step = .2, seen = new Set(), l = [[0, 0]]; let in_ = false;   /* walk from the street to the middle of the room, a body 0.6 m wide */
+    while (l.length && !in_) { const [i, j] = l.pop(), x = i * step, z = front + j * step, k = i + ',' + j; if (seen.has(k) || Math.abs(x) > q.size[0] + 1 || z > front + 1 || z < at - m.r[3] - 3) continue; seen.add(k); if (wall(x, z, .3)) continue; if (Math.hypot(x - m.r[0], z - room) < .5) in_ = true; l.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); } assert.ok(in_, name + ': no way in');
+  }
+});
