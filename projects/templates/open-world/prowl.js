@@ -17,7 +17,7 @@ let glowMap; const glow = () => { if (glowMap) return glowMap; const c = documen
 
 /* two kinds of trouble that Incidents owns: this.on.kind is 'tail' or 'clash' */
 export const Prowl = {
-  shady() { const s = this.l.turf.list?.[0]; return !!s && s.d < 700; },
+  shady() { const m = this.w.walker; return (this.l.turf.list || []).some(s => Math.hypot(s.x - m.x, s.z - m.z) < 700);   /* measured now: the list keeps its distances from when it was drawn up */ },
   place(lo, hi, hidden) {
     const w = this.w, me = w.walker, yaw = w.a.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, d = lo + Math.random() * (hi - lo), x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d, n = w.graph.nearest(x, z, 24, true); if (!n || !n.edge.cls?.car || /motorway|trunk/.test(n.edge.c) || n.edge.r.deck || n.edge.r.bridge || n.edge.r.tunnel) continue; const p = this.l.spot(n.edge, Math.max(.12, Math.min(.88, n.t)), i % 2 ? 1 : -1, 1.6), dx = p.x - me.x, dz = p.z - me.z, L = Math.hypot(dx, dz); if (L < lo * .8 || L > hi * 1.3 || w.bi.inside(p.x, p.z) || w.tilePending(p.x, p.z) || !w.graph.clearOfRoads(p.x, p.z, .3)) continue; if (hidden && (dx * fx + dz * fz) / L > .1 && !this.behind(me, p)) continue; return p; } return null;
