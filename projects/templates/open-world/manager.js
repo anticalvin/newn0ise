@@ -543,6 +543,7 @@ export class GeoWorld {
     let homes=0;
     for(const b of d.buildings){
       const kind=['restaurant','cafe'].includes(b.am)?b.am:guess(b);
+      if(kind==='home' || kind==='flats') continue;   // homes and flats have furnished rooms of their own (indoors.js)
       if(kind && (kind==='restaurant'||kind==='cafe'||homes++<40))cand.set(b.id,{b,name:b.n,kind});
     }
      for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(b.n)) cand.set(b.id, { b, name: b.n });
