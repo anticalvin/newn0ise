@@ -1,6 +1,6 @@
 // Busy streets: how many people and cars a street should carry, where they may appear, and that friends walk together.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { feetOn, wheelsOn, footHour, roadHour, unseen, MOST } from '../projects/templates/open-world/flow.js';
+import { feetOn, wheelsOn, footHour, roadHour, unseen, MOST, lead } from '../projects/templates/open-world/flow.js';
 import { LIVELY } from '../projects/templates/open-world/sim.js'; import { SCENES, LOTS } from '../projects/templates/open-world/scenes.js';
 const day = Array.from({ length: 96 }, (_, i) => i / 4);
 test('streets follow the clock: full by day, thin before dawn, and the centre stays out late', () => { for (const z of ['centre', 'kasi', 'beach', 'suburb', 'industrial']) { assert.ok(footHour(13, z) > .7, z); assert.ok(footHour(3.5, z) < .15, z + ' ' + footHour(3.5, z)); for (const h of day) assert.ok(footHour(h, z) >= .02 && footHour(h, z) <= 1.01); } assert.ok(footHour(21.5, 'centre') > footHour(21.5, 'suburb') * 2); });
@@ -12,3 +12,6 @@ test('gatherings draw a crowd', () => { for (const k of ['dancefloor', 'brassban
 test('friends keep to each other, and traffic is kept in whole-number cells', () => { const s = fs.readFileSync('projects/templates/open-world/sim.js', 'utf8'); assert.ok(!/cells\.get\([^)]*\+ ','/.test(s.replace(/graph\.cells[^;]*/g, '')), 'no string keys'); });
 import { guess } from '../projects/templates/open-world/flow.js';
 test('a street whose square is still being planned already has people', () => { assert.equal(guess({ pull: .6, c: 'residential' }), 'centre'); assert.equal(guess({ c: 'secondary' }), 'kasi'); assert.equal(guess({ c: 'residential' }), 'suburb'); assert.ok(feetOn(guess({ c: 'residential' }), 0, 13) > 25); });
+test('the crowd goes with you: the street ahead is full, the one behind empties', () => {
+  assert.equal(lead(50, 1, 0), lead(50, -1, 0), 'standing still, every side is the same'); assert.ok(lead(180, 1, 6) > lead(180, 1, 0) * 2.5); assert.ok(lead(120, -1, 6) < .3); assert.equal(lead(30, -1, 6), lead(30, 1, 6), 'close by nothing changes'); for (let d = 0; d < 230; d += 10) assert.ok(lead(d, 1, 9) >= lead(d, 0, 9));
+});
