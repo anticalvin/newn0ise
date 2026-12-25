@@ -106,8 +106,14 @@ function furnish(P, r, o = {}) {
     case 'back': add('desk'); add('files'); add('crate'); break;
     case 'boss': add('desk'); add('files'); add('books'); add('plant'); break;
     case 'meet': P.isle(r, 'meet', { turn: r.z1 - r.z0 > r.x1 - r.x0 }); add('cooler'); add('plant'); break;
-  } void o;
+  }
+  /* a big room is lived in to its corners: more of what belongs there until about every three square metres has something, a rug, and something on the wall */
+  const w = r.x1 - r.x0, d = r.z1 - r.z0, turn = d > w, more = MORE_IN[r.t]; if (!more) return void o;
+  if (r.t !== 'bath' && r.t !== 'kitchen' && Math.max(w, d) > 2.9 && Math.min(w, d) > 2.1 && P.r() < .75) P.isle(r, 'rug', { turn });
+  const from = Math.floor(P.r() * more.length); let n = P.things.filter(t => t.x > r.x0 && t.x < r.x1 && t.z > r.z0 && t.z < r.z1).length; for (let i = 0; i < more.length && n < big / 3; i++) if (add(more[(from + i) % more.length])) n++;
+  if (big > 9 && !P.pictures.some(q => q.x > r.x0 - .1 && q.x < r.x1 + .1 && q.z > r.z0 - .1 && q.z < r.z1 + .1)) P.picture(r, false);
 }
+const MORE_IN = { living: ['chair', 'side', 'plant', 'books', 'night', 'guitars', 'chair', 'bench', 'trophies', 'tank'], open: ['chair', 'plant', 'side', 'books', 'desk', 'night', 'records'], bed: ['chair', 'plant', 'side', 'night', 'desk', 'books', 'bench', 'trophies', 'guitars'], kitchen: ['side', 'plant', 'boxesup', 'bench'], bath: ['plant', 'bench'], study: ['plant', 'side', 'sofa', 'trophies', 'night'], landing: ['side', 'bench', 'plant', 'trophies'], games: ['records', 'chair', 'plant', 'trophies', 'sofa', 'arcade'], music: ['plant', 'side', 'trophies'], dining: ['plant', 'side', 'books', 'bench'], one: ['night', 'plant', 'books'], atelier: ['easel', 'plant', 'bench'], sewing: ['plant', 'side', 'chair'] };
 const cut = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
 /* windows along an outer wall: a hole for each stretch that has daylight outside. see(u, v): is there open air there? */
 const lights = (P, see, ax, az, bx, bz, out, skip = []) => { const along = Math.abs(bx - ax) > Math.abs(bz - az), L = along ? bx - ax : bz - az, n = Math.max(1, Math.round(L / 2.9)), l = []; for (let i = 0; i < n; i++) { const at = L * (i + .5) / n, x = along ? ax + at : ax, z = along ? az : az + at; if (skip.some(q => Math.abs(q - at) < 1.25) || L / n < 1.5) continue; if (!see(x + out[0] * .9, z + out[1] * .9)) continue; l.push([at, Math.min(1.5, L / n - .7), 'window']); } return l; };

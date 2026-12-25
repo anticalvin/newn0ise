@@ -4,6 +4,7 @@ import { h1 } from './stalls.js';
 import { HOMES } from './scenes.js';
 import { SURF } from './surface.js';
 import { pieces } from './lots.js';
+import { CORNERS, ALSO, FRONTS, COURTS } from './yardpacks.js';
 
 const PI = Math.PI, SEAT = 'patio-armchair-teal', chair = 'sa-plastic-chair', H = {}, G = SURF.GREEN, Y = SURF.YARD, P = SURF.PLAZA;
 const own = (name, size, parts, people = [], more = {}) => { H[name] = { name, size, zones: {}, parts, people, flat: 1.1, from: 7, to: 20, yard: 1, home: 1, ...more }; };
@@ -27,7 +28,9 @@ own('stepup', [.7, .5], [['wallstep', 0, 0]], [], { step: 1 });
 own('ladder', [.4, .5], [['wallladder', 0, 0]], [], { step: 1 });
 own('vegbeds', [1.8, .9], [['BY16-cabbage-row-planter', -1, 0], ['RU02-kitchen-garden-bed', .7, 0]], [[-.2, .7, PI, 'work', 'gardener']], { from: 7, to: 17 });
 own('longtable', [1.5, 1.3], [['picnic', 0, 0], ['bree-parasol', 0, 0, 0, 0, .5]], [[0, -.75, 0, 'bench'], [.4, .75, PI, 'bench']], { from: 11, to: 21 });
+for (const [name, size, parts, people = [], more = {}] of CORNERS) own(name, size, parts, people, more);
 Object.assign(H, HOMES);
+export const YARDKIT = H;
 /* [name, how likely, smallest yard, ground, the one thing it is about, the rest] */
 export const THEMES = [
   ['poolside', 5, 130, G, ['poolhouse'], ['patiobraai', 'potbench', 'bushes', 'treecorner', 'binrow', 'shadeyard']],
@@ -42,7 +45,8 @@ export const THEMES = [
   ['sociable', 4, 40, Y, ['firepit', 'cookyard'], ['longtable', 'binrow', 'washday', 'cornertank', 'stepup', 'treecorner']],
   ['skipper', 2, 60, P, ['homeboat'], ['binrow', 'wendy', 'cornertank', 'bush', 'potbench']],
 ];
-const FRONT = ['potbench', 'birdlawn', 'treecorner', 'bush', 'vegbeds', 'porch'], COURT = ['longtable', 'washday', 'laundry', 'shadeyard', 'binrow', 'swingcorner', 'bushes', 'potbench', 'treecorner', 'binrow'], WORKS = ['stacks', 'binrow', 'leftovers', 'projectcar', 'cornertank'];
+for (const t of THEMES) { const a = ALSO[t[0]]; if (a) { t[4].push(...a[0]); t[5].push(...a[1]); } }
+const FRONT = ['potbench', 'birdlawn', 'treecorner', 'bush', 'vegbeds', 'porch', ...FRONTS], COURT = [...COURTS, 'longtable', 'washday', 'laundry', 'shadeyard', 'binrow', 'swingcorner', 'bushes', 'potbench', 'treecorner', 'binrow'], WORKS = ['stacks', 'binrow', 'leftovers', 'projectcar', 'cornertank'];
 export const themeOf = l => { const r = l.land * .8, ok = THEMES.filter(t => t[2] <= r); if (!ok.length) return null; let s = 0; for (const t of ok) s += t[1]; let q = h1(l.seed, 851) * s; for (const t of ok) if ((q -= t[1]) <= 0) return t; return ok[0]; };
 /* wall kinds: what you see from the street, and what keeps people out at the back. Every one of them can be climbed */
 const SHOW = { suburb: ['plaster', 'spiked', 'hedge', 'picket', 'facebrick', 'sa-arch-palisade-bay', 'sa-arch-privacy-slats'], kasi: ['vibracrete', 'plaster', 'facebrick', 'hedge', 'poles', 'spiked', 'picket'], works: ['sa-arch-palisade-bay', 'clearfence', 'vibracrete'], town: ['plaster', 'facebrick', 'spiked'], country: ['poles', 'wirefence', 'hedge', 'picket'] }, KEEP = { capetown: ['vibracrete', 'plaster', 'vibracrete', 'facebrick', 'sa-arch-privacy-slats', 'poles'], johannesburg: ['facebrick', 'plaster', 'facebrick', 'vibracrete', 'spiked'], durban: ['plaster', 'vibracrete', 'hedge', 'sa-arch-privacy-slats', 'plaster'], works: ['vibracrete', 'clearfence', 'zinc'], kasi: ['vibracrete', 'zinc', 'vibracrete', 'poles', 'plaster'] };

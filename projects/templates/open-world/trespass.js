@@ -25,7 +25,7 @@ export class Trespass {
   }
   /* they come out of the house, on the side you are on */
   out(l, o, t, p) {
-    const w = this.w, me = w.walker, at = nearest(ring(l.b.p.map((v, i) => v / 10 + (i % 2 ? t.oz : t.ox))), me.x, me.z, 45) || { x: l.x + t.ox, z: l.z + t.oz }; o.out = true; this.stats.seen++; const does = reaction(l.seed, p.brave, w.brawl.weapon !== 'fists' && w.brawl.weapon !== 'spray'), fight = does === 'fight', n = w.life.foes.length; w.life.foesAt({ x: at.x, z: at.z }, 1, 'Keeper', 'yard', fight); const f = w.life.foes[n]; if (!f) return; f.ac.name = 'neighbour'; f.calm = !fight; if (!fight && f.ac.brain) f.ac.brain.aggro = false;
+    const w = this.w, me = w.walker, at = nearest(ring(l.b.p.map((v, i) => v / 10 + (i % 2 ? t.oz : t.ox))), me.x, me.z, 45) || { x: l.x + t.ox, z: l.z + t.oz }; o.out = true; this.stats.seen++; const does = reaction(l.seed, p.brave, w.brawl.gunOut), fight = does === 'fight', n = w.life.foes.length; w.life.foesAt({ x: at.x, z: at.z }, 1, 'Keeper', 'yard', fight); const f = w.life.foes[n]; if (!f) return; f.ac.name = 'neighbour'; f.calm = !fight; if (!fight && f.ac.brain) f.ac.brain.aggro = false;
     if (!fight) f.ac.sentry = () => { const i = f.ac.intent, dx = me.x - f.who.x, dz = me.z - f.who.z; i.mx = i.mz = 0; f.ac.wantBlock = false; f.ac.yaw = Math.atan2(dx, dz); };
     this.owner = { f, l, does, t: 0, away: 0 }; w.life.event = 'yard:' + does; w.say('“' + pick(fight ? OUT : does === 'freeze' ? ['Take it easy. I am going back inside.'] : CALL, h1(l.seed, 2, 871)) + '”', 3400);
   }

@@ -7,7 +7,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b
 /* what each gun does to your view: kick up and sideways (rad), how fast it settles, how far it comes in, and its own mark */
 export const FEEL = {
   pistol: { up: .013, side: .005, settle: 9, zoom: 15, mark: 'three' }, revolver: { up: .034, side: .009, settle: 6.5, zoom: 17, mark: 'chevron' }, smg: { up: .0068, side: .0072, settle: 10, zoom: 13, mark: 'brackets' },
-  rifle: { up: .0095, side: .0042, settle: 9, zoom: 24, mark: 'cross' }, shotgun: { up: .046, side: .012, settle: 5.5, zoom: 10, mark: 'ring' }, spray: { up: 0, side: 0, settle: 9, zoom: 8, mark: 'dot' },
+  rifle: { up: .0095, side: .0042, settle: 9, zoom: 24, mark: 'cross' }, shotgun: { up: .046, side: .012, settle: 5.5, zoom: 10, mark: 'ring' }, spray: { up: 0, side: 0, settle: 9, zoom: 8, mark: 'dot' }, ball: { up: 0, side: 0, settle: 9, zoom: 3, mark: 'dot' },
 };
 /* half the angle a shot can leave the mark by. Standing and aiming is tight; walking opens it a little, not a lot: you can fight on the move. */
 export function spreadOf(D, { aim = 0, speed = 0, bloom = 0 } = {}) { const pellets = (D.pellets || 1) > 1; return D.spread * lerp(pellets ? 1 : .62, (pellets ? .72 : .2) * (D.aim ?? 1), aim) * (1 + bloom * .7 + Math.min(1, speed / 5) * lerp(.45, .3, aim)); }
@@ -80,9 +80,9 @@ export class Aim {
     if ((this.scan = (this.scan || 0) - dt) < 0 && this.out[0] > .5) { this.scan = .08; const cam = w.a.camera, d = cam.getWorldDirection(this.v).clone(); if (lean(d, B.marks(cam.position), this.in[0])) this.over = .16; }
   }
   /* the view: how far it sits to the right, how far back, how high, and the lens */
-  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray'; return { side: (can ? .62 : .5) * o + .1 * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: .1 * o + .06 * i, zoom: (this.w.brawl.weapon === 'spray' ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
+  place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray' || this.w.brawl.weapon === 'ball'; return { side: (can ? .36 : .5) * o + (can ? 0 : .1) * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: (can ? .3 : .1) * o + (can ? 0 : .06) * i, zoom: (can ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
   draw(el, D, fov) {
     const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
-    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray') { const p = w.graffiti.nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
+    const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
   }
 }

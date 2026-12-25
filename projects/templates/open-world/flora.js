@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { rockMaterial } from './ground.js';
 import { plants, foliageMaterial, PLANTING, choose, veld, windU } from './foliage.js';
 
+/* how far from its middle a stone of size 1 reaches: measured from the models, checked in the test */
+export const REACH = { rock: 1.69, granite: 1.4 };
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const KIND = { open: 0, wood: 1, scrub: 2, rock: 3, park: 4, residential: 5, beach: 6, built: 7, pitch: 8, water: 9, crop: 10 };
 const AREA_KIND = { crop0: KIND.crop, crop1: KIND.crop, crop2: KIND.crop, crop3: KIND.crop, vineyard: KIND.crop, orchard: KIND.crop, wetland: KIND.scrub, wood: KIND.wood, forest: KIND.wood, scrub: KIND.scrub, heath: KIND.scrub, rock: KIND.rock, bare_rock: KIND.rock, scree: KIND.rock, park: KIND.park, grass: KIND.park, garden: KIND.park, meadow: KIND.park, cemetery: KIND.park, residential: KIND.residential, beach: KIND.beach, sand: KIND.beach, commercial: KIND.built, industrial: KIND.built, retail: KIND.built, pitch: KIND.pitch, water: KIND.water };
@@ -60,7 +62,7 @@ export class Flora {
       const kind = L.g[Math.min(L.n - 1, Math.floor(z / CELL)) * L.n + Math.min(L.n - 1, Math.floor(x / CELL))];
       if (kind === KIND.built || kind === KIND.pitch) continue; const h = H(x, z);
       if (h < 0.6) {   // boulders standing in the shallows, in outcrops with open sand between them
-        if (h > -2.4 && dense >= 1 && !wild && !t.data.quay && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
+        if (h > -2.4 && dense >= 1 && !wild && !t.data.quay && kind !== KIND.water && this.grove(ox + x + 900, oz + z) > (this.style === 'cape' ? .56 : .68) && r3 < .3) { const put = (x, z, s, k) => { const y = H(x, z); if (x >= 0 && z >= 0 && x < T && z < T && y < .8 && !(ok && ok.road?.(x, z, s * REACH.granite))) push('granite', x, y - .15 * s, z, s, r3 * 60 + k, .6 + ((r2 + k * .37) % 1) * .24); }, sc = Math.max(.9, .5 - h * 1.05 + r1 * 1.3); put(x, z, sc, 0); if (r2 > .35) put(x + sc * 1.5, z + (r1 - .5) * 3, sc * .55, 1); if (r2 > .6) put(x - sc * .9, z + sc * 1.3, sc * .4, 2); }
         continue;
       }
       if (kind === KIND.water || kind === KIND.crop) continue;
@@ -88,9 +90,9 @@ export class Flora {
       if (mountain && this.style === 'cape' && (pick === 'cactus' || pick === 'euphorbia' || pick === 'spekboom' || pick === 'aloe')) pick = r2 < .4 ? 'protea' : 'shrub';   // Table Mountain is fynbos
       if (!pick) continue;
       const small = this.S[pick].small; if (dense < 1 && small) continue;
-      if (pick === 'rock' || pick === 'granite') rad = 1.4;
-      if (ok && !ok(x, z, small ? 0.6 : rad)) continue;
-      const tint = 0.84 + r1 * 0.32, sc = pick === 'rock' || pick === 'granite' ? 0.5 + r1 * r1 * 2.2 : small ? 0.6 + r2 * 0.9 : s;
+      const stone = pick === 'rock' || pick === 'granite', tint = 0.84 + r1 * 0.32, sc = stone ? 0.5 + r1 * r1 * 2.2 : small ? 0.6 + r2 * 0.9 : s;
+      if (stone) rad = sc * REACH[pick];   // the whole stone has to be off the road, not only its middle
+      if (ok && !ok(x, z, small ? 0.6 : rad, stone)) continue;
       push(pick, x, h - (pick === 'rock' || pick === 'granite' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, yaw, tint);
     } }
     const g = new THREE.Group(); g.name = 'flora'; let n = 0;
@@ -112,8 +114,8 @@ export class Flora {
       const x = (gx + 0.15 + r1 * 0.7) * step, z = (gz + 0.15 + r2 * 0.7) * step, h = H(x, z); if (h < 1.5 || h > 3300) continue;
       const sl = Math.hypot(H(x + 6, z) - H(x - 6, z), H(x, z + 6) - H(x, z - 6)) / 12;
       let pick = veld(this.wildStyle || this.style, h, sl, r3, h2(gx + c.tx * 977 + 5, gz + c.tz * 613 + 71), this.grove(c.ox + x, c.oz + z));
-      if (!pick || (dense < 1 && this.S[pick].small) || nearRoad(x, z)) continue;
-      const big = !this.S[pick].small && pick !== 'rock', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9;
+      if (!pick || (dense < 1 && this.S[pick].small) ) continue;
+      const big = !this.S[pick].small && pick !== 'rock', sc = pick === 'rock' ? 0.5 + r1 * r1 * 2 : big ? 0.7 + r2 * 0.6 : 0.6 + r2 * 0.9; if (nearRoad(x, z, pick === 'rock' ? Math.max(4, 1.5 + sc * REACH.rock) : 4)) continue;
       push(pick, [x, h - (pick === 'rock' ? (0.15 + Math.min(1, sl)) * sc : 0.05 + sl * .25), z, sc, r3 * 6.283, (dryness > 1.5 ? 0.95 : 0.85) + r1 * 0.3]);
     }
     const g = new THREE.Group(), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); let n = 0;

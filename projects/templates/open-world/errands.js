@@ -40,13 +40,13 @@ export class Errands {
   key(s) { return Math.round(s.x) + '_' + Math.round(s.z); }
   aim() {
     const w = this.w, me = w.walker, j = this.job, o = !j && this.purseNear(); if (o) return { kind: 'purse', o, text: 'Take the wallet' }; if (j) return { kind: 'scene', s: j.s, text: j.text, hold: ring(j.t, j.v) };
-    const s = w.stage?.near(me.x, me.z, 1.1), k = s?.q.do; if (!k || !LABEL[k]) return null; if (s.q.from != null && !this.open(s.q)) return null; if (DAY[k] && this.log.done[this.key(s)]) return null; if (k === 'burgle' && !w.stage.room(me.x, me.z)) return null; return { kind: 'scene', s, text: LABEL[k] };
+    if (w.ball?.game) return null; const s = w.stage?.near(me.x, me.z, 1.1), k = s?.q.do; if (!k || !LABEL[k]) return null; if (s.q.from != null && !this.open(s.q)) return null; if (DAY[k] && this.log.done[this.key(s)]) return null; if (k === 'burgle' && !w.stage.room(me.x, me.z)) return null; return { kind: 'scene', s, text: LABEL[k] };
   }
   open(q) { const h = this.w.a.env.p.time, a = q.from ?? 0, b = q.to ?? 24; return a <= b ? h >= a && h < b : h >= a || h < b; }
   start(s, k, text) { const G = GAME[k]; this.job = { s, k, text, t: 0, v: G[1], n: 0, hits: 0, x: this.w.walker.x, z: this.w.walker.z }; this.stats.played++; }
   use(t) {
     const w = this.w, s = t.s, k = s.q.do, sh = w.shell, seed = s.s.seed; if (this.job) return this.press(); w.a.hap?.();
-    if (k === 'hoops') return this.start(s, k, 'Shoot'); if (k === 'football') return this.start(s, k, 'Kick'); if (k === 'dance') return this.start(s, k, 'On the beat');
+    if (k === 'hoops') return this.hoops(s); if (k === 'football') return this.start(s, k, 'Kick'); if (k === 'dance') return this.start(s, k, 'On the beat');
     if (k === 'crack') return sh.talk('Shipping container', 'Padlocked', 'Somebody will hear this. Somebody may also be paid to hear this.', [['life:spot:crack', 'Force it'], ['close', 'Leave it']]) || (this.at = s);
     this.at = s;
     if (k === 'burgle') { const h = haul(seed, this.log.day, k), t = w.a.env.p.time, late = t < 6 || t >= 21, home = h1(seed, this.log.day, 527) < (late ? .5 : .16); this.log.done[this.key(s)] = 1; this.gain(h, 'took'); this.l.event = 'loot'; w.brawl.report('theft', s.x, s.z, late ? .8 : .45, 30, 14); if (home) { this.l.foesAt({ x: s.x + Math.sin(s.yaw) * 5, z: s.z + Math.cos(s.yaw) * 5 }, 1, 'The owner', 'guard', true); w.say('A key turns in the gate. They live here', 3200); } this.l.save(); return; }
@@ -62,6 +62,8 @@ export class Errands {
     if (k === 'haircut') return sh.talk('Street barber', 'One chair, one mirror', 'Sit. Do not move. Do not look worried, it makes the line crooked.', [['life:spot:cut:fade', 'Short fade', 'R 60'], ['life:spot:cut:crop', 'Crop', 'R 60'], ['life:spot:cut:shave', 'All off', 'R 40'], ['close', 'Leave it']]);
     if (k === 'camp') return sh.talk('Someone who lives here', '', CAMP[Math.floor(h1(seed, this.log.day, 515) * CAMP.length)], [['life:spot:give', 'Give some change', 'R 20'], ...(this.d.goods.food().length ? [['life:spot:food', 'Share your food']] : []), ['close', 'Go well']]);
   }
+  /* a real ball at a real hoop (ball.js): five throws, paid once */
+  hoops(s) { this.stats.played++; this.w.ball.play(s, (hits, n) => { if (n < 5) return this.w.say('You walk off', 1600); const G = GAME.hoops, pay = hits === n ? G[4] : 0; if (pay) { this.l.pay(pay); this.l.event = 'game'; } this.w.say(`${hits} of ${n}` + (pay ? ` · R ${pay}` : hits > 2 ? ' · not bad' : ' · they have seen worse'), 3200); this.l.save(); }); }
   sell(name, n) { const d = this.d; if (!d.fits(name)) return this.w.say('Your hands and your bag are full', 2400); if (d.spend(n)) d.give(name); }
   loot() { return this.d.goods.in('bag').filter(i => GOODS[i.def]); }
   gain(h, by) { const w = this.w, got = []; for (const def of h.goods) if (this.d.goods.add(def, { by, cond: Math.floor(h1(def.length, h.cash, 517) * COND.length), place: w.shell.place?.() })) got.push(GOODS[def][0].toLowerCase()); else w.say('Your bag is full', 2400); if (h.cash) { this.l.pay(h.cash); got.push('R ' + h.cash); } this.stats.found += got.length; w.say(got.length ? 'You found ' + got.join(' and ') : 'Nothing but packaging', 3000); }

@@ -44,12 +44,12 @@ export class Guards {
       if (g.state === 'knelt') { ac.intent.mx = ac.intent.mz = 0; if (!ac.fall && ac.state === 'free') ac.character.poser = kneel; g.t += dt; if (d > 32 || g.t > 45) this.rise(g); continue; }
       if (g.state === 'angry') { if (!g.called && (g.t += dt) > 7) { g.called = true; if (w.police) { w.police.add(1.1); w.say('A guard has called it in', 2600); } } this.press(g, d, dt); continue; }
       if (ac.hp < f.hp0) { this.anger(g, w.driving || w.brawl.weapon !== 'fists' ? 'shot' : 'fight'); continue; } this.press(g, d, dt);
-      if (g.state === 'beat' && !w.driving && !w.home && w.brawl.weapon !== 'fists' && w.brawl.weapon !== 'spray' && d < 13 && f.gun?.sees(ac.pos, w.a.player.pos)) { g.wary += dt; if (!g.told) { g.told = true; w.say('Guard: put that away, now', 2600); } if (g.wary > PATIENCE) this.anger(g, 'gun'); } else g.wary = Math.max(0, g.wary - dt * .5);
+      if (g.state === 'beat' && !w.driving && !w.home && w.brawl.gunOut && d < 13 && f.gun?.sees(ac.pos, w.a.player.pos)) { g.wary += dt; if (!g.told) { g.told = true; w.say('Guard: put that away, now', 2600); } if (g.wary > PATIENCE) this.anger(g, 'gun'); } else g.wary = Math.max(0, g.wary - dt * .5);
     }
   }
   /* is your gun on him? */
   press(g, d, dt) {
-    const w = this.w, B = w.brawl; if (g.asked || w.driving || !B.aiming || B.weapon === 'fists' || B.weapon === 'spray' || d > 22) { g.on = 0; return; } const c = w.a.camera, p = g.f.ac.pos, v = c.getWorldDirection(this.v), x = p.x - c.position.x, y = p.y + 1.1 - c.position.y, z = p.z - c.position.z, L = Math.hypot(x, y, z) || 1;
+    const w = this.w, B = w.brawl; if (g.asked || w.driving || !B.aiming || !B.gunOut || d > 22) { g.on = 0; return; } const c = w.a.camera, p = g.f.ac.pos, v = c.getWorldDirection(this.v), x = p.x - c.position.x, y = p.y + 1.1 - c.position.y, z = p.z - c.position.z, L = Math.hypot(x, y, z) || 1;
     if ((x * v.x + y * v.y + z * v.z) / L < Math.cos(Math.max(.05, .45 / L))) { g.on = Math.max(0, g.on - dt); return; } if ((g.on += dt) < HOLD) return; g.asked = true;
     const me = w.walker, off = wrap(Math.atan2(me.x - g.f.who.x, me.z - g.f.who.z) - g.f.ac.yaw), mates = this.men.filter(o => o !== g && o.state !== 'knelt' && Math.hypot(o.f.who.x - g.f.who.x, o.f.who.z - g.f.who.z) < 24).length;
     if (answer(d, g.state === 'angry' ? 0 : off, mates, g.nerve + (g.state === 'angry' ? .25 : 0)) === 'kneel') this.down(g); else if (g.state !== 'angry') this.anger(g, 'gun');

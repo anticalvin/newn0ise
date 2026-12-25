@@ -21,6 +21,7 @@ const W_ = b => b.w.graffiti;
 const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 'pistol', 3: 'rifle', 4: 'shotgun', 5: 'revolver', 6: 'smg' };
 const base = id => { const w = ALL_WEAPON_STATS[id]; return w ? { ...w, cooldown: 1 / w.rps } : null; };
 
+export const TOOLS = new Set(['fists', 'spray', 'ball']);   // what you hold that is not a gun
 export class Brawl {
   constructor(world) {
     this.w = world; this.down = new Takedown(this); this.weapon = 'fists'; this.act = null; this.actT = 0; this.combo = 0; this.comboT = 0; this.hitDone = false; this.aiming = false; this.recoil = 0; this.stance = 0;
@@ -45,9 +46,9 @@ export class Brawl {
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
       if (this.weapon === 'spray' && W_(this).key(k)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      const hit = k === '1' || k === '7' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
+      const hit = k === '1' || k === '7' || k === '8' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
       if (k === 'j') { this.held = true; if (!e.repeat) this.trigger(); return; } if (e.repeat) return;
-      if (k === '1') this.equip('fists'); else if (k === '7') this.equip(this.weapon === 'spray' ? 'fists' : 'spray'); else if (GUN_KEYS[k]) this.equipGun(GUN_KEYS[k]); else if (k === 'b') this.spawnGun(); else this.arsenal.reload();
+      if (k === '1') this.equip('fists'); else if (k === '7') this.equip(this.weapon === 'spray' ? 'fists' : 'spray'); else if (k === '8') this.equip(this.weapon === 'ball' ? 'fists' : 'ball'); else if (GUN_KEYS[k]) this.equipGun(GUN_KEYS[k]); else if (k === 'b') this.spawnGun(); else this.arsenal.reload();
     }, true);
     addEventListener('keyup', e => { if (e.key.toLowerCase() === 'j') this.held = false; });
     /* the mouse is read by aim.js. This is what is left for a page that could not take it: a click, not a camera drag, with empty hands */
@@ -55,6 +56,8 @@ export class Brawl {
     addEventListener('pointerup', e => { if (e.button !== 0 || !down) return; const d = down; down = null; if (!ok() || this.w.aim.locked) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7 && performance.now() - d.t < 320) this.trigger(); });
     addEventListener('contextmenu', e => { if (this.w.active && e.target.tagName === 'CANVAS') e.preventDefault(); });
   }
+  /* a gun is out: not empty hands, not a can of paint, not a ball */
+  get gunOut() { return !TOOLS.has(this.weapon); }
   sprayKey(k) { return W_(this).key(k); }
   /* a gun's numbers with whatever you had fitted to it (gunkit.js) */
   def(id) { const k = this.w.life?.smith?.kit(id); return fit(numbers(base(id), id, k?.model), k); }
@@ -65,8 +68,8 @@ export class Brawl {
   refit(id) { const ch = this.w.a?.character; if (!ch || this.weapon !== id) return; ch.setGun(null); hold(ch, id, this.dress(id)); }
   equip(id) {
     if (id === this.weapon) return; if (id !== 'fists' && (this.w.life?.gyms?.bout || this.w.life?.gyms?.job)) return this.w.say('Hands only in here', 1800); this.weapon = id; if (id === 'fists') this.aiming = false; this.guard = false; this.act = null;
-    const ch = this.w.a?.character; hold(ch, id === 'fists' || id === 'spray' ? null : id, this.dress(id)); if (id === 'spray') ch?.setGun?.(id);
-    this.arsenal.equip(id === 'fists' || id === 'spray' ? null : id);
+    const ch = this.w.a?.character; hold(ch, TOOLS.has(id) ? null : id, this.dress(id)); if (id === 'spray' || id === 'ball') ch?.setGun?.(id);
+    this.arsenal.equip(TOOLS.has(id) ? null : id); if (id === 'ball') return this.w.ball?.take();
     if (id === 'spray') { this.w.graffiti?.noise('rattle'); this.w.say('Spray can · hold click or J and move, the paint goes where you look · R colour · [ ] cap · Backspace undo · 7 put away', 5200); return; }
     const d = id === 'fists' ? null : this.def(id);
     this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
@@ -89,7 +92,7 @@ export class Brawl {
     if (!this.lift(k)) return; const fresh = this.w.life?.smith?.found(k.id, k.kind);
     const had = this.arsenal.has(k.id), A = this.arsenal; if (k.ammo == null) A.give(k.id); else if (had) A.ammo[k.id].reserve += k.ammo; else { A.give(k.id); Object.assign(A.ammo[k.id], { mag: Math.min(k.ammo, this.def(k.id).mag), reserve: Math.max(0, k.ammo - this.def(k.id).mag) }); } if (!had || this.weapon === 'fists') this.equip(k.id); this.w.a.fx?.play?.('pickup', .8); this.w.say(fresh ? 'New · ' + fresh + ' · ' + modelOf(k.id, k.kind).note + '. Q, then [ and ] to change' : (had ? 'Ammo · ' : 'Picked up · ') + this.def(k.id).name, fresh ? 4200 : 1600);
   }
-  trigger() { if (this.weapon === 'spray') return; if (this.weapon !== 'fists') this.fire(); else this.punch(); }
+  trigger() { if (this.weapon === 'spray' || this.weapon === 'ball') return; if (this.weapon !== 'fists') this.fire(); else this.punch(); }
   /* nearest pedestrian (sim actor) within r metres, inside a cone of `cos` around yaw */
   *targets(){
     yield* this.w.play?.contracts?.crew||[];
@@ -269,15 +272,15 @@ export class Brawl {
   }
   /* a gun in the hand is always held: up along the sights while you aim or have just fired, low and ready across the body the rest of the time (src/core/weaponpose.js) */
   weaponPose(w) {
-    if (this.weapon === 'fists' || this.weapon === 'spray' || this.act || w.swimming) return null; const re = this.arsenal.reloading;
+    if (TOOLS.has(this.weapon) || this.act || w.swimming) return null; const re = this.arsenal.reloading;
     const rs = re ? reloadSample(SPECS[this.weapon]?.style || 'mag', this.arsenal.reloadProgress, { need: Math.max(1, Math.min(this.def(this.weapon).mag - this.arsenal.state.mag, this.arsenal.state.reserve)) }) : null;
     if (!re && !this.aiming && !(this.stance > 0)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
     return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
-  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon !== 'fists' && this.aiming) { const n = this.weapon === 'spray' && this.w.graffiti.near; return n && n.far > .5 ? Math.atan2(n.x - p.x, n.z - p.z) : this.camYaw(); } const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
+  facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon === 'ball') return p.yaw; if (this.weapon !== 'fists' && this.aiming) { const n = this.weapon === 'spray' && this.w.graffiti.near; return n && n.far > .5 ? Math.atan2(n.x - p.x, n.z - p.z) : this.camYaw(); } const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }
   /* hands on the edge you climb, or up against the wall you ran into, in scene metres */
   hands(w, up) { const ox = this.w.origin.x, oz = this.w.origin.z, f = q => q && { x: q.x - ox, y: q.y, z: q.z - oz }, h = up ? up.hands : this.w.bumps.hands(); return h && h.w > .002 ? { w: h.w, R: f(h.R), L: f(h.L) } : null; }
-  hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); const s = this.arsenal.state, n = this.def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }
+  hud() { if (this.weapon === 'fists') return 'Fists'; if (this.weapon === 'spray') return this.w.graffiti.say(); if (this.weapon === 'ball') return this.w.ball.say(); const s = this.arsenal.state, n = this.def(this.weapon).name; return s ? `${n} ${s.mag}/${s.reserve}${this.arsenal.reloading ? ' · reloading' : ''}` : n; }
   holster() { if (this.weapon !== 'fists') { this.weapon = 'fists'; this.arsenal.equip(null); const ch = this.w.a?.character; if (ch && ch.setGun) ch.setGun(null); } this.act = null; this.aiming = false; this.held = false; for (const k of [...this.pickups]) this.lift(k); }
 }

@@ -61,6 +61,8 @@ USE = {
   '79': ['parcel-%s' % n for n in ('01-soweto-four-room', '02-soweto-expanded', '03-delft-gable', '04-mitchells-plain-duplex', '05-langa-row', '06-woodstock-paired-villas', '07-woodstock-workers-cottage', '08-jozi-clinker', '09-jozi-art-deco', '10-cape-flats-infill')],
   '80': None,
 }
+# waves 17 and 18, the back yards: whatever yardpacks.js names, under the short number it has there
+YARDS = set(str(n) for n in range(93, 105)); YARD = set(__import__('re').findall(r"\['([A-Z]+\d+)'", open(os.path.join(ROOT, 'projects', 'templates', 'open-world', 'yardpacks.js')).read())); GROWN = {'95', '102'}
 SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge', 'interior.fridge', 'interior.water-dispenser', 'product.energy-can', 'parking-bay', 'curb-patch', 'repair-patch', 'street-lamp', 'promenade-light', 'traffic-robot',
   'scene-cape-feeder-street', 'scene-durban-bike-bus', 'scene-jozi-brt-interchange', 'FX02-gauteng-driveway-assembly', 'civic-counter-desk', 'karoo-panel-door-set', 'karoo-sash-shutters', '05-slipway-section', 'cape-boarding-pocket', 'cape-boardwalk-ramp', 'durban-rec-bay-surface', 'GP01-facebrick-boundary', 'GP02-open-driveway', 'KZN01-veranda-balustrade', 'KZN03-breeze-block-panel', 'CT01-low-wall-iron-rail',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
@@ -124,6 +126,22 @@ def simple(P, N, C, I, cell):
     s = np.sort(T, 1); _, f = np.unique(s, axis=0, return_index=True); T = T[np.sort(f)]; t = Q[T]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); L = np.linalg.norm(g, axis=1); ok = L > 1e-5; T, g, L = T[ok], g[ok], L[ok]
     return weld(Q[T].reshape(-1, 3), np.repeat(g / L[:, None], 3, 0), D[T].reshape(-1, 3), np.arange(len(T) * 3))
 
+def thin(P, N, C, I, most):
+    """A shrub is hundreds of loose leaves. Keep every so many of them, a little bigger, and all of the wood."""
+    _, at = np.unique(np.round(P, 4), axis=0, return_inverse=True); at = at.reshape(-1); T = I.reshape(-1, 3); V = at[T]; lab = np.arange(at.max() + 1)
+    while True:   # every corner takes the lowest number among its neighbours until nothing changes
+        low = lab[V].min(1); new = lab.copy()
+        for q in range(3): np.minimum.at(new, V[:, q], low)
+        new = new[new]
+        if (new == lab).all(): break
+        lab = new
+    _, lab = np.unique(lab, return_inverse=True); lab = lab.reshape(-1); k = lab.max() + 1; of = lab[V[:, 0]]; size = np.bincount(of, minlength=k); leaf = size <= 60
+    loose = int(size[leaf].sum()); room = most - (len(T) - loose)
+    if room <= 0 or loose <= room: return P, N, C, I
+    ids = np.nonzero(leaf & (size > 0))[0]; rng = np.random.default_rng(7); ids = ids[rng.permutation(len(ids))]; keep = np.zeros(k, bool); keep[~leaf] = True; keep[ids[:max(1, int(np.searchsorted(np.cumsum(size[ids]), room)))]] = True; grow = min(1.7, (loose / room) ** .5)
+    vl = lab[at]; w = np.maximum(1, np.bincount(vl, minlength=k)); mid = np.stack([np.bincount(vl, P[:, q], k) / w for q in range(3)], 1); Q = np.where(leaf[vl][:, None], mid[vl] + (P - mid[vl]) * grow, P); lo, hi = P.min(0), P.max(0); Q = np.clip(Q, lo, hi); J = T[keep[of]].ravel(); u, inv = np.unique(J, return_inverse=True)
+    return Q[u], N[u], C[u], inv.reshape(-1)
+
 def box(x, y, z, w, h, d, c):
     """a plain box, middle at x y z"""
     P, N, I = [], [], []
@@ -160,28 +178,38 @@ def spaza(Z):
 def main():
     models = {}
     for z in sorted(os.listdir(PACKS)):
-        want = USE.get(z[:2], False)
-        if not z.endswith('.zip') or want is False: continue
+        want = USE.get(z.split('-')[0], False)   # the whole number: pack 120 is not pack 12
+        no = z.split('-')[0]; yard = no in YARDS
+        if not z.endswith('.zip') or want is False and not yard: continue
         with zipfile.ZipFile(os.path.join(PACKS, z)) as Z:
             for n in sorted(Z.namelist()):
-                m = os.path.basename(n)[:-4]
+                m = os.path.basename(n)[:-4]; m = m.split('-')[0] if yard else m
+                if yard and m not in YARD: continue
                 if not n.endswith('.glb') or m in SKIP or m in models or (want and m not in want): continue
                 g = weld(*flat(*glb(Z.read(n)))); size = float((g[0].max(0) - g[0].min(0)).max())
                 for d in (260, 180, 130, 90):   # a shop front with thousands of small goods on its shelves: keep the look, lose the hidden parts
-                    if len(g[3]) <= 21000: break
+                    if len(g[3]) <= 21000 or yard and no in GROWN: break
                     g = simple(*g, size / d) or g
-                if z[:2] in LEAN and m not in OPEN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
+                if no in LEAN and m not in OPEN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
                     most = 2600 if size > 4 else 1300 if size > 1.6 else 800; full = g
                     for d in (110, 80, 60, 46, 34, 26):
                         if len(g[3]) <= most * 3: break
                         g = simple(*full, size / d) or g
-                if z[:2] == '77' and size > 1.3:   # a bike is all thin tubes: enough triangles left to keep them
+                if yard:
+                    most = 3000 if no in GROWN else 3600 if size > 3 else 2000 if size > 1.4 else 1100; full = g
+                    for d in (130, 100, 80, 64, 50, 40, 32, 26):
+                        if len(g[3]) <= most * 3: break
+                        g = simple(*full, size / d) or g
+                    if len(g[3]) > most * 3 and no in GROWN: g = thin(*full, most)
+                if no == '77' and size > 1.3:   # a bike is all thin tubes: enough triangles left to keep them
                     full = g
                     for d in (150, 120, 96, 78):
                         if len(g[3]) <= 7200: break
                         g = simple(*full, size / d) or g
-                if z[:2] in ('79', '80') and size > 7 or m in OPEN: HOUSE.add(m)
+                if no in ('79', '80') and size > 7 or m in OPEN: HOUSE.add(m)
                 models[m] = g
+    gone = YARD - set(models)
+    if gone: raise SystemExit('not in the packs: ' + ' '.join(sorted(gone)))
     with zipfile.ZipFile(os.path.join(PACKS, '28-short-left-spaza.zip')) as Z:
         models['short-left-spaza'] = spaza(Z)
         for m in ('hero-spaza-return-crate',): models[m] = weld(*flat(*glb(Z.read(next(n for n in Z.namelist() if n.endswith('/' + m + '.glb'))))))
@@ -192,7 +220,7 @@ def main():
     pack(models, 'kit')
     rooms = {}
     for z in sorted(os.listdir(PACKS)):
-        if not z.endswith('.zip') or z[:2] not in ROOMS: continue
+        if not z.endswith('.zip') or z.split('-')[0] not in ROOMS: continue
         with zipfile.ZipFile(os.path.join(PACKS, z)) as Z:
             for n in sorted(Z.namelist()):
                 m = os.path.basename(n)[:-4]
@@ -286,4 +314,4 @@ def pack(models, name, centre=True):
     p, n, c, i = (np.concatenate(a) for a in (pos, nor, col, idx)); blob = p.tobytes() + i.tobytes() + n.tobytes() + c.tobytes()
     d = os.path.join(ROOT, 'data', 'world', 'za'); open(os.path.join(d, name + '.bin'), 'wb').write(blob); json.dump({'v': 1, 'n': nv, 'i': ni, 'models': out}, open(os.path.join(d, name + '.json'), 'w'), separators=(',', ':'))
     print({m: (len(r['k']), len(r['f']), r.get('r')) for m, r in out.items() if 'k' in r}); print(len(out), 'models', nv, 'vertices', total, 'triangles near/far', len(blob) // 1024, 'kB'); print(' '.join(f"{k}:{r['i'][1] // 3}/{r.get('I', [0, 0])[1] // 3}" for k, r in out.items() if r['i'][1] > 2400))
-main()
+if __name__ == '__main__': main()

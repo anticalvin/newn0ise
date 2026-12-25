@@ -35,7 +35,7 @@ export class Hug {
   get face() { const c = this.on; return c && !this.w.brawl.aiming && this.out < .25 ? Math.atan2(c.nx, c.nz) : null; }
   /* takes the way you push, gives back the way you go */
   step(dt, mx, mz, inp) {
-    const c = this.on, w = this.w, me = w.walker; if (!c) return null; if (!this.can() || inp.run || inp.jump || w.brawl.weapon === 'spray' && w.brawl.aiming) { this.leave(); return null; } const m = Math.hypot(mx, mz), away = m > .3 ? (mx * c.nx + mz * c.nz) / m : 0; this.boxes(me.x, me.z);
+    const c = this.on, w = this.w, me = w.walker; if (!c) return null; if (!this.can() || inp.run || inp.jump || !w.brawl.gunOut && w.brawl.weapon !== 'fists' && w.brawl.aiming) { this.leave(); return null; } const m = Math.hypot(mx, mz), away = m > .3 ? (mx * c.nx + mz * c.nz) / m : 0; this.boxes(me.x, me.z);
     if (w.brawl.aiming) { if (!this.peek) { const e = c.low ? null : end(c, (x, z) => this.solid(x, z, me.y), (x, z) => this.free(x, z, me.y)); this.peek = e || { x: c.x, z: c.z }; this.stats.leaned++; } this.out += (1 - this.out) * (1 - Math.exp(-11 * dt)); me.duck = false; const k = 1 - Math.exp(-11 * dt); me.x += (this.peek.x - me.x) * k; me.z += (this.peek.z - me.z) * k; return { x: 0, z: 0 }; }
     if (this.peek || this.out > .02) { this.peek = null; this.out *= Math.exp(-11 * dt); me.duck = c.low; const k = 1 - Math.exp(-11 * dt); me.x += (c.x - me.x) * k; me.z += (c.z - me.z) * k; if (this.out > .12) return { x: 0, z: 0 }; this.out = 0; }
     this.pull = away > .72 ? this.pull + dt : 0; if (this.pull > .22) { this.leave(); return null; } const tx = c.nz, tz = -c.nx, along = m > .15 ? mx * tx + mz * tz : 0;
