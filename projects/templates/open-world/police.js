@@ -37,7 +37,7 @@ export function follow(u, path, dt, vmax = 19) {
 
 /* can somebody standing at a see you at b? Buildings, and any wall or container higher than the part of you that shows, are in the way */
 export function sightline(w, ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (w.bi.inside(ax + dx * i / n, az + dz * i / n)) return false; if (d < 1.5 || !w.cover) return true;
+  const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (w.solidAt ? w.solidAt(ax + dx * i / n, az + dz * i / n) : w.bi.inside(ax + dx * i / n, az + dz * i / n)) return false; if (d < 1.5 || !w.cover) return true;
   return !w.cover.between({ x: ax, y: w.groundAt(ax, az) + 1.6, z: az }, { x: bx, y: (w.driving ? w.car.y || 0 : w.walker.y) + (w.driving ? 1.2 : w.walker.duck ? .7 : 1.45), z: bz });
 }
 

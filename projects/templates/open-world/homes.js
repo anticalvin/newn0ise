@@ -4,7 +4,7 @@ import { Kit, weld } from './stage.js';
 import { inShadow, HOLE } from './ground.js';
 import { suite } from './penthouse.js';
 import { parking } from './parking.js';
-import { HOMES, LOBBY, FLATS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
+import { HOMES, LOBBY, FLATS, DRESS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
 /* each city's own finish: colours in the lobby kit and what they become */
 const PAINT = {
@@ -104,7 +104,15 @@ export class Homes {
     if (jozi) { R.box(0, 2.62, 0, 6.4, .12, 7.2, 0xe9e4d8); R.box(2.01, 1.08, 3.5, 1.06, 2.16, .06, 0x6a4a35); R.box(1.62, 1.05, 3.45, .05, .14, .05, 0xc9c4b8); R.box(-.6, 2.5, .3, .3, .06, .3, 0xffedc8, true); R.box(-1.9, .02, 1.1, 1.9, .02, 1.5, 0x8a4f3a); }
     else { R.box(0, 2.77, .85, 6.5, .12, 7.5, 0xf1eee2); R.box(0, .43, 4.47, 1.3, .86, .1, 0xbacdc1); R.box(0, .89, 4.47, 1.3, .06, .16, 0x547975); R.box(3.03, 1.06, 1.3, .05, 2.12, .95, 0x547975); R.box(2.98, 1.05, .95, .05, .14, .05, 0xc9c4b8); R.box(-.4, 2.66, .4, .34, .06, .34, 0xffedc8, true); R.box(-.4, .02, .5, 2.3, .02, 1.6, 0x5b8a92); }
     R.finish(F.lamps); const solid = [...F.solid, ...R.solid]; this.cut({ x: o.x, z: o.z }, angle, F.hole, y - .1, y + F.high + .1); R.g.position.set(o.x - w.origin.x, y, o.z - w.origin.z); R.g.rotation.y = angle;
-    const me = { x: o.x, z: o.z, y, angle, name: h.name, small: true, group: R.g, spots: F.spots, enter: F.enter, face: F.face, groundAt: () => y + .01, dispose: () => R.dispose() }; me.resolve = (X, Z) => { let [u, v] = toHome(me, X, Z); [u, v] = clear(u, v, solid, .26); u = Math.max(-F.half + .26, Math.min(F.half - .26, u)); v = Math.max(F.back + .26, Math.min(F.front - .26, v)); const p = toWorld(me, u, v); return { ...p, moved: Math.hypot(p.x - X, p.z - Z) > 1e-4 }; }; return me;
+    const me = { x: o.x, z: o.z, y, angle, name: h.name, small: true, group: R.g, spots: F.spots, enter: F.enter, face: F.face, groundAt: () => y + .01, dispose: () => { me.gone = true; me.extra?.dispose(); R.dispose(); } }; this.dress(me, h.flat, F, solid); me.resolve = (X, Z) => { let [u, v] = toHome(me, X, Z); [u, v] = clear(u, v, solid, .26); u = Math.max(-F.half + .26, Math.min(F.half - .26, u)); v = Math.max(F.back + .26, Math.min(F.front - .26, v)); const p = toWorld(me, u, v); return { ...p, moved: Math.hypot(p.x - X, p.z - Z) > 1e-4 }; }; return me;
+  }
+  /* the things that make it yours come from the same kit as every other house. That kit may still be on its way when you wake up, so they are set down when it arrives. */
+  dress(me, name, F, solid) {
+    const D = DRESS[name], I = this.w.indoors; if (!D || !I?.furnish) return; const set = () => { if (me.gone || me.extra || !I.furn.ok) return; const R = new Room(this.kit, 'dressing'); for (const [m, x, z, r, b, hang] of D.things) { const q = I.furn.m[m]; if (!q) continue; this.kit.extra[m] ||= q; R.put(m, x, z, r, !!b, hang ? hang - (q.b[4] + q.b[1]) / 2 : 0); }
+      const [a, b] = D.bulbs, n = 15; for (let i = 0; i < n; i++) { const t = i / (n - 1), sag = Math.sin(t * PI * 3) ** 2 * .1; R.box(a[0] + (b[0] - a[0]) * t, a[1] - sag, a[2] + (b[2] - a[2]) * t, .045, .06, .045, i % 3 ? 0xffd89a : 0xffb765, true); }
+      { const [cols, x0, x1, z0, z1, bx, bz] = D.boards, W = .24; for (let x = x0, i = 0; x < x1 - .02; x += W, i++) { const w = Math.min(W, x1 - x), from = x + w > bx ? bz : z0, cut = from + (z1 - from) * (.28 + .44 * ((i * 7 % 5) / 5)); R.box(x + w / 2, .006, (from + cut) / 2, w - .008, .012, cut - from - .008, cols[i % 3]); R.box(x + w / 2, .006, (cut + z1) / 2, w - .008, .012, z1 - cut - .008, cols[(i + 1) % 3]); }
+        R.box(x0 - .005, 1.3, (z0 + z1) / 2, .012, 2.58, z1 - z0, D.wall); R.box(x0 + .012, .06, (z0 + z1) / 2, .025, .12, z1 - z0, D.skirt); R.box(x1 - .012, .06, (bz + z1) / 2, .025, .12, z1 - bz, D.skirt); const [xs, z, y, h, col] = D.drapes; for (const x of xs) for (let k = -2; k < 3; k++) R.box(x + k * .06, y, z + (k & 1 ? .025 : 0), .062, h, .05, k & 1 ? col : new THREE.Color(col).multiplyScalar(.86).getHex()); R.box((xs[0] + xs[1]) / 2, y + h / 2 + .02, z, xs[1] - xs[0] + .5, .03, .03, 0x3a332c); }
+      R.finish(F.lamps); solid.push(...R.solid); me.extra = R; me.group.add(R.g); }; if (I.furn.ok) set(); else I.furnish()?.then(set);
   }
   /* ---- what E does in the lobby ---- */
   use(id) {

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import * as H from '../projects/templates/open-world/homeplan.js';
-const K = JSON.parse(fs.readFileSync('data/world/za/rooms.json')).models;
+const K = { ...JSON.parse(fs.readFileSync('data/world/za/home.json')).models, ...JSON.parse(fs.readFileSync('data/world/za/rooms.json')).models };
 /* the furniture's own boxes, turned the way it stands */
 export const boxes = F => [...F.solid, ...F.things.filter(t => t[4]).map(([m, x, z, deg]) => { const b = K[m].b, a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, w = (b[3] - b[0]) / 2, d = (b[5] - b[2]) / 2; return [x + mx * c + mz * s, z - mx * s + mz * c, Math.abs(w * c) + Math.abs(d * s), Math.abs(w * s) + Math.abs(d * c)]; })];
 /* flood fill in 10 cm steps with the same pushing the game uses */
@@ -9,8 +9,9 @@ test('from the pavement you can walk to the desk, the post, the sofa and into th
   const shut = reach([0, 5.6], (u, v) => H.inLobby(u, v, false)); assert.ok(shut(0, -4, .3)); assert.ok(!shut(0, -6, .5));
 });
 for (const f in H.FLATS) test('every corner of the ' + f + ' flat can be reached from the lift', () => {
-  const F = H.FLATS[f], list = boxes(F), lim = (u, v) => { [u, v] = H.clear(u, v, list, .26); return [Math.max(-F.half + .26, Math.min(F.half - .26, u)), Math.max(F.back + .26, Math.min(F.front - .26, v))]; }, at = lim(...F.enter); assert.ok(Math.hypot(at[0] - F.enter[0], at[1] - F.enter[1]) < .05, 'you arrive inside something: ' + at);
+  const D = H.DRESS[f], F = { ...H.FLATS[f], things: [...H.FLATS[f].things, ...D.things] }, list = boxes(F), lim = (u, v) => { [u, v] = H.clear(u, v, list, .26); return [Math.max(-F.half + .26, Math.min(F.half - .26, u)), Math.max(F.back + .26, Math.min(F.front - .26, v))]; }, at = lim(...F.enter); assert.ok(Math.hypot(at[0] - F.enter[0], at[1] - F.enter[1]) < .05, 'you arrive inside something: ' + at);
   const go = reach(F.enter, lim); for (const [x, z, r, t] of F.spots) assert.ok(go(x, z, r * .85), t); for (const [m] of F.things) assert.ok(K[m], m);
+  const own = boxes({ solid: [], things: D.things }), had = boxes(H.FLATS[f]); for (const [i, a] of own.entries()) for (const b of had) assert.ok(Math.abs(a[0] - b[0]) > a[2] + b[2] - .03 || Math.abs(a[1] - b[1]) > a[3] + b[3] - .03, D.things.filter(t => t[4])[i][0] + ' stands in something at ' + b);
 });
 test('the roof: through the gate, round the pool, up the steps and in', () => {
   const go = reach([0, 7.8], H.onRoof); assert.ok(go(8, 13, .3) && go(-8, 13, .3) && go(0, 15.75, .3), 'round the pool'); assert.ok(go(0, 13, .2) && go(3.5, 14.5, .2), 'in the water'); let y = H.roofFloor(0, 9.5); for (let v = 9.5; v < 14; v += .05) { const n = H.roofFloor(0, v); assert.ok(n - y < .5, 'step too high at ' + v); y = n; } assert.ok(H.roofFloor(0, 13) + 1 > H.ROOF.water && H.ROOF.water - H.roofFloor(0, 13) > .6, 'waist deep');

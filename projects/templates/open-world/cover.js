@@ -21,7 +21,7 @@ const HOLES = 140, CASES = 40, SPECKS = 90;
 export class Cover {
   constructor(world) { this.w = world; this.n = this.k = this.s = 0; this.stats = { stopped: 0, holes: 0, broken: 0, cases: 0 }; this.v = new THREE.Vector3(); }
   /* everything solid beside a line, region metres */
-  solids(ax, az, bx, bz) { const w = this.w, x = (ax + bx) / 2, z = (az + bz) / 2, r = Math.hypot(bx - ax, bz - az) / 2 + 4, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1; return [...(w.stage?.boxes(x, z, r) || []), ...(w.clutter?.boxes(x, z, r) || [])].filter(b => !b.gone && Math.abs((b.c[0] - ax) * dz - (b.c[2] - az) * dx) / L < Math.hypot(b.h[0], b.h[2]) + .1); }
+  solids(ax, az, bx, bz) { const w = this.w, x = (ax + bx) / 2, z = (az + bz) / 2, r = Math.hypot(bx - ax, bz - az) / 2 + 4, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1; return [...(w.stage?.boxes(x, z, r) || []), ...(w.clutter?.boxes(x, z, r) || []), ...(w.shopWalls?.(x, z, r) || [])].filter(b => !b.gone && Math.abs((b.c[0] - ax) * dz - (b.c[2] - az) * dx) / L < Math.hypot(b.h[0], b.h[2]) + .1); }
   /* does something stand between two points? { x, y, z } in region metres */
   between(a, b) { const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, L = Math.hypot(d.x, d.y, d.z); if (L < .6) return null; d.x /= L; d.y /= L; d.z /= L; return firstBox(this.solids(a.x, a.z, b.x, b.z), a, d, L - .35, .2); }
   /* a shot of yours from `o` along `d`: the first solid it meets after `from` metres */

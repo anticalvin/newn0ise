@@ -148,7 +148,7 @@ export class Brawl {
           const at=zoneAt(y-t.base,side,t.tall); if(at&&dx*d.x+dz*d.z>-.12){hit=t.a;zone=at;hp=[x,y,z];break walk;}
         }
         if (y <= g) { hp = [x, g + 0.04, z]; shell = true; break; }
-        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && W.bi.inside(x, z); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; shell = true; break; }
+        if (inn) { if (inn.stops(x, y, z)) { hp = [x, y, z]; break; } continue; } const b = W.bi && (W.solidAt ? W.solidAt(x, z) : W.bi.inside(x, z)); if (b && y < W.heightAt(x, z) + (b.b.h || 10)) { hp = [x, y, z]; shell = true; break; }
       }
       if (cov) { if (!hp && stop) hp = cov.hit(stop, o, d); else if (shell) cov.shell(hp, o, d); if (n < 3) cov.small(o, d, hp ? Math.hypot(hp[0] - o.x, hp[1] - o.y, hp[2] - o.z) : D.range); if (hit?.kind === 'car') { cov.mark(hp[0], hp[1], hp[2], [-d.x, 0, -d.z], 'glass'); W.smash?.burst(hp[0], hp[1] - .4, hp[2], 5, .05, [0xcfe6ee, 0xa8c8d4], d.x * 1.5, d.z * 1.5, 1.4, true); } }
       const end = hp || [o.x + d.x * D.range, o.y + d.y * D.range, o.z + d.z * D.range];

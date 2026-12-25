@@ -295,6 +295,10 @@ export class GeoWorld {
     if (this.storeActive) { const ox = this.origin.x, oz = this.origin.z; for (const b of this.storeBoxes()) { const o = boxPush(r.x - ox, r.z - oz, rad, b, this.walker.y); if (o) { r.x = o.x + ox; r.z = o.z + oz; r.moved = true; } } }
     return r;
   }
+  /* the building at this spot, for shots and for eyes: the shop you can walk into is a room with walls and shelves (shopWalls), and your own flat is no solid block either */
+  solidAt(x, z) { const b = this.bi.inside(x, z); return b && (this.home && !this.home.visit || this.storeActive && b.id === this.store?.id && this.inStore(.5, x, z)) ? null : b; }
+  /* what stands in the open shop, in region metres. Looked up a few times a second */
+  shopWalls(x, z, r) { const f = this.storeActive && this.storeFrame; if (!f || Math.hypot(f.cx - x, f.cz - z) > r + 20) return []; const T = this.sim.time, c = this.shopW; if (c && c.id === this.store.id && Math.abs(T - c.t) < .4 && c.ox === this.origin.x && c.oz === this.origin.z) return c.list; const list = this.storeBoxes().filter(b => b?.c && b.h && b.q).map(b => ({ c: [b.c[0] + this.origin.x, b.c[1], b.c[2] + this.origin.z], h: b.h, q: b.q })); this.shopW = { id: this.store.id, t: T, ox: this.origin.x, oz: this.origin.z, list }; return list; }
   storeBoxes() { const E = this.a.entities; if (!E.recs.has('geo.store')) return []; const rt = E.rt.get('geo.store'); const out = rt.colliders(); if (this.door && this.door.hp > 0) out.push(this.door.box); return out; }
 
   // ---------- lifecycle ----------
