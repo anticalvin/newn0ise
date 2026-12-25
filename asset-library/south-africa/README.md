@@ -198,8 +198,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [164-longstreet-signcraft](packs/164-longstreet-signcraft.zip) | Original visual nightlife signage, plaques and abstract lighting | 48 |
 | [165-longstreet-nightwalk](packs/165-longstreet-nightwalk.zip) | Adjacent nightlife thresholds and street-level props | 36 |
 | [166-longstreet-corridor](packs/166-longstreet-corridor.zip) | Three adjacent mixed-use heritage rows and constituent modules | 19 |
+| [167-hospital-exteriors](packs/167-hospital-exteriors.zip) | Regional fictional hospital facades, public and emergency approaches | 24 |
+| [168-hospital-public-interiors](packs/168-hospital-public-interiors.zip) | Hospital reception, public waiting, lifts, discharge and amenities | 36 |
+| [169-hospital-wards](packs/169-hospital-wards.zip) | Patient-room and recovery ward visual art | 38 |
+| [170-hospital-emergency](packs/170-hospital-emergency.zip) | Fictional emergency arrival and examination room visual art | 36 |
+| [171-hospital-diagnostics](packs/171-hospital-diagnostics.zip) | Nonfunctional diagnostic and public clinic visual props | 36 |
+| [172-hospital-journeys](packs/172-hospital-journeys.zip) | Coherent fictional hospital public circulation and recovery cutaways | 24 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5953 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6147 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -280,3 +286,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Public Life Wave 25](references/SA-PUBLIC-LIFE-INTERIORS.md) and [model index](references/SA-WAVE25-MODEL-INDEX.csv) add 215 original editable GLBs: community sports and fitness, public arcade/mall, cultural interiors, public pool, fictional dealership, and outdoor visitor gateways with actual geometry studies. Match real POI, host footprint, region, grade, routes and existing simulation identity; static art only, not live functionality.
 
 [Long Street After Dark Wave 25B](references/SA-LONG-STREET-AFTER-DARK.md) and [model index](references/SA-WAVE25B-MODEL-INDEX.csv) add 189 original editable GLBs across six packs: narrow attached heritage rows, three ground-level dark club cutaways, two upper-floor lounge/venue cutaways, original signage, adjacent door and queue prop cluster, and three continuous street corridor studies (5–7 distinct building bays). The guide includes a source-only low-rise facade diagnostic and tests (not actual Long Street verification). Locally grounded fictional art, silent static models, preserve real places and current runtime.
+
+[Hospital World Art Wave 25C](references/SA-HOSPITAL-WORLD-ART.md) and [model index](references/SA-WAVE25C-MODEL-INDEX.csv) add 194 original editable GLBs from six packs: hospital exteriors, public reception and circulation, ward art, emergency-room visual art, nonfunctional diagnostic/clinic props and fictional connected recovery/public floor cutaways. Source-linked existing rescue/KO path, stable door destination and no repeat charges; preserve public place protections and actual terrain. Art-only, not medical operations or runtime integration.
