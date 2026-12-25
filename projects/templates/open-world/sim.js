@@ -44,7 +44,7 @@ export const LIVELY = {
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
-import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
+import { direction,carriageWidth,laneWidth,bayWidth,laneInfo,parkingOffset } from './roads.js';
 import { StopRule, StopSigns } from './stops.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
@@ -67,7 +67,7 @@ const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Mat
 /* colours from the start: given later, the material needs another shader in the middle of a drive */
 const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
 /* metres left of the middle of the road that a car drives */
-export const carSide = r => { const w = carriageWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
+export const carSide = r => { const w = laneWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
 /* how fast a careful driver takes a corner; c is the cosine of the angle */
 export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
 /* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
@@ -313,7 +313,7 @@ export class Sim {
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
     const width=carriageWidth(e.r);
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?carSide(e.r)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?carSide(e.r)-(a.dodge||0):(e.cls.car?width/2+(bayWidth(e.r)||parkingOffset(e.r)==null?.95:1.42):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz) + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;

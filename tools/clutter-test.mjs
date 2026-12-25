@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) };
 const { plan, roadGap, modelFor, ADS, Clutter } = await import('../projects/templates/open-world/clutter.js');
-const { parkingOffset, carriageWidth, laneInfo, CLASSES } = await import('../projects/templates/open-world/roads.js');
+const { parkingOffset, carriageWidth, laneWidth, bayWidth, laneInfo, CLASSES } = await import('../projects/templates/open-world/roads.js');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
 const road = (c, o = {}) => ({ id: 41, c, p: [1000, 5000, 9000, 5000], ...o }), tile = roads => ({ size: 1000, roads }), H = () => 0, far = () => 99, yes = () => true;
 ok('a parked car leaves the driving lanes clear on every kind of street', () => {
-  for (const c of Object.keys(CLASSES)) for (const lanes of [undefined, '1', '2', '3', '4', '5']) for (const oneway of [undefined, 'yes']) { const r = road(c, { lanes, oneway }), o = parkingOffset(r); if (o == null) continue; const w = carriageWidth(r), l = laneInfo(r).lanes, side = Math.min(w / 2 * (1 - 1 / l), l >= 3 ? o - 2 : 99); assert(side + .9 <= o - .8, `${c} ${lanes} ${side} ${o}`); assert(o + .86 < w / 2 + 1.2, 'room to walk past'); }
+  for (const c of Object.keys(CLASSES)) for (const lanes of [undefined, '1', '2', '3', '4', '5']) for (const oneway of [undefined, 'yes']) { const r = road(c, { lanes, oneway }), o = parkingOffset(r); if (o == null) continue; const w = laneWidth(r), k = carriageWidth(r) / 2, l = laneInfo(r).lanes, side = Math.min(w / 2 * (1 - 1 / l), l >= 3 ? o - 2 : 99); assert(side + .9 <= o - .8, `${c} ${lanes} ${side} ${o}`); assert(o + .86 < k, 'the whole car stands in the bay'); assert(bayWidth({ ...r, tight: 1 }) === 0 && carriageWidth({ ...r, tight: 1 }) === w, 'no bay in a narrow street'); }
 });
 ok('nobody parks on motorways, links, bridges or in tunnels', () => { for (const r of [road('motorway'), road('trunk'), road('primary_link'), road('residential', { bridge: 'yes' }), road('residential', { tunnel: 'yes' }), road('footway')]) assert.equal(parkingOffset(r), null); });
 ok('a street is the same every visit', () => assert.deepEqual(plan(tile([road('residential')]), 'capetown', H, far, yes), plan(tile([road('residential')]), 'capetown', H, far, yes)));

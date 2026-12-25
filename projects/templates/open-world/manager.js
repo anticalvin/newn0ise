@@ -49,7 +49,7 @@ import { bridges, surface } from './railbridges.js';
 const EDGE = 0.025;   // degrees round a detailed region that still count as inside it
 import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
-import { RoadGraph, carveRoads, meetDecks, roadGeometries, layRoads, toGeometry, laneInfo, CLASSES } from './roads.js';
+import { RoadGraph, carveRoads, meetDecks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
 import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
@@ -504,10 +504,10 @@ export class GeoWorld {
       if(this.switching)this.wilds.update(p.x,p.z,8);
       // stand on the nearest street, with the car parked beside
       const sp = this.profile ? this.streetSpawn(p) : null, r = sp || this.graph.nearest(p.x, p.z, 400, true);
-      if (sp) { const e = sp.edge, half = e.cls.w / 2, hx = sp.hx, hz = sp.hz, lx = hz, lz = -hx;   // face the junction, car on the left lane (South Africa drives on the left), you on the pavement
+      if (sp) { const e = sp.edge, half = carriageWidth(e.r) / 2, hx = sp.hx, hz = sp.hz, lx = hz, lz = -hx;   // face the junction, car on the left lane (South Africa drives on the left), you on the pavement
         this.car.x = sp.x + lx * half * 0.5; this.car.z = sp.z + lz * half * 0.5; this.car.yaw = Math.atan2(hx, hz); this.car.setHue(0.58);
         this.walker.x = sp.x + lx * (half + 2.5); this.walker.z = sp.z + lz * (half + 2.5); this.walker.yaw = this.car.yaw; }
-      else if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L, half = e.cls.w / 2;
+      else if (r) { const e = r.edge, dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz) || 1, nx = dz / L, nz = -dx / L, half = carriageWidth(e.r) / 2;
         this.car.x = r.x + nx * half * 0.5; this.car.z = r.z + nz * half * 0.5; this.car.yaw = Math.atan2(dx, dz); this.car.setHue(0.58);
         this.walker.x = r.x + nx * (half + .94); this.walker.z = r.z + nz * (half + .94); this.walker.yaw = this.car.yaw; }
       else { this.car.x = p.x + 4; this.car.z = p.z + 4; }

@@ -11,7 +11,7 @@ for (const f of files) {
 }
 assert.ok(lamps > 100, 'lamps still appear'); assert.equal(bad, 0, 'no lamp on a carriageway');
 
-const street = { id: 10, c: 'residential', p: [-300, 0, 300, 0] };
+const street = { id: 10, c: 'residential', p: [-300, 0, 300, 0], tight: 1 };   // no parking bay, so with and without a pavement the tar is the same width
 const crossing = { id: 11, c: 'residential', p: [0, -300, 0, 300], sidewalk: 'no' };
 const halfWidth = carriageWidth(crossing) / 2;
 function pavementTriangles(crossroads) {

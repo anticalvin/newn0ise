@@ -1,11 +1,11 @@
 // Where people on foot walk. Each street has two pavements, and a person keeps to one of them: past the end of a street they walk to the corner, look, and go straight over.
 // Nobody walks along a carriageway: a pavement that lies in another road (the middle of a dual carriageway, a slip road) is not used at all.
-import { carriageWidth, laneInfo, parkingOffset } from './roads.js';
+import { carriageWidth, bayWidth, laneInfo, parkingOffset } from './roads.js';
 
 const over = r => !!(r.deck || (r.bridge && r.bridge !== 'no') || Number(r.layer) > 0), under = r => !!(r.tunnel && r.tunnel !== 'no') || Number(r.layer) < 0;
 const hypot = Math.hypot;
 /* metres from a street's middle line to where people walk on it */
-export const walkOffset = r => { const w = carriageWidth(r); return w ? (laneInfo(r).lanes ? w / 2 + (parkingOffset(r) != null ? 1.42 : .9) : .3) : .3; };
+export const walkOffset = r => { const w = carriageWidth(r); return w ? (laneInfo(r).lanes ? w / 2 + (bayWidth(r) || parkingOffset(r) == null ? .95 : 1.42) : .3) : .3; };
 
 /* the road whose carriageway holds this spot, or null. e: the street being walked, left out along with anything on another level. along: only roads running the same way */
 export function roadUnder(graph, x, z, e, pad = .25, along = null) {
@@ -30,7 +30,7 @@ function aside(graph, A, B, e, side) {
   for (let i = 0; i <= n; i++) {
     const p = spot(P, Q, e, k, e.len * i / n); let x = p.x, z = p.z;
     for (let g = 0; g < 2; g++) { const o = roadUnder(graph, x, z, e, .35, { x: p.hx, z: p.hz }); if (!o) break; const ex = o.b.x - o.a.x, ez = o.b.z - o.a.z, L2 = ex * ex + ez * ez || 1, u = ((x - o.a.x) * ex + (z - o.a.z) * ez) / L2, qx = x - o.a.x - ex * u, qz = z - o.a.z - ez * u, d = hypot(qx, qz); if (d < .4) break; const f = (carriageWidth(o.r) / 2 + .6 - d) / d; x += qx * f; z += qz * f; }
-    const dx = x - p.x, dz = z - p.z, far = hypot(dx, dz) > 3.5; if (!far && (dx || dz)) any = true; out.push(far ? 0 : dx, far ? 0 : dz);
+    const dx = x - p.x, dz = z - p.z, far = hypot(dx, dz) > 4.6; if (!far && (dx || dz)) any = true; out.push(far ? 0 : dx, far ? 0 : dz);
   }
   return all[k] = any ? out : [];
 }
