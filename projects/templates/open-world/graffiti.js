@@ -52,8 +52,8 @@ function cell(x, n) {
 function wear(x, n) { const r = seeded(n + 900); x.save(); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { x.globalAlpha = .15 + r() * .5; const s = 1 + r() * r() * 7; x.fillRect(r() * CW, r() * CH, s, s * (.4 + r())); } x.restore(); }
 
 // ---------- where it goes ----------
-const SPARED = /church|cathedral|chapel|mosque|temple|synagogue|shrine|monastery|school|kindergarten|college|university|hospital|clinic|museum|memorial|monument|embassy|police|fire_station|government|courthouse|townhall|greenhouse|roof|carport|shed|hut|stadium|grandstand/;
-const PLAIN = /industrial|warehouse|retail|commercial|parking|garage|service|supermarket|construction|train_station|transportation/;
+export const SPARED = /church|cathedral|chapel|mosque|temple|synagogue|shrine|monastery|school|kindergarten|college|university|hospital|clinic|museum|memorial|monument|embassy|police|fire_station|government|courthouse|townhall|greenhouse|roof|carport|shed|hut|stadium|grandstand/;
+export const PLAIN = /industrial|warehouse|retail|commercial|parking|garage|service|supermarket|construction|train_station|transportation/;
 /* walls worth painting in a tile: [x, y, z, yaw, width, height, cell]. `open(x, z)` is true where nothing is built; alleys and blank commercial sides get most of it. */
 export function walls(tile, H, open, spared = () => false, max = 560) {
   const out = []; for (const b of tile.buildings) {
@@ -96,7 +96,7 @@ export function roadside({ paint = [], sides = [] } = {}, share = .55, max = 260
   return out;
 }
 /* garden and yard walls get a name now and then. items: [kind, x, y, z, yaw, …] as stage.js lays them */
-const SOLID = { vibracrete: [.105, .22, 2], facebrick: [.155, .1, 1.7], plaster: [.13, .1, 1.7] };
+export const SOLID = { vibracrete: [.105, .22, 2], facebrick: [.155, .1, 1.7], plaster: [.13, .1, 1.7] };
 export function yardWalls(items, max = 260) { const out = []; for (const [kind, x, y, z, yaw, , , wall] of items) { const S = wall && SOLID[kind]; if (!S || out.length >= max) continue; const k = Math.round(x * 5), m = Math.round(z * 5); if (h1(k, m, 331) > .19) continue; const w = 1.3 + h1(k, m, 333) * 1.2, s = h1(k, m, 335) > .35 ? 1 : -1, a = yaw + (s < 0 ? Math.PI : 0), r = h1(k, m, 337); out.push([x + Math.sin(a) * S[0], y + S[1] + h1(k, m, 339) * Math.max(0, S[2] - w / 2 - S[1] - .1), z + Math.cos(a) * S[0], a, w, w / 2, w > 2.1 ? 15 + Math.floor(r * 11) : Math.floor(r * 15)]); } return out; }
 
 const KEY = 'n0ise-za-spray1', LIMIT = 60000;
