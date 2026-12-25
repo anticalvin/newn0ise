@@ -3,7 +3,7 @@
 // Cape Town. Streets, footprints, names and land use are mapped data. Ground height comes from the national relief, storeys are inferred where nobody mapped them, and houses are filled in
 // (hs: 'infill') along streets whose houses nobody has drawn yet. No three.js here, so node can test it.
 import { invent } from './invented.js';
-import { CLASSES, resample } from './roads.js';
+import { CLASSES, resample, markTight } from './roads.js';
 import { span } from './railbridges.js';
 
 export const LINE = ['secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service', 'track', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'motorway', 'trunk', 'primary', 'river', 'rail'];
@@ -142,7 +142,7 @@ export class Country {
     // two half-streets drawn on top of each other in neighbouring cells never happen (the extractor cuts at the border), but a building on a road does: the road wins
     const clear = roadClear(roads); let list = buildings.filter(b => b.r > 40 || clear(b.cx, b.cz, 0.4)); list = list.concat(infill(roads, list, areas, clear, tx, tz)); nameThem(list, pois);
     for (const b of list) { paint(b, this.style, hash(b.id % 1e9, tx, tz)); delete b.r; delete b.cx; delete b.cz; }
-    const data = { v: 1, tx, tz, size: S, grid: n - 1, heights: G, country: true, town: list.length > 45, roads, buildings: list, areas, pois, rails, rivers, ends: ends(roads, list, near, ox, oz) }; this.lru.set(k, data); this.stats.tiles++; while (this.lru.size > 24) this.lru.delete(this.lru.keys().next().value); return data;
+    const data = { v: 1, tx, tz, size: S, grid: n - 1, heights: G, country: true, town: list.length > 45, roads, buildings: list, areas, pois, rails, rivers, ends: ends(roads, list, near, ox, oz) }; markTight(data); this.lru.set(k, data); this.stats.tiles++; while (this.lru.size > 24) this.lru.delete(this.lru.keys().next().value); return data;
   }
 }
 

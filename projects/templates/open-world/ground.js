@@ -15,12 +15,15 @@ export const GROUND = {
   uOrg: { value: new THREE.Vector2() }, uRock: { value: new THREE.Vector4(1, 1, 1, 1) }, uHigh: { value: new THREE.Vector2(110, 230) },   // rock tint and how much of the scrub is fynbos; height where mountain ground begins and is complete
 };
 let loading = null;
+/* 20 MB each, and the graphics card has its own copy after the first frame. If the card ever loses it, they are fetched again. */
+const letGo = t => { t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; return t; };
+globalThis.document?.addEventListener?.('webglcontextlost', () => { if (!loading) return; loading = null; for (const [k, c] of [['uSurfC', true], ['uSurfR', false]]) { const t = GROUND[k].value; GROUND[k].value = array(new Uint8Array(MEAN.flatMap(m => c ? [...m, 255] : [128, 128, 128, 255])), 1, c); t.dispose(); } loadSurfaces(); }, true);
 /** Fetch and unpack the texture arrays once. The world is playable before they arrive: until then each layer is its own average colour. */
 export function loadSurfaces(url = 'assets/world/surfaces-') {
   return loading ||= (async () => {
     const read = async name => { const r = await fetch(url + name + '.webp'); if (!r.ok) throw Error(name + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(N, N), x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(N * N * 4 * L);
       for (let i = 0; i < L; i++) { x.drawImage(b, 0, i * N, N, N, 0, 0, N, N); out.set(x.getImageData(0, 0, N, N).data, i * N * N * 4); await new Promise(r => setTimeout(r, 0)); } b.close(); return out; };
-    const [c, r] = await Promise.all([read('color'), read('relief')]); GROUND.uSurfC.value.dispose(); GROUND.uSurfR.value.dispose(); GROUND.uSurfC.value = array(c, N, true); GROUND.uSurfR.value = array(r, N, false); return true;
+    const [c, r] = await Promise.all([read('color'), read('relief')]); GROUND.uSurfC.value.dispose(); GROUND.uSurfR.value.dispose(); GROUND.uSurfC.value = letGo(array(c, N, true)); GROUND.uSurfR.value = letGo(array(r, N, false)); return true;
   })().catch(e => { loading = null; console.warn('ground textures', e); return false; });
 }
 

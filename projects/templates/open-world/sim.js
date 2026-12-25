@@ -21,7 +21,7 @@ import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 import { awake, pedestrianRoad as onFoot } from './streetlife.js';
-import { walkable, stroll, stand, crossOver, gapInTraffic } from './walkway.js';
+import { walkable, stroll, stand, crossOver, gapInTraffic, giveWay, berth } from './walkway.js';
 /* people who are doing something on the spot. body moves the whole figure; limbs gives leg and knee, leg and knee, arm and elbow, arm and elbow */
 const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m.multiply(r.makeTranslation(Math.sin(T / 2) * k * .8, Math.abs(Math.sin(T)) * k - .03, 0)); if (turn) m.multiply(r.makeRotationY(Math.sin(T / 4) * turn)); };
 /* how high the seat under a sitting person is, above the floor they were put on. Plastic chairs, stools and picnic benches are all about .46 */
@@ -44,7 +44,7 @@ export const LIVELY = {
 const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 }, busy = e => BUSY[(e.c || '').replace('_link', '')] || .14;
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
-import { direction,carriageWidth,laneInfo,parkingOffset } from './roads.js';
+import { direction,carriageWidth,laneWidth,bayWidth,laneInfo,parkingOffset } from './roads.js';
 import { StopRule, StopSigns } from './stops.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
@@ -67,13 +67,15 @@ const BASE = new THREE.Matrix4(), TMP = new THREE.Matrix4(), ROT = new THREE.Mat
 /* colours from the start: given later, the material needs another shader in the middle of a drive */
 const tinted = m => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
 /* metres left of the middle of the road that a car drives */
-export const carSide = r => { const w = carriageWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
+export const carSide = r => { const w = laneWidth(r), n = laneInfo(r).lanes, p = n >= 3 ? parkingOffset(r) : null; return Math.min(w * .5 * (1 - 1 / Math.max(1, n)), p != null ? p - 2 : 99); };
 /* how fast a careful driver takes a corner; c is the cosine of the angle */
 export const cornerSpeed = c => c > .93 ? 99 : c > .7 ? 11 : c > .25 ? 7 : 4.6;
 /* somebody who was hurt goes slowly, cannot run on a bad leg, and gets over it after a while */
 function hurtPace(a, T) { if (a.healT < T) { a.injured = null; return 1; } const g = gait(a.injured); return a.panic > T && !g.run ? g.k * .75 : g.k; }
+/* did they hear it themselves? age: seconds since the bang; here: seconds they have been in the street */
+export const heard = (age, here) => age < 2.5 && here > age;
 export class Sim {
-  constructor(graph) { this.graph = graph; this.signals = new Signals(); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
@@ -147,7 +149,7 @@ export class Sim {
     if (a.trip && errand(a, dt, this.time)) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
-    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
+    const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T) ? 0 : a.panic > T ? 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : 1) * (a.kind === 'ped' ? this.lanePace(a, e, dt) : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
       if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { const opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
@@ -209,7 +211,12 @@ export class Sim {
     const v = 1 - u, dx = 2 * v * (cx - F[0]) + 2 * u * (T[0] - cx), dz = 2 * v * (cz - F[1]) + 2 * u * (T[1] - cz); a.x = v * v * F[0] + 2 * v * u * cx + u * u * T[0] + (a.ox || 0); a.z = v * v * F[1] + 2 * v * u * cz + u * u * T[1] + (a.oz || 0); if (dx || dz) a.yaw = Math.atan2(dx, dz) + (a.twist || 0); return true;
   }
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
-  with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; return L; }
+  /* a place of their own on the pavement; those further off only keep to their side */
+  lanePace(a, e, dt) {
+    if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && a.panic <= this.time) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
+    return giveWay(a, berth(e), near, dt);
+  }
+  with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; a.wx = L.wx; a.wz = L.wz; return L; }
   /* at the kerb: wait for a gap, up to a dozen seconds, then hold a hand up and go. People running from something do not look. */
   mayCross(a, leg) {
     const T = this.time; if (a.panic > T || a.tier !== 'near') return true; leg.since ??= T; if (leg.look > T) return false; leg.look = T + .4; if (T - leg.since > 12) return true;
@@ -250,6 +257,8 @@ export class Sim {
   /* A pedestrian notices an event once, and remembers which one (a.mem), so it reacts a single time and then resumes: shots and fights send people running, a crash makes them stop and look. */
   notice(a, T) {
     const ev = this.events.near(a.x, a.z, ['crash', 'shot', 'fight']); if (!ev || a.mem === ev.e.id) return; a.mem = ev.e.id;
+    if (ev.e.kind !== 'crash' && !heard(this.events.t - ev.e.t0, this.time - (a.born ?? -99))) return;   // it was over before they came: no reason to run
+    if (ev.e.kind === 'shot' && ev.d > 55 && !a.still && this.rng(a) < .45) { a.gawk = T + 1.5 + this.rng(a) * 3; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); return; }   // further off some only stop and look
     if (ev.e.kind === 'crash') { if (ev.d < 35) { a.gawk = T + 4 + this.rng(a) * 7; a.face = Math.atan2(ev.e.x - a.x, ev.e.z - a.z); } }
     else { if (a.trip?.kind === 'fear') return; a.panic = Math.max(a.panic || 0, T + 8 + this.rng(a) * 6); a.dread = { x: ev.e.x, z: ev.e.z }; this.flee(a); }
   }
@@ -309,11 +318,11 @@ export class Sim {
     if (a.trip) { a.x = a.trip.x + (a.ox || 0); a.z = a.trip.z + (a.oz || 0); a.yaw = a.trip.yaw + (a.twist || 0); return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
-    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { p.x += Math.cos(p.yaw) * a.by; p.z -= Math.sin(p.yaw) * a.by; } a.x = p.x + (a.ox || 0); a.z = p.z + (a.oz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
+    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { p.x += Math.cos(p.yaw) * a.by; p.z -= Math.sin(p.yaw) * a.by; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); a.yaw = p.yaw + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
     const width=carriageWidth(e.r);
-    const side=a.kerb?width/2+a.kerb:a.kind==='car'?carSide(e.r)-(a.dodge||0):(e.cls.car?width/2+(parkingOffset(e.r)!=null?1.42:.9):.3);   // drive on the left, as in South Africa; walk on the pavement
+    const side=a.kerb?width/2+a.kerb:a.kind==='car'?carSide(e.r)-(a.dodge||0):(e.cls.car?width/2+(bayWidth(e.r)||parkingOffset(e.r)==null?.95:1.42):.3);   // drive on the left, as in South Africa; walk on the pavement
     const lx = hz, lz = -hx;                                                                  // left of the heading (x east, z south)
     a.x = A.x + dx * a.t + lx * side * (a.kind === 'car' ? 1 : -1) + (a.ox || 0); a.z = A.z + dz * a.t + lz * side * (a.kind === 'car' ? 1 : -1) + (a.oz || 0);   // ox / oz: knock-back from brawl.js
     a.yaw = Math.atan2(hx, hz) + (a.twist || 0); if (a.gawk > this.time && a.face !== undefined) a.yaw = a.face; return true;
@@ -327,7 +336,7 @@ export class Sim {
   }
   update(dt, fx, fz) {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;
-    const cells = new Map(), over = [], taxis = [];
+    const cells = new Map(), feet = new Map(), over = [], taxis = [];
     /* somebody far off is looked at twice a second, not every frame: that is what lets a whole city be out there. A jump of yours wakes them all. */
     const jump = Math.hypot(fx - (this.lx ?? 1e9), fz - (this.lz ?? 1e9)) > 60; if (jump) this.landed = this.time; /* people come and go where you are not looking: only while a place is being filled for the first time may they appear in front of you */ const watched = (a, d) => d < 190 && this.time - (this.landed || 0) > 4 && !!this.sight?.(a.x, a.z, d); this.lx = fx; this.lz = fz;
     for (const a of this.actors.values()) {
@@ -357,9 +366,9 @@ export class Sim {
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
       else { a.gap = a.far?.[0]; a.vl = a.far?.[1]; a.acc += dt; if (a.acc >= 0.25) { a.px = a.x; a.pz = a.z; this.advance(a, a.acc); this.place(a); a.acc = 0; } S.medium++; }
-      if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
+      if (a.kind === 'car') S.cars++; else { S.peds++; if (tier === 'near' && !a.gone) { const k = cellOf(Math.floor(a.x / 4), Math.floor(a.z / 4)); (feet.get(k) || feet.set(k, []).get(k)).push(a); } if (tier === 'near' && a.leg?.road && a.leg.go) over.push(a); }
     }
-    this.cells = cells; this.waiting = taxis; if ((this.spaced ||= 0) < this.time) { this.spaced = this.time + .25; this.space(); }
+    this.cells = cells; this.feet = feet; this.waiting = taxis; if ((this.spaced ||= 0) < this.time) { this.spaced = this.time + .25; this.space(); }
     this.contacts(cells);
     for (const p of over) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const a of cells.get(cellOf(Math.floor(p.x / 14) + i, Math.floor(p.z / 14) + j)) || []) { if (a.panic > this.time) continue; const gap = seesWalker(a, p, Math.sin(a.yaw), Math.cos(a.yaw)); if (gap !== null) a.yield = Math.min(a.yield ?? 99, Math.max(0, gap - 1.2)); }   // drivers stop for people crossing
     // keep distance (exactly stacked cars, e.g. a merge at a junction, are separated by letting the larger id yield): a near car stops if another car is within 7 m in front of it

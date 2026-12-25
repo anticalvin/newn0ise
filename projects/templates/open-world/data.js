@@ -1,5 +1,6 @@
 // WorldDataProvider + WorldStorage. Provider: manifest, national index, coarse DEM, region tiles (abortable, LRU of parsed tiles).
 // Storage: player-authored world state (position, vehicle, actors, edits) kept apart from the packaged source data, so re-importing OSM never erases user work.
+import { markTight } from './roads.js';
 import { Airfields } from './airfields.js';
 import { Relief } from './relief.js';
 export const BASE = new URL('data/world/za/', document.baseURI).href;
@@ -64,7 +65,7 @@ export class DataProvider {
     try {
       const r = await fetch(this.base + ent.file + (ent.sha256 ? "?v="+ent.sha256.slice(0,10) : ""), { signal }); if (!r.ok) throw new Error('tile ' + id + ' ' + r.status);
       const txt = await r.text(); this.stats.fetches++; this.stats.bytes += txt.length;
-      const j = JSON.parse(txt); this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
+      const j = markTight(JSON.parse(txt)); this.stats.ms.push(performance.now() - t0); if (this.stats.ms.length > 40) this.stats.ms.shift();
       this.lru.set(id, j); while (this.lru.size > 14) this.lru.delete(this.lru.keys().next().value);
       return j;
     } catch (e) { if (e.name === 'AbortError') { this.stats.cancelled++; return null; } throw e; }

@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { bar, barSeconds, CUES, VOLUME } from '../projects/templates/open-world/score.js';
-import { ICON, rideCard, turnCard } from '../projects/templates/open-world/hud.js';
+import { ICON, rideCard, turnCard, hush } from '../projects/templates/open-world/hud.js';
 import { plateText } from '../src/core/plates.js';
 import { typeOf } from '../projects/templates/open-world/map.js';
 test('the pause music is the same score every time, stays in range and never runs dry', () => {
@@ -18,4 +18,7 @@ test('the cards over the small map read well', () => {
 });
 test('every mapped place falls under one filter', () => {
   for (const [k, t] of Object.entries({ 'amenity:fuel': 'fuel', 'shop:car_repair': 'fix', 'shop:tyres': 'fix', 'amenity:bank': 'money', 'amenity:atm': 'money', 'amenity:pharmacy': 'health', 'amenity:hospital': 'health', 'tourism:hotel': 'bed', 'amenity:restaurant': 'food', 'shop:clothes': 'shop', 'amenity:bench': 'other' })) assert.equal(typeOf(k), t, k);
+});
+test('the ear tells you what the people in the house can hear', () => {
+  assert.deepEqual(hush(0, false), { loud: 0, stir: false, word: 'Silent' }); assert.equal(hush(1.8, false).word, 'Quiet'); assert.equal(hush(5, false).word, 'Loud'); assert.ok(hush(3, true).loud < hush(1.8, false).loud, 'staying low is quieter than walking'); assert.equal(hush(0, true, .6).word, 'Heard'); assert.ok(ICON.ear);
 });

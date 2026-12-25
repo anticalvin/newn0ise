@@ -57,7 +57,7 @@ export class RoadGraph {
         if(!e.cls.car)continue;
         const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z;
         const t=Math.max(0,Math.min(1,((x-e.a.x)*dx+(z-e.a.z)*dz)/(e.len*e.len)));
-        const width=e.cls.w+(laneInfo(e.r).lanes>=4&&e.cls.w<11?2:0);
+        const width=carriageWidth(e.r);
         if((x-e.a.x-t*dx)**2+(z-e.a.z-t*dz)**2<(width/2+pad)**2)return false;
       }
     }
@@ -113,7 +113,7 @@ export function carveRoads(hf, tile) {
   const bestW = new Float32Array(n * n), bestY = new Float32Array(n * n);
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || cls.w < 3 || r.tunnel === 'yes' || r.tunnel === 'building_passage' || (r.bridge && r.bridge !== 'no')) continue;
-    const info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w), flat = width / 2 + (cls.car && cls.w >= 4 ? 2.6 : 0.4) + step * 0.8, blend = step * 1.6;
+    const info = laneInfo(r), width = carriageWidth(r), flat = width / 2 + (cls.car && cls.w >= 4 ? 2.6 : 0.4) + step * 0.8, blend = step * 1.6;
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
     const sub = resample(pts, 4); if (sub.length < 2) continue;
     const y0 = sub.map(p => src.at(p[0], p[1])), m = sub.length; let ys = y0;
@@ -162,11 +162,23 @@ export function clearRuns(sub, ys, ok, step = 2) {
 }
 /* Where is carriageway? One index per tile, used to keep pavements and street lamps off every road except their own. cover(x, z, margin, skipId) is true when (x, z) lies within
    half a carriageway (plus margin) of any drivable road segment that is not `skipId`. Cells are 24 m. */
-export const carriageWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
+export const laneWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; const info = laneInfo(r); return info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w; };
+/* The tar from kerb to kerb: the lanes, and beside them a bay for parked cars wherever people may park. Kerbs, pavements, lamps and stalls all count from here. */
+export const bayWidth = r => { if (r.tight) return 0; const p = parkingOffset(r); return p == null ? 0 : Math.max(0, p + .92 - laneWidth(r) / 2); };
+export const carriageWidth = r => laneWidth(r) + 2 * bayWidth(r);
+/* Old narrow streets, where a wall stands right behind the pavement, get no bay: cars stand half on the kerb there, as they do. Marks those roads of a tile (r.tight). */
+export function markTight(tile) {
+  const C = 12, grid = new Map(), put = (x, z) => { const k = Math.floor(x / C) * 4096 + Math.floor(z / C), l = grid.get(k); l ? l.push(x, z) : grid.set(k, [x, z]); }; if (!(tile.buildings || []).length) return tile;
+  for (const b of tile.buildings) { const p = b.p, n = p.length; for (let i = 0; i < n; i += 2) { const ax = p[i] / 10, az = p[i + 1] / 10, bx = p[(i + 2) % n] / 10, bz = p[(i + 3) % n] / 10, m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 3)); for (let k = 0; k < m; k++) put(ax + (bx - ax) * k / m, az + (bz - az) * k / m); } }
+  for (const r of tile.roads || []) {
+    if (parkingOffset(r) == null) continue; const reach = laneWidth(r) / 2 + 2.5; let all = 0, near = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const ax = r.p[i] / 10, az = r.p[i + 1] / 10, dx = r.p[i + 2] / 10 - ax, dz = r.p[i + 3] / 10 - az, L = Math.hypot(dx, dz); for (let s = Math.min(6, L / 2); s < L; s += 12) { const x = ax + dx * s / L, z = az + dz * s / L; all++; let hit = false; for (let a = Math.floor((x - reach) / C); a <= Math.floor((x + reach) / C) && !hit; a++) for (let c = Math.floor((z - reach) / C); c <= Math.floor((z + reach) / C) && !hit; c++) { const l = grid.get(a * 4096 + c); if (l) for (let q = 0; q < l.length; q += 2) if ((l[q] - x) ** 2 + (l[q + 1] - z) ** 2 < reach * reach) { hit = true; break; } } if (hit) near++; } }
+    if (near > all * .25) r.tight = 1; else delete r.tight;
+  } return tile;
+}
 /** Height of a way at each of its own vertices when it runs on a deck, else null. */
 /* Where a parked car's middle stands, in metres from the centre line, or null where nobody may park: it must leave the driving lanes clear and room to walk past on the pavement. */
 export function parkingOffset(r) {
-  if (!/^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.c) || r.deck || (r.bridge && r.bridge !== 'no') || r.tunnel === 'yes') return null; const hw = carriageWidth(r) / 2, info = laneInfo(r); if (info.sidewalk === 'none' && r.c !== 'living_street') return null;
+  if (!/^(primary|secondary|tertiary|residential|unclassified|living_street)$/.test(r.c) || r.deck || (r.bridge && r.bridge !== 'no') || r.tunnel === 'yes') return null; const hw = laneWidth(r) / 2, info = laneInfo(r); if (info.sidewalk === 'none' && r.c !== 'living_street') return null;
   return info.lanes >= 3 ? hw - (info.lanes > 3 ? .3 : .05) : hw / Math.max(1, info.lanes) >= 1.45 ? hw + (hw / info.lanes >= 1.75 ? .02 : .24) : null;   // on wide streets the outer lane is the parking lane, as on Long Street
 }
 export function deckVerts(r) {
@@ -221,7 +233,7 @@ export function* layRoads(tile, height, closed, decks) {
   for (const r of tile.roads) {
     if (++turn % 10 === 0) yield;
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
-    const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+    const a = (MAJOR.has(r.c) ? out.major : out.minor), info = laneInfo(r), width = carriageWidth(r);
     const pts = []; for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i] / 10, r.p[i + 1] / 10]);
     const sub = resample(pts, r.deck ? 5 : cls.car ? 3 : 2.5); if (sub.length < 2) continue; const mt = mitre.get(r); if (mt) { sub.t0 = mt[0]; sub.t1 = mt[1]; }
     const deck = r.deck?.length===sub.length;
@@ -308,16 +320,16 @@ export function* layRoads(tile, height, closed, decks) {
             if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
             if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { barrier(a, s2, y2, off, H, floor); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
-        const arterial=MAJOR.has(r.c)||r.c==='tertiary';
+        const arterial=MAJOR.has(r.c)||r.c==='tertiary',lanesW=laneWidth(r),bay=bayWidth(r)>0;
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
         if(arterial){
           for(const side of [-1,1]){
-            const off=side*(width/2-.24);
+            const off=side*(bay?lanesW/2:width/2-.24);
             clipped(off,(sb,yb)=>paint(a,()=>ribbon(a,sb,yb,.12,off,new THREE.Color(0xece9de),.082+up,H,floor)));
           }
         }
         for(let lane=1;lane<Math.min(7,lanes);lane++){
-          const off=width*(lane/lanes-.5);
+          const off=lanesW*(lane/lanes-.5);
           clipped(off,(sb,yb)=>paint(a,()=>dashed(a,sb,yb,arterial?.16:.105,new THREE.Color(arterial?0xfffdf4:0xc7c5b9),.086+up,H,off,floor)));
         }
       }
@@ -339,7 +351,7 @@ export function junctionNodes(tile) {
   const m = new Map();
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 4 || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no' && !r.deck)) continue;
-    const dv = deckVerts(r), info = laneInfo(r), w = (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+    const dv = deckVerts(r), info = laneInfo(r), w = carriageWidth(r);
     for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; let n = m.get(k); if (!n) m.set(k, n = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, major: false, street: false, dirt: true }); n.dirt = n.dirt && !!r.dirt; n.street = n.street || !/^(motorway|trunk)(_link)?$/.test(r.c); n.deg += (i === 0 || i === r.p.length - 2) ? 1 : 2; n.w = Math.max(n.w, w); if (dv) n.y = Math.max(n.y ?? -1e9, dv[i / 2]); n.major = n.major || MAJOR.has(r.c); }
   }
   return [...m.values()].filter(n => n.deg >= 3 && n.street);   // a merge or diverge between motorways and their links needs no round patch: the ribbons already join
@@ -361,7 +373,7 @@ function arrows(tile, height, out) {
   const white = new THREE.Color(0xe9e6da);
   for (const r of tile.roads) {
     const cls = CLASSES[r.c]; if (!cls || !cls.car || cls.w < 5 || r.dirt || /^(motorway|trunk)/.test(r.c) || r.tunnel === 'yes' || (r.bridge && r.bridge !== 'no') || r.deck || r.p.length < 4) continue;
-    const info = laneInfo(r), width = carriageWidth(r), n = r.p.length;
+    const info = laneInfo(r), width = laneWidth(r), n = r.p.length;
     for (const end of [0, 1]) {
       const i = end ? n - 2 : 0, j = end ? n - 4 : 2, n0 = at.get(r.p[i] + ',' + r.p[i + 1]); if (!n0) continue;
       if (info.oneway && !end) continue;

@@ -1,7 +1,7 @@
 // Stop streets. Where streets meet without a traffic light, the smaller one gives way: a sign at the kerb, a line across the lane, STOP on the tar, and drivers who do stop, look and go.
 // stopEdges() is pure (tools/stops-test.mjs): it answers from the street graph alone, so a junction is the same every time it streams in.
 import * as THREE from 'three';
-import { carriageWidth, laneInfo, direction } from './roads.js';
+import { carriageWidth, laneWidth, laneInfo, direction } from './roads.js';
 
 const RANK = { primary: 7, primary_link: 6, secondary: 6, secondary_link: 5, tertiary: 5, tertiary_link: 4, unclassified: 3, residential: 3, living_street: 2, service: 1 };
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
@@ -53,9 +53,9 @@ export class StopSigns {
     for (const node of this.g.nodes.values()) {
       if (node.edges.size < 3 || Math.abs(node.x - fx) > NEAR || Math.abs(node.z - fz) > NEAR) continue; const st = this.rule.at(node), lights = this.signals.info(node), list = lights.on ? [...lights.axis.keys()].filter(e => arrives(e, node)) : [...st.all];
       for (const e of list) {
-        if (e.r.deck || e.r.dirt || e.r.tunnel && e.r.tunnel !== 'no' || e.r.bridge && e.r.bridge !== 'no' || e.cls.w < 5 || n >= MAX || k >= MAX) continue; const [ux, uz] = away(e, node), D = lights.on ? lineAt(node, e) : st.line.get(e), wide = carriageWidth(e.r), one = laneInfo(e.r).oneway, span = one ? [-wide / 2 + .2, wide / 2 - .2] : [.12, wide / 2 - .2], mid = (span[0] + span[1]) / 2, w = span[1] - span[0]; if (e.len < D + 1) continue;
+        if (e.r.deck || e.r.dirt || e.r.tunnel && e.r.tunnel !== 'no' || e.r.bridge && e.r.bridge !== 'no' || e.cls.w < 5 || n >= MAX || k >= MAX) continue; const [ux, uz] = away(e, node), D = lights.on ? lineAt(node, e) : st.line.get(e), wide = laneWidth(e.r), kerb = carriageWidth(e.r) / 2, one = laneInfo(e.r).oneway, span = one ? [-wide / 2 + .2, wide / 2 - .2] : [.12, wide / 2 - .2], mid = (span[0] + span[1]) / 2, w = span[1] - span[0]; if (e.len < D + 1) continue;
         const at = (d, o) => [node.x + ux * d - uz * o, node.z + uz * d + ux * o]; let [x, z] = at(D, mid); if (!lay(this.line, k, x, z, -ux, -uz, w, .42, w)) continue; let shown = false; if (!lights.on && e.len > D + 6) { [x, z] = at(D + 2.6, mid); shown = lay(this.word, k, x, z, -ux, -uz, 2.3, 2.6, Math.min(1.1, (w - .5) / 2.3)); } if (!shown) this.word.setMatrixAt(k, M.makeScale(0, 0, 0)); k++; if (lights.on) continue;
-        for (const extra of [0, .5, 1.2, 2.2]) { [x, z] = at(D + .5 + extra, wide / 2 + .62 + Math.min(.9, extra)); if (!this.g.clearOfRoads(x, z, .3)) continue; p.set(x - ox, height(x, z), z - oz); q.setFromAxisAngle(up, Math.atan2(ux, uz)); M.compose(p, q, s.set(1, 1, 1)); for (const o of [this.pole, this.back, this.sign]) o.setMatrixAt(n, M); n++; break; }
+        for (const extra of [0, .5, 1.2, 2.2]) { [x, z] = at(D + .5 + extra, kerb + .62 + Math.min(.9, extra)); if (!this.g.clearOfRoads(x, z, .3)) continue; p.set(x - ox, height(x, z), z - oz); q.setFromAxisAngle(up, Math.atan2(ux, uz)); M.compose(p, q, s.set(1, 1, 1)); for (const o of [this.pole, this.back, this.sign]) o.setMatrixAt(n, M); n++; break; }
       }
     }
     for (const o of [this.pole, this.back, this.sign]) { o.count = n; o.instanceMatrix.needsUpdate = true; } for (const o of [this.line, this.word]) { o.count = k; o.instanceMatrix.needsUpdate = true; } this.shown = { signs: n, lines: k };

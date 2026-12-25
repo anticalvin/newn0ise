@@ -60,6 +60,13 @@ USE = {
   '78': ['AUTO01-handwash-canopy-double', 'AUTO02-tyre-fitment-shop', 'AUTO03-detail-studio', 'AUTO04-compact-valet-bay', 'AUTO05-panel-paint-front', 'AUTO06-wash-menu', 'AUTO07-service-quote-board', 'AUTO08-pay-counter', 'AUTO09-waiting-bench', 'AUTO10-waiting-armchair', 'AUTO11-bay-trench-grate', 'AUTO15-pylon-wash', 'AUTO16-exit-marker', 'AUTO17-wash-bucket', 'AUTO23-three-tier-cart', 'AUTO24-vac-cart', 'AUTO25-vac-pedestal', 'AUTO27-display-wheel-rack', 'AUTO28-showroom-mag', 'AUTO29-tyre-pallet', 'AUTO30-cased-stockrack', 'AUTO32-service-drawer', 'AUTO33-fitment-reception-desk', 'AUTO34-tyre-price-board', 'AUTO42-valet-roof-sign', 'AUTO44-cleaning-waste', 'AUTO46-towel-rail'],
   '79': ['parcel-%s' % n for n in ('01-soweto-four-room', '02-soweto-expanded', '03-delft-gable', '04-mitchells-plain-duplex', '05-langa-row', '06-woodstock-paired-villas', '07-woodstock-workers-cottage', '08-jozi-clinker', '09-jozi-art-deco', '10-cape-flats-infill')],
   '80': None,
+  # wave 22: places to go, whole buildings only
+  '122': ['CC01-parade-civic-hall', 'CC02-drill-library', 'CC03-city-bowl-art-gallery', 'CC04-campus-arts-college', 'CC05-culture-deco', 'CC07-contemporary-gallery', 'CC08-archive-house'],
+  '123': ['GC01-heritage-reading-hall', 'GC02-deco-merchant-house', 'GC03-newtown-culture-hall', 'GC05-arcade-entrance-block', 'GC07-public-gallery-pavilion', 'GC08-street-book-arcade', 'GC09-civic-information-hall'],
+  '124': ['SC01-reading-library', 'SC02-market-gallery', 'SC03-street-cafe', 'SC04-community-arts', 'SC05-youth-club', 'SC06-heritage-gallery'],
+  '125': ['DB01-deco-picture-house', 'DB04-bathers-pavilion', 'DB05-family-play', 'DB06-reading-room', 'DB07-quayside-food', 'DB10-surf-club'],
+  '126': ['DD01-village-heritage-centre', 'DD02-karoo-library', 'DD03-winelands-museum', 'DD04-dorp-little-theatre', 'DD05-clock-civic-office', 'DD06-artisan-gallery', 'DD08-old-market-office'],
+  '127': ['PD02-lowveld-visitor', 'PD04-stone-interpretive', 'PD05-craft-court'],
 }
 # waves 17 and 18, the back yards: whatever yardpacks.js names, under the short number it has there
 YARDS = set(str(n) for n in range(93, 105)); YARD = set(__import__('re').findall(r"\['([A-Z]+\d+)'", open(os.path.join(ROOT, 'projects', 'templates', 'open-world', 'yardpacks.js')).read())); GROWN = {'95', '102'}
@@ -67,6 +74,7 @@ SKIP = {'salt-river-display', 'SA-MARKET-01-three-bay', 'platform-tactile-edge',
   'scene-cape-feeder-street', 'scene-durban-bike-bus', 'scene-jozi-brt-interchange', 'FX02-gauteng-driveway-assembly', 'civic-counter-desk', 'karoo-panel-door-set', 'karoo-sash-shutters', '05-slipway-section', 'cape-boarding-pocket', 'cape-boardwalk-ramp', 'durban-rec-bay-surface', 'GP01-facebrick-boundary', 'GP02-open-driveway', 'KZN01-veranda-balustrade', 'KZN03-breeze-block-panel', 'CT01-low-wall-iron-rail',
   'braai-tongs', 'enamel-serving-plate', 'washing-pegs-set', 'removable-braai-grid'}
 OPEN = {'AUTO01-handwash-canopy-double', 'AUTO02-tyre-fitment-shop', 'AUTO03-detail-studio', 'AUTO04-compact-valet-bay', 'AUTO05-panel-paint-front', 'AE13-highveld-garden-pergola-entry', 'AE14-resident-shade-net-double-carport', 'AE15-apartment-visitor-intercom-porch', 'AE18-durban-apartment-round-entrance-awning', 'AE19-shared-courtyard-drying-terrace', 'AE20-apartment-perimeter-refuse-bay'}   # you walk in under these
+CIVIC = {'122', '123', '124', '125', '126', '127'}
 HOUSE = set()   # whole buildings: walls worked out from their shape, and a finer look from far off
 LEAN = {'33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
@@ -206,7 +214,12 @@ def main():
                     for d in (150, 120, 96, 78):
                         if len(g[3]) <= 7200: break
                         g = simple(*full, size / d) or g
-                if no in ('79', '80') and size > 7 or m in OPEN: HOUSE.add(m)
+                if no in CIVIC:
+                    full = g
+                    for d in (320, 260, 210, 170, 140):   # brick courses and shelves of books nobody sees from the street
+                        if len(g[3]) <= 21000: break
+                        g = simple(*full, size / d) or g
+                if no in ('79', '80') and size > 7 or m in OPEN or no in CIVIC: HOUSE.add(m)
                 models[m] = g
     gone = YARD - set(models)
     if gone: raise SystemExit('not in the packs: ' + ' '.join(sorted(gone)))

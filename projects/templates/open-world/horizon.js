@@ -105,7 +105,7 @@ export class Horizon {
       let len=0;for(const r of list)len+=r.end-r.start;
       const src=new Uint32Array(len),box=new THREE.Box3();let o=0;
       const ranges=list.map(r=>{const part=all.subarray(r.start,r.end);src.set(part,o);for(const i of part)box.expandByPoint(v.fromArray(pos,i*3));const q={key:r.key,start:o,end:o+part.length};o=q.end;return q;});
-      own.setIndex(new THREE.BufferAttribute(src.slice(),1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+      own.setIndex(new THREE.BufferAttribute(src,1));own.boundingBox=box;own.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
       this.mesh.add(new THREE.Mesh(own,mat));return {geometry:own,src,ranges,stamp:''};
     });
   }
@@ -118,6 +118,7 @@ export class Horizon {
     this.stamp=stamp;
     for(const s of this.sectors){
       const cut=s.ranges.filter(r=>skip.has(r.key)).map(r=>r.key).join(',');if(cut===s.stamp)continue;s.stamp=cut;
+      const index=s.geometry.index;if(index.array===s.src)index.array=s.src.slice();   // its own copy only once a piece is cut out
       let offset=0;for(const {key,start,end} of s.ranges)if(!skip.has(key)){s.geometry.index.array.set(s.src.subarray(start,end),offset);offset+=end-start;}
       s.geometry.setDrawRange(0,offset);s.geometry.index.needsUpdate=true;
     }

@@ -2,7 +2,7 @@
 // Each loaded tile gets a 2 m raster of surface classes made from the SAME records the meshes are made from (road centrelines + the width the road mesh uses, pavements, paths,
 // building footprints, parks, water, beach). Anything that wants to place something on the ground asks here: tree scatter, terrain vertex colour, props, later pedestrians
 // and decals. Nothing here is saved: it is derived from the tile data, so it is rebuilt when a tile loads or a feature is edited (`rebuildTile`).
-import { CLASSES, laneInfo } from './roads.js';
+import { CLASSES, laneInfo, carriageWidth } from './roads.js';
 import { doorway } from './homeplan.js';
 
 export const SURF = { NONE: 0, GREEN: 1, WATER: 2, BEACH: 3, PAVEMENT: 4, PATH: 5, ROAD: 6, BUILDING: 7, PLAZA: 8, APRON: 9, YARD: 10 };   // PLAZA: the hard ground between buildings in a city centre. YARD: earth that feet and wheels have worn bare
@@ -10,7 +10,7 @@ export const SURF_NAME = Object.fromEntries(Object.entries(SURF).map(([k, v]) =>
 export const CELL = 2;                                  // metres per cell
 const GREEN_KINDS = new Set(['park', 'grass', 'wood', 'scrub', 'pitch', 'rock']);
 const PAVE_FROM = 0.1, PAVE_TO = 1.7;                   // the sidewalk ribbon in roadGeometries spans width/2 + 0.1 .. width/2 + 1.7 on each side
-export const roadWidth = (r, cls = CLASSES[r.c], info = laneInfo(r)) => (info.lanes >= 4 && cls.w < 11 ? cls.w + 2 : cls.w);
+export const roadWidth = r => carriageWidth(r);
 
 function fillPoly(g, n, p, v) {   // p: flat metres [x,z,...] tile-local
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
