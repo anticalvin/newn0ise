@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="650" viewBox="0 0 1440 650">
+<rect width="1440" height="650" fill="#13181e"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#f2e7d1">
+<text x="36" y="55" font-size="30" font-weight="bold">CASH CONFUSERS / EVERY ITEM HAS A LIFE</text>
+<text x="36" y="83" font-size="16" fill="#9dabb6">Original fictional in-game UI concept • one physical item record • implementation remains separate</text>
+<g transform="translate(36 115)">
+<rect width="434" height="490" rx="20" fill="#202a36" stroke="#3d4c5d"/>
+<text x="26" y="45" font-size="20" font-weight="bold" fill="#e6aa35">01 / CARRY</text>
+<text x="26" y="82" font-size="28" font-weight="bold">Things</text>
+<text x="26" y="113" font-size="15" fill="#a9b7c6">Capacity</text><text x="378" y="113" text-anchor="end" font-size="15">18 / 24</text>
+<rect x="26" y="126" width="382" height="9" rx="4.5" fill="#3a4d61"/>
+<rect x="26" y="126" width="286" height="9" rx="4.5" fill="#e6aa35"/>
+<rect x="26" y="154" width="382" height="76" rx="12" fill="#2e3e50" stroke="#e6aa35"/>
+<rect x="43" y="173" width="53" height="38" rx="7" fill="#73829a"/><rect x="50" y="180" width="27" height="20" rx="2" fill="#283647"/><circle cx="85" cy="192" r="5" fill="#e6aa35"/>
+<text x="114" y="187" font-weight="bold" font-size="17">Old radio</text><text x="114" y="210" fill="#a9b7c6" font-size="14">1 item • in your bag</text>
+<rect x="26" y="242" width="382" height="76" rx="12" fill="#273444"/>
+<rect x="48" y="256" width="39" height="50" rx="4" fill="#92916d"/><rect x="54" y="263" width="28" height="31" fill="#344b55"/><text x="114" y="274" font-weight="bold" font-size="17">Book</text><text x="114" y="297" fill="#a9b7c6" font-size="14">1 item • in your bag</text>
+<text x="26" y="350" font-size="16" fill="#a9b7c6">Choose what to keep.</text>
+<rect x="26" y="379" width="382" height="56" rx="12" fill="#e6aa35"/><text x="217" y="412" text-anchor="middle" font-size="18" font-weight="bold" fill="#20334d">View selected item</text>
+<text x="26" y="464" font-size="13" fill="#9dabb6">Full bag? Nothing is silently lost.</text>
+</g>
+<g transform="translate(503 115)">
+<rect width="434" height="490" rx="20" fill="#202a36" stroke="#3d4c5d"/>
+<text x="26" y="45" font-size="20" font-weight="bold" fill="#e6aa35">02A / EXCHANGE</text>
+<rect x="26" y="65" width="382" height="94" rx="10" fill="#20334d" stroke="#e6aa35"/>
+<g transform="translate(75 70) scale(0.24)"><g fill="#E6AA35" transform="translate(100.0 90.0) scale(1.8)" aria-label="Looping parcel arrows"><title>Original looping parcel mark</title><polygon points="10,46 10,27 43,9 65,21 65,10 90,32 65,53 65,37 43,25 24,36 24,46"/><polygon points="90,54 90,73 57,91 35,79 35,90 10,68 35,47 35,63 57,75 76,64 76,54"/></g><g fill="none" stroke="#F2E7D1" stroke-width="1.12" stroke-linecap="square" stroke-linejoin="bevel" transform="translate(411.800 52.900) scale(19.92857)" aria-label="CASH"><title>CASH</title><path d="M4.300 1.000 L1.400 1.000 L0.800 1.600 L0.800 5.400 L1.400 6.000 L4.300 6.000"/><path d="M6.350 6.000 L8.100 1.000 L8.500 1.000 L10.250 6.000"/><path d="M7.000 4.150 L9.600 4.150"/><path d="M15.800 1.000 L13.000 1.000 L12.400 1.600 L12.400 2.800 L13.000 3.500 L15.200 3.500 L15.800 4.200 L15.800 5.400 L15.200 6.000 L12.400 6.000"/><path d="M18.200 1.000 L18.200 6.000"/><path d="M21.600 1.000 L21.600 6.000"/><path d="M18.200 3.500 L21.600 3.500"/></g><g fill="none" stroke="#F2E7D1" stroke-width="1.12" stroke-linecap="square" stroke-linejoin="bevel" transform="translate(290.000 195.016) scale(13.42412)" aria-label="CONFUSERS"><title>CONFUSERS</title><path d="M4.300 1.000 L1.400 1.000 L0.800 1.600 L0.800 5.400 L1.400 6.000 L4.300 6.000"/><path d="M7.200 1.000 L9.400 1.000 L10.000 1.600 L10.000 5.400 L9.400 6.000 L7.200 6.000 L6.600 5.400 L6.600 1.600 L7.200 1.000"/><path d="M12.400 6.000 L12.400 1.000 L15.800 6.000 L15.800 1.000"/><path d="M21.600 1.000 L18.200 1.000 L18.200 6.000"/><path d="M18.200 3.400 L20.950 3.400"/><path d="M24.000 1.000 L24.000 5.400 L24.600 6.000 L26.800 6.000 L27.400 5.400 L27.400 1.000"/><path d="M33.200 1.000 L30.400 1.000 L29.800 1.600 L29.800 2.800 L30.400 3.500 L32.600 3.500 L33.200 4.200 L33.200 5.400 L32.600 6.000 L29.800 6.000"/><path d="M39.000 1.000 L35.600 1.000 L35.600 6.000 L39.000 6.000"/><path d="M35.600 3.500 L38.400 3.500"/><path d="M41.400 6.000 L41.400 1.000 L44.200 1.000 L44.800 1.600 L44.800 2.900 L44.200 3.500 L41.400 3.500"/><path d="M43.150 3.500 L44.850 6.000"/><path d="M50.600 1.000 L47.800 1.000 L47.200 1.600 L47.200 2.800 L47.800 3.500 L50.000 3.500 L50.600 4.200 L50.600 5.400 L50.000 6.000 L47.200 6.000"/></g>
+</g>
+<text x="26" y="196" font-size="26" font-weight="bold">Review selected item</text>
+<rect x="26" y="214" width="382" height="94" rx="12" fill="#2e3e50"/>
+<rect x="43" y="238" width="74" height="51" rx="8" fill="#73829a"/><rect x="52" y="247" width="38" height="25" rx="2" fill="#283647"/><circle cx="103" cy="264" r="6" fill="#e6aa35"/>
+<text x="138" y="253" font-size="19" font-weight="bold">Old radio</text><text x="138" y="279" font-size="15" fill="#a9b7c6">Eligible fictional item</text>
+<text x="26" y="337" font-size="15" fill="#a9b7c6">Game-defined offer shown at confirmation.</text>
+<rect x="26" y="371" width="186" height="57" rx="12" fill="#293e53" stroke="#66798b"/><text x="119" y="405" text-anchor="middle" font-size="17">Cancel</text>
+<rect x="222" y="371" width="186" height="57" rx="12" fill="#e6aa35"/><text x="315" y="405" text-anchor="middle" font-size="17" font-weight="bold" fill="#20334d">Accept</text>
+<text x="26" y="464" font-size="13" fill="#9dabb6">One confirmation. One in-game exchange.</text>
+</g>
+<g transform="translate(970 115)">
+<rect width="434" height="490" rx="20" fill="#202a36" stroke="#3d4c5d"/>
+<text x="26" y="45" font-size="20" font-weight="bold" fill="#e6aa35">02B / KEEP</text>
+<text x="26" y="82" font-size="28" font-weight="bold">Your place</text>
+<rect x="26" y="104" width="382" height="238" rx="12" fill="#d9cbb3"/>
+<rect x="58" y="133" width="318" height="180" rx="4" fill="#92674b"/>
+<rect x="75" y="151" width="284" height="145" fill="#34414c"/>
+<rect x="75" y="217" width="284" height="9" fill="#b28764"/>
+<rect x="98" y="181" width="65" height="35" rx="5" fill="#8b9aab" stroke="#b3c0c9"/>
+<rect x="105" y="187" width="36" height="20" fill="#263445"/><circle cx="151" cy="198" r="5" fill="#e6aa35"/>
+<rect x="189" y="176" width="18" height="40" fill="#d9c08a"/><rect x="209" y="183" width="22" height="33" fill="#91a59c"/>
+<ellipse cx="305" cy="204" rx="29" ry="12" fill="#986c58"/><path d="M294 200q-14-25 9-25q19-9 12 25z" fill="#598369"/>
+<rect x="102" y="265" width="73" height="30" rx="3" fill="#a88459"/><rect x="245" y="254" width="59" height="40" fill="#b5a487"/>
+<text x="26" y="370" font-size="16" fill="#a9b7c6">Keep it, display it, or move it later.</text>
+<rect x="26" y="390" width="382" height="55" rx="12" fill="#e6aa35"/><text x="217" y="424" text-anchor="middle" font-size="18" font-weight="bold" fill="#20334d">Place on available shelf</text>
+<text x="26" y="469" font-size="13" fill="#9dabb6">Same instance, not another copy.</text>
+</g>
+<path d="M478 350h20m-7-6l7 6-7 6" stroke="#e6aa35" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="952" y="355" font-size="14" fill="#e6aa35" text-anchor="middle" font-weight="bold">OR</text>
+</g></svg>

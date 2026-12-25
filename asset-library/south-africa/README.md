@@ -97,8 +97,57 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [84-service-shops-wave15](packs/84-service-shops-wave15.zip) | Salon, barber, laundry and tailoring fixtures plus five regional service-shop fronts | 48 |
 | [85-passenger-interiors-wave15](packs/85-passenger-interiors-wave15.zip) | Train, bus and minibus seating, boarding, fare information, interior fittings and four cutaways | 48 |
 | [86-common-areas-wave15](packs/86-common-areas-wave15.zip) | Regional apartment common areas, stairs, lift lobbies, access galleries, laundry and fixtures | 48 |
+| [87-household-tech-wave16](packs/87-household-tech-wave16.zip) | 50 household tech: speakers, radios, consoles, cameras, headphones, computers, phones and electronics | 50 |
+| [88-personal-effects-wave16](packs/88-personal-effects-wave16.zip) | 56 personal effects: clothing, bags, watches, jewelry, eyewear, personal-care and household decor | 56 |
+| [89-household-collectibles-wave16](packs/89-household-collectibles-wave16.zip) | 54 books, stationery, games, original visual media, photos and keepsakes | 54 |
+| [90-kitchen-objects-wave16](packs/90-kitchen-objects-wave16.zip) | 52 kitchen goods, cookware, serving pieces and food | 52 |
+| [91-household-hobbies-wave16](packs/91-household-hobbies-wave16.zip) | 48 sport, local craft, toy, hobby, plant and gardening objects | 48 |
+| [92-touchable-furniture-wave16](packs/92-touchable-furniture-wave16.zip) | 50 furniture outputs: 40 standalone, 4 alternate poses, 6 independent motion parts | 50 |
+| [93-yard-layouts-wave17](packs/93-yard-layouts-wave17.zip) | 40 backyard outputs: eight representative regional yards and 32 reusable grade/retaining/stairs/surface pieces | 40 |
+| [94-braai-outdoor-wave17](packs/94-braai-outdoor-wave17.zip) | 52 braai and outdoor living models: unlit sculptural braais, patio furniture, shading, serving and decor | 52 |
+| [95-mature-gardens-part01](packs/95-mature-gardens-part01.zip) | Mature Gardens Wave17 part 01 of 09; extract all into one folder | 3 |
+| [95-mature-gardens-part02](packs/95-mature-gardens-part02.zip) | Mature Gardens Wave17 part 02 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part03](packs/95-mature-gardens-part03.zip) | Mature Gardens Wave17 part 03 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part04](packs/95-mature-gardens-part04.zip) | Mature Gardens Wave17 part 04 of 09; extract all into one folder | 3 |
+| [95-mature-gardens-part05](packs/95-mature-gardens-part05.zip) | Mature Gardens Wave17 part 05 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part06](packs/95-mature-gardens-part06.zip) | Mature Gardens Wave17 part 06 of 09; extract all into one folder | 4 |
+| [95-mature-gardens-part07](packs/95-mature-gardens-part07.zip) | Mature Gardens Wave17 part 07 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part08](packs/95-mature-gardens-part08.zip) | Mature Gardens Wave17 part 08 of 09; extract all into one folder | 5 |
+| [95-mature-gardens-part09](packs/95-mature-gardens-part09.zip) | Mature Gardens Wave17 part 09 of 09; extract all into one folder | 9 |
+| [96-practical-yards-wave17](packs/96-practical-yards-wave17.zip) | 50 practical yard objects: washing/drying, water, potting, compost, storage and pet/garden care | 50 |
+| [97-yard-boundaries-wave17](packs/97-yard-boundaries-wave17.zip) | 50 modular parcel boundaries, corner returns, grade transitions, planters, ground surfaces and trims | 50 |
+| [98-backyard-character-wave17](packs/98-backyard-character-wave17.zip) | 50 backyard play, garden wildlife and decorative water/planter display models | 50 |
+| [99-garden-tools-wave18](packs/99-garden-tools-wave18.zip) | 50 ordinary garden and cleaning objects: brooms, shovels, rakes, brushes, storage, handtools, hose/carts | 50 |
+| [100-pet-worlds-wave18](packs/100-pet-worlds-wave18.zip) | 50 pet-care visual assets: kennels, cat shelters, beds, toys, feeding and care | 50 |
+| [101-pool-gardens-wave18](packs/101-pool-gardens-wave18.zip) | 43 pool and recreation assets: 10 shell designs, modular features, accessories, 4 studies and original basketball art | 43 |
+| [102-edible-gardens-part01](packs/102-edible-gardens-part01.zip) | Edible Gardens Wave18 part 01 of 07; extract all into the same folder | 3 |
+| [102-edible-gardens-part02](packs/102-edible-gardens-part02.zip) | Edible Gardens Wave18 part 02 of 07; extract all into the same folder | 4 |
+| [102-edible-gardens-part03](packs/102-edible-gardens-part03.zip) | Edible Gardens Wave18 part 03 of 07; extract all into the same folder | 4 |
+| [102-edible-gardens-part04](packs/102-edible-gardens-part04.zip) | Edible Gardens Wave18 part 04 of 07; extract all into the same folder | 9 |
+| [102-edible-gardens-part05](packs/102-edible-gardens-part05.zip) | Edible Gardens Wave18 part 05 of 07; extract all into the same folder | 12 |
+| [102-edible-gardens-part06](packs/102-edible-gardens-part06.zip) | Edible Gardens Wave18 part 06 of 07; extract all into the same folder | 9 |
+| [102-edible-gardens-part07](packs/102-edible-gardens-part07.zip) | Edible Gardens Wave18 part 07 of 07; extract all into the same folder | 9 |
+| [103-yard-outbuildings-wave18](packs/103-yard-outbuildings-wave18.zip) | 36 yard accessory structures: 12 hero styles, 24 modular visual components | 36 |
+| [104-yard-microdetail-wave18](packs/104-yard-microdetail-wave18.zip) | 50 outdoor lights, drainage/utility, laundry, plant displays and doorstep details | 50 |
+| [105-kitchen-personality-wave19](packs/105-kitchen-personality-wave19.zip) | 50 kitchen personality objects: microwave/toaster/kettle variants, pantry and countertop studies | 50 |
+| [106-living-room-character-wave19](packs/106-living-room-character-wave19.zip) | 50 living-room models: 15 distinct sofas, chairs, side tables, textiles, decor and four coherent studies | 50 |
+| [107-gaming-hobby-corners-wave19](packs/107-gaming-hobby-corners-wave19.zip) | 52 hobby/media pieces: displays, PC and console formats, audio, desks, skate props and four corner studies | 52 |
+| [108-wardrobe-bedroom-life-wave19](packs/108-wardrobe-bedroom-life-wave19.zip) | 50 bedroom and wardrobe assets: five populated plus empty shells, doors, separate garments/shoes, bed styles and layouts | 50 |
+| [109-lived-in-conditions-wave19](packs/109-lived-in-conditions-wave19.zip) | 50 domestic activity and condition pieces: pizza/takeout, bathroom care, shopping/mail, laundry and clusters | 50 |
+| [110-interior-style-recipes-wave19](packs/110-interior-style-recipes-wave19.zip) | 36 outputs: six furnished concept room studies and 30 decor/finish modules | 36 |
+| [111-bathroom-worlds-wave20](packs/111-bathroom-worlds-wave20.zip) | 52 bathroom worlds: diverse vanities, hollow basins, baths, toilets, showers, mirrors, decor and four bathroom studies | 52 |
+| [112-dining-room-life-wave20](packs/112-dining-room-life-wave20.zip) | 52 domestic dining pieces: tables, chairs, sideboards, original local meal display, place settings and five furnished studies | 52 |
+| [113-house-entry-halls-wave20](packs/113-house-entry-halls-wave20.zip) | 50 home entry hall models: four coherent foyers and 46 modular storage, coats, umbrella, mirrors and lighting | 50 |
+| [114-family-rooms-wave20](packs/114-family-rooms-wave20.zip) | 50 family room objects: beds, youth furniture, toys, care, reading and three layout studies | 50 |
+| [115-home-work-craft-wave20](packs/115-home-work-craft-wave20.zip) | 50 home-work and craft assets: desks, seating, art/craft, sewing, visual storage and four room corners | 50 |
+| [116-interior-architecture-wave20](packs/116-interior-architecture-wave20.zip) | 48 architectural interior assets: arches, doorways, trim, wall/floor/ceiling finishes and decorative hearths | 48 |
+| [117-secondhand-storefronts-wave21](packs/117-secondhand-storefronts-wave21.zip) | 16 original public-facing fictional secondhand shops: 5 representative regional storefronts and 11 contextual facade/door/awning modules | 16 |
+| [118-secondhand-retail-fixtures-wave21](packs/118-secondhand-retail-fixtures-wave21.zip) | 48 original publicly accessible retail counters, display shelving, tables, plinths, seating and fixture groups | 48 |
+| [119-preowned-display-goods-wave21](packs/119-preowned-display-goods-wave21.zip) | 48 original generic preowned display art and household props for fictional ordinary retail | 48 |
+| [120-cash-confusers-brand-wave21](packs/120-cash-confusers-brand-wave21.zip) | Original Cash Confusers fictional brand: 16 sign GLBs and 22 editable SVG assets | 16 |
+| [121-secondhand-showroom-studies-wave21](packs/121-secondhand-showroom-studies-wave21.zip) | 2 richly furnished public fictional retail studies, 105 display object instances | 2 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 2762 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 4355 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -149,3 +198,15 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Mobility & Property Wave 14](references/SA-MOBILITY-PROPERTY-RESEARCH.md) connects regional vehicle forms, two-wheel worlds, service businesses and residential parcels to current traffic/garage/property systems. [Wave 14 model index](references/SA-WAVE14-MODEL-INDEX.csv) lists all 156 original outputs. Art candidates only; integrate selectively and test in-game.
 
 [Inside the Everyday Wave 15](references/SA-INTERIORS-EVERYDAY-RESEARCH.md) connects home objects, supermarket fixtures and products, fashion/service shops, passenger interiors and apartment circulation to the existing game. [Wave 15 model index](references/SA-WAVE15-MODEL-INDEX.csv) lists 294 new original outputs. Art candidates only, selectively integrate and test.
+
+[The Things People Live With Wave 16](references/SA-HOUSEHOLD-POSSESSION-SYSTEM.md) specifies household item identity, varied interiors and physical interaction art. [Existing-item art map](references/SA-WAVE16-GOODS-MAP.csv) covers all 42 inspected item IDs with 115 candidates, including one previous lamp model; [model index](references/SA-WAVE16-MODEL-INDEX.csv) covers all 310 new models. These are original editable art candidates, not runtime integration; test collisions, anchors and interactivity separately.
+
+[A Place Behind Every Home Wave 17](references/SA-BACKYARDS-COUNTRYWIDE.md) describes adaptable parcel layouts, regional shapes, grade, a single coherent boundary and natural planting/activity zones. [Model index](references/SA-WAVE17-MODEL-INDEX.csv) lists all 284 new assets. The Mature Gardens pack is divided into nine ZIPs (95-mature-gardens-part01–09); extract all nine into one folder, preserving paths; all canonical GLB and source files are present. The manifest is in part01. These are design-time candidates, not gameplay integration.
+
+[The Backyard Is a Room Too Wave 18](references/SA-YARD-LIFE-DETAIL.md) and [model index](references/SA-WAVE18-MODEL-INDEX.csv) add 279 everyday garden, household exterior, pet, cultivated planting, pool and outbuilding assets. Edible Gardens is split across seven ZIPs (102-edible-gardens-part01–07); extract all seven into the same folder preserving paths. For the orange basketball (PG43 in 101-pool-gardens-wave18), use the Items-wheel design brief in docs; art only, not an implemented item. Combine selectively with terrain-aware Wave17 layout, not wholesale runtime import.
+
+[A House with a Personality Wave 19](references/SA-HOUSEHOLD-STYLE-SYSTEM.md) and [model index](references/SA-WAVE19-MODEL-INDEX.csv) add 288 original household assets, including six furnished style studies, kitchen appliances, 15 couch silhouettes, inhabited wardrobes, gaming corners, and everyday clutter. Select by coherent aesthetic, interests, room dimensions and independent condition. Use the existing plan/ownership/state and actual supported surface anchors; do not copy a whole concept room over actual building geometry.
+
+[Every Room Has a Purpose Wave 20](references/SA-INTERIOR-ROOM-LIFE.md) and [model index](references/SA-WAVE20-MODEL-INDEX.csv) add 302 original models: bathroom, dining, entry, family, working/craft and architectural interiors. Extend Wave19's household profile and physical anchor contract into every room without overwriting navigable room geometry. Static art and research only.
+
+[Cash Confusers Wave 21](references/SA-SECONDHAND-ITEM-LIFE.md), [illustrated item-life concept](references/SA-CASH-CONFUSERS-LOOP.svg) and [model index](references/SA-WAVE21-MODEL-INDEX.csv) describe an original fictional retail chain, five representative public shop layouts and two furnished studies, public fixtures and ordinary preowned display art, plus canonical signage/brand vectors. 130 editable GLBs and 22 editable SVGs. Fiction-only gameplay design; reuse existing Goods and home storage, preserve single item identity, finite carry and one-time transactions; no gameplay integration. Do not treat real stores as buyers of illicit items.
