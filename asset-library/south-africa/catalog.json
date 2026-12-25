@@ -31116,9 +31116,879 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "135-ordinary-room-patina",
+      "file": "packs/135-ordinary-room-patina.zip",
+      "source": "135-ordinary-room-patina.zip",
+      "description": "36 original ordinary interior furnishings and worn decorative fixtures",
+      "validation": "36 exact native exports; 269/269 geometry probes; 27 strict clean and nine decorative THIN_WALL advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 960047,
+      "sha256": "4dd672c32fd1ebcf89c40987d11fa0f81bb6fc6e9a2714403c45f33b4a39e18b",
+      "files": 168,
+      "glbCount": 36,
+      "glbs": [
+        {
+          "member": "wave24a-room-props/models/RP01-standing-reading-lamp-with-linen-shade.glb",
+          "sha256": "f2b5a61aff9ed197c7b5c0122788cd00594c759279acbe05c4a3d7e0b48494c2",
+          "bytes": 46356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP02-ceramic-bedside-lamp.glb",
+          "sha256": "d61f133fcc25368aa90160a57d15d437ec033c400dfceb2d00006d40494053c9",
+          "bytes": 50464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP03-old-angled-desk-lamp-sculpture.glb",
+          "sha256": "7a6ba6dd40c5b10dde33ae0d6de86a9370e5ca50f0e9a57bbc6e5dbe8637f7a0",
+          "bytes": 9900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP04-milky-ceiling-globe-off-fixture.glb",
+          "sha256": "67ca5ed7d106b2fb59ec0d6331fc3d91e4df19de05aaee49f002edab6a0be60a",
+          "bytes": 14436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP05-obsolete-rectangular-wall-light-cover.glb",
+          "sha256": "e9df0f3e62b80d9ea66a717afcaaae486caa9c444bbe31add38996ae8b90ba5f",
+          "bytes": 3968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP06-chipped-blue-stoneware-vase.glb",
+          "sha256": "86d5f27cb3c44ddc483ac828ddbb7b7b7309aa30eedbc83da0280c44adfabc6f",
+          "bytes": 91744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP07-terracotta-decorative-vessel.glb",
+          "sha256": "f925873c3da32db85616cfa8f47b8a598ea07a1b67aca92505ea66cfd77c2a2d",
+          "bytes": 91744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP08-shallow-woven-display-basket.glb",
+          "sha256": "5659477e03ae4214acd655e9ea723d2a48af314e61a9cea00d5d976a6b5c821c",
+          "bytes": 133388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP09-tall-fluted-ceramic-urn.glb",
+          "sha256": "9dbe9dc7017eb1eee3d79a9579154a4300ade08e1d4cdfca892c723a4fa87c25",
+          "bytes": 109604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP10-low-painted-geometric-bowl.glb",
+          "sha256": "4c277d8d177e5ab1e32ec67d2d925c126bfecafafcf45b08641c2391266ad576",
+          "bytes": 88088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP11-frayed-ochre-drape.glb",
+          "sha256": "75a506c4ce7a034540036c54d2361af4034a8428269143153a2e9ba012ab047a",
+          "bytes": 25780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP12-short-blue-torn-curtain.glb",
+          "sha256": "025db467c4d4d01a34d4b85a44572688b817221a9eeac1ba1909dcb102567f40",
+          "bytes": 22960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP13-striped-old-half-curtain.glb",
+          "sha256": "160a8814b9a64bcb7627c7f11221a95124968b89a9e23265a344141bd2d1abba",
+          "bytes": 25784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP14-scuffed-timber-waiting-bench.glb",
+          "sha256": "f6fa882d65fe6345b69f81b589311e33eb360ad63f31217046d75ce616462b22",
+          "bytes": 10092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP15-old-backless-timber-bench.glb",
+          "sha256": "1bd9b409c70c4657544017314b57688549c9cd4ba708e1104a3735acda3403ff",
+          "bytes": 8288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP16-patched-vinyl-waiting-chair.glb",
+          "sha256": "ef844e4fdd2b5cd02799bf2eed67bb06af4767710a31a8119bf1efbd30c22de6",
+          "bytes": 10096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP17-repaired-ladderback-wooden-chair.glb",
+          "sha256": "680a843a0ac69fead3d79c6c310c3da70ae0ccbadc9f6432e270f40a40bf9025",
+          "bytes": 8612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP18-dented-metal-visitor-chair.glb",
+          "sha256": "59ac9fdd16199876c4f41281812d68d3c85fb2878b7a3bb2adcd65ab54f03457",
+          "bytes": 10008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP19-three-leg-workshop-stool.glb",
+          "sha256": "3e748032213eef4bc7fd3f5b86afd9961c776defbd4a11332308f2b0b961735c",
+          "bytes": 13228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP20-bookcase-with-old-library-folios.glb",
+          "sha256": "02e97df41f71f18ef4139b4f76b63c6e8a9c6243a0be5748677c8cdf044d8738",
+          "bytes": 9372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP21-leaflet-shelf-with-shallow-dividers.glb",
+          "sha256": "e312179fdfb1d64e1ef1e87a9668fbb324055ad7601f68264eb6e94197a4c745",
+          "bytes": 16568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP22-scuffed-narrow-utility-bookcase.glb",
+          "sha256": "4990a8cb22c1135ab0801d0d3d19e8ec3f60d9608040af5540567a1a0dbce699",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP23-wear-marked-tea-tray.glb",
+          "sha256": "7ece42123c7e3fc18dce39e512e1ca8553702b9dd7f03b4652748fc51e4d75e1",
+          "bytes": 5040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP24-round-battered-decorative-dish.glb",
+          "sha256": "56a9d878fb137137df387daf874fada3801ddf772035a0f4121e65df8a9030ab",
+          "bytes": 42728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP25-worn-ribbed-doorway-mat.glb",
+          "sha256": "1fea3300502190b0dea86938d03f1325da0b311a9205a147e591a698e16bf131",
+          "bytes": 9364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP26-threadbare-oval-weave-rug.glb",
+          "sha256": "024e417acbce00097b1239cb870d56ecef26d29274028430f43ee5404a5d64cf",
+          "bytes": 6292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP27-faded-checker-edge-mat.glb",
+          "sha256": "ca345d07794acd8ed4fbeabacbf855d7c50c81100b3c93be7469578d75ade674",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP28-round-analogue-office-clock.glb",
+          "sha256": "a2364681643c848b6a9320681ee4be159b0465f3d355193b9c6a802f2bf3b2a9",
+          "bytes": 23444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP29-square-old-cream-clock.glb",
+          "sha256": "86411c5697dfe0f690fa62c32caeb69a8666da4942081af426f2ab50bbb34507",
+          "bytes": 19608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP30-worn-three-drawer-filing-unit.glb",
+          "sha256": "5314c9e782f33560205107be606c590d7258898d8a0b50df726d236c86a2e171",
+          "bytes": 24976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP31-repainted-old-office-cabinet.glb",
+          "sha256": "632dceaa6ae8a480879316ab5537e93e706c13252df0b4dd19f3843a8ad2bb77",
+          "bytes": 37036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP32-archive-carton-with-worn-lid.glb",
+          "sha256": "4f7006d5cb054ee1e21cce509cdbe3bc852afdcd2ca6e471777744c729aad725",
+          "bytes": 5768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP33-loose-curled-dark-cable-sculpture.glb",
+          "sha256": "0097c2e03fc2ecff6e43a829ec69fece9e9f6cb129293afa8a8297818a1cd22a",
+          "bytes": 15564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP34-discarded-short-grey-cable-sculpture.glb",
+          "sha256": "a87b7d20b8aa9260721d3eadfddbf0833ac30476d04799428b1cd5e47ff9ba19",
+          "bytes": 14072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP35-paint-chips-and-old-interior-crack.glb",
+          "sha256": "9ae0aa436d65a23fb21782b9270f2f51f9fe9dd5de6d80bd9f4bb0372ba0becd",
+          "bytes": 25072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-props/models/RP36-repainted-wall-and-scuffed-skirting.glb",
+          "sha256": "cfe0741c10306f9bc9c28e9b4bb14b86a6d9b4a41f1527e5cfda5ae17b679451",
+          "bytes": 21192,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "136-room-shells",
+      "file": "packs/136-room-shells.zip",
+      "source": "136-room-shells.zip",
+      "description": "32 original weathered industrial and domestic room shells and modular architecture",
+      "validation": "32 exact native exports; 180/180 sampled floor/headroom/portal geometry; 26 strict clean, six decorative advisory",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1626789,
+      "sha256": "ba5dec84b373ae65a54e85fda6d5187935863ee1c941336b65d1bab9166ebd4d",
+      "files": 154,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "wave24a-room-shells/models/01-oxide-brick-workshop-cutaway.glb",
+          "sha256": "260dfe1e3958d1e72267ceba4ac71904b99fe90be521f070a9557aa11d7d58af",
+          "bytes": 274428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/02-former-mill-paint-room-cutaway.glb",
+          "sha256": "eb580d0b03ad63a9fc478dbc2858f43245a9f0e038071a39cc81e530c5d99e59",
+          "bytes": 237584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/03-faded-industrial-utility-room.glb",
+          "sha256": "60cd66da4869bc6b34d2da697b2c9c7dbb03e324f8db60ee6a6abfa7393e771a",
+          "bytes": 272284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/04-old-domestic-lounge-cutaway.glb",
+          "sha256": "7c3c70748cb091dd3f074b97f5309a8324826b40dfb9a9280e69aed3216e62b0",
+          "bytes": 224196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/05-faded-domestic-spare-room.glb",
+          "sha256": "06cd56dc99be71bd6436081c9b684742481489baa8e3941cfaa54ad1bdbe3d4b",
+          "bytes": 227840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/06-plain-masonry-storeroom-cutaway.glb",
+          "sha256": "c292eb7809f3af40dda583f73c4ee84aa64adfb7a0470c8cd1e526651b6c8e3e",
+          "bytes": 224312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/07-peeling-blue-mineral-wall.glb",
+          "sha256": "bddfe888fa78fa1c789ca3c527933d09a0b55ed44075af8d6219d2baedf05f1a",
+          "bytes": 38084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/08-old-limewash-brown-masonry-wall.glb",
+          "sha256": "84342a02d3b7220cda440dcde5e093eb24bd9cc026014aeb245ee45e94d3495e",
+          "bytes": 38080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/09-soot-faded-plaster-reveal.glb",
+          "sha256": "b3f57c3a36264ef02d957abd0d93c4e18eddb768c887bbdacd4b485b4fa1c9be",
+          "bytes": 37612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/10-exposed-brickwork-wall-panel.glb",
+          "sha256": "d9a8cd19749bc48a6881b7f4d2355b27a83f6f3e2b3c64c3be8b438b713bdd48",
+          "bytes": 100796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/11-low-chipped-utility-wall.glb",
+          "sha256": "d3262d114dea493671d7d5802235a26b3efe85d77f91e4238d639656d69a37b9",
+          "bytes": 38384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/12-tall-divided-sash-window.glb",
+          "sha256": "57f57c704bbea216c531bd79c6812a8770f6a9efde5d07580891f8574e7478bf",
+          "bytes": 9020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/13-faded-plywood-window-treatment.glb",
+          "sha256": "29d7d4f77d25b714b5bd0ea46bdd599dc19dd933be8ea9f9174ed828b5074c5a",
+          "bytes": 14796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/14-low-patterned-domestic-window.glb",
+          "sha256": "13cd85c85a4980e6024507317b3800b708e2c3ec55e86679a81962663f8863b8",
+          "bytes": 9016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/15-weathered-panel-door.glb",
+          "sha256": "fd12c02cd175f6ebe79e10014fae15990e35da8e7f710dac8024b3439633fc70",
+          "bytes": 10264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/16-open-timber-room-doorframe.glb",
+          "sha256": "58afd9dc3b07f2539349ec4d926dc3ef791f2db60724780f349c902567a8e9eb",
+          "bytes": 3232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/17-worn-timber-floor-sample.glb",
+          "sha256": "644d592195930d659d38699825b45e805b55285b5f684503a112b667afbc7e48",
+          "bytes": 24900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/18-faded-check-tile-floor-sample.glb",
+          "sha256": "a665924e61a458e74cb5224c71d968df536c57ddce8ba5588f085a38baf86f97",
+          "bytes": 24372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/19-cracked-concrete-floor-sample.glb",
+          "sha256": "4fb15ec941058cf7f5924c5a4a10ec36cbc38a6bdd5c811d61181b7446624c46",
+          "bytes": 18092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/20-industrial-crossbeam-visual.glb",
+          "sha256": "2ee236b111e1f29e8afcd0154c079ed4ac2f2f5a788439d53fc975eea1e4a6a2",
+          "bytes": 14400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/21-timber-ceiling-joist-visual.glb",
+          "sha256": "b917363af595237d21cfc5fb25d940bebf57d31c9a5b3114b1c82556629acdb3",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/22-retired-industrial-pendant-shade.glb",
+          "sha256": "4bfe73cc2a31ac450803134d4fc63dc1c793871258172ca2cb42cfe8625cb037",
+          "bytes": 12552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/23-enamel-domestic-pendant-shade.glb",
+          "sha256": "aae2e1b11a30bade0ac7f68f3fdda3642d01b1fd492449fa4c8758325a8aff89",
+          "bytes": 12556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/24-decorative-fluorescent-ceiling-housing.glb",
+          "sha256": "e9367df20889b0060d54c495484fabb62c4fd3104c145e0e4bba1edd888e1fde",
+          "bytes": 3956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/25-short-weathered-wooden-crate.glb",
+          "sha256": "57f12a7d7e2b849ce0b28a938912280d04688f5408c6b1c639660f4e0025c5ff",
+          "bytes": 10808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/26-two-stacked-wooden-crate-props.glb",
+          "sha256": "8ee39e6eb78b7fd1fbdfd449db1aefca5483f9aa6121abc2efd4b62f33b76772",
+          "bytes": 20536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/27-discarded-plain-cardboard-cartons.glb",
+          "sha256": "4deace868951156a7441a5528755e36b10b948985bba5295c7654e447f4e4aa0",
+          "bytes": 4684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/28-old-workshop-stool.glb",
+          "sha256": "74024e8313021a94ed185cecdb56543e7e7a7b4bd7a3402be3cee567a6265341",
+          "bytes": 9176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/29-domestic-folded-cloth-rug.glb",
+          "sha256": "6238a7bd03b6691ff1f3f6f81030f49cf71239b2e208cd0b801e978007625df7",
+          "bytes": 9008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/30-dusty-masonry-debris-cluster.glb",
+          "sha256": "ce261e5b3fc2b41fcdafaf82a7cda620dcb92680185023642f663017d5d1c413",
+          "bytes": 15864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/31-sun-bleached-skirting-and-dado-sample.glb",
+          "sha256": "43e40ecfa9d8c731d6d3d7a53b08b9427ba69f5958dfd245fc664a8489fa650b",
+          "bytes": 12612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-room-shells/models/32-ordinary-empty-domestic-side-table.glb",
+          "sha256": "30b2b7e14cf5dcb4a46a20e708a79c108ab7d7ed09d690c7cf73160e48cac361",
+          "bytes": 6132,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "137-industrial-film-vignettes",
+      "file": "packs/137-industrial-film-vignettes.zip",
+      "source": "137-industrial-film-vignettes.zip",
+      "description": "21 cinematic fictional industrial scene fragments and reusable neutral decorative pieces",
+      "validation": "21 native exact; 60/60 geometry probes; 11 strict clean and ten decorative THIN_WALL advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1213523,
+      "sha256": "fc08d557028790a910859f15b3354779dd9a2c51784a139d16a83dbf78b02a9c",
+      "files": 101,
+      "glbCount": 21,
+      "glbs": [
+        {
+          "member": "models/FV03-pot-oxide.glb",
+          "sha256": "41e057ffb7083f980c9621d504aab824639dc3ae054cdb9b9351a7911cd085fd",
+          "bytes": 73624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV14-column.glb",
+          "sha256": "38504bbb4285397328d06765713cdf307c6ee3822448caad2a01b047cea7cd3b",
+          "bytes": 5048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV02-doorway.glb",
+          "sha256": "2ab3a355f282dde45f3b71617ea0dfb5766acc3a22c3bf4dcc004a462600479e",
+          "bytes": 136740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV08-table.glb",
+          "sha256": "bba3cb685ae7d31610cdf5fac73a7db25518948d48701454ba8908d87989a3e4",
+          "bytes": 9008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV17-tiled-wall.glb",
+          "sha256": "dc8008a36cfd73a7179488e985cb27d145770aa685a8cb6113571dc58f3e4fd6",
+          "bytes": 40352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV21-warehouse-fragment.glb",
+          "sha256": "8f885890a8c4c703d5ea063c5774554f06f95987572d8be960eaee6a9dd29835",
+          "bytes": 691680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV01-window-wall.glb",
+          "sha256": "b241c29ddfefa2c36bdf5b68b819ced812f27e14334e91e230f447bfff06816d",
+          "bytes": 274816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV16-light-shade.glb",
+          "sha256": "a8b9c98bc60a96cc4074c3343fc041f2c68c769e9b074bddff5289404624e3bf",
+          "bytes": 12000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV18-window-afternoon.glb",
+          "sha256": "aa4e89532de190b164d2a1a45cc7e0172decab2401efc8ddab14c94230154c0a",
+          "bytes": 478176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV20-backroom-silhouette.glb",
+          "sha256": "2ab71f2c08ed6beb42203c81339e0787dc00315f738e834b0c9a943d8c0c625b",
+          "bytes": 297212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV07-carton.glb",
+          "sha256": "6f53af0a1a31b6241f99cc35b4ea5e1edf8640f24c42879feabf0f7d28a2b312",
+          "bytes": 27744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV13-wall.glb",
+          "sha256": "5d5cb08619c497a3ca8f6c74a26158c6960985f76c8192898772b30da80be53b",
+          "bytes": 47456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV09-chair.glb",
+          "sha256": "79360288cd4c8d40a2c75d5948fb3e0a3436a5643094f87bd6c370a4a4e5baf7",
+          "bytes": 9892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV12-scraps.glb",
+          "sha256": "a404aac429baabb7b439122afa8b7c5596dab333c427078df3477ce8c4017fe9",
+          "bytes": 11532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV10-bench.glb",
+          "sha256": "39c3dce486e1149bcc4e0ed54b97f8ecbf6c527dbf9063133c5a881e5729678d",
+          "bytes": 7224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV06-crate.glb",
+          "sha256": "a38771d8a780b46074647a97893e297cd7b7253b46565c015ac651d2071b979d",
+          "bytes": 26704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV15-beam.glb",
+          "sha256": "5e20bcdad47d755492684daba42e6882d49e713b73f398042349ce6260ed5991",
+          "bytes": 3604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV19-painted-threshold.glb",
+          "sha256": "92024a0397a5a5924325e20f28a9f4d2da30d7f1c3b5c7298b9b1388f86af470",
+          "bytes": 464028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV05-pot-ochre.glb",
+          "sha256": "a6c8494d61c7e0dcc01c9c3306bd80ccc979bcbfa94f3b93462ee4c30612580f",
+          "bytes": 73624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV04-pot-slate.glb",
+          "sha256": "e267a4e404aead6967256956ef8bddb2d1eda4530020b295e817ac5b24acc19a",
+          "bytes": 73624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/FV11-lamp.glb",
+          "sha256": "fd2acd0a632c318a7c65891c5c8527c7ac3f32017fbd1ef2e3796a687175313b",
+          "bytes": 13516,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "134-fictional-foliage-part01",
+      "file": "packs/134-fictional-foliage-part01.zip",
+      "source": "134-fictional-foliage-part01.zip",
+      "description": "Fictional static foliage sculptures (part 01 of 05; extract together)",
+      "validation": "36 exact native across all parts; 72/72 support checks; cosmetic contacts/thin geometry advisories, zero errors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2990898,
+      "sha256": "45d139eb3c7ffcdd8206b4bd39d95913828a44bf533a1040617f0cf79d71ec4f",
+      "files": 52,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "wave24a-fictional-plants/models/FP01-jade-narrow-fluted-pot.glb",
+          "sha256": "64bc59312f9c83754321a3d7dcb82ccfd89b9c52e6a07f8e7aa57c79459c29d9",
+          "bytes": 227476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP02-wide-terracotta-silhouette.glb",
+          "sha256": "dfdfba491511f4d158f32da654d08c63b279144ab6efb9239a76314cecfe66db",
+          "bytes": 208256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP03-olive-ceramic-square.glb",
+          "sha256": "a89febf845002c73e454f771fb1b39123429b7443c65cfe2d8fcd267be1bd0d9",
+          "bytes": 217992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP04-pale-tall-leaf-crown.glb",
+          "sha256": "d11e35e33bb6c414fec0501b4197972c351a944ec5e8f2fb13fe3a10c8e3eed9",
+          "bytes": 198212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP05-ink-blue-broad-branch.glb",
+          "sha256": "3f1ce2b252078d484ea2da3b262212f5a3380f668a7457e5caf001704aab894c",
+          "bytes": 227536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP06-dusky-teal-soft-arc.glb",
+          "sha256": "998d126b253f80aead3454d94c9f5fab1470402bae08512d4996ded35b0eba4e",
+          "bytes": 197352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP07-amber-asymmetrical-leaves.glb",
+          "sha256": "7b75e2884e3173935d792404df100329b849a8aa7f3faa34a35487045020f377",
+          "bytes": 219388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP08-forest-matte-ceramic.glb",
+          "sha256": "ce862a7b3e817d0902e4c19cbb0377112cda8a53f9019455248538490eff2551",
+          "bytes": 224740,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "134-fictional-foliage-part02",
+      "file": "packs/134-fictional-foliage-part02.zip",
+      "source": "134-fictional-foliage-part02.zip",
+      "description": "Fictional static foliage sculptures (part 02 of 05; extract together)",
+      "validation": "36 exact native across all parts; 72/72 support checks; cosmetic contacts/thin geometry advisories, zero errors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3198409,
+      "sha256": "863eba20609b959ca6cbb7e74211058a8b6f0628022cbbbe10597ca9afa033f5",
+      "files": 51,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "wave24a-fictional-plants/models/FP09-dusty-white-crest.glb",
+          "sha256": "ced64c527351b597a31bc7fcf64c2308deac01b1a73e9dd6955a2aedbcefc5e6",
+          "bytes": 256456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP10-soft-pine-angular-vessel.glb",
+          "sha256": "3cc2dbaf2f44785b13d58114c42bccbcb808892140aa568e7e3ef4ca26fbdffd",
+          "bytes": 184244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP11-muted-violet-display.glb",
+          "sha256": "5dfd0ddd406ca61af37ef42563dbbb02a358ebb60ed116336dc09c129ccf9a70",
+          "bytes": 237020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP12-tall-green-angled-silhouette.glb",
+          "sha256": "932c472ed2cee07158ebfe6033653acf8e313fc6f815fbe61b3dec4c7adfcf22",
+          "bytes": 217960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP13-layered-wide-leaf-crown.glb",
+          "sha256": "1c6a4a20255f7a0dc54adec7727efdaabd22ca49bcfd62dd26ccef1aa0427a28",
+          "bytes": 233396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP14-stone-gray-open-silhouette.glb",
+          "sha256": "30e6d790428654937347facea67e4878a598c8a22174b6ab1ad76c289202d1af",
+          "bytes": 158288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP15-teal-round-display-pot.glb",
+          "sha256": "3d402b455352dba72d15fdab7841c8cdcb5edc3d2112301b3620cdf3b3ebc47d",
+          "bytes": 255308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP16-lime-toned-slender-crown.glb",
+          "sha256": "0f312cc0b81f303b4ec5fd274743304e34a75c95291643958ca77c39c090b24c",
+          "bytes": 187544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP17-pine-oval-crown.glb",
+          "sha256": "6a935bc455cd6bfef2adcd4bf192895875e16ef75a7876eec7d2866b13db8f95",
+          "bytes": 246688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP18-terracotta-twin-arc-art.glb",
+          "sha256": "dda0175aebcfeb50b1642a90e81f648ae778a89d5a3569ba47e58aa4cfc588d0",
+          "bytes": 210352,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "134-fictional-foliage-part03",
+      "file": "packs/134-fictional-foliage-part03.zip",
+      "source": "134-fictional-foliage-part03.zip",
+      "description": "Fictional static foliage sculptures (part 03 of 05; extract together)",
+      "validation": "36 exact native across all parts; 72/72 support checks; cosmetic contacts/thin geometry advisories, zero errors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3265518,
+      "sha256": "7fa146ab11494e613415fa8a8758ed30c17ae92cba260c14108c7bce60e4589f",
+      "files": 51,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "wave24a-fictional-plants/models/FP19-muted-burgundy-tall-vessel.glb",
+          "sha256": "9978fb9f1f7d4c51d5ca5b02290b6b366bfb53573062f9a149c6b31ec07f576a",
+          "bytes": 224164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP20-slate-octagon-silhouette.glb",
+          "sha256": "cc0caae8c9044d16bc0280afbdb1676367b85c08ed4a7cadd5c7bac94b273d76",
+          "bytes": 224744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP21-sage-square-display.glb",
+          "sha256": "8847f6dd15c56eb9e0a78ed0a216b6e62049c7c4074a0dbd2e47fb6f5202ee18",
+          "bytes": 222956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP22-dark-leaning-leaf-sculpture.glb",
+          "sha256": "cf4d0d672f5e873d1f9f0e38132e171ef26cbe7e553c8550209c18167ab4be82",
+          "bytes": 187736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP23-cream-rounded-leaf-sculpture.glb",
+          "sha256": "3e9afba0dfed1cfec5aa0ee7385927c8f58370a1d679d45c972b89e2baa52e5c",
+          "bytes": 255288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP24-rust-clay-pale-leaf-spray.glb",
+          "sha256": "ac60511cfee41a7b7f9686b3e72ba692d42b4d80376ad24e72c99b591251ac48",
+          "bytes": 193564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP25-ochre-angular-compact-art.glb",
+          "sha256": "7b5a04abff4d188c45028ee52a0599b85f2d1c275441b0313357e61e8652337b",
+          "bytes": 223160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP26-blue-rounded-tall-form.glb",
+          "sha256": "194734c81c17e008944c9a14168a564ab01ce08ea933423185f7b6e8166cb935",
+          "bytes": 210380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP27-jade-hexagonal-full-crown.glb",
+          "sha256": "12d119db45fcb919f5dadbd71d85e218ac3fd1fce4d02c567efab45fe2795ec3",
+          "bytes": 274036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP28-gray-matte-long-arc.glb",
+          "sha256": "dd927d68240e256402de4dc923a13c6979c8a5b62691e1061becfd602d042e91",
+          "bytes": 185068,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "134-fictional-foliage-part04",
+      "file": "packs/134-fictional-foliage-part04.zip",
+      "source": "134-fictional-foliage-part04.zip",
+      "description": "Fictional static foliage sculptures (part 04 of 05; extract together)",
+      "validation": "36 exact native across all parts; 72/72 support checks; cosmetic contacts/thin geometry advisories, zero errors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3123760,
+      "sha256": "520b7b48c552b4ceb654e81cd0bad19b95d0af57e73ad4f53bb815c153c87a25",
+      "files": 36,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "wave24a-fictional-plants/models/FP29-violet-broad-foliage-sculpture.glb",
+          "sha256": "b8b1a3aa7c28afb77ff8a1f8de03fa890c925b6fe6d448bc44b0b6795b7475f7",
+          "bytes": 246688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP30-pale-ochre-sculpted-crown.glb",
+          "sha256": "90c53855efc371162c84f5ee7b0a0e6a5e2e798785113fcf3df7a0c071ca1229",
+          "bytes": 201416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP31-ink-angular-sparse-crown.glb",
+          "sha256": "f357565cf837c9b41e9013a56d991c3460afd2a4d499c8f63aac990227846467",
+          "bytes": 186384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP32-two-tone-green-broad-arc.glb",
+          "sha256": "c5caa8d93008f325b37cf3034021b709bbb9524a3ff4bad0ed81bd75066a4fcd",
+          "bytes": 210348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP33-gallery-pair-composition.glb",
+          "sha256": "94d1c91acf6e633352710ae84b5f70ea0ef5e3d81643041fd81900604c68e734",
+          "bytes": 394576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP34-art-installation-trio.glb",
+          "sha256": "3240aac6614a2006d07f16ae2eed497fd841f5e3ad27316f0806140cd52b3aed",
+          "bytes": 564036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "wave24a-fictional-plants/models/FP35-asymmetric-display-duo.glb",
+          "sha256": "186fda37de637777a94e73951b413cc6bb389717ab4bea7b88ff30159b4434fc",
+          "bytes": 374192,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "134-fictional-foliage-part05",
+      "file": "packs/134-fictional-foliage-part05.zip",
+      "source": "134-fictional-foliage-part05.zip",
+      "description": "Fictional static foliage sculptures (part 05 of 05; extract together)",
+      "validation": "36 exact native across all parts; 72/72 support checks; cosmetic contacts/thin geometry advisories, zero errors",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 829166,
+      "sha256": "dcddb27727ae26fd90bc13a4c6b87d5af6f3d3fb92ece257742e6f8ab79dad43",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "wave24a-fictional-plants/models/FP36-graphic-leaf-sculpture-trio.glb",
+          "sha256": "3f716b4607b3f7ad5841c345aa05336e0374b035fe0a80d526619c6274758d8b",
+          "bytes": 589252,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 4802,
+  "glbTotal": 4927,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
