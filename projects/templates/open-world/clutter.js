@@ -72,7 +72,7 @@ export function* planning(tile, region, H, near, ok) {
 
 // ---------- brands that do not exist, and murals ----------
 export const ADS = BRANDS;
-const COLS = 4, ROWS = ADS.length / 4 + 2;   // the posters, then eight murals
+const COLS = 4, ROWS = Math.ceil(ADS.length / COLS) + Math.ceil(8 / COLS);   // the posters, then eight murals
 const INKS = [['#d8572a', '#f0c04a', '#1f5f6b', '#f5ead2', '#20242a'], ['#2b6f8f', '#e9a23b', '#d9493a', '#f2e6cf', '#19313d'], ['#6b8f3c', '#f3d06a', '#b5402f', '#fbf3df', '#22301f'], ['#b8447a', '#f2b632', '#2a8c82', '#f8efdc', '#2a1f2b']];
 function mural(x, n, w, h) {
   const c = INKS[n % 4], R = k => h1(n, k, 83), f = i => { x.fillStyle = c[i % 5]; }; f(3 + (n > 3 ? 1 : 0)); x.fillRect(0, 0, w, h);

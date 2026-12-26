@@ -37,3 +37,15 @@ console.log({ tiles: files.length, lamps, lampsOnRoad: bad, junctionTrianglesBef
   assert.deepEqual(steady([true, true, false, true, true]), [true, true, true, true, true], 'no rail one station long'); assert.deepEqual(steady([true, false, false, false, true, false, false, false, true]), [true, false, false, false, false, false, false, false, true], 'no gap one station long');
   console.log('  ok  rails stand where the land falls away');
 }
+
+/* clearOfRoads only looks in the cells and at the edges within reach: it has to answer as if it had looked at every road */
+{
+  const { RoadGraph } = await import('../projects/templates/open-world/roads.js'), G = new RoadGraph(); let widest = 0, said = 0;
+  for (const [x, z] of [[-1, 4], [0, 4], [1, 4], [1, 5]]) G.addTile(x + ',' + z, JSON.parse(fs.readFileSync(dir + `t_${x}_${z}.json`)), x * 1000, z * 1000);
+  const all = [...G.byTile.values()].flat().filter(e => e.cls.car); for (const e of all) widest = Math.max(widest, carriageWidth(e.r) / 2);
+  for (const file of files) for (const r of JSON.parse(fs.readFileSync(dir + file)).roads) if (CLASSES[r.c]?.car) widest = Math.max(widest, carriageWidth(r) / 2); assert.ok(widest < 24, 'a road is wider than WIDEST: ' + widest);
+  const slow = (x, z, pad) => all.every(e => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (e.len * e.len))); return Math.hypot(x - e.a.x - t * dx, z - e.a.z - t * dz) >= carriageWidth(e.r) / 2 + pad; });
+  for (let i = 0; i < 3000; i++) { const x = -900 + (i * 7919 % 28000) / 10, z = 4100 + (i * 6131 % 17000) / 10, pad = [0, .3, 1.6, 6][i % 4], a = G.clearOfRoads(x, z, pad); if (!a) said++; assert.equal(a, slow(x, z, pad), `${x},${z} pad ${pad}`); }
+  assert.ok(said > 100, 'some of them are in a road');
+}
+console.log('clearOfRoads: same answer as looking at every road');

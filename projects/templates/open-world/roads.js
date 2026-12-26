@@ -50,15 +50,20 @@ export class RoadGraph {
   }
   get edgeCount() { let n = 0; for (const e of this.byTile.values()) n += e.length; return n; }
   /* nearest drivable-or-not edge within radius; returns {edge, t, x, z, d} */
+  /* no road within pad metres of its kerb. Every edge is listed in each cell it runs through, so only cells within reach of the widest road can matter */
   clearOfRoads(x,z,pad){
-    const cx=Math.floor(x/128),cz=Math.floor(z/128);
-    for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
-      for(const e of this.cells.get(i+','+j)||[]){
+    const R=WIDEST+pad,x1=Math.floor((x+R)/128),z0=Math.floor((z-R)/128),z1=Math.floor((z+R)/128);
+    for(let i=Math.floor((x-R)/128);i<=x1;i++)for(let j=z0;j<=z1;j++){
+      const cell=this.cells.get(i+','+j);if(!cell)continue;
+      for(const e of cell){
         if(!e.cls.car)continue;
-        const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z;
-        const t=Math.max(0,Math.min(1,((x-e.a.x)*dx+(z-e.a.z)*dz)/(e.len*e.len)));
+        const ax=e.a.x,az=e.a.z,bx=e.b.x,bz=e.b.z;
+        if(ax<bx?x<ax-R||x>bx+R:x<bx-R||x>ax+R)continue;
+        if(az<bz?z<az-R||z>bz+R:z<bz-R||z>az+R)continue;
+        const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(e.len*e.len))),d=(x-ax-t*dx)**2+(z-az-t*dz)**2;
+        if(d>=R*R)continue;
         const width=carriageWidth(e.r);
-        if((x-e.a.x-t*dx)**2+(z-e.a.z-t*dz)**2<(width/2+pad)**2)return false;
+        if(d<(width/2+pad)**2)return false;
       }
     }
     return true;
@@ -166,6 +171,7 @@ export const laneWidth = r => { const cls = CLASSES[r.c]; if (!cls) return 0; co
 /* The tar from kerb to kerb: the lanes, and beside them a bay for parked cars wherever people may park. Kerbs, pavements, lamps and stalls all count from here. */
 export const bayWidth = r => { if (r.tight) return 0; const p = parkingOffset(r); return p == null ? 0 : Math.max(0, p + .92 - laneWidth(r) / 2); };
 export const carriageWidth = r => laneWidth(r) + 2 * bayWidth(r);
+const WIDEST = 24;   /* metres from the middle of the widest road to its kerb, with room to spare (tools/roads-test.mjs) */
 /* Old narrow streets, where a wall stands right behind the pavement, get no bay: cars stand half on the kerb there, as they do. Marks those roads of a tile (r.tight). */
 export function markTight(tile) {
   const C = 12, grid = new Map(), put = (x, z) => { const k = Math.floor(x / C) * 4096 + Math.floor(z / C), l = grid.get(k); l ? l.push(x, z) : grid.set(k, [x, z]); }; if (!(tile.buildings || []).length) return tile;
