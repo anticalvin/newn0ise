@@ -13,6 +13,7 @@ export { Walker } from './walker.js';
 
 /* a small lump tips the car slowly, a hill or a ramp at once */
 const tilt = (now, to, dt) => 1 - Math.exp(-(5 + 9 * Math.min(1, Math.abs(to - now) / .07)) * dt);
+export const TOP = 52;
 export class Car {
   constructor({physicsOnly = false} = {}) {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
@@ -46,7 +47,7 @@ export class Car {
     this.traction = (this.traction ?? 1) + (targetGrip + (rough && utility ? .09 : 0) - (this.traction ?? 1)) * blend;
     const drag = (sand ? .26 : loose ? .064 : rough ? .105 : 0) * (utility ? .75 : 1);
     const hv = this.handling(), bo = (w.boost || 1) * (1 + .38 * (this.push || 0));   /* push: the boost you earn (flair.js) */
-    const top = (rough ? (sand ? 15 : loose ? 24 : 20) : Math.min(40, Math.max(14, road.edge.cls.speed * 1.5))) * bo * hv.topSpeed;
+    const top = (rough ? (sand ? 18 : loose ? 32 : 26) : TOP) * bo * hv.topSpeed;   /* the car decides how fast it goes, not the kind of street: 187 km/h for an ordinary saloon on tar */
     const topNow = wade ? Math.min(top, Math.max(1.6, 9 * (1 - wade / 1.05))) : top;
     // Longitudinal: throttle, brake, coast, then the handbrake (which also takes the rear grip, below).
     let a;

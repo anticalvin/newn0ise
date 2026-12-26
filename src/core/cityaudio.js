@@ -73,7 +73,7 @@ export class CityAudio {
     // the player's own engine and tyres
     const car = geo.car, fx = this.a.fx;
     if (geo.driving) {
-      const hv = car.handling(), top = 36 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
+      const hv = car.handling(), top = 46 * hv.topSpeed, gr = gearRpm(car.speed, top), cls = car.clsId; this.stats.gear = gr.gear;
       (this.motor ||= new EngineVoice()).set(c, fx.out, gr.rpm, Math.max(0, Math.min(1, car.aLong / 5)), Math.max(.7, Math.min(1.25, (IDLE_HZ[cls] || 26) / 26)), mix.engine, /sport|super|coupe/.test(cls) ? 8 : /bakkie|suv|van|police|truck/.test(cls) ? 6 : 4);
       const sq = Math.min(0.5, Math.max(0, car.slip - 0.1) * 1.4) * (Math.abs(car.speed) > 3 ? 1 : 0); this.squeal.g.gain.setTargetAtTime(sq * 0.16 * mix.tyres, t, 0.05); this.squeal.fl.frequency.setTargetAtTime(1500 + Math.abs(car.speed) * 18, t, 0.1);
     } else { this.motor?.off(); this.squeal.g.gain.setTargetAtTime(0, t, 0.1); }

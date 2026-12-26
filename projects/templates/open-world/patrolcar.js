@@ -17,6 +17,15 @@ export function gapAhead(u, bodies, reach = 34) {
 }
 /* the speed from which it can still stop, or fall in behind something that is moving */
 export const pace = (gap, lead = 0, hold = 1.6, brake = 7) => Math.sqrt(Math.max(0, 2 * brake * (gap - hold)) + (gap > hold ? lead * lead : Math.max(0, lead - 1) ** 2));
+/* how fast it wants to go after you: a call-out is brisk, a chase goes as fast as you do and a little more, up to what that many stars send */
+export const SPEEDS = [26, 30, 37, 44, 49, 53];
+export function chase(stars, you, d, plain = 20) { const top = SPEEDS[Math.max(0, Math.min(5, stars))], v = Math.abs(you || 0); if (v < 6) return d < 60 ? 15 : plain; return clamp(v + (d > 160 ? 16 : d > 60 ? 9 : d > 22 ? 4 : 1), 15, top); }
+/* the fastest it can come up to the bends ahead and still get round them */
+export function bend(u, path, brake = 8) {
+  let v = 99, d = 0, a = u.from || u, b = path[0]; if (!b) return v; let px = b.x - a.x, pz = b.z - a.z, pl = Math.hypot(px, pz); d = Math.hypot(b.x - u.x, b.z - u.z);
+  for (let i = 1; i < path.length && d < 170; i++) { const c = path[i], nx = c.x - b.x, nz = c.z - b.z, nl = Math.hypot(nx, nz); if (nl < .5) continue; if (pl > .5) { const t = Math.abs(Math.atan2(px * nz - pz * nx, px * nx + pz * nz)); if (t > .06) v = Math.min(v, Math.sqrt(Math.max(6, Math.sqrt(9 * Math.min(26, (Math.min(pl, 26) + Math.min(nl, 26)) / 2) / t)) ** 2 + 2 * brake * Math.max(0, d - 4))); } px = nx; pz = nz; pl = nl; b = c; d += nl; }
+  return v;
+}
 /* where to point: a spot some way down the road, on its own side of it. side 1 is left */
 export function aim(u, path, look = 7) {
   let ax = u.x, az = u.z, left = look; const f = u.from, p = path[0];
@@ -40,13 +49,14 @@ export function line(u, path, wall, still = [], far = 18, now = KEEP) {
 export function drive(u, path, dt, vmax, env) {
   u.from ||= { x: u.x, z: u.z };
   while (path.length > 1) { const a = path[0], b = path[1], past = (u.x - a.x) * (b.x - a.x) + (u.z - a.z) * (b.z - a.z) > 0; if (Math.hypot(a.x - u.x, a.z - u.z) < 5 || past && Math.hypot(a.x - u.x, a.z - u.z) < 14) u.from = path.shift(); else break; }
-  const bodies = env.bodies, to = aim(u, path, 6 + u.v * .35), { gap, who } = gapAhead(u, bodies); let want = vmax, turn = 0; u.hold = null;
+  if (vmax > 16) vmax = Math.min(vmax, bend(u, path));
+  const bodies = env.bodies, to = aim(u, path, 6 + u.v * .35), { gap, who } = gapAhead(u, bodies, 34 + Math.max(0, u.v - 16) * 3); let want = vmax, turn = 0; u.hold = null;
   if ((u.lineT = (u.lineT || 0) - dt) < 0) { u.lineT = .15; u.free = line(u, path, env.wall, bodies.filter(b => Math.abs(b.v || 0) < .4), 11 + Math.abs(u.v) * 1.3, u.lane ?? KEEP); if (u.free) u.lane = u.free.k; }
   if (u.back > 0) { u.back -= dt; want = -3; if (to) turn = -wrap(Math.atan2(to.x - u.x, to.z - u.z) - u.yaw); }
   else if (to && path.length) { const e = wrap(Math.atan2(to.x - u.x, to.z - u.z) - u.yaw); turn = e; want = Math.min(vmax, vmax * Math.max(.24, 1 - Math.abs(e) / 1.3)); if (path.length === 1) want = Math.min(want, 3 + Math.hypot(path[0].x - u.x, path[0].z - u.z) * .7); }
   else want = 0;
-  if (!(u.back > 0)) { const st = who && Math.abs(who.v || 0) < .4, l = pace(gap, who?.v || 0), F = u.free; let v = l; if (st && F?.open && gap > .3) v = Math.max(l, 4.5); if (F && !F.open && F.reach < 40) v = Math.min(v, Math.max(1.2, pace(F.reach, 0, .8))); if (v < want) { want = v; if (want < 1.5) u.hold = who; } }
-  const v0 = u.v; u.v += clamp(want - u.v, -11 * dt, 6 * dt); if (Math.abs(u.v) < .05 && Math.abs(want) < .05) u.v = 0;
+  if (!(u.back > 0)) { const st = who && Math.abs(who.v || 0) < .4, l = pace(gap, who?.v || 0), F = u.free; let v = l; if (st && F?.open && gap > .3) v = Math.max(l, 4.5); if (F && !F.open && F.reach < 40 + Math.max(0, u.v - 16) * 2) v = Math.min(v, Math.max(1.2, pace(F.reach, 0, .8))); if (v < want) { want = v; if (want < 1.5) u.hold = who; } }
+  const v0 = u.v; u.v += clamp(want - u.v, -11 * dt, (vmax > 24 ? 8.5 : 6) * dt); if (Math.abs(u.v) < .05 && Math.abs(want) < .05) u.v = 0;
   const yaw = u.yaw + clamp(turn, -.62, .62) * Math.min(1, Math.abs(u.v) / 5) * 2.9 * dt, x = u.x + Math.sin(yaw) * u.v * dt, z = u.z + Math.cos(yaw) * u.v * dt, next = { x, z, yaw };
   const inWall = q => corners(q.x, q.z, q.yaw).some(c => env.wall(c[0], c[1])), hits = q => bodies.some(b => touch(q, b, .06));
   let ok = !inWall(next) || inWall(u); if (ok && hits(next)) ok = bodies.every(b => !touch(next, b, .06) || (touch(u, b, 0) || !touch(next, b, .01)) && Math.hypot(b.x - x, b.z - z) >= Math.hypot(b.x - u.x, b.z - u.z));   // already touching: only apart

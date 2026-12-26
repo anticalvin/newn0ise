@@ -6,7 +6,7 @@ import { Trail } from './chase.js';
 import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
 import { Shooter, struck } from './armed.js';
-import { LONG, WIDE, corners, drive, exits, finish, touch } from './patrolcar.js';
+import { chase, LONG, WIDE, corners, drive, exits, finish, touch } from './patrolcar.js';
 import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
@@ -93,7 +93,7 @@ export class Police {
         if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
         const fast = w.driving && Math.abs(w.car.speed) > 6, left = u.path.length === 1 ? Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) : 1e9, queue = u.hold && (u.hold.arrived || u.hold === undefined) && d < 60, there = !(fast && this.stars > 1) && (d < 16 || left < 5 && d < 170 || queue);
         if (u.arrived && (d > Math.max(70, u.off + 40) || fast && d > 26)) this.recall(u);
-        this.go(u, dt, there || u.arrived ? 0 : d < 60 ? Math.max(15, fast ? Math.min(R?.v || 19, Math.abs(w.car.speed) + 5) : 15) : (R?.v || 21)); if (there && u.v < .6 && !u.arrived) { u.arrived = this.t; u.off = d; w.sim.events.emit('hazard', u.x, u.z, { strength: .4, radius: 26, ttl: 25, by: null }); this.spawnOfficers(u); }
+        this.go(u, dt, there || u.arrived ? 0 : chase(this.stars, fast ? w.car.speed : 0, d, R?.v || 21)); if (there && u.v < .6 && !u.arrived) { u.arrived = this.t; u.off = d; w.sim.events.emit('hazard', u.x, u.z, { strength: .4, radius: 26, ttl: 25, by: null }); this.spawnOfficers(u); }
         else if (!there && !u.arrived && u.jam > 8 && d < 90) { u.arrived = this.t; u.off = d; this.spawnOfficers(u); }   // it cannot get any closer: on foot from here
         else if (!u.arrived && u.jam > 3 && !this.shown(u, me)) this.hop(u);
       } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = ahead(u, r ? r.map(p => ({ x: p.x, z: p.z })) : [to]); u.plan = this.t; u.from = null; } this.go(u, dt, u.wait > this.t ? 0 : 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260 || u.jam > 9 && !this.shown(u, me)) this.remove(u); }
