@@ -322,8 +322,33 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [274-fable-after-hours-part02](packs/274-fable-after-hours-part02.zip) | Original neutral cinematic interior objects, invented currency-like tokens, artificial foliage and two stage scenes (multipart; extract all) | 19 |
 
 [The Hollow Blocks: multilevel fictional story sets](references/SA-HOLLOW-BLOCKS.md) — larger original architectural shells, cutaways, modular visual details and verified index.
+| [275-market-lane-bayway-part01](packs/275-market-lane-bayway-part01.zip) | Reference-led market corner and packed snack kiosk modules | 2 |
+| [275-market-lane-bayway-part02](packs/275-market-lane-bayway-part02.zip) | Reference-led market corner and packed snack kiosk modules | 2 |
+| [275-market-lane-bayway-part03](packs/275-market-lane-bayway-part03.zip) | Reference-led market corner and packed snack kiosk modules | 4 |
+| [275-market-lane-bayway-part04](packs/275-market-lane-bayway-part04.zip) | Reference-led market corner and packed snack kiosk modules | 26 |
+| [276-street-trade-reference-part01](packs/276-street-trade-reference-part01.zip) | Sidewalk vendor and container storefront modules | 9 |
+| [276-street-trade-reference-part02](packs/276-street-trade-reference-part02.zip) | Sidewalk vendor and container storefront modules | 10 |
+| [276-street-trade-reference-part03](packs/276-street-trade-reference-part03.zip) | Sidewalk vendor and container storefront modules | 14 |
+| [278-taxi-rank-signcraft-part01](packs/278-taxi-rank-signcraft-part01.zip) | Taxi rank, street signs, minibus and trailer visual art | 3 |
+| [278-taxi-rank-signcraft-part02](packs/278-taxi-rank-signcraft-part02.zip) | Taxi rank, street signs, minibus and trailer visual art | 6 |
+| [278-taxi-rank-signcraft-part03](packs/278-taxi-rank-signcraft-part03.zip) | Taxi rank, street signs, minibus and trailer visual art | 25 |
+| [279-pantry-reference-goods-part01](packs/279-pantry-reference-goods-part01.zip) | Original pantry packaging, shelves and everyday goods | 9 |
+| [279-pantry-reference-goods-part02](packs/279-pantry-reference-goods-part02.zip) | Original pantry packaging, shelves and everyday goods | 22 |
+| [279-pantry-reference-goods-part03](packs/279-pantry-reference-goods-part03.zip) | Original pantry packaging, shelves and everyday goods | 11 |
+| [280-balcony-life-city-edge](packs/280-balcony-life-city-edge.zip) | Balcony life and street-edge dressing, localized litter | 39 |
+| [277-walls-alive-part01](packs/277-walls-alive-part01.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 3 |
+| [277-walls-alive-part02](packs/277-walls-alive-part02.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 3 |
+| [277-walls-alive-part03](packs/277-walls-alive-part03.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 5 |
+| [277-walls-alive-part04](packs/277-walls-alive-part04.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 5 |
+| [277-walls-alive-part05](packs/277-walls-alive-part05.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 6 |
+| [277-walls-alive-part06](packs/277-walls-alive-part06.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 7 |
+| [277-walls-alive-part07](packs/277-walls-alive-part07.zip) | Original textured mural walls, pillars, salon art and paired cooling-tower studies | 4 |
+| [281-civic-street-details-part01](packs/281-civic-street-details-part01.zip) | Original civic street infrastructure and pavement details | 24 |
+| [281-civic-street-details-part02](packs/281-civic-street-details-part02.zip) | Original civic street infrastructure and pavement details | 5 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8529 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Street Reference Wave 35](references/SA-STREET-REFERENCE-WAVE35.md) — original art from creator-supplied street-photo direction; exact model index, label artwork and editable model sources.
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8773 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

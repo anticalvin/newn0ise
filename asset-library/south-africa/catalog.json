@@ -55803,9 +55803,1818 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "275-market-lane-bayway-part01",
+      "file": "packs/275-market-lane-bayway-part01.zip",
+      "source": "275-market-lane-bayway-part01.zip",
+      "description": "Reference-led market corner and packed snack kiosk modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3386790,
+      "sha256": "534cfab968040c0fe6e3809023932bef4b6e5207cbbaf8361273085bb81dce38",
+      "files": 18,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/14-jar-goods-shelving.glb",
+          "sha256": "55a987217c510eb8316df9c41c8824039122d3578a02eb2705f61f1565eb56a6",
+          "bytes": 1392704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-streetfront-glazed-snacks-display.glb",
+          "sha256": "bfd115833b903ee54f03fd73fc546e826eeada635113d86050b50d53d9765af3",
+          "bytes": 1251768,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "275-market-lane-bayway-part02",
+      "file": "packs/275-market-lane-bayway-part02.zip",
+      "source": "275-market-lane-bayway-part02.zip",
+      "description": "Reference-led market corner and packed snack kiosk modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3248733,
+      "sha256": "da8508f4dacd42a15641e8109801ea1b7b5cc967e15d1ffd9947e19f6afddf02",
+      "files": 10,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/11-stocked-pantry-shelving.glb",
+          "sha256": "1f6a06fe4c7c1204a3b4e3d26496f46df579bae7b76b342ca4880f26a0a7e673",
+          "bytes": 1339584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/33-market-lane-corner-halal-produce-shop.glb",
+          "sha256": "d18e60e249fb5616538589b13c6799906cfe2eaa45f9880b30eb4069a156d4ea",
+          "bytes": 10397452,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "275-market-lane-bayway-part03",
+      "file": "packs/275-market-lane-bayway-part03.zip",
+      "source": "275-market-lane-bayway-part03.zip",
+      "description": "Reference-led market corner and packed snack kiosk modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3325599,
+      "sha256": "14fa1954d0ac256d44821c8b4434b100058f7a0227adfc86de8d1baeb86de8f3",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/12-stocked-spice-shelving.glb",
+          "sha256": "ff6eee943e496b304cbb6a6b85f4fb1ced0f21ea0ed58369205178720f31ab65",
+          "bytes": 1393024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-hanging-snack-strip.glb",
+          "sha256": "242ff8a4e948033cf378fcc15358d7ff328e89e8afd7e0834e26b9d3ad461f17",
+          "bytes": 454808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-triple-snack-strip-rack.glb",
+          "sha256": "2cb4c9cdd7b496ffb6939b020db6890bd1ff09abe9f2bc0e1c8fb3be062815b2",
+          "bytes": 1362780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/34-bayway-packed-snack-kiosk.glb",
+          "sha256": "fceaeae68581abb9402c6c1fd4bc178edf571c1f5acbb801f6bb3783fb588c82",
+          "bytes": 6824092,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "275-market-lane-bayway-part04",
+      "file": "packs/275-market-lane-bayway-part04.zip",
+      "source": "275-market-lane-bayway-part04.zip",
+      "description": "Reference-led market corner and packed snack kiosk modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1848828,
+      "sha256": "c1d37c2a1e40a7a4e033bf649b2248e104b3d560f35f88c9b04d080799d9e57a",
+      "files": 130,
+      "glbCount": 26,
+      "glbs": [
+        {
+          "member": "models/01-produce-crate-orange.glb",
+          "sha256": "eed48d136e6a5a6e9629f1f3ba7fc62336e3384112b0f6ff556208542430d0c8",
+          "bytes": 104256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-produce-crate-tomato.glb",
+          "sha256": "96d6a0a917dabd807ac83454597e62edfec6374a2ee00d355b7fde44d0447dae",
+          "bytes": 289120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-produce-crate-potato.glb",
+          "sha256": "f3180f721e228cb9b4b16c4a3efdae01c3c0bfb3219e8e7a31a81eb3cb0097a1",
+          "bytes": 117980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-produce-crate-onion.glb",
+          "sha256": "ea0b2897e7ff1af65dab33b4d9b7a30e3ed74532affc8a197f1d33de8f74e099",
+          "bytes": 225772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-produce-crate-cabbage.glb",
+          "sha256": "2d04d5d6b0fbfcf385a3cb8057479fdd90309c3305a72aa51615645a2bf2d560",
+          "bytes": 103232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-produce-crate-lime.glb",
+          "sha256": "7c5f907c9294bc38b0adc7606da2e38bca0c085be872b4f83db88e1c091dda68",
+          "bytes": 145464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-produce-crate-apple.glb",
+          "sha256": "4b7ca88dd43d762dd316b06b0a50b75ed258c505790679f7cd7579c01d1f89f5",
+          "bytes": 225784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-empty-stackable-crates.glb",
+          "sha256": "88b6d1a52fd8badd5ea26c0e0de06735e832f119fb84a15cf306826e56ec2391",
+          "bytes": 106388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-printed-produce-carton.glb",
+          "sha256": "fde8695dec35705cb4e4905ef541772100a82c7e9a2184e80217c34d8ad88a0f",
+          "bytes": 103184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-stacked-produce-cartons.glb",
+          "sha256": "1abbd5d50c97f5ca1a2780897ddb53dd7e8e0519900e20c6af9add2f3d007d90",
+          "bytes": 230996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-stocked-drinks-shelving.glb",
+          "sha256": "110e911989eaa792d0bee316ca1dc9d4988529882ac3f4c383b0c2fc07e093f8",
+          "bytes": 488824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-twin-fluorescent-fixture.glb",
+          "sha256": "334196df213331e27d9193acd5be34c27fa16e06828749e1dbb1aeae9c80b0b4",
+          "bytes": 112296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-market-lane-lightbox-fascia.glb",
+          "sha256": "6b786ded68d1db8ea8650914562cf359eddd6a70eaf1fc6ebf8a38b566c876f8",
+          "bytes": 270224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-bayway-snacks-lightbox.glb",
+          "sha256": "3b06ced462028c0848e4a33c7a35deb728f751d3220e99f1c4664766a231020e",
+          "bytes": 403716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-red-two-wheel-hand-trolley.glb",
+          "sha256": "0e3b36d910b3cef0b84e80bcabab92fd3779dd947a387328ba06a33581122511",
+          "bytes": 98392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-tiled-shop-threshold.glb",
+          "sha256": "e5509a1c33c58da9e6a676caa3782fff9f55dc2298192b9b6624fb8b368a1872",
+          "bytes": 24536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-corrugated-metal-shade.glb",
+          "sha256": "235f1747f4f3b7d7a26a84c58ac0082f7eb27f3c03bcaed7a80e0e2695099687",
+          "bytes": 82664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-black-plastic-stool.glb",
+          "sha256": "6504b0aa88a287a312b07954cfb1e41da81e631500a019904686ffb9c0c54fc9",
+          "bytes": 44392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-green-plastic-stool.glb",
+          "sha256": "a8ccc42476300ad452a3fe8184de1b360b7730ede32911ebec57fe721b5bd69a",
+          "bytes": 44392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-streetfront-glazed-drinks-display.glb",
+          "sha256": "084a00d0a3ab2e306fbf8af04a4434672d764d20de21a344d7ebc56b29fd524b",
+          "bytes": 453952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-butcher-chilled-display.glb",
+          "sha256": "f6ab0be30e632e072cd4efe9fddf08afab2700489fc3e09b8b142c72f52e218d",
+          "bytes": 323788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28-produce-trestle-table.glb",
+          "sha256": "52f93b42c0f0d9c86f9b4ebbafe897d290b51ca765a4448397f7314aad9867f2",
+          "bytes": 504296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/29-stacked-market-sacks.glb",
+          "sha256": "d55850124a3c7687f50d60aa4bf9a819d8356ae7521042f28df5bd4e055abc19",
+          "bytes": 218708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/30-painted-fresh-produce-a-frame.glb",
+          "sha256": "f70cf5cd66359e7b8523877f25228a72a068a71d609f540f8f4ba35ecadc9e77",
+          "bytes": 139792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/31-barred-glazed-shopfront-module.glb",
+          "sha256": "18fd209f1a8a073844ef594390bea2829234adf46a5b971ba56528ae67439381",
+          "bytes": 14480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/32-corrugated-kiosk-wall-panel.glb",
+          "sha256": "110b15dc5f1060819ab41ec86d8ace4de4a6add7ce99ad928aaf14443ff43bc2",
+          "bytes": 29936,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "276-street-trade-reference-part01",
+      "file": "packs/276-street-trade-reference-part01.zip",
+      "source": "276-street-trade-reference-part01.zip",
+      "description": "Sidewalk vendor and container storefront modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3198447,
+      "sha256": "de88c314810e31d8e424e4e50c867185f3bf5ae5be22994fe62da196522c9871",
+      "files": 50,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/01-folding-trestle-display.glb",
+          "sha256": "4d13d39c11d15ee2530b29e00b90b94332362b1d06092b0282c5a42345a8da4f",
+          "bytes": 44796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-sweet-wrapper.glb",
+          "sha256": "ffe7e9b960997b1cf7a00565aa0e736827a7c2cd7c1614628d0706b02f74f010",
+          "bytes": 39000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-biscuit-display-tray.glb",
+          "sha256": "f99551e1bb136d81bfb5b1d483aef624a8e45efbac0500626100d6aede357786",
+          "bytes": 716460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-violet-teal-parasol.glb",
+          "sha256": "d989e16c70899f62554a5c5e75709b074a8e75188aac2a1433371430682c3871",
+          "bytes": 30400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-vendor-cash-box.glb",
+          "sha256": "8fb8df68742f0f25365d77aa226cb3d3ac146f65b80fb501e916546d120c88f7",
+          "bytes": 110616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-woven-staples-sack.glb",
+          "sha256": "3ea44761d2a73a99624d730f6032260141ecfa585575a87841b6df1f761e5e98",
+          "bytes": 46640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-weathered-quick-goods-fascia.glb",
+          "sha256": "f976fcb8ffa9e7b1bec6c0ee768dceecb29b26d61dfe091dc20e31f7c5ce52df",
+          "bytes": 172032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-snack-pile.glb",
+          "sha256": "e49d9c3ff3e1d1f59b3950917b7ae7996aa520e82193d646b2daf105f7db63be",
+          "bytes": 179168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/32-hero-quick-stop-container.glb",
+          "sha256": "9c02b5cadc86a47cf455e9999b0350100b5ae563fd7ebe52035bfa56fe544217",
+          "bytes": 6716872,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "276-street-trade-reference-part02",
+      "file": "packs/276-street-trade-reference-part02.zip",
+      "source": "276-street-trade-reference-part02.zip",
+      "description": "Sidewalk vendor and container storefront modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3204245,
+      "sha256": "523f9b7cbdc4dedb4a267e0e7427d2ee9dd6797d12d244d25fe302a2dc94f2b2",
+      "files": 50,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/05-jar-color-sweets.glb",
+          "sha256": "b91dc8cb9477dfdedb716c4c8658055c2205fb4ef1bee2b1c8960907edab7724",
+          "bytes": 119760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-colour-snack-packet.glb",
+          "sha256": "f765f6ad29f8e17b504ea39487101f394353e6eb033a1fee4215294c6217bc1b",
+          "bytes": 76504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-hanging-packet-strip.glb",
+          "sha256": "f99ea56afe9c97443b5b7cb040d135dcf7cddeb0b29c92272e3fd2cff7ade82d",
+          "bytes": 546848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-vented-produce-crate.glb",
+          "sha256": "bb2ed6562129191211f612b74dc3fd358d8cee53e6b807e284c1aeb8964d4f14",
+          "bytes": 212732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-open-a-board.glb",
+          "sha256": "796fa70750abe5cd618c861a8555ac1656df2738175ec8efd08ac9159fc46184",
+          "bytes": 55400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-insulated-vendor-cooler.glb",
+          "sha256": "bb3f178aa9c836aa782366be084237e97b6eb366d1399979e422b0fe1a883fc6",
+          "bytes": 178856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-produce-cardboard-carton.glb",
+          "sha256": "51fd66b4592ba0c842f13453073671c6eeca220113103ea49761cacb0227b3c7",
+          "bytes": 9244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-corrugated-takeaway-canopy.glb",
+          "sha256": "0b253b8a0881cb08144e5ec2b2a70945a9bc2f05d13555ce2423969e2d296a05",
+          "bytes": 33204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/31-hero-sidewalk-sweets.glb",
+          "sha256": "f145b6ebfa3e6151a8774186467398f3d2692db1a55be5ad5e855a8085b327f2",
+          "bytes": 4881956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/33-hero-blue-cash-store.glb",
+          "sha256": "019a3c9254ffa623467486a93ab5263a7f6fb4226705c6002e2be0e7d7e056d2",
+          "bytes": 2852632,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "276-street-trade-reference-part03",
+      "file": "packs/276-street-trade-reference-part03.zip",
+      "source": "276-street-trade-reference-part03.zip",
+      "description": "Sidewalk vendor and container storefront modules",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3206187,
+      "sha256": "efda065e0c0259aebcb3f58fbd9acb512129928ad20a99cbe83ffe94bc6d06d6",
+      "files": 70,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/02-draped-vendor-table.glb",
+          "sha256": "884b0e43ad2de020891389cf09c5fc9bc1c8a7492fb4c9e3c7f71e9181fd5862",
+          "bytes": 92712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-biscuit-stack.glb",
+          "sha256": "c77f0fbdc5e77214a80412f17ea2112ac68efb4dd34631223c12ae41bdf810a2",
+          "bytes": 88936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-blue-treat-tub.glb",
+          "sha256": "ec00138bfb1ef3e452099adf3b39800cdc2abb5bc397a9913ebcc69bdce415f2",
+          "bytes": 646780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-plastic-cream-chair.glb",
+          "sha256": "7d54068f78393e8eb5614c67e1f6a8b605c241e634e434c9c3bb9d3d96b96001",
+          "bytes": 463856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-terracotta-patio-chair.glb",
+          "sha256": "c997a8269462b3047ff8397acde60157855d58d462910099492ed5f5d5694f3c",
+          "bytes": 463864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-blue-vendor-stool.glb",
+          "sha256": "1cf5e4d85dbe5e3c10a59d85cdc2c6a913564f0393b42871f5bb4290fc583b4b",
+          "bytes": 181484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-square-patio-table.glb",
+          "sha256": "d9c15400d5682c33738f27f9b89378e9c236cbe067a5e064d1edb9e660cd971e",
+          "bytes": 178624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-hand-lettered-menu-stand.glb",
+          "sha256": "14185926aa808796bd5480b02e22d746fea982c0289781c96219fa51e019fecd",
+          "bytes": 63416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-capped-softdrink-bottle.glb",
+          "sha256": "f6d23c52fc8badef797076b30640cfe57e2538c86c85745b4629d21384491427",
+          "bytes": 16628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-red-corrugated-container-panel.glb",
+          "sha256": "a391c447f12f4fd17a49eeccbb578d27225f68250ae8975ad758ed18ac8e316d",
+          "bytes": 46384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-open-service-hatch.glb",
+          "sha256": "a59ff8e9c04f804cb2ccbab6f20dd0c619785adffd7ee0c458c84a765550e18f",
+          "bytes": 45088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28-stocked-small-counter.glb",
+          "sha256": "65a5a9bd97b81ad6261c12c1623058e881f4af3fe4acd766cf3d1c77a9193f71",
+          "bytes": 1049536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/29-compact-roadside-container-shop.glb",
+          "sha256": "f63a1a77e414fc3e83de6d5cfc388c76465ad64cde1532921fcb934e82e6b810",
+          "bytes": 3276120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/30-blue-cash-storefront.glb",
+          "sha256": "c83420baf30d12f39311a951db1acf0786527aa2a7dd9dd90a64dd3360c627f4",
+          "bytes": 1458228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "278-taxi-rank-signcraft-part01",
+      "file": "packs/278-taxi-rank-signcraft-part01.zip",
+      "source": "278-taxi-rank-signcraft-part01.zip",
+      "description": "Taxi rank, street signs, minibus and trailer visual art",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3256857,
+      "sha256": "d2186dca6f4bac74844bc309ab5851dd434401a94fc409a378b25fb6b13d974a",
+      "files": 23,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/17-period-repairs-sign-stack.glb",
+          "sha256": "569f68d5eeb79e9918c301fada70f602b4ce15b53f0077fff7d54ae4ce97b09a",
+          "bytes": 741392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/30-departures-information-board.glb",
+          "sha256": "c13111b9a76b67aa647bf8054466764b0fa1764c359331c7832431886818729b",
+          "bytes": 534932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/33-three-bay-urban-taxi-rank.glb",
+          "sha256": "ffcce139fa2c6e7d95b5701055edb658489ec755fde634d4ac18506829cbe288",
+          "bytes": 7837332,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "278-taxi-rank-signcraft-part02",
+      "file": "packs/278-taxi-rank-signcraft-part02.zip",
+      "source": "278-taxi-rank-signcraft-part02.zip",
+      "description": "Taxi rank, street signs, minibus and trailer visual art",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3362843,
+      "sha256": "67149bdd20da4dd4631b6f2db16ff677f195dac8b96dde05545981d38714c09a",
+      "files": 30,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/09-yellow-airtime-billboard-1.glb",
+          "sha256": "c1632be72b8ee1988cf9f1ba3fe0d25a38bf3b90a04fb9fe1a9c5f6f850365ec",
+          "bytes": 489692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/16-period-commercial-sign-stack.glb",
+          "sha256": "db5ec42a0b4faa9e12669a76cb5361dd5746a986e2705ee7f43c5ae6e659c897",
+          "bytes": 668264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/18-white-minibus-taxi.glb",
+          "sha256": "5de72e3dab2556b9ff8b7748596edcb3220cf446bda2056f3b2b80ea035e4208",
+          "bytes": 1573816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/19-teal-stripe-minibus.glb",
+          "sha256": "948ad58d3a65309dff71eee994adfc2b214a87a5583f74191618c6656491e76b",
+          "bytes": 1573816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/20-red-stripe-minibus.glb",
+          "sha256": "be840768bd40de19278c06bab82359658d485741fe701f181e4764c0b12a0eba",
+          "bytes": 1573648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/34-city-corner-signage-and-transit.glb",
+          "sha256": "666e81fa0abc0865a0c7694bee408d7fac0b3924577c48d5381b44d2e52ba22e",
+          "bytes": 3982352,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "278-taxi-rank-signcraft-part03",
+      "file": "packs/278-taxi-rank-signcraft-part03.zip",
+      "source": "278-taxi-rank-signcraft-part03.zip",
+      "description": "Taxi rank, street signs, minibus and trailer visual art",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2501251,
+      "sha256": "252abf633608092ff654a2694020643919da1303ae4c519ca0cd1d2c61741003",
+      "files": 125,
+      "glbCount": 25,
+      "glbs": [
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/01-taxi-bay-gabled-roof.glb",
+          "sha256": "ba46cea11a8f589b07444b3f566661f4cb5d74fdf919adebd6e17b0594769cf4",
+          "bytes": 159676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/02-taxi-bay-wide-roof.glb",
+          "sha256": "fdb263fde63b2d8f9f510604c7f82b436943127043fe79d382f8f1065929f0ea",
+          "bytes": 159608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/03-taxi-bay-terminal-roof.glb",
+          "sha256": "e52fd8c620b2275aa5fabeae4a86c162c798a9aa1324245a1d8a16ad5da08853",
+          "bytes": 159700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/04-numbered-bay-soweto.glb",
+          "sha256": "b3b0d7be42e4243c4a521cde37422c73c2083cd5193a3e287f4c64d6e4881237",
+          "bytes": 255668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/05-numbered-bay-city.glb",
+          "sha256": "fd9c4f912a519a76715fd955717767df68455daabd55479649b2080e0692397f",
+          "bytes": 182696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/06-numbered-bay-north.glb",
+          "sha256": "f36b4e07d216427cb292c5ebba8b00254960507cd59af174f31fc96ec1b33c23",
+          "bytes": 198840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/07-numbered-bay-east.glb",
+          "sha256": "c196c7d8e79fa45a8c24e6cfa78e35f2683b9794438083313faf2ad54ac965f9",
+          "bytes": 198936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/08-numbered-bay-motherwell.glb",
+          "sha256": "b53cd007728537c7ee2805277d07789ca0332d13ab5ee3a8a03ec0d79b7d1dbe",
+          "bytes": 219720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/10-yellow-airtime-billboard-2.glb",
+          "sha256": "75ce0381464f4ee06a0e3711d5484e09e1b2593f9938956d582a0539a1173671",
+          "bytes": 455508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/11-yellow-airtime-billboard-3.glb",
+          "sha256": "097fa1f3da5819e44f30dbc3218e4bccc9bd316aa46938f79c1c4ce5e80b6dd0",
+          "bytes": 447596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/12-welcome-soweto-road-sign.glb",
+          "sha256": "0f3db102ecbe37add0b8627be81f210f613342101323c54d5b40ca8ae1a5b328",
+          "bytes": 291296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/13-city-centre-direction-sign.glb",
+          "sha256": "340bd6dc0a76af2c3962936deea123fa4b5e585e42afd70ad3275658ace94684",
+          "bytes": 247388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/14-clinic-direction-sign.glb",
+          "sha256": "af2551a1653c243b7a7229332b56ad9710858d383064d03c7faed9cd29f668ae",
+          "bytes": 371400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/15-industrial-road-sign.glb",
+          "sha256": "f22a2b24f7b619bffd2afd8b61bb7c0c10a7cda410218668af32ae61dafad4da",
+          "bytes": 404080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/21-closed-luggage-trailer.glb",
+          "sha256": "31bd11ef710182e1876e03648a8dd66b0850eb39bfe79c22d9c41d79973c80cb",
+          "bytes": 298296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/22-weathered-utility-trailer.glb",
+          "sha256": "09b68ac2c7cd565bc7d4f4110796bdc7fe42f5031a9b0bc4d33e6a1d84afe075",
+          "bytes": 227124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/23-rank-queue-bench.glb",
+          "sha256": "2bc73c955cd87d72998ec3c146326f91c7517416881de5f8df651880c73343e3",
+          "bytes": 19876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/24-yellow-banded-bollard.glb",
+          "sha256": "faafdb009c42a9a781ead16c4cb1704ec882a82559a6478c57edfffacb6c61b0",
+          "bytes": 15536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/25-galvanised-bollard.glb",
+          "sha256": "5e8343473dd1089af5974111d9203427cbffc7a21420b0bc644e9b25de31f851",
+          "bytes": 15532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/26-public-litter-bin.glb",
+          "sha256": "4cb4e399f822dde11bc13a521902220721a50d0d68f9e9dcf78365e3b9c6a1a3",
+          "bytes": 155504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/27-concrete-curb-and-edge.glb",
+          "sha256": "7b45b851d329ce80712dca09c72afcf212664218287396757df134299f95c5d1",
+          "bytes": 427440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/28-queue-here-post.glb",
+          "sha256": "1cbe00af9444a7305d736fac7dd0da8513eb8decb0852ecf8cc5470e335a09a5",
+          "bytes": 256240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/29-pedestrian-guard-rail.glb",
+          "sha256": "27c44a9f91a19b46535ede151961a4d74be7956a55c21179fae4353b1e2274df",
+          "bytes": 45192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/31-weathered-street-lamp.glb",
+          "sha256": "55dd5e0b4ecb21758ce598261282d4c373887716ebd635b47fcafb76044a67a6",
+          "bytes": 88056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-RANK-AND-SIGNCRAFT/models/32-traffic-signal-and-flyer-pole.glb",
+          "sha256": "8c6fcc096513e06af814b5a0b7e100cc518dda2c87cb5625bd9ebd4d1839fae1",
+          "bytes": 170636,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "279-pantry-reference-goods-part01",
+      "file": "packs/279-pantry-reference-goods-part01.zip",
+      "source": "279-pantry-reference-goods-part01.zip",
+      "description": "Original pantry packaging, shelves and everyday goods",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3370215,
+      "sha256": "29d484d4e0ba6ef0644bf4a0cf6e88fb5e65672d6b30d79c341d6d191e3e30f0",
+      "files": 52,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/fish-paste-jar.glb",
+          "sha256": "ca5485cf6ced7b23dc259d144d06f2f9b4b2d3934d101b6f00c434051994ef24",
+          "bytes": 537832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/hanging-snack-strip-1.glb",
+          "sha256": "b703b77384b1dec79bd4bc810cc8a4973a099437c367f0556767583baec30390",
+          "bytes": 1153600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/hanging-snack-strip-2.glb",
+          "sha256": "38865567ecb0e39e6f1866d7fc103b865230db3dea0f5852e282cf07adae6970",
+          "bytes": 1153600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/mixed-veg-tin.glb",
+          "sha256": "49a7f3110fc357f1a09e7974e0d236e334505b0a45282b426015fa082831db08",
+          "bytes": 268792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pantry-crate-tins.glb",
+          "sha256": "a54fb603819fa15e351c2fd7355488f46dacc9b025360e7414cb33d48f39a306",
+          "bytes": 1042740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pantry-shelf-mixed-grocery.glb",
+          "sha256": "a4ab0d482cc32fd57e4adb23b48710b8650fae2b0db873701c5ce4461271251e",
+          "bytes": 4005732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/retail-counter-sweets-tray.glb",
+          "sha256": "6ab7054e3e749f026846eb33f36dee183512af2ba2b8db67e7918a4d61449e6a",
+          "bytes": 1860352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/spice-shaker.glb",
+          "sha256": "5038cd1ca6fd00097489b58490dac386fe081c9184d9574a06298350e2b16bb4",
+          "bytes": 572816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/yeast-spread-jar.glb",
+          "sha256": "ce6f9724bf8664ab16d931ad89158c274c6258a4c7b3027415862e1555d9ef44",
+          "bytes": 523044,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "279-pantry-reference-goods-part02",
+      "file": "packs/279-pantry-reference-goods-part02.zip",
+      "source": "279-pantry-reference-goods-part02.zip",
+      "description": "Original pantry packaging, shelves and everyday goods",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3409074,
+      "sha256": "6e27cde4f0dc0a99bc30a7a76ce34beaac3f35ce9c344060438c83b17ae89239",
+      "files": 110,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "models/baked-beans-tin.glb",
+          "sha256": "47b797b63a3994b2fb4f0ce1546f792829d074286d06c5917a67e5f2c2a801fc",
+          "bytes": 307904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/beef-extract-jar.glb",
+          "sha256": "1c63bbaaa826cf3019f528fd3874719a293ff15fa7f61e528f0e88f0029bd209",
+          "bytes": 469988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/biscuit-box.glb",
+          "sha256": "f9f72fed7085a4081f51f96f08cd5bd7198f5eacd2bf41caeac0426d6e843dad",
+          "bytes": 547436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/biscuits-packet.glb",
+          "sha256": "3a581ff5dd83c1cc5cac5dc5169b5439f716499c0cd8315d9d2aec6e69f419d5",
+          "bytes": 464004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/cold-drink-bottle.glb",
+          "sha256": "33cfd28ad66d8d660f71c533b68a1eaa9c8277efae8be680c3692a54a07002c2",
+          "bytes": 465500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/dish-liquid-bottle.glb",
+          "sha256": "2fb5cefd16200d136b8d06b5659ca3b39e362170156aaf3445cd3035295a9f75",
+          "bytes": 566396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/ginger-beer-bottle.glb",
+          "sha256": "a16553691a55377422550120425c4540b1a9d81e48a50596868aa1b98a85846a",
+          "bytes": 469472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/instant-coffee-jar.glb",
+          "sha256": "02712bdc199222c010241d9d4e6d1e6b1aa2d5fb8b289455af2e5a67a060d8ff",
+          "bytes": 493060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/maize-meal-bag-large.glb",
+          "sha256": "316bca04817d082db719871e0efe659fafc17fb0494279101a002df254143c2c",
+          "bytes": 463620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/maize-meal-bag-small.glb",
+          "sha256": "9c7e75a44520f6c9e3da3f37e14331d0760a90db9b31b30ebed894b8b4ac2549",
+          "bytes": 449356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/mixed-fruit-jam-jar.glb",
+          "sha256": "3c27cb1eb91c7bdfa9dbc49c739a77dc577f3ca18c903a011317cca2418abcae",
+          "bytes": 484092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/mustard-jar.glb",
+          "sha256": "bb2a624ba73e01ca39010489d3b4f420c37399c1eefb27c241a00eab9a03d367",
+          "bytes": 495532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/peanut-butter-jar.glb",
+          "sha256": "28157e87ce253d2ad068642ee40aa373049b10a8f7ce8471aed991574954660c",
+          "bytes": 489664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pilchards-tin-hot.glb",
+          "sha256": "a61acfeb1046d3cd51c68e8aaf189305f9daae641d7a27cdebe39d8ab9963b03",
+          "bytes": 304956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pilchards-tin-tomato.glb",
+          "sha256": "ba9fcffb4a55f198a3df87a85be3de8e4a0352238aa00b8f82a5b58a43292b4b",
+          "bytes": 381828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/salt-bottle.glb",
+          "sha256": "93fd663fffbc36a7714592fbed77dbcec0f9d709864a0013f7f0575d077b58e6",
+          "bytes": 445700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/snack-chips-packet.glb",
+          "sha256": "3a9eaeab35e39d1cd654382b4ea1e8c485ccc364fe8470747aed0f862418b21f",
+          "bytes": 425080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/snack-peanuts-packet.glb",
+          "sha256": "ecd4a9e06f714cbce48d92e3eb4938aba4d9eed469ca3071616276f21ec9559f",
+          "bytes": 433996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sugar-bag.glb",
+          "sha256": "dc7557adfc143033efef91e1aeb6801334997e7c0449b6a1b4d98517d605a1bc",
+          "bytes": 438244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/syrup-tin.glb",
+          "sha256": "7995e97f0edbf3f51f605af9045bd34a97edc6918f69817cf1d48e45303ad546",
+          "bytes": 289304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/tea-carton-rooibos.glb",
+          "sha256": "26b0bf1ba6ce9ba6a2b50d389a9a070921088d30dd459dd5a85fe8c57e3c1c19",
+          "bytes": 455144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/water-bottle.glb",
+          "sha256": "5e48205d15fb2b77de9af4e15f26f3d438b9fcaee9e50b58ea99f98a1170fa2a",
+          "bytes": 475308,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "279-pantry-reference-goods-part03",
+      "file": "packs/279-pantry-reference-goods-part03.zip",
+      "source": "279-pantry-reference-goods-part03.zip",
+      "description": "Original pantry packaging, shelves and everyday goods",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1177736,
+      "sha256": "f8ab9dd392b65df233889475bfb59b82a7334573af7ca68106b2b885d631b900",
+      "files": 55,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "models/corned-meat-tin.glb",
+          "sha256": "8ccf07be09477dcffd21b75caa8a00bfbb9ed584f690ba53515ade1e65e7d2a2",
+          "bytes": 234824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/flour-bag.glb",
+          "sha256": "338f578597fc56338f978f5cbe70535f378850b5fd914ddc7d4375beb9e08daa",
+          "bytes": 403748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/instant-noodles-packet.glb",
+          "sha256": "504fc20bdd54d2caf0df3880317f24e98b5afc3ebcc68bb9d74358b7a0943c5e",
+          "bytes": 425288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/maas-carton.glb",
+          "sha256": "457861bb7f5a9155a462287d7c960c9d61a564e2802545d6b00d57a5616f74ca",
+          "bytes": 371248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/matches-box.glb",
+          "sha256": "f8e635983a6397d7545a83a632e80594e45561d6baca6f760cf112a9744714b3",
+          "bytes": 341472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/milk-carton.glb",
+          "sha256": "c81b9efe760ef1577a9bc8e87ab7ebe0247cc263f8936c2b8b80c3d111c67119",
+          "bytes": 344476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/salt-pouch.glb",
+          "sha256": "2b44c904bbec820b0794636808c5868699f0d2c5421316aa73550007af21eff5",
+          "bytes": 388452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/sweets-packet.glb",
+          "sha256": "27632cfbed6b399a8bd2ec451ddc740feb8d7f514f12c783d3385d39f0ac50cf",
+          "bytes": 409376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/tea-carton-black.glb",
+          "sha256": "b1a18994401cf0804b15c0a97cb3a78b6551f8706075455428e800df1d5f4ee9",
+          "bytes": 401224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/vintage-coin-payphone.glb",
+          "sha256": "286ad5ae43916f287d3238a140d8c23af79b502f28cc669a183f6adc9fd490e9",
+          "bytes": 361316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/vintage-table-radio.glb",
+          "sha256": "a7503801740578b52b36809b54266fc2a3a87b5052ff05948f270828e675798a",
+          "bytes": 364240,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "280-balcony-life-city-edge",
+      "file": "packs/280-balcony-life-city-edge.zip",
+      "source": "280-balcony-life-city-edge.zip",
+      "description": "Balcony life and street-edge dressing, localized litter",
+      "validation": "Independent finite/index/degenerate checks and native-source export verification; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2010667,
+      "sha256": "bc751ba6e749db54e825bb563c43b3283e4d8f8ce5bd6110fd2ef277302fa8dc",
+      "files": 180,
+      "glbCount": 39,
+      "glbs": [
+        {
+          "member": "models/01-balcony-rail-dark-3m.glb",
+          "sha256": "7459159bad354eaf8d1438f3ab51ed937f94f5872e7455e07c702f271e2c3959",
+          "bytes": 45696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-balcony-rail-aged-green.glb",
+          "sha256": "900b1893e072fee168c88c17a86b748f0d8892e943a2537df4653652bb40d06f",
+          "bytes": 40164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-balcony-divider-brick-return.glb",
+          "sha256": "5eebdb30f7b6ff192ba33306d54addd8a75b3b4bfaaa8a8a43e6afe3da2bc6c7",
+          "bytes": 86072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-balcony-divider-smooth-plaster.glb",
+          "sha256": "92d677f00b7ecd2d7ab122d71f52eda5ef6300a1488ccaf488bb413e2fc462ca",
+          "bytes": 1808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-sliding-door-cream-curtains.glb",
+          "sha256": "ff5fd1259e65a2a3ed78f14d98ebb230720eeaa9be3b3367a6b32ed7b2740175",
+          "bytes": 43472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-sliding-door-open-blue-curtain.glb",
+          "sha256": "dffd32041c07892aad4d065ed0fd5a6ac87c4345e9f837f97912e2b2076b07aa",
+          "bytes": 27960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-balanced-white-plastic-chair.glb",
+          "sha256": "5f65873d67f7281a95c18ff0a142a672cf34494859087d28c45e495847c842cb",
+          "bytes": 28264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-faded-blue-patio-chair.glb",
+          "sha256": "e36c9a5d5197702b0413d4be474183aaccbdea4875a0ed5c956e4895f4162fcf",
+          "bytes": 28280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-patio-table-moulded.glb",
+          "sha256": "c485d927e8458135534777b70be5cd339fce56f633a62fd893010c3a4f158f9f",
+          "bytes": 10620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-potted-balcony-plant.glb",
+          "sha256": "a523eda9996ac1859d576550441414445359e48311a1811cc6651615a37a6c84",
+          "bytes": 76400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-folding-drying-rack-with-clothes.glb",
+          "sha256": "005edba450a4e430c5a3fce97736cb2d1311a0915108a622ce720cd77f010d8e",
+          "bytes": 22280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-balcony-mugs-small.glb",
+          "sha256": "6fe4d80327131d77fea4b97e2ada23ae667ad9bb03498453f252887ed1a1ec68",
+          "bytes": 26556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-shop-door-tiled-step.glb",
+          "sha256": "083aaf7f22a628bf02e8a36f670cd8e7d311885e6c1491cbfe71ef9c522dc7e5",
+          "bytes": 66720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-balcony-tiles-slab.glb",
+          "sha256": "ac251fcf719241fc60bca2174f5a88931f60caa2ef0b30917ee000053fb3ae7c",
+          "bytes": 18892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-crumpled-newsprint.glb",
+          "sha256": "ce71c596d94a30a073c9213edcb97cd86526ac62b81c443f2f7d4c7bac244690",
+          "bytes": 5276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ragged-takeaway-wrapper.glb",
+          "sha256": "f19301b8955873ebf9a4bd70952025e666cb2ab48c97d8189c93607f53583951",
+          "bytes": 5324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-cardboard-open-box.glb",
+          "sha256": "0e8d2d62a118801faa55b0eef7191e69101528525ce1ae80b9700b19bec9de97",
+          "bytes": 12276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-collapsed-carton.glb",
+          "sha256": "776d603f0e6d337207cc966d3ef8eddeda1362aef3f89b1eefba727cbfd1ae17",
+          "bytes": 4980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-bottle-discarded-blue.glb",
+          "sha256": "b23fa6da366a27e5d394c31f489414fcfeb7484838481e579be1bc15ee1415bf",
+          "bytes": 17576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-bottle-discarded-green.glb",
+          "sha256": "efa3cb7eab1d04a3f3603e0ef7f88d77c15b521aee2b751ef4060fb9140823b9",
+          "bytes": 17596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-bottle-upright-scuffed.glb",
+          "sha256": "b206c24c789acc21a105c1ba1e66c39ce8687566a643ae78e6ff642509c5ae4d",
+          "bytes": 17516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-tied-black-refuse-sack.glb",
+          "sha256": "2aedba7d99cea8e35207c264694a2fbd637b80931488d67ba6a937e9da2945e9",
+          "bytes": 54376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-tied-grey-refuse-sack.glb",
+          "sha256": "659c2267d6479f5efb2a06d17665a59906a9ce0c4d5fd4dac7d332948653fe02",
+          "bytes": 54384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-dented-soda-can.glb",
+          "sha256": "e77860e1af6ca816e51c88e2b6701f760ce908fcc6bf8f3c027067f466e1cb1c",
+          "bytes": 13272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-rubble-brick-fragments.glb",
+          "sha256": "3779059fdf8c06ce74ad13638249184c64075323ca5477193359f1bbd0d6b1b7",
+          "bytes": 10244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-discarded-polystyrene-tray.glb",
+          "sha256": "c7754eb36f910fbbda90844c880cb7f641bb7867f8cffa3df4d2dbfb418305f3",
+          "bytes": 9084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-takeaway-cup-discarded.glb",
+          "sha256": "aae0e12d4a7bd202954146e579c49330d39e6843bf1713c82a22b3f86c746995",
+          "bytes": 6880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28-small-mixed-discarded-papers.glb",
+          "sha256": "6db3dcd24d29148d84026b79a91984c7b85eee68eb219ed23fd5206f4f792528",
+          "bytes": 14708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/29-litter-pair-sack-and-box.glb",
+          "sha256": "5e12397d0cf98b8d5ca0eb2666891a0a999ff7491853b3e8006fbc0470702567",
+          "bytes": 71468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/30-small-street-litter-cluster.glb",
+          "sha256": "5865d7e300f12b81610632cd33dbbd012f649f6aefa7d727cba1ff18d79af986",
+          "bytes": 255104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/31-mixed-roadside-refuse-pile.glb",
+          "sha256": "6e3dc34b71cb1ecf4b7188f6408f3fe4e98cbab51f7477ee76167d849dd3b335",
+          "bytes": 434580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/32-balcony-bay-two-chairs.glb",
+          "sha256": "ad324373f0ec6df1d5a34674c02d252ef4b3964518efe2790d362da0021162a7",
+          "bytes": 341312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/33-balcony-bay-laundry-and-plant.glb",
+          "sha256": "7e076a7b0d148a52a8af3cdf708c8bf2188e1a386bc6edd19a8d8bcb5929dca0",
+          "bytes": 402372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/34-four-storey-two-bay-apartment.glb",
+          "sha256": "024bff273eefaae223180243afcf8bb44a908c343b7bf30fb92dc61e155cfa15",
+          "bytes": 2266136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/35-maintained-shop-forecourt-study.glb",
+          "sha256": "a8781bc8b1f674ea0e8ebcc855941f90a79b522a0e6f3eec3f35bfa253534ceb",
+          "bytes": 328676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/36-service-edge-contained-litter-study.glb",
+          "sha256": "6d4551dfcf6309e1ffe489bc153f9cf51d203969de782cddd77a7e216786d11e",
+          "bytes": 598812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/37-mixed-paper-and-packaging-scatter.glb",
+          "sha256": "09c80ea5d3598c66e241e6c71b24f27609dfe4fa9608e40877a091144b064691",
+          "bytes": 283744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/38-worn-broken-wood-crate.glb",
+          "sha256": "a93185164a7c843b928af31b35b42f5f6bfa405a2a2825a244a03bd7f4124a74",
+          "bytes": 20912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/39-balcony-bay-table-storage-plant.glb",
+          "sha256": "0913a5adbf297e7920e8316b7809a7692f1a344367af14ff812199cae2682e64",
+          "bytes": 209868,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part01",
+      "file": "packs/277-walls-alive-part01.zip",
+      "source": "277-walls-alive-part01.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3351834,
+      "sha256": "a3c40f337ad1b024ae0daebde08b0c1d00d4ca46723fba910f3bca6b005373c1",
+      "files": 15,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/landmark-painted-towers-pair.glb",
+          "sha256": "ff56b0619d5951a9da928531978c3d6da33fa201b1d173e801aa57ae42cf8392",
+          "bytes": 1615772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/painted-salon-05.glb",
+          "sha256": "7a639be2ebaba1f0fa326e842a08d33a212c48e745825f7ce101352573834b04",
+          "bytes": 298912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-gallery-poster-walk.glb",
+          "sha256": "b59fad1f36f38a25190d1113f3df46c6e3185b637fbd3c407a50a0d287d0b402",
+          "bytes": 1949204,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part02",
+      "file": "packs/277-walls-alive-part02.zip",
+      "source": "277-walls-alive-part02.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3133883,
+      "sha256": "76edb3dee76843627e5d5d508e36014fd1c523f814ad7c5d0c22c57dd7846d45",
+      "files": 8,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/landmark-painted-tower-01.glb",
+          "sha256": "98bdfc00298a875ef21566ee03df532f92dbed8b858d5be792563c0fa7bd2734",
+          "bytes": 836272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/landmark-painted-tower-02.glb",
+          "sha256": "81937aa90a7e32cfaea1d59e4f70d77f02176b7ddec6ca934cfc4f0b98862713",
+          "bytes": 831456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-gallery-corner-street.glb",
+          "sha256": "d75279c89cd1d0be9584b83ebd8ad609127ef47b11f3c372484c9f5306b7096c",
+          "bytes": 1308920,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part03",
+      "file": "packs/277-walls-alive-part03.zip",
+      "source": "277-walls-alive-part03.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3322779,
+      "sha256": "bdad1d13314f0b6607123ee8cd30286266d5a3ed2be73935c376f6c673fb65ad",
+      "files": 14,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "models/pasteup-wall-01.glb",
+          "sha256": "a3bc8d2317a1f2afde4ddd245b1c8ced1abe33b823a24f85ff1beaeab2fd7b01",
+          "bytes": 333976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pasteup-wall-02.glb",
+          "sha256": "104fa83d8fac50ebc34dd12cd9cf3d7ffa046c9867582ede72319e2e4ff2d80c",
+          "bytes": 344164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pasteup-wall-03.glb",
+          "sha256": "de660771773afb52ec3fb35c6edfead6be8f421357f113d0fb6464d0b11c2493",
+          "bytes": 336872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-hands-that-make.glb",
+          "sha256": "bda8f1c0a27d79f5be6c08a23b6a3a21c5f94a9dd9ddd84b1dbd58e61b3c5f6b",
+          "bytes": 291968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-gallery-three-bay.glb",
+          "sha256": "e7b139ad3935cb11286f20a8bc2734b11b0eedb13a482ece1986126ce9c18e68",
+          "bytes": 1019904,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part04",
+      "file": "packs/277-walls-alive-part04.zip",
+      "source": "277-walls-alive-part04.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3176650,
+      "sha256": "c9e5a950af4ebfa7b6943644607b73a2bc3c716fe5f50fd41a7e730b2f26ca2e",
+      "files": 15,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "models/pasteup-wall-05.glb",
+          "sha256": "accc8449c35f7e328826980eb7960a671b79507c09b0022375466ccf61dde1a5",
+          "bytes": 325096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-after-rain.glb",
+          "sha256": "7e1341216787a211604df4b80d0260f141a5f4200553d2d4273579b612e0a986",
+          "bytes": 332376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-neighbour-garden.glb",
+          "sha256": "6034644af7bb48bf91136281b561ced00722bf3417b20560c3fc80c95744ae9b",
+          "bytes": 326504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-sunward.glb",
+          "sha256": "123afeae6107208acc0f307311be005d862bacec629ddb2d998b272b884e7179",
+          "bytes": 335368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-transit-stories.glb",
+          "sha256": "95ab66d929047c119b26012a613a63ca22f6b3fb4f535954eae8f23ff5fbdb6e",
+          "bytes": 324112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part05",
+      "file": "packs/277-walls-alive-part05.zip",
+      "source": "277-walls-alive-part05.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3374734,
+      "sha256": "bae76aeaa30daef09c5c913c62966d68fdd3483cf82960424fe4a545f3d40c76",
+      "files": 18,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "models/painted-salon-04.glb",
+          "sha256": "54bb6d5422587f736cbf4b5ebff82c86cbde81e6af6f999bf536f4ac77a2d35a",
+          "bytes": 292040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/pasteup-wall-04.glb",
+          "sha256": "47760efc0ac673fab4c49afa45d12d96cafa0691e6dad79a8c78388e5ffab63a",
+          "bytes": 318432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-neighbour-garden.glb",
+          "sha256": "f4f0a32c43b2c53c5d35199aecce6e00062d89e843192a8037e94af54a40a4f4",
+          "bytes": 296384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-sunward.glb",
+          "sha256": "afdfe8fcc6a0d0866cc7c41159156877e530786cf38be8f8a0ca54a032893962",
+          "bytes": 299952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-city-rhythm.glb",
+          "sha256": "e3c53e2d988c6d02e0a4e66f994d21b3fa89b8878d8955e91bba56b68a5c5183",
+          "bytes": 316864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wall-mural-hands-that-make.glb",
+          "sha256": "7581156adab5d8c9e28fba30397592d969c86f32b6f56119ec7f644f4cdfcbb5",
+          "bytes": 321252,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part06",
+      "file": "packs/277-walls-alive-part06.zip",
+      "source": "277-walls-alive-part06.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 3349913,
+      "sha256": "60eb6209d3c05019ca56df72d1f97b5afef14a1b10945ade1fb9cda9e7d4b62f",
+      "files": 21,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "models/folding-barber-sign-03.glb",
+          "sha256": "fb08dcddffec5f634b7231a50c5864853bda41bb83531be6bcf31a3a530d2349",
+          "bytes": 263224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/painted-salon-01.glb",
+          "sha256": "ba2dcfedd5422d3e4d9da50710c3c2118f40f6f60f5c309ae3fa09c8ac899d91",
+          "bytes": 303560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/painted-salon-02.glb",
+          "sha256": "9318420df9ae2df93f2c76f9b75afbebf98f827ebca891b83ef5bb5243e4c487",
+          "bytes": 300296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/painted-salon-03.glb",
+          "sha256": "f22fad5ef898ccca4ee2dfabc1b5d6904e4a1a70651383f9ed14caea9afb3b23",
+          "bytes": 300016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-after-rain.glb",
+          "sha256": "5b9a4c444d9489bc9762547d875dd29bb7a2ed66dd353ae310804893b7dfba15",
+          "bytes": 290832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-city-rhythm.glb",
+          "sha256": "05c00372e6b416a039c425353218824c8c9a5edfe9d396712b1f74eb7e257dcb",
+          "bytes": 283648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/underpass-column-transit-stories.glb",
+          "sha256": "dad666dc93ae762623eb817afccab1543920f31c7078007baf049f4b82ef7fec",
+          "bytes": 287364,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "277-walls-alive-part07",
+      "file": "packs/277-walls-alive-part07.zip",
+      "source": "277-walls-alive-part07.zip",
+      "description": "Original textured mural walls, pillars, salon art and paired cooling-tower studies",
+      "validation": "Finite/index/degenerate checks, embedded images, Blender native reopen; static art only",
+      "provenance": "Original textured Blender models with Python artwork/scene recipes; no photographic source pixels or copied murals",
+      "bytes": 1364042,
+      "sha256": "86b3ef9030d8d236a61595cfeeb85be787c66184ce6d4d3d71ee1a4818bc82c8",
+      "files": 12,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/folding-barber-sign-01.glb",
+          "sha256": "f8cd0280c6cc589cc5b5ace925f0bae89646444b2b91f0de5ac1a8a382b22c47",
+          "bytes": 258068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/folding-barber-sign-02.glb",
+          "sha256": "8e41cc5bc54f7b18ccc6f5e490749f565e490c5edd5509f55ce5b2ac38774d8c",
+          "bytes": 259324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wrapped-poster-pole-01.glb",
+          "sha256": "d25b65f4f1bb80962352e6427edb7b7ccbd11b421d1749f74df1f6ac963c0bf9",
+          "bytes": 180496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wrapped-poster-pole-02.glb",
+          "sha256": "7d4435e8bc0ce8becb63682c05da98fd1c1568403ccae0e2c97afa390a8e7c5a",
+          "bytes": 195068,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "281-civic-street-details-part01",
+      "file": "packs/281-civic-street-details-part01.zip",
+      "source": "281-civic-street-details-part01.zip",
+      "description": "Original civic street infrastructure and pavement details",
+      "validation": "Finite/index/degenerate checks; exact native roundtrip; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3420963,
+      "sha256": "bcea2fcee66c40c9358d1860ba6e10a7a3cd43cb24ddf0003199605dea36cf86",
+      "files": 128,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/01-weathered-traffic-signal-with-side-head.glb",
+          "sha256": "d6cf9929818217a158b1d49d04c0c0a40cffd714973446fa37537c0344a01ca9",
+          "bytes": 512336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/02-curved-streetlamp-aged-galvanised.glb",
+          "sha256": "a0490cf1ab8b45eb8cce788d99b54da56c9decb5595aa83250059758441fa182",
+          "bytes": 193200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/03-short-curved-sidewalk-lamp.glb",
+          "sha256": "b2e7394901810f46e57a9b32db69020f1677ca934f724b3cbda7e85797f91c5e",
+          "bytes": 193240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/04-double-arm-civic-light-pole.glb",
+          "sha256": "55f694a9b716111df005e1c041b448b2529be5269903fa91fe2be755e7d5495a",
+          "bytes": 245264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/05-wall-mounted-shop-light.glb",
+          "sha256": "2db8184b0824c640aeb4f7329e6d9ea4648b2ba505501af0c831108ff0b5a629",
+          "bytes": 126792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/06-folding-repair-shop-a-frame.glb",
+          "sha256": "6ba4a0fd9f9f2f84d1291c56d57241b118f1f9303b1bcf30264a19631016ade0",
+          "bytes": 194992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/07-folding-fresh-market-a-frame.glb",
+          "sha256": "7aae429d1fe6b79be033a43a6d94f42d4cba575917f0c61b732b976d7ff54a05",
+          "bytes": 177952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/08-heavy-footed-photo-copy-board.glb",
+          "sha256": "bc40b0d911e0abbd19c0af5825214b6c92e628feb38fd0e2cff362e4936511ef",
+          "bytes": 304028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/09-pavement-lunch-sign.glb",
+          "sha256": "6514bfbfbfb3c65ccb3f2f308d101abd3027ed610059b3bb632a1faccf687e45",
+          "bytes": 283788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/11-square-precast-concrete-bollard.glb",
+          "sha256": "b494eb94e98367b142f8efeeae38574f36289d80b7bbe90b2d6703487b82c653",
+          "bytes": 110500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/12-wide-striped-concrete-barrier.glb",
+          "sha256": "3b33a87f196cb260051f92dcd952bb1513f18b8dd8c3108dc769c23624e16066",
+          "bytes": 42040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/13-battered-kerb-asphalt-seam.glb",
+          "sha256": "889faa77317beb5885d1f42eae9d31cc5320fcd43f5cac4a538d460995dcbad2",
+          "bytes": 249776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/14-grey-herringbone-paving-24x12.glb",
+          "sha256": "4feaec66784aa4aa97f1da5ed15ff70ee6ae1334a9d6a41f439d43605bc68aa5",
+          "bytes": 220544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/15-russet-herringbone-paving-24x12.glb",
+          "sha256": "0316c5c1eec804c021867796afabac20bc387038b0ee345b41da7a816ce5da4d",
+          "bytes": 220548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/16-greenish-herringbone-paving-24x12.glb",
+          "sha256": "d0a211aec22ba17acb34fa21027aafdd1b6ebc8be831276e9af30baf6b7435c0",
+          "bytes": 220544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/18-stormwater-drain-and-kerb.glb",
+          "sha256": "6e5eb58634238396e394678838a3137d2aafebd2ee80314ed5b7fd3f9067ee35",
+          "bytes": 98756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/19-city-print-streetside-board.glb",
+          "sha256": "1ef9ab96f45df74d78d47cef9d7694f4c70a80b15a1b33de09d9c0ce7e263c41",
+          "bytes": 336220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/20-stacked-needbank-billboard.glb",
+          "sha256": "bb8f52d48e80b97484e1897b188c21e5924747e4abb1a84e5e1661b257c25ce4",
+          "bytes": 399192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/21-small-eish-energy-board.glb",
+          "sha256": "b825e5b80ffd7859e8b1b3e52b192a323489a3c8384016250a266f72a5cefc6e",
+          "bytes": 298352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/24-open-caged-litter-bin.glb",
+          "sha256": "212b8a5c6e1d06759882f0d189ba036e03d8b84bed74df45f4f3caf09de346a7",
+          "bytes": 64160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/25-wall-mount-street-bin.glb",
+          "sha256": "03a16522426afc62b7a06b89e127d067e01b3293d7053c62660ae546c90ba7e7",
+          "bytes": 108944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/26-storefront-tube-light.glb",
+          "sha256": "f6740fe7917d8c969d85b1deebd7dce4331e66a08907486a1d71796dd7e65503",
+          "bytes": 108880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/28-patched-corrugated-shop-awning.glb",
+          "sha256": "39dbea9ce55d27ca4b595fc9535873002c9df4b55b4d8d7771f8e084e60f3b01",
+          "bytes": 52028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/29-lived-in-pavement-street-edge-study.glb",
+          "sha256": "7c35401255640c48aaa2d25b64396077d0e5a5a13297d2b76435e4e44fd8402a",
+          "bytes": 3954580,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "281-civic-street-details-part02",
+      "file": "packs/281-civic-street-details-part02.zip",
+      "source": "281-civic-street-details-part02.zip",
+      "description": "Original civic street infrastructure and pavement details",
+      "validation": "Finite/index/degenerate checks; exact native roundtrip; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 179680,
+      "sha256": "797edcd6ec71b6bedc593d18e5b9f644af528de856574b09cd9615893c97a94f",
+      "files": 25,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/10-round-weathered-concrete-bollard.glb",
+          "sha256": "0a93dc6727c02932c742c0eebffda82b98f7c505cc7b3b08a867f6fecec82617",
+          "bytes": 17764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/17-pedestrian-tactile-ramp.glb",
+          "sha256": "bac3fce3d0bf3ccfb2277930fe5dcb27f0f7dcd252e243752e4e2c255118f041",
+          "bytes": 72132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/22-double-aerial-cable-span.glb",
+          "sha256": "c245f08429279f8ff417ef076f31026fb9597daaec6fe7d5c495b701aba741b3",
+          "bytes": 106512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/23-civic-aerial-pole.glb",
+          "sha256": "6040706dccd72eb8174edfa97681480befaa679ab77c716b0ce0df538ac69b19",
+          "bytes": 107700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CIVIC-STREET-DETAILS/models/27-angled-awning-bracket.glb",
+          "sha256": "d2bfa965d8183417b23ab79a3d0791eb2720c34943691659ced45cbd904c4bec",
+          "bytes": 8124,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 8529,
+  "glbTotal": 8773,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
