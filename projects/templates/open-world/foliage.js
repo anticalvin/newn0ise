@@ -19,18 +19,23 @@ function atlas() {
 }
 const CELLS = [[0.25, 0.25, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.5, 0.5, 0.5]];
 export const windU = { uTime: { value: 0 }, uWindy: { value: 1 }, uEye: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector3(0, 0, 0) } };   // uEye: x, z of the grass centre and its radius (0 = no fade)
+/* how far out a small plant is drawn in full, as a share of the distance for a tree */
+export const LOW_NEAR = .4;
 const FOLD = 'vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.;';
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
-export function foliageMaterial({ field = false, far = false, blades = false, eye = null } = {}) {
+export function foliageMaterial({ field = false, far = false, low = false, blades = false, eye = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage-4' + (blades ? '-blades' : field ? '-field' : far ? '-far' : '');
+  m.customProgramCacheKey = () => 'geo-foliage-6' + (blades ? '-blades' : field ? '-field' : far ? low ? '-far-low' : '-far' : '');
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU); if (eye) sh.uniforms.uEye = eye;
     sh.vertexShader = (blades ? 'attribute vec2 aRoot;\n' : '') + 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * min(1., length(instanceMatrix[1].xyz) * 2.4);' : ''}   // short grass stands up, long grass bends
       { vec3 at0 = instanceMatrix[3].xyz; float ph = uTime * 1.35 + at0.x * .13 + at0.z * .17; float sw = max(aSway, 0.) * uWindy * (sin(ph) * .6 + sin(ph * 2.7 + position.y * 1.3 + position.x) * .4);
         vStone = vec4(mat3(instanceMatrix) * position + fract(at0 * .013) * 40., step(aSway, -.5)); transformed.x += sw * .16; transformed.z += sw * .09;
-        ${far ? FOLD : ''}
-        ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' + (blades ? '' : ' transformed *= smoothstep(.09, .25, d);') : ''} }`);
+        ${far ? low ? FOLD.replace('uCut.z', 'uCut.z * ' + LOW_NEAR) : FOLD : ''}
+        ${field ? 'float d = distance(at0.xz, uEye.xy) / max(uEye.z, 1.); transformed *= 1. - smoothstep(.72, 1., d);' + (blades ? '' : ` transformed *= smoothstep(.09, .25, d);
+          /* two crossed cards seen from above are an X on the ground: as you look down on them they turn to face you and lean away, like grass does */
+          vec3 to = cameraPosition - (modelMatrix * vec4(at0, 1.)).xyz; float down = smoothstep(.12, .42, to.y / max(length(to), .01)); if (down > 0.) { vec2 away = -normalize(to.xz + vec2(1e-4)); vec3 ax = instanceMatrix[0].xyz, az = instanceMatrix[2].xyz; float w2 = max(dot(ax, ax), 1e-6), side = length(position.xz) * sign(position.x) * sqrt(w2);
+            vec2 wo = vec2(-away.y, away.x) * side + away * transformed.y * length(instanceMatrix[1].xyz) * .8, lo = vec2(dot(vec3(wo.x, 0., wo.y), ax), dot(vec3(wo.x, 0., wo.y), az)) / w2; transformed.xz = mix(transformed.xz, lo * (1. - smoothstep(.72, 1., d)) * smoothstep(.09, .25, d), down); transformed *= mix(1., smoothstep(.3, .75, length(instanceMatrix[1].xyz)), down); }`) : ''} }`);
     // two-sided leaves keep the canopy's own normal instead of flipping, or half of every tree goes black
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;\n  if (vStone.w > .5) { float up = (stoneN(vStone.xyz * 1.7) * .16 + stoneN(vStone.xyz * 6.) * .05 + stoneN(vStone.xyz * 21.) * .012) * (1. - smoothstep(12., 60., length(vViewPosition))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(up) * r1 + dFdy(up) * r2)); }')
       .replace('#include <common>', '#include <common>\nvarying vec4 vStone; float stoneH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float stoneN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(stoneH(i), stoneH(i + e.yxx), f.x), mix(stoneH(i + e.xyx), stoneH(i + e.yyx), f.x), f.y), mix(mix(stoneH(i + e.xxy), stoneH(i + e.yxy), f.x), mix(stoneH(i + e.xyy), stoneH(i + e.yyy), f.x), f.y), f.z); }')
