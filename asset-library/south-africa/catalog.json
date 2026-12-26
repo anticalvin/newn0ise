@@ -57612,9 +57612,1131 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "282-garden-route-forest-edge",
+      "file": "packs/282-garden-route-forest-edge.zip",
+      "source": "282-garden-route-forest-edge.zip",
+      "description": "Garden Route forest-edge craft, garden and street service modules",
+      "validation": "29 finite nondegenerate meshes, exact native reexports, original static models",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2695500,
+      "sha256": "8270841166b49f136abff28403cd0112507918738276c69bad9c4cc564faa4f0",
+      "files": 153,
+      "glbCount": 29,
+      "glbs": [
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/01-forest-slat-bench.glb",
+          "sha256": "75246b97a890223c429b312f48df89fee5b5decaf7f99abe9da94c253ce7f482",
+          "bytes": 24268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/02-open-picnic-table.glb",
+          "sha256": "14b84bcf0666e4e81f2927c33313794ac6b06aa54d1905101309828ba942dbea",
+          "bytes": 56000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/03-timber-cafe-chair.glb",
+          "sha256": "be01dc5b44d404bcf8b42dc592eca7db834f53a68e5a0ff5f9dd53628bfc3214",
+          "bytes": 24240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/04-slat-planter-with-leaf-sculpture.glb",
+          "sha256": "a8a3abd04ea5a0ce1c8f86b244f5530898ae0ac4d5b44567cb144fb033aa06a3",
+          "bytes": 44120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/05-market-pergola.glb",
+          "sha256": "8392d2ed06fba4080f67ab5012d810a4964514f5d82b04bb2d50c0bc270f7e94",
+          "bytes": 53928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/06-pitched-forest-pavilion.glb",
+          "sha256": "0ea5f96813c47d8f13e012492c8672c8b845bdb2d254cec8818c39c95eed4e58",
+          "bytes": 65328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/07-craft-market-kiosk.glb",
+          "sha256": "e8f01f504b76c81fc1ac4241bd825f5a6aa38489426e86b1c75df4b78c66a48a",
+          "bytes": 300344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/08-nursery-hatch-kiosk.glb",
+          "sha256": "a831b2915df538bff4f32d1a7ba01e7df6edf2626f5af776c6dc79bc2b43b40d",
+          "bytes": 522436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/09-turnery-dish-display.glb",
+          "sha256": "62695e291cf83072ab464354b1fb63e951b6ecfea70dbd9dcbb22e89d8e9ab00",
+          "bytes": 37624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/10-local-stoneware-vases.glb",
+          "sha256": "5946fab1331012beed07ab9dadd37d813060a93907347dad8afc3bf5b0be7b1f",
+          "bytes": 57172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/11-craft-shelving.glb",
+          "sha256": "cd1455d490be197ea59455266f7622df224720f3056754837ed24ef5cee66487",
+          "bytes": 17352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/12-crated-produce.glb",
+          "sha256": "aab0403106894b3de4853738ca2b97e6c734788b19ae6316b01f6315a066592e",
+          "bytes": 82612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/13-market-canopy-display.glb",
+          "sha256": "db40476add4788b943daf7b2f610bde249c83b1016bb006d7a6915a0e3b813d3",
+          "bytes": 385348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/14-forest-boardwalk.glb",
+          "sha256": "8e267b1afac4a0071f05b08257d359b1db720ee71855c1d07fe3babf7656e198",
+          "bytes": 36980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/15-botanical-interpretation-board.glb",
+          "sha256": "947b16d62f8034484e5738218bb06659a694ea3cd6bc853e80603e8392aa56c2",
+          "bytes": 145144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/16-timber-slatted-litter-bin.glb",
+          "sha256": "d71bbde1f079edf87ee5450e2d2e6a41a43f27d09ecb0e8265c69e80426a1f8a",
+          "bytes": 32800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/17-stone-foot-timber-bollard.glb",
+          "sha256": "7f6f60fff44e2c8b6f8457200195d1b1758b43b377af42e44a7a51603578a4d4",
+          "bytes": 74836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/18-stocked-craft-shelf.glb",
+          "sha256": "a8ec6f19c99fd5754d58e41e9c82604b1c6c67f3c11f29a89f5ba73ee9573cf7",
+          "bytes": 111216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/19-grounded-kerb-module.glb",
+          "sha256": "2d05e7470245b865f3482185f44be22346974abd186e64858099666e396861e5",
+          "bytes": 10192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/20-paved-forecourt-module.glb",
+          "sha256": "c5f60e2fcce1e963550d1cb0c99eb53bac95337cb97e45d54c0072e0b145088a",
+          "bytes": 100036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/21-open-forest-entry-gate.glb",
+          "sha256": "e3ba2fc688cda2c84be8cf8e7a2fe20808137fe8ec281bd53e4ba3822434062d",
+          "bytes": 172048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/22-makers-postcard-rack.glb",
+          "sha256": "875569618aaa5599db0845846fcebba65c4f0b99a177194bc16c3a287bb3cc13",
+          "bytes": 25204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/23-nursery-seedling-trio.glb",
+          "sha256": "e42a7decedf676324e1de6b8dc46164f03d7fc62ccdb421b5c5623686b5195f3",
+          "bytes": 186344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/24-nature-wayfinding-post.glb",
+          "sha256": "ac2a28844e07cb125ab15e4e65731d9719cb2b6c0aa062638fd8cc33d8391f95",
+          "bytes": 227728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/25-deep-craft-stock-crate.glb",
+          "sha256": "faddefe5744a24ec0a8d20abb101a015b67bca1545a635e93dbfb1d599634572",
+          "bytes": 35452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/26-folding-market-chalkboard.glb",
+          "sha256": "700c94a523d94684705333f2235de26f5bec3223e879880e98a6e9c949416ec8",
+          "bytes": 127464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/27-endgrain-log-seat.glb",
+          "sha256": "9658135b6a703ab5252d6284aeca95845a4cf3bb991d6937c3bec1d25993ad7b",
+          "bytes": 44452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/28-knysna-craft-street-study.glb",
+          "sha256": "b18dd8b721a3cdf25fe71bd6e7c49661358babb3ac963f49a1de4f60ba83442c",
+          "bytes": 1539868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-GARDEN-ROUTE-FOREST-EDGE/models/29-george-garden-rest-stop-study.glb",
+          "sha256": "269e2ed550a13f84df3488a9e98c7ff36fdf79a6d98455162e9e62c740e9b02b",
+          "bytes": 425724,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "283-oudtshoorn-klein-karoo-part01",
+      "file": "packs/283-oudtshoorn-klein-karoo-part01.zip",
+      "source": "283-oudtshoorn-klein-karoo-part01.zip",
+      "description": "Oudtshoorn sandstone artisan shops, covered stoeps and market courtyards",
+      "validation": "26 across all parts, exact native reexports, 10 clearance sweeps, static original art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3398448,
+      "sha256": "9bc8eff0297ee6f83b7a482a1f0b4183eeef669f4a2543385655f9efdaaf4f8e",
+      "files": 87,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01_aged_karoo_ashlar.glb",
+          "sha256": "6b38982ce8e5d239cc6b56fffc61f4371c28d7576f44a7affefc1cfdd7d18e1c",
+          "bytes": 99888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_filigree_broekielace_panel.glb",
+          "sha256": "9bf9f98bebe229fc5d7058e02d002e0fa11e9d7ed50fadb495bd15571044326e",
+          "bytes": 310676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_covered_filigree_stoep.glb",
+          "sha256": "93a20330b30f9c531d47405baea3534c5f84facb99fb72a0d135f89bf548b498",
+          "bytes": 623968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_karoo_artisan_counter.glb",
+          "sha256": "c2fc50b36e765af104ce5d946718ebffda3437ef508130dbf20267762ed29ee0",
+          "bytes": 48960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_feather_studio_shop.glb",
+          "sha256": "62644c10fb1170d0a7c456eeb8ccdc27cd6f3b5110734e816ebd4d51415b4215",
+          "bytes": 1821784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_eggshell_gift_shop.glb",
+          "sha256": "2590ca3cdfeb7275b3aff0cd39093f1130570baef218cdd217530202b6813f86",
+          "bytes": 1043356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_local_deli_shop.glb",
+          "sha256": "100d05182b0eb4c3cad23fd2326a4aa16765bdb829135e3ff2c73c3d7074e037",
+          "bytes": 1062308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_egg_display_rack.glb",
+          "sha256": "dee7b19f7196f1ada292f5caf2fdb5a86426d576799cb0788dc2530929700cd3",
+          "bytes": 98592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_feather_arrangement.glb",
+          "sha256": "6fc54e3c55c5439602f7dcb0e3fda4bb0ed1e4e571556b6968703d2b329ca0ea",
+          "bytes": 277912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_wooden_craft_crate.glb",
+          "sha256": "4480a9242718827e9642bece7578509c8a6081f10f249c5a1addf89b31060fc7",
+          "bytes": 24216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_art_event_a_frame.glb",
+          "sha256": "2268e180648f9e0740fa4fcf2a6ac2b3293e86e505cebd840a9945bb756a093b",
+          "bytes": 84296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_leather_craft_samples.glb",
+          "sha256": "59bcf9963889a5d8e16ad71a923363619e3dc8cc1db2c62224bf375072a7f3e5",
+          "bytes": 214388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_original_karoo_art_print.glb",
+          "sha256": "8ccbcdfb8c1946d8ff08ea128266b4f37f601f737bf79e08f154eff3d507505b",
+          "bytes": 45080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_craft_table_merchandise.glb",
+          "sha256": "a64f396dddc1e90fe764f5fb3600eeeb8988ee57e51f72c5de0792e315eab930",
+          "bytes": 313292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25_oudtshoorn_heritage_shop_row.glb",
+          "sha256": "ae98198bbcc595648b863a32524a926738e0c4a08bbf004e13f171f8d112d1a5",
+          "bytes": 4418004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26_oudtshoorn_artisan_courtyard.glb",
+          "sha256": "6d6a96fc4725e1550783251f4fdcffe5970ac1dd627ed8910c317b2575b4eb2b",
+          "bytes": 2299264,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "283-oudtshoorn-klein-karoo-part02",
+      "file": "packs/283-oudtshoorn-klein-karoo-part02.zip",
+      "source": "283-oudtshoorn-klein-karoo-part02.zip",
+      "description": "Oudtshoorn sandstone artisan shops, covered stoeps and market courtyards",
+      "validation": "26 across all parts, exact native reexports, 10 clearance sweeps, static original art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 393703,
+      "sha256": "34e8c81f3a9cfacac679b363dbfaf0aff9d897c0e0fcee9d7ed814d47701c540",
+      "files": 50,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/02_sandstone_arch_portal.glb",
+          "sha256": "bd714c09ea71f5f17e4c5c463d240d349529ea165e86c70c1aab98040813ca0c",
+          "bytes": 36836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_tall_timber_sash.glb",
+          "sha256": "1af97c63712319b727453c7bc0961dafc1c56d395ae98b6902cd81c602da830a",
+          "bytes": 13268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_festival_craft_stall.glb",
+          "sha256": "c3584ce5671e6726093aa19b3c25ae7797a4d92e6d6db6a6c8addb58d568cafc",
+          "bytes": 35408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_artisan_table.glb",
+          "sha256": "4efd47ba1eb764a4be654ec2e346c1a34bcce6dca7aecc09c68042ddb7d4b0e6",
+          "bytes": 12844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_eggshell_collectible.glb",
+          "sha256": "7ab0fed5d09bb81f51aa389bce5150eaf17b7016b3e1289ecdcfac12df517bf3",
+          "bytes": 8092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_decorative_feather.glb",
+          "sha256": "77ae6e5d78b3083e25e717f65a9710bab70b9243683adccd9ecdc342f2569e0b",
+          "bytes": 54708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_market_deli_bottle.glb",
+          "sha256": "cc402f87e0e64258002cf896da36c7810dff5053ff2fa187bdc057e3c34eba70",
+          "bytes": 10212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_sandstone_timber_bench.glb",
+          "sha256": "f310749b0f5328d1ad75a06573487e4103cf05ba28eb77adb006c26737d80290",
+          "bytes": 17328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_terracotta_aloe.glb",
+          "sha256": "44f89dd05f7e51704a4757c501e276cd0aec7017555982ed6d271ac35a1c67cf",
+          "bytes": 29624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_weathered_paver_strip.glb",
+          "sha256": "3af73561a9c67bad4897262f83c95c485a05bcdd0f4da4708b4b6cd684cae6e6",
+          "bytes": 103904,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "284-graaff-reinet-karoo-heritage",
+      "file": "packs/284-graaff-reinet-karoo-heritage.zip",
+      "source": "284-graaff-reinet-karoo-heritage.zip",
+      "description": "Graaff-Reinet style heritage stoep, leiwater and public river edge",
+      "validation": "28 exact native reexports, 61928 triangle refs, zero nonfinite/degen; static models",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2660562,
+      "sha256": "aeda5fe7e24b5c7392376cbb1a930b22280c937cbb2249dfa8a695c2bd9c7ab0",
+      "files": 147,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "models/01_whitewashed_gable.glb",
+          "sha256": "ebd0bf1fb04407b1c349c5d82d9d8e9038e52f8d58db1a7e98ab868a07c46bb2",
+          "bytes": 118920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_shop_mohair.glb",
+          "sha256": "4922edce5aba2ad18dacd87e7e824333d2a979b1037e0e2e0cfd07fca9757b9d",
+          "bytes": 134632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_shop_karoo.glb",
+          "sha256": "79dace334fe34444190e50d545019f16c6fe9cb3ac458fd54c143968fb85c950",
+          "bytes": 120632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_shop_stoep.glb",
+          "sha256": "a94a36c07f14814f24b4d3d9bc9031a12f9ec4271629c9379f4ab72c53ce6a97",
+          "bytes": 112348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_shutter_sash.glb",
+          "sha256": "d986010a97f5e4d31a678e71ac00dc3bb9754989cce0d273861f60e1d83ca66a",
+          "bytes": 41536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_georgian_entry.glb",
+          "sha256": "f5295cb304a46cf9275d568ce380f5cd3c38023d5ba132b506045d70367dc841",
+          "bytes": 12288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_cornice_run.glb",
+          "sha256": "902192a1258b9ac6c1a3a80891b6765eb1b7451bc2e2b66544b0954cbd39b924",
+          "bytes": 4936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_covered_stoep.glb",
+          "sha256": "74e89bd4213620dd6a0ccbeef247c11e37c0888ea0a62b21a0c06c071e561600",
+          "bytes": 53032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_raised_stoep.glb",
+          "sha256": "49d01ad138a96afb5da31599d6342529e600e31dfe20b75502b67617c757ccf2",
+          "bytes": 17472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_lime_plaster_bay.glb",
+          "sha256": "e7884a23855bc26b5ad00883a48fb3d54a5e4b7c44aff86fae612df1ee0cbabc",
+          "bytes": 1804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_river_stone_wall.glb",
+          "sha256": "347e6e91b4663258c1ee618ec68008e3f06e24ce42ad71a634456a16278eb464",
+          "bytes": 81300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_path_pavers.glb",
+          "sha256": "677bc5d0e92c93b3e91df75cb8b92090c5f7dbbb37c3eef96ffe90a79919b2ea",
+          "bytes": 123136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_leiwater_channel.glb",
+          "sha256": "84a8f3178bc164ffadbe713dac9d0331e8c64bffb1ff82d050c062e3b34b2f3d",
+          "bytes": 4724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_furrow_crossing.glb",
+          "sha256": "253a0e0b0b8b7722c41d78c73eea044ed0e393805903a15bc0efa85c57129125",
+          "bytes": 15780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_mohair_market_table.glb",
+          "sha256": "20e0b2d26a99465e43da15e1487e80d6d50486a15115e350e1153ba3a3fd279b",
+          "bytes": 43556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_wool_basket.glb",
+          "sha256": "54a613fe44a6685b680501ffab62376136923094e1ad74a7ead5c81ba47952ba",
+          "bytes": 32004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_street_bench.glb",
+          "sha256": "3273098af4aad185575fc655b357362985fd1e69c5d64130d2ec8efa7993c143",
+          "bytes": 16096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_agave_pot.glb",
+          "sha256": "30ce377aa4a04d035493334cb8484e854cdf6b0f32023ac3c83cdc44d89e403f",
+          "bytes": 15136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_dry_planting_bed.glb",
+          "sha256": "938fc3fb943707072e162df1bd13b8946b1802cc68484c972e3424d6e3068f39",
+          "bytes": 28404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_heritage_lantern.glb",
+          "sha256": "de447e423f3790b84fae8acc28d1b3eac40c0be39533758ba6f0cbf9c2931651",
+          "bytes": 14076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_river_edge_rail.glb",
+          "sha256": "d2a99a060b6ff9b047ef0650aa595a85b8c79e5e8fae8abb0c27f6fde73eda08",
+          "bytes": 10200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_stone_seat_wall.glb",
+          "sha256": "07a7f96412227c7c73548f2e94718277d64f6a166ccb0b8e3e88519e44b83e46",
+          "bytes": 3308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_karoo_shade_tree.glb",
+          "sha256": "4b3abc20f297613670955c60c7b5e75b2bbca9c2fd963d49dcb42af2678b690c",
+          "bytes": 252312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_river_wayfinding.glb",
+          "sha256": "2a7d899ef21d83e84f88eff9ca45cad9ec8c18e8826d1479636a11e574bd9887",
+          "bytes": 71684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25_stone_arch.glb",
+          "sha256": "daa9cc200436846c7d5980452214cb609ece655512f02382ee682bdacf258fb0",
+          "bytes": 19680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26_karoo_letterboard.glb",
+          "sha256": "d53e0c55dadd6195d13ebe681234087b7fe5fd69b8ae2a34f61c2a520cd39fa2",
+          "bytes": 77228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27_market_heritage_stoep_scene.glb",
+          "sha256": "3a2ed7d8d05c2a4b9bcf52c3fe1e531bdcd12b0d8b998e6c4f9a5ef0f2909d00",
+          "bytes": 1498304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28_sundays_river_public_edge_scene.glb",
+          "sha256": "c17ba6f23f29d1bf5aa91d57cde793ce28341866314c2bb24de64c9a601fd74b",
+          "bytes": 1334112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "285-rustenburg-civic-streets",
+      "file": "packs/285-rustenburg-civic-streets.zip",
+      "source": "285-rustenburg-civic-streets.zip",
+      "description": "Rustenburg civic and shop streets; stocked vendors and public gathering",
+      "validation": "30 exact native reexports, 50 clearance samples; original static art, decorative advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2593931,
+      "sha256": "157c491986fd6cd0d218acd3191bdbf7fc6905177661223fd458f74acaa65329",
+      "files": 127,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "models/01-civic-info-frontage.glb",
+          "sha256": "240f2351c369d59e9f89de0c5840c2d33b6baa01e65aa6c508c3cdd0b453eb36",
+          "bytes": 228972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-community-library-frontage.glb",
+          "sha256": "4d1a3436271e148c48013f2952667d8a93a69210a71527822d2bb974ab050681",
+          "bytes": 327036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-covered-shopfront.glb",
+          "sha256": "5d7beab174dd8d992ae84de1941fbf0ef73d6dff84b7acc8086ea538e81bd437",
+          "bytes": 271292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-column-arcade.glb",
+          "sha256": "1f5ee638649e4ec74258a6913221d5557d59a3574f8eb7f958f15da8dca4dac0",
+          "bytes": 32512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-layered-brick-pier.glb",
+          "sha256": "789eab48aafdb4ef943809619133827ec2c2bb1d155a531bd0f17326fabf518c",
+          "bytes": 87452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-cafe-kiosk.glb",
+          "sha256": "027e25b48999aec2ed5aa163c8fe6b9b361c50b300370d10fa8b0326f1ccbb7b",
+          "bytes": 290688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-key-service-kiosk.glb",
+          "sha256": "3819a9ca27b97f2bc722fec3ce959be1b6a3608ee8bf68e8785f1d3621b58bae",
+          "bytes": 188336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-flowers-kiosk.glb",
+          "sha256": "347ebb80e1cda00e93794884f1eb030bb863b48d093fe861afe07022c1a90d3f",
+          "bytes": 320632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-brick-and-timber-bench.glb",
+          "sha256": "8beb30cc404cb8cd57adf5c986011e469ad33e48d988bc8fafda344862b65a15",
+          "bytes": 8804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-waiting-perch.glb",
+          "sha256": "200a5c1c818060a8aa2bca85e030cddeb5cd6029853f1a8cc4fe80eddca40707",
+          "bytes": 38848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-tree-grate-and-shade.glb",
+          "sha256": "5f10f4d73384f49ca4a1b93913d3320eb849e736e4571e23b18e86fc427523a4",
+          "bytes": 72396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-outdoor-chess-table.glb",
+          "sha256": "5d67b5fd784f25b493aa3dc31cd2882e726187dcef0373f4736c5c5a26be18f7",
+          "bytes": 126260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-game-seat.glb",
+          "sha256": "8d727b77289f3585cbf57a18c2981550e848c65c611edd2e9adcf0a3e07a2bcb",
+          "bytes": 35984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-community-notice-flyers.glb",
+          "sha256": "be90f0330b6fec96a1a295204c51e34dfd524cec0f7b0050cf73a7dddfdcf4bc",
+          "bytes": 27492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-pedestrian-wayfinding.glb",
+          "sha256": "144261a47ecabc8a76f5ca866e4302a84482578a48d3489d1989889cfeeaee3e",
+          "bytes": 262076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-community-book-rack.glb",
+          "sha256": "9d1e99d08dd7d35e0f8c17551340e70e8cc2608e561006317c17c792786a361d",
+          "bytes": 61048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-library-return-box.glb",
+          "sha256": "410e677d7aae90007044b2bc2b078352c61b820ed88271f476ab8a9f7d42420a",
+          "bytes": 128372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-raised-kerb-ramp.glb",
+          "sha256": "d6d868ba98e3bc7406a83a50be5c6383e64ddf3e9c7911cd023a5a7392e02025",
+          "bytes": 39256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-service-parking-edge.glb",
+          "sha256": "b4a21eb59ab2f6f4ebfc87e609d4e188a87a11d3869f2e1d69ee1fc2e901dc0b",
+          "bytes": 6160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-local-produce-table.glb",
+          "sha256": "0c81be33c3f2f2ba5f4e098a3e07e14e29958e7ac90a1879b4bf113b0205b181",
+          "bytes": 203492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-public-water-point.glb",
+          "sha256": "2f48234d7734ff548ea0a1548a579bb1c66579eb9e604be6a4adac6b3eda0f47",
+          "bytes": 16864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-bike-stands.glb",
+          "sha256": "ced2ecf41e34aec57e52240e814dffa59f48d9e700974f6922ec67f1f78c53ec",
+          "bytes": 22544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-split-refuse-station.glb",
+          "sha256": "77f825b2b07bbc71976bc3190ddf7f1ee2322715bb78465063a9245db69ba3a5",
+          "bytes": 263400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-lantern-post.glb",
+          "sha256": "753625757cd8329e71d2a253f5ae0b2c3679742f5910d5dabb9a087b44b1477b",
+          "bytes": 43476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-masonry-seat-wall.glb",
+          "sha256": "72062baecb7e3d6d5dd4bd0ec2e556cdf12104ec82a068b73dce3428674a73e3",
+          "bytes": 10224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-shrub-planter.glb",
+          "sha256": "062f3af9b0d03e2913a93ada6bc933eaa621673ed89c4a120441df3296dd3461",
+          "bytes": 87384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-timber-shade-pavilion.glb",
+          "sha256": "a7bb2303c2b232cb7bdbcff2880e313e0edfc98f2932642a18671be1127cce4b",
+          "bytes": 19776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28-terraced-steps.glb",
+          "sha256": "f277ad2b22020ef08b3af9468232679bb8737c7af9f603036c213fd2a783f781",
+          "bytes": 14276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/29-pedestrian-civic-row.glb",
+          "sha256": "f4a6029ae0d8a5532296ea4e6c43a8f1e01487c8e1e4a36f85de1c8a7f896474",
+          "bytes": 2136376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/30-neighborhood-market-plaza.glb",
+          "sha256": "728e7b34dbb2e6ae24e5ff33143f9596819a530b70716e89d354b6d82f937a91",
+          "bytes": 1943716,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "286-highveld-study-civic-part01",
+      "file": "packs/286-highveld-study-civic-part01.zip",
+      "source": "286-highveld-study-civic-part01.zip",
+      "description": "Highveld study and civic streets; stocked shop and reading-square models",
+      "validation": "26 across all parts; exact native reexports; 600 corridor samples; original static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3388385,
+      "sha256": "56672bed4866de7d6d5cba18942dcc92ee743d88c9ea15efd12bd8283dee2cd8",
+      "files": 65,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/01-student-print-copy-shop.glb",
+          "sha256": "911bdbed22461adf1e7ed327ff077b62cf4c3f478e4267c45142cf9cfdd509ac",
+          "bytes": 758900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/02-secondhand-book-stoop.glb",
+          "sha256": "92a3546251b60351fe6a0ace22d686a0f135dd74ced68e421dd190c41f69307c",
+          "bytes": 829664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/03-campus-coffee-counter.glb",
+          "sha256": "3ebdf523d0a0be7e9af3454c1c713f37e1e52aad5564484a97dfd4b41f3ec3a4",
+          "bytes": 745364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/04-town-mending-service.glb",
+          "sha256": "87c4fec21352fedda910a3428e72d7ebcb2ef88e9d030fa9d0dd13d4417b4394",
+          "bytes": 759940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/10-campus-event-noticeboard.glb",
+          "sha256": "918c72da3f1dc947f817bf85250b91beeb16f9361970a8f914d8a78bc2cf84b8",
+          "bytes": 232348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/11-pedestrian-wayfinding-post.glb",
+          "sha256": "c4005855a272ee9cf55ec65a4c4fdae48ddb53dfbaa57d34c99eacbebde23534",
+          "bytes": 307456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/17-sandstone-pedestrian-paving.glb",
+          "sha256": "6fe77c2a6d1c3c7344f795f2470b3a59ec3801b64582f0d4985bf671c3e45c2e",
+          "bytes": 1709984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/18-tactile-pedestrian-crossing-panel.glb",
+          "sha256": "c863bd2ef37b2ba9165c0ee190d4c82259e129e509a6ebd07c1e8b6fa60c8d7d",
+          "bytes": 1806140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/21-matlosana-reading-room-frontage.glb",
+          "sha256": "220b6eafad4998a1dcaaa7c927294b862aa7725d1a53eaa8c580e98012624435",
+          "bytes": 654152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/25-bult-study-street-assembly.glb",
+          "sha256": "d09fe201ddf272568e1c2820acc260ad9ce7e741d59c1248304c45bd697f8627",
+          "bytes": 2716888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/26-matlosana-reading-square-assembly.glb",
+          "sha256": "0ed8ec24cb03ea3367ec7e0e95c6a4422b69e348a3adf3667346420dffcb0b09",
+          "bytes": 962612,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "286-highveld-study-civic-part02",
+      "file": "packs/286-highveld-study-civic-part02.zip",
+      "source": "286-highveld-study-civic-part02.zip",
+      "description": "Highveld study and civic streets; stocked shop and reading-square models",
+      "validation": "26 across all parts; exact native reexports; 600 corridor samples; original static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1022903,
+      "sha256": "2cc0302c09fd476bede7cc14a66cf64ccd04612b734b242cd91b1c569df10726",
+      "files": 75,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/05-used-book-stock-bay.glb",
+          "sha256": "0c712f203d83e69134f300321be9a873d09db9a0e573249a472a0eda632eaec3",
+          "bytes": 99308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/06-copy-paper-stock-bay.glb",
+          "sha256": "1cf8e07f12c4df593548d139d1e565599279e770c5864999ab385671adde2b10",
+          "bytes": 98976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/07-student-ceramic-display.glb",
+          "sha256": "dcbc9736309224c033f9ff14ae84ceec073419651ac1733819b9191c2a1164fd",
+          "bytes": 103068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/08-rolling-book-stall.glb",
+          "sha256": "2f1e7b113ae41253e11c9c34328b1ed0dc3812a1f751748a47c811290142da3f",
+          "bytes": 220404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/09-public-copy-station.glb",
+          "sha256": "d44c3c114a7e3f72616b2aad7bc5e9a577e48ec38e74d1303350ec38a2421ff6",
+          "bytes": 116296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/12-highveld-timber-stone-bench.glb",
+          "sha256": "4ff7cb1734ca148bf8f9090d7463bce8db96fab7dbaabec9b3fb9f5f58da58ac",
+          "bytes": 188488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/13-sandstone-rest-plinth.glb",
+          "sha256": "73fcde8b8672e65e924d4494ad5c7040c39701040d85f53eab7ad417f532e8e4",
+          "bytes": 71736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/14-public-three-loop-cycle-rack.glb",
+          "sha256": "97f497b4c60ccef5905a8cb19284c307a5e67c6cd14091a6b0eddab795f7305e",
+          "bytes": 100796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/15-raised-native-tree-planter.glb",
+          "sha256": "2a87427833f040e78a6df1759eacb9db7ef10608868f398aa0eb01a299def6b0",
+          "bytes": 87460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/16-leafy-highveld-shade-tree.glb",
+          "sha256": "584be3c9f0d92d50b23cebf9ea4dff2271abf0142f9aaa4145241a77e6c8861a",
+          "bytes": 80188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/19-study-cafe-patio-set.glb",
+          "sha256": "beda55aa93ed5aff42582567cfc81597c035eb06eb35faf04c9b87b04c2e2376",
+          "bytes": 99276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/20-public-heritage-interpretation-plinth.glb",
+          "sha256": "dad57c05f43c1c1c792698c34ba0930d643935f00c2595fb9550b717f919cfa1",
+          "bytes": 44936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/22-timber-study-pergola.glb",
+          "sha256": "c14cff8580aec1cf5d307ed47b4b2d23c1dde711d8a38b1d46adfa681f1b32d8",
+          "bytes": 25176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/23-shoe-and-bag-repair-sign.glb",
+          "sha256": "8fca5cd14b6ee6e8a1ec6d43ed01cd7bb1d1959170980dead79aeec4faf45b8a",
+          "bytes": 74304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-HIGHVELD-STUDY-CIVIC/models/24-low-native-garden-strip.glb",
+          "sha256": "204bdc8b57b73d8f140fcf42949e9b74fea09780c42313fd9f3e028e95a15b64",
+          "bytes": 214808,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "287-upington-river-red-earth",
+      "file": "packs/287-upington-river-red-earth.zip",
+      "source": "287-upington-river-red-earth.zip",
+      "description": "Upington river market and arid recreation edge; complete scenes and modules",
+      "validation": "28 exact native models, 111192 finite nondegenerate triangle refs; decorative advisories",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2980215,
+      "sha256": "7944daa5762b700cf7ecd6e1c3e39cbb7f8a7838dcbea990ff7b8d962a8d1193",
+      "files": 144,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "models/01_date_palm.glb",
+          "sha256": "40a57131668e9bde8e38f8d68ee3480335d63c52d72c24c176a619e1c4e5c637",
+          "bytes": 918312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_quiver_tree.glb",
+          "sha256": "bccbd92a1dd169db2fbaa3e1f65852e87be5607d18dade6d90c48ac9c8a9fabc",
+          "bytes": 130196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_slatted_sun_shelter.glb",
+          "sha256": "a54d064da14cf995dbece2f3c4872ae3d340526f928c91176b7a371e957db5a8",
+          "bytes": 37808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_sandstone_seat_wall.glb",
+          "sha256": "9823653acf43b18e1c148080d310ea198948714c7e38ddab34eb9679864533c2",
+          "bytes": 41000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_masonry_bench.glb",
+          "sha256": "3ffc5702e02a4e6372dac8a4ead041985190516a5bf5587df03928df1a6151e9",
+          "bytes": 14616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_family_picnic_table.glb",
+          "sha256": "81ac6340e1e90db7e50e9a022b35b2def20dfc4ec9eab9a2f5b8ae0d45964e4a",
+          "bytes": 18400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_warm_paver_patch.glb",
+          "sha256": "d5d7099617f49d2aada50decff741d19ab35e8c376288ed5a2e59bf378b4832a",
+          "bytes": 41884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_river_walk_sign.glb",
+          "sha256": "829cb089bfe00f3311a0e2bd065f16e730bd8f3cc7dbe7c2c88eb1a8ee149c20",
+          "bytes": 198896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_fresh_grape_crate.glb",
+          "sha256": "d82546ff3947c8f4ed71d022c97fe2726fb2e942e87874f05b50d43c599c95b6",
+          "bytes": 72456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_stocked_produce_counter.glb",
+          "sha256": "193b5492bfbb3bd549bc986a1228c4e7859dd704f12b368ee7c6a7285d074e2e",
+          "bytes": 152468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_fruit_preserve_jar.glb",
+          "sha256": "eac086c03ab977fc625fe12b12cc23e29df72a99376fa5977cd2ddf4fddad438",
+          "bytes": 6812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_river_pantry_shop.glb",
+          "sha256": "1adc779bc9de2bc997fbef346c25818a5288dfe95222179fc96e738fb9eeb5c0",
+          "bytes": 762756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_clay_urn.glb",
+          "sha256": "bd09b5419ad871b4b51a49df958aef76ba6ba58c1abeaf8ef924695a143a1040",
+          "bytes": 10924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_recreational_canoe.glb",
+          "sha256": "ed57d26d2da75d361a58a98509f1c3e18458bf801aced427b03365758f73f0d4",
+          "bytes": 54952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_canoe_display_rack.glb",
+          "sha256": "42387ed22ed8f230aa972ea5174706465165452965b59bc5ea43b0a982d307d5",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_riparian_reeds.glb",
+          "sha256": "52566fcc1d55d6a8d042c4843786e52ca4d6104d3afe8ffc8f2bc26edd56fe65",
+          "bytes": 118696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_oasis_lawn_inset.glb",
+          "sha256": "8d604c244a733ae396423fad1cee3f2a0b0d56fa583d8fe3d1d46da29a934190",
+          "bytes": 12028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_artisan_pottery_stall.glb",
+          "sha256": "21f2888245b7227cc7284d4428f4cce5f19c4d968dcef7eeb2750becab1eff56",
+          "bytes": 257692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_vine_overhead_pergola.glb",
+          "sha256": "cb658da04e7d95f94fa2e99297a7e172ac8e347e2a800922b52032a41120dddc",
+          "bytes": 133512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_continuous_kerb.glb",
+          "sha256": "1428d7542bfd37fb099d4a2c40d0f47d18847b30f3b4db5a76be85a62e74b1df",
+          "bytes": 15572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_small_access_ramp.glb",
+          "sha256": "50444a6026fd347002805e3ae8207e90f431d80286f0c414520f2b7eb01a082e",
+          "bytes": 58332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_river_guardrail.glb",
+          "sha256": "3bbbcbc0ddb57977cde25877e0a45e21d002b1b2e491a6bf07ac439ec2d421e8",
+          "bytes": 9960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_street_slat_bin.glb",
+          "sha256": "352897ffa4f25a7b6c22e1382606983b3ebf3aeeaf16b6cabb50c2b9c9736a06",
+          "bytes": 22064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_cooled_walkway_lamp.glb",
+          "sha256": "7ef9926a3c51713a667163207da206b8267c0e413be1dea0b8f16fdf7f5ed237",
+          "bytes": 8168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25_bottled_grape_juice.glb",
+          "sha256": "1c4117546920cb51a8d94e7c5c75a0a61d61aabaa44e337aae5a8d753872d064",
+          "bytes": 34700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26_ceramic_display_pair.glb",
+          "sha256": "4425cdb2680aceb30a05dee2a37f074c75e57297e811c18e7dff54ea8bcc6077",
+          "bytes": 21100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27_river_market_study.glb",
+          "sha256": "b4f66f82dbcb69068aa2b9a3534d27340798ff87ca36ed30805278243c5059a0",
+          "bytes": 2355716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28_orange_river_picnic_study.glb",
+          "sha256": "3b0132deb25c0f78c61d3d6ca6c668a9f2f8768a0eb102e20cd7fe702aff242c",
+          "bytes": 2524996,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 8773,
+  "glbTotal": 8940,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

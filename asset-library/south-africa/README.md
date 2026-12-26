@@ -348,7 +348,16 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 
 [Street Reference Wave 35](references/SA-STREET-REFERENCE-WAVE35.md) — original art from creator-supplied street-photo direction; exact model index, label artwork and editable model sources.
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8773 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+| [282-garden-route-forest-edge](packs/282-garden-route-forest-edge.zip) | Garden Route forest-edge craft, garden and street service modules | 29 |
+| [283-oudtshoorn-klein-karoo-part01](packs/283-oudtshoorn-klein-karoo-part01.zip) | Oudtshoorn sandstone artisan shops, covered stoeps and market courtyards | 16 |
+| [283-oudtshoorn-klein-karoo-part02](packs/283-oudtshoorn-klein-karoo-part02.zip) | Oudtshoorn sandstone artisan shops, covered stoeps and market courtyards | 10 |
+| [284-graaff-reinet-karoo-heritage](packs/284-graaff-reinet-karoo-heritage.zip) | Graaff-Reinet style heritage stoep, leiwater and public river edge | 28 |
+| [285-rustenburg-civic-streets](packs/285-rustenburg-civic-streets.zip) | Rustenburg civic and shop streets; stocked vendors and public gathering | 30 |
+| [286-highveld-study-civic-part01](packs/286-highveld-study-civic-part01.zip) | Highveld study and civic streets; stocked shop and reading-square models | 11 |
+| [286-highveld-study-civic-part02](packs/286-highveld-study-civic-part02.zip) | Highveld study and civic streets; stocked shop and reading-square models | 15 |
+| [287-upington-river-red-earth](packs/287-upington-river-red-earth.zip) | Upington river market and arid recreation edge; complete scenes and modules | 28 |
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8940 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -457,3 +466,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Regional Town Streets Wave 32](references/SA-REGIONAL-TOWN-STREETS.md) ([model index](references/SA-WAVE32-MODEL-INDEX.csv)): 181 original editable GLBs, 245890 total triangle references, 796/796 static sampled geometry checks, 152 strict-clean, 29 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Stellenbosch, Paarl/Wellington, Tshwane, Vaal, Richards Bay and Mthatha. Regional/source-aware art only, no runtime changes.
 
 [Cinematic Story Sets Wave 32B](references/SA-CINEMATIC-STORY-SETS.md) ([model index](references/SA-WAVE32B-MODEL-INDEX.csv)): 147 original editable GLBs, 438052 total triangle references, 674/674 static sampled geometry checks, 112 strict-clean, 35 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Four original multi-level fictional sets, violet ornamental scenery and reusable neutral story props. Regional/source-aware art only, no runtime changes.
+
+[Regional Street Life Wave 36](references/SA-REGIONAL-STREET-LIFE-WAVE36.md) ([model index](references/SA-WAVE36-MODEL-INDEX.csv)): 167 original editable GLB candidate outputs and 12 scene studies, 970,820 triangle references, exact native reexports and no independently detected nonfinite/degenerate triangles. Garden Route, Oudtshoorn, Graaff-Reinet, Rustenburg, Highveld and Upington. Static art only; no gameplay or nav/physics integration.
