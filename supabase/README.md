@@ -1,0 +1,22 @@
+# Mzanzi Online alpha backend
+
+This first checkpoint is **private, authenticated lobby membership**, not shared game simulation. The original single-player world and creative tools stay local; this database has no wallet, inventory, creative project, combat, position or personal account-email tables.
+
+The two migration files mirror the exact applied project versions. On a fresh linked Supabase project apply them in order; do not reapply them to the current project. Browser code uses the public publishable key only. Never put a secret/service-role key in a web asset.
+
+- Exposed RPC: `mzanzi_host(p_name,p_city,p_character)`, `mzanzi_join(p_code,p_name,p_character)`, `mzanzi_lobby(p_session)`, `mzanzi_heartbeat(p_session)`, `mzanzi_leave(p_session)`.
+- Private namespace `mzanzi_private`: no direct browser table permissions, RLS enabled; authenticated invoker wrappers call explicit Auth-UID-checked private functions. Anonymous and Supabase anonymous users are denied. No use of user-editable auth metadata.
+- Four members maximum, private 32-character invite, host-only invite visibility, 8-hour absolute session expiry, 10-minute host inactivity expiry, stale guest slots expire after 2 minutes; explicit host leave closes the lobby. Only display name and a small preset/custom-kind indicator are shared. Never send passwords, emails, character upload files or personal creative projects.
+- The frontend polls validated RPCs; no public Realtime topic is required. Do not add unrestricted Broadcast or Presence authorization. Client messages must not become game rewards or trusted shared state.
+
+## Auth configuration before a public signup launch
+
+Dashboard Authentication > URL Configuration: set Site URL and exact redirect URL to `https://n0ise.art/`. Keep email confirmations enabled and test a real verification, then a sign-in on a second browser. Supabase's built-in mailer is development-only and sends to pre-authorized addresses at low rate. Configure an authorized SMTP provider before inviting the public; an unconfigured public signup can fail. See [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) and [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). No mail credentials are included here. Account creation in this checkpoint is an early-access preview; do not disable confirmation just to pass a test.
+
+## Tests
+
+Run `node --test tools/account-test.mjs tools/mzanzi-launcher-test.mjs tools/mzanzi-online-test.mjs` for deterministic no-network client tests. `tests/mzanzi-authorization.sql` is an admin-only synthetic transactional fixture; all fake user/lobby rows roll back. It proves host/join/check/capacity/duplicate/leave and rejection of unrelated and anonymous users, direct-table restriction and extraneous character fields. It does not prove email deliverability or full authenticated browser transport. Actual anonymous REST call returned 401 permission denied. The live project was independently verified empty after rollback.
+
+## Next release gate
+
+Two actual accounts in isolated browser profiles: successful signup/email verification (after SMTP setup), host private room, copy invite to second user, member list reflected on both, unauthorized account cannot read, rejoin after disconnect, leave and close. Then implement a *separate online preview save scope* and authenticated co-presence on the existing game world, no shared combat or economy until authoritative state and security are designed. Do not use local Story/Roam save data or route an account session into a second game without explicit character/region consent.

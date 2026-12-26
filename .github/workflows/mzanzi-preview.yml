@@ -1,0 +1,24 @@
+name: Mzanzi account and launcher
+on:
+  pull_request:
+    paths:
+      - 'ui/account*'
+      - 'ui/mzanzi*'
+      - 'mzanzi.html'
+      - 'index.html'
+      - 'hub.html'
+      - 'supabase/**'
+      - 'tools/mzanzi-*'
+      - 'tools/account-test.mjs'
+      - '.github/workflows/mzanzi-preview.yml'
+permissions: { contents: read }
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: node --test tools/account-test.mjs tools/mzanzi-launcher-test.mjs tools/mzanzi-online-test.mjs
+      - run: node tools/mzanzi-browser.mjs

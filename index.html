@@ -59,7 +59,7 @@
 <header class="en-head">
  <div class="en-brand"><i aria-hidden="true"></i>n0ise</div>
  <nav class="en-nav" aria-label="More">
-  <a href="library.html">Library</a><a href="core.html" class="en-corelink">Core <small>Beta</small></a><span id="sTime"></span>
+  <button type="button" data-n0-account>Account</button><a href="library.html">Library</a><a href="core.html" class="en-corelink">Core <small>Beta</small></a><span id="sTime"></span>
   <details class="en-set"><summary aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="en-pop">
    <div id="sQual" class="room-quality" role="group" aria-labelledby="sQualTitle" aria-describedby="sQualHelp"><span id="sQualTitle" class="quality-label">Room graphics</span><div class="quality-choices"><button type="button" data-q="low" aria-pressed="true">Fast</button><button type="button" data-q="high" aria-pressed="false">Cinematic</button></div><p id="sQualHelp">Fast is lighter on your device. Cinematic adds richer shadows and reflections, but may run slower. Your choice is saved.</p></div>
    <button type="button" id="sSound" aria-pressed="true">Sound on</button><button type="button" id="sGpu" aria-pressed="false" hidden>Rust GPU (beta)</button>
@@ -159,5 +159,6 @@ if (!n0Device.mobile) {
 </script>
 <script type="module">if (!n0Device.mobile) (window.requestIdleCallback || window.setTimeout)(() => import("./ui/sound.js"))</script>
 <script type="module" src="ui/kit.js"></script>
+<script type="module">import {installAccountEntry} from "./ui/account.js"; installAccountEntry();</script>
 </body>
 </html>
