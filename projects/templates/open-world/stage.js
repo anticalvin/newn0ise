@@ -1,6 +1,7 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { settle } from './settle.js';
 import { FRAMES, LOW } from './yardpacks.js';
 import { seatAt } from './seats.js';
 import { doorway } from './homeplan.js';
@@ -18,6 +19,8 @@ import { SURF } from './surface.js';
 
 export const CELL = 100, NEAR = 62, FAR = 330, YARD_CELL = 50;   // yards are behind walls: their small things are drawn from close by only
 const BEACH = 3, PAVEMENT = 4, PATH = 5, ROAD = 6, BUILDING = 7, WATER = 2;
+/* what people in a scene sit on, stand at or sell from: it stays where they are */
+const AT = /chair|bench|stool|chaise|sofa|couch|seat|table|desk|stand|cart|counter|display|rail$|stall/;
 /* things you can walk under or over, or that are too slight to stop anyone */
 export const SOFT = /^backdoor|^(NIGHT42|DUR02|SF28|IH25|IH27|RW44|L0[17]|L26|V0|V1[0-8]|V2[78]|V3[348]|V4[034]|BY18|BY2[03]|BY47|BY5|CITY38|RW38)-|tenniscourt|pitchstrip|canopy|covered-deck|sunshade|parasol|umbrella|shelter|washing-line|veranda|boardwalk|court|cone|bags|hoop|goal|driveway|threshold|island|storm-drain|mooring|crate$|cartons|poster|price|patio$|step-stoep|succulent|basket|basin$|pail|broom|laundry-rack|cooler|station-entrance|yard-gate|domino|lapa|carport|sale-bay|reeds|rope-coil|workpile|stock-cage|low-entry|coach-bay/;
 /* too big to give way: a car stops at these */
@@ -174,6 +177,8 @@ export class Stage {
     const w = this.w, G = t.props; if (!w.surfaceOn) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [], strip = w.venues.open(ox, oz, w.T);
     w.life.stalls.of(t); w.hospitals?.of(t); const free = (x, z) => !strip?.(x + ox, z + oz) && !doorway(x + ox, z + oz, .5) && !w.life.stalls.near(x + ox, z + oz, 3) && !w.life.stalls.door(x + ox, z + oz, 1.2) && !lamps.some(l => Math.abs(l[0] - x) < .9 && Math.abs(l[2] - z) < .9) && !doors.some(d => Math.abs(d[0] - x) < 2 && Math.abs(d[1] - z) < 2);
     const L = yield* layout({ ...t.data, prov: provinceOf(...Object.values(w.latLon(ox + w.T / 2, oz + w.T / 2)).slice(0, 2)), docks: w.venues.docks(ox, oz, w.T) }, w.regionKey, H, (x, z) => w.surface.classAt(x + ox, z + oz), free, t.decks?.columns || [], 3700, 7600, 1500, (w.venues.lots || []).filter(l => l.x > ox && l.z > oz && l.x < ox + w.T && l.z < oz + w.T).map(l => ({ ...l, x: l.x - ox, z: l.z - oz })), b => { const r = w.bi.byId.get(b.id), I = r && w.indoors?.info(r), on = d => d && { ...d, x: d.x - ox, z: d.z - oz }; return I ? { front: on(I.f), back: on(I.back) } : null; }); if (!t.props) return; w.hospitals?.clear4(L, ox, oz);
+    this.kit.load().catch(() => 0); for (const t0 = performance.now(); !this.kit.ok && performance.now() - t0 < 9000;) yield; if (!t.props) return;   /* the shapes are needed to know what touches what */
+    this.stats.settled = yield* settle(L.items, m => this.kit.get(m)?.b, (x, z) => { const c = w.surface.classAt(x + ox, z + oz); return c === SURF.ROAD || c === SURF.PATH || c === SURF.BUILDING; }, q => !q[9] && L.spots[q[6]]?.q.people?.length && AT.test(q[0]));
     if (t.props !== G) return;   /* the tile was let go while its street was being thought out */
     const S = { t, L, cells: new Map(), boxes: new Map(), floors: new Map(), rooms: [], group: new THREE.Group(), grid: new Map() }; S.group.name = 'scenes';
     /* a walled yard is mown: nothing grows wild in it */
