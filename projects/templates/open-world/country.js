@@ -119,13 +119,13 @@ export class Country {
   /* One square kilometre as a tile record. `ground` gives (tile-local grid n + 1 square of heights, carved for these roads); see wilds.field. */
   tile(tx, tz, ground) {
     const k = tx + '_' + tz, hit = this.lru.get(k); if (hit) { this.lru.delete(k); this.lru.set(k, hit); return hit; }
-    const ox = tx * S, oz = tz * S, parts = this.parts(tx, tz), roads = [], buildings = [], areas = [], pois = [], rails = [], rivers = [], built = parts.reduce((n, [, t]) => n + t.blds.length, 0), town = built > 45, near = this.lines(ox - 160, oz - 160, ox + S + 160, oz + S + 160, q => q < RIVER), lift = near.some(w => w.bridge) ? lifts(near) : null, G = ground.field(ox, oz, 80), n = Math.sqrt(G.length) | 0, step = S / (n - 1);
+    const ox = tx * S, oz = tz * S, parts = this.parts(tx, tz), roads = [], buildings = [], areas = [], pois = [], rails = [], rivers = [], built = parts.reduce((n, [, t]) => n + t.blds.length, 0), near = this.lines(ox - 160, oz - 160, ox + S + 160, oz + S + 160, q => q < RIVER), lift = near.some(w => w.bridge) ? lifts(near) : null, G = ground.field(ox, oz, 80), n = Math.sqrt(G.length) | 0, step = S / (n - 1);
     const hAt = (x, z) => { const u = clamp(x / step, 0, n - 1.001), v = clamp(z / step, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j; return (G[j * n + i] * (1 - a) + G[j * n + i + 1] * a) * (1 - b) + (G[(j + 1) * n + i] * (1 - a) + G[(j + 1) * n + i + 1] * a) * b; };
     for (const [c, t] of parts) {
       for (const i of t.lines) {
         const w = this.way(c, i), runs = clipLine(w.p, 0, w.p.length / 2, ox, oz); if (w.k === RAIL) { if (!runs.length || w.tunnel) continue; let s = null; if (w.bridge) { const q = []; for (let e = 0; e < w.p.length; e += 2) q.push([w.p[e] - ox, w.p[e + 1] - oz]); s = span(w.id, q, (x, z) => ground.road(x + ox, z + oz)); } for (const p of runs) rails.push({ p, bridge: w.bridge, span: s }); continue; } if (w.k === RIVER) { for (const p of runs) rivers.push({ p, n: w.n }); continue; }
         runs.forEach((p, q) => {
-          const r = { id: w.id + q * 1e5, c: w.c, p }; if (w.n) r.name = w.n; if (w.ref) r.ref = w.ref; if (w.one) r.oneway = 'yes'; if (w.lanes) r.lanes = String(w.lanes); if (w.bridge) r.bridge = 'yes'; if (w.tunnel) r.tunnel = 'yes'; r.surface = w.dirt ? 'unpaved' : 'asphalt'; if (w.dirt) r.dirt = true; if (!town || w.dirt) r.sidewalk = 'no';
+          const r = { id: w.id + q * 1e5, c: w.c, p }; if (w.n) r.name = w.n; if (w.ref) r.ref = w.ref; if (w.one) r.oneway = 'yes'; if (w.lanes) r.lanes = String(w.lanes); if (w.bridge) r.bridge = 'yes'; if (w.tunnel) r.tunnel = 'yes'; r.surface = w.dirt ? 'unpaved' : 'asphalt'; if (w.dirt) r.dirt = true; if (w.dirt) r.sidewalk = 'no';
           if ((lift || w.bridge) && !w.tunnel) { const pts = []; for (let e = 0; e < p.length; e += 2) pts.push([p[e] / 10, p[e + 1] / 10]); const sub = resample(pts, 5), W = w.p; let up = 0, seg = 0; const L = sub.map(([x, z]) => { const X = x + ox, Z = z + oz; let best = 1e9, bi = seg, bs = 0; for (let e = 0; e + 3 < W.length; e += 2) { const dx = W[e + 2] - W[e], dz = W[e + 3] - W[e + 1], l2 = dx * dx + dz * dz || 1, u = clamp(((X - W[e]) * dx + (Z - W[e + 1]) * dz) / l2, 0, 1), d = (X - W[e] - dx * u) ** 2 + (Z - W[e + 1] - dz * u) ** 2; if (d < best) { best = d; bi = e; bs = u * Math.sqrt(l2); } } seg = bi; const v = lift ? lift(w, bi, bs) : 0; up = Math.max(up, v); return v; }); if (up > 0.06 || w.bridge) r.deck = sub.map(([x, z], e) => Math.round(((w.bridge ? ground.road(x + ox, z + oz) - 0.3 : hAt(x, z)) + L[e]) * 100)); }
           roads.push(r);
         });
@@ -140,7 +140,7 @@ export class Country {
       for (const p of t.pois) pois.push({ id: p.id, k: p.k, n: p.n || (p.k === 'amenity:fuel' ? p.e : ''), x: Math.round((p.x - ox) * 10), z: Math.round((p.z - oz) * 10), e: p.e });
     }
     // two half-streets drawn on top of each other in neighbouring cells never happen (the extractor cuts at the border), but a building on a road does: the road wins
-    const clear = roadClear(roads); let list = buildings.filter(b => b.r > 40 || clear(b.cx, b.cz, 0.4)); list = list.concat(infill(roads, list, areas, clear, tx, tz)); nameThem(list, pois);
+    const clear = roadClear(roads); let list = buildings.filter(b => b.r > 40 || clear(b.cx, b.cz, 0.4)); list = list.concat(infill(roads, list, areas, clear, tx, tz)); nameThem(list, pois); walks(roads, list);
     for (const b of list) { paint(b, this.style, hash(b.id % 1e9, tx, tz)); delete b.r; delete b.cx; delete b.cz; }
     const data = { v: 1, tx, tz, size: S, grid: n - 1, heights: G, country: true, town: list.length > 45, roads, buildings: list, areas, pois, rails, rivers, ends: ends(roads, list, near, ox, oz) }; markTight(data); this.lru.set(k, data); this.stats.tiles++; while (this.lru.size > 24) this.lru.delete(this.lru.keys().next().value); return data;
   }
@@ -158,6 +158,11 @@ export function height(k, area, r) {
   if (k === 'house' || k === 'hut') return area > 190 && r > 0.72 ? 5.8 : 2.9 + r * 0.7; if (k === 'shed' || k === 'greenhouse') return 2.7 + r; if (k === 'apartments') return 6.4 + Math.floor(r * 3) * 3; if (k === 'retail') return area > 900 ? 6.5 : 3.8 + r * 1.2; if (k === 'hotel') return 6.4 + Math.floor(r * 3) * 3;
   if (k === 'industrial') return 6 + r * 3; if (k === 'silo') return area < 150 ? 18 : 9; if (k === 'church') return area > 260 ? 8 : 5.4; if (k === 'mosque') return 7; if (k === 'school') return area > 500 ? 6.6 : 3.6;
   return area > 1400 ? 7 + r * 2 : area > 420 ? 4.4 + r * 2.4 : 2.9 + r * 0.9;
+}
+/* a tarred street with houses along it has a pavement, however few of them the map knows; a road through the veld has none. Few towns have every house mapped, so this counts the ones that stand there in the end. */
+export function walks(roads, buildings) {
+  const C = 45, at = new Set(), key = (x, z) => Math.floor(x / C) + ',' + Math.floor(z / C); for (const b of buildings) { let x = 0, z = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / 10 / n; z += b.p[i + 1] / 10 / n; } at.add(key(x, z)); }
+  for (const r of roads) { if (r.sidewalk) continue; let n = 0, on = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const ax = r.p[i] / 10, az = r.p[i + 1] / 10, dx = r.p[i + 2] / 10 - ax, dz = r.p[i + 3] / 10 - az, k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 30)); for (let j = 0; j < k; j++) { const x = ax + dx * (j + .5) / k, z = az + dz * (j + .5) / k; n++; let hit = 0; for (const e of [-1, 0, 1]) for (const f of [-1, 0, 1]) if (at.has(key(x + e * C, z + f * C))) hit++; if (hit > 1) on++; } } if (on < n * .5) r.sidewalk = 'no'; }
 }
 function roadClear(roads) {
   const C = 25, m = new Map(); for (const r of roads) { const cls = CLASSES[r.c]; if (!cls) continue; for (let i = 0; i + 3 < r.p.length; i += 2) { const s = [r.p[i] / 10, r.p[i + 1] / 10, r.p[i + 2] / 10, r.p[i + 3] / 10, cls.w / 2]; for (let a = Math.floor((Math.min(s[0], s[2]) - 20) / C); a <= Math.floor((Math.max(s[0], s[2]) + 20) / C); a++) for (let b = Math.floor((Math.min(s[1], s[3]) - 20) / C); b <= Math.floor((Math.max(s[1], s[3]) + 20) / C); b++) { const k = a * 4096 + b; const l = m.get(k); if (l) l.push(s); else m.set(k, [s]); } } }

@@ -24,7 +24,7 @@ const note = c => { c.armL.up.rotation.set(-.75, 0, .12); c.armL.lo.rotation.set
 
 export class Happens {
   constructor(life) { this.l = life; this.w = life.w; this.c = new Callouts({ l: life, w: life.w, on: { seed: 'h' } }); this.on = null; this.next = 22; this.last = null; this.stats = { begun: 0, ended: 0, helped: 0 }; }
-  get quiet() { const w = this.w; return !w.regionKey || !w.lives || w.home || w.god || w.tour.mode || !w.graph || w.knocked || w.play.panel || (w.police?.stars || 0) > 1 || w.driving && Math.abs(w.car.speed) > 15; }
+  get quiet() { const w = this.w; return !w.inTown || !w.lives || w.home || w.god || w.tour.mode || !w.graph || w.knocked || w.play.panel || (w.police?.stars || 0) > 1 || w.driving && Math.abs(w.car.speed) > 15; }
   /* a stretch of kerb with room for it, out of sight */
   spot(cars) {
     const w = this.w, f = w.focus(), S = w.sim, free = (x, z) => !w.bi.inside(x, z) && w.lives.unseen(x, z) && ![...S.actors.values()].some(a => a.kind === 'car' && a.kerb && Math.hypot(a.x - x, a.z - z) < 5.6) && !(w.clutter?.boxes(x, z, 5) || []).some(b => Math.hypot(b.c[0] - x, b.c[2] - z) < 1.4 + Math.min(b.h[0], b.h[2], 2)) && Math.hypot(w.car.x - x, w.car.z - z) > 7;

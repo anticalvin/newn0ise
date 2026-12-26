@@ -199,6 +199,8 @@ export class GeoWorld {
   get bree() { return BREE; }
   latLon(x = this.walker.x, z = this.walker.z) { return this.frame.toLatLon(x, z); }
   // ---------- heights ----------
+  /* in a place with streets: one of the mapped cities, or a town out in the country */
+  get inTown() { const f = this.focus(); return !!this.regionKey || !!this.tileAt(f.x, f.z)?.data?.town; }
   tileAt(x, z) { const T = this.T || 1000; return this.tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T)); }
   streetAt(x, z) { return !!this.surfaceOn && [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x, z)); }
   heightAt(x, z) {
