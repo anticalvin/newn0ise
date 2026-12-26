@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Regional R&D:** [Three cities: real public places and connected activities](regional-rd-2026-12-26/README.md) — 48 source-grounded opportunities in Cape Town, Johannesburg/Gauteng and Durban/KZN; concrete shared-system and art deltas.
+
 **New follow-up:** [Consequences, working items & tangible goods](2026-12-26-world-depth-followup.md) — source-audited controller and item issues, persistent reputation outcomes, fictional story encounters and expanded everyday goods. Read alongside the previous Boxing Day regression brief.
 
 **Latest playtest priority:** [Boxing Day — encounters, continuity & tangible streets](2026-12-26-encounters-continuity.md): police vehicle/wall collisions, persistent NPCs and knockouts, umbrella flicker and silhouette-preserving LOD, proper hospital arrival, active stalls, real storefronts, physical props, fence/room clearance and faster vehicles countrywide. Start here for the current reported issues; reconcile older notes against current code.

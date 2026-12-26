@@ -40359,9 +40359,786 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "189-everyday-grocery-takeaways",
+      "file": "packs/189-everyday-grocery-takeaways.zip",
+      "source": "189-everyday-grocery-takeaways.zip",
+      "description": "South African groceries, local takeaways, pantry and carriers",
+      "validation": "40 exact native, 40/40 static geometry probes;12 strict and28 THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1029206,
+      "sha256": "9b603bd6521e8378054a9b79a0d8431f92ecc63b42f7598c7d47647e45dd6628",
+      "files": 175,
+      "glbCount": 40,
+      "glbs": [
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR01-gatsby-long-stuffed-takeaway-roll.glb",
+          "sha256": "20d07d9ed2c5e3645c13f958f9cf8ec26b9529ede1dd03ccf45c52e33c7370ce",
+          "bytes": 107924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR02-kota-quarter-loaf-chip-stack.glb",
+          "sha256": "094c4e195074cd1112ccd5998529a44714394f70aad65ef1e3adea817a39175e",
+          "bytes": 24520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR03-bunny-chow-bread-bowl-takeaway.glb",
+          "sha256": "a1192c592eda4afa89a4c4ef4c2fe8ca86445898c9706ae501531450129038e1",
+          "bytes": 48160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR04-samoosa-paper-tray-triangular-trio.glb",
+          "sha256": "52454065b6cf39d131a7f8bdf30dcaac645523cfdf470e8782ad7aa30bd734f0",
+          "bytes": 8576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR05-pap-and-wors-folded-paper-food-box.glb",
+          "sha256": "b207c886ee291a6e9f997dae1be16e607d48074cd68074a090aa4274e9719c58",
+          "bytes": 39004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR06-boerewors-roll-with-relish-tray.glb",
+          "sha256": "6559a4f9b6e7948608b600304883ae191a5094a94bc7285723226476159841ea",
+          "bytes": 58804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR07-pepper-steak-pie-in-bakery-paper.glb",
+          "sha256": "15053a2b31dded2785b7436bd7b6c59ad6003f95484985fa7b880a82c3026a97",
+          "bytes": 36044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR08-syrup-koeksister-braided-pair.glb",
+          "sha256": "b0e86f497231c22c819b8aaad386920ad47ff01d0bbaf279233b7224b9a80d7c",
+          "bytes": 73592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR09-toasted-cheese-diagonal-sandwich-box.glb",
+          "sha256": "a68d0b0304a685c9d6408b51319699e34c912a2c188c859baad043f9f30c978c",
+          "bytes": 8944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR10-peri-peri-chicken-takeaway-portion.glb",
+          "sha256": "85f9889e1274aea13c14dfd70f221b8072278046216b83642f03c865d4afb7a2",
+          "bytes": 57140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR11-street-hot-chips-open-folded-boat.glb",
+          "sha256": "de29204a65f4121617714f6dffb696daf9823d5a74a224dc40e27b4b73b8118a",
+          "bytes": 37452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR12-single-ripe-mango-with-blush-and-stem.glb",
+          "sha256": "455871842563b0a84f600376c10d0a0638b442c3c60f4f01b891a076ea3bb6e1",
+          "bytes": 20872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR13-pineapple-patterned-rind-and-crown.glb",
+          "sha256": "08273534a93b5c1997ba4e4d5116d5eb01ddaabdf7bd3d2ee14b8a72f5759d8a",
+          "bytes": 225656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR14-naartjie-stem-and-leaf-single-fruit.glb",
+          "sha256": "fa2f7d5836d0db754ea01a920c7ae33f96320ab190b970b2e7dc5eca44cf71cb",
+          "bytes": 14444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR15-red-apple-with-stem-and-leaf.glb",
+          "sha256": "8905af142a74873248feb6b4b0ba5ae87b71bb85cd86282a825faf5688ac3340",
+          "bytes": 22460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR16-open-halved-avocado-and-pip.glb",
+          "sha256": "ed52233cf37757e2b36d052d3b9ecef8ca77052857b6e80d2d8fd6a09557de3a",
+          "bytes": 28892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR17-butternut-squash-whole-curved-neck.glb",
+          "sha256": "74d52e4f9fb0af6b5e3a541f54a24aba814f19b8cc8781e8f11bec5deb2dd8e1",
+          "bytes": 20504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR18-fresh-tomatoes-in-small-produce-tray.glb",
+          "sha256": "2c984b6dc6badb2ccb2fd68dd831634a9231e8d8491b8c43297d9b672b654b76",
+          "bytes": 49552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR19-morogo-leafy-greens-bundled-in-paper.glb",
+          "sha256": "b107be0b4fa691a81e0b2dc4fe0055d748cb973b6c8717245978c60e6a113bd4",
+          "bytes": 25568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR20-purple-skinned-sweet-potato-pair.glb",
+          "sha256": "f5dc3e67b106203aeeb526969c746a752c80869951368c76e850a3f540f0c086",
+          "bytes": 23660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR21-mealie-meal-family-bag-with-fold-seams.glb",
+          "sha256": "3a53d5672f8fb33827194fa0c258bb262ce8278e922892e97017584e8f9fb094",
+          "bytes": 53616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR22-dried-sugar-beans-clear-window-packet.glb",
+          "sha256": "6a085564a9f3d22558e213d2505a920eb27ab982cb5a41488f16acc5543f2aef",
+          "bytes": 101756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR23-dried-lentil-standing-gusset-packet.glb",
+          "sha256": "0cd34e30abd7ca981e54796a08af3adeaa87f7a6e83e161ffdb528e6f320d4a9",
+          "bytes": 54196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR24-instant-gravy-tall-splice-sachet.glb",
+          "sha256": "6273ab8e8decde39fc03e48389e661bc49ad85c50b2cf6e7543b043e81ec8a3c",
+          "bytes": 51876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR25-baking-powder-tin-with-colored-lid.glb",
+          "sha256": "4a4e551797889a48127ed35f17c2b11c08bc48f193419401395f035105ecc52a",
+          "bytes": 71404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR26-instant-yeast-retail-envelope-pack.glb",
+          "sha256": "6740c2df4e7af14089e66162fa3b503efb6ae8aa1b6123ddaf5d747add57d08b",
+          "bytes": 41796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR27-dried-mixed-herbs-shaker-rib-cap.glb",
+          "sha256": "562262bc91169465449676c8a1f01b6d736d963b16be0285970389b7af0743b9",
+          "bytes": 90440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR28-lemon-cordial-molded-tall-bottle.glb",
+          "sha256": "056ccf8357965adfb69b1a6463609609605ef0498cabbfffa619b114e7d5f4f8",
+          "bytes": 84676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR29-puffed-maize-snack-pillow-pouch.glb",
+          "sha256": "b86b1b3d7a6538ccb40bb30dc14f4478bbd56edbab3f2f97325c4fb8a7be667d",
+          "bytes": 44112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR30-fruit-chews-pocket-size-slide-carton.glb",
+          "sha256": "62b8db930b8edda2efcffa5fa6cd27b7a3dfdfc0d747ff40274393c091a8ca47",
+          "bytes": 46840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR31-crunchy-caramel-bar-wrap.glb",
+          "sha256": "67efcbf8545f49bd4b7859603c6197ef8d9bcb4eff104f582c32224e276ab286",
+          "bytes": 54408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR32-biscuit-rusk-window-sleeve.glb",
+          "sha256": "a639532fa43d05349ce8ef1233909ac6c99ba462cb1070812b965bb4c2836df7",
+          "bytes": 52636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR33-fruit-lollipop-on-open-wrapper.glb",
+          "sha256": "b63448a3b20f686fb1cd05ad7cb0c0884cc4ab0b4b7bd791122f613fb0772277",
+          "bytes": 13092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR34-three-wrapped-caramel-sweets-display.glb",
+          "sha256": "909581017e7947fc04a657b2f2c1f8ca9ee99fc72f9e800979fd256110f0274c",
+          "bytes": 30768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR35-single-serve-fruit-ice-cup-sealed.glb",
+          "sha256": "23ab6518f6bd23ae0e07fbe250bf561e5c2654749aac3de70b801c89c7421118",
+          "bytes": 49780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR36-small-mango-juice-box-with-wrapped-straw.glb",
+          "sha256": "66113c40146b8b9abfb480c0dcb10a93b9b28b47e25928a39df48d69c6a05d27",
+          "bytes": 59820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR37-reusable-woven-grocery-carrier-with-handles.glb",
+          "sha256": "97e09638cd8981c426739af2d75876cdd2118628861244a753cd2bdef6079681",
+          "bytes": 42156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR38-stackable-vegetable-transport-crate-empty.glb",
+          "sha256": "21e4e16a2b4c7eba914a4d5b8e2a06e73be5bebb53521aadeb0a1ec19beae34d",
+          "bytes": 30972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR39-foil-take-home-family-tray-sealed.glb",
+          "sha256": "65c237e5e830319996be6be58ce57648ee8ffb9f56fe5b811a3bffc3357450ef",
+          "bytes": 39628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-grocery/models/GR40-reusable-rectangular-lunchbox-with-snap-lid.glb",
+          "sha256": "c6bb4adf5a81a8ae437c12e95a16461681477a4aac531d68dba72443ac7fc594",
+          "bytes": 9060,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "190-everyday-household-goods",
+      "file": "packs/190-everyday-household-goods.zip",
+      "source": "190-everyday-household-goods.zip",
+      "description": "Household supplies and personal care purchasable candidates",
+      "validation": "42 exact native, 126/126 static geometry probes;42 decorative label THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1274192,
+      "sha256": "145f96adbc91625068a4086704817d74995cc8910b3d95cb9a7505614ee1501a",
+      "files": 194,
+      "glbCount": 42,
+      "glbs": [
+        {
+          "member": "sa-goods-wave25f-household/models/HG01-furniture-felt-round-pads-card.glb",
+          "sha256": "75acd0cb431a9b67499c3493a9a3322b92d92451a001d48fb9d2bb25c89b172c",
+          "bytes": 52876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG02-square-furniture-protector-pack.glb",
+          "sha256": "6ca78e6bd0cfe7832fe6d9efeb8e6120cae79754525bd19556b2f8972ba9db68",
+          "bytes": 59788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG03-clear-furniture-bumper-blister.glb",
+          "sha256": "a777894787edb369ebcb9a864451fcf0a27480447307936038ecd8a6ac4dc88c",
+          "bytes": 102004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG04-small-oak-cupboard-knobs-twin-blister.glb",
+          "sha256": "0afc0d4c0f42c89525c7c930b31ba2382076a6c022793254c8df3cc5e7848d1a",
+          "bytes": 72300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG05-black-cupboard-bow-handle-card.glb",
+          "sha256": "35a634f9e42177a0f6e0e99cc590cd6006003e8b98ae72169365cbfd0071b810",
+          "bytes": 33108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG06-round-cabinet-pull-pair-card.glb",
+          "sha256": "a210abaa07ab08cf62f948908180c5ad1d4762437b0975662a74c88de13a6133",
+          "bytes": 37232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG07-surface-cable-guide-clips-card.glb",
+          "sha256": "2aa284fb4edecdfe42b3b902da181f86f1a226bf8386569fe2da93b998dc6d4f",
+          "bytes": 41440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG08-furniture-rubber-feet-cups.glb",
+          "sha256": "57e9bb59c8a91f1b2d4fd5595150f618300ea4a8435069f6fb825638911f5c65",
+          "bytes": 51392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG09-cork-shelf-liner-rolled-wrap.glb",
+          "sha256": "189d20d819b8e4712a800de0fbfeb183490c094a9e4f2f179b4be215bc84c6e7",
+          "bytes": 54672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG10-drawer-dividers-four-piece-set.glb",
+          "sha256": "50b26a3e6f90ec2e5025ad8e879a2f0deb70fa6028f21940c40a24ad6ef4f8a6",
+          "bytes": 47544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG11-clear-adhesive-hook-pieces-pack.glb",
+          "sha256": "5dab24fe7acef601489fb0246880b07721ced9060bf0fd9c07bc6b843f50a168",
+          "bytes": 52916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG12-soft-door-wedge-card.glb",
+          "sha256": "5272f112031957ec65fc4dc8b307fb477d4aded5aef205ae1ea0f158c5bb4d8e",
+          "bytes": 36464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG13-soft-dish-cloth-twin-wrap.glb",
+          "sha256": "7dde5f0256196c89267f15e6f5c9cb27ab1c10dcf43b1e13563ad25323bb2324",
+          "bytes": 42516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG14-mesh-wash-bag-folded-packet.glb",
+          "sha256": "428425c0ab64ea044c945c71d207e4af7c1de787ee3678e5ac4b4a8e85302f54",
+          "bytes": 51164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG15-bioplastic-clothes-pegs-upright-pack.glb",
+          "sha256": "3fdfd205d247fe17d96be7458a416be7ff7d87f40c34f4d24c4079d4ec4f08c4",
+          "bytes": 45776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG16-felt-lint-care-brush-display.glb",
+          "sha256": "fee4bbd097d220152684efafbebf192b8b14bd4ee44efd20b36dfba5b2bfd552",
+          "bytes": 33164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG17-delicate-fibre-duster-refill-head.glb",
+          "sha256": "7a60d5ad15354339c326dc729aac267372acbc2ec496593715a21f7b23cf93ae",
+          "bytes": 95432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG18-washing-day-net-pouch.glb",
+          "sha256": "3052ce6b76dffcec8dc71fd21072d116505443e04d6b057287efe4f77a2bf654",
+          "bytes": 42428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG19-colour-soft-scrub-pad-packet.glb",
+          "sha256": "a16cd16cf890a8576f4b801942042d3f787f8f489a0e41b55b55270518128381",
+          "bytes": 47196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG20-rubber-glove-hang-card-visual.glb",
+          "sha256": "6b3c6f4e7e716a7cc2055fbae236aec2cbaff0b9acb57494d326e30911d5d61b",
+          "bytes": 59400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG21-soft-drying-balls-box.glb",
+          "sha256": "96afa057b3c7c86af77a0aa876345186164302b07bd33b6a99af4a2702b6efd8",
+          "bytes": 29896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG22-cotton-tea-towel-striped-wrap.glb",
+          "sha256": "731f7e10ebbbcf7ecd339b1841a2da651ac7a73f8b9701f20c54acdeb42c6cf4",
+          "bytes": 46116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG23-folded-home-hanging-rack-liners.glb",
+          "sha256": "96216aebc1d708549f19c0f60f1af01cacbf9a9d22f5dac608f0ec88a5d109ab",
+          "bytes": 47192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG24-gentle-liquid-clothes-wash-bottle.glb",
+          "sha256": "073608e4235e9fdd4cb68150f46ce4c7baf64fa415eada6d0e570dfe4f013c7a",
+          "bytes": 46492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG25-body-soap-twin-carton.glb",
+          "sha256": "9fd230ccc592820c90b0fc9c4c19f7af0f6506eda206929eb6b1a18b5bb13b36",
+          "bytes": 39976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG26-plain-glycerine-bar-wrapped.glb",
+          "sha256": "34d35dac5a6a51f3512d5b2efab7a8dcd323d87b885b108f38c545f801815cbd",
+          "bytes": 28820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG27-cotton-buds-standing-paper-tub.glb",
+          "sha256": "89f8478b07e47880a1ce4234251dbf92a0000f28921e9cadbc1b5cedde929740",
+          "bytes": 64636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG28-cotton-cosmetic-rounds-envelope.glb",
+          "sha256": "ba2f9eed4e2304fbd81d349cdc9b8849d4e23cd14d8210167f0bc48cbb16f82b",
+          "bytes": 39196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG29-folded-hygiene-pad-package.glb",
+          "sha256": "6ff30906f2b10b4550a02d0c9c5b11597f4fdf63714909ce16b02a2e06b45b2b",
+          "bytes": 39432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG30-pocket-tissue-multipack-wrap.glb",
+          "sha256": "1a9ae7739045bb807ff73ce7fc56ee40a27498a28854a46a75a8ffb7e0806942",
+          "bytes": 37820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG31-everyday-toothbrush-retail-blister.glb",
+          "sha256": "2a56e68104eff107e96d87cac1a0ce8d7aeaeb501965612a92bb9b337af79fd0",
+          "bytes": 55116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG32-dental-floss-compact-carton.glb",
+          "sha256": "5f9849fbc2f18d9a9837da6701d35053211e3d22ecbc88436b53ca8bc7e8140f",
+          "bytes": 45740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG33-compact-body-lotion-pump.glb",
+          "sha256": "d93081a56537ab6431b184dd6a3355edc9a26e5903166769d103d04916dc9a1a",
+          "bytes": 62876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG34-daily-conditioner-squeeze-bottle.glb",
+          "sha256": "b65ba527233da1571567822d1d681a8775a2cb34b3b46044d2638aeb05a2a508",
+          "bytes": 61564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG35-everyday-shampoo-round-bottle.glb",
+          "sha256": "54b020cd8ffb721c7e390ffa19060f2becf482f2b31af996684b8b98a8225cbf",
+          "bytes": 58304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG36-unscented-body-cream-wide-tub.glb",
+          "sha256": "e6ed4554093ebeeab16e244e48fac5f146dc5d445e230aa33f273683055a548a",
+          "bytes": 71128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG37-hand-balm-travel-squeeze-tube.glb",
+          "sha256": "25c6e17f2915955c64c3c6f626f4e740b97cedb84e6944f2e90abfc2a3d1c902",
+          "bytes": 42092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG38-solid-fragrance-balm-traveller-tin.glb",
+          "sha256": "7fbbebd5eec71c855aac95570dd19867a8b3e59ead27d44e017ba8fa43846cf2",
+          "bytes": 70780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG39-eyewear-cleaning-care-sleeve.glb",
+          "sha256": "8ce61aa1c9bf64a16389f994ad96d026dc721b5ee7a170cfa7b9a41f88fec4e6",
+          "bytes": 45032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG40-folded-shoe-care-felt-mitt.glb",
+          "sha256": "6c417e1c20098d12ffac00ca19623a329f5a903c6b2551a2c521024464dad94a",
+          "bytes": 42680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG41-cedar-drawer-blocks-pack.glb",
+          "sha256": "eb8687470bf5dad87ff3ac4b99b670babe1c88e66581d8c3829a6d9683a71265",
+          "bytes": 47196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-household/models/HG42-personal-woven-hair-scrunchies-card.glb",
+          "sha256": "53fa3699316bf1725594e9924066750d9adf18193ef24da65df0495fe34fc5fa",
+          "bytes": 56556,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "191-everyday-street-goods",
+      "file": "packs/191-everyday-street-goods.zip",
+      "source": "191-everyday-street-goods.zip",
+      "description": "Street-market fashion, craft, stationery and phone accessories",
+      "validation": "40 exact native, 80/80 static geometry probes;10 strict and30 cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2110607,
+      "sha256": "3a41c2d8c464094557126e5b1b8a8538873f6dd25c4151539fbde791539f7b72",
+      "files": 187,
+      "glbCount": 40,
+      "glbs": [
+        {
+          "member": "sa-goods-wave25f-street/models/SG01-open-air-visor.glb",
+          "sha256": "945a9dea39f7f4a267766948c00e3cf706831ddf2e4517bff2edf1817a350132",
+          "bytes": 94800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG02-corduroy-flat-cap.glb",
+          "sha256": "c067b5b40e3c5227d4274c68ddf54669ab7725c63cdbe938c97661273d4a514f",
+          "bytes": 227240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG03-patched-peak-cap.glb",
+          "sha256": "815c847a307e95360588045e55de7437382d3bdeb969e17640b9d7c2a09d7586",
+          "bytes": 150664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG04-woven-wide-sunhat.glb",
+          "sha256": "ed8421f2702d540cb44b30e5ee77163954850f6baee4e5be353b5e9d46c26957",
+          "bytes": 415448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG05-ribbed-neck-warmer.glb",
+          "sha256": "f08581cf8aeb739fc7434be952590e7a08ffd96baf29e7ce1d46c2c8e64b5cc6",
+          "bytes": 13676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG06-rolled-pattern-scarf.glb",
+          "sha256": "6b9790f9bf4bb9704f5d9d2e5cc04427e4118e4fc4987c0bdfaf2167cc364f52",
+          "bytes": 22264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG07-folded-stripe-tee.glb",
+          "sha256": "d4d32f00bf9fa6c0c5a8e7e8aa36ee2df7e777f7daf379390abdadf6114c99a5",
+          "bytes": 11536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG08-folded-school-trousers.glb",
+          "sha256": "d1a92518c5599081eee46c507a154e8674ec40b07731de3d6f9ff88d7fd91af8",
+          "bytes": 10452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG09-folded-run-shorts.glb",
+          "sha256": "5f696176f285346ad458d23d9d7c273f822b5a5ca05d665a762387059d8879ab",
+          "bytes": 11632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG10-paired-sport-socks.glb",
+          "sha256": "597d07c680ba3ef9652537a32927bf18f02d1e5f2322676937706e8378cf9f5f",
+          "bytes": 13328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG11-gusseted-canvas-shopper.glb",
+          "sha256": "90fd83bc05d340fe96109cf5c8f7e806879634e2112e4a3123cddcd4c30c4c94",
+          "bytes": 51016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG12-mesh-market-bag.glb",
+          "sha256": "408d2dbfcf6ea4664eb1ff926d542bbe16d48a3f9eea227514a32c805781b121",
+          "bytes": 37788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG13-market-sling-pouch.glb",
+          "sha256": "c37feec67e2517d35d7f406fd9c186a3c7f84198e04f9f6a1634d5a6bfe6dad6",
+          "bytes": 13408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG14-beadwork-clutch.glb",
+          "sha256": "c854ead572f5e0f5cd3059d3fb7c39505705a650bd4620beee8c3f56ad013e31",
+          "bytes": 122460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG15-slim-stitched-card-wallet.glb",
+          "sha256": "c96d7f54305b0154a3210db321d2041e05455f52ce0e7187379ce34c4f5158d1",
+          "bytes": 10820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG16-leather-loop-belt.glb",
+          "sha256": "1010062d775fe8f27cda6f87c5a51d1a9c02395dcec1d69fa679f3f4b2c55324",
+          "bytes": 64952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG17-braided-coil-belt.glb",
+          "sha256": "f096a8f84548a9c8d2e72c634b644bd3e950007d2754aa116dcf146aff1ddc0c",
+          "bytes": 148168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG18-ribbon-key-lanyard.glb",
+          "sha256": "7b3f2cfcd6b427ac423befc653985cd48e069389f8f9634e7d9ec7d14296d82d",
+          "bytes": 75348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG19-market-bead-bracelet.glb",
+          "sha256": "4d5750517dd1eed5dd64fbb3aa6947b055aa8bf1dd240ebd803ef8a95263005b",
+          "bytes": 108856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG20-wide-beaded-cuff.glb",
+          "sha256": "509da2374a53bdac85d3bdab7526e794f38f61163144c5327e586b01e71b0bc8",
+          "bytes": 278692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG21-wire-bird-sculpture.glb",
+          "sha256": "9c301f0a576e5f178125bf9afa099cd1773f136899f056ff1f39eee6690f326e",
+          "bytes": 273500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG22-tapered-woven-basket.glb",
+          "sha256": "c3f4f429b7e2d4671781a8ecae3ea84d5ea2ea708684ed66d37f28a4edbd9208",
+          "bytes": 798220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG23-woven-shallow-serving-bowl.glb",
+          "sha256": "d339dc0c6c3079624b3c0dc057736033b9229f18420ffd5fb9deac321a64b140",
+          "bytes": 798216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG24-woven-coaster-set.glb",
+          "sha256": "70ac744017dabfc1c00ccc2a41d0f165bbae797e00a038b21ae6ade00b11042b",
+          "bytes": 212344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG25-carved-wood-dish.glb",
+          "sha256": "30642e573811222f664cb3fcfe351e2de48c0ac150eaf42398066468d46c6f3f",
+          "bytes": 125232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG26-glazed-ceramic-vase.glb",
+          "sha256": "62ddd8273ab412362f8bccd8b8fb029d41eb58924497582062deee7c249333cb",
+          "bytes": 271788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG27-glow-candle-jar.glb",
+          "sha256": "f91b20ed65892985119c089c579e9e5f11e79acefcc2ff548a6cc155c146eb16",
+          "bytes": 46112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG28-woven-pattern-cushion.glb",
+          "sha256": "0195e4e54801f03ebb0d8ab111ef8a0a282a3d445df989ad9c7b912bb0e1b325",
+          "bytes": 268088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG29-ceramic-succulent-pot.glb",
+          "sha256": "4570276e324efe2053f1bb38c392a179420e00fd809a5775898f05fc3370a37f",
+          "bytes": 25724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG30-wrapped-soap-gift.glb",
+          "sha256": "ad2863de9e2254dcd1c12aae2dc037621d6df56f4c61b7f50d5650fa0e9bbe34",
+          "bytes": 34588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG31-hardback-market-journal.glb",
+          "sha256": "4e1489990a1b10da96317595fb4f5239079831dd3a285543b318bbbd9e030398",
+          "bytes": 9372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG32-printed-pencil-tin.glb",
+          "sha256": "218b43cb95a796d740f504eba19d9090f17a2583dbd00f77e005d9de5f2eac90",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG33-zip-pencil-pouch.glb",
+          "sha256": "71b29fc664aa332d1864f6610740e55a0de6e44409e460609cda5e1379a5ed6a",
+          "bytes": 15512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG34-four-colour-pen-pack.glb",
+          "sha256": "9c054b954ad1270e3ebf19ff934a459d056e5fc8a02de7255fb0610ddf329099",
+          "bytes": 18520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG35-geometric-bookmark-trio.glb",
+          "sha256": "338ad6328eeb5cd2bb075a1ee856d3aba3fb3fa29a4c24722d85b7f4f7c9da06",
+          "bytes": 15512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG36-contrast-phone-bumper.glb",
+          "sha256": "a398aaf5788763bae5aedbec44ca92cdb133c9a7cf35711d69952c0a2c5a09a9",
+          "bytes": 7940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG37-beaded-phone-strap.glb",
+          "sha256": "32f6e4098286bcf3774a37a2bc6e29e2c98e3ecebc885a32e8e841dfb36923f8",
+          "bytes": 128332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG38-timber-phone-stand.glb",
+          "sha256": "35f12b0a181791c8b1e4cc1f207d46280d24c5e0f3d9cacd8c415934039061ea",
+          "bytes": 6584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG39-coiled-charge-cable-pack.glb",
+          "sha256": "c68bff1a871a3c80ab7cce5bc151aa85f589d17dd22035c05a4db6cdf8ba03c6",
+          "bytes": 149016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-goods-wave25f-street/models/SG40-earbud-case-silicone-sleeve.glb",
+          "sha256": "fee52a9976e2080574b524e451e64d3934fa711e97a583607bc913c34a6da968",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 6190,
+  "glbTotal": 6312,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
