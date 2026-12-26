@@ -93,3 +93,12 @@ test('a house above the street has steps up to its gate, and none where it is le
   for (const drop of [.3, .7, 1.2]) { const [u] = stairs(q, m, () => 2.04 - drop); let y = 2.04; for (const t of u.treads) { assert.ok(y - t[4] <= .171 && y > t[4]); y = t[4]; } assert.ok(y - (2.04 - drop) <= .171, 'last step ' + (y - 2.04 + drop)); const [, w, n, r] = u.item[0].split(':').map(Number), g = steps(w, n, r); assert.ok(g.p.length && g.b[1] < -drop); }
   assert.equal(stairs(q, m, () => -4).length, 0);   // a cliff is no flight of steps
 });
+test('street shops with a door: nobody stands in a wall, and you can reach the counter from the street', () => {
+  const names = ['quickstop', 'containershop', 'bluestore', 'marketcorner', 'snackkiosk', 'karoorow', 'studyrow', 'riverpantry'], bad = [];
+  for (const name of names) {
+    const q = LOTS[name], walls = q.parts.flatMap(([m, X, Z, r = 0]) => { const M = K.models[Array.isArray(m) ? m[0] : m]; return !r && M?.k ? M.k.map(([x, z, w, d, h]) => [x + X, z + Z, w, d, h]) : []; }), wall = (x, z, r) => walls.find(([a, b, w, d]) => Math.abs(x - a) < w + r && Math.abs(z - b) < d + r); assert.ok(walls.length, name);
+    for (const p of q.people) if (wall(p[0], p[1], .12) && p[3] !== 'sit') bad.push(`${name}: person ${p[0]}, ${p[1]}`);
+    const G = .1, [ax, az] = q.at, seen = new Set(), l = [[Math.round(-(q.size[0] + .5) / G), Math.round((q.size[1] + .5) / G)]]; let ok = false; while (l.length && !ok) { const [i, j] = l.pop(), x = i * G, z = j * G, k = i + ',' + j; if (seen.has(k) || Math.abs(x) > q.size[0] + 1 || Math.abs(z) > q.size[1] + 1) continue; seen.add(k); if (wall(x, z, .3)) continue; if (Math.hypot(x - ax, z - az) < .35) ok = true; l.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); } if (!ok) bad.push(name + ': no way to ' + q.at);
+  }
+  assert.deepEqual(bad, []);
+});
