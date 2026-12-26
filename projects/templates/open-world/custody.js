@@ -42,7 +42,7 @@ export class Custody {
   }
   /* out of the car; it is driven away while nobody looks */
   giveUp() { const w = this.w, c = w.car; w.shell.fade(() => { if (w.driving) { const x = c.x + Math.cos(c.yaw) * 2.4, z = c.z - Math.sin(c.yaw) * 2.4, f = w.resolve(x, z, .4); w.driving = false; Object.assign(w.walker, { x: f.x, z: f.z, y: w.groundAt(f.x, f.z), yaw: c.yaw, vx: 0, vz: 0, vy: 0 }); } c.speed = 0; c.root.visible = false; w.save?.(); }); }
-  clear() { const P = this.w.police; P.heat = 0; P.stars = 0; P.bulletin.clear(); P.standDown(); this.asked = this.refused = false; }
+  clear() { const P = this.w.police; P.heat = 0; P.stars = 0; P.bulletin.clear(); P.calls?.clear(); P.standDown(); this.asked = this.refused = false; }
   /* the pavement in front of a station: the kerb of the nearest street, on the station's side */
   front(s) { const w = this.w, n = w.graph.nearest(s.x, s.z, 160, true); if (!n) return { x: s.x, z: s.z }; const dx = s.x - n.x, dz = s.z - n.z, L = Math.hypot(dx, dz) || 1, o = Math.min(L, (n.edge.cls.w || 7) / 2 + 2); let x = n.x + dx / L * o, z = n.z + dz / L * o; if (w.bi.inside(x, z)) { x = n.x + dx / L * (n.edge.cls.w || 7) / 2; z = n.z + dz / L * (n.edge.cls.w || 7) / 2; } const D = s.desk; if (D && Math.hypot(D.x - x, D.z - z) < 2.2) { const E = n.edge, l = Math.hypot(E.b.x - E.a.x, E.b.z - E.a.z) || 1; x = D.x + (E.b.x - E.a.x) / l * 2.4; z = D.z + (E.b.z - E.a.z) / l * 2.4; }   /* beside the sergeant, not inside them */
     const r = w.bi.resolve(x, z, .4); return { x: r.x, z: r.z, yaw: Math.atan2(n.x - s.x, n.z - s.z) }; }

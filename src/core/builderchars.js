@@ -83,14 +83,17 @@ export class BuilderChars {
     this.userT && this.attach(this.a.player, this.userT, true);
   }
   /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */
-  attach(actor, T, user = false) {
-    if (!actor || !actor.character || actor.modelAsset === 'builder' || actor.trying) return false;
+  attach(actor, T, user = false, over = false) {
+    if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
-  wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; }
+  wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; }
+  shed(m) { m && m.group && m.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); }
+  /* another body or other clothes on somebody who has one: the old one stays on until the new one is ready, so nobody turns into the plain figure in between */
+  swap(actor, T, user = false) { if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); this.shed(d); } return this.attach(actor, T, user, true); }
   detach(actor) { if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); d.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); } if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }
   templateFor(actor) { const k = [...String(actor.id || actor.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0, any = this.templates.some(Boolean); if (!any) return null;
     const tag = actor.lookTag || null, all = this.templates.filter(Boolean), some = this.cast ? all.filter(q => (q.tag || null) === tag || (tag && q.also === tag)) : all, ready = some.length ? some : all; if (actor.face !== undefined && this.cast?.[actor.face]) { const own = this.templates[actor.face]; if (own) return own; if (!this.tried.has(actor.face)) return null; }   /* somebody whose body was decided already waits for that one, and never borrows another */
@@ -112,7 +115,8 @@ export class BuilderChars {
     if (this.userT && P.modelAsset !== 'builder' && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
-    near.sort((a, b) => a[0] - b[0]); const keep = new Set(near.slice(0, this.max).filter(x => x[0] < (x[1].modelAsset === 'builder' ? this.range + 4 : this.range)).map(x => x[1]));
+    for (const q of near) if (q[1].modelAsset === 'builder') q[0] -= 4; near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
+    const keep = new Set(near.slice(0, this.max).filter(x => x[0] < this.range).map(x => x[1]));
     for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
     for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain)) { const T = this.templateFor(ac); if (T) this.attach(ac, T); }
   }

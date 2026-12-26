@@ -36,21 +36,21 @@ class Brain {
     if (a.state === 'attack') { it.mx = nx * 0.5; it.mz = nz * 0.5; if (this.combo.length && !a.queued && a.atkT >= a.atk.cancel - 0.06) a.tryAttack(this.combo.shift()); return; }
     switch (this.mode) {
       case 'idle': this.mode = 'approach'; break;
-      case 'approach': it.mx = nx; it.mz = nz; it.run = d > 7; if (d < 2.6) { this.mode = 'circle'; this.cd = (0.35 + RND() * 0.9) * (1.7 - this.skill); } break;
+      case 'approach': it.mx = nx; it.mz = nz; it.run = d > 7; if (d < 2.6) { this.mode = 'circle'; this.cd = (0.35 + RND() * 0.9) * (1.7 - this.skill) * a.app.combat.calm; } break;
       case 'circle': {
         const rad = clamp((d - 2.1) * 0.9, -1, 1), px = -nz * this.circ, pz = nx * this.circ; let mx = nx * rad + px * 0.75, mz = nz * rad + pz * 0.75; const l = Math.hypot(mx, mz) || 1; it.mx = mx / l * 0.7; it.mz = mz / l * 0.7;
         this.circT -= dt; if (this.circT < 0) { this.circ = -this.circ; this.circT = 1.2 + RND() * 2.4; } this.cd -= dt;
-        if (this.cd <= 0 && d < 2.2 && a.app.combat.pressing(P, a) >= 2) this.cd = 0.25 + RND() * 0.4;
+        if (this.cd <= 0 && d < 2.2 && a.app.combat.pressing(P, a) >= a.app.combat.turns) this.cd = 0.25 + RND() * 0.4;
         if (this.cd <= 0 && d < 2.2) { const n = 1 + (RND() < this.skill ? 1 : 0) + (RND() < this.skill * 0.5 ? 1 : 0); this.combo = []; const PATS = [['p', 'p', 'k'], ['k'], ['p', 'k'], ['p', 'p', 'p'], ['k', 'p', 'p'], ['p', 'k', 'p']], pat = PATS[Math.floor(RND() * PATS.length)]; for (let i = 0; i < n; i++) this.combo.push(pat[i % pat.length]); this.mode = 'attack'; }
         if (d > 3.8) this.mode = 'approach'; break; }
       case 'attack': { it.mx = nx * 0.35; it.mz = nz * 0.35; if (this.combo.length && d < 2.6) { a.tryAttack(this.combo.shift()); } else if (!this.combo.length) { this.mode = 'recover'; this.recT = 0.45 + RND() * 0.4; } if (d > 3.4 && !this.combo.length) this.mode = 'approach'; break; }
-      case 'recover': it.mx = -nx * 0.45; it.mz = -nz * 0.45; this.recT -= dt; if (this.recT <= 0) { this.mode = 'circle'; this.cd = (0.7 + RND() * 1.2) * (1.8 - this.skill); } break;
+      case 'recover': it.mx = -nx * 0.45; it.mz = -nz * 0.45; this.recT -= dt; if (this.recT <= 0) { this.mode = 'circle'; this.cd = (0.7 + RND() * 1.2) * (1.8 - this.skill) * a.app.combat.calm; } break;
     }
   }
 }
 
 export class Combat {
-  constructor(app) { this.cityActors = new CityActors(app); this.a = app; this.actors = []; this.t = 0; this.lockT = null; this.combo = { n: 0, t: 0 }; this.slow = { s: 1, until: 0 }; this.spawnLog = []; }
+  constructor(app) { this.cityActors = new CityActors(app); this.a = app; this.actors = []; this.t = 0; this.lockT = null; this.combo = { n: 0, t: 0 }; this.slow = { s: 1, until: 0 }; this.turns = 2; this.calm = 1;   /* how many may swing at you at once, and how long they wait between (a world can ask for a slower fight) */ this.spawnLog = []; }
   contactMul() { if (this.cmRev !== HANDLING.rev) { this.cmRev = HANDLING.rev; this.cmV = HANDLING.forObject('contact.default', null).values.contactSpeed; } return this.cmV; }
   get player() { return this.actors.find(a => a.isPlayer); }
   add(kind, x, z, yaw = 0, opt = {}) {

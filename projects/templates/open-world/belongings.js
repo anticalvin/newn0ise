@@ -88,7 +88,7 @@ export class Belongings {
     if (this.fit && !this.w.play.panel) { this.fit = null; clearTimeout(this.wait); } if (this.before && this.w.play.panel === 'talk') { this.turn += .016; const w = this.w; w.walker.yaw = w.a.cam.yaw + Math.sin(this.turn * .55) * .75; }   /* a slow turn in front of the glass */
     if (!this.trying || this.w.play.panel || this.w.a.bchars?.building) return; const def = this.trying, b = this.before, bc = this.w.a.bchars, P = this.w.a.player; this.trying = this.before = null;
     const it = this.boughtTry === def && this.g.d.items.find(q => q.def === def && q.at === 'bag'); this.boughtTry = null; if (it && this.g.move(it.id, 'worn')) return this.save();
-    P.character.mats[0].color.setHex(b.c); if (b.T && bc.userT !== b.T) { bc.detach(P); bc.userT = b.T; bc.attach(P, b.T, true); }
+    P.character.mats[0].color.setHex(b.c); if (b.T && bc.userT !== b.T) { bc.userT = b.T; bc.swap(P, b.T, true); }
   }
   buy(i) { const [def, p] = this.counter?.list[i] || []; if (!def) return; if (this.g.room < 1) return this.w.shell.note('Your bag is full'); if (!this.d.spend(p)) return; const it = this.g.add(def, { cond: 3, by: 'bought', place: this.counter.s.n }); if (it && this.trying === def) this.boughtTry = def; this.save(); this.l.event = 'buy'; this.shop(this.counter.s, title(it)); }
 
