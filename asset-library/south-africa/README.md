@@ -370,8 +370,25 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [293-precinct-public-details-part02](packs/293-precinct-public-details-part02.zip) | Fictional precinct visitor furniture and ordinary civic props | 5 |
 | [294-dorp-precinct](packs/294-dorp-precinct.zip) | Small-town fictional single-storey civic precinct, forecourt and modular details | 8 |
 | [295-holding-room-variations](packs/295-holding-room-variations.zip) | Four distinct isolated holding-room set pieces and nonfunctional visual furnishing props | 9 |
+| [296-woodstock-stepped-row-part01](packs/296-woodstock-stepped-row-part01.zip) | Woodstock-Salt River stepped, stocked mixed-use row and modules | 1 |
+| [296-woodstock-stepped-row-part02](packs/296-woodstock-stepped-row-part02.zip) | Woodstock-Salt River stepped, stocked mixed-use row and modules | 1 |
+| [296-woodstock-stepped-row-part03](packs/296-woodstock-stepped-row-part03.zip) | Woodstock-Salt River stepped, stocked mixed-use row and modules | 2 |
+| [296-woodstock-stepped-row-part04](packs/296-woodstock-stepped-row-part04.zip) | Woodstock-Salt River stepped, stocked mixed-use row and modules | 7 |
+| [297-jozi-living-apartments-part01](packs/297-jozi-living-apartments-part01.zip) | Jozi textured multi-floor apartment street life, balconies and modules | 2 |
+| [297-jozi-living-apartments-part02](packs/297-jozi-living-apartments-part02.zip) | Jozi textured multi-floor apartment street life, balconies and modules | 2 |
+| [297-jozi-living-apartments-part03](packs/297-jozi-living-apartments-part03.zip) | Jozi textured multi-floor apartment street life, balconies and modules | 4 |
+| [297-jozi-living-apartments-part04](packs/297-jozi-living-apartments-part04.zip) | Jozi textured multi-floor apartment street life, balconies and modules | 2 |
+| [298-durban-service-street-part01](packs/298-durban-service-street-part01.zip) | Durban deep ordinary service storefronts and stocked fixtures | 1 |
+| [298-durban-service-street-part02](packs/298-durban-service-street-part02.zip) | Durban deep ordinary service storefronts and stocked fixtures | 2 |
+| [298-durban-service-street-part03](packs/298-durban-service-street-part03.zip) | Durban deep ordinary service storefronts and stocked fixtures | 3 |
+| [298-durban-service-street-part04](packs/298-durban-service-street-part04.zip) | Durban deep ordinary service storefronts and stocked fixtures | 7 |
+| [299-soweto-enterprises-part01](packs/299-soweto-enterprises-part01.zip) | Soweto neighbourhood enterprises, food, salon and maker stocked frontages | 5 |
+| [299-soweto-enterprises-part02](packs/299-soweto-enterprises-part02.zip) | Soweto neighbourhood enterprises, food, salon and maker stocked frontages | 7 |
+| [300-ecape-thread-trade](packs/300-ecape-thread-trade.zip) | Eastern Cape heritage bays, shopfront and rear service courtyards | 10 |
+| [301-inland-transport-corridor-part01](packs/301-inland-transport-corridor-part01.zip) | Inland commuter and repair-service frontages, fictional signage and stocked props | 10 |
+| [301-inland-transport-corridor-part02](packs/301-inland-transport-corridor-part02.zip) | Inland commuter and repair-service frontages, fictional signage and stocked props | 4 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9040 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9110 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -484,3 +501,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Regional Street Life Wave 36](references/SA-REGIONAL-STREET-LIFE-WAVE36.md) ([model index](references/SA-WAVE36-MODEL-INDEX.csv)): 167 original editable GLB candidate outputs and 12 scene studies, 970,820 triangle references, exact native reexports and no independently detected nonfinite/degenerate triangles. Garden Route, Oudtshoorn, Graaff-Reinet, Rustenburg, Highveld and Upington. Static art only; no gameplay or nav/physics integration.
 
 [Fictional Precinct Destinations Wave 37](references/SA-PRECINCT-DESTINATIONS.md) ([model index](references/SA-WAVE37-MODEL-INDEX.csv)): 100 original native editable GLBs, four fictional regional public exteriors/forecourts, three furnished public-reception studies, seven independent cinematic holding-room sets, modular fixtures. 2,017,402 independently validated triangle references; native reexports exact. Art only; see gameplay handoff.
+
+[Detailed Regional Retail Streets Wave 38](references/SA-DETAILED-RETAIL-STREETS-WAVE38.md) ([model index](references/SA-WAVE38-MODEL-INDEX.csv)): 70 original editable candidates with 12 composed scenes, 3,534,308 indexed triangle references, 70 exact native rebuilds, zero nonfinite/degenerate geometry and 4,889 reported sampled clearances/support probes. Stepped Cape rows, textured Jozi apartments, Durban deep service shops, Soweto enterprises, Eastern Cape heritage fronts and inland commuter/repair states. Art only, no runtime integration.
