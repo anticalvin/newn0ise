@@ -37,6 +37,12 @@ try{
   assert.equal(await b.open('/index.html','Boolean(document.querySelector(".n0-account-dialog[open]"))'),true);
   // Wait for the dynamically loaded dialog stylesheet before computing target coordinates.
   await wait("getComputedStyle(document.querySelector('.n0-account-dialog')).backgroundColor==='rgb(21, 21, 25)'");
+  // Account identity is platform-wide even when opened from the game.
+  const checkBrand=async()=>assert.equal(await b.eval(`(()=>{const d=document.querySelector('.n0-account-dialog');return /n0ise account/i.test(d.innerText)&&!/mzanzi|mzani/i.test(d.innerText)})()`),true);
+  await checkBrand();
+  await click('[data-mode="signin"]');await wait("document.querySelector('#n0-account-title').textContent==='Welcome back.'");
+  await checkBrand();
+  await click('[data-mode="signup"]');await wait("document.querySelector('#n0-account-title').textContent==='Create your n0ise account.'");
   // Modal fit and native guest dismissal on compact portrait.
   assert.equal(await b.eval(`(()=>{const r=document.querySelector('.n0-account-dialog').getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()`),true);
   await click('[data-guest]');await wait('!document.querySelector(".n0-account-dialog[open]")');
@@ -46,6 +52,7 @@ try{
   assert.equal(await b.open('/mzanzi.html','Boolean(document.querySelector("#play"))'),true);
   await click('label:has(input[name=mode][value=online])');await wait('document.querySelector("#play").textContent==="Open Online lobby"');
   await click('#play');await wait('Boolean(document.querySelector(".n0-account-dialog[open]"))');
+  await checkBrand();
   await b.eval(`(()=>{const f=document.querySelector('.n0-account-dialog form');f.elements.email.value='fixture@example.invalid';f.elements.password.value='fixturepass';return true})()`);
   await click('.n0-account-dialog [type=submit]');await wait('Boolean(document.querySelector("dialog[aria-label][open]:not(.n0-account-dialog)"))');
   await click('dialog[aria-label="Mzanzi Online private lobby"] section button');

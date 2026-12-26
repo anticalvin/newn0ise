@@ -51,20 +51,27 @@ function mountDialog() {
   if(dialog) return;
   ensureStyles();
   dialog=document.createElement('dialog'); dialog.id='n-account-dialog'; dialog.className='n0-account-dialog'; dialog.setAttribute('aria-labelledby','n0-account-title');
-  dialog.innerHTML='<div class="n0-account-top"><span>n0ise / account</span><button type="button" data-close aria-label="Close account dialog">×</button></div><h2 id="n0-account-title">Make it yours.</h2><p class="n0-account-intro">One account for the Mzanzi Online preview. Your creative tools and offline play are always available as a guest.</p><div class="n0-account-modes" role="group" aria-label="Account action"><button data-mode="signup" type="button">Create account</button><button data-mode="signin" type="button">Sign in</button></div><form><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Password<input name="password" type="password" required minlength="8" maxlength="128"></label><p class="n0-account-status" role="status" aria-live="polite"></p><button type="submit" class="n0-account-primary"></button></form><div class="n0-account-profile" hidden><p data-email></p><p class="n0-account-profile-status" role="status"></p><button type="button" data-signout>Sign out</button></div><button class="n0-account-guest" type="button" data-guest>Continue as guest</button>';
+  dialog.innerHTML='<div class="n0-account-top"><span>n0ise / account</span><button type="button" data-close aria-label="Close account dialog">×</button></div><h2 id="n0-account-title">Create your n0ise account.</h2><p class="n0-account-intro">One account for all of n0ise. Access online features as they arrive, or keep creating and playing locally as a guest.</p><div class="n0-account-modes" role="group" aria-label="Account action"><button data-mode="signup" type="button">Create account</button><button data-mode="signin" type="button">Sign in</button></div><form><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Password<input name="password" type="password" required minlength="8" maxlength="128"></label><p class="n0-account-status" role="status" aria-live="polite"></p><button type="submit" class="n0-account-primary"></button></form><div class="n0-account-profile" hidden><p data-email></p><p class="n0-account-profile-status" role="status"></p><button type="button" data-signout>Sign out</button></div><button class="n0-account-guest" type="button" data-guest>Continue as guest</button>';
   document.body.append(dialog);
   const form = dialog.querySelector('form'), status = dialog.querySelector('.n0-account-status');
-  let mode='signup', busy=false, generation=0;
+  const title=dialog.querySelector('#n0-account-title'), intro=dialog.querySelector('.n0-account-intro');
+  let mode='signup', busy=false, generation=0, profile=false;
+  const syncCopy=()=>{
+    title.textContent=profile?'Your n0ise account':mode==='signup'?'Create your n0ise account.':'Welcome back.';
+    intro.textContent=profile?'You’re signed in to n0ise on this device.':mode==='signup'?'One account for all of n0ise. Access online features as they arrive, or keep creating and playing locally as a guest.':'Sign in to your n0ise account, or continue as a guest.';
+  };
   const setMode = next => {
     mode=next;
     dialog.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===next)));
     form.password.autocomplete=next==='signup'?'new-password':'current-password';
     form.password.minLength=next==='signup'?8:1;
     form.querySelector('[type=submit]').textContent=next==='signup'?'Create account':'Sign in';
-    status.textContent='';
+    status.textContent=''; syncCopy();
   };
   dialog.setMode=setMode;
   dialog.setProfile=session=>{
+    profile=!!session; syncCopy();
+    dialog.querySelector('.n0-account-profile-status').textContent='';
     dialog.querySelector('form').hidden=!!session; dialog.querySelector('.n0-account-modes').hidden=!!session;
     dialog.querySelector('.n0-account-profile').hidden=!session;
     dialog.querySelector('[data-email]').textContent=session?.user?.email || 'You’re signed in.';
@@ -94,7 +101,10 @@ function mountDialog() {
       if(id!==generation)return;
       if(result.error)throw Error(mode==='signup'?'Could not create account. Check your email or try again later.':'Could not sign in. Check your credentials and verify your email.');
       if(result.data.session)finish(result.data.session);
-      else status.textContent='Check your email to verify your account, then come back and sign in. This is an early-access preview; email delivery may be limited.';
+      else if(mode==='signup'){
+        setMode('signin');
+        status.textContent='Check your email for a verification link, then sign in. Email delivery may be limited during early access.';
+      }else status.textContent='Your account is not signed in yet. Check your email and try again.';
     }catch(e){if(id===generation)status.textContent=e.message||'Could not connect. Try again later.';}
     finally{if(id===generation){busy=false;form.querySelector('[type=submit]').disabled=false;}}
   };
@@ -111,7 +121,7 @@ export function installAccountEntry({prompt=true,selector='[data-n0-account]'}={
   const button=document.querySelector(selector);
   if(button){
     button.addEventListener('click',()=>openAccountDialog({mode:'signin',showProfile:!!seenSession}));
-    onAccountChange(s=>{button.textContent=s?'Account ✓':'Account'; button.setAttribute('aria-label',s?'Manage your account':'Create or sign into an account');});
+    onAccountChange(s=>{button.textContent=s?'Account ✓':'Account'; button.setAttribute('aria-label',s?'Manage your n0ise account':'Create or sign in to your n0ise account');});
   }
   const show=session=>{
     if(!session && !seenSession && !localGet(DISMISSED) && !dialog?.open && prompt)void openAccountDialog({mode:'signup'});
