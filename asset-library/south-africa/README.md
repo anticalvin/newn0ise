@@ -249,8 +249,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [213-jozi-maker-rooftop](packs/213-jozi-maker-rooftop.zip) | Jozi lawful maker fair and rooftop social garden models | 34 |
 | [214-durban-heritage-rail-makers](packs/214-durban-heritage-rail-makers.zip) | Durban heritage rail public visitor and maker fair visual art | 33 |
 | [215-kzn-outer-west-activity](packs/215-kzn-outer-west-activity.zip) | KZN Outer West public recreation and hill gateways | 32 |
+| [216-cape-waterside](packs/216-cape-waterside.zip) | Cape inland wetland public leisure and waterside activity | 30 |
+| [217-strand-promenade](packs/217-strand-promenade.zip) | Strand family promenade and mini golf art | 30 |
+| [218-gauteng-interchange](packs/218-gauteng-interchange.zip) | Gauteng public interchange destinations and arrival | 30 |
+| [219-city-deep](packs/219-city-deep.zip) | Johannesburg City Deep produce-to-spaza trade | 30 |
+| [220-inanda-valley](packs/220-inanda-valley.zip) | Durban Inanda valley outdoor community leisure | 28 |
+| [221-grey-street](packs/221-grey-street.zip) | Durban Grey Street food and textile storefronts | 30 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7000 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7178 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -347,3 +353,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Fictional Story Venues Wave 26B](references/SA-FICTIONAL-STORY-VENUES.md) ([model index](references/SA-WAVE26B-MODEL-INDEX.csv)): 138 original editable GLBs and 18 distinct fictional room/cutaway studies: old rooms, retail reuse, industrial, hall/stage, roadside/coastal and former offices. 914/914 static geometry probes and exact native reexports; neutral ordinary visual art for authored fictional episodes, no real-world criminal attribution or operational content. No gameplay edits.
 
 [Recreation, Learning & Local Work Wave 27](references/SA-RECREATION-LEARNING-LOCAL-WORK.md) ([model index](references/SA-WAVE27-MODEL-INDEX.csv)): 196 original editable GLBs, 340082 total triangle references, 1012/1012 static sampled geometry checks, 150 strict-clean, 46 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. False Bay picnic, Cape visual discovery, Jozi learning and maker rooftops, Durban heritage rail/craft and KZN Outer West recreation. Regional/source-aware art only, no runtime changes.
+
+[Waterside Life, Travel & Local Trade Wave 28](references/SA-WATERSIDE-TRAVEL-LOCAL-TRADE.md) ([model index](references/SA-WAVE28-MODEL-INDEX.csv)): 178 original editable GLBs, 376800 total triangle references, 799/799 static sampled geometry checks, 140 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Zandvlei, Strand, Gauteng interchange, City Deep, Inanda and Grey Street. Regional/source-aware art only, no runtime changes.
