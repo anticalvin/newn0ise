@@ -2,7 +2,9 @@
 // Invented: it is nobody's real floor plan, and it only has what a visitor sees. Pure (tools/station-test.mjs).
 export const HALL = { w: 24.5, d: 16.5, high: 3.7 }, STYLE = { capetown: 'cape', johannesburg: 'jozi', durban: 'durban' };
 /* each waiting room: size, and where you sit: x, z and the height of the seat. Measured from the middle of the model */
-export const CELLS = { sage: [4.1, 3.6, [-.9, .5, .43]], warm: [4.1, 3.6, [-.9, .5, .43]], blue: [4.1, 3.6, [-.9, .5, .43]], narrow: [3.3, 3.7, [-.5, .5, .42]], wide: [5.6, 3.3, [-1.35, -.95, .49]], shared: [4.3, 3.4, [-.6, .6, .49]] };
+export const CELLS = { sage: [4.1, 3.6, [-.9, .5, .43]], warm: [4.1, 3.6, [-.9, .5, .43]], blue: [4.1, 3.6, [-.9, .5, .43]] };
+/* where the barred leaf hangs in all three, and how far it swings out */
+export const GATE = { x: -.57, z: 1.555, open: -77 * Math.PI / 180 };
 export const cellOf = seed => { const k = Object.keys(CELLS); return k[Math.abs(seed) % k.length]; };
 const FRONT = 3.3;   // open floor in front of the waiting room: where the picture is taken from
 export const cellSize = k => ({ w: CELLS[k][0] + .3, d: CELLS[k][1] + FRONT });
@@ -17,5 +19,5 @@ export function hallPlan(P, W, D, style) {
   P.posts.desk = { x: desk, z: -6, yaw: 0, at: { x: desk, z: -3.3 } }; P.posts.guard = { x: s * 2.4, z: -6.6, yaw: 0 }; P.posts.clerk = { x: desk + 1.7, z: -6.1, yaw: .2 }; P.posts.out = { x: s * 3.4, z: -1.6 }; return P;
 }
 export function cellPlan(P, W, D, key) {
-  const [, d, [x, z, h]] = CELLS[key]; P.high = 2.75; inside(P, W, D); P.wall(-W / 2, D / 2, W / 2, D / 2, [[W / 2, .9, 'front']], { outer: true }); const Z = -D / 2 + d / 2 + .1; P.lamps.push([0, Z, 1.1]); P.things.push({ k: 'room-' + key, x: 0, z: Z, yaw: 0, w: W - .3, d, h: 2.6, room: 'ward', tone: .5, up: 0 }); P.seats.push({ x, z: Z + z, yaw: 0, h }); return P;
+  const [, d, [x, z, h]] = CELLS[key]; P.high = 2.75; inside(P, W, D); P.wall(-W / 2, D / 2, W / 2, D / 2, [], { outer: true }); const Z = -D / 2 + d / 2 + .1; P.lamps.push([0, Z, 1.1]); P.things.push({ k: 'room-' + key, x: 0, z: Z, yaw: 0, w: W - .3, d, h: 2.6, room: 'ward', tone: .5, up: 0 }); P.seats.push({ x, z: Z + z, yaw: 0, h }); P.gate = { x: GATE.x, z: Z + GATE.z }; return P;
 }
