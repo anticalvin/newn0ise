@@ -96,7 +96,7 @@ export const facadeFinish = `
   float grain = texture2D(uGrain,uv*.25).r-.5;
   diffuseColor.rgb *= 1.0+.22*grain;
   if(vFacade.z>0.0) {
-    int st=int(vStyle.x+.5); float sd=vStyle.y, BW=2.95;
+    int st=int(vStyle.x+.5); bool quiet=vStyle.y<-.5; float sd=quiet?vStyle.y+2.:vStyle.y, BW=2.95;
     float height = vWP.y-vBase, top = vFacade.z-height;
     float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=vFacade.z/rows;
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
@@ -119,7 +119,7 @@ export const facadeFinish = `
 ${WEAR_GLSL}
     vec3 wall=diffuseColor.rgb; float settle=smoothstep(.16,.62,px);
     if(uDetail>.5 && height>=0. && abs(vFacade.w)>.5){
-      bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
+      bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7&&!quiet, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
       // opening: half width, sill, head
       float hw=.72, lo=.95, hi=2.30, deep=.16, bars=2.; bool open=true;
       if(st==0){ hw=9.; lo=.92; hi=H-.62; deep=.22; bars=2.; }
