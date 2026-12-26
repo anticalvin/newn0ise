@@ -40092,9 +40092,276 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "180-cape-hospital-campus",
+      "file": "packs/180-cape-hospital-campus.zip",
+      "source": "180-cape-hospital-campus.zip",
+      "description": "Cape Valley complete master and ground-floor cutaway",
+      "validation": "2 native exact; 1704/1704 actual route probes, 1 strict clean and 1 cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1900716,
+      "sha256": "8d614c8401cc754a2a596a2dfa93e3265da2449b7502c12ab6394ae4e020f0fd",
+      "files": 17,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "city-hospitals-cape-master/models/CTM01-open-roof.glb",
+          "sha256": "a802435fd8224406a96066b4c696f0e27b60067aefbfa1caa2830090c864dec3",
+          "bytes": 3222060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-cape-master/models/CTM02-campus-complete.glb",
+          "sha256": "629e31fad41e06abc5376e24891f84ac16a19f07041e89f64584155937589b2c",
+          "bytes": 3824368,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "181-cape-hospital-exterior",
+      "file": "packs/181-cape-hospital-exterior.zip",
+      "source": "181-cape-hospital-exterior.zip",
+      "description": "Cape pavilion architecture, upper shell and 24-bay arrival",
+      "validation": "4 native exact; 496/496 geometry probes; no errors/degen. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 906949,
+      "sha256": "dd0c87fe3b9c3e6f40ae24e5f8f1380a79fadb23c4533954af81fa357c2e94d2",
+      "files": 36,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "city-hospitals-cape-exterior/models/CTE-BASE.glb",
+          "sha256": "4cb952e192222a165be829a8d1b2e63bc943438380eaf017b3c1662d9e1531b8",
+          "bytes": 477948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-cape-exterior/models/CTE-FULL.glb",
+          "sha256": "4dac6a30dcbc38d99ca197848490f1dc292ed0c4f57a453d9f752516d320d2c6",
+          "bytes": 1833948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-cape-exterior/models/CTE-SITE.glb",
+          "sha256": "448d5636ba20a298ab0ab5d0e7acfda72d13ab841e12e7fbf8aae7b9a8d9a371",
+          "bytes": 756636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-cape-exterior/models/CTE-UPPER.glb",
+          "sha256": "59293a72be6fe43ae3e31c8537c506c1da6862265a062e6680afec55beb687a6",
+          "bytes": 606844,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "182-cape-hospital-interior",
+      "file": "packs/182-cape-hospital-interior.zip",
+      "source": "182-cape-hospital-interior.zip",
+      "description": "Cape family public waiting, recovery and consultation art",
+      "validation": "1 native exact; 292/292 geometry probes; cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 643997,
+      "sha256": "b39b7059c6b6ccc58e47057ff03dedb8d8b30852c7e7884df4f9d3f5f94d2b35",
+      "files": 14,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "city-hospitals-cape-interior/models/cape-interior.glb",
+          "sha256": "deefa25d014305f832797f127b8f2eb1ea8fb6b271088516f30c3898d64b4897",
+          "bytes": 1977012,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "183-jozi-hospital-campus",
+      "file": "packs/183-jozi-hospital-campus.zip",
+      "source": "183-jozi-hospital-campus.zip",
+      "description": "Jozi City complete and open-roof campus masters",
+      "validation": "2 native exact; 1504/1504 actual route probes; strict clean. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1609519,
+      "sha256": "280e31b51b3589fc21a80f321d69b80355d1a150caffd177f13ee6f2f34f22f0",
+      "files": 17,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "city-hospitals-jozi-master/models/JXM01-open-roof.glb",
+          "sha256": "7ae138f8918977c55d684f56dcc8c3451516a2b248f70bde5eebebd9a2fec34e",
+          "bytes": 2138528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-jozi-master/models/JXM02-campus-complete.glb",
+          "sha256": "c71326f9b2e7b49fa3e48bfc6f83cd1a06c6d97af226110956e906269b19dcac",
+          "bytes": 3252780,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "184-jozi-hospital-exterior",
+      "file": "packs/184-jozi-hospital-exterior.zip",
+      "source": "184-jozi-hospital-exterior.zip",
+      "description": "Five-storey civic tower architecture and parking",
+      "validation": "4 native exact; 2096/2096 geometry probes; strict clean. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1257952,
+      "sha256": "e227a07af226c11a65565ca52bdbd5391563e163b56889330d12bec60fa27f69",
+      "files": 33,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "city-hospitals-jozi-exterior/models/JXE-FULL.glb",
+          "sha256": "fe69f555401521696a484d3f76543f1d3898906717b8774a8de9f7c902bc639f",
+          "bytes": 2087784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-jozi-exterior/models/JXE-PARKING.glb",
+          "sha256": "f0efe34e774e6adc2309f9ecd903b7018779015e3e80d3b1a0ad808b514284a9",
+          "bytes": 626284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-jozi-exterior/models/JXE-SHELL.glb",
+          "sha256": "a5ea2b5576d0a4e6e60ce6ae8f1c3fd6d4920726baa8cbc87fb38817a4895f4b",
+          "bytes": 349448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-jozi-exterior/models/JXE-UPPER.glb",
+          "sha256": "455f2e15417c11c5a92e4d39f1aa15b01abdfe977abd837a13c61ed8b5f0862c",
+          "bytes": 1119192,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "185-jozi-hospital-interior",
+      "file": "packs/185-jozi-hospital-interior.zip",
+      "source": "185-jozi-hospital-interior.zip",
+      "description": "City reception, lift vestibule, consultation and recovery art",
+      "validation": "1 native exact; 140/140 geometry probes; cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 458711,
+      "sha256": "4072e6565b97f42ac4101dbeccbe8ca380b292d0e76be63c3ae8fdcc48c85c27",
+      "files": 15,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "city-hospitals-jozi-interior/models/JXI-jozi-hospital-interior.glb",
+          "sha256": "cfdf2d5e828daaba9098535838284e8ff3ba240eab301524b702c1becf2ace7c",
+          "bytes": 1152296,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "186-durban-hospital-campus",
+      "file": "packs/186-durban-hospital-campus.zip",
+      "source": "186-durban-hospital-campus.zip",
+      "description": "Baylight complete and open-roof hospital campus",
+      "validation": "2 native exact; 1624/1624 actual route probes, 1 strict clean and 1 cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1498438,
+      "sha256": "ca81a8db6ed46738a3cb88fc549ef1470b2cb3233bcb32e302d685eb5247d611",
+      "files": 17,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "city-hospitals-durban-master/models/DXM01-open-roof.glb",
+          "sha256": "e2f8544997d21b9589c7b09d2353445376c36245e890eff6e516124732ce5d3b",
+          "bytes": 2603932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-durban-master/models/DXM02-campus-complete.glb",
+          "sha256": "cf4d00a8c892219f84f171c93216b474327c777fa98ebe42f5cee7b91336bf90",
+          "bytes": 2938756,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "187-durban-hospital-exterior",
+      "file": "packs/187-durban-hospital-exterior.zip",
+      "source": "187-durban-hospital-exterior.zip",
+      "description": "Coastal stepped canopy and parking, floor and shell",
+      "validation": "5 native exact; 151/151 geometry probes, 4 components strict clean and 1 cosmetic THIN_WALL. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1040780,
+      "sha256": "91b5389c047e503e7158ea148232c89deae88f29d3ff79302409eb2bf390cc1c",
+      "files": 39,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "city-hospitals-durban-exterior/floor.glb",
+          "sha256": "c3846d05ef897240ca0e2676188bc9bb6400a057dfa94b34accbddb808bcf01e",
+          "bytes": 1732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-durban-exterior/full.glb",
+          "sha256": "505f65e3a996a31307c862438274664d29f00731661384314e118e9832c09773",
+          "bytes": 1659800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-durban-exterior/parking.glb",
+          "sha256": "99544efbe15e1037f57406514039b1206576b7df22928d001ec4ecf6795278f7",
+          "bytes": 593400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-durban-exterior/shell.glb",
+          "sha256": "7b5331a67b06c1cbb83a0e07cb322f45df6328dbd45a8fb8ba10c2a7719466c5",
+          "bytes": 733092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "city-hospitals-durban-exterior/upper.glb",
+          "sha256": "a8b26d2c372a3fe8c1858d432baee375e0ee6a6b41b6d905728004ff1fee2819",
+          "bytes": 338188,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "188-durban-hospital-interior",
+      "file": "packs/188-durban-hospital-interior.zip",
+      "source": "188-durban-hospital-interior.zip",
+      "description": "Coastal furnished public interior and recovery zones",
+      "validation": "1 native exact; 210/210 geometry probes; strict clean. No compiler errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 509701,
+      "sha256": "c1ba768ba5b54e783daef2049ec06c539a1eb350cd1a9490cf9c1ede6a885fa5",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "city-hospitals-durban-interior/models/DXI-durban-interior.glb",
+          "sha256": "19442e1b9ab467379c634ca85a54164e44929f07e8622d60c238c96700d65c93",
+          "bytes": 1279652,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 6168,
+  "glbTotal": 6190,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

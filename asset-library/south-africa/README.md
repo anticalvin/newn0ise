@@ -211,8 +211,17 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [177-ridge-hospital-wards](packs/177-ridge-hospital-wards.zip) | Six-bed ward and recovery zone | 1 |
 | [178-ridge-hospital-recovery](packs/178-ridge-hospital-recovery.zip) | Fictional examination and recovery room visual area | 1 |
 | [179-ridge-hospital-details](packs/179-ridge-hospital-details.zip) | Staff appearance studies and public-facing furniture/wayfinding | 10 |
+| [180-cape-hospital-campus](packs/180-cape-hospital-campus.zip) | Cape Valley complete master and ground-floor cutaway | 2 |
+| [181-cape-hospital-exterior](packs/181-cape-hospital-exterior.zip) | Cape pavilion architecture, upper shell and 24-bay arrival | 4 |
+| [182-cape-hospital-interior](packs/182-cape-hospital-interior.zip) | Cape family public waiting, recovery and consultation art | 1 |
+| [183-jozi-hospital-campus](packs/183-jozi-hospital-campus.zip) | Jozi City complete and open-roof campus masters | 2 |
+| [184-jozi-hospital-exterior](packs/184-jozi-hospital-exterior.zip) | Five-storey civic tower architecture and parking | 4 |
+| [185-jozi-hospital-interior](packs/185-jozi-hospital-interior.zip) | City reception, lift vestibule, consultation and recovery art | 1 |
+| [186-durban-hospital-campus](packs/186-durban-hospital-campus.zip) | Baylight complete and open-roof hospital campus | 2 |
+| [187-durban-hospital-exterior](packs/187-durban-hospital-exterior.zip) | Coastal stepped canopy and parking, floor and shell | 5 |
+| [188-durban-hospital-interior](packs/188-durban-hospital-interior.zip) | Coastal furnished public interior and recovery zones | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6168 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6190 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -297,3 +306,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Hospital World Art Wave 25C](references/SA-HOSPITAL-WORLD-ART.md) and [model index](references/SA-WAVE25C-MODEL-INDEX.csv) add 194 original editable GLBs from six packs: hospital exteriors, public reception and circulation, ward art, emergency-room visual art, nonfunctional diagnostic/clinic props and fictional connected recovery/public floor cutaways. Source-linked existing rescue/KO path, stable door destination and no repeat charges; preserve public place protections and actual terrain. Art-only, not medical operations or runtime integration.
 
 [Ridge Hospital Campus Hero Wave 25D](references/SA-RIDGE-HOSPITAL-CAMPUS.md) ([model index](references/SA-WAVE25D-MODEL-INDEX.csv)) adds 21 original editable GLBs in seven packs, including one complete three-storey hospital shell with sixteen-bay parking, landscaped public approach, furnished ground-level reception, waiting and recovery/wards, open-roof and ground-floor cutaways, modular matching assets and medical-role visual studies. 4,622 sampled geometry probes across master and component outputs; exact native re-exports and no errors/degen. Static art only. Integrate existing health POI, rescue/KO and protected public venue systems; upper floors are architectural shells, not fitted rooms. Do not duplicate master and module meshes. Existing cars and staff placement samples are optional preview references, not baked characters/vehicles.
+
+[Three City Hospitals Wave 25E](references/SA-THREE-CITY-HOSPITALS.md) ([model index](references/SA-WAVE25E-MODEL-INDEX.csv)): 22 original editable GLBs across nine packs, three distinctive fictional campuses and matching open-roof masters, modular components and furnished ground floors. Regionally inspired Cape Valley, Jozi City and Baylight; 8,217 sampled geometry probes and exact native re-exports; design-time art only. Upper levels unfurnished architecture; actual rescue, collision, navigation and spawn integration remains code-agent work.
