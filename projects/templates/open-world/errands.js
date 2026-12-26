@@ -56,7 +56,7 @@ export class Errands {
     if (k === 'wait') return this.l.rides.ask(null);
     if (k === 'tip' || k === 'guard') { if (!this.d.spend(k === 'tip' ? 10 : 5)) return; const l = k === 'tip' ? BUSK : GUARD; return w.say('“' + l[Math.floor(h1(seed, this.stats.played++, 511) * l.length)] + '”', 4200); }
     if (k === 'drink') return this.sell('Cold drink', 14); if (k === 'braai') return this.sell(h1(seed, this.log.day, 513) > .5 ? 'Boerewors roll' : 'Pap and wors', 35);
-    if (k === 'scrap') { const l = this.loot(), sum = l.reduce((a, i) => a + scrapPrice(i), 0); return sh.talk('Scrap dealer', 'No questions', l.length ? `I can see ${l.length === 1 ? 'one thing' : l.length + ' things'} in that bag I would take. Cash, now, and we never met.` : 'Nothing in the bag? Come back when there is. I buy what people find.', [...(l.length ? [['life:spot:sell', 'Sell the lot', 'R ' + sum]] : []), ['close', 'Not today']]); }
+    if (k === 'scrap') { const l = this.loot(), sum = l.reduce((a, i) => a + scrapPrice(i), 0); return sh.talk('Scrap dealer', 'No questions', l.length ? `I can see ${l.length === 1 ? 'one thing' : l.length + ' things'} I would take. Cash, now, and we never met.` : 'Nothing for me? Come back when there is. I buy what people find.', [...(l.length ? [['life:spot:sell', 'Sell the lot', 'R ' + sum]] : []), ['close', 'Not today']]); }
     if (k === 'domino') return sh.talk('Domino table', 'Lunch break', 'Four of us and one box. Winner gets a cold drink, loser buys nothing, we are not animals. Which end?', [['life:spot:domino:0', 'Play the six'], ['life:spot:domino:1', 'Play the blank'], ['life:spot:domino:2', 'Knock'], ['close', 'Just watching']]);
     if (k === 'wash') return sh.talk('Car wash', 'Buckets and pride', 'We are short a pair of hands. Keep the rhythm, wipe when the ring is full, and you get paid by the panel.', [['life:spot:wash', 'Work a car'], ['close', 'Not now']]);
     if (k === 'haircut') return sh.talk('Street barber', 'One chair, one mirror', 'Sit. Do not move. Do not look worried, it makes the line crooked.', [['life:spot:cut:fade', 'Short fade', 'R 60'], ['life:spot:cut:crop', 'Crop', 'R 60'], ['life:spot:cut:shave', 'All off', 'R 40'], ['close', 'Leave it']]);
@@ -65,7 +65,8 @@ export class Errands {
   /* a real ball at a real hoop (ball.js): five throws, paid once */
   hoops(s) { this.stats.played++; this.w.ball.play(s, (hits, n) => { if (n < 5) return this.w.say('You walk off', 1600); const G = GAME.hoops, pay = hits === n ? G[4] : 0; if (pay) { this.l.pay(pay); this.l.event = 'game'; } this.w.say(`${hits} of ${n}` + (pay ? ` · R ${pay}` : hits > 2 ? ' · not bad' : ' · they have seen worse'), 3200); this.l.save(); }); }
   sell(name, n) { const d = this.d; if (!d.fits(name)) return this.w.say('Your hands and your bag are full', 2400); if (d.spend(n)) d.give(name); }
-  loot() { return this.d.goods.in('bag').filter(i => GOODS[i.def]); }
+  /* what is in the bag, and in the boot when the car is standing here too */
+  loot() { return [...this.d.goods.in('bag'), ...(this.l.haul.nearCar(30) ? this.d.goods.in('car') : [])].filter(i => GOODS[i.def]); }
   gain(h, by) { const w = this.w, got = []; for (const def of h.goods) if (this.d.goods.add(def, { by, cond: Math.floor(h1(def.length, h.cash, 517) * COND.length), place: w.shell.place?.() })) got.push(GOODS[def][0].toLowerCase()); else w.say('Your bag is full', 2400); if (h.cash) { this.l.pay(h.cash); got.push('R ' + h.cash); } this.stats.found += got.length; w.say(got.length ? 'You found ' + got.join(' and ') : 'Nothing but packaging', 3000); }
   act(a) {
     const [k, v] = a.split(':'), w = this.w, s = this.at; w.play.close(); if (!s) return; const me = w.walker; if (Math.hypot(s.x - me.x, s.z - me.z) > 16) return;

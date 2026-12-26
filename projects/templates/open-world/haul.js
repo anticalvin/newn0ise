@@ -1,7 +1,7 @@
 // What makes a break-in a job with a beginning and an end: big things you carry out in both arms and put in a car, a card at the end that says how it went, and a name you make by being quiet.
 // A clean job is one where nobody in the house knew, no alarm rang and nobody is looking for you. The rules are pure (tools/haul-test.mjs); no word here about how any of it is really done.
 import * as THREE from 'three';
-import { GOODS } from './goods.js';
+import { GOODS, bootOf } from './goods.js';
 import { goodMesh } from './belongings.js';
 import { h1 } from './stalls.js';
 
@@ -44,11 +44,13 @@ export class Haul {
   }
   clear() { const q = this.lying; if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); this.lying = null; }
   /* into the car: from now on it is one of your things, and Stoep Market will sell it */
-  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const it = this.l.daily.goods.add(o.def, { by: 'took', cond: 2, place: w.shell.place?.() }); if (!it) { this.on = o; this.l.group.add(o.mesh); w.say('Your bag and the car are full. Sell something first', 3000); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${o.def === 'laptop' ? 'in your bag' : 'loaded'} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
+  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const G = this.l.daily.goods, boot = this.nearCar(), to = { by: 'took', cond: 2, place: w.shell.place?.() }, it = boot && G.add(o.def, { ...to, at: 'car' }) || (o.def === 'laptop' || !boot) && G.add(o.def, to) || null; if (!it) { this.on = o; this.l.group.add(o.mesh); w.say(boot ? `The boot is full: ${G.load} of ${G.cap}. Sell something, or come back with a bigger car` : 'Your bag is full. Put something in the car first', 3400); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${it.at === 'bag' ? 'in your bag' : `in the boot, ${G.load} of ${G.cap}`} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
+  /* is the car you drive right here, or are you in it? */
+  nearCar(r = 3.8) { const w = this.w, c = w.car, me = w.walker; this.l.daily.goods.cap = bootOf(c.clsId); return w.driving || !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < r; }
   /* E while your arms are full, or beside something you put down */
   aim() {
     const w = this.w, me = w.walker; if (w.driving) return null;
-    if (this.on) { const c = w.car, near = !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < 3.8; return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? 'Put it in the car' : 'Put it down' , ...(this.on.def === 'laptop' && !near ? { do: 'load', text: 'Put it in your bag' } : {}) }; }
+    if (this.on) { const near = this.nearCar(), fits = near && this.l.daily.goods.fits(this.on.def); return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? fits ? 'Put it in the car' : 'The boot is full' : 'Put it down' , ...(this.on.def === 'laptop' && !near ? { do: 'load', text: 'Put it in your bag' } : {}) }; }
     const q = this.lying; if (q && (q.home || null) === (w.home || null) && Math.hypot(q.x - me.x, q.z - me.z) < 1.7 && Math.abs(q.y - me.y) < 1.6) return { kind: 'haul', do: 'again', text: 'Pick up the ' + GOODS[q.def][0].toLowerCase() }; return null;
   }
   use(t) { if (t.do === 'load') return this.load(); if (t.do === 'drop') return this.drop(); const q = this.lying; if (q) { this.clear(); this.lift(q.from, q.def); } }
