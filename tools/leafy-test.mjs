@@ -1,0 +1,7 @@
+// Leaves on the packed shrubs (leafy.js).
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+import { leafy, eggs } from '../projects/templates/open-world/leafy.js';
+const model = (geo, rgb) => { const g = geo.index ? geo : geo.clone(), n = g.attributes.position.count, c = new Uint16Array(n * 3); for (let i = 0; i < n * 3; i++) c[i] = rgb[i % 3]; return { p: g.attributes.position.array, n: g.attributes.normal.array, c, i: g.index ? g.index.array : Uint16Array.from({ length: n }, (_, i) => i) }; };
+const GREEN = [6000, 14000, 5000];
+test('a green egg gets leaves, and stays about its own size', () => { const g = model(new THREE.SphereGeometry(.5, 12, 8), GREEN), q = leafy(g, 'shrub'); assert.equal(eggs(g).length, 1); assert.ok(q.i.length > g.i.length + 200); let far = 0; for (let i = 0; i < q.p.length; i += 3) far = Math.max(far, Math.hypot(q.p[i], q.p[i + 1], q.p[i + 2])); assert.ok(far > .5 && far < .75, 'reach ' + far); assert.ok(q.i.every(i => i * 3 < q.p.length)); assert.ok([...q.n].every(Number.isFinite)); assert.deepEqual([...leafy(g, 'shrub').p], [...q.p], 'the same every time'); });
+test('boxes, brown things, bags and bins are left alone', () => { const box = model(new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), GREEN), brown = model(new THREE.SphereGeometry(.5, 12, 8), [9000, 7000, 4000]), egg = model(new THREE.SphereGeometry(.5, 12, 8), GREEN); assert.equal(leafy(box, 'x'), box); assert.equal(leafy(brown, 'x'), brown); assert.equal(leafy(egg, 'CR01-full-black-refuse'), egg); });
