@@ -1344,3 +1344,6 @@ dialog.modal h2{font-size:20px;letter-spacing:-.015em}
 .svg-preflight-list { margin:0; padding:0 0 0 22px; max-height:min(36dvh,320px); overflow:auto; overflow-wrap:anywhere; }
 .svg-preflight-list li { margin:4px 0; }
 .svg-preflight button { min-height:44px; }
+
+/* phones: the canvas runs under the header, so the ghost gets the same surface as the other controls and stays visible on white */
+@media(max-width:680px){.app .top a.brand{width:44px;height:44px;min-height:44px;margin:0;border-radius:50%;background:#2b2b2dee;color:#fff;align-items:center}.app .top a.brand::before{width:28px;height:28px}}

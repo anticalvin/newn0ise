@@ -18,6 +18,7 @@
 .nlib-card:focus-within{outline:2px solid var(--n-acc,#e9dfcb);outline-offset:2px}
 .nlib-art{aspect-ratio:4/3;display:grid;place-items:center;background:#0c0b0b;border:0;padding:0;cursor:pointer;color:var(--n-mute,#aeaaa4);font:600 28px var(--f-display,system-ui)}
 .nlib-art img{width:100%;height:100%;object-fit:cover;display:block}
+@media(pointer:coarse){.nlib-tabs button,.nlib-bar input[type=search]{min-height:44px}.nlib-tabs button{min-width:52px;font-size:13px}.nlib-bar input[type=search]{font-size:16px}}
 .nlib-meta{display:flex;align-items:center;gap:6px;padding:8px 6px 8px 10px;min-height:44px}
 .nlib-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .nlib-sub{display:block;color:var(--n-dim,#8b8782);font:500 10.5px var(--f-mono,ui-monospace,monospace);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -7,8 +7,8 @@ if(cv&&stage){
   const cam=()=>D.body.hasAttribute('data-cam');
   const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const bar=D.createElement('div');bar.className='fxi-tools';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Inspect');
-  bar.innerHTML=`<button type="button" class="fxi-b" id="fxiHist" aria-pressed="false" data-tip="Histogram" aria-keyshortcuts="I">${ic('<path d="M4 20V10M9 20V4M14 20v-8M19 20v-5"/>')}</button>`+
-    `<button type="button" class="fxi-b" id="fxiLoupe" aria-pressed="false" data-tip="Loupe: look at single pixels" aria-keyshortcuts="L">${ic('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5M10.5 8v5M8 10.5h5"/>')}</button>`+
+  bar.innerHTML=`<button type="button" class="fxi-b" id="fxiHist" aria-label="Histogram" aria-pressed="false" data-tip="Histogram" aria-keyshortcuts="I">${ic('<path d="M4 20V10M9 20V4M14 20v-8M19 20v-5"/>')}</button>`+
+    `<button type="button" class="fxi-b" id="fxiLoupe" aria-label="Loupe" aria-pressed="false" data-tip="Loupe: look at single pixels" aria-keyshortcuts="L">${ic('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5M10.5 8v5M8 10.5h5"/>')}</button>`+
     `<button type="button" class="fxi-z" id="fxiZoom" data-tip="Zoom (Ctrl or Cmd + wheel). Click to fit" aria-keyshortcuts="0">100%</button>`;
   stage.append(bar);
   const hist=D.createElement('canvas');hist.className='fxi-hist';hist.width=256;hist.height=96;hist.hidden=true;hist.setAttribute('aria-label','Histogram');stage.append(hist);

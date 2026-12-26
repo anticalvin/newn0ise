@@ -91,3 +91,11 @@
 #lab #vector-actions button{min-width:0;padding-inline:4px;flex-direction:column;gap:3px}
 @media(max-width:380px){#lab #vector-actions button{font-size:12px}}
 .lab-gal-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent)}.lab-gal-chips::-webkit-scrollbar{display:none}.lab-gal-chip{flex:none;min-height:40px;white-space:nowrap}.lab-gal-chip[aria-selected="true"]{background:var(--ink,#fff);color:var(--bg,#000)}
+/* phones: one toolbar row. The menu used to wrap onto a line of its own and took 45px from the sketch */
+@media(max-width:560px){
+ #lab .widebar{display:flex;flex-wrap:nowrap;gap:4px}
+ #lab .widebar .lab-word,#lab .widebar .desk-title,#lab .widebar .desk-src{display:none}
+ #lab .widebar .actions{display:flex;flex:1;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+ #lab .widebar #pause,#lab .widebar #lab-menu{margin:0;flex:none;width:44px;min-width:44px}
+ #lab .lab-modes button,#lab .lab-play button{padding-inline:clamp(7px,2.4vw,14px)}
+}
