@@ -1,5 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171b1d"><title>Mzanzi | n0ise</title><link rel="stylesheet" href="ui/mzanzi.css"></head><body>
-<main class="mz"><header><a href="core.html" class="back">‹ Core</a><span>n0ise games • South Africa</span></header><div class="hero"><p class="kicker">ONE COUNTRY. MANY LIVES.</p><h1>MZANZI<span>.</span></h1><p>Choose your own way through a living South Africa.</p></div>
-<form id="launch"><fieldset><legend>01 / Choose how to play</legend><div class="cards modes"><label><input type="radio" name="mode" value="story" checked><strong>Story</strong><small>Meet the cast, follow the cities' stories.</small></label><label><input type="radio" name="mode" value="roam"><strong>Roam</strong><small>Explore at your own pace. Local progress.</small></label><label><input type="radio" name="mode" value="online"><strong>Online</strong><small>Account required · private lobby preview.</small></label></div></fieldset>
-<fieldset><legend>02 / Choose your character</legend><div class="cards chars"><label><input type="radio" name="kind" value="sienna" checked><strong>Sienna</strong><small>Original character</small></label><label><input type="radio" name="kind" value="male"><strong>Jules</strong><small>Original character</small></label><label><input type="radio" name="kind" value="custom"><strong>Your character</strong><small id="custom-status">Use the existing Character studio</small></label></div><button id="builder" type="button" class="secondary">Open Character Builder</button><label class="name">Name <input id="name" name="name" maxlength="40" required value="Sienna" autocomplete="off"></label></fieldset>
-<fieldset><legend>03 / Choose your starting city</legend><div class="cards cities"><label><input type="radio" name="city" value="joburg"><strong>Jozi</strong><small>Johannesburg</small></label><label><input type="radio" name="city" value="cape-town" checked><strong>Cape Town</strong><small>Mountain & ocean</small></label><label><input type="radio" name="city" value="durban"><strong>Durban</strong><small>Indian Ocean coast</small></label></div></fieldset><div class="actions"><button class="primary" id="play" type="submit">Enter Story</button><button id="resume" type="button" class="secondary">Continue existing local game</button></div><p id="status" role="status" aria-live="polite">Story and Roam use the existing local save. Selecting a city changes your arrival, not your progress.</p></form><footer>MZANZI / AN ORIGINAL n0ise WORLD · ALPHA</footer></main><script type="module" src="ui/mzanzi.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>MZANZI | n0ise</title>
+  <link rel="stylesheet" href="ui/tokens.css">
+  <link rel="stylesheet" href="ui/mzanzi.css">
+</head>
+<body>
+<main class="mz" data-city="cape-town">
+  <header class="mz-header">
+    <a href="core.html" class="mz-back" aria-label="Back to Core"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></a>
+    <a class="mz-home" href="hub.html" aria-label="n0ise home">n0ise<span class="mz-divider"></span><span>Original worlds</span></a>
+    <span class="mz-release">Alpha</span>
+  </header>
+  <div class="mz-layout">
+    <section class="mz-visual" aria-label="MZANZI">
+      <h1 class="mz-brand"><img src="assets/brand/mzanzi-blacktop-v2.svg" alt="MZANZI" width="1200" height="400"></h1>
+      <figure class="mz-art">
+        <div class="mz-landscape">
+          <img class="mz-city-art" data-city="cape-town" src="assets/brand/mzanzi-cape-town.svg" alt="" width="900" height="720" fetchpriority="high">
+          <img class="mz-city-art" data-city="joburg" src="assets/brand/mzanzi-joburg.svg" alt="" width="900" height="720">
+          <img class="mz-city-art" data-city="durban" src="assets/brand/mzanzi-durban.svg" alt="" width="900" height="720">
+        </div>
+        <figcaption><span><span class="mz-location-dot" aria-hidden="true"></span><strong id="city-name">Cape Town</strong></span><span>South Africa <span id="city-coordinate">33°55′ S</span></span></figcaption>
+      </figure>
+    </section>
+    <section class="mz-panel" aria-labelledby="launch-title">
+      <div class="mz-panel-intro"><p class="mz-eyebrow">South Africa</p><h2 id="launch-title">Start playing.</h2><p>Choose your mode, character and starting city.</p></div>
+      <form id="launch">
+        <fieldset>
+          <legend>Mode</legend>
+          <div class="mz-segments modes">
+            <label><input type="radio" name="mode" value="story" checked><span>Story</span></label>
+            <label><input type="radio" name="mode" value="roam"><span>Roam</span></label>
+            <label><input type="radio" name="mode" value="online"><span>Online</span></label>
+          </div>
+          <p class="mz-note" id="mode-note">Follow the story across the cities.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Character</legend>
+          <div class="mz-segments chars">
+            <label><input type="radio" name="kind" value="sienna" checked><span>Sienna</span></label>
+            <label><input type="radio" name="kind" value="male"><span>Jules</span></label>
+            <label><input type="radio" name="kind" value="custom"><span>Custom</span></label>
+          </div>
+          <div class="mz-character-builder" id="custom-options" hidden>
+            <span id="custom-status">Use Character Builder to create your look.</span>
+            <button id="builder" type="button" class="mz-secondary" hidden>Open Character Builder <span aria-hidden="true">↗</span></button>
+          </div>
+          <label class="mz-name" for="name"><span>Name</span><input id="name" name="name" maxlength="40" required value="Sienna" autocomplete="off" placeholder="Enter a name"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Starting city</legend>
+          <div class="mz-segments cities">
+            <label><input type="radio" name="city" value="joburg"><span>Jozi</span></label>
+            <label><input type="radio" name="city" value="cape-town" checked><span>Cape Town</span></label>
+            <label><input type="radio" name="city" value="durban"><span>Durban</span></label>
+          </div>
+        </fieldset>
+        <div class="mz-actions">
+          <button class="mz-primary" id="play" type="submit">Enter Story</button>
+          <button id="resume" type="button" class="mz-secondary">Resume local game</button>
+        </div>
+        <p class="mz-note mz-save-note" id="save-note">Story and Roam share your local save. The starting city changes your arrival, not your progress.</p>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div>
+</main>
+<script type="module" src="ui/mzanzi.js"></script>
+</body>
+</html>
