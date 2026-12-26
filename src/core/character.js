@@ -293,13 +293,13 @@ export class Character {
     //      the elbow folds a touch as the arm comes forward, and nothing is held. They only go rigid (the old fixed pose) while carrying a gun, aiming, blocking or in a fight stance. ----
     const snA = gl > 0.01 && this.gait ? (this.gait.armDrive ?? this.gait.sn) : sn, dA = gl > 0.01 && this.gait ? 1 : dirS;
     const AS = this.as || (this.as = new Float32Array(12)), armAmp = amp * (0.86 + 0.12 * gl) * (0.4 + 0.6 * Math.abs(fw)), hold = [this.handedness === 'right' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0, this.handedness === 'left' && this.gun || s.blocking || s.stance > 0.2 ? 1 : 0];
-    const up = sstep((sp - 2.3) / 1);   // from a jog on, the elbows are bent and stay bent: only the shoulder swings
+    const up = sstep((sp - 2.3) / 1);   // from a jog on
     this.rig = this.rig || [0, 0]; for (let i = 0; i < 2; i++) this.rig[i] += (hold[i] - this.rig[i]) * Math.min(1, dt * 9);
     for (let i = 0; i < 2; i++) {
       const sg = i === 0 ? 1 : -1, o = i * 6, fwdSwing = snA * sg * dA;                         // R arm swings with the left leg
-      const tx = -snA * armAmp * sg * dA * (0.9 - .22 * up) + 0.05 + .1 * up + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 + 0.06 * Math.min(1, rn * 1.5) * k - 0.03 * Math.abs(sn) * k * (1 - rn)) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k * (1 - up) + 1.42 * up) + br * 0.01;   // running: elbows folded to about a right angle, hands swinging straight ahead
+      const tx = -snA * armAmp * sg * dA * 0.9 + 0.05 + Math.sin(this.t * 0.9 + i * 2) * 0.03 * idle, tz = sg * (-0.1 + 0.06 * Math.min(1, rn * 1.5) * k - 0.03 * Math.abs(sn) * k * (1 - rn)) - sway * sg * 0.025 * idle - side * 0.12 * sg, te = -(0.14 + 0.26 * Math.max(0, fwdSwing + .12) * k + 0.5 * up) + br * 0.01;   // running: the arms hang loose and swing from the shoulder, elbows soft
       const sub = Math.max(1, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.1) / sub;
-      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = lerp(j === 2 ? .58 : .62, 1, up); AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
+      for (let q = 0; q < sub; q++) for (let j = 0; j < 3; j++) { const t = j === 0 ? tx : j === 1 ? tz : te, w = (j === 2 ? 11.5 : 15) + rn * 7, zeta = j === 2 ? .58 : .62; AS[o + j * 2 + 1] += (w * w * (t - AS[o + j * 2]) - 2 * zeta * w * AS[o + j * 2 + 1]) * h; AS[o + j * 2] += AS[o + j * 2 + 1] * h; }
       const rw = this.rig[i], rx = -snA * Math.min(0.5, amp * 0.95 * (0.4 + 0.6 * Math.abs(fw))) * sg * dA * 0.3 + 0.04, re = -(0.28 + 0.6 * rn) * k - 0.12;   // rigid pose: small swing, fixed elbow
       const nm = i === 0 ? 'R' : 'L';
       if (this.gun && (this.handedness === 'right') === (i === 0)) {

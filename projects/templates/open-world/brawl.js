@@ -129,7 +129,7 @@ export class Brawl {
     const r = this.arsenal.fire(); if (r === 'empty') { this.w.say(this.arsenal.state && this.arsenal.state.reserve > 0 ? 'Reloading…' : 'Out of ammo · B spawns another gun', 1200); return; } if (r !== 'fired') return;
     const W = this.w, cam = W.a.camera, p = W.walker, D = this.def(this.weapon), ox = W.origin.x, oz = W.origin.z; cam.getWorldDirection(this.dir); const aim = this.dir.clone();
     const bloom=this.recoil*D.steady, k=W.aim.in[0]; lean(aim, this.marks(cam.position), k, D.range); W.aim.shot(this.weapon, D.steady * (D.kick || 1));
-    p.yaw = Math.atan2(aim.x, aim.z); this.stance = 2; this.recoil = 1; this.stats.shots++;
+    p.yaw = Math.atan2(aim.x, aim.z); this.stance = 2; this.recoil = 1; this.stats.shots++; this.shotT = W.sim.time;
     // trace from the camera (so you hit what the mark covers), in region metres; start past the player
     const o = new THREE.Vector3(cam.position.x + ox, cam.position.y, cam.position.z + oz), start = Math.max(.6, cam.position.distanceTo(new THREE.Vector3(p.x - ox, p.y + 1.4, p.z - oz)) - 0.3);
     const ch = W.a.character, mz = new THREE.Vector3(); if (ch && ch.gun && ch.muzzleWorld) ch.muzzleWorld(mz); else mz.set(p.x - ox, p.y + 1.4, p.z - oz);

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { LIVELY, seatOf } from './sim.js';
 import { gait } from './vitals.js';
 import { fold } from './seats.js';
+import { shiftFall } from '../../../src/core/soma/fall.js';
 import { dress, lookOf, tagOf, WORN } from './looks.js';
 const SKIN = [0xb98363, 0x8d5a3c, 0x6b4430, 0xd2a07c, 0x4e3324], HAIR = [0x1a120d, 0x2a1d14, 0x0c0a09, 0x3a2a1c], TOP = [0x7d2f2a, 0x2d3b4a, 0xd9d2c6, 0x3f5a3c, 0xc9a24a, 0x1f2933, 0xa44a3f, 0x5b6f86, 0xe7e1d4, 0x6a4a7a], BOT = [0x1e2024, 0x2c3340, 0x4a4036, 0x15171a, 0x3b4a5c];
 const h32 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -26,28 +27,33 @@ export class WorldRig {
   constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
   enter() {
-    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
+    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
     T.hAt = (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z);
     if (a.phys) { a.phys.noHf = true; if (a.phys.ready) { try { a.phys.buildHeightfield(); } catch (e) { void e; } } }
   }
   leave() {
-    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; this.clear();
+    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; if (a.combat) { a.combat.turns = 2; a.combat.calm = 1; } this.clear();
     if (this.hadOwn) T.hAt = this.origH; else delete T.hAt;
     const P = a.phys; if (P) { if (this.floor && P.world) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } } this.floor = null; P.noHf = false; if (P.ready) { try { P.buildHeightfield(); P.refreshQueries(); } catch (e) { void e; } } }
   }
   clear() { for (const [id, ac] of this.map) { const s = this.w.sim.actors.get(id); if (s) { s.rig = null; } this.w.a.combat.remove(ac); } this.map.clear(); }
-  /* officers, crews and anybody else with a mind of their own: walls, fences and parked police cars stop them as they stop you. Whoever started inside a building (a gym, a bank, a house) is left alone until they have come out of it. */
-  walls(ac){
-    const w=this.w;if(ac.isPlayer||ac.civilian||!(ac.brain||ac.sentry))return;
-    const x=ac.pos.x+w.origin.x,z=ac.pos.z+w.origin.z,rad=.3;
-    if(!w.bi.inside(x,z))ac.outside=true;else if(!ac.outside)return;
-    const r=w.bi.resolve(x,z,rad,null,ac.pos.y),k=ac.wallK||={x:1e9,z:0,t:0,l:[]};
-    if(Math.abs(k.x-x)+Math.abs(k.z-z)>1.5||w.frameN-k.t>40){k.x=x;k.z=z;k.t=w.frameN;k.l=w.life.boxes(x,z);}
-    let X=r.moved?r.x:x,Z=r.moved?r.z:z;
-    for(const b of k.l){const o=boxPush(X,Z,rad,b,ac.pos.y);if(o&&Math.hypot(o.x-X,o.z-Z)<.75){X=o.x;Z=o.z;}}
-    if(X!==x||Z!==z){const q=w.bi.resolve(X,Z,rad*.8,null,ac.pos.y);X=q.x;Z=q.z;}
-    if(w.bi.inside(X,Z)){if(ac.dry&&Math.hypot(ac.dry.x-X,ac.dry.z-Z)<3){X=ac.dry.x;Z=ac.dry.z;}}else{const D=ac.dry||={x:0,z:0};D.x=X;D.z=Z;}   /* squeezed between a car and a wall: back to where there was room */
-    if(X!==x||Z!==z){ac.pos.x+=X-x;ac.pos.z+=Z-z;if(w.a.phys?.ready)w.a.phys.teleport(ac);}
+  /* Officers, crews, and anybody who has been hit: walls, fences and parked police cars stop them as they stop you, on their feet or thrown. People on their rounds keep to the pavement by themselves.
+     Whoever started inside a building (a gym, a bank, a house) is left alone until they have come out of it; the people of a house have indoors.js. */
+  walls(ac) {
+    const w = this.w; if (ac.isPlayer || ac.housed || ac.frozen || ac.guided && ac.state === 'free' && !ac.fall || !(ac.brain || ac.sentry || this.map.get(ac.simId) === ac)) return;
+    const p = ac.fall ? ac.fall.rig.parts.pelvis.translation() : ac.pos, x = p.x + w.origin.x, z = p.z + w.origin.z, y = ac.pos.y, rad = ac.fall ? .22 : .3, D = ac.dry, at = w.bi.inside(x, z);
+    if (!at) ac.outside = true; else if (!ac.outside) return;
+    let X = x, Z = z; const from = D ? Math.hypot(D.x - x, D.z - z) : 1e9;
+    /* through a wall, or a whole hut, between one step and the next: back to the side they came from */
+    if (from < 4) { let cut = !!at && y < at.top; for (let i = 1, n = Math.ceil(from / .25); i < n && !cut; i++) { const q = w.bi.inside(D.x + (x - D.x) * i / n, D.z + (z - D.z) * i / n); cut = !!q && y < q.top; } if (cut) { X = D.x; Z = D.z; for (const [a, b] of [[x, D.z], [D.x, z]]) if (!w.bi.inside(a, b) && Math.hypot(a - D.x, b - D.z) < .3) { X = a; Z = b; break; } } }
+    const k = ac.wallK ||= { x: 1e9, z: 0, t: 0, l: [] }; if (Math.abs(k.x - X) + Math.abs(k.z - Z) > 1.5 || w.frameN - k.t > 40) { k.x = X; k.z = Z; k.t = w.frameN; k.l = w.life.boxes(X, Z); }
+    const r = w.bi.resolve(X, Z, rad, null, y); X = r.x; Z = r.z; if (!ac.fall) for (const b of k.l) { const o = boxPush(X, Z, rad, b, y); if (o && Math.hypot(o.x - X, o.z - Z) < .75) { X = o.x; Z = o.z; } }
+    if (X !== r.x || Z !== r.z) { const q = w.bi.resolve(X, Z, rad * .8, null, y); X = q.x; Z = q.z; }
+    const deep = w.bi.inside(X, Z); if (deep && y < deep.top) { if (D && from < 4) { X = D.x; Z = D.z; } } else { const d = ac.dry ||= { x: 0, z: 0 }; d.x = X; d.z = Z; }   /* squeezed between a car and a wall: back to where there was room */
+    const dx = X - x, dz = Z - z; if (Math.abs(dx) + Math.abs(dz) < 1e-5) return; this.stats.held = (this.stats.held || 0) + 1;
+    if (ac.fall) { if (Math.hypot(dx, dz) > .02) shiftFall(ac, dx, dz); return; }
+    const L = Math.hypot(dx, dz), nx = dx / L, nz = dz / L, into = ac.vel.x * nx + ac.vel.z * nz; if (into < 0) { ac.vel.x -= nx * into; ac.vel.z -= nz * into; }   /* what was going into the wall is spent, the rest slides along it */
+    ac.pos.x += dx; ac.pos.z += dz; if (L > .5) { ac.prev.x += dx; ac.prev.z += dz; } if (w.a.phys?.ready) w.a.phys.teleport(ac);
   }
   // Ragdolls, drops and crates must meet the street beneath them, including
   // on hillsides. Refresh on a snapped grid only when the player or tile changes.
@@ -159,8 +165,8 @@ export class WorldRig {
         if(snap && P?.ready)P.teleport(ac);
       }
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
-      this.walls(ac);
     }
+    if (n) for (const ac of a.combat.actors) this.walls(ac);
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */

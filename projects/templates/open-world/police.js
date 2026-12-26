@@ -12,6 +12,7 @@ import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
 import { Bulletin, HOLD, sweep } from './wanted.js';
+import { Calls, rises, weigh } from './calls.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
 
@@ -53,7 +54,7 @@ export function sightline(w, ax, az, bx, bz) {
 
 export const ONCE = 45;   // seconds: more shots in the same house are the same phone call
 export class Police {
-  constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 }; this.bulletin = new Bulletin(this);
+  constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 }; this.bulletin = new Bulletin(this); this.calls = new Calls(this);
     this.mat = { body: new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 }), band: new THREE.MeshStandardMaterial({ color: 0x14284b, roughness: 0.6 }), red: new THREE.MeshBasicMaterial({ color: 0x551111 }), blue: new THREE.MeshBasicMaterial({ color: 0x111155 }), glass: new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.2 }) };
     this.geo = { body: new THREE.BoxGeometry(1.9, 0.75, 4.7), cab: new THREE.BoxGeometry(1.7, 0.6, 2.2), band: new THREE.BoxGeometry(1.92, 0.3, 4.72), bar: new THREE.BoxGeometry(0.5, 0.14, 0.3) };
     this.off = world.sim.events.on(e => this.crime(e));
@@ -65,8 +66,10 @@ export class Police {
   called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
   /* can somebody in uniform see this spot right now? */
   eye(x, z) { const w = this.w; return this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - x, o.who.z - z) < 55 && sightline(w, o.who.x, o.who.z, x, z)) || this.units.some(u => u.state !== 'leave' && Math.hypot(u.x - x, u.z - z) < 60 && sightline(w, u.x, u.z, x, z)); }
-  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const H = this.w.indoors?.H; if (H && e.kind === 'shot') { const n = H.shots = (H.shots || 0) + 1, again = this.w.sim.time - (H.shotT ?? -1e9) < ONCE; if (n > 1 && again && !this.officers.some(o => o.in && o.alive)) return; H.shotT = this.w.sim.time; }   /* one building, one report of gunfire */ const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
-  add(h) { this.heat = Math.min(TOP, this.heat + h); }
+  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const H = this.w.indoors?.H; if (H && e.kind === 'shot') { const n = H.shots = (H.shots || 0) + 1, again = this.w.sim.time - (H.shotT ?? -1e9) < ONCE; if (n > 1 && again && !this.officers.some(o => o.in && o.alive)) return; H.shotT = this.w.sim.time; }   /* one building, one report of gunfire */ const n = weigh(e.kind, k, e.strength || 1), cop = this.officers.some(o => Math.hypot(o.who.x - e.x, o.who.z - e.z) < 1.3);
+    if (!cop && /^(fight|kill)$/.test(e.kind) && this.w.life?.foes?.some(f => f.who && Math.hypot(f.who.x - e.x, f.who.z - e.z) < 1.4)) return;   /* somebody who came at you, or lives by the same rules, has nothing to say to the police */
+    if (cop || this.stars > 0 && this.seen || H || this.eye(e.x, e.z)) return this.add(0, rises(this.heat, e.kind, n, cop)); this.calls.tell(e.x, e.z, e.kind, n); }   // nobody saw it: nobody comes. Somebody did: calls.js
+  add(h, to = 0) { this.heat = Math.min(TOP, Math.max(to, this.heat + h)); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
   mesh(kind = 'policevan') {
     const van = kind === 'policevan', { geometry, material } = (Police.models ||= {})[kind] ||= fleetModel(kind), g = new THREE.Group(), m = new THREE.Mesh(geometry, material), lamp = (x, src) => { const l = new THREE.Mesh(this.geo.bar, src.clone()); l.position.set(x, van ? 1.9 : 1.48, van ? .06 : -0.22); g.add(l); return l; };
@@ -91,7 +94,7 @@ export class Police {
   update(dt) {
     const w = this.w; this.t += dt; this.flash += dt; if (!this.loaded) this.load();
     const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z), ring = this.bulletin.update(dt, me) === 'ring'; if (ring) this.heat = Math.max(this.heat, HOLD); this.quiet = ring && this.heat < 1;   /* a star because of the car: nobody is sent, they keep their eyes open */
-    this.beat(dt, me);
+    this.beat(dt, me); this.calls.update(dt);
     this.markers(me); const prev = this.stars; this.stars = starsOf(this.heat); this.hudStars(); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
     if (this.quiet || this.stars && !prev) this.since = this.t; if (this.stars > prev && !this.quiet) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near || this.stars > 1 ? RANK[this.stars].says : 'no police station near here, nobody comes'), 4200); }
     if (this.stars === 0 && prev > 0 && this.met0) w.say('Police have lost you', 2600);
@@ -224,5 +227,5 @@ export class Police {
   }
   dismiss(o) { this.w.a.combat.remove(o.ac); this.officers.splice(this.officers.indexOf(o), 1); }
   remove(u) { this.g.remove(u.m); this.units.splice(this.units.indexOf(u), 1); }
-  dispose() { this.ground(); if (this.off) this.off(); if (this.el) this.el.remove(); this.el = null; for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }
+  dispose() { this.calls.dispose(); this.ground(); if (this.off) this.off(); if (this.el) this.el.remove(); this.el = null; for (const o of [...this.officers]) this.dismiss(o); for (const u of [...this.units]) this.remove(u); this.w.group.remove(this.g); }
 }
