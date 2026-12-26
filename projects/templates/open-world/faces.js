@@ -20,3 +20,5 @@ export function dye(b, id, slot) {
 }
 /* the same person in flat colours */
 export function colours(b, id) { const top = dye(b, id, 'top') || b.top, leg = b.one ? top : dye(b, id, 'bottom') || b.leg; return { top, leg, shin: b.bare ? b.skin : leg, skin: b.skin, hair: b.hatCol || b.hair, shoe: b.shoe }; }
+/* somebody who is not one of the people on the street (indoors, police, a driver): the same id is always the same body, skin, hair and clothes, whoever else is about. Gives the flat colours for the simple figure, or null without a wardrobe. */
+export function same(ac, list, id, tag = null) { if (!list?.length) return null; ac.face = pick(list, id, tag); ac.faceId = String(id); const b = list[ac.face], c = colours(b, ac.faceId), n = h => parseInt(h.slice(1), 16); return { jacket: n(c.top), pants: n(c.leg), skin: n(c.skin), hair: n(b.hair), trim: n(c.shoe) }; }

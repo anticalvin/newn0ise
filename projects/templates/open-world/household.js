@@ -6,6 +6,7 @@ import { toWorld, toHome } from './homeplan.js';
 import { kneel } from './guards.js';
 import { h1 } from './stalls.js';
 import { rectAt } from './roomlight.js';
+import { Rounds } from './rounds.js';
 
 export const KNOCK = 5, KNOWN = 150, LETGO = 9, PHONE = 6;
 /* how many of them come through the door for this many stars, and how far apart */
@@ -18,7 +19,7 @@ const PLEAD = ['Okay, okay! Take what you want.', 'Please. There is nothing wort
 /* does this knock keep them down? */
 export const outcold = (falls, hp, max = 100) => falls >= 2 || hp < max * .45;
 export class Household {
-  constructor(indoors) { this.i = indoors; this.w = indoors.w; this.torch = null; this.dir = new THREE.Vector3(); this.stats = { froze: 0, fled: 0, called: 0, raids: 0 }; }
+  constructor(indoors) { this.i = indoors; this.w = indoors.w; this.torch = null; this.rounds = new Rounds(this); this.dir = new THREE.Vector3(); this.stats = { froze: 0, fled: 0, called: 0, raids: 0 }; }
   get armed() { const b = this.w.brawl; return !!b && b.weapon !== 'fists' && b.weapon !== 'spray'; }
   /* they found you */
   react(q) { const H = this.i.H; if (q.role || q.desk || H.I.bank) return null; q.does = reaction(q.seed, q.brave, this.armed); q.brave = q.does === 'fight'; return q.does; }
@@ -61,12 +62,14 @@ export class Household {
       if (H.I.bank || q.role || q.desk) continue; const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz), on = q.l === I.L && held(d, wrap(Math.atan2(dx, dz) - yaw), aiming) && !I.blocked(q, u, v);
       if (on && !q.asleep && q.does !== 'freeze' && !q.climb) { q.gun = (q.gun || 0) + dt; if (q.gun > .55) { if (!q.up) { q.up = .001; q.lives = true; } if (reaction(q.seed + 7, q.brave, true) === 'freeze') this.freeze(q); else q.gun = -6; } }
       if (q.does === 'freeze') { if (ac.fall) { this.thaw(q); q.does = 'call'; q.up = .001; continue; } ac.intent.mx = ac.intent.mz = 0; q.cold = on || d < 2.4 && q.l === I.L ? 0 : (q.cold || 0) + dt; if (q.cold > LETGO) { this.thaw(q); q.does = 'flee'; } }
-      else if (q.does === 'flee') { if (q.climb) { this.climb(q, dt); continue; } ac.streetFloor = () => I.H ? H.base + (q.h ?? q.l * RISE) + .01 : ac.pos.y; const F = H.I.F, P = H.plans[0], out = P.lift && H.level ? [core(F.w, F.d).x, core(F.w, F.d).back + .5] : [F.door, F.d / 2 - .6], g = this.guide(q, ...out, 0, 'out'), [a, c] = toHome(H, q.x, q.z), it = ac.intent; it.analog = true; it.run = true; it.walk = false; it.mx = g ? g[0] : 0; it.mz = g ? g[1] : 0; if (g && (g[0] || g[1])) ac.yaw += wrap(Math.atan2(g[0], g[1]) - ac.yaw) * Math.min(1, dt * 10); q.ran = (q.ran || 0) + dt; if (!q.l && Math.hypot(a - out[0], c - out[1]) < .6 || q.ran > 25) { w.a.combat.remove(ac); I.people.splice(I.people.indexOf(q), 1); I.log(H.I.id).took['gone/' + q.seed] = 1; w.say('The front door bangs. They are out, and shouting', 3000); this.told(); } }
+      else if (q.does === 'flee') { if (q.climb) { this.climb(q, dt); continue; } ac.streetFloor = () => I.H ? H.base + (q.h ?? q.l * RISE) + .01 : ac.pos.y; const F = H.I.F, P = H.plans[0], out = P.lift && H.level ? [core(F.w, F.d).x, core(F.w, F.d).back + .5] : [F.door, F.d / 2 - .6], g = this.guide(q, ...out, 0, 'out'), [a, c] = toHome(H, q.x, q.z), it = ac.intent; it.analog = true; it.run = true; it.walk = false; it.mx = g ? g[0] : 0; it.mz = g ? g[1] : 0; if (g && (g[0] || g[1])) ac.yaw += wrap(Math.atan2(g[0], g[1]) - ac.yaw) * Math.min(1, dt * 10); q.ran = (q.ran || 0) + dt; if (d < 1.25 && q.l === I.L) { if ((q.jam = (q.jam || 0) + dt) > .5) { q.does = 'hide'; q.to = this.rounds.away(q, u, v); continue; } } else q.jam = 0; if (!q.l && Math.hypot(a - out[0], c - out[1]) < .6 || q.ran > 25) { w.a.combat.remove(ac); I.people.splice(I.people.indexOf(q), 1); I.log(H.I.id).took['gone/' + q.seed] = 1; w.say('The front door bangs. They are out, and shouting', 3000); this.told(); } }
+      /* you were in the way out: into the room furthest from you, and phone from there */
+      else if (q.does === 'hide') { const r = q.to && (q.hid = (q.hid || 0) + dt) < 12 ? this.rounds.go(q, dt, 1) : true; if (r === false) { ac.intent.walk = false; ac.intent.run = true; } else { ac.yaw = Math.atan2(-dx, -dz); if (!q.told) { q.told = true; w.say('A door shuts, and somebody is talking fast behind it', 3200); this.told(); } } }
       else if (q.up && !q.fights && !q.told && q.up > PHONE) { q.told = true; w.say('They have phoned the police', 2800); this.told(); }
     }
     this.raid(dt);
   }
-  told() { const w = this.w, me = w.walker; this.stats.called++; this.known('phone'); w.brawl.report('theft', me.x, me.z, 1.5, 70, 30); }
+  told() { const w = this.w; this.stats.called++; this.known('phone'); w.police?.called(); }
 
   /* knocked down twice, or once when badly hurt already, and they stay down: no getting up again and again */
   falls(q) {
@@ -86,7 +89,7 @@ export class Household {
     if (R.t < KNOCK || inside.filter(o => o.alive).length >= party(P.stars) || (R.next -= dt) > 0) return; R.next = 1.3; if (!R.n++) { w.a.fx?.play?.('glass', .5); w.a.fx?.play?.('crate', 1); w.say('They are coming in', 2400); } this.admit(out[0]);
   }
   admit(o) {
-    const I = this.i, H = I.H, F = H.I.F, P = this.w.police, plan = H.plans[0], C = plan.lift && H.level ? core(F.w, F.d) : null, at = C ? { x: C.x, z: C.back + .8, yaw: 0 } : { x: F.door, z: F.d / 2 - .7, yaw: PI }; P.dismiss(o); const q = I.body(0, 7000 + P.stats.officers, { ...at, role: 'cop', name: 'officer' }, 'brawler'); P.uniform(q.ac, P.stats.officers % 2); if (q.ac.brain) { q.ac.brain.aggro = true; q.ac.brain.mode = 'approach'; } q.ac.target = this.w.a.player; q.who = P.badge(q.ac, P.stats.officers % 2); P.officers.push({ ac: q.ac, alive: true, u: o.u, who: q.who, in: true }); P.stats.officers++; return q;
+    const I = this.i, H = I.H, F = H.I.F, P = this.w.police, plan = H.plans[0], C = plan.lift && H.level ? core(F.w, F.d) : null, at = C ? { x: C.x, z: C.back + .8, yaw: 0 } : { x: F.door, z: F.d / 2 - .7, yaw: PI }; P.dismiss(o); const q = I.body(0, 7000 + P.stats.officers, { ...at, role: 'cop', name: 'officer' }, 'brawler'); P.uniform(q.ac, P.stats.officers % 2); if (o.ac.face !== undefined) { q.ac.face = o.ac.face; q.ac.faceId = o.ac.faceId; } if (q.ac.brain) { q.ac.brain.aggro = true; q.ac.brain.mode = 'approach'; } q.ac.target = this.w.a.player; q.who = P.badge(q.ac, P.stats.officers % 2); P.officers.push({ ac: q.ac, alive: true, u: o.u, who: q.who, in: true }); P.stats.officers++; return q;
   }
   /* you are out: so are they, a moment later, through the same door */
   left(H) { const P = this.w.police; if (!P) return; const n = P.officers.filter(o => o.in); P.officers = P.officers.filter(o => !o.in); for (const o of P.officers) { o.kind = null; o.ac.sentry = null; } if (n.length && P.stars) this.after = { t: 1, n: n.filter(o => o.alive).length, f: H.I.f, u: n[0].u }; }
@@ -95,7 +98,9 @@ export class Household {
   /* ---- the torch ---- */
   toggle() { const H = this.i.H; if (!H) return false; H.torch = !this.lit(); this.w.a.fx?.play?.('click', .8); this.w.a.hap?.(); this.w.life.event = 'in:torch'; return true; }
   /* on by itself in a room with no lamp on, until you say otherwise */
-  lit() { const H = this.i.H; if (!H) return false; if (H.torch !== undefined) return H.torch; const P = H.plans[this.i.L], [u, v] = toHome(H, this.w.walker.x, this.w.walker.z), r = rectAt(P.rooms, u, v); return this.i.dark && !(P.lit || []).some(l => l[3] > .3 && (!r || l[4] && l[4][0] === r[0] && l[4][2] === r[2])); }
+  lit() { const H = this.i.H; if (!H) return false; if (H.torch !== undefined) return H.torch; return this.i.dark && !this.lamp(...toHome(H, this.w.walker.x, this.w.walker.z)); }
+  /* is a lamp on in the room this spot is in? */
+  lamp(u, v) { const P = this.i.H.plans[this.i.L], r = rectAt(P.rooms, u, v); return (P.lit || []).some(l => l[3] > .3 && (!r || l[4] && l[4][0] === r[0] && l[4][2] === r[2])); }
   beam(dt) {
     const H = this.i.H, U = H.room?.mat?.userData.room, cam = this.w.a.camera, w = this.w; if (!U?.uTorch) return; const on = this.lit(); this.glow = (this.glow || 0) + ((on ? 1 : 0) - (this.glow || 0)) * Math.min(1, dt * 14); const [u, v] = toHome(H, cam.position.x + w.origin.x, cam.position.z + w.origin.z); cam.getWorldDirection(this.dir); const c = Math.cos(H.yaw), s = Math.sin(H.yaw), d = this.dir; U.uTorch.value.set(u, cam.position.y - H.base - .12, v, this.glow < .01 ? 0 : this.glow); U.uTorchD.value.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
     const f = w.brawl?.flash; if (f && this.glow > .1 && f.intensity < 1) { f.intensity = 1.1 * this.glow; f.position.copy(cam.position).addScaledVector(d, .9); }
