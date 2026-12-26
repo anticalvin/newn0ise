@@ -327,7 +327,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
   const u = { uGrain:{ value:grain() }, uGround: { value: noLamps() }, uFade: { value: 0 }, uDetail: { value: 0 }, uNight: { value: 0 }, uLamp: { value: noLamps() }, uSoil, ...GROUND, ...WET, ...(windows ? CRACKS : {}) }; m.userData.u = u;
   if (pit) Object.assign(u, pit); if (hole) Object.assign(u, hole);
   if (org) Object.assign(u, org);   // terrain only: shared uOrg (floating origin) so the world-space grain stays put when the world rebases
-  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-6' : road ? 'geo-road-5' : 'geo-tile-5') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
+  m.customProgramCacheKey = () => (windows ? 'geo-tile-windows-7' : road ? 'geo-road-5' : 'geo-tile-5') + (pit ? '-pit' : '') + (hole ? '-hole' : '') + (org ? '-grain' : '');   // the closure differs but its source text does not, so say so explicitly
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBase;\nvarying vec3 vWP;\nvarying vec3 vWN;\nvarying float vBase;')

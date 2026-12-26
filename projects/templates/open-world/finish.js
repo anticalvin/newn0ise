@@ -127,7 +127,18 @@ export const facadeFinish = `
     diffuseColor.rgb*=1.-.20*smoothstep(.45,.8,streak)*smoothstep(4.5,0.,top)-.12*weather;
 ${WEAR_GLSL}
     vec3 wall=diffuseColor.rgb; float settle=smoothstep(.16,.62,px);
-    if(uDetail>.5 && height>=0. && abs(vFacade.w)>.5){
+    vec3 farC=wall, farT=vec3(0.); vec2 farG=vec2(0.); float farL=0.; bool windowed=height>=0. && abs(vFacade.w)>.5;
+    if(windowed && (uDetail<=.5 || settle>0.)){
+      /* a few hundred metres off: plain windows, which run together into bands and bays as they shrink to a pixel, so a tower never turns into a bare box */
+      float hw=st<2?.52:st==4||st==5?.36:st==6?.2:st==7?.12:st==8?.16:.24, lo=st==1?.12:.27, hi=st==1?.9:.74; vec2 fp=vec2(px/BW,px/H)*.6, off=abs(fract(vec2(cell.x/3.+sd*3.,cell.y/2.))-.5), big=floor(vec2(cell.x/3.+sd*3.,cell.y/2.));
+      float w=(hw>.5?1.:1.-smoothstep(hw-fp.x,hw+fp.x,abs(f.x-.5)))*smoothstep(lo-fp.y,lo+fp.y,f.y)*(1.-smoothstep(hi-fp.y,hi+fp.y,f.y))*step(.5,top)*(st==6?step(.25,seed):1.);
+      float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
+      float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
+      vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); farC=mix(wall,pane,clamp(cover,0.,1.)*.82); farC*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); farG=vec2(cover*.5,cover*(st==1?.35:.12));
+      float night=step(st<2?.54:.5,seed)*(.45+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); farC*=1.-.6*uNight; farL=uNight*mix(w*night*.85,mix(mix(share*.2,band*group*.42,tall),share*.2,lost),away); farT=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
+    }
+    if(windowed && (uDetail<=.5 || settle>=1.)){ diffuseColor.rgb=farC; glz=farG.x; glzMetal=farG.y; winLit=farL; winTint=farT; }
+    else if(windowed){
       bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7&&!quiet, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
       // opening: half width, sill, head
       float hw=.72, lo=.95, hi=2.30, deep=.16, bars=2.; bool open=true;
@@ -186,17 +197,7 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
         }
       }
       if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
-      float gf=st==1?.80:st==0?.52:st==4?.56:st==5?.40:st==6||st==7||st==8?.16:.30; vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.45)*(1.-.75*uNight);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(wall*.92,pane,gf),settle); glz*=1.-settle; glzMetal*=1.-settle; if(settle>.0){ glz=max(glz,settle*gf*.55); glzMetal=max(glzMetal,settle*gf*(st==1?.42:.18)); }
-      winTint=mix(winTint,vec3(.9,.62,.36),settle); winLit=mix(winLit,uNight*.075*gf/.5,settle); diffuseColor.rgb*=1.-.5*uNight;
-    } else if(uDetail<=.5 && height>=0. && abs(vFacade.w)>.5){
-      /* a few hundred metres off: plain windows, which run together into bands and bays as they shrink to a pixel, so a tower never turns into a bare box */
-      float hw=st<2?.52:st==4||st==5?.36:st==6?.2:st==7?.12:st==8?.16:.24, lo=st==1?.12:.27, hi=st==1?.9:.74; vec2 fp=vec2(px/BW,px/H)*.6, off=abs(fract(vec2(cell.x/3.+sd*3.,cell.y/2.))-.5), big=floor(vec2(cell.x/3.+sd*3.,cell.y/2.));
-      float w=(hw>.5?1.:1.-smoothstep(hw-fp.x,hw+fp.x,abs(f.x-.5)))*smoothstep(lo-fp.y,lo+fp.y,f.y)*(1.-smoothstep(hi-fp.y,hi+fp.y,f.y))*step(.5,top)*(st==6?step(.25,seed):1.);
-      float pick=fract(sin(dot(big+floor(sd*611.),vec2(39.346,11.135)))*24634.6345), away=smoothstep(1.1,2.4,px), lost=smoothstep(2.4,5.,px), tall=smoothstep(2.5,5.,rows), share=min(1.,hw*2.)*(hi-lo);
-      float band=(1.-smoothstep(.27,.27+px/H*.5,off.y))*mix(1.,1.-smoothstep(.36,.36+px/BW*.35,off.x),st<2?.25:.85)*(.55+.6*pick)*tall, cover=mix(w,mix(mix(share*.7,band,tall),share*.8,lost),away);
-      vec3 pane=mix(vec3(.055,.075,.095),vec3(.20,.28,.35),st==1?.8:.4)*(1.-.75*uNight); diffuseColor.rgb=mix(diffuseColor.rgb,pane,clamp(cover,0.,1.)*.82); diffuseColor.rgb*=1.-.22*smoothstep(1.5,.7,top)*(1.-lost); glz=cover*.5; glzMetal=cover*(st==1?.35:.12);
-      float night=step(st<2?.54:.5,seed)*(.45+.9*seed2), group=step(.5,pick)*(.3+.6*fract(pick*7.3)); diffuseColor.rgb*=1.-.6*uNight; winLit=uNight*mix(w*night*.85,mix(mix(share*.2,band*group*.42,tall),share*.2,lost),away); winTint=mix(vec3(1.,.62,.27),vec3(.78,.9,1.),step(st<2?.62:.9,mix(seed2,pick,away)));
+      diffuseColor.rgb*=1.-.5*uNight; diffuseColor.rgb=mix(diffuseColor.rgb,farC,settle); glz=mix(glz,farG.x,settle); glzMetal=mix(glzMetal,farG.y,settle); winTint=mix(winTint,farT,settle); winLit=mix(winLit,farL,settle);   // the same windows as further off, never a bare wall
     }
   } else if(vFacade.w>1.5) {
     diffuseColor.rgb = vec3(.30,.36,.39); glz=.7; glzMetal=.45;

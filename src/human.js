@@ -643,7 +643,7 @@ export async function createHuman(c){
       req[slot]=(S0[slot]&&(slot==='glasses'||slot==='gloves'||slot==='outer'||(!wantSuit&&!nude))&&lib.clothes.some(x=>x.slot===slot&&x.id===id))?id:'none';
     }
     const ds={};
-    try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id);}));}catch(e){console.warn('outfit asset failed',e);}
+    try{await Promise.all(Object.entries(req).map(async([slot,id])=>{ds[slot]=id==='none'?null:await proxyData(id).catch(async()=>{dataCache.delete(id);await new Promise(r=>setTimeout(r,400));return proxyData(id);}).catch(e=>{dataCache.delete(id);console.warn('outfit asset failed',id,e);return null;}); /* one file that did not come leaves out one thing, not the hair and all the clothes */}));}catch(e){console.warn('outfit asset failed',e);}
     if(seq!==outfitSeq)return false;
     const col={top:S0.top.color,bottom:S0.bottom.color,glasses:S0.glasses.color,hair:S0.hair.color,brows:S0.brows.color,lashes:'#101010',suit:S0.suit.color,shoes:S0.shoes.color,hat:S0.head.color,outer:S0.outer&&S0.outer.color,gloves:S0.gloves&&S0.gloves.color};
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);

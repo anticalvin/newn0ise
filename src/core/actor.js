@@ -285,7 +285,9 @@ export class Actor {
       this.board.position.y=-.02;
       this.board.rotation.set(this.onGround ? this.slopeF : -.035*this.vel.y,0,.18*this.leanR);
     }
-    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed, vf: this.vf, vs: this.vs, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR + (this.rock || 0), stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
+    // the legs of everybody but the player turn by the ground really covered: whoever is held by a wall, a car or somebody else stands, and does not run on the spot
+    let went = 1; if (!this.isPlayer && dt > 0) { const w = this.wentP || (this.wentP = { x: this.rpos.x, z: this.rpos.z, v: this.speed }), d = Math.hypot(this.rpos.x - w.x, this.rpos.z - w.z); if (d < Math.max(.5, dt * 12)) w.v += (d / dt - w.v) * Math.min(1, dt * 9); w.x = this.rpos.x; w.z = this.rpos.z; if (this.speed > .15) went = clamp(w.v / this.speed, 0, 1); if (went < .12) went = 0; }
+    c.update(adt, { riding, swim:this.swim>.01 ? this.swim : 0, speed: riding ? 0 : this.speed * went, vf: this.vf * went, vs: this.vs * went, onGround: this.onGround, vy: this.vel.y, depth: this.depth, leanF: this.leanF, leanR: this.leanR + (this.rock || 0), stance: this.stance, act, actT: t, actHold: hold, blocking: this.blocking && this.state === 'free', landT: this.landT, crouch: this.crouching, prof: this.isPlayer ? 'player' : undefined, look: this.lookA, slopeF: this.slopeF, slopeR: this.slopeR, weaponPose: this.isPlayer ? this.app.aimv?.weaponPose(this) : this.weaponPose, ground: this.gaitOn() ? this.groundFn() : null });
     this.applyMotionPose(c, dt);
     // A seated clip can keep the pelvis at standing height. Fit the rendered
     // head under the cabin without moving the physics body or exit anchor.
