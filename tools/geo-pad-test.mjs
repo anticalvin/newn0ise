@@ -21,6 +21,11 @@ test('Input.poll activates actual button 17 and never uses generic editor contro
   input.setPadActive(false);assert.equal(input.geoLabels().secondary,'F');assert.equal(app.padMode,false);
   set(17,true);globalThis.window.__N0_PLAYER__=true;input.poll(1/60);assert.deepEqual(events,['pad:true','mode','use','pad:false','pad:true']);
   assert.equal(streamedModeKey({key:'Tab',target:{tagName:'CANVAS'}},w),true);
+  // Real Input.poll edges: holding shoulder 5 cannot repeatedly change the opened page.
+  set(17,false);globalThis.window.__N0_PLAYER__=false;input.poll(1/60);events.length=0;
+  let items=false;w.play.panel='wheel';w.play.ring={slot:()=>null,flip:()=>{items=!items;events.push(items?'items':'weapons');}};
+  set(5,true);input.poll(1/60);input.poll(1/60);assert.equal(items,true);
+  set(5,false);input.poll(1/60);set(5,true);input.poll(1/60);assert.equal(items,false);assert.deepEqual(events,['items','weapons']);
  }finally{if(nav)Object.defineProperty(globalThis,'navigator',nav);else delete globalThis.navigator;if(win)Object.defineProperty(globalThis,'window',win);else delete globalThis.window;}
 });
 /* everything the keyboard can do, on the pad */
@@ -39,3 +44,22 @@ test('knocked out: one button gets you up',()=>{const {w,events,frame}=street();
 test('the controls page names every button once a mode, for both kinds of pad',()=>{for(const family of ['sony','standard']){const L=padLabels({active:true,family,touchpad:true}),all=padHelp(L);for(const [n,l] of all)for(const [k,v] of l)assert.ok(k&&v&&!/undefined/.test(k+v),n+' '+k+v);const text=JSON.stringify(all);for(const k of Object.keys(L))assert.ok(text.includes(L[k]),family+' '+k);}});
 test('half a trigger is half the throttle, a light brake is a light brake, and the steering stick never accelerates',()=>{const {p,frame}=street({driving:true});p.rt=.51;p.lt=0;assert.ok(Math.abs(frame().throttle-.5)<.01);p.rt=0;p.lt=.3;const v=frame().throttle;assert.ok(v<-.2&&v>-.35);p.lt=0;p.ly=-1;assert.equal(frame().throttle,0);});
 test('the pause page and a conversation answer the pad although Core counts them as open sheets',()=>{const {w,events,frame}=street();w.a.ui.modalOpen=()=>true;w.a.ui.closeAll=()=>events.push('closeAll');w.shell.$={};w.shell.paused=true;w.shell.tab='missions';w.shell.page=t=>events.push('page '+t);w.shell.pause=on=>{w.shell.paused=on;events.push('pause '+on);};frame(5);frame();frame(4);frame();frame(1);assert.deepEqual(events,['page you','page settings','pause false']);events.length=0;frame();w.play.panel='talk';frame(1);assert.deepEqual(events,['close']);events.length=0;w.play.panel=null;frame();frame(1);assert.deepEqual(events,['closeAll']);});
+
+test('R1/RB cycles Weapons and Items only while the wheel is open, per edge; Triangle alias is retained',()=>{
+ const {w,p,events,frame}=street();const r=w.play.ring;let items=false;
+ r.flip=()=>{items=!items;events.push(items?'items':'weapons');};r.kind=d=>events.push('kind '+d);r.release=()=>events.push('release');
+ frame(4);frame(4,5);frame(4,5);assert.equal(items,true);frame(4);frame(4,5,3);assert.equal(items,false);frame(4);frame(4,3);assert.equal(items,true);
+ frame();assert.deepEqual(events,['show wheel','items','weapons','items','release']);
+ events.length=0;frame(5);frame(5);assert.equal(items,false);frame();frame(1,5);assert.deepEqual(events,['weapons','close']);
+ assert.equal(p.wheelHeld,false);frame();
+ // R1 outside the wheel still reloads (the existing on-foot behavior).
+ w.brawl.weapon='pistol';frame(5);assert.equal(events.at(-1),'reload');
+});
+test('opening wheel without a stick does not create intent; quick controller aim at default does',()=>{
+ const idle=street();const a=idle.w.play.ring; a.release=()=>{assert.ok(!a.flick&&!a.moved);idle.events.push('tap');};
+ idle.frame(4);idle.frame();assert.deepEqual(idle.events,['show wheel','tap']);
+ const aimed=street();const b=aimed.w.play.ring;b.slot=(x,y)=>Math.hypot(x||0,y||0)>=.5?0:null;b.point=()=>{}; // same highlighted slot: real Wheel.point returns without marking movement
+ b.release=()=>{assert.equal(b.flick,true);assert.equal(b.moved,true);aimed.events.push('take default');};
+ aimed.frame(4);aimed.p.lx=.8;aimed.frame(4);aimed.p.lx=0;aimed.frame();assert.deepEqual(aimed.events,['show wheel','take default']);
+ const cancelled=street();const c=cancelled.w.play.ring;c.take=()=>cancelled.events.push('take');c.flip=()=>cancelled.events.push('flip');cancelled.frame(4);cancelled.p.lx=.8;cancelled.frame(1,5,0);assert.deepEqual(cancelled.events,['show wheel','close']);assert.equal(cancelled.p.wheelHeld,false);
+});

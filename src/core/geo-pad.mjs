@@ -9,7 +9,7 @@ export function padLabels(pad) {
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
   return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch']]],
-    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.wheel+' '+L.reload,'In the wheel: another kind of the same gun'],[L.secondary,'In the wheel: weapons or items'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
+    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Game radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
     ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
@@ -58,10 +58,12 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     else {focusMenu(sh.$.pause,menu);if(sh.$.page&&dead(pad.ry))sh.$.page.scrollTop+=pad.ry*1100*dt;}return {blocked:true};}
   if(w.play?.panel==='wheel'){   // held: point with either stick and let go. Tapped: it stays open
     const r=w.play.ring, x=Math.hypot(pad.rx||0,pad.ry||0)>Math.hypot(pad.lx||0,pad.ly||0)?[pad.rx,pad.ry]:[pad.lx||0,pad.ly||0], i=r?.slot?.(x[0],x[1]);
-    if(i!=null)r.point(i);
-    if(edge(3))r?.flip?.();
-    if(edge(5))r?.kind?.(1);else if(edge(4)&&!pad.wheelHeld)r?.kind?.(-1);
-    if(back){pad.wheelHeld=false;w.play.close();} else if(confirm){pad.wheelHeld=false;r?.take();}
+    if(back){pad.wheelHeld=false;w.play.close();return {blocked:true};}
+    // A stick pointing at any valid sector (even the already-highlighted default) is explicit selection intent, just like a mouse flick.
+    if(i!=null){r.point(i);r.flick=true;r.moved=true;}
+    // R1/RB cycles pages once per fresh press; keep Triangle/Y as the existing shortcut.
+    if(edge(5)||secondary)r?.flip?.();else if(edge(4)&&!pad.wheelHeld)r?.kind?.(-1);
+    if(confirm){pad.wheelHeld=false;r?.take();}
     else if(edge(15)||edge(13))r?.step(1); else if(edge(14)||edge(12))r?.step(-1);
     else if(pad.wheelHeld&&!cur[4]){pad.wheelHeld=false;r?.release();}
     return {blocked:true};
