@@ -1,15 +1,21 @@
 // UI smoke on the actual launcher/homepage, with a synthetic client. No network auth or real emails.
 import assert from 'node:assert/strict';
 import { launch } from './cdp.mjs';
+import { mkdirSync } from 'node:fs';
 const b=await launch({width:390,height:844,mobile:true});
 const wait=async expr=>{for(let i=0;i<100;i++){if(await b.eval(expr)===true)return;await b.sleep(80)}throw Error('Timed out: '+expr)};
 const click=async selector=>{
-  const rect=await b.eval(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  assert.ok(rect&&Number.isFinite(rect.x),selector);
-  await b.click(rect.x,rect.y);
+  const expr = `(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;const hit=document.elementFromPoint(x,y);return {x,y,hit:hit?.outerHTML?.slice(0,180),ok:!!hit&&(e===hit||e.contains(hit))}})()`;
+  let rect;for(let i=0;i<20;i++){rect=await b.eval(expr);if(rect?.ok)break;await b.sleep(100)}
+  assert.ok(rect?.ok,selector+' not hittable: '+JSON.stringify(rect));
+  // Emulated compact touchscreen; CDP mouse dispatch does not reliably generate a click here.
+  await b.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:Math.round(rect.x),y:Math.round(rect.y)}]});
+  await b.sleep(70);
+  await b.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
 };
 try{
   await b.send('Network.enable');
+  await b.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
   await b.send('Network.setBypassServiceWorker',{bypass:true});
   await b.send('Network.setBlockedURLs',{urls:['https://*']});
   await b.send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
@@ -29,6 +35,8 @@ try{
     }})};
   })();`});
   assert.equal(await b.open('/index.html','Boolean(document.querySelector(".n0-account-dialog[open]"))'),true);
+  // Wait for the dynamically loaded dialog stylesheet before computing target coordinates.
+  await wait("getComputedStyle(document.querySelector('.n0-account-dialog')).backgroundColor==='rgb(21, 21, 25)'");
   // Modal fit and native guest dismissal on compact portrait.
   assert.equal(await b.eval(`(()=>{const r=document.querySelector('.n0-account-dialog').getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()`),true);
   await click('[data-guest]');await wait('!document.querySelector(".n0-account-dialog[open]")');
@@ -47,4 +55,4 @@ try{
   await wait('window.fixtureRPC.includes("mzanzi_leave")');
   assert.equal(await b.eval('Boolean(document.querySelector("dialog[open]"))'),false);
   console.log('PASS: compact launcher, guest dismissal, sign-in gate, private host roster and leave (mock transport).');
-}finally{b.close()}
+}catch(e){mkdirSync('tools/out/mzanzi',{recursive:true});await b.shot('tools/out/mzanzi/failure.png');console.error('Visible UI:',await b.eval('document.body.innerText.slice(0,1500)'),b.errors.slice(-6));throw e}finally{b.close()}
