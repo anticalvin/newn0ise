@@ -255,8 +255,15 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [219-city-deep](packs/219-city-deep.zip) | Johannesburg City Deep produce-to-spaza trade | 30 |
 | [220-inanda-valley](packs/220-inanda-valley.zip) | Durban Inanda valley outdoor community leisure | 28 |
 | [221-grey-street](packs/221-grey-street.zip) | Durban Grey Street food and textile storefronts | 30 |
+| [222-tygerberg](packs/222-tygerberg.zip) | Tygerberg contour walks and nature interpretation | 31 |
+| [223-cape-community-farm](packs/223-cape-community-farm.zip) | Cape Flats community micro-farm and gathering | 29 |
+| [224-jozi-dome](packs/224-jozi-dome.zip) | Braamfontein public astronomy education | 30 |
+| [225-joubert-park](packs/225-joubert-park.zip) | Joubert Park social recreation and portrait fixtures | 32 |
+| [226-durban-botanical-part01](packs/226-durban-botanical-part01.zip) | Durban botanical nursery and education (part 1/2; extract both together) | 12 |
+| [226-durban-botanical-part02](packs/226-durban-botanical-part02.zip) | Durban botanical nursery and education (part 2/2; extract both together) | 18 |
+| [227-durban-maritime](packs/227-durban-maritime.zip) | Durban maritime heritage public gallery | 30 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7178 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7360 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -355,3 +362,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Recreation, Learning & Local Work Wave 27](references/SA-RECREATION-LEARNING-LOCAL-WORK.md) ([model index](references/SA-WAVE27-MODEL-INDEX.csv)): 196 original editable GLBs, 340082 total triangle references, 1012/1012 static sampled geometry checks, 150 strict-clean, 46 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. False Bay picnic, Cape visual discovery, Jozi learning and maker rooftops, Durban heritage rail/craft and KZN Outer West recreation. Regional/source-aware art only, no runtime changes.
 
 [Waterside Life, Travel & Local Trade Wave 28](references/SA-WATERSIDE-TRAVEL-LOCAL-TRADE.md) ([model index](references/SA-WAVE28-MODEL-INDEX.csv)): 178 original editable GLBs, 376800 total triangle references, 799/799 static sampled geometry checks, 140 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Zandvlei, Strand, Gauteng interchange, City Deep, Inanda and Grey Street. Regional/source-aware art only, no runtime changes.
+
+[Nature, Science & Public Life Wave 29](references/SA-NATURE-SCIENCE-PUBLIC-LIFE.md) ([model index](references/SA-WAVE29-MODEL-INDEX.csv)): 182 original editable GLBs, 670900 total triangle references, 814/814 static sampled geometry checks, 130 strict-clean, 52 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Tygerberg, Cape Flats, Braamfontein, Joubert Park, Durban botanical gardens and maritime heritage. Regional/source-aware art only, no runtime changes.
