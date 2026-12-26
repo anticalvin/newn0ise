@@ -170,8 +170,8 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
             // blinds and curtains, most of them half open
             float drop=lo<0.?0.:lo; if(!shop&&!solid&&st!=8&&seed2>.42){ float cut=mix(drop,min(hi,H),.25+.75*fract(seed*13.)); if(st==2||st==5||st==6? abs(g.x)>wide*(.35+.6*seed) : g.y>cut){ float fold=st==2||st==5||st==6?.86+.14*sin(g.x*46.):.82+.18*step(.35,fract(g.y*14.)); vec3 cl=mix(vec3(.55,.51,.44),vec3(.40,.44,.47),seed)*fold; inside=cl*.55*shade; room=cl; lamp*=.42; } }
             float fres=.05+.95*pow(1.-clamp(-dot(V,N),0.,1.),5.); vec3 rf=reflect(V,N); float skyline=texture2D(uGrain,vec2(floor((rf.x*43.+rf.z*31.)*2.)/256.,.35)).r; float sees=smoothstep(-.02,.05,rf.y-.16-.42*skyline);
-            float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); if(shut){ R=0.; sees=0.; fres=0.; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
-            vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln);
+            float R=clamp((st==1?.30:.03)+fres,0.,.9)*(.16+.84*sees); vec2 ck=uCracks>.5&&!shut&&!solid?crackAt(vWP,along,px):vec2(0.); if(shut){ R=0.; sees=0.; fres=0.; } if(ck.x>.5){ R=0.; fres=0.; inside*=.8; } vec3 tint=st==1?mix(vec3(.52,.66,.72),vec3(.72,.66,.52),step(.7,sd)):vec3(.82,.88,.92);
+            vec3 across=vec3(.17,.155,.135)*(.55+.9*skyline)*(1.-.9*uNight); diffuseColor.rgb=mix(mix(inside,tint,R)+across*fres*(1.-sees),frame*shade,ln); glz=.15+.85*sees; glz*=1.-ln; glzMetal=R*(1.-ln); if(ck.x+ck.y>0.){ glz*=1.-ck.x; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.80,.82)*(.45+.55*shade),ck.y*.75*(1.-ln)); }
             if(lit&&!solid&&uNight>.01){ winLit=uNight*(shop?1.25:1.05)*(1.-.6*R)*(1.-ln); winTint=room*lamp*1.7; }
           }
         }

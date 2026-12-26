@@ -412,7 +412,7 @@ export class Sim {
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
-    for(const batch of Object.values(this.fleet))batch.count=0;
+    for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
     const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
       const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
@@ -425,9 +425,9 @@ export class Sim {
         batch.setMatrixAt(batch.count,M);
         batch.setColorAt(batch.count++,a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4));
       }
-      else { if (a.rig && !R || np + ns >= 640) continue; a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
+      else { if (a.rig && !R || np + ns >= 640) continue; a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const B = X && this.bodyOf(a), lot = B ? X.slot(B.i, away) : null; if (lot) { this.person(0, x - ox, p.y, z - oz, a, M, q, p, s, up, c, { lot, i: B.i }); continue; } const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
+    X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
@@ -462,20 +462,21 @@ export class Sim {
   }
   person(i, x, y, z, a, M, q, p, s, up, c, P = this.parts) {
     const ph = this.time * (3.2 + a.speed * 2.4) + a.seed % 628 / 100, sw = a.still||a.down>this.time||a.pace===0?0:Math.sin(ph) * 0.62, bob = a.still||a.down>this.time||a.pace===0?0:Math.abs(Math.cos(ph)) * 0.025, h = (n) => (a.traits ||= {})[n] ??= hash(a.id + n);
-    const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
+    const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(P.lot ? this.extras.sets[P.i].tall : .93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const up1 = !(a.down > this.time), pose = up1 ? poseOf(a) : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
     const sit = pose === 'sit' || pose === 'bench', hold = pose === 'phone' || pose === 'hold' || a.brolly > .02; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
-    P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
-    const arm = (up, lo, ox, ang, bend) => { limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
-    const leg = (th, sh, ox, ang, bend) => { limb(th, ox, 0.88, ang); tmp.makeTranslation(ox, 0.88 - Math.cos(ang) * 0.43, -Math.sin(ang) * 0.43); rot.makeRotationX(ang + bend); sh.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }, still = sw === 0, st = a.still ? Math.sin(this.time * 0.7 + a.seed % 7) * 0.03 : 0;
+    const E = P.lot && this.extras.now; if (!E) { P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
+    const arm = (up, lo, ox, ang, bend) => { if (E) { const j = ox < 0 ? 1 : 0; E.up[j] = ang; E.low[j] = .1 - bend; return; } limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
+    const leg = (th, sh, ox, ang, bend) => { if (E) { const j = ox < 0 ? 3 : 2; E.up[j] = ang; E.low[j] = bend; return; } limb(th, ox, 0.88, ang); tmp.makeTranslation(ox, 0.88 - Math.cos(ang) * 0.43, -Math.sin(ang) * 0.43); rot.makeRotationX(ang + bend); sh.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }, still = sw === 0, st = a.still ? Math.sin(this.time * 0.7 + a.seed % 7) * 0.03 : 0;
     if (ground) { leg(P.legL, P.shinL, -.12, -1.95, .85); leg(P.legR, P.shinR, .12, -1.75, .55); arm(P.armL, P.foreL, -.225, .55 + st, .1); arm(P.armR, P.foreR, .225, -.75 - st, .5); }
     else if (lie) { leg(P.legL, P.shinL, -.1, a.hue > .5 ? -.75 : -.02, a.hue > .5 ? 1.45 : .04); leg(P.legR, P.shinR, .1, -.02, .04); arm(P.armL, P.foreL, -.25, .06, .1); arm(P.armR, P.foreR, .25, a.hue > .3 ? .06 : -2.7, a.hue > .3 ? .1 : 1.2); }
     else if (catching) { const w = Math.sin(this.time * 3.3 + a.seed % 7) * .16; leg(P.legL, P.shinL, -.14, -.16, .28); leg(P.legR, P.shinR, .14, .1, .22); arm(P.armL, P.foreL, -.23, -.75 + w, .95); arm(P.armR, P.foreR, .23, -.75 + w, .95); }
     else if (live) { const T = this.time * live.rate + a.seed % 11, [l, lb, r, rb, la, le, ra, re] = live.limbs(T, a.hue); leg(P.legL, P.shinL, -.12, l, lb); leg(P.legR, P.shinR, .12, r, rb); arm(P.armL, P.foreL, -.23, la, le); arm(P.armR, P.foreR, .23, ra, re); }
     else if (sit) { leg(P.legL, P.shinL, -0.12, F.leg, F.shin); leg(P.legR, P.shinR, 0.12, F.leg, F.shin); arm(P.armL, P.foreL, -0.225, -0.5 + st, .75); arm(P.armR, P.foreR, 0.225, -0.5 - st, .75); }
     else { leg(P.legL, P.shinL, -0.095, sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, Math.cos(ph)) * 0.75); leg(P.legR, P.shinR, 0.095, -sw * 0.8, still ? 0.03 : 0.1 + Math.max(0, -Math.cos(ph)) * 0.75); arm(P.armL, P.foreL, -0.23, -sw * 0.75 + st, still ? .16 : .5); arm(P.armR, P.foreR, 0.23, hold ? -.45 : sw * 0.75 - st, hold ? 1.75 : still ? .16 : .5); }
+    if (E) return this.extras.put(P.lot, P.i, a, base, E.up, E.low);
     const body = this.bodyOf(a); if (body) {
       const C = a.paint ||= Object.fromEntries(Object.entries(colours(body, a.id)).map(([k, v]) => [k, new THREE.Color(v)])); P.head.setColorAt(i, C.skin); P.foreL.setColorAt(i, C.skin); P.foreR.setColorAt(i, C.skin); P.hair.setColorAt(i, C.hair);
       P.torso.setColorAt(i, C.top); P.armL.setColorAt(i, C.top); P.armR.setColorAt(i, C.top); P.legL.setColorAt(i, C.leg); P.legR.setColorAt(i, C.leg); P.shinL.setColorAt(i, C.shin); P.shinR.setColorAt(i, C.shin); return;

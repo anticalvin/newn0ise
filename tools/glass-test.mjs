@@ -1,0 +1,8 @@
+// Broken windows: only glass breaks (glass.js).
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { paneAt } from '../projects/templates/open-world/glass.js'; import { facadeStyle } from '../projects/templates/open-world/buildings.js';
+const find = (h, k, st, area = 500) => { for (let id = 1; id < 4000; id++) if (facadeStyle({ id, k, h }, h, area) === st) return { id, k, h }; };
+test('the middle of a bay is glass, the pier between two is wall', () => { for (const st of [2, 3, 4]) { const b = find(14, 'yes', st), L = 2.95 * 6; assert.ok(b, 'style ' + st); assert.ok(paneAt(b, 500, L, 2.95 * 2.5, 3.5 * 1 + 1.6), 'glass ' + st); assert.equal(paneAt(b, 500, L, 2.95 * 2, 3.5 + 1.6), null, 'pier ' + st); assert.equal(paneAt(b, 500, L, 2.95 * 2.5, 3.5 + .1), null, 'under the sill ' + st); } });
+test('shops are on the ground floor of a wall that looks on a street', () => { const b = find(14, 'yes', 3), L = 2.95 * 6; assert.equal(paneAt(b, 500, L, 2.95 * 2.5, 1.4)?.shop, true); assert.ok(!paneAt(b, 500, L, 2.95 * 2.5, 1.4, false)?.shop); });
+test('nothing above the roof, below the ground or on a short return', () => { const b = find(14, 'yes', 3); assert.equal(paneAt(b, 500, 17.7, 7.4, 15), null); assert.equal(paneAt(b, 500, 17.7, 7.4, -1), null); assert.equal(paneAt(b, 500, 1, .5, 1.4), null); });
+test('some shops have their shutter down', () => { let shut = 0, n = 0; for (let id = 1; id < 600; id++) { const o = paneAt({ id, k: 'yes', h: 14 }, 500, 29.5, 13.3, 1.4); if (o?.shop) { n++; shut += o.shut; } } assert.ok(shut / n > .08 && shut / n < .3, shut + ' of ' + n); });
