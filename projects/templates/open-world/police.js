@@ -64,7 +64,7 @@ export class Police {
   called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
   /* can somebody in uniform see this spot right now? */
   eye(x, z) { const w = this.w; return this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - x, o.who.z - z) < 55 && sightline(w, o.who.x, o.who.z, x, z)) || this.units.some(u => u.state !== 'leave' && Math.hypot(u.x - x, u.z - z) < 60 && sightline(w, u.x, u.z, x, z)); }
-  crime(e) { if (e.by !== 'player' || e.car || this.duty && this.w.life?.work?.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
+  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(TOP, this.heat + h); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
   mesh(kind = 'policevan') {
