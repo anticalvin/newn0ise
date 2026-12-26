@@ -1,6 +1,8 @@
 // Things the asset library does not have yet, in its style: plain shapes, flat colours, feet on the ground, front to +z. drawn as part of a street's scenes (scenes.js, stage.js).
 import * as THREE from 'three';
 import { kit, h1 } from './stalls.js';
+/* what the last piece is made of, for masonry() in stage.js: the length of its normals says it. .5 brick, .7 plaster or cast concrete. Light only looks at which way they point. */
+export const BRICK = .5, PLASTERED = .7, of = (k, m) => { const n = k.parts.at(-1).attributes.normal.array; for (let i = 0; i < n.length; i++) n[i] *= m; };
 const DARK = 0x222527, STEEL = 0x8f979b, RUST = 0x8a5236, PI = Math.PI;
 const M = {
   tyres(k) { for (const [x, z, n] of [[-.3, 0, 4], [.42, .1, 3], [.05, .62, 1]]) for (let i = 0; i < n; i++) k.add(new THREE.TorusGeometry(.25, .095, 5, 9).rotateX(PI / 2).translate(x + (h1(i, n) - .5) * .07, .1 + i * .19, z), i % 2 ? 0x1b1c1e : DARK); },
@@ -47,10 +49,10 @@ const M = {
   bags(k) { for (const [x, y, z, r, c] of [[0, .22, 0, .28, 0x17181a], [.44, .19, .1, .24, 0x24262a], [-.38, .18, .12, .22, 0x17181a], [.16, .48, -.02, .2, 0x2a2c30]]) k.ball(x, y, z, r, c); },
   cartons(k) { k.box(0, .2, 0, .6, .4, .45, 0xa8804c, 0, .1); k.box(.03, .56, .02, .5, .32, .4, 0x8f6b3e, 0, -.12); k.box(.62, .15, .06, .46, .3, .4, 0xb8925c, 0, .35); k.box(-.6, .03, .1, .9, .04, .7, 0xb8925c, 0, .2); },
   /* boundary walls and fences, one bay each: 3 m unless named otherwise */
-  vibracrete(k) { for (let i = 0; i < 5; i++) k.box(0, .19 + i * .36, 0, 2.86, .345, .06, i % 2 ? 0xc9c4b8 : 0xbdb8ab); for (const x of [-1.5]) { k.box(x, .98, 0, .15, 1.98, .15, 0xb3aea1); k.box(x, 2, 0, .2, .07, .2, 0xb3aea1); } },
-  plaster(k) { k.box(0, .9, 0, 3, 1.8, .2, 0xf1ece0); k.box(0, 1.85, 0, 3.02, .1, .3, 0xd8d2c4); k.box(0, .12, 0, 3.01, .24, .23, 0x9c968a); },
-  spiked(k) { k.box(0, .8, 0, 3, 1.6, .2, 0xe7dcc6); k.box(0, 1.64, 0, 3.02, .08, .28, 0xcabfa8); for (let i = 0; i < 15; i++) k.box(-1.4 + i * .2, 1.9, 0, .022, .46, .022, 0x33383b); k.box(0, 1.98, 0, 3, .03, .03, 0x33383b); },
-  facebrick(k) { k.box(0, .85, 0, 3, 1.7, .22, 0x9c5a3e); for (let i = 1; i < 7; i++) k.box(0, i * .24, 0, 3.004, .014, .226, 0xb9a890); k.box(0, 1.73, 0, 3.02, .07, .3, 0x7d4630); },
+  vibracrete(k) { for (let i = 0; i < 5; i++) k.box(0, .19 + i * .36, 0, 2.86, .345, .06, i % 2 ? 0xc9c4b8 : 0xbdb8ab), of(k, PLASTERED); for (const x of [-1.5]) { k.box(x, .98, 0, .15, 1.98, .15, 0xb3aea1); k.box(x, 2, 0, .2, .07, .2, 0xb3aea1); } },
+  plaster(k) { k.box(0, .9, 0, 3, 1.8, .2, 0xf1ece0); of(k, PLASTERED); k.box(0, 1.85, 0, 3.02, .1, .3, 0xd8d2c4); k.box(0, .12, 0, 3.01, .24, .23, 0x9c968a); },
+  spiked(k) { k.box(0, .8, 0, 3, 1.6, .2, 0xe7dcc6); of(k, PLASTERED); k.box(0, 1.64, 0, 3.02, .08, .28, 0xcabfa8); for (let i = 0; i < 15; i++) k.box(-1.4 + i * .2, 1.9, 0, .022, .46, .022, 0x33383b); k.box(0, 1.98, 0, 3, .03, .03, 0x33383b); },
+  facebrick(k) { k.box(0, .85, 0, 3, 1.7, .22, 0x9c5a3e); of(k, BRICK); k.box(0, 1.735, 0, 3.02, .075, .29, 0x8a4c33); of(k, BRICK); k.box(-1.5, .9, 0, .36, 1.8, .3, 0x94543a); of(k, BRICK); k.box(-1.5, 1.84, 0, .46, .08, .46, 0xb7afa0); of(k, PLASTERED); }   /* a pier at every bay takes the step where the ground climbs */,
   /* a clipped hedge: one leafy body with a rounded top, tufts that break its outline, stems at the foot. Colour runs from deep shade low down to new growth on top */
   hedge(k) {
     for (let i = 0; i < 7; i++) k.box(-1.35 + i * .45, .14, (h1(i, 5) - .5) * .16, .05, .3, .05, 0x5b4632, 0, h1(i, 6));

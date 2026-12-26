@@ -110,7 +110,11 @@ export const facadeFinish = `
     float sunN=max(.05,dot(sunW,N)); vec2 thrown=vec2(dot(sunW,along),sunW.y)/sunN*step(.0,dot(sunW,N)); thrown=clamp(thrown,-3.,3.);
     vec3 trim=st==3?vec3(.66,.60,.50):mix(vec3(.74,.71,.64),diffuseColor.rgb*1.18+.05,.45);
     // the wall itself
-    if(st==3){ vec2 b=vec2(uv.x*BW,height)*vec2(4.4,12.5); b.x+=.5*mod(floor(b.y),2.); vec2 bf=abs(fract(b)-.5); float k=smoothstep(.40,.47,max(bf.x*.92,bf.y)), tone=fract(sin(dot(floor(b),vec2(41.3,17.7)))*4375.85), near=1.-smoothstep(.010,.045,px); diffuseColor.rgb*=mix(1.,.80+.36*tone,near); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.33),k*near*.55); }
+    bool brick=st==3;
+    #ifdef USE_COLOR
+      brick=brick||(st==6&&vColor.r<.52&&vColor.r>2.*vColor.g&&vColor.r>3.*vColor.b);   // a house in a brick colour is a brick house
+    #endif
+    if(brick){ vec2 b=vec2(uv.x*BW,height)*vec2(4.4,12.5); b.x+=.5*mod(floor(b.y),2.); vec2 bf=abs(fract(b)-.5); float k=smoothstep(.40,.47,max(bf.x*.92,bf.y)), tone=fract(sin(dot(floor(b),vec2(41.3,17.7)))*4375.85), near=1.-smoothstep(.010,.045,px); diffuseColor.rgb*=mix(1.,.80+.36*tone,near); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.33),k*near*.55); }
     else if(st==0||st==4){ vec2 q=vec2(f.x,fract(cell.y)); float joint=max(smoothstep(.494,.4985,abs(q.x-.5)),smoothstep(.492,.4985,abs(q.y-.5))); diffuseColor.rgb*=1.-.35*joint*(1.-smoothstep(.02,.06,px)); }
     else if(st==7){ diffuseColor.rgb*=.80+.20*smoothstep(-.5,.5,sin(uv.x*BW*31.)*(1.-smoothstep(.02,.09,px))); }
     diffuseColor.rgb *= mix(.66,1.,smoothstep(0.,1.1,height+.35*grain));
