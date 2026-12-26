@@ -3,7 +3,9 @@
 const StudioVector = (() => {
   const k = .552284749831;
   const shapes = {rectangle:'Rectangle',ellipse:'Ellipse',triangle:'Triangle',diamond:'Diamond',
-    hexagon:'Hexagon',star:'Star',line:'Line'};
+    hexagon:'Hexagon',star:'Star',line:'Line',...Object.fromEntries(Object.entries(StudioKit.SHAPES).filter(([k]) => !['rectangle','ellipse','triangle','star'].includes(k)).map(([k,s]) => [k,s.label]))};
+  /* the live shape behind a name in the picker: a diamond is a four-sided polygon */
+  const live = name => name === 'diamond' ? {shape:'polygon',geo:{sides:4}} : name === 'hexagon' ? {shape:'polygon',geo:{sides:6}} : {shape:name};
 
   function outline(shape,width,height) {
     const x = width/2, y = height/2;
@@ -31,5 +33,5 @@ const StudioVector = (() => {
       return [x,y,(b[0]-a[0])/8,(b[1]-a[1])/8];
     });
   }
-  return {shapes,outline,stroke};
+  return {shapes,live,outline,stroke};
 })();

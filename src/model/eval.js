@@ -10,6 +10,8 @@ import { lintParts } from './lint.js';
 import * as L from './lib.js';
 import * as A from './assembly.js';
 import { buildVolume } from './volume.js';
+import * as X from './solids.js';
+import { LOOKS, PATTERNS, findLook, lookNames } from './surfaces.js';
 import { placeOnSurface, SHAPES } from './inserts.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
@@ -77,7 +79,7 @@ class Ctx {
   constructor(opts) { this.opts = opts; this.materials = [{ ...DEFAULT_MATERIAL }]; this.unit = 'm'; this.warnings = []; this.t0 = Date.now(); this.approx = false; this.shown = null; this.relations = []; this.attaches = []; }
   mat(spec) {   // material value {kind:'material', ...} -> index in the table
     let i = this.materials.findIndex(m => m.name === spec.name);
-    const rec = { name: spec.name, color: spec.color, metallic: spec.metallic, roughness: spec.roughness, emissive: spec.emissive, opacity: spec.opacity };
+    const rec = { name: spec.name, color: spec.color, metallic: spec.metallic, roughness: spec.roughness, emissive: spec.emissive, opacity: spec.opacity }; for (const k of ['pattern', 'coat', 'coatRoughness', 'glass', 'ior', 'sheen', 'iridescence']) if (spec[k] != null) rec[k] = spec[k];
     if (i >= 0) { if (spec.explicit) this.materials[i] = rec; return i; }
     this.materials.push(rec); return this.materials.length - 1;
   }
@@ -88,6 +90,13 @@ class Ctx {
 const solid = mesh => ({ kind: 'solid', mesh });
 const ob = ctx => ({ strict: ctx.opts.strict });
 function boolOp(ctx, op, a, b, label) { const r = boolean(op, a.mesh, b.mesh, { strict: ctx.opts.strict, label }); if (r.approximate) ctx.approx = true; return solid(r.mesh); }
+// a cutter nobody painted leaves the body's own material on the faces it makes, as a drill does
+const CUTFACE = 65535;
+function inherit(tool, body, run) {
+  if (!body.mesh.mat[0] || tool.mesh.mat.some(m => m)) return run(tool);
+  const mesh = run(solid(G.setMaterial(tool.mesh, CUTFACE)));   // marked while cutting, so the cut itself keeps the two sets of faces apart exactly as before
+  return { ...mesh, mat: mesh.mat.map(m => m === CUTFACE ? body.mesh.mat[0] : m) };
+}
 function placedTools(tool, at) {
   if (!at) return [tool.mesh];
   if (!Array.isArray(at) || !at.length) throw new ScriptError('cut(): "at" needs a list of positions, like at=[[1,0,0],[-1,0,0]].', 0, 0, 'TYPE');
@@ -142,7 +151,7 @@ def('path', 'bend:num=0 *points:vec3', 'A 3D route for sweep(): path([0,0,0], [0
 def('sweep', '@profile path:path! twist:num=0', 'Drag a 2D profile along a path to make a pipe, rail or handle.', (c, p, path, tw) => solid(S.sweep(p, path, { twist: tw })), { group: 'Build' });
 // --- booleans and finishing
 def('union', '@solid other:solid!', 'Merge two solids into one.', (c, a, b) => boolOp(c, 'union', a, b, 'union'), { group: 'Combine', consumes: true });
-def('cut', '@solid tool:solid! at:list=null', 'Cut the tool out of the shape. at=[[x,y,z], …] repeats the tool at each position.', (c, a, tool, at) => solid(cutMany(c, a.mesh, placedTools(tool, at), 'cut')), { group: 'Combine', consumes: true });
+def('cut', '@solid tool:solid! at:list=null', 'Cut the tool out of the shape. at=[[x,y,z], …] repeats the tool at each position.', (c, a, tool, at) => solid(inherit(tool, a, t => cutMany(c, a.mesh, placedTools(t, at), 'cut'))), { group: 'Combine', consumes: true });
 def('intersect', '@solid other:solid!', 'Keep only the part where both solids overlap.', (c, a, b) => boolOp(c, 'intersect', a, b, 'intersect'), { group: 'Combine', consumes: true });
 def('join', '*solids:solid', 'Put solids together in one part without merging them (they can overlap). Cheap, and keeps each material.', (c, l) => { if (!l.length) throw new ScriptError('join(): give at least one solid.', 0, 0, 'TYPE'); return solid(G.mergeMeshes(l.map(s => s.mesh))); }, { group: 'Combine', consumes: true });
 def('drill', '@solid r:num! at:list=null depth:num=null segs:int=24', 'Straight holes along Y. Without depth they go all the way through. at=[[x,z], …] picks where (default the centre).', (c, a, r, at, depth, segs) => {
@@ -174,21 +183,36 @@ def('align', '@solid axis:str! mode:str=min to:any=0', 'Line up one side: align(
   return solid(O.alignTo(a.mesh, ax, mode, target));
 }, { group: 'Place' });
 // --- materials
-const matSpec = (c, name, color, metallic, roughness, emit, opacity, explicit) => {
+const MM = { m: 1000, cm: 10, mm: 1, in: 25.4, ft: 304.8 };
+const matSpec = (c, a, explicit) => {
+  const { name, color, metallic, roughness, emit, opacity } = a, lib = findLook(a.look == null ? name : a.look), o = (lib && lib[4]) || {}, own = (k, d) => a[k] == null ? (lib ? d : undefined) : a[k];
+  if (a.look != null && !lib) throw new ScriptError(`mat(): there is no look called "${a.look}".`, 0, 0, 'NAME', near(a.look, lookNames(), 'Looks'));
   let col = color == null ? null : parseColor(color); if (color != null && !col) throw new ScriptError(`mat(): "${color}" is not a colour. Use "#rrggbb", a name like "steel", or [r, g, b].`, 0, 0, 'TYPE');
-  const have = c.materials.find(m => m.name === name);
-  if (!col) { if (have) return { ...have, kind: 'material' }; col = DEFAULT_MATERIAL.color; }
-  const em = typeof emit === 'number' ? col.map(v => v * emit) : (parseColor(emit) || [0, 0, 0]);
-  return { kind: 'material', name, color: col, metallic: Math.max(0, Math.min(1, metallic)), roughness: Math.max(0.04, Math.min(1, roughness)), emissive: em, opacity: Math.max(0, Math.min(1, opacity)), explicit };
+  const have = c.materials.find(m => m.name === name), rich = Object.keys(a).some(k => !['name', 'color'].includes(k) && a[k] != null);
+  if (!col) { if (have && !rich) return { ...have, kind: 'material' }; col = lib ? parseColor(lib[1]) : have ? have.color : DEFAULT_MATERIAL.color; }
+  const useLib = lib && (color == null || a.look != null), g = (v, d, z) => v != null ? v : useLib && d != null ? d : z, e = g(emit, o.emit, 0), em = typeof e === 'number' ? col.map(v => v * e) : (parseColor(e) || [0, 0, 0]), c01 = v => Math.max(0, Math.min(1, v));
+  const rec = { kind: 'material', name, color: col, metallic: c01(g(metallic, lib && lib[2], 0)), roughness: Math.max(0.04, Math.min(1, g(roughness, lib && lib[3], 0.6))), emissive: em, opacity: c01(g(opacity, o.opacity, 1)), explicit: explicit || !have };
+  const pat = a.pattern == null ? (useLib ? o.pattern : null) : a.pattern; if (pat && pat !== 'none') {
+    if (!PATTERNS[pat]) throw new ScriptError(`mat(): there is no pattern called "${pat}".`, 0, 0, 'NAME', near(pat, Object.keys(PATTERNS), 'Patterns'));
+    const c2 = a.color2 != null ? parseColor(a.color2) : useLib && o.color2 && color == null ? parseColor(o.color2) : o.color2 && useLib ? shift(col, parseColor(lib[1]), parseColor(o.color2)) : col.map(v => v * 0.72); if (!c2) throw new ScriptError(`mat(): "${a.color2}" is not a colour.`, 0, 0, 'TYPE');
+    const u = (MM[c.unit] || 1000) / 1000; rec.pattern = { kind: pat, color2: c2, scale: Math.max(1e-5, a.scale != null ? a.scale * u : (useLib && o.pattern === pat && o.scale) || 0.5), bump: Math.max(0, a.bump != null ? a.bump * u : ((useLib && o.pattern === pat && o.bump) || 0) / 1000), ...(a.grain ? { grain: a.grain } : {}) };
+    if (a.scale != null && a.bump == null && o.scale) rec.pattern.bump *= rec.pattern.scale / o.scale;
+  }
+  const put = (k, v, z) => { if (v != null && v !== z) rec[k] = v; }; put('coat', c01(g(a.coat, o.coat, 0)), 0); if (rec.coat) rec.coatRoughness = c01(g(a.coat_rough, o.coat_rough, 0.05)); put('glass', c01(g(a.glass, o.glass, 0)), 0); if (rec.glass) rec.ior = Math.max(1, Math.min(2.5, g(a.ior, o.ior, 1.5))); put('sheen', c01(g(a.sheen, o.sheen, 0)), 0); put('iridescence', c01(g(a.iridescence, o.iridescence, 0)), 0);
+  return rec;
 };
-def('mat', '@solid name:mat! color:any=null metallic:num=0 roughness:num=0.6 emit:any=0 opacity:num=1', 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A name alone reuses a material made earlier, or pass one made with material().', (c, a, name, color, me, ro, em, op) => {
-  const spec = typeof name === 'string' ? matSpec(c, name, color, me, ro, em, op, color != null) : name;
-  if (typeof name === 'string' && !color && !c.materials.some(m => m.name === name)) throw new ScriptError(`mat(): "${name}" is new, so it needs a colour: mat("${name}", "#rrggbb").`, 0, 0, 'ARGS');
-  return solid(G.setMaterial(a.mesh, c.mat(spec)));
+const shift = (col, from, to) => col.map((v, i) => Math.max(0, Math.min(1, v * (from[i] > 0.02 ? to[i] / from[i] : 1))));   // a look recoloured keeps the relation between its two colours
+const near = (n, list, what) => { const w = String(n).toLowerCase(), hit = list.filter(x => x.includes(w) || w.split(/\W+/).some(q => q.length > 2 && x.includes(q))).slice(0, 8); return hit.length ? `Close ones: ${hit.join(', ')}.` : `${what}: ${list.slice(0, 14).join(', ')}… (node tools/n0.mjs model looks lists all).`; };
+const MATP = 'color:any=null metallic:num=null roughness:num=null emit:any=null opacity:num=null look:str=null pattern:str=null color2:any=null scale:num=null bump:num=null grain:str=null coat:num=null coat_rough:num=null glass:num=null ior:num=null sheen:num=null iridescence:num=null', MATK = MATP.split(' ').map(x => x.split(':')[0]);
+const matArgs = (name, v) => ({ name, ...Object.fromEntries(MATK.map((k, i) => [k, v[i]])) });
+def('mat', '@solid name:mat! ' + MATP, 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. A name used before reuses that material, or pass one made with material().', (c, a, name, ...v) => {
+  if (typeof name !== 'string') return solid(G.setMaterial(a.mesh, c.mat(name)));
+  const p = matArgs(name, v); if (!p.color && !p.look && !findLook(name) && !c.materials.some(m => m.name === name)) throw new ScriptError(`mat(): "${name}" is new, so it needs a colour: mat("${name}", "#rrggbb").`, 0, 0, 'ARGS', near(name, lookNames(), 'Or use a library look'));
+  return solid(G.setMaterial(a.mesh, c.mat(matSpec(c, p, p.color != null))));
 }, { group: 'Material' });
-def('material', 'name:str! color:any=null metallic:num=0 roughness:num=0.6 emit:any=0 opacity:num=1', 'Define a material once, then reuse it: paint(top, wood).', (c, name, color, me, ro, em, op) => { const m = matSpec(c, name, color, me, ro, em, op, color != null); c.mat(m); return m; }, { group: 'Material' });
+def('material', 'name:str! ' + MATP, 'Define a material once, then reuse it: paint(top, wood). Takes the same options as mat().', (c, name, ...v) => { const p = matArgs(name, v), m = matSpec(c, p, p.color != null); c.mat(m); return m; }, { group: 'Material' });
 def('paint', '@solid faces:str! material:mat!', 'Colour some faces: paint(top, "wood"). faces: top, bottom, sides, up, down, front, back, left, right, joined with + .', (c, a, faces, m) => {
-  let mi; if (typeof m === 'string') { mi = c.materials.findIndex(x => x.name === m); if (mi < 0) throw new ScriptError(`paint(): there is no material called "${m}" yet.`, 0, 0, 'NAME', 'Create it first with material("' + m + '", "#rrggbb") or mat(...).'); } else mi = c.mat(m);
+  let mi; if (typeof m === 'string') { mi = c.materials.findIndex(x => x.name === m); if (mi < 0 && findLook(m)) mi = c.mat(matSpec(c, { name: m })); if (mi < 0) throw new ScriptError(`paint(): there is no material called "${m}" yet.`, 0, 0, 'NAME', 'Create it first with material("' + m + '", "#rrggbb") or mat(...).'); } else mi = c.mat(m);
   return solid(G.setMaterial(a.mesh, mi, selectFaces(a.mesh, faces)));
 }, { group: 'Material' });
 def('units', 'name:str!', 'Say what one unit is: units("mm") for millimetres. Exports are scaled to metres. Default is metres.', (c, n) => { if (!{ m: 1, mm: 0.001, cm: 0.01, in: 0.0254, ft: 0.3048 }[n]) throw new ScriptError(`units(): "${n}" is not one of m, cm, mm, in, ft.`, 0, 0, 'TYPE'); c.unit = n; return null; }, { group: 'Misc' });
@@ -210,7 +234,7 @@ def('range', 'n:int!', 'The list [0, 1, … n-1].', (c, n) => { if (n < 0 || n >
 const libErr = (e) => { if (e instanceof L.LibError) { const se = new ScriptError(e.message, 0, 0, e.code, e.hint); throw se; } throw e; };
 const wrap = fn => (...a) => { try { return fn(...a); } catch (e) { return libErr(e); } };
 def('subdivide', '@solid levels:int=1', 'Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.', wrap((c, a, n) => { if (n < 0 || n > 5) throw new ScriptError('subdivide(): levels should be between 0 and 5.', 0, 0, 'TYPE'); return solid(L.subdivide(a.mesh, n, c.opts.maxTris)); }), { group: 'Detail' });
-def('refine', '@solid edge:num!', 'Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move.', wrap((c, a, e) => solid(L.refine(a.mesh, e, c.opts.maxTris))), { group: 'Detail' });
+def('refine', '@solid edge:num! even:any=true', 'Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move. even=false splits only the long edges, which keeps round shapes light.', wrap((c, a, e, even) => solid(even === false ? L.refineLong(a.mesh, e, c.opts.maxTris) : L.refine(a.mesh, e, c.opts.maxTris))), { group: 'Detail' });
 def('displace', '@solid amount:num! freq:num=1 seed:int=0', 'Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.', wrap((c, a, amp, f, seed) => solid(L.displace(a.mesh, amp, f, seed))), { group: 'Detail' });
 def('twist', '@solid degrees:num! axis:str=y', 'Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.', wrap((c, a, d, ax) => solid(L.twist(a.mesh, d, ax))), { group: 'Detail' });
 def('taper', '@solid top:num! bottom:num=1 axis:str=y', 'Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.', wrap((c, a, t, b, ax) => solid(L.taper(a.mesh, t, b, ax))), { group: 'Detail' });
@@ -228,6 +252,39 @@ def('rand', 'i:num=0 seed:int=0', 'A repeatable random number from 0 to 1. Same 
 def('noise', 'x:num! y:num=0 z:num=0 seed:int=0', 'Smooth value noise from 0 to 1.', (c, x, y, z, seed) => L.noise3(x, y, z, seed), { group: 'Maths' });
 def('linspace', 'a:num! b:num! n:int!', 'n evenly spaced numbers from a to b, inclusive.', (c, a, b, n) => { if (n < 1 || n > 2000) throw new ScriptError('linspace(): n should be between 1 and 2000.', 0, 0, 'TYPE'); return Array.from({ length: n }, (_, i) => n === 1 ? a : a + (b - a) * i / (n - 1)); }, { group: 'Maths' });
 def('mesh', 'name:str!', 'A mesh made elsewhere, such as a p5 sketch that called publishMesh("name", geometry), as a solid you can cut, bevel, move and paint. Its units are metres.', wrap((c, name) => { const m = c.opts.meshes && c.opts.meshes[name]; if (!m) { const have = Object.keys(c.opts.meshes || {}); throw new ScriptError(`mesh(): there is no mesh called "${name}".`, 0, 0, 'NAME', have.length ? 'Available: ' + have.join(', ') + '.' : 'No meshes are loaded. In Lab, call publishMesh("' + name + '", geometry) in your p5 sketch and press Send to 3D.'); } return solid(L.fromPayload(m, 'mesh("' + name + '")')); }), { group: 'Shapes' });
+// --- the bigger tools (see solids.js)
+const num2 = (f, c, what) => (...a) => { const v = c.callFn(f, a); if (typeof v === 'boolean') return v ? 1 : 0; if (typeof v !== 'number') throw new ScriptError(`${what}: the function should give a number.`, 0, 0, 'TYPE'); return v; };
+const vecFn = (f, c) => (...a) => { c.check(); return c.callFn(f, a); };
+const list3 = l => l.map(p => coerce(p, 'vec3', 'hull', 'points')), radius = (n, v) => { if (!(v > 0)) throw new ScriptError(`${n}(): the size should be more than 0.`, 0, 0, 'ARGS'); };
+def('rbox', 'w:num! h:num! d:num! r:num! segs:int=5', 'A box with truly round edges and corners. Quicker and smoother than bevel() for cushions, phones, keys and cases.', wrap((c, w, h, d, r, s) => solid(X.rbox(w, h, d, r, s))), { group: 'Shapes' });
+def('capsule', 'r:num! h:num! segs:int=32', 'A rod with round ends, h tall in all.', wrap((c, r, h, segs) => { const n = 10, k = Math.max(0, h / 2 - r), p = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / n; p.push([Math.cos(a) * r, Math.sin(a) * r - k]); } for (let i = k > 0 ? 0 : 1; i <= n; i++) { const a = Math.PI / 2 * i / n; p.push([Math.cos(a) * r, Math.sin(a) * r + k]); } p[0][0] = 0; p[p.length - 1][0] = 0; return solid(S.revolve(p, segs)); }), { group: 'Shapes' });
+def('superquad', 'w:num! h:num! d:num! round_v:num=0.4 round_h:num=0.4 segs:int=40', 'Between a box and an ellipsoid. 0.1 is nearly a box, 1 is a sphere, 2 is a diamond: soaps, pebbles, helmets, product bodies.', wrap((c, w, h, d, a, b, s) => solid(X.superquad(w, h, d, Math.max(0.05, a), Math.max(0.05, b), s))), { group: 'Shapes' });
+def('tube', 'r:num! h:num! wall:num! segs:int=48', 'A hollow pipe standing on Y.', wrap((c, r, h, w, segs) => { if (!(w > 0 && w < r)) throw new ScriptError('tube(): the wall should be thinner than the radius.', 0, 0, 'ARGS'); return solid(S.revolve([[r - w, -h / 2], [r, -h / 2], [r, h / 2], [r - w, h / 2]], segs, 360, true)); }), { group: 'Shapes' });
+def('wedge', 'w:num! h:num! d:num!', 'A ramp: full height at the back, nothing at the front.', wrap((c, w, h, d) => solid(X.hull([[-w / 2, -h / 2, d / 2], [w / 2, -h / 2, d / 2], [-w / 2, -h / 2, -d / 2], [w / 2, -h / 2, -d / 2], [-w / 2, h / 2, -d / 2], [w / 2, h / 2, -d / 2]]))), { group: 'Shapes' });
+def('text3d', 'text:str! size:num=1 depth:num=0.2 weight:num=0.16 style:str=round align:str=center tracking:num=0 leading:num=1', 'Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. Union it on, or cut it out to engrave. Use \\n in the text for a new line.', wrap((c, t, size, depth, weight, style, align, tracking, leading) => { radius('text3d', size); radius('text3d', depth); return solid(X.lettering(t.replace(/\\n/g, '\n'), size, depth, { weight, style, align, tracking, leading })); }), { group: 'Shapes' });
+def('svg_solid', 'path:str! size:num=1 depth:num=0.2', 'Give any SVG path depth, holes included: svg_solid("M0 0H10V10H0Z M3 3V7H7V3Z", 1, 0.2). size is the longest side. Take the path from Studio, Illustrator or an icon to turn a logo into a solid.', wrap((c, d, size, depth) => { radius('svg_solid', size); radius('svg_solid', depth); return solid(X.svgSolid(d, size, depth)); }), { group: 'Shapes' });
+def('hull', '*things:any', 'The tightest skin around shapes or [x, y, z] points, like cling film: hull(sphere(0.2), sphere(0.1) | move(1)) is a smooth arm. Great for limbs, handles, hulls and housings.', wrap((c, l) => { const pts = []; let mat = 0; for (const x of l.length === 1 && Array.isArray(l[0]) && Array.isArray(l[0][0]) ? l[0] : l) { if (isThing1(x)) { const m = isAsm(x) ? A.asSolid(x).mesh : x.mesh; mat = mat || m.mat[0]; pts.push(...X.pointsOf(m)); } else pts.push(...list3([x])); } return solid(X.hull(pts, mat)); }), { group: 'Build', consumes: true });
+def('blend', '@solid other:solid! radius:num! detail:num=null', 'Merge two shapes with a smooth fillet between them, as if melted together: body | blend(neck, 0.1). radius is the size of the fillet. detail is the grid size: smaller is finer and slower.', wrap((c, a, b, r, d) => solid(X.blend('union', [a.mesh, b.mesh], r, d))), { group: 'Combine', consumes: true });
+def('blend_cut', '@solid tool:solid! radius:num! detail:num=null', 'Cut with a rounded lip instead of a sharp edge: a worn hole, a thumb groove, an eye socket.', wrap((c, a, b, r, d) => solid(inherit(b, a, t => X.blend('cut', [a.mesh, t.mesh], r, d)))), { group: 'Combine', consumes: true });
+def('blend_all', 'radius:num! *solids:solid', 'Blend many shapes into one soft body: blend_all(0.08, torso, head, arm_l, arm_r).', wrap((c, r, l) => { if (l.length < 2) throw new ScriptError('blend_all(): give at least two shapes.', 0, 0, 'ARGS'); return solid(X.blend('union', l.map(x => x.mesh), r)); }), { group: 'Combine', consumes: true });
+def('blob', 'balls:list! blend:num=0.1 detail:num=null', 'Metaballs: a soft body from [x, y, z, radius] balls that flow into each other. Creatures, clouds, clay, muscles.', wrap((c, l, k, d) => solid(X.blob(l, k, d))), { group: 'Shapes' });
+def('implicit', 'f:fn! w:num! h:num! d:num! detail:num=null', 'A solid from a formula: inside is where f(x, y, z) is below 0. fn g(x, y, z) = abs(sin(x*360)*cos(y*360) + sin(y*360)*cos(z*360) + sin(z*360)*cos(x*360)) - 0.4 makes a gyroid lattice.', wrap((c, f, w, h, d, det) => solid(X.implicit(num2(f, c, 'implicit()'), [w, h, d], det))), { group: 'Shapes' });
+def('offset', '@solid distance:num! detail:num=null', 'Grow the skin outwards evenly, or shrink it with a negative number. Rounds outside corners. Good for cases, gaskets and clearances.', wrap((c, a, d, det) => solid(X.offsetMesh(a.mesh, d, det))), { group: 'Detail' });
+def('remesh', '@solid detail:num!', 'Rebuild the skin from even triangles about this size, merging overlaps into one closed solid. Do it before displace(), deform() or sculpting.', wrap((c, a, d) => { radius('remesh', d); return solid(X.remesh(a.mesh, d)); }), { group: 'Detail' });
+def('relax', '@solid rounds:int=3', 'Smooth bumps out without shrinking the shape.', wrap((c, a, n) => solid(X.relax(a.mesh, Math.max(1, Math.min(60, n))))), { group: 'Detail' });
+def('simplify', '@solid keep:num=0.5', 'Fewer triangles, same silhouette. keep is the share to leave (0.25) or, above 1, a triangle count (2000).', wrap((c, a, k) => { radius('simplify', k); return solid(X.decimate(a.mesh, Math.round(k > 1 ? k : a.mesh.idx.length / 3 * k))); }), { group: 'Detail' });
+def('deform', '@solid f:fn!', 'Move every point with your own function: fn wave(x, y, z) = [x, y + sin(x*180)*0.1, z]. refine() or remesh() first so there are points to move.', wrap((c, a, f) => solid(X.deform(a.mesh, vecFn(f, c)))), { group: 'Detail' });
+def('surface', 'f:fn! nu:int=48 nv:int=24 wrap_u:bool=false wrap_v:bool=false', 'A sheet from a function of u and v (0 to 1) that gives [x, y, z]. Wrap both ways for a closed solid; otherwise finish it with solidify(). Shells, petals, springs, horns, roofs.', wrap((c, f, nu, nv, wu, wv) => { if (nu < 1 || nv < 1 || nu * nv > 60000) throw new ScriptError('surface(): use between 1 and 60,000 squares in all.', 0, 0, 'ARGS'); return solid(X.surface(vecFn(f, c), nu, nv, wu, wv)); }), { group: 'Build' });
+def('terrain', 'f:fn! w:num! d:num! nx:int=60 nz:int=60 base:num=0.2', 'Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.', wrap((c, f, w, d, nx, nz, b) => { if (nx * nz > 90000) throw new ScriptError('terrain(): use at most 90,000 squares.', 0, 0, 'ARGS'); return solid(X.heightfield(num2(f, c, 'terrain()'), w, d, nx, nz, b)); }), { group: 'Build' });
+def('thread', 'r:num! length:num! pitch:num! depth:num=null segs:int=40 left:bool=false', 'A screw thread, outside radius r. Union it to a head for a bolt; cut a slightly larger one for a nut. depth defaults to 0.6 of the pitch.', wrap((c, r, l, p, d, s, left) => { radius('thread', p); return solid(X.thread(r, l, p, d == null ? Math.min(p * 0.6, r * 0.5) : d, s, left)); }), { group: 'Build' });
+def('knurl', 'r:num! h:num! count:int=32 depth:num=0.02', 'A cylinder with a diamond grip: dials, knobs, tool handles.', wrap((c, r, h, n, d) => solid(X.knurl(r, h, Math.max(4, Math.min(120, n)), d))), { group: 'Build' });
+def('spring', 'r:num! wire:num! height:num! turns:num=5 segs:int=24', 'A coil spring with closed ends.', wrap((c, r, w, h, n, segs) => { if (!(n > 0 && n <= 100)) throw new ScriptError('spring(): turns should be between 0 and 100.', 0, 0, 'ARGS'); const k = Math.max(8, Math.round(n * segs)), hw = h - w * 2, t = [w, 0], P = [], dir = Math.atan2(hw / n, 2 * Math.PI * r); for (let i = 0; i <= k; i++) { const a = i / k * n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), y = -hw / 2 + hw * i / k; P.push(Array.from({ length: 10 }, (_, j) => { const q = j / 10 * Math.PI * 2, o = Math.cos(q) * w, u = Math.sin(q) * w; return [ca * (r + o) + sa * u * Math.sin(dir), y + u * Math.cos(dir), sa * (r + o) - ca * u * Math.sin(dir)]; })); } void t; return solid(S.gridMesh(P, { capStart: true, capEnd: true })); }), { group: 'Build' });
+def('wire', '@solid r:num=0.02 all:bool=false', 'Turn the edges of a shape into rods with ball joints: cages, frames, lampshades, trusses. all=true uses every triangle edge.', wrap((c, a, r, all) => { radius('wire', r); return solid(G.setMaterial(X.wire(a.mesh, r, all), a.mesh.mat[0] || 0)); }), { group: 'Detail' });
+def('scatter_on', '@solid base:solid! n:int! seed:int=0 scale:list=null align:bool=true spin:bool=true up:num=null sink:num=0', 'Spread copies evenly over the surface of another shape: rivets, scales, grass, spikes, barnacles. up=0.7 keeps to faces that look up; sink pushes them in; scale=[min, max] varies the size. Build the piece with its base at y = 0.', wrap((c, a, b, n, seed, sc, al, spin, up, sink) => solid(X.scatterOn(a.mesh, b.mesh, n, { seed, scale: sc && sc.length === 2 ? sc : [1, 1], align: al, spin, up, sink }))), { group: 'Detail' });
+def('get', 'list:list! i:int!', 'One item of a list, counting from 0; -1 is the last. get(points, 2).', (c, l, i) => { const v = l[i < 0 ? l.length + i : i]; if (v === undefined) throw new ScriptError(`get(): the list has ${l.length} items, so there is no item ${i}.`, 0, 0, 'ARGS'); return v; }, { group: 'Maths' });
+def('atan2', 'y:num! x:num!', 'The angle in degrees of the direction (x, y).', (c, y, x) => Math.atan2(y, x) * 180 / Math.PI, { group: 'Maths' });
+def('mod', 'a:num! b:num!', 'Remainder that is never negative.', (c, a, b) => ((a % b) + b) % b, { group: 'Maths' });
+def('smoothstep', 'a:num! b:num! x:num!', '0 below a, 1 above b, and a smooth ramp between.', (c, a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, { group: 'Maths' });
 // --- assemblies (see assembly.js)
 const rotMat = r => G.matMul(G.matRotate('z', r[2]), G.matMul(G.matRotate('y', r[1]), G.matRotate('x', r[0])));
 const ASM_PLACE = new Set(['move', 'rot', 'scale', 'center', 'ground', 'align', 'on', 'mat']), ASM_AFFINE = new Set(['move', 'rot', 'scale', 'mat']);
@@ -281,7 +338,7 @@ export function evaluate(src, options = {}) {
   const lines = String(src).split('\n');
   const fail = (e) => {
     let line = e.line || 1, col = e.col || 1, msg = e.message, code = e.code || 'ERROR', hint = e.hint || '';
-    if (!(e instanceof ScriptError) && !(e instanceof CsgError || e instanceof S.ShapeError || e instanceof O.OpError || e instanceof SelectError)) { code = 'INTERNAL'; msg = 'Something went wrong while building this shape: ' + e.message; hint = 'Try simpler numbers or fewer segments. If it keeps happening, report the script.'; }
+    if (!(e instanceof ScriptError) && !(e instanceof CsgError || e instanceof S.ShapeError || e instanceof O.OpError || e instanceof SelectError || e instanceof L.LibError)) { code = 'INTERNAL'; msg = 'Something went wrong while building this shape: ' + e.message; hint = 'Try simpler numbers or fewer segments. If it keeps happening, report the script.'; }
     result.ok = false; result.errors.push({ line, col, code, message: msg, hint, text: lines[line - 1] || '' });
   };
   let ast; try { ast = parse(src); } catch (e) { fail(e); finish(); return result; }
@@ -294,6 +351,8 @@ export function evaluate(src, options = {}) {
       case 'neg': { const v = evalNode(n.v); if (typeof v !== 'number') throw new ScriptError(`A minus sign needs a number, but this is ${typeName(v)}.`, n.line, n.col, 'TYPE'); return -v; }
       case 'bin': {
         const a = evalNode(n.l), b = evalNode(n.r);
+        if (n.op === '==' || n.op === '!=') { if (isThing1(a) || isThing1(b)) throw new ScriptError('Shapes cannot be compared. Compare a size, like width(a) > 1.', n.line, n.col, 'TYPE'); const same = typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-9 : a === b; return n.op === '==' ? same : !same; }
+        if ('<>'.includes(n.op[0])) { if (typeof a !== 'number' || typeof b !== 'number') throw new ScriptError(`${n.op} compares numbers, but this is ${typeName(a)} ${n.op} ${typeName(b)}.`, n.line, n.col, 'TYPE'); return n.op === '<' ? a < b : n.op === '>' ? a > b : n.op === '<=' ? a <= b : a >= b; }
         if (typeof a === 'number' && typeof b === 'number') { if (n.op === '/' && b === 0) throw new ScriptError('Division by zero.', n.line, n.col, 'MATH'); return n.op === '+' ? a + b : n.op === '-' ? a - b : n.op === '*' ? a * b : n.op === '/' ? a / b : a % b; }
         if (n.op === '+' && typeof a === 'string' && typeof b === 'string') return a + b;
         if (isSolid(a) || isSolid(b)) throw new ScriptError(`${n.op} works on numbers. To combine shapes use union(), cut() or join().`, n.line, n.col, 'TYPE');
@@ -314,12 +373,18 @@ export function evaluate(src, options = {}) {
         for (const st of n.stages) v = call(st, v, true);
         return v;
       }
+      case 'and': return yes(evalNode(n.l), n) && yes(evalNode(n.r), n);
+      case 'or': return yes(evalNode(n.l), n) || yes(evalNode(n.r), n);
+      case 'not': return !yes(evalNode(n.v), n);
+      case 'block': { let v; for (const s of n.stmts) { ctx.check(); if (s.t === 'assembly') throw new ScriptError('An assembly cannot be defined inside a function.', s.line, s.col, 'SYNTAX', 'Define it above the function.'); if (s.t === 'fn') { scope.set(s.name, { kind: 'fn', name: s.name, params: s.params, body: s.body, line: s.line }); continue; } v = evalNode(s.value); if (s.t === 'assign') scope.set(s.name, v); } return v; }
       case 'call': return call(n, undefined, false);
       case 'member': return member(evalNode(n.obj), n);
     }
     throw new ScriptError('Unknown expression.', n.line, n.col, 'INTERNAL');
   }
+  const yes = (v, n) => { if (typeof v === 'boolean') return v; if (typeof v === 'number') return v !== 0; throw new ScriptError(`This should be true or false, but it is ${typeName(v)}.`, n.line, n.col, 'TYPE'); };
   function call(n, subject, piped) {
+    if (n.name === 'if' && !vars.has('if')) { if (piped || n.args.length < 2 || n.args.length > 3 || n.args.some(a => a.name)) throw new ScriptError('if() is written if(test, a, b).', n.line, n.col, 'ARGS', 'leg = if(tall, cyl(0.1, 2), cyl(0.1, 1))'); const hit = yes(evalNode(n.args[0].value), n); if (hit) return evalNode(n.args[1].value); if (n.args[2]) return evalNode(n.args[2].value); throw new ScriptError('if(): the test is false and there is no third value.', n.line, n.col, 'ARGS', 'Give both: if(test, a, b).'); }
     const uf = (scope && scope.get(n.name)) || vars.get(n.name);
     if (uf && (uf.kind === 'fn' || uf.kind === 'asmdef')) return callUser(uf, n, subject, piped);
     if (n.name === 'group' && !piped) return groupCall(n);

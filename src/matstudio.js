@@ -7,6 +7,8 @@ import {buildMaps,texturesFor,fillMaterial} from './nodemat.js';
 import {createPainter} from './matpaint.js';
 import {PEN} from './pen.js';
 import {cleanMP} from './sigil.js';
+import {LOOKS,findLook,bake,faceAxis,longAxis,uvAt} from './model/surfaces.js';
+import {parseColor} from './model/eval.js';
 
 const API='https://api.polyhaven.com';
 const J=new Map();
@@ -34,6 +36,24 @@ export const RECIPES=[
 /* picker order: what you see is one library, filtered by feel */
 const FAMILIES=[['Glass',['Glass','Frosted','Smoked glass','Ice','Bubble','Emerald','Amber']],['Metal',['Chrome','Black chrome','Silver','Gold','Rose gold','Copper','Brushed steel','Titanium','Anodised']],
   ['Gloss',['Ceramic','Piano black','Car paint','Candy','Pearl','Obsidian','Oil film','Hologram']],['Soft',['Soft plastic','Clay','Plaster','Rubber','Velvet','Suede','Satin']],['Glow',['Neon tube','Lamp','Ember']]];
+/* Looks with a surface (wood, brick, leather…) are drawn here on the device from src/model/surfaces.js, the same source the model scripts and the
+   command line use. They travel as a texture whose id starts with n0: so saving, undo, tiling and My materials need nothing extra. */
+const LOOKID=n=>'n0:'+n,lookName=n=>n[0].toUpperCase()+n.slice(1);
+export const SURFACES=Object.entries(LOOKS).filter(([,l])=>l[4]&&l[4].pattern).map(([n,l])=>[n,l[0]]);
+export const lookPbr=n=>{const l=findLook(n),x=l[4]||{};return {...PB,cc:x.coat||0,ccr:x.coat_rough??.05,sh:x.sheen||0,shc:l[1],tr:x.glass||0,ior:x.ior||1.5,iri:x.iridescence||0,col:x.pattern?null:l[1],met:x.pattern?null:l[2],rou:x.pattern?null:l[3]};};
+export function lookMaps(THREE,n,size=512){
+  const l=findLook(n);if(!l||!l[4]?.pattern)return null;const x=l[4],color=parseColor(l[1]);
+  const b=bake({color,metallic:l[2],roughness:l[3],pattern:{kind:x.pattern,color2:x.color2?parseColor(x.color2):color.map(v=>v*.72),scale:x.scale||.5,bump:(x.bump||0)/1000}},size);
+  const tex=(rgb,srgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=size;const g=cv.getContext('2d'),id=g.createImageData(size,size);for(let i=0,j=0;i<rgb.length;i+=3,j+=4){id.data[j]=rgb[i];id.data[j+1]=rgb[i+1];id.data[j+2]=rgb[i+2];id.data[j+3]=255;}g.putImageData(id,0,0);
+    const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;return t;};
+  const orm=tex(b.orm);return {map:tex(b.color,true),roughnessMap:orm,metalnessMap:orm,...(b.normal?{normalMap:tex(b.normal)}:{})};
+}
+/* objects without a UV map get one by projecting from the side each point faces, sized so 1 is the object's longest side */
+export function boxUVs(THREE,geo){
+  const p=geo.attributes.position;if(!p)return false;if(!geo.attributes.normal)geo.computeVertexNormals();const n=geo.attributes.normal;geo.computeBoundingBox();const s=geo.boundingBox.getSize(new THREE.Vector3()),big=Math.max(s.x,s.y,s.z)||1,long=longAxis([s.x,s.y,s.z]),uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const q=uvAt([p.getX(i)/big,p.getY(i)/big,p.getZ(i)/big],faceAxis([n.getX(i),n.getY(i),n.getZ(i)]),long);uv[i*2]=q[0];uv[i*2+1]=q[1];}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));return true;
+}
 /* a small photo studio to light swatches: a wide softbox above, a strip on each side, a dark room */
 export function photoStudio(THREE){
   const room=new THREE.Scene();room.background=new THREE.Color(0x15161a);const panel=(w,h,x,y,z,k)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k),side:THREE.DoubleSide}));p.position.set(x,y,z);p.lookAt(0,0,0);room.add(p);};
@@ -129,6 +149,7 @@ export function createMatStudio(c){
   async function texSet(id,res){
     const key=id+'@'+res;if(TEXC.has(key))return TEXC.get(key);
     const p=(async()=>{
+      if(id.startsWith('n0:')){await new Promise(r=>setTimeout(r));const T=lookMaps(THREE,id.slice(3));if(!T)throw new Error('no look');return T;}
       const f=await getJSON(API+'/files/'+id),url=k=>{const r=f[k]&&f[k][res];return r&&(r.jpg||r.png)?(r.jpg||r.png).url:null;};
       const want=[['map',url('Diffuse'),true],['normalMap',url('nor_gl'),false],['roughnessMap',url('Rough'),false],['metalnessMap',url('Metal'),false]].filter(x=>x[1]);
       if(!want.length)throw new Error('no maps');
@@ -148,10 +169,10 @@ export function createMatStudio(c){
   async function applyTex(o,spec){
     if(!surfaceOk(o))return false;
     const my=++tkn;spec={id:spec.id,name:spec.name||spec.id,author:spec.author||'',res:spec.res||'1k',rep:spec.rep||1,nk:spec.nk==null?1:spec.nk,rk:spec.rk==null?1:spec.rk,tint:spec.tint||'#ffffff'};
-    let T;try{T=await texSet(spec.id,spec.res);}catch(e){toast('Couldn’t load that material. Check the connection and try again.',4000);return false;}
+    let T;try{T=await texSet(spec.id,spec.res);}catch(e){toast(spec.id.startsWith('n0:')?'This version of n0ise does not have that material.':'Couldn’t load that material. Check the connection and try again.',4000);return false;}
     if(my!==tkn)return false;
     if(o.nmat)ngClear(o);upgrade(o);
-    let n=0,skip=0;meshes(o).forEach(me=>{if(!me.geometry.attributes.uv){skip++;return;}(Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(m.isMeshPhysicalMaterial){dress(m,T,spec);n++;}});});
+    let n=0,skip=0;meshes(o).forEach(me=>{if(!me.geometry.attributes.uv&&!boxUVs(THREE,me.geometry)){skip++;return;}(Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(m.isMeshPhysicalMaterial){dress(m,T,spec);n++;}});});
     o.ptex=spec;if(o.pbr)phys(o).forEach(m=>physProps(THREE,m,o.pbr));if(o.paint)PNT.activate(o);bump();
     if(!n)toast('This object has no UV map, so a texture can’t be wrapped on it. Try a built-in shape.',5000);
     return n>0;
@@ -326,7 +347,8 @@ export function createMatStudio(c){
       if(job.stop||!todo.length||rn.getContext().isContextLost()){me.geometry.dispose();rn.dispose();try{rn.forceContextLoss();}catch(e){}if(swatchJob===job)swatchJob=null;return;}
       const t0=performance.now();
       while(todo.length&&performance.now()-t0<10){const [n,d]=todo.shift(),m=new THREE.MeshPhysicalMaterial();m.userData.pbOrig={emissive:new THREE.Color(0),emissiveIntensity:1,transparent:false};physProps(THREE,m,norm(d));
-        me.material.dispose();me.material=m;back.visible=d.tr>0;rn.render(sc,cam);const cv=document.createElement('canvas');cv.width=cv.height=px;const g=cv.getContext('2d');
+        const lk=d.look&&lookMaps(THREE,d.look,176);if(lk){for(const k in lk){lk[k].repeat.set(2,1);m[k]=lk[k];}m.color.set('#fff');m.roughness=m.metalness=1;}
+        if(me.material.map)[me.material.map,me.material.normalMap,me.material.roughnessMap].forEach(t=>t&&t.dispose());me.material.dispose();me.material=m;back.visible=d.tr>0;rn.render(sc,cam);const cv=document.createElement('canvas');cv.width=cv.height=px;const g=cv.getContext('2d');
         if(d.tr>0){g.beginPath();g.arc(px/2,px/2,px*.442,0,7);g.clip();}g.drawImage(rn.domElement,0,0);swatches.set(n,cv);paint(n,cv);}
       setTimeout(step,0);};
     setTimeout(step,30);
@@ -360,6 +382,7 @@ export function createMatStudio(c){
     return {v:1,id:newId(),name:String(name||'Material').slice(0,40),t:Date.now(),pbr,ptex,nmat,thumb:''};
   }
   function thumbFor(r){
+    if(r.ptex&&r.ptex.id.startsWith('n0:')){const T=lookMaps(THREE,r.ptex.id.slice(3),112);return T?T.map.image.toDataURL('image/jpeg',.82):'';}
     if(r.ptex&&r.ptex.id)return thumb(r.ptex.id,160,160);
     try{const cv=document.createElement('canvas');cv.width=cv.height=112;renderTiles([norm(r.pbr||{})],[cv]);return cv.toDataURL('image/jpeg',.82);}catch(e){return '';}
   }
@@ -604,7 +627,7 @@ export function createMatStudio(c){
       s.appendChild(grid);
       const io=el('div','chips');io.append(btn('Export library','',()=>{const l=lib.load();if(!l.length){toast('Nothing to export yet.');return;}const bl=new Blob([matFile(l)],{type:'application/json'}),u=URL.createObjectURL(bl),an=document.createElement('a');an.href=u;an.download='n0ise-materials.n0mat.json';an.click();setTimeout(()=>URL.revokeObjectURL(u),4000);}),
         btn('Import library','',()=>{const f=document.createElement('input');f.type='file';f.accept='.json,.n0mat,application/json';f.onchange=async()=>{try{const t=await f.files[0].text(),add=readMats(t);if(!add.length)throw new Error('No materials found in that file.');add.forEach(r=>{if(!r.thumb)r.thumb=thumbFor(r);});const l=lib.load();lib.save(add.concat(l));toast('Added '+add.length+' material'+(add.length>1?'s':''));build2();}catch(e){toast(String(e.message||e),4200);}};f.click();}));s.appendChild(io);
-      if(a.some(r=>r.ptex))s.appendChild(el('div','ms-cr','Texture materials keep a link to Poly Haven (CC0), so they need a connection the first time they load.'));
+      if(a.some(r=>r.ptex&&!r.ptex.id.startsWith('n0:')))s.appendChild(el('div','ms-cr','Texture materials keep a link to Poly Haven (CC0), so they need a connection the first time they load.'));
     };
     SEC.quick=host=>{
       const s=sec(host,'Materials');s.classList.add('ms-quick');
@@ -613,36 +636,51 @@ export function createMatStudio(c){
         s.append(el('p','note',x?'This object has no material to change.':'Select an object, then tap a material to put it on.'));
         return;
       }
-      const cats=el('div','ms-cats'),grid=el('div','ms-lib'),buttons=[],recipe=Object.fromEntries(RECIPES);
-      cats.setAttribute('role','group');cats.setAttribute('aria-label','Material families');
-      const states=()=>{const a=activeRecipe(cur());buttons.forEach(([b,n])=>b.setAttribute('aria-pressed',a===n));};
-      const filter=f=>{family=f;[...cats.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));buttons.forEach(([b,,fam])=>{b.hidden=f!=='All'&&fam!==f;});};
-      ['All',...FAMILIES.map(f=>f[0])].forEach(f=>{const b=el('button','',f);b.type='button';b.dataset.f=f;b.addEventListener('click',()=>filter(f));cats.appendChild(b);});
+      const cats=el('div','ms-cats'),grid=el('div','ms-lib'),empty=el('p','note','Nothing matches that. Try a plain word: wood, shiny, cloth.'),buttons=[],recipe=Object.fromEntries(RECIPES);
+      const listGet=k=>{try{const a=JSON.parse(lsGet(k)||'[]');return Array.isArray(a)?a.filter(n=>typeof n==='string'):[];}catch(e){return [];}},FAV='n0.matfav',REC='n0.matrecent';
+      const group={Wood:'Wood',Metal:'Metal',Stone:'Stone',Building:'Building',Fabric:'Soft',Plastic:'Gloss',Nature:'Nature'},ALL=FAMILIES.flatMap(([f,l])=>l.map(n=>({id:n,label:presetName(n),fam:f,d:recipe[n]})))
+        .concat(SURFACES.map(([n,g])=>({id:LOOKID(n),look:n,label:lookName(n),fam:group[g]||g,d:{...lookPbr(n),look:n},words:g+' '+LOOKS[n][4].pattern})));
+      const now=()=>{const c=cur();return c&&c.ptex&&c.ptex.id.startsWith('n0:')?c.ptex.id:activeRecipe(c);};
+      cats.setAttribute('role','group');cats.setAttribute('aria-label','Material families');grid.setAttribute('role','group');grid.setAttribute('aria-label','Materials');
+      const q=document.createElement('input');q.type='search';q.className='ms-q';q.placeholder='Search '+ALL.length+' materials';q.setAttribute('aria-label','Search materials');
+      const star=btn('Favourite','',()=>{const id=now();if(!id)return;const l=listGet(FAV),i=l.indexOf(id);if(i<0)l.unshift(id);else l.splice(i,1);lsSet(FAV,JSON.stringify(l.slice(0,60)));states();chipsRow();filter(family);});
+      const states=()=>{const a=now();buttons.forEach(([b,n])=>b.setAttribute('aria-pressed',a===n));star.hidden=!a;const on=a&&listGet(FAV).includes(a);star.setAttribute('aria-pressed',!!on);star.textContent=on?'★ Favourite':'☆ Favourite';};
+      const filter=f=>{family=f;[...cats.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));const t=q.value.trim().toLowerCase(),order=f==='Favourites'?listGet(FAV):f==='Recent'?listGet(REC):null;let n=0;
+        buttons.forEach(([b,id,fam,,words])=>{const on=t?words.includes(t):order?order.includes(id):f==='All'||fam===f;b.hidden=!on;b.style.order=order&&!t?order.indexOf(id):'';if(on)n++;});empty.hidden=n>0;};
+      const chipsRow=()=>{const L=['All',...(listGet(FAV).length?['Favourites']:[]),...(listGet(REC).length?['Recent']:[]),...new Set(ALL.map(m=>m.fam))];if(!L.includes(family))family='All';
+        cats.replaceChildren(...L.map(f=>{const b=el('button','',f);b.type='button';b.dataset.f=f;b.addEventListener('click',()=>{q.value='';filter(f);});return b;}));};
+      q.addEventListener('input',()=>filter(family));
       const adjust=el('div','ms-adjust');
-      const fillAdjust=()=>{adjust.replaceChildren();const m0=meshes(cur()).flatMap(n=>[n.material].flat())[0];
-        colorRow(adjust,'Colour',()=>P().col||'#'+(m0?.color?.getHexString?.()||'d8d8d8'),v=>{put({col:v});states();});
+      const fillAdjust=()=>{adjust.replaceChildren();const c=cur(),m0=meshes(c).flatMap(n=>[n.material].flat())[0],T=c&&c.ptex;
+        if(T){const u=()=>{retile(c);live();};colorRow(adjust,'Tint',()=>T.tint||'#ffffff',v=>{T.tint=v;u();});
+          sliderRow(adjust,'Repeats',()=>T.rep,v=>{T.rep=v;u();},.25,12,.25);sliderRow(adjust,'Depth',()=>T.nk,v=>{T.nk=v;u();},0,3,.05);sliderRow(adjust,'Roughness',()=>T.rk,v=>{T.rk=v;u();},0,2,.01);}
+        else{colorRow(adjust,'Colour',()=>P().col||'#'+(m0?.color?.getHexString?.()||'d8d8d8'),v=>{put({col:v});states();});
+          sliderRow(adjust,'Gloss',()=>1-(P().rou==null?(m0?.roughness??.5):P().rou),v=>{put({rou:1-v});states();},0,1,.01);}
         const range=(label,get,k)=>sliderRow(adjust,label,get,v=>{put({[k]:v});states();},0,1,.01);
-        sliderRow(adjust,'Gloss',()=>1-(P().rou==null?(m0?.roughness??.5):P().rou),v=>{put({rou:1-v});states();},0,1,.01);
-        range('Metal',()=>P().met==null?(m0?.metalness??0):P().met,'met');range('Clear',()=>P().tr,'tr');};
-      FAMILIES.forEach(([fam,names])=>names.forEach(n=>{
-        const d=recipe[n],label=presetName(n),b=el('button');b.type='button';b.dataset.recipe=n;
-        const cv=document.createElement('canvas');cv.width=cv.height=168;cv.setAttribute('aria-hidden','true');cv.style.background='radial-gradient(circle at 38% 30%,#fff9,'+(d.col||'#999')+' 46%,#0009)';
-        b.append(cv,el('span','',label));grid.appendChild(b);buttons.push([b,n,fam,cv]);
-        b.addEventListener('click',()=>{
+        if(!T){range('Metal',()=>P().met==null?(m0?.metalness??0):P().met,'met');range('Clear',()=>P().tr,'tr');}range('Coat',()=>P().cc,'cc');};
+      /* one repeat has a real size, so bricks on a wall and bricks on a cup are both brick-sized; a tiny or huge object still gets a sensible count */
+      const repeats=(o,n)=>{const b=new THREE.Box3().setFromObject(o.holder),v=b.getSize(new THREE.Vector3()),k=Math.max(v.x,v.y,v.z)/(LOOKS[n][4].scale||.5);return clamp(Math.round(k),1,8);};
+      ALL.forEach(m=>{
+        const d=m.d,b=el('button');b.type='button';b.dataset.recipe=m.id;
+        const cv=document.createElement('canvas');cv.width=cv.height=168;cv.setAttribute('aria-hidden','true');cv.style.background='radial-gradient(circle at 38% 30%,#fff9,'+((m.look?LOOKS[m.look][1]:d.col)||'#999')+' 46%,#0009)';
+        b.append(cv,el('span','',m.label));grid.appendChild(b);buttons.push([b,m.id,m.fam,cv,(m.label+' '+m.fam+' '+(m.words||'')+(d.met>.6?' metal shiny':'')+(d.rou!=null&&d.rou<.25?' shiny glossy':'')).toLowerCase()]);
+        b.addEventListener('click',async()=>{
           const selected=cur();if(selected!==x||!surfaceOk(selected))return;
-          if(!meshes(selected).some(m=>[m.material].flat().some(a=>a?.isMeshStandardMaterial))){
+          if(!meshes(selected).some(n=>[n.material].flat().some(a=>a?.isMeshStandardMaterial))){
             toast('This object has no editable physical material.',4000);return;
           }
-          if(selected.ptex)clearTex(selected);if(selected.nmat)ngClear(selected);
-          if(put({...PB,...d})){commit&&commit();states();fillAdjust();try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
+          if(selected.nmat)ngClear(selected);
+          let ok;if(m.look){b.setAttribute('aria-busy','true');clearPbr(selected);ok=await applyTex(selected,{id:m.id,name:m.label,author:'n0ise',rep:selected.ptex?.id===m.id?selected.ptex.rep:repeats(selected,m.look)});b.removeAttribute('aria-busy');if(ok){setPbr(selected,lookPbr(m.look));live();}}
+          else{if(selected.ptex)clearTex(selected);ok=put({...PB,...d});}
+          if(ok){lsSet(REC,JSON.stringify([m.id,...listGet(REC).filter(n=>n!==m.id)].slice(0,12)));commit&&commit();states();fillAdjust();if(family!=='Recent')chipsRow(),filter(family);try{navigator.vibrate&&navigator.vibrate(8);}catch(e){}}
         });
-      }));
+      });
       const act=el('div','ms-two');
-      act.append(btn('Fine-tune material','',()=>selectSection('surface')),
+      act.append(star,btn('Fine-tune material','',()=>selectSection('surface')),
         btn('Use on Sigil brush','',()=>{const d=cur()?.pbr;if(!d){toast('Pick a material first.');return;}if(sigilUse)sigilUse({met:d.met,rou:d.rou,cc:d.cc,ccr:d.ccr,sh:d.sh,shc:d.shc,shr:d.shr,tr:d.tr,th:d.th,ior:d.ior,iri:d.iri,iriI:d.iriI,an:d.an,em:d.em,emc:d.emc,col:d.col});}));
-      s.append(cats,grid,el('div','sub','Adjust'),adjust,act);
-      states();filter(family);fillAdjust();
-      drawSwatches(FAMILIES.flatMap(([,names])=>names.map(n=>[n,recipe[n]])),(n,src)=>{const hit=buttons.find(z=>z[1]===n);if(hit){hit[3].style.background='none';const g=hit[3].getContext('2d');g.clearRect(0,0,168,168);g.drawImage(src,0,0);}});
+      s.append(q,cats,grid,empty,el('div','sub','Adjust'),adjust,act);
+      chipsRow();states();filter(family);fillAdjust();
+      drawSwatches(ALL.map(m=>[m.id,m.d]),(n,src)=>{const hit=buttons.find(z=>z[1]===n);if(hit){hit[3].style.background='none';const g=hit[3].getContext('2d');g.clearRect(0,0,168,168);g.drawImage(src,0,0);}});
       if(openWorkshop)openWorkshop(s);
     };
     SEC.evolve=host=>{const s=sec(host,'Evolve');s.appendChild(el('div','note','Six variations, retained across tabs and visits. Tap to apply. Browse up to four generations and save any variation directly to your library.'));

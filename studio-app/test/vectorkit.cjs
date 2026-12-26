@@ -1,0 +1,34 @@
+'use strict';
+/* node studio-app/test/vectorkit.cjs : the vector kit against known areas and round trips. No browser. */
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const dir = path.join(__dirname,'..'), ctx = {console,Math}; ctx.globalThis = ctx; ctx.self = {navigator:{userAgent:'n0ise'}}; vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(dir,'vendor/paper-core.min.js'),'utf8'),ctx);
+const Kit = vm.runInContext(fs.readFileSync(path.join(dir,'vectorkit.js'),'utf8')+';StudioKit',ctx);
+let n = 0; const ok = (name,fn) => { fn(); n++; console.log('ok',name); };
+/* area by scanning: even-odd, 4 samples a pixel, so the checks do not lean on paper.js itself */
+function area(g) {
+  const loops = Kit.ranges(g.points,g.breaks).map(r => Kit.sample(g.points,true,1.5,r).raw), b = Kit.bounds(g.points,true,g.breaks), S = .5; let hit = 0;
+  for (let y = b.y+S/2; y < b.y+b.h; y += S) { const xs = []; for (const L of loops) for (let i = 1; i < L.length; i++) { const [x0,y0] = L[i-1], [x1,y1] = L[i]; if ((y0 <= y) !== (y1 <= y)) xs.push(x0+(y-y0)/(y1-y0)*(x1-x0)); } xs.sort((a,c) => a-c); for (let i = 0; i+1 < xs.length; i += 2) hit += xs[i+1]-xs[i]; }
+  return hit*S;
+}
+const near = (a,b,t = .01) => assert(Math.abs(a-b) <= Math.max(1,Math.abs(b)*t),`${a} is not near ${b}`);
+const shape = (shape,width,height,o = {}) => ({type:'shape',shape,width,height,x:0,y:0,scale:100,rotation:0,geo:o,...o});
+const at = (l,x,y) => Kit.placed({...l,x,y});
+ok('every live shape is finite and fits its box',() => { for (const k of Object.keys(Kit.SHAPES)) { const g = Kit.outline(shape(k,300,200)); assert(g.points.length > 1,k); assert(g.points.flat().every(Number.isFinite),k); const b = Kit.bounds(g.points,g.closed,g.breaks); assert(b.x > -152 && b.y > -102 && b.x+b.w < 152 && b.y+b.h < 102,`${k} ${JSON.stringify(b)}`); if (['heart','drop','moon','arrow','cross','bubble','pie'].includes(k)) assert(b.w > 200 && b.h > 150,`${k} fills ${JSON.stringify(b)}`); } });
+ok('shape areas',() => { near(area(Kit.outline(shape('ellipse',200,100))),Math.PI*100*50); near(area(Kit.outline(shape('ring',200,200,{inner:50}))),Math.PI*7500); near(area(Kit.outline(shape('rectangle',200,100,{corner:20}))),20000-(4-Math.PI)*400); near(area(Kit.outline(shape('pie',200,200,{start:0,sweep:90}))),Math.PI*2500); });
+const A = at(shape('ellipse',200,200),0,0), B = at(shape('rectangle',200,200),100,0), half = Math.PI*5000;
+ok('unite, subtract, intersect, exclude',() => { near(area(Kit.combine('unite',[A,B])[0].geometry),half+40000); near(area(Kit.combine('subtract',[A,B])[0].geometry),40000-half); near(area(Kit.combine('intersect',[A,B])[0].geometry),half); near(area(Kit.combine('exclude',[A,B])[0].geometry),40000); });
+ok('divide and trim keep every part and whose look it has',() => { const d = Kit.combine('divide',[A,B]); assert.equal(d.length,3); near(d.reduce((s,p) => s+area(p.geometry),0),half+40000); const t = Kit.combine('trim',[A,B]); assert.equal(t.length,2); near(area(t[1].geometry),40000-half); });
+ok('curves stay curves',() => { const g = Kit.combine('unite',[A,B])[0].geometry; assert(g.points.length <= 8,`${g.points.length} points`); assert(g.points.some(p => Math.abs(p[2])+Math.abs(p[3]) > 10)); });
+ok('offset grows and shrinks by the distance',() => { near(area(Kit.offset(A,20)),Math.PI*14400); near(area(Kit.offset(A,-20)),Math.PI*6400); const R = at(shape('rectangle',200,100),0,0); near(area(Kit.offset(R,10,'miter')),220*120); near(area(Kit.offset(R,10,'round')),20000+6000+Math.PI*100); near(area(Kit.offset(R,-10)),180*80); assert.throws(() => Kit.offset(R,-80)); });
+const line = {points:[[0,0,0,0],[100,0,0,0],[100,100,0,0]],closed:false};
+ok('outline stroke matches caps and joins',() => { near(area(Kit.expandStroke(line,20,{cap:'butt',join:'miter'})),4000); near(area(Kit.expandStroke(line,20,{cap:'square',join:'miter'})),4400); near(area(Kit.expandStroke(line,20,{cap:'butt',join:'bevel'})),3950); near(area(Kit.expandStroke(line,20)),2*2000+Math.PI*100*1.25-100,.02); });
+ok('outline stroke inside and outside',() => { near(area(Kit.expandStroke(A,20,{align:'inside'})),Math.PI*(10000-6400)); near(area(Kit.expandStroke(A,20,{align:'outside'})),Math.PI*(14400-10000)); near(area(Kit.expandStroke(A,20)),Math.PI*(110**2-90**2)); });
+ok('a tight curve does not fold when outlined',() => { const s = {points:[[-100,0,60,-140],[100,0,60,-140]],closed:false}; const g = Kit.expandStroke(s,60,{cap:'butt'}); const a = area(g); assert(a > 60*150 && a < 60*420,a); });
+ok('knife, join, reverse',() => { const k = Kit.knife(A,{x:0,y:-200},{x:0,y:200}); assert.equal(k.length,2); near(area(k[0]),half); const j = Kit.join([{points:[[0,0,0,0],[50,0,0,0]]},{points:[[100,0,0,0],[50,0,0,0]]}]); assert.equal(j.points.length,3); assert.equal(JSON.stringify(Kit.reverse(Kit.reverse(A)).points.map(p => p.slice(0,2).map(Math.round))),JSON.stringify(A.points.map(p => p.slice(0,2).map(Math.round)))); });
+ok('blend between shapes',() => { const b = Kit.between(A,at(shape('rectangle',400,400),500,0),3); assert.equal(b.length,3); const a = b.map(s => area(s.geometry)); assert(a[0] < a[1] && a[1] < a[2]); });
+ok('layer round trip, flips and slants',() => { const l = Kit.toLayer(at(shape('star',200,200,{rotation:30,scale:150}),40,50)); near(area(Kit.placed(l)),area(Kit.placed(shape('star',200,200)))*2.25); const m = Kit.placed(shape('triangle',100,100,{flipY:true})); near(Kit.bounds(m.points,true).h,100); assert(m.points[0][1] > 0); near(area(Kit.placed(shape('rectangle',100,100,{skewX:30}))),10000); });
+ok('flow curves are finite',() => { for (const kind of Kit.FLOWS) { const c = Kit.flowCurve(Kit.normalizeFlow({kind,size:120}),400); assert(c.points.flat().every(Number.isFinite),kind); const s = Kit.sample(c.points,false,2); assert(s.total > 390,`${kind} ${s.total}`); } const a = Kit.flowCurve({kind:'arch',size:100},400); assert(a.points[Math.floor(a.points.length/2)][1] < a.points[0][1]); });
+ok('fields are cleaned',() => { assert.equal(Kit.normalizeLine({cap:'round',dash:0}),null); assert.deepEqual(JSON.parse(JSON.stringify(Kit.normalizeLine({cap:'butt',dash:8,to:'arrow',bad:1}))),{cap:'butt',to:'arrow',dash:8,gap:8}); assert.equal(Kit.normalizePaint({kind:'linear',stops:[{at:0,color:'#fff'}]}),null); assert.equal(Kit.normalizePaint({kind:'radial',stops:[{at:1,color:'#FFFFFF'},{at:0,color:'#000000'}]}).stops[0].color,'#000000'); });
+ok('repeat and spacing',() => { assert.equal(Kit.repeat('grid',{columns:3,rows:2}).length,6); const r = Kit.repeat('radial',{count:4,radius:100}); near(r[1].x,100); assert.deepEqual([...Kit.spaceOut([{left:0,right:10,top:0,bottom:1},{left:12,right:32,top:0,bottom:1},{left:90,right:100,top:0,bottom:1}],'x')].map(Math.round),[0,28,0]); });
+console.log(`${n} vector kit checks passed`);

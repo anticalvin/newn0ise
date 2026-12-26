@@ -35,7 +35,7 @@
     {
       "name": "n0ise_model_3d",
       "title": "Build a 3D model from a script",
-      "description": "Builds a 3D model from a short script of piped functions (for example box(1,1,1) | bevel(0.1)) and returns a four-view PNG, a size and watertightness report, plain-language errors with fixes, and the GLB (base64) plus an n0ise model bundle. Read the function list first: n0ise_list_tools with domain \"model\". LOOK at the picture and iterate."
+      "description": "Builds a detailed 3D model from a script of piped functions, for example rbox(1,0.1,0.6,0.02) | mat(\"walnut\"). Returns a lit picture, sizes, a watertightness check, errors with fixes, a review of what still looks unfinished, and a GLB with textures plus an n0ise bundle. Read the language first: n0ise_list_tools with domain \"model\". Then work in a loop: block out the big shapes, LOOK at the picture, add parts and materials, use focus and section to check each area, and act on the review."
     }
   ],
   "docs": "https://n0ise.art/llms.txt",

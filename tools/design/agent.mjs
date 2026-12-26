@@ -3,13 +3,14 @@
      n0ise_studio_apply run Studio tool commands on a new or given project     ->  preview PNG + Open-in-n0ise link + project file
      n0ise_lab_sketch   run a p5 sketch in a sandboxed frame                   ->  PNG
      n0ise_make         chain sketches, 3D, effects and a layout from one recipe ->  PNG or MP4 (make.mjs)
-     n0ise_model_3d     build a 3D model from a script                         ->  four-view PNG + report + GLB
+     n0ise_model_3d     build a 3D model from a script                         ->  lit picture from any angle + report + review + GLB
    Stateless by design: every result carries the whole project (small ones) and a #project= link that opens it in the live site; a short-lived
    in-memory draft id is a convenience only, so a restart or a second server instance loses nothing the client still holds. */
 import zlib from 'node:zlib';
 import {randomBytes} from 'node:crypto';
 import {Registry,Design} from './studio.mjs';
-import {check,model,functions,toGLB} from '../../src/model/agent.js';
+import {check,model,functions,toGLB,photoSheet,VIEWS,review,LOOKS,PATTERNS} from '../../src/model/agent.js';
+import {GUIDE as MODEL_GUIDE} from '../model-cli.mjs';
 import {EXAMPLES} from '../../src/model/examples.js';
 import {makeBundle} from '../../src/model/p5bridge.js';
 import {createMaker,find,runRecipe} from './make.mjs';
@@ -43,7 +44,7 @@ export function createAgent({render,maker,publicBase = '',siteUrl = process.env.
   const tools = {
     async n0ise_list_tools({domain = 'studio',group,query,names,detail} = {}) {
       if (domain === 'make') return {domain,guide:GUIDE,results:find(query || '',{kind:['effect','sketch','model'].includes(group) ? group : undefined,limit:query || group ? 80 : 30}),hint:'Search with query (for example "print" or "glass") and narrow with group: effect, sketch or model.'};
-      if (domain === 'model') return {domain,guide:'Write a script of piped functions, e.g. box(1,1,1) | bevel(0.1). Call n0ise_model_3d with it; errors say how to fix them.',functions:functions().map(f => ({signature:f.signature,pipe:!!f.pipe,doc:f.doc})),examples:EXAMPLES.map(e => ({id:e.id,about:e.about,script:detail ? e.script : undefined}))};
+      if (domain === 'model') return {domain,guide:MODEL_GUIDE,looks:Object.fromEntries(Object.entries(LOOKS).map(([n,l]) => [n,l[0]])),patterns:PATTERNS,views:Object.keys(VIEWS),functions:functions().map(f => ({signature:f.signature,pipe:!!f.pipe,doc:f.doc})),examples:EXAMPLES.map(e => ({id:e.id,about:e.about,script:detail ? e.script : undefined}))};
       if (domain === 'lab') return {domain,guide:'Write a p5.js sketch (global mode: setup() and draw()). n0ise_lab_sketch runs it in a sandboxed frame and returns a PNG. The sketch cannot reach the network or the page. p5 1.11.11.',params:{code:'string, up to 20000 characters',width:'64-1600',height:'64-1600',frames:'1-600, how many frames to run before the picture'}};
       const d = Registry.describe(); let list = d.tools;
       if (Array.isArray(names) && names.length) list = list.filter(t => names.includes(t.name));
@@ -89,14 +90,19 @@ export function createAgent({render,maker,publicBase = '',siteUrl = process.env.
       return {width:r.width,height:r.height,seconds:r.seconds,steps:r.steps,design:r.design,mp4_bytes:r.movie?.length,mp4_base64:movie,png_base64:r.movie || r.design || r.png.length > 6e6 ? undefined : r.png.toString('base64'),
         note:r.movie ? (movie ? 'Save mp4_base64 as an .mp4 file. The picture is its first frame.' : 'The movie is larger than 12 MB. Use a smaller size, or run: node tools/n0.mjs make recipe.json --out movie.mp4') : r.design ? 'An editable Studio design: text and layers stay live.' : 'To add live text, put Studio commands in layout.',_png:r.png};
     },
-    async n0ise_model_3d({script,size = 480,format = 'glb'} = {}) {
+    async n0ise_model_3d({script,size = 480,views,focus,only,hide,section,mode = 'lit',labels = false,zoom,az,el,lods,collision = false} = {}) {
       if (typeof script !== 'string' || !script.trim() || script.length > 20000) fail('script must be a model script of 1 to 20000 characters. Call n0ise_list_tools with domain:"model" for the language.');
       if (!Number.isInteger(size) || size < 128 || size > 1024) fail('size must be a whole number from 128 to 1024.');
-      const c = check(script,{render:true,svg:false,size,deflate:b => zlib.deflateSync(b)});
+      const list = (v,n) => { if (v === undefined) return undefined; if (!Array.isArray(v) || v.length > 40 || !v.every(x => typeof x === 'string')) fail(`${n} must be a list of part names.`); return v; }, vs = views === undefined ? ['hero','front','right','top'] : list(views,'views'); if (!vs.length || vs.length > 6 || vs.some(v => !VIEWS[v])) fail('views takes 1 to 6 of: '+Object.keys(VIEWS).join(', '));
+      if (!['lit','clay','parts','normal','wire','plain'].includes(mode)) fail('mode is lit, clay, parts, normal, wire or plain (the quick flat drawing).');
+      const cut = section === undefined ? undefined : /^([xyz])=(-?[\d.]+)([+-])?$/.exec(String(section)); if (cut === null) fail('section is written x=0, y=0.4 or z=0-.');
+      for (const [k,v] of Object.entries({zoom,az,el})) if (v !== undefined && !Number.isFinite(v)) fail(k+' must be a number.'); if (lods !== undefined && !(Array.isArray(lods) && lods.length <= 4 && lods.every(v => v > 0 && v < 1))) fail('lods is a list of up to 4 shares below 1, like [0.5, 0.2].');
+      const deflate = b => zlib.deflateSync(b), c = check(script,{render:mode === 'plain',svg:false,size,deflate});
       if (!c.ok) return {ok:false,errors:c.errors,findings:c.findings,report:c.report};
-      const r = model(script)._result, glb = toGLB(r), bundle = makeBundle({name:'agent-model',script,meshes:undefined});
-      return {ok:true,clean:c.clean,summary:c.summary,report:c.report,findings:c.findings,glb_bytes:glb.length,glb_base64:glb.length <= 1.5e6 ? Buffer.from(glb).toString('base64') : undefined,bundle:bundle && JSON.stringify(bundle).length < 400000 ? bundle : undefined,script,
-        note:glb.length <= 1.5e6 ? 'Save glb_base64 as model.glb, or open bundle in the n0ise 3D page (Import).' : 'The GLB is larger than 1.5 MB; run the script with node tools/model.mjs --out model.glb.',_png:c.sheet?.png ? Buffer.from(c.sheet.png) : null};
+      const r = model(script,mode === 'plain' ? {} : {render:false,svg:false,size,deflate})._result, glb = toGLB(r,{deflate,lods,collision:!!collision,textureSize:256}), bundle = makeBundle({name:'agent-model',script,meshes:undefined}); let shot = c.sheet;
+      if (mode !== 'plain') try { const n = vs.length, cols = n === 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n/cols); shot = photoSheet(r,vs.map(view => ({view})),{width:Math.round(size*1.28)*cols,height:size*rows,focus:list(focus,'focus'),only:list(only,'only'),hide:list(hide,'hide'),section:cut && [cut[1],+cut[2],cut[3] || '+'],mode,labels:!!labels,zoom,az,el,deflate}); } catch (e) { if (/^No part matches/.test(e.message)) fail(e.message); throw e; }
+      return {ok:true,clean:c.clean,summary:c.summary,report:c.report,findings:c.findings,parts:r.parts.map(p => p.name),review:review(r),glb_bytes:glb.length,glb_base64:glb.length <= 1.5e6 ? Buffer.from(glb).toString('base64') : undefined,bundle:bundle && JSON.stringify(bundle).length < 400000 ? bundle : undefined,script,
+        note:glb.length <= 1.5e6 ? 'Save glb_base64 as model.glb, or open bundle in the n0ise 3D page (Import).' : 'The GLB is larger than 1.5 MB; run the script with node tools/model.mjs --out model.glb.',_png:shot?.png ? Buffer.from(shot.png) : null};
     }
   };
   return {tools,summary,close:() => maker?.close(),preview:id => { const d = drafts.get(id); return d && d.at >= now()-ttlMs ? d.png : null; }};

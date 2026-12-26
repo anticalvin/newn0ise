@@ -269,9 +269,17 @@ const StudioDocument = (() => {
         l.fill = l.type === 'path' && item.fill === null ? null : color(item.fill,l.type === 'shape' ? '#d5d0c5' : '#e9e5db');
         l.stroke = color(item.stroke,'#e9e5db');
         l.strokeWidth = number(item.strokeWidth,0,0,200);
+        if (typeof StudioKit !== 'undefined' && l.type !== 'brush') { const line = StudioKit.normalizeLine(item.line), paint = StudioKit.normalizePaint(item.paint); if (line) l.line = line; if (paint) l.paint = paint; }
+      }
+      if (!['adjustment','group','crt','background','gradient','procgraph'].includes(l.type)) {
+        if (item.flipX === true) l.flipX = true; if (item.flipY === true) l.flipY = true;
+        for (const k of ['skewX','skewY']) if (Number.isFinite(item[k]) && item[k]) l[k] = clamp(item[k],-80,80);
       }
       if (l.type === 'shape') {
-        l.shape = ['rectangle','ellipse','triangle'].includes(item.shape) ? item.shape : 'rectangle';
+        const kit = typeof StudioKit !== 'undefined';
+        l.shape = (kit ? StudioKit.isLive(item.shape) : ['rectangle','ellipse','triangle'].includes(item.shape)) ? item.shape : 'rectangle';
+        /* a live shape's own numbers: sides, corner radius, inner size and so on */
+        if (kit && item.geo && typeof item.geo === 'object') { const geo = StudioKit.shapeProps(l.shape,item.geo); if (Object.keys(geo).length) l.geo = geo; }
         l.width = number(item.width,240,1,8192);
         l.height = number(item.height,240,1,8192);
       }
@@ -305,6 +313,10 @@ const StudioDocument = (() => {
         if (['center','right'].includes(item.align)) l.align = item.align;
         if (Number.isFinite(item.lineHeight)) l.lineHeight = clamp(item.lineHeight,.6,3);
         if (Number.isFinite(item.letterSpacing) && item.letterSpacing) l.letterSpacing = Math.max(-200,Math.min(1000,Math.round(item.letterSpacing)));
+        for (const k of ['italic','underline','strike']) if (item[k] === true) l[k] = true;
+        if (['upper','lower','title'].includes(item.case)) l.case = item.case;
+        if (Number.isFinite(item.boxWidth) && item.boxWidth > 0) l.boxWidth = clamp(item.boxWidth,20,8192);
+        if (typeof StudioKit !== 'undefined') { const flow = StudioKit.normalizeFlow(item.flow); if (flow) l.flow = flow; }
         /* editable warp: the text stays text; style and bend are just two numbers on the layer */
         if (item.warp && typeof item.warp === 'object' && ['arc','arch','bulge','flag','wave','rise','fisheye'].includes(item.warp.style)) l.warp = {style:item.warp.style,bend:number(item.warp.bend,30,-100,100)};
       }

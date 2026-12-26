@@ -87,7 +87,7 @@
       "name": "shape.add",
       "title": "Add a shape",
       "group": "Layers",
-      "summary": "Add a rectangle, ellipse or triangle with a fill and optional outline. Position is the shape centre in canvas pixels.",
+      "summary": "Add a live shape with a fill and optional outline: rectangle, ellipse, polygon, star, ring, pie, arrow, gear, speech bubble, spiral and more. Position is the shape centre in canvas pixels. Change its own numbers (corner radius, points, sweep) with shape.edit.",
       "target": "new",
       "params": {
         "type": "object",
@@ -98,7 +98,24 @@
             "enum": [
               "rectangle",
               "ellipse",
-              "triangle"
+              "triangle",
+              "polygon",
+              "star",
+              "burst",
+              "gear",
+              "ring",
+              "pie",
+              "arrow",
+              "cross",
+              "slant",
+              "trapezoid",
+              "bubble",
+              "heart",
+              "drop",
+              "moon",
+              "spiral",
+              "arc",
+              "wave"
             ],
             "default": "rectangle",
             "description": "Which shape."
@@ -3523,6 +3540,1188 @@
       "required": [
         "layer"
       ]
+    },
+    {
+      "name": "shape.edit",
+      "title": "Change a live shape",
+      "group": "Vector",
+      "summary": "Swap a shape for another kind or change its own numbers (sides, corner radius, inner size, sweep and so on). The shape stays live: nothing is baked.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "shape": {
+            "type": "string",
+            "description": "Change it to this shape.",
+            "enum": [
+              "rectangle",
+              "ellipse",
+              "triangle",
+              "polygon",
+              "star",
+              "burst",
+              "gear",
+              "ring",
+              "pie",
+              "arrow",
+              "cross",
+              "slant",
+              "trapezoid",
+              "bubble",
+              "heart",
+              "drop",
+              "moon",
+              "spiral",
+              "arc",
+              "wave"
+            ]
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8192,
+            "description": "Pixels."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8192,
+            "description": "Pixels."
+          },
+          "corner": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Corner radius. Used by: rectangle, triangle, polygon, star, arrow, cross, slant, trapezoid, bubble."
+          },
+          "sides": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Sides. Used by: polygon, star, burst, gear, wave."
+          },
+          "inner": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Inner size. Used by: star, burst, gear, ring, pie, trapezoid, moon, spiral."
+          },
+          "hole": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 80,
+            "description": "Hole. Used by: gear."
+          },
+          "start": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Start angle. Used by: pie, arc."
+          },
+          "sweep": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 360,
+            "description": "Sweep. Used by: pie, spiral, arc."
+          },
+          "head": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 95,
+            "description": "Head length. Used by: arrow."
+          },
+          "shaft": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 100,
+            "description": "Shaft width. Used by: arrow, cross."
+          },
+          "lean": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "Lean. Used by: slant, bubble."
+          },
+          "tail": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "description": "Tail. Used by: bubble."
+          },
+          "corners": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "description": "Rectangle only: four corner radii, clockwise from the top left."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "shape": "star",
+        "sides": 7,
+        "inner": 50,
+        "corner": 8
+      }
+    },
+    {
+      "name": "path.add",
+      "title": "Draw a path",
+      "group": "Vector",
+      "summary": "Draw any outline from SVG path data (M L H V C S Q T A Z, absolute or relative, several subpaths). Coordinates are canvas pixels from the top left, or set x, y and width to place and size it.",
+      "target": "new",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "d": {
+            "type": "string",
+            "description": "SVG path data, for example \"M100 100 C200 0 300 200 400 100 Z\".",
+            "maxLength": 200000,
+            "minLength": 2
+          },
+          "x": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 16384,
+            "description": "Scale the drawing to this width in pixels."
+          },
+          "fill": {
+            "type": "string",
+            "description": "Fill colour #rrggbb. Leave out for no fill on an open path.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "stroke": {
+            "type": "string",
+            "description": "Stroke colour #rrggbb.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "strokeWidth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "Stroke width in pixels."
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percent."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "d"
+      ],
+      "example": {
+        "d": "M100 300 C200 100 400 100 500 300 Z",
+        "fill": "#ff3b30"
+      }
+    },
+    {
+      "name": "path.combine",
+      "title": "Pathfinder",
+      "group": "Vector",
+      "summary": "Combine overlapping shapes. unite joins them; subtract cuts the upper shapes out of the lowest one; intersect keeps the overlap; exclude keeps everything but the overlap; divide splits them into every separate piece; trim removes what is hidden underneath.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 60,
+            "description": "Two or more shape or path layer ids, in any order (stacking order decides what is in front)."
+          },
+          "op": {
+            "type": "string",
+            "description": "What to do.",
+            "enum": [
+              "unite",
+              "subtract",
+              "intersect",
+              "exclude",
+              "divide",
+              "trim"
+            ],
+            "default": "unite"
+          },
+          "keep": {
+            "type": "boolean",
+            "default": false,
+            "description": "Keep the original layers too."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Layer name shown in the layer list."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+            "description": "Optional id for the new layer (a-z 0-9 _ -, 2-40 characters). Generated when left out."
+          }
+        }
+      },
+      "required": [
+        "layers"
+      ]
+    },
+    {
+      "name": "path.convert",
+      "title": "Turn a shape into a path",
+      "group": "Vector",
+      "summary": "Bake a live shape (and its size, turn and slant) into an editable path with anchor points.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "path.offset",
+      "title": "Offset path",
+      "group": "Vector",
+      "summary": "Grow or shrink an outline by an even distance. copy keeps the original and adds the result as a new layer (behind it when growing).",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "distance": {
+            "type": "number",
+            "minimum": -2000,
+            "maximum": 2000,
+            "description": "Pixels. Positive grows, negative shrinks."
+          },
+          "join": {
+            "type": "string",
+            "description": "Corner style.",
+            "enum": [
+              "round",
+              "miter",
+              "bevel"
+            ],
+            "default": "round"
+          },
+          "copy": {
+            "type": "boolean",
+            "default": false,
+            "description": "Add a new layer instead of replacing."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "distance"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "distance": 12
+      }
+    },
+    {
+      "name": "path.outline",
+      "title": "Outline stroke",
+      "group": "Vector",
+      "summary": "Turn a stroke into a filled shape with the same look: caps, joins, inside or outside, arrow ends and width profile. A filled shape keeps its fill as a second layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
+    },
+    {
+      "name": "path.simplify",
+      "title": "Simplify path",
+      "group": "Vector",
+      "summary": "Fewer anchor points, nearly the same outline. Good after a trace or a freehand line.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 200,
+            "default": 2.5,
+            "description": "How far the outline may move, in pixels."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "tolerance": 3
+      }
+    },
+    {
+      "name": "path.smooth",
+      "title": "Smooth path",
+      "group": "Vector",
+      "summary": "Turn corners into flowing curves through the same points.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "path.reverse",
+      "title": "Reverse path",
+      "group": "Vector",
+      "summary": "Flip the direction of a path: swaps arrow ends and the way text runs along it.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1"
+      }
+    },
+    {
+      "name": "path.cut",
+      "title": "Knife",
+      "group": "Vector",
+      "summary": "Cut shapes and paths in two along a straight line.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 60,
+            "description": "Layers to cut."
+          },
+          "x1": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y1": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          },
+          "x2": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the left edge. Default: the middle."
+          },
+          "y2": {
+            "type": "number",
+            "minimum": -32768,
+            "maximum": 32768,
+            "description": "Centre, in canvas pixels from the top edge. Default: the middle."
+          }
+        }
+      },
+      "required": [
+        "layers",
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ]
+    },
+    {
+      "name": "path.join",
+      "title": "Join paths",
+      "group": "Vector",
+      "summary": "Join open paths end to end into one, nearest ends first. close also closes the result into a shape.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 60,
+            "description": "Open path layers."
+          },
+          "close": {
+            "type": "boolean",
+            "default": false,
+            "description": "Close the joined path."
+          }
+        }
+      },
+      "required": [
+        "layers"
+      ]
+    },
+    {
+      "name": "path.release",
+      "title": "Release compound path",
+      "group": "Vector",
+      "summary": "Split a path made of several separate outlines into one layer per island (holes stay with their island).",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ]
+    },
+    {
+      "name": "path.blend",
+      "title": "Blend two shapes",
+      "group": "Vector",
+      "summary": "Make in-between shapes from one layer to another. Colour, stroke width and opacity are blended too.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "to": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "default": 6,
+            "description": "How many in-between shapes."
+          }
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "layer.repeat",
+      "title": "Repeat",
+      "group": "Vector",
+      "summary": "Copy a layer into a grid, around a circle, or as a run of steps that move, turn and shrink.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Which pattern.",
+            "enum": [
+              "grid",
+              "radial",
+              "steps"
+            ],
+            "default": "grid"
+          },
+          "columns": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 3,
+            "description": "Grid: across."
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40,
+            "default": 3,
+            "description": "Grid: down."
+          },
+          "stepX": {
+            "type": "number",
+            "minimum": -8192,
+            "maximum": 8192,
+            "description": "Grid and steps: pixels right per copy. Grid default: the width of the layer plus a gap."
+          },
+          "stepY": {
+            "type": "number",
+            "minimum": -8192,
+            "maximum": 8192,
+            "description": "Grid and steps: pixels down per copy."
+          },
+          "brick": {
+            "type": "boolean",
+            "default": false,
+            "description": "Grid: shift every other row by half."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 100,
+            "default": 8,
+            "description": "Radial and steps: how many."
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8192,
+            "default": 200,
+            "description": "Radial: distance from the centre."
+          },
+          "arc": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "default": 360,
+            "description": "Radial: how far around, degrees."
+          },
+          "turn": {
+            "type": "boolean",
+            "default": true,
+            "description": "Radial: turn each copy to face outwards."
+          },
+          "rotate": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "default": 0,
+            "description": "Steps: turn per copy, degrees."
+          },
+          "shrink": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 300,
+            "default": 100,
+            "description": "Steps: size of each copy compared with the last, percent."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "kind": "radial",
+        "count": 12,
+        "radius": 300
+      }
+    },
+    {
+      "name": "stroke.set",
+      "title": "Stroke",
+      "group": "Vector",
+      "summary": "Stroke colour and width, plus caps, corners, dashes, inside or outside placement, arrow ends and a width profile. width 0 removes the stroke.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "color": {
+            "type": "string",
+            "description": "Stroke colour #rrggbb.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "description": "Pixels."
+          },
+          "cap": {
+            "type": "string",
+            "description": "Line ends.",
+            "enum": [
+              "round",
+              "butt",
+              "square"
+            ]
+          },
+          "join": {
+            "type": "string",
+            "description": "Corners.",
+            "enum": [
+              "round",
+              "miter",
+              "bevel"
+            ]
+          },
+          "align": {
+            "type": "string",
+            "description": "Closed shapes: where the stroke sits.",
+            "enum": [
+              "center",
+              "inside",
+              "outside"
+            ]
+          },
+          "dash": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Dash length, 0 for a solid line."
+          },
+          "gap": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000,
+            "description": "Gap length."
+          },
+          "shift": {
+            "type": "number",
+            "minimum": -4000,
+            "maximum": 4000,
+            "description": "Where the dashes start."
+          },
+          "from": {
+            "type": "string",
+            "description": "Open lines: what the start looks like.",
+            "enum": [
+              "none",
+              "arrow",
+              "triangle",
+              "dot",
+              "square",
+              "bar"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "description": "Open lines: what the end looks like.",
+            "enum": [
+              "none",
+              "arrow",
+              "triangle",
+              "dot",
+              "square",
+              "bar"
+            ]
+          },
+          "ends": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 400,
+            "description": "Arrow size, percent."
+          },
+          "profile": {
+            "type": "string",
+            "description": "How the width changes along the line.",
+            "enum": [
+              "even",
+              "taper start",
+              "taper end",
+              "taper both",
+              "swell",
+              "wave"
+            ]
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "color": "#ffffff",
+        "width": 8,
+        "align": "inside",
+        "dash": 16,
+        "gap": 10
+      }
+    },
+    {
+      "name": "paint.set",
+      "title": "Fill",
+      "group": "Vector",
+      "summary": "Fill a shape, path or text with a colour, a linear, radial or angle gradient, or a pattern. Gradients take 2 to 16 colours, evenly spaced unless you give positions.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Which fill.",
+            "enum": [
+              "solid",
+              "linear",
+              "radial",
+              "angle",
+              "pattern",
+              "none"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "description": "Solid or pattern colour.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 16,
+            "description": "Gradient colours #rrggbb, start to end."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 16,
+            "description": "0 to 1 for each colour."
+          },
+          "opacities": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 16,
+            "description": "0 to 100 for each colour."
+          },
+          "angle": {
+            "type": "number",
+            "minimum": -360,
+            "maximum": 360,
+            "description": "Degrees. 0 runs left to right, 90 top to bottom."
+          },
+          "x": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 200,
+            "description": "Gradient centre, percent of the width."
+          },
+          "y": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 200,
+            "description": "Gradient centre, percent of the height."
+          },
+          "size": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 600,
+            "description": "Gradient length in percent, or the pattern tile in pixels."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Which pattern.",
+            "enum": [
+              "dots",
+              "lines",
+              "grid",
+              "checks",
+              "zigzag",
+              "crosses"
+            ]
+          },
+          "back": {
+            "type": "string",
+            "description": "Pattern background. Leave out for see-through.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 98,
+            "description": "How heavy the pattern is, percent."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "kind"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "kind": "linear",
+        "colors": [
+          "#ff5a3c",
+          "#4c7dff"
+        ],
+        "angle": 45
+      }
+    },
+    {
+      "name": "color.replace",
+      "title": "Replace a colour everywhere",
+      "group": "Vector",
+      "summary": "Swap one colour for another across fills, strokes, gradients and patterns on every layer (or the layers you name).",
+      "target": "canvas",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Colour to find.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "to": {
+            "type": "string",
+            "description": "Colour to use.",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 0,
+            "description": "How different a colour may be and still count."
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 120,
+            "description": "Only these layers."
+          }
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "layer.flip",
+      "title": "Flip and slant",
+      "group": "Vector",
+      "summary": "Mirror a layer left to right or top to bottom, or slant it. Nothing is baked: run it again to undo a flip.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "axis": {
+            "type": "string",
+            "description": "Mirror this way.",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "skewX": {
+            "type": "number",
+            "minimum": -80,
+            "maximum": 80,
+            "description": "Slant sideways, degrees."
+          },
+          "skewY": {
+            "type": "number",
+            "minimum": -80,
+            "maximum": 80,
+            "description": "Slant up and down, degrees."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "shape-1",
+        "axis": "horizontal"
+      }
+    },
+    {
+      "name": "text.format",
+      "title": "Type details",
+      "group": "Vector",
+      "summary": "Italic, underline, strikethrough, capitals, tracking and a wrapping box for a text layer.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "italic": {
+            "type": "boolean",
+            "description": "Slanted."
+          },
+          "underline": {
+            "type": "boolean",
+            "description": "Underlined."
+          },
+          "strike": {
+            "type": "boolean",
+            "description": "Struck through."
+          },
+          "case": {
+            "type": "string",
+            "description": "Show the words in this case (the text itself is kept).",
+            "enum": [
+              "none",
+              "upper",
+              "lower",
+              "title"
+            ]
+          },
+          "boxWidth": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8192,
+            "description": "Wrap lines at this width in pixels. 0 turns wrapping off."
+          },
+          "tracking": {
+            "type": "number",
+            "minimum": -200,
+            "maximum": 1000,
+            "description": "Space between letters, thousandths of the size."
+          }
+        }
+      },
+      "required": [
+        "layer"
+      ],
+      "example": {
+        "layer": "text-1",
+        "italic": true,
+        "case": "upper",
+        "tracking": 60
+      }
+    },
+    {
+      "name": "text.path",
+      "title": "Text on a curve",
+      "group": "Vector",
+      "summary": "Run text around a circle, along an arch, valley, wave or slope, or along any path layer. The text stays editable. kind none puts it back on a straight line.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "type": "string",
+            "description": "Id of the layer to change (see the layer list; ids are stable)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Which curve.",
+            "enum": [
+              "circle",
+              "arch",
+              "valley",
+              "wave",
+              "slope",
+              "path",
+              "none"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "kind path: the path or shape layer to follow. Its curve is copied into the text."
+          },
+          "size": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 8000,
+            "description": "Circle radius, or how deep the curve is, in pixels."
+          },
+          "start": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0,
+            "description": "Slide the text along the curve, percent."
+          },
+          "shift": {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000,
+            "default": 0,
+            "description": "Lift the text off the curve, pixels."
+          },
+          "flip": {
+            "type": "boolean",
+            "default": false,
+            "description": "Run on the other side of the curve."
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "kind"
+      ],
+      "example": {
+        "layer": "text-1",
+        "kind": "arch",
+        "size": 80
+      }
+    },
+    {
+      "name": "layer.arrange",
+      "title": "Align and space layers",
+      "group": "Layout",
+      "summary": "Line up two or more layers with each other, or give them equal gaps. Text boxes are estimated outside the editor, so check the preview.",
+      "target": "layer",
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "maxItems": 60,
+            "description": "Layer ids."
+          },
+          "to": {
+            "type": "string",
+            "description": "Edge to line up on, or equal gaps.",
+            "enum": [
+              "left",
+              "center",
+              "right",
+              "top",
+              "middle",
+              "bottom",
+              "gaps-across",
+              "gaps-down"
+            ]
+          },
+          "anchor": {
+            "type": "string",
+            "description": "Line up with this layer instead of the whole set."
+          },
+          "gap": {
+            "type": "number",
+            "minimum": -4096,
+            "maximum": 4096,
+            "description": "gaps: exact gap in pixels. Leave out to spread evenly between the outer two."
+          }
+        }
+      },
+      "required": [
+        "layers",
+        "to"
+      ]
     }
   ],
   "enums": {
@@ -3654,7 +4853,24 @@
     "shape": [
       "rectangle",
       "ellipse",
-      "triangle"
+      "triangle",
+      "polygon",
+      "star",
+      "burst",
+      "gear",
+      "ring",
+      "pie",
+      "arrow",
+      "cross",
+      "slant",
+      "trapezoid",
+      "bubble",
+      "heart",
+      "drop",
+      "moon",
+      "spiral",
+      "arc",
+      "wave"
     ],
     "adjustment": [
       "levels",

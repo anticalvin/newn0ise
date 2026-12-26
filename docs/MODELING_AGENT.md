@@ -5,12 +5,19 @@ Write a script, build it, look at it, fix what it tells you. No browser, no GPU,
 ## The loop (do this)
 
 ```
-node tools/model.mjs part.pipe --render part.png --svg part.svg --out part.glb --report
+node tools/model.mjs new lamp.pipe --from desk_lamp      # or start from nothing: new lamp.pipe
+node tools/model.mjs build lamp.pipe --out lamp.glb      # errors, checks, file
+node tools/model.mjs view lamp.pipe --out look.png       # a lit picture with materials: LOOK at it
+node tools/model.mjs review lamp.pipe                    # what still looks unfinished, and the line that fixes it
 ```
-1. Build. Exit 0 = clean, 1 = script error, 2 = findings with `--strict`.
-2. Read the errors: each has `line:col`, the source line with a caret, `expected`, and often `fix: replace "bx" with "box"`. Apply the fix, rebuild.
-3. Open `part.png` (front | side / top | iso, one scale for all four) and `part.svg` (dimensioned outlines). Check proportions against what you meant.
-4. Read the findings (THIN_WALL, FLOATING, INTERSECTING, ...). Each carries a `fix:` line. Repeat until clean.
+1. Write the real sizes first, as names. Block out the big shapes and `view` before adding detail.
+2. Read the errors: each has `line:col`, the source line with a caret, `expected`, and often `fix:`. Exit 0 = clean, 1 = script error, 2 = findings with `--strict`.
+3. Look closer: `view --focus seat,leg_1 --zoom 2`, `--section x=0` (cut it open), `--only` / `--hide`, `--mode clay|parts|normal|wire`, `--labels`, `--az 40 --el 15`, `--view hero,front,right,top`.
+4. `measure lamp.pipe seat back` gives sizes and the gap or overlap between two parts. `diff old.pipe new.pipe` says what changed. `watch` redraws on every save.
+5. Find things: `fn round`, `looks wood`, `patterns`, `examples`, `guide` (the whole language on one page), `tools --json` (everything, for a program).
+6. For games: `build x.pipe --out x.glb --lods 0.5,0.2 --collision --textures 512`.
+
+The same options exist on the MCP tool `n0ise_model_3d` (`views`, `focus`, `only`, `hide`, `section`, `mode`, `labels`, `zoom`, `az`, `el`, `lods`, `collision`); it also returns `review` and `parts`. The older flags (`--render sheet.png --svg part.svg --report --all`) still work.
 
 From code: `import { check, model } from './src/model/agent.js'`; `check(script)` returns `{ ok, clean, errors, findings, summary, report, sheet:{png}, svg }` (everything in one call); `model(script)` returns `{ ok, meshes:[{name, positions, indices, bbox}], materials, report, errors }`. In a page console: `N0Model.check(...)`, `N0Model.place(script, {name})`. In Core: `n0.exec({cmd:'modelscript.build', id, script, place:[x,z]})`. Deterministic: same script, same bytes.
 
@@ -35,6 +42,12 @@ a | subdivide(2)  refine(0.05)  displace(0.02, 6, seed)  twist(30)  taper(0.5)  
 a | extrude_face(top, 0.1)  inset(top, 0.05, depth=0.02)          # face ops: pull out, or recess a panel
 spline([[x,y],...], 8)  revolve(profile, 64, smooth=6)  profile | sweep(path(...))        # round things without facets
 a | scatter(40, seed=1)  grid(4, 3, dx, dz)  along(12, path(p1, p2))                      # many copies, joined, deterministic
+rbox(w,h,d,r) capsule superquad tube wedge spring thread knurl text3d("NAME",size,depth) svg_solid("M…Z",size,depth)
+a | blend(b, 0.05)  blend_cut  blend_all(r, a, b, …)  blob([[x,y,z,r],…], blend)  hull(a, b)       # organic joins and limbs
+surface(f)  terrain(f)  implicit(f)  a | deform(f)      # shapes from formulas: fn f(u, v) = [x, y, z]
+a | offset(d) remesh(d) relax() simplify(0.4) wire(r)   scatter_on(ground, tuft, 80)
+a | mat("walnut")   mat("seat", "#224466", look="leather")   mat("wall", "#ddd", pattern="brick", scale=0.9, bump=0.008)
+if(w > 1, a, b)   < > <= >= == !=   and or not          # and block functions: fn name(a) … last line is the answer … end
 mesh("name")                                            # a mesh brought in from a p5 sketch or a bundle file (see below)
 ```
 
@@ -175,4 +188,4 @@ When Lab sends a new outline for a body that came from it, the 3D page does not 
 
 ## Limits (be honest in your plan)
 
-No `text3d`, no instancing in the exported GLB (copies are real geometry), no UV unwrap or procedural wear textures (GLB has no UVs yet), no automatic LODs or collision shapes (Core uses the mesh or box collider you pick in `modelscript.build`), no constraint solver. Functions are single expressions, not statements. `subdivide` and `displace` work on closed or open meshes but cost time: keep results under about 80,000 triangles in the 3D page and 200,000 as imported meshes. The p5 runner is a recorder for the 3D subset above, not full p5: no images, text, shaders or pixel work. A `revolve` with `ring=true` and a high `smooth=` can pinch thin walls; check THIN_WALL. Renders shade curved parts smoothly with interpolated normals. Booleans are strict: if a cut cannot be made cleanly you get an error instead of a damaged mesh.
+Textures are projected from the side each face points to (no hand-made UV layout or painting in a script; use the 3D page for that). `text3d` has one built-in alphabet (Latin letters, digits and common signs) in two styles; for a font, export its outline from Studio and use `svg_solid`. LODs and collision hulls come from `build --lods` and `--collision`, not from the script. Copies are real geometry unless they are assemblies, there is no skeleton or animation, and there is no constraint solver. `subdivide` and `displace` work on closed or open meshes but cost time: keep results under about 80,000 triangles in the 3D page and 200,000 as imported meshes. The p5 runner is a recorder for the 3D subset above, not full p5: no images, text, shaders or pixel work. A `revolve` with `ring=true` and a high `smooth=` can pinch thin walls; check THIN_WALL. Renders shade curved parts smoothly with interpolated normals. Booleans are strict: if a cut cannot be made cleanly you get an error instead of a damaged mesh.
