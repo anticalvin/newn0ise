@@ -60,3 +60,23 @@ Drive through a busy rank. A driver is on break and passengers board a different
 Reuse the substantial existing ranks, civic/hospital/precinct, fictional abandoned scenes, sports, market and Long Street club kits. Prioritize daily-use visual details missing from those sets: fictional operator liveries and service vehicle variants, rank notices/queue furnishings, recognizable staff clothing, badges of non-real brands, event barriers and signage, first-aid and public information props, campaign cast silhouettes, venue/public-reception props. Original game-grade art only; no literal real agency uniforms, real criminal group marks, or actual sensitive-facility models.
 
 Design notes only; coding agent retains implementation responsibility.
+
+## 26 December 19:21 follow-up — first executable proof
+
+Reconciled against main `6438a4f21f59c7b8e8704f7a08f700811cc677d7`. The taxi career already exists. Do not replace it: make one trip reliably observable from platform to destination, then connect it to Gate A.
+
+### P1 job integrity: staggered boarding at near-full capacity
+
+[`Work.fares`, lines 108–121 at the audited revision](https://github.com/anticalvin/newn0ise/blob/6438a4f21f59c7b8e8704f7a08f700811cc677d7/projects/templates/open-world/work.js#L108-L121) calculates `room = F.heads + q.n <= SEATS`. When one of a pair boards, `q.men` loses that actor and `F.heads` increments, but `q.n` remains the original waiting group size. The next tick miscounts the remaining person.
+
+Actual method extracted from main and executed twice in an isolated Node fixture (not browser or controller). Initial state: 15 seats, 13 occupied, waiting group of two; first person at distance 1, second at distance 4, stationary minibus, destination out of arrival range. Tick 1: 14 seated, one remaining. Move remaining person to distance 1. Tick 2: still 14 seated, one left and the game says “Full. They will take the next one”. Reproducible without simulation of the whole city.
+
+- Derive available/reserved capacity from the live per-stop waiting roster, not the initial group size; preserve the intentional policy regarding groups, and always enforce the actual seat cap. Distinguish waiting, reserved and boarded.
+- Regression: same two ticks reach 15/15 and no false full message. A third passenger cannot exceed capacity. Test two simultaneous stops, vehicle moving away, returning, cancelling and reaching destination; no duplicate actor or reward; clear stale reservations. Keep fare dialogue, route quality, pay and harsh-stop feedback.
+- Then give at least one rider a persistent actor ID through walking, boarding, virtual travel, disembark and returning tomorrow. Use current actor records rather than assigning every rider a transient identity or respawning on arrival; connect to existing Work and Life ownership. Complete a player-driven journey and watch an NPC-driven journey, then revisit the same resident at destination/next day. Only the qualifying player trip pays the player. A service reputation and original fleet appearance unlock may follow; prove meaningful continuity before adding volume.
+
+### Custody is now already implemented in source — reconcile before assigning
+
+[#527](https://github.com/anticalvin/newn0ise/pull/527) added the one-hour holding and skip/release visuals; [`station.js`](https://github.com/anticalvin/newn0ise/blob/6438a4f21f59c7b8e8704f7a08f700811cc677d7/projects/templates/open-world/station.js#L59-L99) contains wait, countdown, skip and hall release. Its existing browser fixture checks R0, duplicate arrest suppression, countdown, skip and exiting. Do not ask for another full implementation. Physical controller/mid-hold save/reopen need verification; reopening currently releases the player because settlement already occurred, contrary to the earlier requested persistence design. Preserve a single settlement, zero-funds exit, and a safe fallback.
+
+Before the director consumes shared time, compare natural waiting and skip from a seeded 23:45 entry: wait 17 *game* minutes, skip 43, end at 00:45 modulo 24. Seed a scheduled shop/event transition at midnight; it should advance exactly once, with pause respected. This is a proposed acceptance test: inspection shows station and regular environment clock paths, not verified double settlement. Never replay every ambient event on time skip. Check native controls and save/reopen separately. Documentation only; no gameplay modifications.
