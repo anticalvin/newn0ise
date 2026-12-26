@@ -17,7 +17,7 @@ function fixture({signupVerified=false,stored=null}={}){
   form.email=email; form.password=password; form.reportValidity=()=>true; form.querySelector=()=>submit;
   const modeNodes=['signup','signin'].map(mode=>Object.assign(node(),{dataset:{mode}}));
   const selectors=new Map([
-    ['form',form],['.n0-account-status',node('p')],['.n0-account-profile',node('div')],
+    ['form',form],['#n0-account-title',node('h2')],['.n0-account-intro',node('p')],['.n0-account-status',node('p')],['.n0-account-profile',node('div')],
     ['.n0-account-modes',node('div')],['[data-email]',node('p')],['[data-close]',node()],
     ['[data-guest]',node()],['[data-signout]',node()],['.n0-account-profile-status',node('p')]
   ]);
@@ -43,6 +43,9 @@ test('guest flow stays dismissible and prompt is shown only once; then verify si
   const f=fixture(), a=await install();
   a.installAccountEntry(); await flush();
   assert.equal(f.dialog.open,true);assert.equal(f.modeNodes[0].attrs['aria-pressed'],'true');
+  assert.match(f.selectors.get('#n0-account-title').textContent,/n0ise account/);
+  assert.match(f.selectors.get('.n0-account-intro').textContent,/One account for all of n0ise/);
+  assert.doesNotMatch(f.dialog.innerHTML,/mzanzi|mzani/i);
   f.selectors.get('[data-guest]').click();await flush();
   assert.equal(f.dialog.open,false);assert.equal(f.storage.get('n0ise.account-prompt.v1'),'1');
   a.installAccountEntry();await flush();assert.equal(f.dialog.open,false);
@@ -50,6 +53,9 @@ test('guest flow stays dismissible and prompt is shown only once; then verify si
   const dialogResult=a.openAccountDialog({mode:'signup'});assert.equal(f.dialog.open,true);
   await f.enter('qa@example.invalid','test-password');
   assert.equal(f.dialog.open,true);assert.match(f.selectors.get('.n0-account-status').textContent,/Check your email/);
+  assert.equal(f.modeNodes[1].attrs['aria-pressed'],'true');
+  assert.equal(f.selectors.get('#n0-account-title').textContent,'Welcome back.');
+  assert.equal(f.form.password.autocomplete,'current-password');
   assert.equal(f.calls[0][1].options.emailRedirectTo,'https://n0ise.art/');
   assert.equal(f.form.password.value,'');assert.equal(await a.getAccountSession(),null);
   f.modeNodes[1].click();await f.enter('qa@example.invalid','wrong');
@@ -61,6 +67,7 @@ test('guest flow stays dismissible and prompt is shown only once; then verify si
   assert.ok(seen.includes('fake-account-id'));
   const profileResult=a.openAccountDialog({showProfile:true});
   assert.equal(f.selectors.get('.n0-account-profile').hidden,false);
+  assert.equal(f.selectors.get('#n0-account-title').textContent,'Your n0ise account');
   assert.equal(f.selectors.get('[data-email]').textContent,'qa@example.invalid');
   await f.selectors.get('[data-signout]').onclick();await flush();
   assert.equal(await profileResult,null);assert.equal(await a.getAccountSession(),null);
