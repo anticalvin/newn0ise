@@ -1,0 +1,6 @@
+{
+  slideHits: 5,
+  driveHits: 4,
+  collisionQueries: 0,
+  finalVan: 23.126388888888844
+}
