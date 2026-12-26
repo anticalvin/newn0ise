@@ -411,12 +411,12 @@ export class Sim {
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    let nc=0,np=0,ns=0;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
+    let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0;
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && !a.rig) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
     for (const a of this.actors.values()) {
       const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
-      let x = a.x, z = a.z; if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
+      const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
         if(a.loose)continue;
@@ -425,7 +425,7 @@ export class Sim {
         batch.setMatrixAt(batch.count,M);
         batch.setColorAt(batch.count++,a.vc==='taxi'?c.setHex(0xf3eee1):LK.color?c.setHSL(...LK.color):c.setHSL(a.hue,a.hue>.6?.05:.45,a.hue>.6?.55:.4));
       }
-      else { if (a.rig || np + ns >= 640) continue; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
+      else { if (a.rig && !R || np + ns >= 640) continue; a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
     for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
@@ -465,7 +465,7 @@ export class Sim {
     const base = BASE.compose(p.set(x, y + bob, z), q.setFromAxisAngle(up, a.yaw), s.setScalar(.93 + .13 * h('z'))), tmp = TMP, rot = ROT;
     if (a.down > this.time) { const k = Math.min(1, (this.time - (a.downAt || 0)) / 0.35), get = Math.max(0, Math.min(1, (a.down - this.time) / 0.6)), f = Math.min(k, get) * Math.PI / 2 * (a.fallDir || 1); base.multiply(rot.makeTranslation(0, 0.12 * Math.min(k, get), 0)).multiply(tmp.makeRotationX(f)); }   // knocked down (brawl.js): fall flat, lie, get up
     const up1 = !(a.down > this.time), pose = up1 ? poseOf(a) : null, beach = !!a.still?.beach, lie = pose === 'lie', ground = pose === 'ground', catching = pose === 'catch', live = LIVELY[pose]; if (live) live.body(this.time, a, base, rot); if (lie) base.multiply(rot.makeTranslation(0, .13, 0)).multiply(tmp.makeRotationX(-Math.PI / 2)); if (ground) base.multiply(rot.makeTranslation(0, -.76, 0));
-    const sit = pose === 'sit' || pose === 'bench', hold = pose === 'phone' || pose === 'hold'; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
+    const sit = pose === 'sit' || pose === 'bench', hold = pose === 'phone' || pose === 'hold' || a.brolly > .02; const F = sit ? fold(seatOf(a, y), .43, .45) : null; if (sit) base.multiply(rot.makeTranslation(0, F.hip - .88, 0));
     const limb = (m, ox, oy, ang) => { tmp.makeTranslation(ox, oy, 0); rot.makeRotationX(ang); m.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };
     P.head.setMatrixAt(i, base); P.torso.setMatrixAt(i, base); { const v = h('w'), f = v < .2 ? .92 : v < .45 ? 1.17 : 1; tmp.makeTranslation(0, 1.642 * (1 - f), 0); rot.makeScale(f, f, f); P.hair.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); }   // cropped, full or in between
     const arm = (up, lo, ox, ang, bend) => { limb(up, ox, 1.42, ang); tmp.makeTranslation(ox, 1.42 - Math.cos(ang) * .27, -Math.sin(ang) * .27); rot.makeRotationX(ang - bend); lo.setMatrixAt(i, M.multiplyMatrices(base, tmp).multiply(rot)); };

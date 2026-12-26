@@ -126,6 +126,8 @@ export class WorldRig {
       if (go !== null && dd > .12 && dd <= 4) { ac.intent.mx = Math.sin(go); ac.intent.mz = Math.cos(go); ac.intent.run = false; ac.intent.walk = true; } if (s.gawk > T && s.face !== undefined) ac.yaw = s.yaw;
     }
     this.step(dt);
+    /* until the full body has been made ready, and beyond the reach of those, the person stays the simple figure they were in the crowd (sim.js draws it): never a third look in between */
+    for (const ac of this.map.values()) { const plain = !ac.modelAsset && !busy(ac) && ac.hp > 0 && !ac.gun; if (plain !== !!ac.plain) { ac.plain = plain; ac.root.visible = !plain; } }
   }
   /* Core's fixed step (combat, physics, hit reactions) does not run while the world owns the frame, so the world runs it here: 60 Hz, and the actors are drawn between the last two steps. */
   step(dt) {

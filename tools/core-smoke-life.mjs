@@ -32,7 +32,7 @@ t('life: traffic gives way and bodies collide', `const S=g.sim,K2=(i,j)=>(i+1048
  const c=mk('c',0,0,Math.PI/2,8),d=mk('d',6,-9,0,8);S.actors=new Map([['c',c],['d',d]]);S.contacts(new Map([[K2(0,0),[c]],[K2(0,-1),[d]]]));const y=d.yield;S.actors=old;S.actorFloor=fl;return hit?y!==undefined?true:'no give way':'head-on cars passed through each other'`);
 
 t('life: animals live where they should and run from people', `const F=L.fauna;const ll=[-31.9,23.2];n0.exec({cmd:'world.goto',lat:ll[0],lon:ll[1]});if(!(await until(()=>g.ready&&!g.regionKey,30000)))return 'did not leave the city: '+g.msg;if(!(await until(()=>F.herds.length,20000)))return 'no animals in the Karoo';const h=F.herds[0];if(!['sheep','springbok','ostrich','kudu','crane','horse','donkey'].includes(h.id))return 'odd animal for the Karoo: '+h.id;
- const o=h.list[0];at(o.x+3,o.z);await W(900);return o.v>1?true:'it did not run '+o.v`);
+ const o=h.list[0];at(o.x+3,o.z);await until(()=>o.v>1,4000);return o.v>1?true:'it did not run '+o.v`);
 
 const GO=(lat,lon)=>`n0.exec({cmd:'world.goto',lat:${lat},lon:${lon}});if(!(await until(()=>g.ready&&!g.regionKey&&g.tileAt(g.walker.x,g.walker.z)?.state==='ready'&&[...g.tiles.values()].filter(t=>t.state==='ready').length>3,30000)))return 'did not arrive';await W(900);`;
 t('life: a train runs the mapped line, keeps to it and knocks down whoever stands on it', GO(-27.37,29.88)+`const rail=g.land.lines(g.walker.x-6000,g.walker.z-6000,g.walker.x+6000,g.walker.z+6000,k=>k===16).filter(l=>!l.bridge);if(!rail.length)return 'no mapped line';

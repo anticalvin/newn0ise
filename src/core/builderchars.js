@@ -80,13 +80,16 @@ export class BuilderChars {
     const look = this.userLook(); this.userSent = !!look; const l = look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
     this.userT && this.attach(this.a.player, this.userT, true);
   }
+  /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */
   attach(actor, T, user = false) {
-    if (!actor || !actor.character || actor.modelAsset === 'builder') return false;
+    if (!actor || !actor.character || actor.modelAsset === 'builder' || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
-    drv.flash = flash; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; return true;
+    drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); actor.trying = { drv, user, t: this.t };
+    if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
-  detach(actor) { if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }
+  wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; }
+  detach(actor) { if (actor.trying) { const d = actor.trying.drv; actor.trying = null; d.group.userData.ready = null; d.dispose(); d.group.traverse(n => { if (n.isMesh) for (const mt of [].concat(n.material)) mt.dispose(); }); } if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }
   templateFor(actor) { const k = [...String(actor.id || actor.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) >>> 0, any = this.templates.some(Boolean); if (!any) return null;
     const tag = actor.lookTag || null, all = this.templates.filter(Boolean), some = this.cast ? all.filter(q => (q.tag || null) === tag || (tag && q.also === tag)) : all, ready = some.length ? some : all; if (actor.face !== undefined && this.cast?.[actor.face]) { const own = this.templates[actor.face]; if (own) return own; if (!this.tried.has(actor.face)) return null; }   /* somebody whose body was decided already waits for that one, and never borrows another */
     if (this.cast && !some.length && this.tries < this.want) return null;
@@ -104,12 +107,12 @@ export class BuilderChars {
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
     if (this.tries < this.want && !this.building && this.t > 3) { this.building = true; const n = this.nextLook() + 1; this.tries++; const part = this.cast?.[n - 1] || null; this.makeTemplate(makeLook(n, 11, this.skins, part), 'npc' + n).then(T => { T.tag = part?.tag || null; T.also = part?.also || null; T.dyes = part?.dyes || null; return T; }).then(T => (this.a.shaderWarm?.prepare(T.root) || Promise.resolve()).then(() => T)).then(T => { this.templates[n - 1] = T; this.stats.built++; }).catch(e => { this.failed = String(e.message || e); }).finally(() => { this.tried.add(n - 1); this.building = false; }); }
-    if (this.userT && P.modelAsset !== 'builder') this.attach(P, this.userT, true);
+    if (this.userT && P.modelAsset !== 'builder' && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
     near.sort((a, b) => a[0] - b[0]); const keep = new Set(near.slice(0, this.max).filter(x => x[0] < (x[1].modelAsset === 'builder' ? this.range + 4 : this.range)).map(x => x[1]));
-    for (const ac of A.combat.actors) if (!ac.isPlayer && ac.modelAsset === 'builder' && !keep.has(ac)) this.detach(ac);
-    for (const ac of keep) if (ac.modelAsset !== 'builder' && ac.root.visible !== false) { const T = this.templateFor(ac); if (T && this.attach(ac, T)) { ac.builderT = T; this.dye(ac, ac.character.model.group, T); } }
+    for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
+    for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain)) { const T = this.templateFor(ac); if (T) this.attach(ac, T); }
   }
   worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }
   state() { return { ready: this.templates.filter(Boolean).length, want: this.want, user: this.userSent ? 'sent' : this.userT ? 'reference' : null, worn: this.worn(), max: this.max, range: this.range, failed: this.failed, buildMs: this.stats.buildMs, swapped: this.stats.swapped }; }
