@@ -51,6 +51,7 @@ export function sightline(w, ax, az, bx, bz) {
   return !w.cover.between({ x: ax, y: w.groundAt(ax, az) + 1.6, z: az }, { x: bx, y: (w.driving ? w.car.y || 0 : w.walker.y) + (w.driving ? 1.2 : w.walker.duck ? .7 : 1.45), z: bz });
 }
 
+export const ONCE = 45;   // seconds: more shots in the same house are the same phone call
 export class Police {
   constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 }; this.bulletin = new Bulletin(this);
     this.mat = { body: new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 }), band: new THREE.MeshStandardMaterial({ color: 0x14284b, roughness: 0.6 }), red: new THREE.MeshBasicMaterial({ color: 0x551111 }), blue: new THREE.MeshBasicMaterial({ color: 0x111155 }), glass: new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.2 }) };
@@ -64,7 +65,7 @@ export class Police {
   called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
   /* can somebody in uniform see this spot right now? */
   eye(x, z) { const w = this.w; return this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - x, o.who.z - z) < 55 && sightline(w, o.who.x, o.who.z, x, z)) || this.units.some(u => u.state !== 'leave' && Math.hypot(u.x - x, u.z - z) < 60 && sightline(w, u.x, u.z, x, z)); }
-  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
+  crime(e) { if (e.by !== 'player' || e.car || this.w.life?.work?.on && this.w.life.work.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const H = this.w.indoors?.H; if (H && e.kind === 'shot') { const n = H.shots = (H.shots || 0) + 1, again = this.w.sim.time - (H.shotT ?? -1e9) < ONCE; if (n > 1 && again && !this.officers.some(o => o.in && o.alive)) return; H.shotT = this.w.sim.time; }   /* one building, one report of gunfire */ const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(TOP, this.heat + h); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
   mesh(kind = 'policevan') {
