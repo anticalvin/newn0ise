@@ -2,6 +2,7 @@
 // (data/world/za/police.json, built by tools/build-police.mjs). Crimes the player commits (hitting people with a car or fists, shooting, wrecking cars) raise heat; heat is shown as
 // stars; at 1+ stars patrol cars leave the nearest station, drive the real road graph to you, and their officers (rigged Core fighters in navy) get out and chase you. Leave them behind and
 // the heat cools off. The pure parts (heat, stars, station choice, waypoint following) are exported and tested in node; the cars and officers are the thin three.js and Actor layer.
+import { same } from './faces.js';
 import { Trail } from './chase.js';
 import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
@@ -153,7 +154,7 @@ export class Police {
   }
   /* one more officer on the street, at a place in region metres */
   post(x, z, yaw, i, u) { const w = this.w, ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); this.uniform(ac, i); if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'approach'; } const o = { ac, alive: true, u, who: this.badge(ac, i) }; this.officers.push(o); this.stats.officers++; return o; }
-  uniform(ac, i) { dress(ac, { tall: 1 + i * .03, hat: 'cap', bag: null, hue: .0155 }); ac.noRespawn = true; ac.officer = true; ac.lookTag = 'law'; ac.name = 'officer'; const hp = RANK[this.stars]?.hp; if (hp) ac.hp = ac.maxHp = hp; }
+  uniform(ac, i) { dress(ac, { tall: 1 + i * .03, hat: 'cap', bag: null, hue: .0155 }); ac.noRespawn = true; ac.officer = true; ac.lookTag = 'law'; if (ac.face === undefined) same(ac, this.w.wardrobe, 'officer' + this.stats.officers, 'law'); ac.name = 'officer'; const hp = RANK[this.stars]?.hp; if (hp) ac.hp = ac.maxHp = hp; }
   badge(ac, i) { const o = this.w.origin; return { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i + 3, x: ac.pos.x + o.x, z: ac.pos.z + o.z, vest: this.stars >= 4 ? 3 : this.stars >= 3 ? 1 : 0 }; }
   /* no station anywhere near: a highway patrol comes along the road from out of sight */
   patrol(me) { const w = this.w, a = this.t * 1.7; for (let i = 0; i < 6; i++) { const n = w.graph.nearest(me.x + Math.cos(a + i) * 420, me.z + Math.sin(a + i) * 420, 160, true); if (n) return { x: n.x, z: n.z, name: 'Highway patrol' }; } return null; }

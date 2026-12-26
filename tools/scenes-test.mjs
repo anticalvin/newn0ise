@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SCENES, LOTS, YARDS, HOMES, ZONES, PLACES, wanted, zones, pick, elsewhere } from '../projects/templates/open-world/scenes.js';
 import { MORE, make } from '../projects/templates/open-world/kitmore.js';
-import { layout, weld, Kit } from '../projects/templates/open-world/stage.js';
+import { layout, weld, Kit, firm } from '../projects/templates/open-world/stage.js';
 import { rasterizeTile, SURF, CELL } from '../projects/templates/open-world/surface.js';
 import { HeightField } from '../projects/templates/open-world/terrain.js';
 import { menu } from '../projects/templates/open-world/daily-rules.js';
@@ -79,4 +79,10 @@ test('public buildings: nobody and nothing stands in a wall, the door is reachab
     if (!m.r) continue; assert.ok(q.parts.length > 12 && q.people.length > 6, name + ' is empty'); const front = at + m.b[5] + .8, room = at + m.r[1], step = .2, seen = new Set(), l = [[0, 0]]; let in_ = false;   /* walk from the street to the middle of the room, a body 0.6 m wide */
     while (l.length && !in_) { const [i, j] = l.pop(), x = i * step, z = front + j * step, k = i + ',' + j; if (seen.has(k) || Math.abs(x) > q.size[0] + 1 || z > front + 1 || z < at - m.r[3] - 3) continue; seen.add(k); if (wall(x, z, .3)) continue; if (Math.hypot(x - m.r[0], z - room) < .5) in_ = true; l.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); } assert.ok(in_, name + ': no way in');
   }
+});
+
+test('a car sends loose things flying and is stopped by what is as heavy as a lorry', () => {
+  const box = m => K.models[m]?.b || make(m).b, f = m => firm(m, box(m));
+  for (const m of ['hero-spaza-return-crate', 'freight-pallet-stack', '18-rolling-workshop-stool', 'ST51-community-water-container-trolley', '01-orchard-vented-pallet-bin', 'barrier', 'cone', 'MH23-worker-locker-row-courtyard']) assert.ok(!f(m), m + ' stands like a rock');
+  for (const m of ['FR36-curtain-side-trailer', 'FR37-insulated-box-trailer', 'freight-container', 'skip', 'lorry', 'corrugated-warehouse-facade', 'FR05-terminal-yard-tractor', 'concrete-bollard', 'swings', 'cement-bag-pallet']) assert.ok(f(m), m + ' flies apart');
 });
