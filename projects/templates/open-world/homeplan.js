@@ -51,7 +51,7 @@ export const landing = (u, v) => { const f = x => x <= 0 ? 0 : x >= 1 ? 1 : x * 
 /* the ground in front of a home's street door, from the glass to the kerb: nothing is ever put there */
 /* ground that is spoken for by something bigger than a doorway (icons.js), for every kind of planting and furniture */
 export const KEEP = { taken: null };
-export const doorway = (x, z, r = 0) => { if (KEEP.taken?.(x, z)) return true; for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r) return true; } return false; };
+export const doorway = (x, z, r = 0) => { if (KEEP.taken?.(x, z)) return true; for (const k in HOMES) { const h = HOMES[k]; if (Math.abs(x - h.x) > 24 + r || Math.abs(z - h.z) > 24 + r) continue; const [u, v] = toHome(h, x, z); if (Math.abs(u) < 3.2 + r && v > -1 - r && v < 13 + r || Math.abs(u) < 11 + r && v > -.4 - r && v < 2.6 + r) return true;   /* and the strip along the wall that arrival.js furnishes */ } return false; };
 export const RIDE = { doors: .9, up: 3.2 };
 export const floorAt = (t, top, down) => { const k = Math.max(0, Math.min(1, (t - RIDE.doors) / (RIDE.up - .5))); return Math.round((down ? 1 - k : k) * top); };
 export const POST = ['Nothing with your name on it. Two flyers for a car wash.', 'A water bill for the flat above. You put it back.', 'A postcard with no signature. It says: nice view, hey.', 'A menu for a place that closed last year.', 'A church bazaar invitation. There will be cake.', 'Your bank would like to talk about your future. You would not.'];

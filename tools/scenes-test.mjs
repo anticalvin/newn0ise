@@ -86,3 +86,10 @@ test('a car sends loose things flying and is stopped by what is as heavy as a lo
   for (const m of ['hero-spaza-return-crate', 'freight-pallet-stack', '18-rolling-workshop-stool', 'ST51-community-water-container-trolley', '01-orchard-vented-pallet-bin', 'barrier', 'cone', 'MH23-worker-locker-row-courtyard']) assert.ok(!f(m), m + ' stands like a rock');
   for (const m of ['FR36-curtain-side-trailer', 'FR37-insulated-box-trailer', 'freight-container', 'skip', 'lorry', 'corrugated-warehouse-facade', 'FR05-terminal-yard-tractor', 'concrete-bollard', 'swings', 'cement-bag-pallet']) assert.ok(f(m), m + ' flies apart');
 });
+
+test('a house above the street has steps up to its gate, and none where it is level, walled or on the road', async () => {
+  const { ways, stairs, steps } = await import('../projects/templates/open-world/stage.js'); const m = { b: [-4, 0, -7, 4, 4, 7], k: [[2.4, 6.9, 2.5, .1, 1.3]], f: [[-1.4, 5.8, .5, 1.1, .04], [2.4, 6, 1, .7, .04]] }, q = ['x', 10, 2, 20, .4, 0xffffff, 1, 0];
+  assert.equal(ways(m).length, 1); assert.equal(stairs(q, m, () => 1.95).length, 0); assert.equal(stairs(q, m, () => 1.3, () => false).length, 0);
+  for (const drop of [.3, .7, 1.2]) { const [u] = stairs(q, m, () => 2.04 - drop); let y = 2.04; for (const t of u.treads) { assert.ok(y - t[4] <= .171 && y > t[4]); y = t[4]; } assert.ok(y - (2.04 - drop) <= .171, 'last step ' + (y - 2.04 + drop)); const [, w, n, r] = u.item[0].split(':').map(Number), g = steps(w, n, r); assert.ok(g.p.length && g.b[1] < -drop); }
+  assert.equal(stairs(q, m, () => -4).length, 0);   // a cliff is no flight of steps
+});
