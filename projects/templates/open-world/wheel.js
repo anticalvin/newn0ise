@@ -22,8 +22,10 @@ export class Wheel {
       /* the mouse steers from the middle, wherever its arrow happens to be when the wheel opens; once the arrow is over the ring, the arrow itself points */
       const v = this.aim ||= { x: 0, y: 0 }; v.x += e.movementX || 0; v.y += e.movementY || 0; const l = Math.hypot(v.x, v.y); if (l > 90) { v.x *= 90 / l; v.y *= 90 / l; }
       const X = e.clientX - r.left - r.width / 2, Y = e.clientY - r.top - r.height / 2, over = !document.pointerLockElement && Math.hypot(X, Y) < r.width * .5, i = over ? slotAt(X, Y, n, r.width * .16) : slotAt(v.x, v.y, n, 22); if (i !== null) { this.point(i); this.flick = true; } });
-    /* a click anywhere off the ring takes what is lit up */
-    play.modal.addEventListener('click', e => { if (play.panel === 'wheel' && this.el && !e.target.closest('button') && !this.el.contains(e.target)) { e.stopPropagation(); this.take(); } }); }
+    /* a click on the painted part of a slot is a click on the slot; one anywhere off the ring takes what is lit up */
+    play.modal.addEventListener('click', e => { if (play.panel !== 'wheel' || !this.el || e.target.closest('button')) return; const i = this.under(e.clientX, e.clientY); if (i === null && this.el.contains(e.target)) return; e.stopPropagation(); if (i !== null) this.point(i); this.take(); }); }
+  /* the slot painted at this point of the screen, or null */
+  under(x, y) { const r = this.el.getBoundingClientRect(), X = x - r.left - r.width / 2, Y = y - r.top - r.height / 2; return Math.hypot(X, Y) > r.width * .5 ? null : slotAt(X, Y, this.ids.length, r.width * .186); }
   /* two pages: what you fight with, and what you carry */
   get ids() { return this.items ? ITEMS : RING; }
   flip(to = !this.items) { if (to === this.items) return; this.items = to; this.p.w.a.fx?.play?.('click', .6); this.p.w.a.hap?.(); this.draw(); }
