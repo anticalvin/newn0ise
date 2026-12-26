@@ -36,6 +36,14 @@ export const CORNERS = [
   ['flowers', [1.8, 1], [['G37', -.6, -.2], ['G34', .8, -.1], ['G38', .9, .6]], [], { flat: 1.4 }], ['potdisplay', [1.3, .7], [['BC44', -.6, -.2], ['BC46', .3, -.1], ['BC45', 1, -.1]]],
   ['junkcorner', [1.5, 1], [['PY49', -.8, -.3], ['PY48', .1, -.4], ['PY50', .7, .2], ['PY39', 1, -.5]]],
 ];
+/* What stands or hangs against a wall, for the narrow yards where nothing else goes, and for the bare backs of houses. [name, half width, how far it stands out, low enough to stand under a window, [[model, along, out, yaw, y, chance], ...]] */
+export const SLIM = [
+  ['brooms', .5, .5, 0, [['GT01', -.3, .1, 0, 0], ['GT22', .05, .08, 0, 0], ['YM28', .36, .24, 0, 0]]], ['mopspot', .45, .45, 0, [['GT11', -.2, .14], ['GT38', .18, .22]]],
+  ['toolstand', .5, .5, 0, [['GT47', 0, .26]]], ['toolrack', .4, .4, 0, [['GT48', 0, .2]]], ['washtower', .45, .45, 1, [['PY03', -.1, .22], ['YM27', .42, .26, 0, 0, .6]]], ['hosebox', .4, .5, 1, [['PY15', 0, .2]]],
+  ['tapbasin', .5, .7, 1, [['washbasin', 0, 0], ['YM29', .62, .2, 0, 0, .5]]], ['crates', .5, .4, 1, [['PY32', 0, .2]]], ['deckbox', .6, .6, 1, [['PY35', 0, .32]]], ['shelfpots', .5, .4, 0, [['PY37', 0, .21]]], ['steps', .35, .8, 0, [['PY48', 0, .4]]],
+  ['gas', .55, .5, 1, [['gasbottles', 0, 0]]], ['wood', .8, .5, 1, [['firewood', 0, 0]]], ['potrow', .8, .4, 1, [['YM38', -.6, .12], ['terracotta-stoep-succulent', .1, .24], ['GT37', .55, .22, .4, 0, .7]]], ['potshelf', .8, .35, 0, [['wallpots', 0, 0]]],
+  ['line', 1, .8, 0, [['wallline', 0, 0]]], ['boots', .4, .35, 1, [['YM44', 0, .18], ['YM47', -.1, .2, 0, .03]]], ['bin', .35, .8, 0, [['wheelie-bin', 0, .42]]], ['worms', .35, .5, 1, [['PY30', 0, .25]]], ['petbowl', .4, .5, 1, [['PY43', 0, .26]]],
+];
 /* what each kind of yard may now also have: [about, rest] */
 export const ALSO = {
   poolside: [['roundpool', 'hottub'], ['sunbeds', 'patiosofa', 'gazebo', 'outkitchen', 'flowers', 'shedresin', 'plumbago']], braai: [['braaiwall', 'plasterbraai', 'outkitchen'], ['stoeptable', 'roundtable', 'deckseats', 'pergola', 'picnicspot', 'kennel', 'lemontree', 'flowers', 'potdisplay']],
@@ -48,5 +56,5 @@ export const FRONTS = ['flowers', 'potdisplay', 'fountain', 'birdcorner', 'lemon
 const four = (a, b) => [[-a, -b], [a, -b], [-a, b], [a, b]];
 export const FRAMES = { BO37: four(1.15, 1.15), BO39: four(1.3, 1.25), BC02: four(1.3, .65), BC03: four(.9, .55) };
 /* low or thin: nothing you would bump into */
-export const LOW = /^(BO(4[4-9]|35|50)|BC(20|22|25|32|39|48|15|46)|G(34|35|36|37|38|40|42)|E(19|2[0-9]|38|39|4[0-8])|PG(31|36)|PW(13|19|20|35)|PY(26|39|42|50)|GT(37|39))$/;
-export const USED = [...new Set(CORNERS.flatMap(c => c[2].map(p => p[0])))];
+export const LOW = /^(BO(4[4-9]|35|50)|BC(20|22|25|32|39|48|15|46)|G(34|35|36|37|38|40|42)|E(19|2[0-9]|38|39|4[0-8])|PG(31|36)|PW(13|19|20|35)|PY(26|39|42|50)|GT(01|11|22|37|38|39)|YM(2[789]|38|44|47))$/;
+export const USED = [...new Set([...CORNERS.flatMap(c => c[2].map(p => p[0])), ...SLIM.flatMap(c => c[4].map(p => p[0])).filter(m => /^[A-Z]+\d+$/.test(m))])];

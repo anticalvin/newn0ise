@@ -47,6 +47,8 @@ export function missing(root, look) {
   return (whole ? ['suit'] : ['top', 'bottom']).map(k => look[k]?.style).filter(id => id && id !== 'none' && !on.has(id));
 }
 
+/* eyes, lashes and shoes lie inside the shadow of the body or under the feet: nobody can see theirs, and each was drawn once more for it */
+const casts = m => !/eye|cornea|lash|brow|teeth|tongue|shoe|flats|sandal|sneaker|flop/i.test(m.name);
 export class BuilderChars {
   constructor(app, o = {}) {
     this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 18); this.range = o.range || (lowTier() ? 24 : 34);
@@ -58,7 +60,7 @@ export class BuilderChars {
     // Skeleton.clone() shares the boneInverses ARRAY with its source, and the builder rewrites that array in place (calculateInverses) for the next look: every earlier template silently took the newest look's
     // inverse binds, so shorter figures were skinned against a taller rest pose (the skin shrank under rigid eyes, which then floated above the head). Give each baked skeleton its own copies.
     root.traverse(m => { if (m.isSkinnedMesh && m.skeleton) m.skeleton.boneInverses = m.skeleton.boneInverses.map(x => x.clone()); });
-    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = true; } });
+    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = casts(m); } });
     return root;
   }
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
@@ -81,7 +83,7 @@ export class BuilderChars {
   attach(actor, T, user = false) {
     if (!actor || !actor.character || actor.modelAsset === 'builder') return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
-    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = true; for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
+    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.character.useModel(drv); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; return true;
   }
   detach(actor) { if (actor.modelAsset !== 'builder') return; const m = actor.character.model; actor.character.clearModel(); m && m.group && m.group.traverse(n => { if (n.isMesh) { for (const mt of [].concat(n.material)) mt.dispose(); } }); actor.modelAsset = null; this.stats.swapped++; }

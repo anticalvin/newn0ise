@@ -158,7 +158,7 @@ export class WorldRig {
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */
-      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
+      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; const shine = ac.character.model?.shine, close = d < 9; if (shine && ac.shone !== close) { ac.shone = close; for (const m of shine) m.visible = close; }   /* the wet layer over an eye is a pixel at nine metres */ ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
     // the player's own body: out of health is out cold, until you get up (ko.js)
     const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }
