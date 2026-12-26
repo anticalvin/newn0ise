@@ -22,6 +22,8 @@ const GUNS = ['pistol', 'rifle', 'shotgun', 'revolver', 'smg'], GUN_KEYS = { 2: 
 const base = id => { const w = ALL_WEAPON_STATS[id]; return w ? { ...w, cooldown: 1 / w.rps } : null; };
 
 export const TOOLS = new Set(['fists', 'spray', 'ball']);   // what you hold that is not a gun
+/* what the street knows of something done indoors: a shot and a break-in can be heard, a scuffle only if somebody in uniform is in the room */
+export const carries = (kind, officer) => officer || !/^(fight|kill|hazard)$/.test(kind);
 export class Brawl {
   constructor(world) {
     this.w = world; this.down = new Takedown(this); this.weapon = 'fists'; this.act = null; this.actT = 0; this.combo = 0; this.comboT = 0; this.hitDone = false; this.aiming = false; this.recoil = 0; this.stance = 0;
@@ -168,6 +170,7 @@ export class Brawl {
   /* crimes the player commits are world events: people react to them, and the police (police.js) count them */
   report(kind, x, z, strength = 0.6, radius = 40, ttl = 15, by = 'player') { if (by !== 'player') { this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by }); return; }   // somebody else's shot, a taxi that hit a man: people run from it, but nobody blames you
     if (this.w.life?.gyms?.bout) return;   // a match in the ring is nobody's crime
+    const P = this.w.police, inside = !!(this.w.indoors?.H || this.w.home), eye = inside && !!P?.officers.some(o => o.in && o.alive && o.sees); if (inside && !carries(kind, eye)) this.w.indoors?.house?.trouble(); if (inside && !carries(kind, eye)) return this.w.life?.mood?.crime(kind, strength * .6, x, z);   /* walls: whoever is in there phones, or does not (household.js) */
     this.w.life?.mood?.crime(kind, strength, x, z); this.w.sim.events.emit(kind, x, z, { strength, radius, ttl, by: 'player' }); }
   /* somebody who can fight sees it coming, sometimes: the better they are, the more often their hands go up */
   warn(ac, dice) { const B = ac.brain; if (B && ac.state === 'free' && !(B.blockT > 0) && dice() < B.skill * (this.combo ? .45 : .3)) B.blockT = .4 + dice() * .3; }

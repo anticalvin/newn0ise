@@ -1,6 +1,6 @@
 // Shifts: tasks, ranks and pay (node, pure). Run: node tools/work-test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { TRADES, STEPS, level, wage, takings, task, waiting, SEATS } from '../projects/templates/open-world/work.js';
+import { TRADES, STEPS, level, wage, takings, task, waiting, SEATS, seats, thanks } from '../projects/templates/open-world/work.js';
 import { h1 } from '../projects/templates/open-world/stalls.js'; import { CREWS } from '../projects/templates/open-world/turf.js';
 import { SCENES, putAway, GONE, FAR } from '../projects/templates/open-world/callouts.js';
 const DO = new Set(['ride', 'on', 'fight', 'go', 'hold', 'heat', 'bring']);
@@ -14,3 +14,4 @@ import { beat, catchPad, padPay, card4, CAUGHT } from '../projects/templates/ope
 test('pads: the right side in time counts, a perfect one more, and it speeds up but never past what a hand can do', () => { assert.equal(catchPad('a', 'a', .1), 1); assert.equal(catchPad('a', 'a', .3), .7); assert.equal(catchPad('d', 'a', .1), 0); assert.equal(catchPad('a', 'a', CAUGHT + .1), 0); assert.ok(beat(19, 5) < beat(0, 0)); assert.ok(beat(19, 5) >= .72); assert.ok(padPay(1, 2) > padPay(.4, 2)); assert.equal(card4(3, .8, .1, 0), null); assert.ok(card4(4, .9, .1, 1).won); });
 test('whoever a call was about is never taken away while you look at them or need them', () => { assert.equal(putAway(false, GONE + 5, false), false); assert.equal(putAway(true, GONE + 5, true), false); assert.equal(putAway(true, 10, false), false); assert.equal(putAway(true, GONE + 5, false), true); assert.equal(putAway(false, FAR + 1, true), true); });
 test('an ambulance call goes there, helps, waits for them to climb in and comes back', () => { const d = task('medic', 0, 0, () => .5).steps.map(s => s.do + (s.scene || '') + (s.aboard ? '+' : '')); assert.deepEqual(d, ['ride', 'go', 'holdhurt', 'on+', 'go']); });
+test('a pair gets the last two seats, one after the other, and a third never does', () => { assert.ok(seats(SEATS - 2, 2)); assert.ok(seats(SEATS - 1, 1)); assert.ok(!seats(SEATS, 1)); assert.ok(!seats(SEATS - 1, 2)); assert.ok(thanks(3) > thanks(1) && thanks(99) === 60); });

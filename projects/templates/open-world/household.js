@@ -19,6 +19,7 @@ const PLEAD = ['Okay, okay! Take what you want.', 'Please. There is nothing wort
 
 /* does this knock keep them down? */
 export const outcold = (falls, hp, max = 100) => falls >= 2 || hp < max * .45;
+export const COUNTER = 4.5;   // seconds before somebody at a counter gets through
 export class Household {
   constructor(indoors) { this.i = indoors; this.w = indoors.w; this.torch = null; this.rounds = new Rounds(this); this.dir = new THREE.Vector3(); this.stats = { froze: 0, fled: 0, called: 0, raids: 0 }; }
   get armed() { const b = this.w.brawl; return !!b && b.weapon !== 'fists' && b.weapon !== 'spray'; }
@@ -74,7 +75,7 @@ export class Household {
   /* ---- each frame ---- */
   update(dt, u, v) {
     const I = this.i, H = I.H, w = this.w, me = w.walker, b = w.brawl, aiming = this.armed && (b.aiming || b.stance > 0), yaw = b?.camYaw() || 0; this.beam(dt);
-    if (H.siren !== undefined && !H.stopped && H.siren <= 0) this.known('alarm'); if (H.known) H.known += dt;
+    if (H.siren !== undefined && !H.stopped && H.siren <= 0) this.known('alarm'); if (H.known) H.known += dt; if (H.counter > 0 && (H.counter -= dt) <= 0) { H.counter = 0; if (!this.clerk()) H.counter = undefined; else if (!H.known) { w.say('The counter has phoned the police', 2800); this.told(); } }
     for (const q of [...I.people]) {
       const ac = q.ac; if (ac) this.falls(q); if (!ac || ac.hp <= 0) { if (ac) this.thaw(q); continue; } if (q.role === 'cop' && !w.police?.stars) { if (!q.gone) { q.gone = true; q.goT = 0; if (!H.bye) { H.bye = true; w.say('“Nobody here. Let us go.”', 2800); } } this.depart(q, dt); continue; } q.gone = false; if (q.fights || q.role === 'cop') this.lead(q);
       if (H.I.bank || q.role || q.desk) continue; const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz), on = q.l === I.L && held(d, wrap(Math.atan2(dx, dz) - yaw), aiming) && !I.blocked(q, u, v);
@@ -88,6 +89,9 @@ export class Household {
     }
     this.raid(dt);
   }
+  /* trouble where people work: whoever is still standing at a counter phones, once, after a moment. Stop them first and nobody knows */
+  trouble() { const I = this.i, H = I.H; if (!H || H.I.den || H.I.bank || H.known || H.counter !== undefined || !this.clerk()) return; H.counter = COUNTER; this.w.say('Somebody at the counter is reaching for the phone', 2400); }
+  clerk() { const I = this.i; return I.people.find(q => (q.desk || q.watch || q.role && q.role !== 'cop') && q.l === I.L && q.ac && q.ac.hp > 0 && !q.ac.fall && q.does !== 'freeze'); }
   told() { const w = this.w; this.stats.called++; this.known('phone'); w.police?.called(); }
 
   /* knocked down twice, or once when badly hurt already, and they stay down: no getting up again and again */
