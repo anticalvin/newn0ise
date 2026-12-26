@@ -52515,9 +52515,705 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "252-cape-weathered-terrace",
+      "file": "packs/252-cape-weathered-terrace.zip",
+      "source": "252-cape-weathered-terrace.zip",
+      "description": "Original weathered Cape terrace cutaway and street-front studies plus 14 detail modules",
+      "validation": "16 byte-exact native roundtrips, 10,284 indexed triangle refs, zero degenerates; layered scenic joins disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 958929,
+      "sha256": "572991105db6fd0412a097cb91fae28267d8266090f19dd4b796669711642d45",
+      "files": 53,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/16_weathered_terrace_street.glb",
+          "sha256": "27c0f5ce868a90c236b4bafd0dfb786db48ac4380c569ce97f8a16ab74a88bd8",
+          "bytes": 328868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_terrace_cutaway_hero.glb",
+          "sha256": "34cbbd2ffedbc3b22db951eac5502020894e2b9196206217de7b41854ab388d9",
+          "bytes": 561340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_heritage_cornice.glb",
+          "sha256": "d022e3100426cdfffb04709a0db71705c367d4cee204267c99cbd5807ff06827",
+          "bytes": 11692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_old_conduit.glb",
+          "sha256": "075786107a997b329ad29f8409efc83e75ce1688e0f8299087c5efe2ffd2b687",
+          "bytes": 10252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_worn_cabinet.glb",
+          "sha256": "85d4e6b440c7b50633abdff4118ccf3017c8891c6305af022e22cf27d02b3397",
+          "bytes": 13172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_terrace_steps.glb",
+          "sha256": "fba144b2b1a528512a01ca9c0fbd176310749ec5c478d20dd54631c47f7dad68",
+          "bytes": 17016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_drain_grille.glb",
+          "sha256": "0f584c3646088b633ea3873b0f6fa0de42ea15169ddaaaf16cc5225c7fa4a9dc",
+          "bytes": 13032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_exposed_roof_rafters.glb",
+          "sha256": "1c946e1a346ff65af40128d39553bdacf4f94edabafb24171d1a5381d4c3d5d8",
+          "bytes": 22708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_abstract_wall_paint.glb",
+          "sha256": "b7174c42fe8eee26241608ac0143830c1cb8c58c8632fc0bfa80f05083105b5f",
+          "bytes": 13172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_rubble_patch.glb",
+          "sha256": "5a94d1e9747028d1827b4e25b08ae9b130787cbf1dda096fa44b75b18ae3da3e",
+          "bytes": 45408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_cardboard_stack.glb",
+          "sha256": "d826480622258c7264eea19a9f18945f2be4fb4fd9a87cab76f44c900b142ce1",
+          "bytes": 8892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_scratched_table.glb",
+          "sha256": "b12e8bf5467d355aa594e95d2af7d552ee638eb12c9148318eff8b12f279457a",
+          "bytes": 12952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_worn_bench.glb",
+          "sha256": "c843f66e3dadf724a0156c9e0899e888d3021de23d719d7f7fb5d89e10aa3310",
+          "bytes": 14352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_weathered_door.glb",
+          "sha256": "386873fd5c83914a61281c5dfbe06ee5d427186877de698a999a17a7d19c2990",
+          "bytes": 19268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_sash_window_aged.glb",
+          "sha256": "0ccf551dc7d2b35fa20171b7bda8a82662f53c00e7f4bd12fbc094634cf880b0",
+          "bytes": 15932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/01_damaged_plaster_panel.glb",
+          "sha256": "0d633a4a661d89349606d76e49eaab34929d2894e122494a5cd6deeccb026ce8",
+          "bytes": 77544,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "253-jozi-weathered-office",
+      "file": "packs/253-jozi-weathered-office.zip",
+      "source": "253-jozi-weathered-office.zip",
+      "description": "Fictional two-level weathered commercial interior with independent floors and neutral props",
+      "validation": "15 byte-exact native roundtrips, 16,080 triangle refs, zero nonfinite or degenerate; authored intersections and near gaps recorded.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 910600,
+      "sha256": "f1ae0335db82e73dc7e27c789b0d7b82b5c7a3b6d60ab244adf49b6adb296c4b",
+      "files": 52,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "pack/models/jozi-worn-couch.glb",
+          "sha256": "46cfa07d4364101b4efdc66a360d4effcaa047304b4ce7646187f5d24412ad65",
+          "bytes": 14292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-weathered-stair.glb",
+          "sha256": "5a6b590f10ae9ec35df3ebca1a516cb93434d1b0b8647189ff908de672b906f4",
+          "bytes": 26464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-wall-pipe.glb",
+          "sha256": "b495eed7bb7f8fd4fc6dfd404ed5fe797528133e5ea10eb6097e0cff0d0c068b",
+          "bytes": 7476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-plaster-brick-wall.glb",
+          "sha256": "48b1869a9fb06d65a3158425fbd152c4d24f32b31784db71602073a24d1b722f",
+          "bytes": 231088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-patched-slab.glb",
+          "sha256": "d90ede2a07b2fdb873f2064efef3cce804f4daeb18b6f1f0c3b1172909600179",
+          "bytes": 25596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-office-hero-cutaway.glb",
+          "sha256": "8efe49a17ad15f5030a6a3d837b581e5b707dfd674e2779fe868c5e045148ef7",
+          "bytes": 739232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-office-ground-module.glb",
+          "sha256": "63ac63dbdc241ab6fbf191e6859a879f2155cbadd0c313bda3c75d4d8f57fc2e",
+          "bytes": 372792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-office-desk.glb",
+          "sha256": "0155c1deb917c75f62fdb166680ad79367af1e9bd994f36712cdb3e58fc4f0cc",
+          "bytes": 10492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-office-chair.glb",
+          "sha256": "8a32fdd265e8dafca803c57568235ab7b68043b5109bed00dd203c5d310bebe9",
+          "bytes": 11532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-neutral-rubble.glb",
+          "sha256": "c2e3a4c0c702de7e2c64dac6e04ac7e2e26767b7a64d58626dc7631c4e2d9130",
+          "bytes": 25604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-faded-sign.glb",
+          "sha256": "6a5b64d5b316be40c9dafbbc52363872cdba22876c885ae72d55edc879be2565",
+          "bytes": 11740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-facade-window-panel.glb",
+          "sha256": "da2893b3d1d29c10eda1d4a0ebc18a9dde0d62cc37625c258d7bc917d67840d4",
+          "bytes": 41224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-damaged-counter.glb",
+          "sha256": "2bed0ff51d4a7a0a24d91f5e50bd453e2af7f143c4d04c2fe0fb492e3c55d833",
+          "bytes": 11944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-apartment-upper-module.glb",
+          "sha256": "14bc101118c2dff32740b6125da2a26fb71e6ef616e9a18c21f976173878145f",
+          "bytes": 347284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/jozi-abstract-mural.glb",
+          "sha256": "5f1d7e8176477d5610028a61c72eb1a88525856479f9269086e8100ab99fb606",
+          "bytes": 17564,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "254-durban-salt-and-silt",
+      "file": "packs/254-durban-salt-and-silt.zip",
+      "source": "254-durban-salt-and-silt.zip",
+      "description": "Coastal industrial room study and 15 reusable weathered modules",
+      "validation": "16 byte-exact native roundtrips, 15,480 triangle refs, zero nonfinite or degenerate; layered scenic joins recorded.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1224509,
+      "sha256": "d2760d41bc35adfcd0523734cdcbb80f0542f5c4ed54b1bc7b66506bfd906b58",
+      "files": 85,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "glb/worn_green_sofa.glb",
+          "sha256": "18c9ca722105bb49e3e04bf679e4459730903bde8a2571c1e42b9ac7df3e0eea",
+          "bytes": 42892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/worn_brown_sofa.glb",
+          "sha256": "2838e68ff093cd923233917cdff6708781a672413d06d6acfbc22c27cdfc8b7c",
+          "bytes": 43228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/wooden_crate.glb",
+          "sha256": "8ecb6588c78eb92c4d56d93147e6189fcfd71e5f2fd24dd2b1bb1496458ecdf5",
+          "bytes": 29364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/weathered_poster_cluster.glb",
+          "sha256": "5857f002aff2c5e8b44f057b9c35423d8d42a4fa227ba669685a5041c39254ce",
+          "bytes": 21496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/sunken_paving.glb",
+          "sha256": "fb455ad9fffaf9044bf8d452039433facb904be7b4568744982984309a9d7a3e",
+          "bytes": 44704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/steel_shelf.glb",
+          "sha256": "39273a14597fc5aabcf92b275bcbf6f9af14990645a96d9630e9f982c289bb64",
+          "bytes": 11344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/scarred_worktable.glb",
+          "sha256": "276ed6e9fa1b70caa9270bee79b701fe9272f796e1acf355178b12f75000a95b",
+          "bytes": 15112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/salty_louvre.glb",
+          "sha256": "f295b18f57c3ae1b258a1119a38ff414c1790818aa8791fa8e9ebffe91ee79d8",
+          "bytes": 31152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/salt_peeling_wall.glb",
+          "sha256": "75286f6e5e131df7e46ff7c66fecc7886da52d795d77a17b16530aeb69e43448",
+          "bytes": 175076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/rusted_window.glb",
+          "sha256": "5d37b06b13cabe8681d48087999c937ded03b1722b93c682c0e64285eb5c8a77",
+          "bytes": 23076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/retired_utility_drum.glb",
+          "sha256": "a5f3c9d65f3073529eedd77699e630de0c49a451da9bfbe4231112b6a8332ce2",
+          "bytes": 15212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/masonry_rubble.glb",
+          "sha256": "ad3218c87fb95f2c616bb0bb32ab531bed4f1bee95842f04d8afb34f6e4b0c4b",
+          "bytes": 26872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/fictional_faded_sign.glb",
+          "sha256": "5d1fd297587117115e853d130fbce627daf03d78c043c2b3e12f12d1bd73ef41",
+          "bytes": 15344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/corrugated_canopy.glb",
+          "sha256": "17f2f9573798d3b3ac94dd1ac1a17ae3620f85d9c32f863aca57f8b28afedbf4",
+          "bytes": 50300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/concrete_steps.glb",
+          "sha256": "6be19a92cc32bff06902377823dbfb7e3e18a659d08adf66686bc2ef7fb5c1c4",
+          "bytes": 26008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/salt_and_silt_hero.glb",
+          "sha256": "1ae882221c33fd25863ac3a70999574eef94389702343e895822a21987006c5d",
+          "bytes": 975332,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "255-derelict-scenic-details",
+      "file": "packs/255-derelict-scenic-details.zip",
+      "source": "255-derelict-scenic-details.zip",
+      "description": "26 reusable chipped surfaces, damaged frames, ruined furnishings and debris props",
+      "validation": "26 exact editable rebuilds; 32,460 triangles, zero degenerate; 12 strict clean, 14 intentional scenic gap warnings, 14 grounded debris parts verified.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1253295,
+      "sha256": "829743efea26d3fc3993a99f66eaae3fe584537d84d4df94aa6366550283f2b7",
+      "files": 82,
+      "glbCount": 26,
+      "glbs": [
+        {
+          "member": "models/worn_stool.glb",
+          "sha256": "62c74ef2814a368969a8d606500e74c7105a2ac6fbc59abd71f244a51df1c7a9",
+          "bytes": 45124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/worn_cabinet.glb",
+          "sha256": "07c741a1a1e06cc887e92b6ad3c3bb38793578ab6f4e61ae8735ec8ab0a4760c",
+          "bytes": 17088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/wood_frame_grey.glb",
+          "sha256": "05f6fbfa9721ff795e4e4aa3cce6cf3b9a76e3c84f8014d21a581c0c629f7c26",
+          "bytes": 23204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/window_frame_rust.glb",
+          "sha256": "e56785224a3867069192ef569c135a57c7c4975456fb41ecd9cc60e3420d798b",
+          "bytes": 23192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/storefront_glazing_remnant.glb",
+          "sha256": "63a7a3d2900e83585148e9d27d8417f3c1d6309a7fb1a8daaa898c35c16ef40a",
+          "bytes": 23204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/split_door_leaf.glb",
+          "sha256": "caab6a5d1a257c01eb0bfdd90ee6629d1e43eb7c0310a1013a106fe68001d367",
+          "bytes": 22496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rubble_small_scattered.glb",
+          "sha256": "b5269f12c7501c13fc0f61fc691becf356927d0057737448b297e70f540d7b56",
+          "bytes": 26104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/rubble_brick_and_plaster.glb",
+          "sha256": "dcf9c647730b483b0d1dc74a79ca6a9b9ed7840ca35d75dcec159088d70f6e18",
+          "bytes": 45896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/plaster_skin_seafoam.glb",
+          "sha256": "04b3c2764ba998eae65bc77080b0bdfc821f2369d364dcf84a88e5d983c302e3",
+          "bytes": 85216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/plaster_skin_ochre.glb",
+          "sha256": "d2a70ad705bf334e1970355be67fecc56f0f3e77885a2dac5241bd05477d30d2",
+          "bytes": 85208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/plaster_skin_cream.glb",
+          "sha256": "8c4df27d3b80d24a3c33290a20de45e484bafe5ec01928b7b0a0f87ef3028f59",
+          "bytes": 85204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_wood_sidechair.glb",
+          "sha256": "4c7ff1c991a062a38a351bd1e439a388712c4a75c37e760b133eb82c27732f64",
+          "bytes": 52796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_poster_pastel.glb",
+          "sha256": "1e7f5b6ccba6168db76a270972c745400fc39169774cb62a53a57ae4c708eb21",
+          "bytes": 51020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_poster_cluster.glb",
+          "sha256": "3515e4da095cb5ed765798e701bce5d5c29f4a5eee9c99f70df11855fea4c451",
+          "bytes": 51016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_panelled_door.glb",
+          "sha256": "41dc534f1b3ad17b7bd6c1f3c085028da7e84482f682cba092d48d4997cf9a70",
+          "bytes": 24048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_door_panel.glb",
+          "sha256": "a2e1f6cccd09e6c925460e6425048049f6661696375961921863da842b79dad0",
+          "bytes": 24048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_display_shelf.glb",
+          "sha256": "a525fd0d98e11b02b28a36976c2124d81326b297dfb51447dac1cdfc8950746e",
+          "bytes": 18628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_couch_claret.glb",
+          "sha256": "5c965183752a233abb72c54e6fe1addb273ed2fd9d538af8bf5a37ee7947149a",
+          "bytes": 259520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/floorboards_warped.glb",
+          "sha256": "753086efc4e64d11081ce788af33abef3b04423839789d9db92011d7a2cf0b53",
+          "bytes": 17064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/floorboards_lifted.glb",
+          "sha256": "9f1db2cdd7a4315205d1aa5d441f7e755b88e97113129c95ce40686f7875548e",
+          "bytes": 17056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/discarded_cartons.glb",
+          "sha256": "62b9ffcd550830c2193ac8512752bc025eb487a4d6debc9f10e509619d394e62",
+          "bytes": 46504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/ceiling_lath_fragment.glb",
+          "sha256": "422a8d82738f16eb475e533646ff32a1fa35e07b772e2b9da34d4614c034640e",
+          "bytes": 17056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick_nib_tall.glb",
+          "sha256": "50e441c1b2fbfb825ee9de2012d847e969611d6ba70e7fd8a22909f4e6c12e38",
+          "bytes": 122000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick_partition_broken.glb",
+          "sha256": "0b94a8ae00a0c6e82e84b22f15ad7510e2e1a2cf24d6fbe56e2d1a638fd8415a",
+          "bytes": 208680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/brick_nib_low.glb",
+          "sha256": "da570ae0f84139516cc0cad3fb9861f709ddd0924958d71496101dd5661f3e15",
+          "bytes": 78684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/old_couch_olive.glb",
+          "sha256": "3ff34b9fd6c92809daeb84eff51c521cef4ad3f1e7879b5bfcdb6a8a0da9283d",
+          "bytes": 259528,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "256-forgotten-stoep-motel",
+      "file": "packs/256-forgotten-stoep-motel.zip",
+      "source": "256-forgotten-stoep-motel.zip",
+      "description": "Roofed fictional weathered roadside lodging exterior, reception cutaway and reusable components",
+      "validation": "14 byte-exact native roundtrips, 27,156 triangles, zero degenerates and CLI errors; intentional layered scenery warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1189622,
+      "sha256": "21fa8960edddc56e50ac7b22e037b29d62f639ac82ec968b83b86f7186cfb221",
+      "files": 67,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/14_full_derelict_motel.glb",
+          "sha256": "1cf778c247778ae0ab2e68b9c935429726c4ba3c1c98d07e4e6b4edc755bf5b1",
+          "bytes": 979744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_reception_and_room_cutaway.glb",
+          "sha256": "876793ed22fdcc9aac0a19a9b8a8f8173dd0f14ec8fc43fcb0ef98dc9abcdc6f",
+          "bytes": 1079064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_lodging_street_facade.glb",
+          "sha256": "ef184ff98118ce34d57c508770dead7050b85725c556317181985c50ce75d252",
+          "bytes": 774664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_faded_abstract_lodging_sign.glb",
+          "sha256": "9fc33200820f3a467c1bdf1c5d4c24fe79de11994a6d93998c3300a389fa779e",
+          "bytes": 17436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_parched_courtyard_planter.glb",
+          "sha256": "4944fea5aae3c12088ab8956b1b346c893904eb7d7c2cb9acd5286110c6b5645",
+          "bytes": 17624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_damaged_corrugations.glb",
+          "sha256": "a7c82f2ff85cc8114615b50a8d96f969ebad53afc85a1974d3bfc947e5bf027a",
+          "bytes": 25960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_rubble_and_paper.glb",
+          "sha256": "ef083b9b37d6b4e3f2d6eebd4b1482977471ae76e3ef9d07f1a98dbf807c56bf",
+          "bytes": 42552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_side_cabinet.glb",
+          "sha256": "23eb67e72d631aee75b75e7bc04e83d4911deac8f5ea4b942bd84f15c4411440",
+          "bytes": 10596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_lodging_bed.glb",
+          "sha256": "836ac7d4d62fd44e30174b7408c663eb18392984e76abfad718d11b57642af06",
+          "bytes": 13604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_worn_reception_sofa.glb",
+          "sha256": "858845885ed12b978cb8acfcc37913f712db1d8551b2cf634e1b1f2a8f2f101a",
+          "bytes": 16224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_geometric_faded_tiles.glb",
+          "sha256": "16c8b922a78cca0a3a19f0b2f51d09ad6671ae23458a313bc8f1511e6848a57d",
+          "bytes": 118760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_missing_board_door.glb",
+          "sha256": "9829dd544779feb8b42845267068d678bd5febd48ba44cb222a16c09dbcf5c89",
+          "bytes": 13436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_open_mullion_window.glb",
+          "sha256": "46a23e054644320dff8b0d2970ecd12fc5b1324d1af74dcb90a3450be5fc5030",
+          "bytes": 16292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/01_weathered_render_patch.glb",
+          "sha256": "269a2792e77c8818ffc2efe1bdf7838803a6b25c1257ebb1628e5aa26b242a67",
+          "bytes": 71312,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "257-derelict-cinema",
+      "file": "packs/257-derelict-cinema.zip",
+      "source": "257-derelict-cinema.zip",
+      "description": "Original full derelict Deco cinema exterior, furnished auditorium cutaway and 12 modular elements",
+      "validation": "14 byte-exact native roundtrips, 217,572 triangle refs, zero nonfinite or degenerate; intentional scenic warning joins disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2927010,
+      "sha256": "fffc4925b87cb749be9c4567eb56a91bda63603e8ff20b834666b7b7090eb7ce",
+      "files": 61,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/14-hero-disused-auditorium-cutaway.glb",
+          "sha256": "60ee522f67a4fc982c654deee7ca6519ac54ff1752f892d8cd54a307426ca349",
+          "bytes": 4056908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-hero-faded-cinema-streetfront.glb",
+          "sha256": "d90b7a196049620e36dd60614f4634801ce05551ab700240806da44498fdc748",
+          "bytes": 1174732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-old-scenic-crate.glb",
+          "sha256": "2b6169dd5e43d00cdb2390149bd18ad2343d180c8c7215f100ccc0b46958c6b0",
+          "bytes": 9080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-layered-poster-board.glb",
+          "sha256": "bc12f398ba97b9f946c3f2f9a966d7d5846841b754216920057b55da8d0dcf32",
+          "bytes": 19256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-discarded-timber.glb",
+          "sha256": "e3b828db9feee7267e84e84b5b737cd0df07cbf028f427f15a358f300913d0e5",
+          "bytes": 13076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-weathered-lobby-sofa.glb",
+          "sha256": "f3ebd40b22cdfee9828328648fb80233650688014be55c3793afb73687410c4a",
+          "bytes": 214216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-chipped-masonry-pile.glb",
+          "sha256": "a79bb8633092e06ce6a8e96a2a8aa9416e5d8dcef5592b46ac243dc34851025a",
+          "bytes": 40976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-damaged-ceiling-coffer.glb",
+          "sha256": "fe79c24dbad9a3669f29000c9a530d1cef1a702fb801eb9738b927385bca8b87",
+          "bytes": 17932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-worn-auditorium-row.glb",
+          "sha256": "1001dbd8765aa18a0bd0e95c82cc798e7a3f952a9f54c140eb1d27b17e387a46",
+          "bytes": 584264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-torn-cinema-chair.glb",
+          "sha256": "905c50d42f91918f17f598b3793381debe64b99b1a2106c7cb67f359f74184da",
+          "bytes": 147372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-old-cinema-marquee.glb",
+          "sha256": "301bb48520acdfa28c5aa52427833c7d8100c1ceada27925d6d712abedd399d3",
+          "bytes": 478436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-stepped-deco-trim.glb",
+          "sha256": "bb68a7c6bb6c9a83658c22357aa243c3e9193361d04239bd71373ad31eb03349",
+          "bytes": 7928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-fragmented-steel-window.glb",
+          "sha256": "30607dfa55762798dd718a8cff63cc314e9f63e43d1d0d55999d9cfeb535b47b",
+          "bytes": 22000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/01-chipped-brick-plaster-wall.glb",
+          "sha256": "45432f0b15d85c2cc2424bf1d2fbc061de2baf5a69dd8b3e872487481ce8e9d7",
+          "bytes": 174884,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 8051,
+  "glbTotal": 8152,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
