@@ -43470,9 +43470,927 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "204-fictional-old-rooms",
+      "file": "packs/204-fictional-old-rooms.zip",
+      "source": "204-fictional-old-rooms.zip",
+      "description": "Three original ordinary domestic story room studies and reusable art",
+      "validation": "24 exact native; 102/102 static probes; 15 strict and 9 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1196761,
+      "sha256": "e9961818150af0cfadf1d5f6ea8b7a4962b1cbb1b4897d135122627391cf92da",
+      "files": 116,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR01-rose-frieze-plaster.glb",
+          "sha256": "fa8c512a0d0a2b0ffe4a6841f019ba333c7f9ef99e9617bf31ee2e398cfc4159",
+          "bytes": 37064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR02-green-restored-cornice.glb",
+          "sha256": "5fd7c7ffb83a61712431e3e23d04020b0e3a9e458a1b6fbcf2d70860a729c9b0",
+          "bytes": 5740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR03-sun-faded-blue-wall.glb",
+          "sha256": "7d64c3ba2b6e9877ff9c8bd4ab54637b6dfccccc8f33c244a1d21a2b36b2c4ee",
+          "bytes": 20040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR04-staggered-cottage-skirting.glb",
+          "sha256": "c9b09c7a096acb44e2419432dbfde407d277fcc09c3da954aedbae93373ec415",
+          "bytes": 6136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR05-basketweave-parquet-patch.glb",
+          "sha256": "99e805cdc5ae1ead8e6faac32c53fe4bb5214a271aa189e767d395ac766471f9",
+          "bytes": 144036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR06-warm-long-board-patch.glb",
+          "sha256": "967d00eb3d0831f9f2459555c883653641ebc67c4d96755c8ff4d4e26914b030",
+          "bytes": 42504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR07-slate-cottage-floor.glb",
+          "sha256": "08c93de29e59403234fb72e5bba709963cd8cc690ed55df328bc3c71c736444e",
+          "bytes": 29192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR08-cream-checker-slate-patch.glb",
+          "sha256": "04298a718c3a87efd9bd6557953a139461e9e36daad1924db065f42c00105347",
+          "bytes": 38868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR09-painted-high-sill-window.glb",
+          "sha256": "6dd2327af6190a8aa68254e6a309115b18e261d5c28b72637eb879a8a6a93871",
+          "bytes": 9012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR10-cottage-shutter-window-pair.glb",
+          "sha256": "a702b39616381bf6804bd29a14bb74d1c1155e4e7c6d1d82c611ef5e8eafc8f4",
+          "bytes": 16588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR11-blue-patched-couch.glb",
+          "sha256": "b89cdceed3ef5320b3711c3cac26173212457361628b8d53e5ffc58d635e3864",
+          "bytes": 49824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR12-mustard-low-lounge.glb",
+          "sha256": "1bebf615d42f3c70331230a49cff2d1b8d6c265a0ab67dd7d9c6bd97ebbca7f5",
+          "bytes": 51588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR13-sage-restored-lounge.glb",
+          "sha256": "5f6e6db29d619950963fb73dc7f1f31c6da33401489bc3299205e9f8870adfb2",
+          "bytes": 51872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR14-rose-round-armchair.glb",
+          "sha256": "c401babe3a51f8f3f4b0835c25aec1730ac63f7edf32afcc080b8faad4de3cbd",
+          "bytes": 18484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR15-reused-straight-legged-table.glb",
+          "sha256": "c4480fd74b19efd1ba5c2501ab1a5087fb6a436f3a61bda4d131637d7b3984dd",
+          "bytes": 7572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR16-retreat-reading-table.glb",
+          "sha256": "94dc1b48871b73934103fdd88cff2b941d026c1978648414217200761c142ef1",
+          "bytes": 14208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR17-open-empty-books-carton.glb",
+          "sha256": "abe40f11692250bc8ea1563dac0a495b7a7c4cbcb77cf9ce9ef91bd50b425978",
+          "bytes": 13700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR18-folded-linen-carton.glb",
+          "sha256": "ff83b24ec1fd2f3e3c9421ccf381f5a10fa15e419d4e63fa7fd13c74b7e87afd",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR19-small-bookend-and-volumes.glb",
+          "sha256": "f066fbb0b5d45b5b7b82f6f7f9f67fbf85c3d1045e74d0351e4ff0570d956013",
+          "bytes": 9044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR20-invented-retreat-story-medallion.glb",
+          "sha256": "fff1c1268ceb3e9fb8b41f33cdede0aaa3e3bf73ade4293aa69d5f11cdedff04",
+          "bytes": 16412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR21-vintage-mended-sideboard.glb",
+          "sha256": "39be859f748141aa9756f9b1c1c958c9ad73dbca43043e42454e6afeff76008c",
+          "bytes": 9392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR22-old-apartment-moving-day.glb",
+          "sha256": "333b000ae7b694f5e98a9f12c9f87e595eb651e7f254bacd9dece09605b4c099",
+          "bytes": 1038204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR23-cottage-quiet-evening.glb",
+          "sha256": "f85609a3c65bcac2d7293e2761033b3b77e6d91c9c0830e539bd339032ab973c",
+          "bytes": 321144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-vacant-homes/models/QR24-restored-reading-retreat.glb",
+          "sha256": "a19982d0662a53262093b7e423fd385b62ed80f353b26c5e32e2c916e8953dcd",
+          "bytes": 298584,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "205-fictional-retail-reuse",
+      "file": "packs/205-fictional-retail-reuse.zip",
+      "source": "205-fictional-retail-reuse.zip",
+      "description": "Three fictional retail, arcade and creative reuse interiors",
+      "validation": "24 exact native; 95/95 static probes; 18 strict and 6 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 816893,
+      "sha256": "36735435fb330cc6f2041246de23921e843b34400c87cfeb973e52034e142521",
+      "files": 116,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR01-fluted-brass-arcade-shopfront-pier.glb",
+          "sha256": "37fba50bcbfbff2f045648f83dccf3837cc18c35653ee7dbcd58c30df794cbc4",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR02-terrazzo-arcade-threshold-mosaic-insert.glb",
+          "sha256": "9131c18a9cde80296304b995dff79f0c381926bd03de2254ec83574ce4bfbf78",
+          "bytes": 28760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR03-mixed-period-tile-with-terracotta-patch-inset.glb",
+          "sha256": "f6f55e44748a853cc64419e3ac5c259e62a42939b92a93bd0077b8196267da8e",
+          "bytes": 24504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR04-public-arcade-arch-with-open-passage.glb",
+          "sha256": "1385b4bbb5a748b7e7d4cbe08f5ebf46c7dcff085c40a222887f212eed905d66",
+          "bytes": 20532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR05-fluted-deco-glazing-facade-bay.glb",
+          "sha256": "d1857c4c8d967e44be73fc188af0c0dfb1c94f9029b9008e286cd27e1689e861",
+          "bytes": 19508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR06-glazed-tiled-shop-dado-and-plinth.glb",
+          "sha256": "5ff7da33969380c54b245e966422594fc7aa2a1416eba221888a3490859774d0",
+          "bytes": 27752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR07-square-coffered-historic-ceiling-cassette.glb",
+          "sha256": "d2ea10b06bea54109c9f602032ab7d16407f099f0068915e39083cebeebb94a4",
+          "bytes": 7560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR08-freshly-repainted-wall-with-retained-old-frame.glb",
+          "sha256": "8ca255e543c2255b4586d95332fc300fd9ddda969ec337bd1b83c85e481f4317",
+          "bytes": 13724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR09-decorative-rooflight-glazing-cassette.glb",
+          "sha256": "b6145f99b36ec6c6aef234d1c2f41a1bd7556fc6deaea0c815d6cad4d1fa093e",
+          "bytes": 8320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR10-light-arcade-gallery-balcony-rail.glb",
+          "sha256": "75daf91c06d391b6d5911e2806198d542b127ee78c0ec1e056f53959bfa71361",
+          "bytes": 12616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR11-unused-painted-shopfront-panel-scenic-insert.glb",
+          "sha256": "ce55d627ba267534a0095300e88e438574a427ebcd8b84f70fef2bfe1a73e9ac",
+          "bytes": 12984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR12-original-abstract-former-store-fascia-artwork.glb",
+          "sha256": "1af69c058313632d9f37414c5b0aa7e2aefd71d0a80fea0761464187d924603d",
+          "bytes": 70936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR13-old-sales-counter-glazed-empty-display-top.glb",
+          "sha256": "6afaa4ff8a7ca06263e958b0d9895a6596eb9735dc899877e0a1d6761bbcd043",
+          "bytes": 13344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR14-refurbished-vintage-glass-shelf-bay.glb",
+          "sha256": "e40f50dfd16faf6d33a17bde13f059c60c8a166089a99b26d4618c83b866ab5a",
+          "bytes": 8668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR15-former-service-counter-reused-studio-sideboard.glb",
+          "sha256": "6e33223e4387a60a3d47d2c21728f843fe9b2297c2fab7cf1598ef62b09e2ef1",
+          "bytes": 7216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR16-restored-turned-studio-work-stool.glb",
+          "sha256": "e40f523ae0103503f7447954479db1b0b024ea156c6019dd7e4420743a99f951",
+          "bytes": 22508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR17-creative-studio-tilted-drawing-worktable.glb",
+          "sha256": "d6e117b42d54e83c384824e507da6ed9e6d4ce8406a0c2321dfde82be5e2e3e2",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR18-twin-original-abstract-canvases-leaning-display.glb",
+          "sha256": "d0579c7dfcf61af187e812e59d9cee1575b8b8f4a01b506aa8af9c12d37ca05c",
+          "bytes": 19476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR19-abstract-story-token-art-on-public-display-plinth.glb",
+          "sha256": "c752abd25b12f5b1ff429e8c27a9b9a73a5dfdbbbe976e9bfdd6865e37471682",
+          "bytes": 27788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR20-nontextual-story-note-and-gallery-notice-board.glb",
+          "sha256": "3b4d76460d342e250c778e01dcf6e9f8bc16bd50a67187b5bc406726a9e013f3",
+          "bytes": 16224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR21-old-retail-folded-textile-sample-boxes.glb",
+          "sha256": "52914bc58de4ea0c5fa16e4e4fd36d13591d22e8049e3b6bc603e8a07c2b4700",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR22-fictional-retained-arcade-and-old-shopfronts-cutaway.glb",
+          "sha256": "ae00462e68616e45ab8b1b96fde380a2bbaa0341c583337dacb400a6a9914df7",
+          "bytes": 331312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR23-fictional-vacant-corner-retail-display-room-cutaway.glb",
+          "sha256": "51fd33004888500799f7a921484b95dd7802c121b3065e9ecf11b4a30f0deb6a",
+          "bytes": 193452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-retail/models/OR24-fictional-adapted-creative-studio-gallery-cutaway.glb",
+          "sha256": "5c70405f3edce6d2fa89889e8b14b5391fdf2e8cc48d48ef8ccb9c4acd698376",
+          "bytes": 265924,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "206-fictional-industrial-venues",
+      "file": "packs/206-fictional-industrial-venues.zip",
+      "source": "206-fictional-industrial-venues.zip",
+      "description": "Three generic industrial workshop and creative reuse cutaways",
+      "validation": "22 exact native; 340/340 static probes; 21 strict and 1 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1500940,
+      "sha256": "ac42e7e93fd9f7941356fdc159efdc0ba68354c77333610aacc8d4503ca41245",
+      "files": 120,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW01-wide-open-lattice-factory-roof-chord.glb",
+          "sha256": "8ce62b418b5bf2e77a1b8d910daa7f9573f281b65d4ae77df6a725752b96cf27",
+          "bytes": 23424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW02-offset-clerestory-support-lattice-and-glazed-band.glb",
+          "sha256": "949d0af892feb1002fcf25745e3688753b0da0c646b33b262ec723ef07325668",
+          "bytes": 28864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW03-flanged-open-steel-column-painted-sole.glb",
+          "sha256": "6bcd9d958614669e990c538bf16d51fcee8268cb575873288ea681fdab6445ac",
+          "bytes": 11408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW04-restored-tall-industrial-glazed-wall-bay.glb",
+          "sha256": "af3b23bb1568dcb6adaf7c73ebd6f4e3e60dfb4245acdbf5480fd68774d9d50e",
+          "bytes": 17676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW05-age-marked-wall-bay-missing-panes-no-shards.glb",
+          "sha256": "4192631f11102951aefe43208199c51a6e27724e5969715a4ec4f3242d55c38c",
+          "bytes": 16252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW06-repaired-cream-brick-section-with-lower-stripe.glb",
+          "sha256": "da8202726394683f6d9a77b81cbb228c7c9ba771cbf8c32efc7a6832458d82ad",
+          "bytes": 123516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW07-concrete-floor-seam-and-paint-edge-tile.glb",
+          "sha256": "2a9b9811dd4f166c2f765d4d11c527857bdd1a93afd384a952984189f9ebef4a",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW08-mezzanine-deck-with-exposed-underside-joists.glb",
+          "sha256": "7ed010d24aa68a732cacf87449dfcfdf4834f968b47e2edf7406a024d6793c31",
+          "bytes": 9328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW09-mezzanine-open-guardrail-and-kickstrip.glb",
+          "sha256": "a6f389d2995d628cae1d80033076cde48cf4ee98ede05ab5cc42ab764941be35",
+          "bytes": 10076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW10-office-mezzanine-glazed-wall-partition-bay.glb",
+          "sha256": "7c303763cbe7e2f10b044a4644941679245f12d1eeae0f696c80901399f6af15",
+          "bytes": 8272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW11-reused-office-shared-writing-desk-stand.glb",
+          "sha256": "a839f348c83e6f740c2e48c64084980be945be8ca5b522c2263596fefb38d2d0",
+          "bytes": 11540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW12-stacked-shallow-open-display-crates-empty.glb",
+          "sha256": "a23d0bd742823adee6095f73122c4aad8f757f98de6f184af6dced7b09158115",
+          "bytes": 20132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW13-empty-workshop-table-with-old-painted-end-detail.glb",
+          "sha256": "5f9f1e486eb1612f9023bcf88dff12e8302a83bcdb13f8f4f76119b9d06b1639",
+          "bytes": 8648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW14-repaired-long-suspended-diffuser-art.glb",
+          "sha256": "aff58562b791a9ca5ce267188953694a24c0f4b72b62da06fc5ab179b2f89176",
+          "bytes": 4288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW15-retired-short-fixture-housing-open-face-visual.glb",
+          "sha256": "9cb69dc80060bc0c2df2f36cce0a9ae3f4da3f4cccbc07e4667f1a7da0d1305c",
+          "bytes": 6492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW16-fictional-studio-wall-note-pinboard-art.glb",
+          "sha256": "457bc9c3a19aafb14c2e877d665ea6bf0d4811b26ab654479080afdb0e4a211d",
+          "bytes": 10104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW17-independent-exhibition-partition-with-original-art.glb",
+          "sha256": "79e750859e76fba12efa9773739b280c76721a2ae5d207a3aaf9109c3645f77a",
+          "bytes": 14792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW18-artists-communal-viewing-bench-with-textile-roll.glb",
+          "sha256": "069b05328b18a7c0fcfe901373b55546a85da899db2674760ed08d14c1e6db99",
+          "bytes": 10760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW19-creative-studio-table-with-paper-portfolio-and-plant.glb",
+          "sha256": "130a86effe38d8ed42c93d8dabcc1f30ed02870fb7fc4b77af9c9023c49f26ba",
+          "bytes": 33196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW20-quiet-retired-woodstock-workshop-roof-lattice-cutaway.glb",
+          "sha256": "308de6e5ab6f9672b16e779e97c306a072768582c6f4fc3310e05494cef25b23",
+          "bytes": 443060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW21-industrial-office-mezzanine-public-side-cutaway.glb",
+          "sha256": "d3c062f3a862dd8568fd25fb56cae2dad0cbf8cdfe62f1d1d9283553958baecb",
+          "bytes": 355220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-industrial/models/IW22-newtown-artist-reuse-and-communal-exhibition-hall.glb",
+          "sha256": "7264b999d9eb23fe7a5519eaedfe22ed296a23f503c107f37de711f7959d9083",
+          "bytes": 382296,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "207-fictional-halls-stages",
+      "file": "packs/207-fictional-halls-stages.zip",
+      "source": "207-fictional-halls-stages.zip",
+      "description": "Three original public culture hall and rehearsal art compositions",
+      "validation": "24 exact native; 115/115 static probes; 20 strict and 4 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 886613,
+      "sha256": "2a385866d6890ab079e9c0d5f63879e92c8590152223ea30d129a10408da1479",
+      "files": 116,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS01-community-hall.glb",
+          "sha256": "f8babe7058f3108da591f992b0153cc3f50a07d99ed82c8e605835016643734f",
+          "bytes": 524668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS02-rehearsal-room.glb",
+          "sha256": "e20b32406fee13293fafd2b0716c0144c4a97314419e4cc24643a19a5d016a15",
+          "bytes": 205752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS03-repurposed-theatre-studio.glb",
+          "sha256": "348845a83d351de2891c725c9daf77fb20d49f475e4cd8c733d59061ccd873ce",
+          "bytes": 270080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS04-portable-stage.glb",
+          "sha256": "dba737a57efd46a1c3b8dd9b16e80a6fde3e09fe9a6c2cbee122e9b4333f63e2",
+          "bytes": 14424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS05-curtain-wall.glb",
+          "sha256": "caf8ef75035bd87865d516414c47a68e4d3a7eadfbc71e964b3551211f4ef1cd",
+          "bytes": 20168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS06-fold-chair.glb",
+          "sha256": "09847e7ddf5a37d3fbaedc7796f7dc1551346128ab1401e497ad6ee1800cc92c",
+          "bytes": 12324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS07-stacking-chair-pair.glb",
+          "sha256": "19985bdcf872e0e926c205c30066fba1ab76b461d39609dd9c6d6ec15869bc7a",
+          "bytes": 18688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS08-audience-bench.glb",
+          "sha256": "fa2b8f347633ed1a169cee1518f92e06e6b569196b240c19ecd992792dd37ad5",
+          "bytes": 3596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS09-fold-table.glb",
+          "sha256": "1890bff2f867b9aa236226638f00dc7de89bd9c990d397d020c270d9158d260b",
+          "bytes": 5008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS10-roadcase.glb",
+          "sha256": "bf320611da248c18ac39f71eb26d5b5524a38b53dfbf3099674fe7ee9ccfa603",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS11-roadcase-stack.glb",
+          "sha256": "6737751645ba20576ab26dc9df9b6cde649020d9223538cbe706a7278fb4cffb",
+          "bytes": 18020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS12-music-stand.glb",
+          "sha256": "cbe72371c659c4f8f9f8f8c1a4ac998b5a821875d1a84b5466b4e89a026235c2",
+          "bytes": 9608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS13-stage-monitor.glb",
+          "sha256": "a625416a8bf035f8eba9a6a69873baf6e663351d4afa7e639885c9ba46901108",
+          "bytes": 5516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS14-wall-speaker.glb",
+          "sha256": "e32d16eda7d4c4a63d30d3ea85d0ad0dce7c3c3af428eca6f26b07ca8dea88f9",
+          "bytes": 9296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS15-key-prop.glb",
+          "sha256": "195e7cfc20824d96f9e0caca48e0a0c6a2e16f0d93797282cda75259c71d8711",
+          "bytes": 33428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS16-drum-prop.glb",
+          "sha256": "7844ee3a37495f800dbdd7e56f787771fd7f1ff3f2c7dde0563b6bd8f593b6e7",
+          "bytes": 27732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS17-costume-rail.glb",
+          "sha256": "48b175709dba44302437af4c12e833109c36914748ed4238466bd2b7392d3e34",
+          "bytes": 24424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS18-mirror-panel.glb",
+          "sha256": "ba60b199ccdc5956758fadef15afe640c81f5fb88604f2aeff3ee555606b2aa4",
+          "bytes": 5748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS19-folded-curtain.glb",
+          "sha256": "324d47ca8d7e306b93a10c4e2e0662e5c69906567571cd13f371df983916bc3d",
+          "bytes": 5412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS20-old-poster-wall.glb",
+          "sha256": "81398d293cea343809d0394ef257ea08bbe3cf532d71986bdf03806766a0c43c",
+          "bytes": 117796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS21-event-kiosk.glb",
+          "sha256": "9902e8f5a6eac8889801ff0fa5508dec6cf903bcb018745e1899a5e1d08632e1",
+          "bytes": 75984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS22-abstract-token-board.glb",
+          "sha256": "90c277b5f9e7e27419e91fd7df1ab40ca8fe9387b77ea8913f8deb8f1296c4cd",
+          "bytes": 7164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS23-colour-token-tray.glb",
+          "sha256": "b0559da0ddcd4cc4689773918bff6b2cdd808ebec2f9145d5b80d5d3ae8e3fa6",
+          "bytes": 7940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-hall-and-stage/models/HS24-stage-light-art.glb",
+          "sha256": "d73f7baf8c9e48544184cf9c50f13aea6633cfd70c96f1c00780693cfc00fb89",
+          "bytes": 10784,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "208-fictional-roadside-coastal",
+      "file": "packs/208-fictional-roadside-coastal.zip",
+      "source": "208-fictional-roadside-coastal.zip",
+      "description": "Three original roadside and coastal repurposed room studies",
+      "validation": "22 exact native; 128/128 static probes; 16 strict and 6 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 796071,
+      "sha256": "f4c14062c1c1721307e544a971bb8a09a08ddef9db551630b147750b1a74763e",
+      "files": 108,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV01-provincial-weathered-service-counter-timber-wear.glb",
+          "sha256": "06e7f53265a44ed3e7068f08ef7a6858cd04806e831f578b9d73552e797f29ba",
+          "bytes": 15540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV02-restored-community-workshop-counter-sage-doors.glb",
+          "sha256": "a93a496aff05def5f30d06f38b8deebd6a5bd28bd6306aa0223f7ccdde20b0b3",
+          "bytes": 10472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV03-weathered-coastal-sample-cladding-stand.glb",
+          "sha256": "794415861bc1256bec87e1c8b5b0bd31ea6f4ce107cd0aac7cde24ae4fac1507",
+          "bytes": 16604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV04-limewash-restoration-sample-swatch-stand.glb",
+          "sha256": "55463c2064292dfbbecc1021ce42ed0a41e7f30dcc3bfb39b5de578fba2247c8",
+          "bytes": 16244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV05-worn-fictional-service-room-notice-board.glb",
+          "sha256": "fb15abd7743365feee2a8a74b4e3bf48d16da5810c1631f16202083c11affc6a",
+          "bytes": 11944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV06-restored-community-activity-notice-board.glb",
+          "sha256": "e63fbed2aeaba59dcbdb50e376bd5cef0ed612c549682ff68755d2d0cace9d6b",
+          "bytes": 11944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV07-empty-benign-service-drawer-and-tray-side-cabinet.glb",
+          "sha256": "bf898599067aed6811be755bf13c12e95e65aad5e03c160109bc4e609a473c86",
+          "bytes": 8684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV08-coastal-slatted-airing-rack-folded-cloth.glb",
+          "sha256": "b40f90151d33a537fa04c94981e06fc25d861a21f54b09fa24aade1ba8b75e8c",
+          "bytes": 9748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV09-coastal-open-towel-and-empty-shelf-unit.glb",
+          "sha256": "f302868ee21468828e027bbfa33f220dfe0e2a9a2d174f9f9e53d8be200c06c2",
+          "bytes": 13380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV10-weathered-coastal-shutter-frame-scenic-cladding.glb",
+          "sha256": "97b7107462b559a58af81cf6206935e725c14640e0f037c9d08bf604b43e1430",
+          "bytes": 19140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV11-reclaimed-round-nautical-decorative-frame.glb",
+          "sha256": "6fcbc51ad583281feebcf13dc3d508d562a8ad6b530af224b6579deabe2dd91e",
+          "bytes": 36468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV12-salt-worn-rinse-counter-decorative-nonfunctional.glb",
+          "sha256": "6e0d06e5917aeae19e4480396cf60cabacf7697a41da44f56ca658dd0ed37386",
+          "bytes": 25344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV13-original-coastal-wave-art-on-small-display-pedestal.glb",
+          "sha256": "c4b3a5f9cf1f2558365b1d3d74c92e72ebb6593f6e6bfe1780d8f884225630d0",
+          "bytes": 15700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV14-retreat-studio-restoration-trim-sample-credenza.glb",
+          "sha256": "d0030942fb0caa0c128c9d3e19b2797c7b398fbf6a9eebfa00cd9af688a308f6",
+          "bytes": 11220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV15-framed-original-evening-coastal-abstract.glb",
+          "sha256": "78aa71dfef3ac0aa23e1439a3eee996d20b5bee131ba5a178145ca558406f547",
+          "bytes": 12816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV16-framed-original-dryland-light-abstract.glb",
+          "sha256": "8cba8b971af0b5083d950a7ae3a0fb0625eaaac4f87bf24b8baeb5f9a56a439f",
+          "bytes": 12816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV17-restored-artist-easel-with-fictional-canvas.glb",
+          "sha256": "32c4774d224ab36ea7af66d7302854b281da77559b4569e056d0c7eee1cf85eb",
+          "bytes": 16076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV18-abstract-violet-gallery-story-marker-on-plinth.glb",
+          "sha256": "7caf63f8cf92d195ea7cae1cb6bc225bfef99031b9be4ae825253ba75122a8e4",
+          "bytes": 37104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV19-handheld-abstract-sculptural-story-token.glb",
+          "sha256": "a9e896ad281273c019f4dbb394ab35d73fcd1179e4585e94483f874a2054ad15",
+          "bytes": 33840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV20-quiet-provincial-unused-service-workshop-cutaway.glb",
+          "sha256": "d12324f6a79bb94e78e1c2d03aa3888d4842c5bfb6c3276ea518104ae67a903d",
+          "bytes": 144964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV21-salt-worn-coastal-maintenance-room-gallery-cutaway.glb",
+          "sha256": "10c63f32c08e74ede6aa9a5d8cea4357453153afe7851423d0a78b43255c5c57",
+          "bytes": 151068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-roadside-and-coastal/models/SV22-restored-quiet-retreat-artist-studio-cutaway.glb",
+          "sha256": "5c069227d182b7f965ac74767b7903087fc08ec289aca3a05b2020b7f3b73dca",
+          "bytes": 146228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "209-fictional-second-life",
+      "file": "packs/209-fictional-second-life.zip",
+      "source": "209-fictional-second-life.zip",
+      "description": "Three original former office/workshop and adapted lawful story rooms",
+      "validation": "22 exact native; 134/134 static probes; 18 strict and 4 cosmetic THIN_WALL; no errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 994173,
+      "sha256": "d8ba6a434f921bf4fe9d8de4ea7b25b2c9df4e90e8a84afae05c6b7aa2c4a231",
+      "files": 114,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL01-old-civic-counter-desk.glb",
+          "sha256": "528525ac6ed62a8bbe7fb58aae59d0ecf1e68046a1f230ce4a4bfabb26b898ff",
+          "bytes": 11912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL02-refurbished-community-desk.glb",
+          "sha256": "c27ab9bf36bfc6101579b76a0a948045ab1712c3d450139eecb5a26088095ce9",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL03-old-empty-mail-slots.glb",
+          "sha256": "086b3561d61748351d3d46fd6ae50b82d7d4d17f5d40e6f4e7523c5b3f8f41b0",
+          "bytes": 32416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL04-open-empty-archive-cartons.glb",
+          "sha256": "a962d7e2c127c351cca2d776ac14dcdd3d3b9edc7fa41d9223f8cb78bba165a2",
+          "bytes": 10448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL05-retired-stationery-box.glb",
+          "sha256": "ee9dced252111f7eff3d499e2e12a12e20256951a21002650f2ac38864954dfb",
+          "bytes": 9760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL06-retired-typewriter-display.glb",
+          "sha256": "0997e562bafb2c7e67f20fdf75044ba13c35acf5f459b9a8faf921ba134da45c",
+          "bytes": 36712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL07-desk-blotter-abstract-notes.glb",
+          "sha256": "d602fdc0626555bb0d50f53de1dbb4189566a90d312f343da0c58a45925467c5",
+          "bytes": 8316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL08-worn-ladder-back-visitor-chair.glb",
+          "sha256": "ed54214ecce04908b5a3d10b7459828ccdf4b102efc551341d98585b389558b5",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL09-restored-painted-visitor-chair.glb",
+          "sha256": "7b65f9cef072dbf0db49f4a058fbc7c8241d2caae9a364e8a343accdb0b8ad04",
+          "bytes": 8644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL10-fictional-community-read-poster.glb",
+          "sha256": "9b3e8f867897c07ec6970816a8ff7e8be3a210f346b9a7af08f55f64d91b8991",
+          "bytes": 49188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL11-fictional-repair-club-poster.glb",
+          "sha256": "4ebfc571a25a362a8dc5a695ca7a55ccb0e0f4248edccd9ee44e760c120a353e",
+          "bytes": 53856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL12-abstract-heritage-story-token.glb",
+          "sha256": "28f5ac3b320ca55af61b0529daa440c6b8d95e485fe492e036c5ebc521f5cad0",
+          "bytes": 10452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL13-patched-lower-dado-wall.glb",
+          "sha256": "c1d9fc75a3cb3e9053f55a65e732d4444f145dd434a94a637940a1cf6c21d039",
+          "bytes": 13636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL14-restored-mint-dado-wall.glb",
+          "sha256": "c2b2d7c7f04f11181a468a23e515b95168956ef10a679cc230414d766936033f",
+          "bytes": 3960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL15-patched-civic-tile-floor.glb",
+          "sha256": "00ffb80d16663bc8acf99b97a223ec019ba0f656b9b43de9feb6d886e32a5221",
+          "bytes": 31012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL16-retired-tailoring-table.glb",
+          "sha256": "eb9415e0341829f2022f78a65086cd844ca9e5a000d6feb9871496f3633cb831",
+          "bytes": 14104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL17-community-shared-art-table.glb",
+          "sha256": "02dab5b345f7199a47f49dc87ba61dfd45d25925b1a070dcf84f7b7bec4a484a",
+          "bytes": 17624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL18-community-notice-and-paper-art.glb",
+          "sha256": "fa3fbf7fd1f9cca10cd93ede774b083915f45896a7ac12bbbd58edc64b4bf115",
+          "bytes": 29600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL19-repainted-reading-and-material-shelf.glb",
+          "sha256": "611987471f2e6a5c11946c8249730d71b2f033b3deb553311416ca5a2b59f27e",
+          "bytes": 14080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL20-retired-civic-era-office.glb",
+          "sha256": "b1c36d2f9396af0021ce1b83a7f8cf48655546f4fe152acddfb88bd9fa13bb53",
+          "bytes": 216772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL21-retired-tailor-repair-room.glb",
+          "sha256": "81f6cf95a20bfdf0eed3ff342b26525fbbca56d81abd85fdf53b86a6cadada6d",
+          "bytes": 185480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story-venues-wave26b-old-offices/models/SOL22-adapted-community-workspace.glb",
+          "sha256": "da729dc5d5b9806374e1a85de9acba9b21fb5531ede01ae0151cb25fbe7def89",
+          "bytes": 239232,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 6666,
+  "glbTotal": 6804,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

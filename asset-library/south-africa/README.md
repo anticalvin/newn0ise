@@ -237,8 +237,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [201-soweto-khayelitsha-home-business](packs/201-soweto-khayelitsha-home-business.zip) | Home business and separate courtyard/annex parcel art | 24 |
 | [202-ec-kzn-roadside](packs/202-ec-kzn-roadside.zip) | Eastern Cape and KZN public roadside threshold and waiting art | 22 |
 | [203-karoo-dorp](packs/203-karoo-dorp.zip) | Free State Karoo and Northern Cape dorp frontages | 22 |
+| [204-fictional-old-rooms](packs/204-fictional-old-rooms.zip) | Three original ordinary domestic story room studies and reusable art | 24 |
+| [205-fictional-retail-reuse](packs/205-fictional-retail-reuse.zip) | Three fictional retail, arcade and creative reuse interiors | 24 |
+| [206-fictional-industrial-venues](packs/206-fictional-industrial-venues.zip) | Three generic industrial workshop and creative reuse cutaways | 22 |
+| [207-fictional-halls-stages](packs/207-fictional-halls-stages.zip) | Three original public culture hall and rehearsal art compositions | 24 |
+| [208-fictional-roadside-coastal](packs/208-fictional-roadside-coastal.zip) | Three original roadside and coastal repurposed room studies | 22 |
+| [209-fictional-second-life](packs/209-fictional-second-life.zip) | Three original former office/workshop and adapted lawful story rooms | 22 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6666 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6804 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -331,3 +337,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Three Cities Everyday Activity Assets Wave 25G](references/SA-THREE-CITY-ACTIVITY-ASSETS.md) ([model index](references/SA-WAVE25G-MODEL-INDEX.csv)): 218 original editable GLBs, 747 actual geometry checks and exact native reexports; Cape produce/flowers, Jozi sports/reuse, Durban coastal/culture/estuary, with distinct sample clusters. 192 and 193 each split into two exact-member archives; extract both parts to one parent. Use existing region/site/actor identity and gameplay systems, no wholesale import, collision and actual gameplay validation still needed.
 
 [Regional Architecture & Parcel Edges Wave 26](references/SA-REGIONAL-ARCHITECTURE-PARCELS.md) ([model index](references/SA-WAVE26-MODEL-INDEX.csv)): 136 original editable GLBs, 1,445 geometry probes, exact native reexports. Cape split-level terraces, Jozi frontages, Durban verandahs, Soweto/Khayelitsha home businesses, EC/KZN roadside and provincial dorp architecture. Single boundaries and floor/door support, site-adapted grade, no flat floating pads, design-time models only.
+
+[Fictional Story Venues Wave 26B](references/SA-FICTIONAL-STORY-VENUES.md) ([model index](references/SA-WAVE26B-MODEL-INDEX.csv)): 138 original editable GLBs and 18 distinct fictional room/cutaway studies: old rooms, retail reuse, industrial, hall/stage, roadside/coastal and former offices. 914/914 static geometry probes and exact native reexports; neutral ordinary visual art for authored fictional episodes, no real-world criminal attribution or operational content. No gameplay edits.
