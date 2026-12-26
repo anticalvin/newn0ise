@@ -3,6 +3,7 @@
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
 import { leafy } from './leafy.js';
 import { settle } from './settle.js';
+import { HEARTHS, bulbMaterial, hearths } from './lighting.js';
 import { FRAMES, LOW } from './yardpacks.js';
 import { seatAt } from './seats.js';
 import { doorway } from './homeplan.js';
@@ -90,7 +91,7 @@ export function* layout(tile, region, H, cls, free, columns = [], limit = 3700, 
   const recent = []; let plots = 0;
   for (const o of roads) for (let s = 14 + 12 * h1(o.seed, 431); s < o.L - 10; s += 23) {
     if (++n % 24 === 0) yield; const [x, z, dx, dz] = along(o, s), zone = at(x, z); if (!zone || h1(o.seed, s | 0, 433) > ({ suburb: .34, open: .5, road: .075 }[zone.zone] || .86) || plots > 74) continue;
-    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-5)); for (const k in LOTS) if (elsewhere(LOTS[k], region, tile.prov) || k === 'taxirank' && FENCE[region] || recent.filter(n => n === k).length >= (LOTS[k].most ?? 4)) ban.add(k); const q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
+    for (const sd of h1(o.seed, s | 0, 435) > .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 2; t++) { const ban = new Set(recent.slice(-5)); for (const k in LOTS) if (elsewhere(LOTS[k], region, tile.prov) || k === 'taxirank' && FENCE[region] || recent.filter(n => n === k).length >= (LOTS[k].most ?? 4) || LOTS[k].kin && spots.some(p => p.q.kin && Math.hypot(p.x - x, p.z - z) < (p.q.kin === LOTS[k].kin ? 420 : 150))) ban.add(k); const q = pick(LOTS, zone.zone, h1(o.seed, s | 0, 437 + t * 2 + sd), ban); if (!q) continue; const off = (o.hw + 3 + q.size[1]) * sd, X = x - dz * off, Z = z + dx * off, yaw = Math.atan2(dz * sd, -dx * sd), L = fits(X, Z, yaw, ...q.size, q.flat); if (!L) continue; recent.push(q.name); plots++; put(q, X, Z, yaw, o.seed + (s | 0), zone.zone, L); break; }
   } yield;
   // then the edges of every street
   const laid = {}; for (const o of roads) { const home = /residential|living_street|service/.test(o.r.c); for (const sd of [1, -1]) {
@@ -198,7 +199,7 @@ export function weld(kit, list, far, cx, cz) {
 
 const STOP = /stop|rank|shelter|shortleft/i;   /* a wall across the front of a bus shelter shuts people in */
 const HARD = new Set([SURF.PLAZA, SURF.APRON, SURF.PAVEMENT]);   /* a dance floor on a paved square does not turn the square to sand */
-const PAVED = /^(skateplaza|shademarket|surfhire|bookmarket|makersyard|townfountain|hoop|tennis|netball|shortleft|truckstop|paddock|skidpan|washbay|rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation|freightyard|quaycrane|truckdepot|loadingyard|truckpark|palletyard|cargocorner|shiftcanteen|reefcourt|artyard|chalets|fitment|handwash|valet|paintshop|detailing|flats[A-Z])/, WORN = /^(scrapyard|thatchstop|memorialgarden|shadestall|shadecook|shaderack|verandahstand|highveldfruit|highveldshelter|bayshelter|baycafe|buildsite|halfhouse|blockyard|pipestore|modular|padstal|tyreplace|containervillage|farmyard|boatstore|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir|campsite|stocktrailers|hallconcert|roundhouses|stardeck|home[A-Z])/;
+const PAVED = /^(loft|cinema|salthall|motel|oldoffice|oldterrace|skateplaza|shademarket|surfhire|bookmarket|makersyard|townfountain|hoop|tennis|netball|shortleft|truckstop|paddock|skidpan|washbay|rank|taxirank|carpark|carmeet|depot|foodcourt|tradersquare|surfstation|freightyard|quaycrane|truckdepot|loadingyard|truckpark|palletyard|cargocorner|shiftcanteen|reefcourt|artyard|chalets|fitment|handwash|valet|paintshop|detailing|flats[A-Z])/, WORN = /^(scrapyard|thatchstop|memorialgarden|shadestall|shadecook|shaderack|verandahstand|highveldfruit|highveldshelter|bayshelter|baycafe|buildsite|halfhouse|blockyard|pipestore|modular|padstal|tyreplace|containervillage|farmyard|boatstore|kickabout|bigbraai|dancefloor|workout|boardgames|fleamarket|filmshoot|brassband|choir|campsite|stocktrailers|hallconcert|roundhouses|stardeck|home[A-Z])/;
 /* is there something solid within a trunk's reach of this spot? */
 function inThings(stage, x, z, y, r = .4) { for (const o of stage.boxes(x, z, 9)) { if (o.c[1] - o.h[1] > y + 6) continue; const a = 2 * Math.atan2(o.q[1], o.q[3]), dx = x - o.c[0], dz = z - o.c[2]; if (Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < o.h[0] + r && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < o.h[2] + r) return true; } return false; }
 export class Stage {
@@ -223,6 +224,7 @@ export class Stage {
     if (laid && t.flora && t.plant) (t.later ||= []).push(t.plant());   // the plants were here first: set them out again round the new ground
     yield; { const g = yield* laying([...L.strips, ...(t.stoeps || [])], H); if (g) { const m = S.strips = new THREE.Mesh(g, this.ground ||= pierce(layed(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })))); m.receiveShadow = true; m.name = 'paths'; m.userData.shared = true; S.group.add(m); } } yield;
     if (t.props !== G) { S.strips?.geometry.dispose(); return; }
+    { const l = L.items.filter(q => HEARTHS[q[0]]); if (l.length) { if (t.lampTex && !t.hearths) { t.hearths = true; hearths(t.lampTex, l.map(q => [q[1], q[3], ...HEARTHS[q[0]]]), w.T); } const p = new Float32Array(l.length * 3), a = new Float32Array(l.length * 2); l.forEach((q, i) => { p.set([q[1], q[2] + HEARTHS[q[0]][2], q[3]], i * 3); a[i * 2 + 1] = .42; }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('tone', new THREE.BufferAttribute(a, 2)); const m = new THREE.Points(g, w.bulbMat ||= bulbMaterial()); m.name = 'fires'; S.group.add(m); } }
     this.sets.set(t.key, S); G.add(S.group); this.kit.load().then(() => { if (this.sets.get(t.key) === S) { this.solid(S); this.fell(S); } }).catch(e => { if (!this.told) { this.told = true; console.warn('street kit', e); } });
     this.count();
   }
@@ -290,7 +292,7 @@ export class Stage {
       if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) this.build(...next);   /* one a turn, the nearest first */
     this.stats.cells = cells;
   }
-  drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.strips?.geometry.dispose(); S.group.removeFromParent(); this.count(); }
+  drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.strips?.geometry.dispose(); S.group.getObjectByName('fires')?.geometry.dispose(); S.group.removeFromParent(); this.count(); }
   clear() { for (const S of [...this.sets.values()]) this.drop(S.t); }
 }
 

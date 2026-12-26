@@ -241,7 +241,7 @@ export class Shell {
     if (t === 'missions') {
       const q = l.quest, b = l.brief(); h = '<h3>Missions</h3>' + (q ? row(b.name, b.text, 'In progress') + row('Drop this job', 'You can take it again later', '', 'life:drop') : '');
       for (const [k, H] of Object.entries(HUBS)) { const p = progress(k, D.done), n = nextStory(k, D.done), here = w.regionKey === k; h += `<h4>${esc(H.name)} · ${p.done} of ${p.of}</h4>`; for (const s of STORY[k]) { const done = D.done[s.id], next = n === s; h += row(done || next ? s.name : 'Locked', next ? s.intro : done ? 'Passed' : 'Finish the one before it', done ? 'Done' : 'R ' + num(s.pay), next && !q ? (here ? 'life:story:' + s.id : 'life:go:' + k) : null); } }
-      h += l.dens.page(row); h += `<h4>Around the country</h4>` + row('People with work', 'Look for three dots above someone’s head: street corners, mountain paths and farm roads', Object.keys(D.done).filter(i => /[#_]/.test(i)).length + ' helped') + row('Small towns', 'Each one you find pays R 100', Object.keys(D.towns).length + ' of ' + Object.keys(TOWNS).length);
+      h += l.dens.page(row) + l.hideouts.page(row); h += `<h4>Around the country</h4>` + row('People with work', 'Look for three dots above someone’s head: street corners, mountain paths and farm roads', Object.keys(D.done).filter(i => /[#_]/.test(i)).length + ' helped') + row('Small towns', 'Each one you find pays R 100', Object.keys(D.towns).length + ' of ' + Object.keys(TOWNS).length);
     } else if (t === 'you') h = this.you(row);
     else if (t === 'things') h = l.daily.own.page();
     else if (t === 'travel') {

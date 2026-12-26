@@ -37,6 +37,8 @@ P.update({
   'wcrate': [[('FV06', 0, 0, 0, 0, 1), ('FV07', .05, .36, 0, 20, 1)], [('FV07', -.2, 0, 0, 0, 1), ('FV07', .24, 0, .1, 25, .9), ('AR19', 0, .32, 0, 5, 1)]], 'wboxesup': [[('FV06', -.35, 0, 0, 0, 1), ('FV07', .3, 0, .05, 14, 1), ('FV07', -.3, .36, 0, -9, 1), ('AR19', .3, .32, .05, 30, 1)]], 'wrack': [[('FV06', -.75, 0, 0, 0, 1), ('FV06', 0, 0, .05, 6, 1), ('FV06', -.4, .36, 0, 3, 1), ('FV07', .7, 0, 0, 20, 1), ('NV11', 1, 0, -.2, 0, .5)]],
   'case': ['SE21', 'SE22', 'SE23', 'SE24', 'SE25', 'SE26'], 'litter': ['AR18', 'NV05', 'NV08', 'FV12', 'AR19', 'AR20', [('NV05', 0, 0, 0, 0, 1), ('AR19', .3, 0, .2, 40, 1), ('FV12', -.2, .005, -.1, 0, .8)]],
 })
+# the first two desks once somebody has carried the laptop off (haul.js laptopOn)
+SIZE.update({'deskbare': (1.2, .6)}); P.update({'deskbare': [[('HW01', 0, 0, 0, 0, 1), ('HI18', -.4, .75, -.1, 0, 1)], [('TF25', 0, 0, 0, 0, .95)]]})
 # what a guest leaves in a hotel room
 SIZE.update({'bag': (.8, .5), 'minibar': (.56, .56)}); P.update({'bag': ['RL42', 'FAS29', [('PG28', 0, 0, 0, 0, .64)]], 'minibar': ['BD18']})
 MID = {'table', 'coffee', 'rug', 'plant', 'wtable', 'wcoffee', 'case', 'litter', 'wbed', 'wsingle'}   # stands in the middle of its place, not against a wall
