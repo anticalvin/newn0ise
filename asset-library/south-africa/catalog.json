@@ -49197,9 +49197,1179 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "234-pinelands",
+      "file": "packs/234-pinelands.zip",
+      "source": "234-pinelands.zip",
+      "description": "Cape garden suburb service courtyard and local public frontage",
+      "validation": "30 exact native, 82/82 actual probes; 27 strict and 3 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 788512,
+      "sha256": "a20f4d367e3592b3f4db35d5bea0ee56d61aabd014266ad755baa59b43258314",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-pinelands/models/PN01-garden-suburb-thatch-roof-visual-kit.glb",
+          "sha256": "fd58530ee4ff9e273fcd0eab4692ec7358fa1d9dbe48c096d1ba6f0648a653ec",
+          "bytes": 49784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN02-low-tiled-cottage-roof-visual-kit.glb",
+          "sha256": "ef6817ee997482a76ed60ac18c8ff347ea45acd409b8a661ae3ed31309700e91",
+          "bytes": 31436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN03-garden-cottage-recessed-door-and-casement-front.glb",
+          "sha256": "9b0ee7b013c8d43b9d0173f204841465e22f02162946e0d9d72d87fa67474dd5",
+          "bytes": 15560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN04-garden-cottage-twin-casements.glb",
+          "sha256": "d73bbbc84ee64cb94637b13b3154ea9c627aa04a19db79c421fe6f73a452b0a8",
+          "bytes": 10844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN05-service-annex-open-three-sided-arrival-shell.glb",
+          "sha256": "32704cd1bfc01d68a317b1767077c82c44e6376f811f3b026ddf8a9486d3e04e",
+          "bytes": 8296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN06-community-shop-framed-frontage-with-raised-display.glb",
+          "sha256": "b59d9cc3ba672c407bdcbfe78d6c50082e61f511d1a67a24b42596782b20da6f",
+          "bytes": 13756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN07-timber-shade-entry-canopy.glb",
+          "sha256": "e7b90ef08386cc283ee861db2567eff2376ded076a62c080f0db3b897e9566e2",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN08-suburban-shallow-entrance-step-module.glb",
+          "sha256": "41b2e12937653de906d04f656ed8ebef5326f42b4d755f09c039f80f55168cf6",
+          "bytes": 2872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN09-wide-lawn-and-kerb-verge-module.glb",
+          "sha256": "e3f69a4cfa64eb0eae820ffc36f6ddfec57381ad4eff2e5707e6fa0dad8226a7",
+          "bytes": 3928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN10-brick-garden-walk-paving-panel.glb",
+          "sha256": "66cd5821246b25da73930b211bc3fd6daee1fa3202e2983deaf7499b51ed89d3",
+          "bytes": 60140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN11-permeable-service-apron-with-parallel-paver-tracks.glb",
+          "sha256": "022a3f522fc5cd3f7a183df774030ab825010ba132459da3983a86653c2cc97a",
+          "bytes": 15120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN12-brick-service-pier-and-pale-cap.glb",
+          "sha256": "db9acfced777642409a9c4d04fee8cd1e3de4f268531e17a1c3bacfde71c4daa",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN13-planted-hedge-plinth-with-original-broad-leaves.glb",
+          "sha256": "60134efa2c7f94a82bb2a8698b4f736b0b359c6590f015a47f7f3405b3db61aa",
+          "bytes": 48764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN14-low-alternating-garden-wall-bay.glb",
+          "sha256": "adfc7d3c4e05c604898fc7d807ed2d90ad386d8f5af63a76446722641d8bd7a5",
+          "bytes": 4684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN15-mature-pine-visual-canopy-with-pruned-lower-trunk.glb",
+          "sha256": "e7005acb1e4bc8288e5f891ee0428c3a668165a9525de39020d16cf9bc04fc10",
+          "bytes": 58220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN16-compact-pinetree-street-sapling.glb",
+          "sha256": "e5f081479b1d3df464e48c0a688ef72fc32beb41964d467f92d5f84b22926d4c",
+          "bytes": 58220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN17-garden-verge-curved-flower-pocket.glb",
+          "sha256": "bd4d9b505cfc1ed641cacf81cfb7b78310ea834d6be8a47a304627c772dd1e68",
+          "bytes": 45536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN18-garden-square-timber-and-painted-bench.glb",
+          "sha256": "6c8700b4472e1c9fb2e6cbc5f16c45dc5a57c01924a36a71bae42d9bd44d39e4",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN19-neighbourhood-announcement-board-original-art.glb",
+          "sha256": "638c3ddd65f6e7ae1e369d677a64e201748478484d6a893a969e0481a7e08317",
+          "bytes": 12244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN20-local-cycle-parking-loops-and-apron.glb",
+          "sha256": "c27d8e0e3c7f84abf1d79f33cd6aa64131545e73b1be5d2634e3cf7819d8804a",
+          "bytes": 42920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN21-independent-service-counter-display-stand.glb",
+          "sha256": "cafd7a6485c253e9885bb138b19e78efc21a19607aaae37dbd4f174e82007977",
+          "bytes": 13696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN22-parcel-collection-shelving-boxes-and-labels.glb",
+          "sha256": "2d43a8620eef22968f26bd1fe508783d7b9425cb21a40111a7a500f008144dc0",
+          "bytes": 20180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN23-neighbourhood-bakery-bread-crate-display.glb",
+          "sha256": "7bb1bedf81893b48e8161f50051a9e132b6505586438ef78bacdd640f1b22f02",
+          "bytes": 22516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN24-small-service-courtyard-utility-trolley.glb",
+          "sha256": "f27eeb5f7ded40918a6ff689a45897661e9ee3fdb0416efb43c25a0af4fbf92d",
+          "bytes": 16584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN25-resident-drying-frame-with-concrete-feet.glb",
+          "sha256": "30587ee95165ded3e053e0b75c09da979433f04e6a8988de6bfa73d781e55f90",
+          "bytes": 17372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN26-neighbourhood-waste-sort-recess-visual-bins.glb",
+          "sha256": "b619711d4d9048a855711931929259828a6132e4bfcc99ef9f68dddde0b9a359",
+          "bytes": 8668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN27-resident-wash-counter-with-pale-sink.glb",
+          "sha256": "510243c1a8b71c6f9d6e95d327ed0bcf0b7d923c6e3f36347e50444f0e3c3279",
+          "bytes": 11968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN28-street-amenity-planter-seat-edge.glb",
+          "sha256": "b7754c87f8d2d33982cbfc78f647e4bcdb72404b1194285a04988718038bc4aa",
+          "bytes": 22628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN29-fictional-pinelands-garden-cottage-and-open-service-court-study.glb",
+          "sha256": "2cbe287bd22adab9af89fd5122087bfad13b3e132cbea8088c7eeea956fae8d7",
+          "bytes": 306080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pinelands/models/PN30-fictional-pinelands-neighbourhood-amenity-square-study.glb",
+          "sha256": "24ab95e62df000e392668894f94ec51cebfd8b52f4de34d4066478ffa14cc699",
+          "bytes": 291948,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "235-salt-river",
+      "file": "packs/235-salt-river.zip",
+      "source": "235-salt-river.zip",
+      "description": "Salt River industrial conversion street and live-work thresholds",
+      "validation": "30 exact native, 90/90 actual probes; 28 strict and 2 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 785975,
+      "sha256": "b7d55606c19f6c12389ba7aad52542712b5b9bd2d5b1214a624fe61b7ec05fcc",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-salt-river/models/SA01-former-textile-bay-red-brick-conversion-portal.glb",
+          "sha256": "1d6fc1c6aa9d2e5710f36ac7a03db01fcb014f691aa142f733fbf9ab5fb3b5a0",
+          "bytes": 127524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA02-ribbed-modernist-light-industry-conversion-portal.glb",
+          "sha256": "de13451b241c617e528e7f51078d530681c545cbacb1bd73940171eea0db0348",
+          "bytes": 33864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA03-low-sawtooth-workshop-shopfront-conversion.glb",
+          "sha256": "92317788ae87e28f2aa5c54f26b88c889f0fe58cda55c26d2df21b4c2b88075e",
+          "bytes": 125320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA04-six-tread-industrial-mezzanine-entrance-stair.glb",
+          "sha256": "76c9eccbbec0d29276c87613e173ef462c04fbc0a4cc7a7a248f1c3b8b7720b6",
+          "bytes": 19960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA05-sloping-concrete-entrance-link-with-flush-toe.glb",
+          "sha256": "032d97722fa39952afeaafd76e6c504a8549b199e23a36612a0db3e0acddd01c",
+          "bytes": 1780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA06-multi-light-converted-loft-industrial-window.glb",
+          "sha256": "5ddea96f61638b4c9c02a82fedb1230013a24aa3b5df45fcc350e468c50edfac",
+          "bytes": 11904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA07-retrofitted-north-light-monitor-shed-roof-strip.glb",
+          "sha256": "2e4870b073d83f86a966e36e78ee86fc50b5d582e66d4221dee7b5a6ee1f172d",
+          "bytes": 10824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA08-lightweight-adaptive-arcade-canopy-and-columns.glb",
+          "sha256": "00c07266e1d0bd74eb28a774a2c60c1349d2c6cb8b873ffa74fac612566fe26a",
+          "bytes": 8288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA09-deep-green-inset-shop-screen-with-open-portal.glb",
+          "sha256": "1ed47090015dafee52488a4fc3efdcc0a3524e239e578d9abc9f47095b06e15c",
+          "bytes": 18396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA10-loft-shared-gallery-landing-and-balustrade.glb",
+          "sha256": "2931df3c9f7874aca2ef66441c0da11be650b54a55b96452b5c41ee587dd4ad4",
+          "bytes": 14372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA11-independent-textile-sample-rack.glb",
+          "sha256": "f2abaf92a60ff4c3d83854f4750bc84cdc5110d920faf686cad5a0ead963d865",
+          "bytes": 14096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA12-fabric-roll-bundle-on-low-receiving-tray.glb",
+          "sha256": "fa62e4ead8b05378b4182bbcd55358d3790572c253f6089802b15d48d96d7386",
+          "bytes": 16812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA13-textile-cutting-sample-counter-with-inset-drawers.glb",
+          "sha256": "0380e18acad249517eaeb067933624568a57189b91d6c535be4f808f46b240ec",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA14-small-print-and-repair-service-counter.glb",
+          "sha256": "ce5ed1a6a4729bc2872e4a7ac259602fd28bb8f02b0945fb6aa1ef79f3129f49",
+          "bytes": 7940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA15-public-studio-directory-board-original-abstract-graphics.glb",
+          "sha256": "08303e2cf75965552c0ee21d3ad406be8ccb496a36c8152e1e65d0e5639537ee",
+          "bytes": 8680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA16-material-offcut-and-finish-sample-easel.glb",
+          "sha256": "cac2d056315e5fb0203ece8c80b1a39356c82fff729b96abb877cdfce5cab61a",
+          "bytes": 8324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA17-pop-up-product-sampling-wall-side-table.glb",
+          "sha256": "94a172dfb5c788d2fb02037755f5fe8764d8631dc9fd5b346c3ebe6f95b638c7",
+          "bytes": 12272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA18-converted-pedestrian-service-hatch-low-masonry-counter.glb",
+          "sha256": "12c6d9ba435d42d336d36d80a29ac27d4a0ab6b57b3227e28849c4db04108b04",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA19-open-studio-storage-with-coloured-material-bins.glb",
+          "sha256": "26999795e222fe505c8c4d14b68cd52ece7e42497a97e9b6e52d8b048ad9c7b4",
+          "bytes": 11540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA20-compact-studio-daybed-industrial-base-and-textiles.glb",
+          "sha256": "0fbd6f892f158359a4b40c4e8752bb60d19c0b98e10f7f3fc4aed4a12270fe24",
+          "bytes": 7584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA21-compact-studio-kitchenette-built-in-service-counter.glb",
+          "sha256": "9936abfa93fcd139582f98e86ce83f836c4cb8ec7941f093c669bd1b17b8114a",
+          "bytes": 12436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA22-shared-live-work-media-console-and-stationery.glb",
+          "sha256": "7514e1130bbbf94c6836d676dda67447e721ece6c9610b777228615f9a204943",
+          "bytes": 6864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA23-original-studio-unit-plaque-on-entrance-pier.glb",
+          "sha256": "0a6b5646609f394718bab543be7cce6185b0ba0c0e95fdcdf4dcb9af24c73686",
+          "bytes": 6148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA24-studio-textile-drape-partition-with-independent-frame.glb",
+          "sha256": "b5c72ca0b26d7b55d177dbbfe659f73734fee43d2b6e03d62d641c8cf364761a",
+          "bytes": 18020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA25-raised-stoep-landing-with-side-slot-detail.glb",
+          "sha256": "d0f7a40b153096ca39585fac1393eaae9d15335bdfe88463c86fc428202f4b87",
+          "bytes": 15860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA26-repaired-rhythmic-brick-parapet-crest.glb",
+          "sha256": "4e4a467827cc227337b53e8ae333fd982e11ae513500ae8d86f3796a09313ef2",
+          "bytes": 7564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA27-textile-showroom-display-forms-with-raised-plinths.glb",
+          "sha256": "8c9452ad7bbd65eefc84d8755e3a923ac68e68a10cee65674a98b6d5443b9182",
+          "bytes": 30796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA28-two-bay-low-stoep-bicycle-loop-fixture.glb",
+          "sha256": "b9fa251e2dec47af9aeed75b2389576e4f8e1c73e043e7bece355d04df916434",
+          "bytes": 21656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA29-fictional-paired-converted-textile-bays-with-graded-street-stoep.glb",
+          "sha256": "edd0050fadbe3ffe136a6d8099f1192a4f36a1024914fe882fe81b47f655b5ec",
+          "bytes": 229392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-salt-river/models/SA30-fictional-former-factory-shared-live-work-ground-floor-cutaway.glb",
+          "sha256": "3216eb0f62ee5c9179846d6085affee163e244dbdc231a677efa0b66a2fc3946",
+          "bytes": 73560,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "236-hillbrow",
+      "file": "packs/236-hillbrow.zip",
+      "source": "236-hillbrow.zip",
+      "description": "Johannesburg apartment street-level public services",
+      "validation": "30 exact native, 112/112 actual probes; 23 strict and 7 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 945585,
+      "sha256": "c8f3be089936198d61e6afc75208020e317b9a71d3a9a706f2df22d851e52133",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-hillbrow/models/HB01-earth-tone-public-footpath-repair-tile-and-kerb.glb",
+          "sha256": "57e31fdfe2e0121f6c70ccac5752f27b3a8f18f7eb24265d8e2807b1aba8b481",
+          "bytes": 72044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB02-street-corner-tactile-paving-warm-brick-visual.glb",
+          "sha256": "1bcdbc163edf22044ae1250e6455c1345d5a95ec6c51e3ecd7712fdd7cbc6636",
+          "bytes": 81604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB03-broad-approach-slope-to-raised-apartment-threshold.glb",
+          "sha256": "b184ad66d77b99dd581696af39e58141cfe189f983a0d4e1719e43617acfaa62",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB04-low-retaining-stair-stoop-with-contrasting-risers.glb",
+          "sha256": "93e7fcaf57c1d9ff689d5aee8bfb19d44f76f691ba707ea50624c735741afc86",
+          "bytes": 4692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB05-grade-edge-recessed-stormwater-grate-visual.glb",
+          "sha256": "a29cd70ec387f285b94352bbec74da08346d1c1ff3e8532cb245e4e14d6d8eb7",
+          "bytes": 9720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB06-paired-broad-indigenous-low-planter-edge.glb",
+          "sha256": "0415504e320eb1e7650057aabda73baefd5c75501e5a47f629f2b76fba5907a4",
+          "bytes": 39920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB07-facebrick-paired-casement-apartment-bay.glb",
+          "sha256": "f0a588306eac54ad20780ff2f38194960877ada1cc30896fcb78a23b72bdac37",
+          "bytes": 36804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB08-cream-modernist-corner-facade-pilaster-strips.glb",
+          "sha256": "a3a960b9709052d8220db0182c7a7127106bf2b79c7eb8ca5904858c429d7aa0",
+          "bytes": 16984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB09-horizontal-concrete-gallery-balcony-and-windows.glb",
+          "sha256": "f9ea3764be7cf8dc44d026dc9ae41661e05ffbc3b0d2a4bad30ca794930f0ba0",
+          "bytes": 16988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB10-art-moderne-projecting-cornice-and-balcony-ribbon.glb",
+          "sha256": "d831f8afc2c10e5fd81fca13af382f10507e814d307c3ec31770285bd2ac1e38",
+          "bytes": 3604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB11-narrow-repeating-stair-tower-glazing-strip.glb",
+          "sha256": "e6a7a97eb834b4f594f9c17dfece0fba343b935de7ca644c7fc491e4b0f8857a",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB12-recessed-apartment-lobby-with-tenant-post-wall.glb",
+          "sha256": "79bdfb53a4c13b59c15499ca24e971aa859d6d5bcd5c28ff12b69c2d63c76460",
+          "bytes": 33608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB13-street-laundry-service-open-bay.glb",
+          "sha256": "9ba732e34549e8c9b7db1d9cf13d7a42dc73b8090a8cddea468b987471f3339b",
+          "bytes": 43984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB14-neighbourhood-clothing-alteration-service-open-bay.glb",
+          "sha256": "ceb4930c56d91078d084fd29a053a75fad8b99b0c5cf95ed17c9e8fc24bb085c",
+          "bytes": 28980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB15-resident-scale-daily-goods-shop-open-bay.glb",
+          "sha256": "04faac5c41d8c24973b82b380dbcfb3fb78ed85b21c0827efa4214ffaf8e4f25",
+          "bytes": 34368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB16-building-threshold-resident-waiting-bench.glb",
+          "sha256": "d4d8fb34bf2876f9f19bc63c7f9976b60f2f8ec9e7e24a645e74c4600bc99ce3",
+          "bytes": 7592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB17-apartment-lobby-tenant-mail-pigeonhole-bank.glb",
+          "sha256": "3980e8a791614adbbaed10d26004e0ca4512ea9b1758e4af9083516de05d1e8b",
+          "bytes": 33560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB18-public-counter-shelving-with-folded-household-goods.glb",
+          "sha256": "a0fc435ed0747dd1b6e57d4f88025fea11496cd9ffbe9d0705f25ec784d41a40",
+          "bytes": 10520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB19-neighbourhood-service-cash-counter-with-display-blocks.glb",
+          "sha256": "681312d8189019769d96c71cca7fa3726f4b74f795b15035dbcf2707415aab58",
+          "bytes": 7264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB20-front-loader-laundry-service-display-module.glb",
+          "sha256": "2afbb00005e4c1ecf10c6ddefedd73f5012576a189e197b29b58f576f3cbb5f3",
+          "bytes": 12728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB21-laundry-folding-pedestal-and-fabric-stacks.glb",
+          "sha256": "ccee16eea849471c20cc932fb9b518d7aff11afa3580e0e6bb47db1fb92f3b41",
+          "bytes": 9460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB22-three-compartment-doorstep-produce-display.glb",
+          "sha256": "7adf19afa2ce106c92e4402b15ed86f300246a29a540689cd808ba0b45640400",
+          "bytes": 28308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB23-alteration-counter-textile-swatch-rack.glb",
+          "sha256": "571a4bf1824ab8a801ba479293daaf4117bf6f2a6cfc9e24c57595c686718e38",
+          "bytes": 8692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB24-small-alteration-worktable-and-machine-silhouette.glb",
+          "sha256": "68b05470a56ed32965a1a7bb08e50d7edb6065222dcfcba58c55dceb34384922",
+          "bytes": 11948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB25-resident-association-activity-notice-panel.glb",
+          "sha256": "38c69decdaf784c6e83012135ffaf856cef01a7cd37a185065b14747928f17d2",
+          "bytes": 9436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB26-simple-public-frontage-pedestrian-light-visual.glb",
+          "sha256": "bfdbeb510bcd4e8171c85a5e595ffc094de210336b661e36dbb3bea104b15f27",
+          "bytes": 7352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB27-compact-apartment-service-litter-receptacle.glb",
+          "sha256": "74b6a3d698045404e9a0ee8b69bfb66d43b3ae249d27b80c9d43b0102ca62201",
+          "bytes": 7204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB28-low-public-service-lane-rail-and-brick-bench-wall.glb",
+          "sha256": "c3809624edc85034fc31907724881c8e51798ed5827655875857e334fce7a130",
+          "bytes": 9748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB29-fictional-hillbrow-apartment-high-street-laundry-and-repair-frontage-study.glb",
+          "sha256": "2f127098e8bb8d74f38c7f5534821660ece2de228fa681f3219a2810a727bc88",
+          "bytes": 480240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-hillbrow/models/HB30-fictional-berea-split-level-shop-approach-and-apartment-foyer-street-study.glb",
+          "sha256": "5d5c12ea06c24f71f88b672a9a8cf4a0a9ce3fddcd3786e5e242a7f8ffb12af0",
+          "bytes": 356688,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "237-melville",
+      "file": "packs/237-melville.zip",
+      "source": "237-melville.zip",
+      "description": "Johannesburg small mixed-use cafe and bookshop street",
+      "validation": "30 exact native, 76/76 actual probes; 25 strict and 5 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 942911,
+      "sha256": "6600683b973d4259cdf2d0047ef1a340b734496bb99a7be31035a25b65177c7a",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-melville/models/MV01-rose-plaster-mixed-use-open-shopfront-with-recessed-glazing.glb",
+          "sha256": "6c7d7a67b7209dd1dda6ebc51d5ec5bfe7d837568498f856404d2660aaa3f7df",
+          "bytes": 15552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV02-green-independent-bookshop-bay-with-abstract-fascia.glb",
+          "sha256": "17bd952c766d4288ece3074cd57a50d6ddb468a604d52268e690c9cbf9ed94de",
+          "bytes": 19152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV03-three-tall-art-deco-upper-windows-and-sill-band.glb",
+          "sha256": "1eebe90eae29e04ec7387bf9f2f694365a9e5ae025cd1dd915c64646b3792f7f",
+          "bytes": 14108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV04-stepped-plaster-parapet-and-upright-rhythm-band.glb",
+          "sha256": "18a63bcac8abe9398b9b73789aa5c17526799fed215485b6256eef6043405a18",
+          "bytes": 12952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV05-art-deco-cantilevered-veranda-slab-and-edge-band.glb",
+          "sha256": "b9616d99eb1a257b9f4cd27ce703a062e53cf90b573f2273cde850897955d64c",
+          "bytes": 9388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV06-fluted-plaster-corner-pier-and-projecting-plinth.glb",
+          "sha256": "24627824269b681105dd72d83c3cc61cec3182b5a38787fb7a3de0afa519af60",
+          "bytes": 6856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV07-converted-container-frontage-open-clear-entry-and-side-ribs.glb",
+          "sha256": "42438570d0ebb0e89525c8c3b83173240780624c438624d48aa7c1f0d4bdfaf3",
+          "bytes": 7204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV08-repurposed-corrugated-shop-side-with-end-frame.glb",
+          "sha256": "dea786615496f70343c048811885b15896e55db9710571b8cf6f6fee92b9ae7c",
+          "bytes": 16596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV09-freestanding-timber-shelves-full-of-original-neutral-books.glb",
+          "sha256": "8b8691bbf177c2788b3e685688e3186fffe80e4eb302594008f6e85a9f000b15",
+          "bytes": 68500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV10-low-collectible-paperbacks-shelving-with-original-category-strip.glb",
+          "sha256": "479fd7d188cececb056d1670d092b88b58d313334a874e99647480cce0a4f99e",
+          "bytes": 69964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV11-independent-book-browsing-island-display-and-paperback-row.glb",
+          "sha256": "949f15fe511df5740364dfb6719c1497ba1ef4215ac5d8c7c6261fe523162b5a",
+          "bytes": 24216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV12-used-books-and-zine-low-table-with-stacked-editions.glb",
+          "sha256": "4cc40e86db80edf3edb358a27307f8c69a96c8112e8906da5e37c0598a64374e",
+          "bytes": 10120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV13-independent-record-and-illustrated-sleeve-browse-crates.glb",
+          "sha256": "8ad678f6822c3b7dfbcf10cb78ee9a5c63c49bc6a27db0bee97b0130491fbd3d",
+          "bytes": 13028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV14-compact-bookshop-point-of-sale-and-reading-counter.glb",
+          "sha256": "20085f9ac6349ecf5a4e46c341375c9d78fbb302090d8f895b82e842c2e974eb",
+          "bytes": 5788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV15-sidewalk-charity-books-bargain-box.glb",
+          "sha256": "0806a0ec6de8e093fe93b26454ce50a75c7b48c3899ba557bd770f4f57214ce9",
+          "bytes": 7972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV16-community-event-notice-easel-and-abstract-flyers.glb",
+          "sha256": "d8684760babc74af4891562e21bd08afff53b3ab0950f525750e0b77de1a75c6",
+          "bytes": 8668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV17-small-cafe-service-counter-with-coffee-and-paper-menu.glb",
+          "sha256": "ea9aeed9276ba1b8015bc0121359cdbe9cd95fe1f8451473fa9747d084bd8c62",
+          "bytes": 26452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV18-round-street-cafe-table-with-espresso-and-paperback.glb",
+          "sha256": "e5f368e348944a7cc2a7083c530ce3dde5e81255fecb6c387b11a54dea64d8d4",
+          "bytes": 34148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV19-cafe-chair-timber-back-and-powder-coated-metal-legs.glb",
+          "sha256": "d94765037a9190aece598302270cec254b2adafd5b08901e8c7da1b45d7c01ef",
+          "bytes": 7928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV20-circular-small-shop-metal-stand-stool.glb",
+          "sha256": "7e43c03f3c56e0ee584d6c1f7965846f6e1274019b7269608ef45aa477a304b3",
+          "bytes": 23776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV21-low-shaded-pavement-bookshop-waiting-bench.glb",
+          "sha256": "3c3a7626fdd34151bf3c3cf4b3875c0ebad5c9d8421a04358612d353ed6c393b",
+          "bytes": 7204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV22-corten-planter-with-dense-broad-leaf-sidewalk-foliage.glb",
+          "sha256": "d06d572e9822330fd24440cac33c13b0aaf6a06b15ad9850bedbe218594b3bf5",
+          "bytes": 40008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV23-cafe-octagonal-ivory-sunshade-with-dark-foot.glb",
+          "sha256": "63fa424d98085661b5a73968a02cb6b528885280ab4abf24f36dc6d798ea6e30",
+          "bytes": 23136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV24-independent-cafe-pavement-menu-panel.glb",
+          "sha256": "ff334a15595f7a8b077f7c905c9b3ff9eb5a95df5a0f19f2c109069df0c44503",
+          "bytes": 10480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV25-weathered-small-shop-doorstep-storage-chest.glb",
+          "sha256": "1eda05286fa906652687059e7ec2fe8a69437e921ec5bd88015282f2217957a8",
+          "bytes": 11552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV26-brick-basketwalk-threshold-paving-patch.glb",
+          "sha256": "96ba4e8f07d13880ba5ef04f54eafc4e7bcef5183e5a4aee9c87d47c054ef0d4",
+          "bytes": 28452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV27-gently-graded-lane-to-shop-slab-and-landing-study.glb",
+          "sha256": "477bb98fc0f0d151e16205669baf8d0ff73cd3cebbb4154eb10718ae64b47ac4",
+          "bytes": 2812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV28-timber-slatted-street-tree-tub-and-planting.glb",
+          "sha256": "36f5cca1c3640656cf86e2bd8af5cbd363b7862d1f6a74ad9cdaff41aab94ac4",
+          "bytes": 57692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV29-fictional-melville-art-deco-bookshop-and-cafe-sidewalk-street-study.glb",
+          "sha256": "1136b387f0d10094c802866a8c4577bdb4203a60738806da8b6a423ee27175fa",
+          "bytes": 461040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-melville/models/MV30-fictional-westdene-container-reuse-book-exchange-and-coffee-courtyard.glb",
+          "sha256": "7593fc8d83b37c431a481f3d7c249848a1f7f2cf56890b83ff393f2a443d715d",
+          "bytes": 347416,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "238-glenwood",
+      "file": "packs/238-glenwood.zip",
+      "source": "238-glenwood.zip",
+      "description": "Durban hillside verandah and apartment streets",
+      "validation": "30 exact native, 171/171 actual probes; 18 strict and 12 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1313014,
+      "sha256": "ce996a6997fc5fa011fdb72619f72608fc2e2c2f5251d96edd6bf235220ccfc7",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-glenwood/models/GW01-stepped-brick-and-plaster-low-retaining-wall-module.glb",
+          "sha256": "85e0a79659832183c4331d0bb6a0bcdf5617df82df433a78f6900ae4759f0ae6",
+          "bytes": 20904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW02-five-rise-concrete-and-dark-nosing-pedestrian-stair.glb",
+          "sha256": "e99e36cc95675625f53f52efc5f3072b850a151df1776fd3989a1f19095646b5",
+          "bytes": 8640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW03-berea-hillside-level-stair-landing-tile-strip.glb",
+          "sha256": "a765dd651175778732653004a3cda130ae9ff390831a56e28ad43c05a917e80e",
+          "bytes": 3588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW04-short-sloping-visual-paving-connector-with-side-returns.glb",
+          "sha256": "54620efdbd97a4457bb0275a94dad57eab940fbbde07ed29552041de61a3c000",
+          "bytes": 4300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW05-slender-local-metal-verandah-guard-infill.glb",
+          "sha256": "10879053d59cca344e463f70da0b9d6dd2cbb965bc2e3b6559c4bab3d588d823",
+          "bytes": 11524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW06-brick-planter-cap-terrace-boundary-with-soil-inset.glb",
+          "sha256": "3a545abff80ba31d9ad41b010794063da63707bc77b7a86779922baf4a9c7e3f",
+          "bytes": 6128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW07-open-geometric-breeze-block-screen-bay.glb",
+          "sha256": "05e5ce0dced51a23a63d19da7d47630c879d9ec431b6183cbe5126c35d65ab8b",
+          "bytes": 46064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW08-cream-plaster-bay-with-painted-steel-balustrade.glb",
+          "sha256": "ce70013ca57e49ee2a0b2b6236390eca4c03d15088fe97cf759d34e2f57804b7",
+          "bytes": 14772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW09-traditional-divided-sash-window-plaster-reveal.glb",
+          "sha256": "8438226704633d4f7c91d41e899c3d7989ced7877ecaecb704b7fc898e93e465",
+          "bytes": 8664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW10-broad-shaded-apartment-window-with-hood.glb",
+          "sha256": "209cec65f333a7d65ce0ce3255fc735a03d37c5b9e5a7fa05cfdb8c45fcb0459",
+          "bytes": 10828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW11-apartment-entry-colonnade-with-deep-sun-hood.glb",
+          "sha256": "ab22e800eb96af3127ae777ec0408ac5e9e3db5dfa9ce83a44e1031f72391324",
+          "bytes": 6128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW12-twin-column-converted-verandah-shop-awning-frontage.glb",
+          "sha256": "a254b2e8556938256a6375afa02f93a6eaa1e61f7b08dcfca4a76d28eaa79c5e",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW13-shared-entry-letterbox-bank-masonry-pedestal.glb",
+          "sha256": "1f76a1bc8b8b6a1dffa86576fa42a2238f6a36825d0d67b8fc780cbe6f003741",
+          "bytes": 18396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW14-communal-courtyard-shaded-backrest-seat.glb",
+          "sha256": "82959f1fee656901bbdbc0b71af0c89040c4f9ace95ade781c6f17b87c2a846e",
+          "bytes": 8288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW15-slender-framed-fabric-community-courtyard-shade.glb",
+          "sha256": "052bdca3ba733c3780d8a05631078e8c8e5ae559819568f2cd08f0abd8ac35c5",
+          "bytes": 14420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW16-shared-verandah-line-with-three-hanging-textiles.glb",
+          "sha256": "a82cf960fc5ace81dddbca439dae77420c75e563498a5bd2cfd37740f668de81",
+          "bytes": 13132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW17-broadleaf-coastal-terrace-foliage-specimen.glb",
+          "sha256": "4fcde26b9fd4362aa60369ee5ba70a5a11c9f1a4d6a6f33074846de3dc9cd24c",
+          "bytes": 45184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW18-strelitzia-inspired-broad-leaves-and-flower-accents.glb",
+          "sha256": "24d72aeeb075a6a078f6472dba891d69de056d902d1652ca84c4c4df24b19750",
+          "bytes": 68228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW19-mature-broad-canopy-street-shade-tree-stylisation.glb",
+          "sha256": "025a6fc4c28e91b83a0917b7a033fa650e48aa8dc676f25e4502c07a2a40101a",
+          "bytes": 56588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW20-flowering-shrub-brick-terrace-raised-planter.glb",
+          "sha256": "5fc153e20a3676dec6d8ef9d9f98c9bf7afce6aff72f995b893a08fbf1b194de",
+          "bytes": 137360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW21-tall-terracotta-container-with-coastal-foliage.glb",
+          "sha256": "a136780526d0581235e48b77838dadc4f7e05b10b7f3396c1ae81f84bee2e519",
+          "bytes": 89608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW22-narrow-verge-planting-strip-used-between-access-walks.glb",
+          "sha256": "ae9f23c1e0d53114683224edfea90ef2026c063a359d7decab27e7615e411b3e",
+          "bytes": 134828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW23-small-porch-potted-plant-table-and-lower-shelf.glb",
+          "sha256": "faa47e48ae1ed8c47c9a92ec65a03d51403dcb4b42a7f47327b198bd8d9a17f1",
+          "bytes": 141684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW24-abstract-community-building-name-and-notice-freestanding-sign.glb",
+          "sha256": "02b17dd73b4c6e67c86c4ec79141b1885bcbf072ac00015b33a46df2d946524d",
+          "bytes": 7596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW25-porch-lending-and-neighbourhood-shared-book-display.glb",
+          "sha256": "daa96f305da79baa564bcf569f8bb3e95256f26a91c60bd1d1f21eb1b8165490",
+          "bytes": 12632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW26-hillside-common-garden-low-ornamental-fence-frame.glb",
+          "sha256": "d44ce880826bcd1babe0670a2270dfcf2082559781ed3853b4bd451d443a37ae",
+          "bytes": 18148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW27-masonry-garden-low-seating-ledge-with-timber-top.glb",
+          "sha256": "5b4321886eb00a8568471cd88a0cdb7078eceaaf7fcc22fc704da29d49daeb73",
+          "bytes": 6468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW28-public-path-landing-with-narrow-decorative-drainage-strips.glb",
+          "sha256": "fc14aa9474ebfcfc50a33828fbe7e3e5cc0a6866c38f7570e3c675d56d79dc68",
+          "bytes": 11144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW29-fictional-glenwood-deep-verandah-apartment-frontage-and-terrace-stairs-study.glb",
+          "sha256": "366faac10193e5f82d3c15b71e11446f6e1b2e97ee69c6a70689dc9ea0cbe598",
+          "bytes": 787472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-glenwood/models/GW30-fictional-berea-shared-courtyard-and-raised-converted-verandah-street-study.glb",
+          "sha256": "438e6f258eb532f091b4ffb179989c2a672976b1dc402b91655eeeb306edab3f",
+          "bytes": 676932,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "239-pmb-civic-market",
+      "file": "packs/239-pmb-civic-market.zip",
+      "source": "239-pmb-civic-market.zip",
+      "description": "Pietermaritzburg civic-market street and heritage",
+      "validation": "30 exact native, 168/168 actual probes; 25 strict and 5 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 904418,
+      "sha256": "126ff9617f4353cafdaba4d47764b45dbf0a473eb426c5f50067638d86a93925",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave31-pmb/models/PM01-sandstone-banded-red-brick-civic-arch-portal.glb",
+          "sha256": "88a16733b2cab924672bed610c7682bdc95aaab14d983efbfb3aace0bdea4ce5",
+          "bytes": 15112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM02-painted-cast-iron-shop-verandah-column.glb",
+          "sha256": "47a607d37383bc084876fee55f2c57912086c83742adf7a176f526218d69658c",
+          "bytes": 9296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM03-stepped-sandstone-cap-civic-pilaster.glb",
+          "sha256": "dd21daabcf1819c5b17b472cd2ae99369212125275cfa642193886a0e0857e01",
+          "bytes": 3924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM04-projecting-sandstone-tiered-cornice.glb",
+          "sha256": "956349ba4ff947f6926ad623fbb45777b8bdbcbb7417f55af9ea2e70333350ff",
+          "bytes": 3232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM05-stepped-flemish-revival-inspired-brick-gable.glb",
+          "sha256": "5588ba4d034935a4abd8d5694ad0b67082a1aaf0f8a2091f99fc2b14e4680d63",
+          "bytes": 14900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM06-tall-arched-civic-sash-opening.glb",
+          "sha256": "60bffbb70fb57e8e9c55b59119808f9acfd4c873701865081289e44b909a75fc",
+          "bytes": 19824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM07-rectangular-upper-shop-paired-sash-module.glb",
+          "sha256": "17816c31c60da21c1412c1e05840e49db1b0745c7ff3eddadd2abb77a331000d",
+          "bytes": 8320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM08-victorian-civic-clock-face-with-original-dial.glb",
+          "sha256": "fae45533e3ea7dda442046fe4e8f91f5a748d08a97375eefda5a8e5617b9b93b",
+          "bytes": 22196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM09-striped-shop-shade-verandah-with-columns.glb",
+          "sha256": "d1705cbf01b0937d9418a6f08d479a22a56b34c2df658fd7c7801fa7e537bfe8",
+          "bytes": 26172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM10-two-storey-red-brick-public-civic-arch-frontage-bay.glb",
+          "sha256": "3e3aba97deb619e8cd4c8aa3403bff7d3885f1c679e1e563426ab341759a2384",
+          "bytes": 55276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM11-two-storey-plaster-shopfront-open-entry-bay.glb",
+          "sha256": "b91066af06ad0a61ea2314464015e138b80b70ce01c3859292458efa5b21ccb0",
+          "bytes": 31772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM12-recessed-timber-shop-window-pair-with-walking-opening.glb",
+          "sha256": "7644fc8ee35f17616e2029cce68f4519478f78d0a3dc74fa2a337858e97b0527",
+          "bytes": 13004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM13-three-metre-setts-and-stone-curb-pedestrian-slab.glb",
+          "sha256": "ec4beb0c6cf016f297787f28bd1adab4aa696083c1dd3a4084545d204bb626ba",
+          "bytes": 10432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM14-low-flush-ramp-from-street-to-raised-heritage-footway.glb",
+          "sha256": "07b51bcb1e99824c48fed0596ad4435c28a374347ee22c3f06a808cbe2f4a871",
+          "bytes": 1704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM15-civic-pedestrian-history-interpretation-board-abstract-labels.glb",
+          "sha256": "aa3a3271c19ab65b4dcca25debc66bb4473224413b8daa90cb10d5412e58f718",
+          "bytes": 8312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM16-small-public-wayfinding-fingerpost-fictional-markings.glb",
+          "sha256": "fbab03f87b7b07a789f1920896af3d8820855a5775a5d8fb18f279d8324f9279",
+          "bytes": 9212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM17-cast-iron-and-timber-public-waiting-bench.glb",
+          "sha256": "bf7f5bc70bc8157ae0fd4296ea683870b3a246104a2d453c7d12b53371bf121c",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM18-low-stone-public-gathering-seat.glb",
+          "sha256": "d9a2e14ba0a92c6fe9c152d26328c0b603eb6425fa27e226426723a1be45e958",
+          "bytes": 3608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM19-decorative-civic-streetscape-cast-iron-bollard.glb",
+          "sha256": "9125d563416ed79ea4c7a4600d9bbfa96bf04f34760fe57d9eb91d7b5e5d0fa9",
+          "bytes": 12124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM20-brick-plinth-paired-planter-and-broad-foliage.glb",
+          "sha256": "801bba9f9fcf4cc6587b00100ce139c47e2d7b7f777f5a5ad59c32b4413151cc",
+          "bytes": 19036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM21-tall-period-inspired-pedestrian-lamp-visual-only.glb",
+          "sha256": "cec5df467c5f4f896ff4017bdfe4fd20cf7e798cd161db5d2360e8742d54d81d",
+          "bytes": 13032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM22-stackable-open-fruit-crate-with-original-produce.glb",
+          "sha256": "bd7f4864a8c922c0ba381f3c156c3738f64f87479ee46a2abd124b9d0fd2c845",
+          "bytes": 63980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM23-market-produce-display-table-with-removable-crate-look.glb",
+          "sha256": "f7ea72bd3dc185691560ef9338995409798a0a5be17482578145ddc8b03904cc",
+          "bytes": 191528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM24-contemporary-book-and-stationery-street-table.glb",
+          "sha256": "20157d609fa9f8ec8a8e5154e4c089f38e17879390dff2e69bd29204c361702b",
+          "bytes": 11556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM25-compact-teal-market-stall-canopy-with-four-visible-posts.glb",
+          "sha256": "23fa9579089f561f036c3689cbe40e9e96c98dc72effbf77a01e237f96ee8e47",
+          "bytes": 9032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM26-fictional-market-a-frame-menu-and-information-board.glb",
+          "sha256": "cd617824bc8d410031c49b53d60562304ec8d07c8776c05c1778ff3b8c713114",
+          "bytes": 7588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM27-pedestrian-waste-bin-period-street-edge.glb",
+          "sha256": "3d2121d8cc20598af1c492e8b44240893c00b0f3de1c6f04ef074b98d8a2d1e6",
+          "bytes": 11052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM28-low-timber-produce-trolley-visual-stationary.glb",
+          "sha256": "c7b2b2f6a8c0e0b69540419ab0e02164c3240edfae9065e9f9b7ee48882517eb",
+          "bytes": 12272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM29-fictional-pietermaritzburg-civic-red-brick-covered-pedestrian-arcade-study.glb",
+          "sha256": "57f61dc5a0ad121744ddffe4122a16e546991b961e30502efc2b77705e3ceaa0",
+          "bytes": 357256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave31-pmb/models/PM30-fictional-maritzburg-pedestrian-market-shop-arcades-study.glb",
+          "sha256": "2020798d044e9417938650a9d55a00715c6292967aaa1235f4e1647a3c9a73ff",
+          "bytes": 467796,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 7543,
+  "glbTotal": 7723,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
