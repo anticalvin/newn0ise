@@ -51543,9 +51543,981 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "246-fictional-warehouse-loft",
+      "file": "packs/246-fictional-warehouse-loft.zip",
+      "source": "246-fictional-warehouse-loft.zip",
+      "description": "Original fictional industrial loft and multi-floor narrative scenery",
+      "validation": "22 exact native, 80/80 actual probes; 22 strict and 0 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1294618,
+      "sha256": "9dc245ed4ebe81f9d6e6435b3618285692053b70e0645df28591044600d3947c",
+      "files": 106,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "sa-story32-warehouse/models/WH01-painted-factory-brick-wall-patched-limewash.glb",
+          "sha256": "f951af7e8a43853e579248ceda2ca693abcb84894be65fa4b3ef996e502d5220",
+          "bytes": 154152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH02-tall-steel-grid-window-sill.glb",
+          "sha256": "f35318c238a0834fa6d088c0a598340b4bb6426a5fa42237327bce59a603e2b8",
+          "bytes": 9752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH03-factory-i-steel-post.glb",
+          "sha256": "2a8ce8ba200120106e7b49c23c286c61b63a21f0ccbb55e4554ee12dd5603672",
+          "bytes": 5052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH04-steel-sawtooth-inspired-gable-truss-span.glb",
+          "sha256": "3723e770d90e4d82f564785516f20dd2f711e42c0d988a89963ae21d41641ab7",
+          "bytes": 15820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH05-mezzanine-guardrail-upright-panel.glb",
+          "sha256": "e2479f15fda623ed604638c73530be0685c09f6bddf542ec14c515e24330be7d",
+          "bytes": 9724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH06-mezzanine-stair-with-dual-handrail.glb",
+          "sha256": "a1398ebe39c1bdb6ff411c481a2f8e4fb533cd1b1c42f1ab53dc270f047a0e5f",
+          "bytes": 37276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH07-mezzanine-concrete-steel-deck-segment.glb",
+          "sha256": "1c66b2757b64e640296b9bd75a25bd6b88f3d792c41cfc9aa8b03e5e93fc3375",
+          "bytes": 6812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH08-violet-scenic-tube-canopy-suspended-accent.glb",
+          "sha256": "3ce3711f248e7fc227384b184661cb8d8af7214706a8b3f3e1cc4def49ce84f9",
+          "bytes": 4320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH09-amber-capped-industrial-decorative-sconce.glb",
+          "sha256": "0cfe6e5426a12333ee2e0030f950edd97ec43ae71c5f090ee7d56f1c146945d0",
+          "bytes": 12164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH10-heavy-timber-shared-workshop-table.glb",
+          "sha256": "ac2b2562ce13d29cac17c9755a909a72f47533d479eca746430d0ddb26df8593",
+          "bytes": 5772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH11-padded-workshop-meeting-chair.glb",
+          "sha256": "536ff507892f201fac981f28de9d512b1487833de9ba53297411b9d1fcc682d8",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH12-four-tier-industrial-shelf-empty.glb",
+          "sha256": "4cf123d3e626cfe615c09e0ed5b002895978a05806d43356ec3335971dc38930",
+          "bytes": 7220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH13-ordinary-reclaimed-slatted-crate.glb",
+          "sha256": "8c6af93acf82040341aa5db902a5945e3651ca2dc53680e113a190341267df63",
+          "bytes": 6852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH14-large-ordinary-timber-transit-crate.glb",
+          "sha256": "cafe97eab32c2d7f0fbc716b4b9655b46bd6f3ca56f570e2b902c5602b0b21df",
+          "bytes": 6848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH15-opaque-fictional-story-package-sealed-prop.glb",
+          "sha256": "32740e8ed1732297bc1672185ea630f66fafb0a3e39ed19b26e9b6ce6f3cda12",
+          "bytes": 5944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH16-two-nondescript-sealed-fictional-story-tokens-tabletop.glb",
+          "sha256": "bdb94922b37ca5916fc9d7095e1f7c80c3bcccec27c6ebf50104e62340cab241",
+          "bytes": 11880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH17-weathered-common-workshop-waste-receptacle.glb",
+          "sha256": "d393c1cd776fd0ca4df8070cf7f1f8b8a64385412249f62d3acaba9a96ca0708",
+          "bytes": 18388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH18-reclaimed-charcoal-lounge-seat.glb",
+          "sha256": "469b64fa33ee24ac5a6919741bdfa62650f28c8f2f655553a567755e4a56d1cb",
+          "bytes": 4328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH19-workshop-notice-and-paperwork-display-prop.glb",
+          "sha256": "83bf760a1f2ac8798fecb4b873481023326684f7959c6133bc07e81f0eae83c6",
+          "bytes": 6868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH20-worn-timber-floor-pallet-static.glb",
+          "sha256": "716a1f85ebcfabff252495984ab0fbe1219ebb2e85e4a2287d617f836eed99bb",
+          "bytes": 8640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH21-fictional-brick-industrial-loft-complete-exterior.glb",
+          "sha256": "cc0c1c7a3919ee9e826dca66f05de7fcebc27c6ac2a54566a0089c7577b7a86a",
+          "bytes": 2897420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-warehouse/models/WH22-fictional-violet-industrial-story-loft-two-level-furnished-cutaway.glb",
+          "sha256": "7e43b274e52a619d6a0d39550bf7c9e4da68da233c89d2e66d76fd47d93139cf",
+          "bytes": 1799428,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "247-fictional-split-level-house",
+      "file": "packs/247-fictional-split-level-house.zip",
+      "source": "247-fictional-split-level-house.zip",
+      "description": "Cape-inspired fictional split-level period house scene",
+      "validation": "23 exact native, 58/58 actual probes; 15 strict and 8 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1325180,
+      "sha256": "9df0f9663fdfb71a811282fcda3acbedcf47463ed71a2142904ced83a83e7529",
+      "files": 114,
+      "glbCount": 23,
+      "glbs": [
+        {
+          "member": "sa-story32-house/models/RH01-period-iron-gate.glb",
+          "sha256": "a53174c096f7b822664d9e1e979d33a1a0dcc1e89ecd8f23064bd95d5d729e4f",
+          "bytes": 33624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH02-low-plaster-and-iron-boundary.glb",
+          "sha256": "1362de5b7314220c0befd81f6e9e67b04089f1e185899d428ac0a09aa10a4598",
+          "bytes": 35796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH03-panelled-stoep-door.glb",
+          "sha256": "e464e9bc7a99fcc34132e1ba6863aff07497adeaf1555ca9d7f3f8790d8a3c99",
+          "bytes": 17420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH04-deep-timber-sash-window.glb",
+          "sha256": "9c38be1cf32d8ac2d06a7056a26224934b346ea205fa18f9be8807b9362fe3ad",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH05-weathered-brick-air-grille.glb",
+          "sha256": "3862905850a593001ce46c6e28e3a43eacbb35351398dd329d29e93c6acb9629",
+          "bytes": 6468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH06-period-layered-window-lintel.glb",
+          "sha256": "99a8ae44cdbf00a48e5c9bfb866d519a1830cf47a366eabe3f7b546e995771bb",
+          "bytes": 3588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH07-timber-stoep-post.glb",
+          "sha256": "e5cda17d673b75716220adb18c9b11fea3f897795efad50e583b0390b066c4db",
+          "bytes": 3588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH08-ridged-zinc-verandah-canopy.glb",
+          "sha256": "4bb4c774209fa43065ba73f50a8f252ce2f589a6f75bbcf795839c1617c0a4d5",
+          "bytes": 36008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH09-three-seat-lived-in-sofa.glb",
+          "sha256": "26762553a3028a66ad8718f6da2dc3da2a55411db7e3b326e0eceace8b50b50e",
+          "bytes": 15736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH10-wooden-sideboard.glb",
+          "sha256": "29d64b5d4e6e09cd7a4c8f4bf9d7f578c26d87824175851f3d703ad2b934dd10",
+          "bytes": 10420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH11-heavy-dining-table.glb",
+          "sha256": "fc39fb326f786d2af59ad31c114682fa72d18246935a40423499916fb97bb83d",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH12-utility-stool.glb",
+          "sha256": "18fec95947af27d2abd762d4e35db1929d6bf979e29e97055c026330dbc50701",
+          "bytes": 7728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH13-double-bed-with-quilts.glb",
+          "sha256": "5c13b87852d534c9306af3964988c65762045045c70a5e45e244551d80e05e71",
+          "bytes": 9736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH14-woven-geometric-rug.glb",
+          "sha256": "3785ba06b9dffe78ce8edaf6b82ca12a7a18b8de4f9fa2e97c73d1d69fade5a4",
+          "bytes": 7920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH15-slatted-crate.glb",
+          "sha256": "bf6bacc0dbfb60135d9e4254823fd70e6a04f72ca2d8dd98476028cd7adc050a",
+          "bytes": 7548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH16-sealed-neutral-story-parcel.glb",
+          "sha256": "831da4ad76c3a6e997406542ed23290f29304e9467bcf6c867bdac467e52f97b",
+          "bytes": 4684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH17-broad-leaf-ornamental-potted-plant.glb",
+          "sha256": "571e2a0e7f9c1e03d91e9a3055899e18ee298aef04d8fedd5fb08fbe89556b70",
+          "bytes": 85808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH18-violet-decorative-light-strip.glb",
+          "sha256": "9dd6b8313546441f339477b946ae5c78b7362eae8b0846d182af5c71d174a3d8",
+          "bytes": 4692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH19-mauve-display-backdrop-panel.glb",
+          "sha256": "8b9367e10dc13c9496c23fe85aaae9d68394f5f96f28ae7b44fc4810610add10",
+          "bytes": 5024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH20-rear-laundry-line.glb",
+          "sha256": "461cacfb1b995c0ee79ab4fe7e8f06f02ecc286d6f50c002d5d5b07151de2a95",
+          "bytes": 23320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH21-split-level-rowhouse-furnished-sectional-study.glb",
+          "sha256": "95d6cf6492bfdfef350e081e6ee94a06ade48f34d97e767b2e139a29cbbf58b1",
+          "bytes": 874120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH22-split-level-period-rowhouse-street-envelope.glb",
+          "sha256": "409174ff1925a23da57a632773d2d46e9fc8e26f78684382eaf407df26449329",
+          "bytes": 891400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-house/models/RH23-lower-room-ornamental-gallery-and-furnished-set.glb",
+          "sha256": "dd78e96cc4a883175c4f2b5ef73dd282b132122d59a06d779635ba5114fc3397",
+          "bytes": 417328,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "248-fictional-city-conversion",
+      "file": "packs/248-fictional-city-conversion.zip",
+      "source": "248-fictional-city-conversion.zip",
+      "description": "Johannesburg-inspired fictional multi-storey conversion",
+      "validation": "22 exact native, 136/136 actual probes; 13 strict and 9 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1404110,
+      "sha256": "4a120f496942712b170e0ab5e9212c07172a05fd2d36184c4b23dc56086ebd41",
+      "files": 106,
+      "glbCount": 22,
+      "glbs": [
+        {
+          "member": "sa-story32-jozi/models/JX01-facebrick-workshop-bay.glb",
+          "sha256": "77786246eaaa7b255cbdef95c6ca349f751eeb5edee68888680d0e9c3cae4223",
+          "bytes": 119176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX02-weathered-two-tone-service-wall.glb",
+          "sha256": "0190d833cb61f29f04b92342f5168dc34a91a500971da58d9a3a4c5ab541de59",
+          "bytes": 9384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX03-frosted-steel-industrial-glazing.glb",
+          "sha256": "b559b8283cbe86e50fa0e2d5283304403dcc64c107c6f8ada1e988cd80595845",
+          "bytes": 7596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX04-upper-landing-balustrade.glb",
+          "sha256": "abd4081f00b79b2b4f669eea015f4d49eb69f0101d31bc18e8bfefacf2d62010",
+          "bytes": 4684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX05-salvaged-long-work-table.glb",
+          "sha256": "2ccb0d476c1594139cdd0c2e220e3ed79416a8b0f07ee1dc7cfc512fbf6f3fe5",
+          "bytes": 9752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX06-compact-steel-framed-writing-table.glb",
+          "sha256": "976c2cd224a9fa07f584e1dc0a14acab04437c826537aaeff41d0ba1ec427912",
+          "bytes": 9376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX07-patinated-visitor-chair.glb",
+          "sha256": "60794de903d54cf242d42dabab77df737b11830ea3ebca708526abeaf54917ab",
+          "bytes": 8320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX08-aged-open-archive-shelving.glb",
+          "sha256": "8727039889510fa99d5445c0c50c6fe68d3538e8428f9012236a30cce1ca434d",
+          "bytes": 9376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX09-cushioned-salvage-settee.glb",
+          "sha256": "62c86c5e65c59b80c5b3577355ddd6eb12ba8e9e7fa83b074f6ce64ec273d1f4",
+          "bytes": 10480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX10-opaque-sculpted-story-parcel.glb",
+          "sha256": "b46d71c07fc377c775cd498cdf0b42854c4c263125b7efb1e7527592aa4397a0",
+          "bytes": 5720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX11-three-ornamental-sealed-parcels.glb",
+          "sha256": "d572a9bb9bae6bd2ce7373af3e3302fedd4a09759ec125b7f777213cb58d9d78",
+          "bytes": 14748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX12-bronze-violet-ceramic-foliage-sculpture.glb",
+          "sha256": "c846825493e7e41bed39ac6d20376cb595228710d63bd1682f3b10ce62e6800f",
+          "bytes": 97740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX13-small-ornamental-lilac-plinth-bowl.glb",
+          "sha256": "72dca7f3af42882638153b51b8de9c5931505b7df2bfc4538270c61273b8fa14",
+          "bytes": 97740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX14-three-ornament-bowls-on-a-decorative-display-plinth.glb",
+          "sha256": "00ff8f02b837eeefc58734a086d549f8675f828c08a20d21abc237bf6d2c5988",
+          "bytes": 289120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX15-violet-decorative-wall-light.glb",
+          "sha256": "e73a457aeb0369d4e07afc8374ad8337ce29841f300157c14c850f9079329def",
+          "bytes": 3992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX16-ochre-glazed-pedestal-lamp.glb",
+          "sha256": "74efa7755561d5ff5a5f8011f086e9f0ca34ce04b39a0d168ecb1277a686e63d",
+          "bytes": 15408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX17-dented-steel-and-paper-waste-basket.glb",
+          "sha256": "98cf3200ba4a70ab9508fa8a435f86011bdc8584c136313306d1f99948d40d12",
+          "bytes": 22484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX18-mismatched-old-filing-cabinet.glb",
+          "sha256": "147be61b77379216efc6bdd1988da2e86d6df20dcf7b84b235f18415edbfe303",
+          "bytes": 6876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX19-fictional-graphic-wall-panel.glb",
+          "sha256": "9e3e7876693e939e2b092e1f306ab2c0451e3f39f0bd5634485d2bed91952e05",
+          "bytes": 11848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX20-open-sixteen-step-structural-stair.glb",
+          "sha256": "39ada0cbbccd35826a471490e4a192e717c2cc4f9887a8606af1c72bb1e510e3",
+          "bytes": 29480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX21-study-a-jozi-facebrick-service-conversion.glb",
+          "sha256": "a608c7881225fb316bbc12840f135a38c246f13d0c90a5df4551b0174e822880",
+          "bytes": 1486128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-jozi/models/JX22-study-b-jozi-weathered-office-gallery.glb",
+          "sha256": "2e38208d212fb5a491f26e6338b74436d485e73bcc355815708acb4e5cb48b09",
+          "bytes": 1463760,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "249-fictional-coastal-conversion",
+      "file": "packs/249-fictional-coastal-conversion.zip",
+      "source": "249-fictional-coastal-conversion.zip",
+      "description": "Durban-inspired fictional multi-storey service conversion",
+      "validation": "20 exact native, 261/261 actual probes; 19 strict and 1 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 794092,
+      "sha256": "6cdb0027ffa01155f2a9f3d9db4291eba2e40f19dbcaceddc121c2a94501debe",
+      "files": 98,
+      "glbCount": 20,
+      "glbs": [
+        {
+          "member": "sa-story32-durban/models/DT01-salt-weathered-plaster-bay.glb",
+          "sha256": "806c9de1e314d99f81f2f4fab7a885a463f90c651666359e48c7348ae7224cc7",
+          "bytes": 28424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT02-geometric-breeze-block-bay.glb",
+          "sha256": "6ec19f8930e5b0f7f4c0b437ca5a117576d91b750b8b9895a0d66a56e6f2fbfe",
+          "bytes": 34200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT03-aqua-gallery-safety-rail.glb",
+          "sha256": "a7164f8e9fcce03ea18c82ba2a12e1605989b4929e9f10d9ecd7764e1bd50982",
+          "bytes": 15856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT04-sixteen-tread-staircase-with-handrails.glb",
+          "sha256": "f08e1c6ca6271425284706c37470e4c1f009b41f30fafcb860389602feeb77e1",
+          "bytes": 36468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT05-old-mosaic-shop-counter.glb",
+          "sha256": "18f5ee74369eb40f350ad3f13aab96edc4c021ed6ea11e1bae76b783608129f7",
+          "bytes": 11908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT06-metal-display-shelf.glb",
+          "sha256": "a49d149560ce039e5b03b2be3056aadee104039a443868cda080f322013281c5",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT07-closed-ordinary-delivery-carton.glb",
+          "sha256": "71e6d0a34d1ecdf73cad4b0cfa960fc66d8128f6d5a89639f7397e5c98519d7e",
+          "bytes": 5052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT08-abstract-pale-sealed-story-parcel.glb",
+          "sha256": "2542972dbbdea8042646572100c585249f6e133e1e836da686a5740ebff36992",
+          "bytes": 10112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT09-round-ceramic-game-marker.glb",
+          "sha256": "09b6efa7160ae5b011ab7ab16ac49be26dc643baae51f856c7ffa87aeb5349df",
+          "bytes": 15880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT10-painted-waiting-bench.glb",
+          "sha256": "a818b4f0beca49719ef31809f15cacabda3f88a6f7482d88eaa180ee67203f7e",
+          "bytes": 7208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT11-repainted-two-door-cabinet.glb",
+          "sha256": "a456f5c6da7f03be9f194229b9671e537d3f16444904235e7de846ccd5dd664b",
+          "bytes": 7212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT12-repair-cafe-circular-stool.glb",
+          "sha256": "8f17984b3fff3e0842335f6451d1244c6e2a512737e1d8c84683e5eacdc18b45",
+          "bytes": 17492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT13-violet-theatrical-fixture-visual-only.glb",
+          "sha256": "0d66577ccffa429f3ead56740446b95dd3674a00ade463f5843d2edffabf96e0",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT14-broad-leaf-ornamental-planter.glb",
+          "sha256": "b991b597790aabb57c1611bddc7279fb77e85d2ded4e2d32cce7486b0653b786",
+          "bytes": 57620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT15-coral-canopy-threshold.glb",
+          "sha256": "5e91e5bafd61e2b3a8163e77a4b6f2d069d665d000ba93717fffccc18ffcaeab",
+          "bytes": 4272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT16-worn-ordinary-work-table.glb",
+          "sha256": "4ffb75e22c784f5c969a11f956378cbe14ad9c4ff6d40fb1bb3c0bd2b83a15e2",
+          "bytes": 5048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT17-closed-painted-drum-visual-only.glb",
+          "sha256": "d930241dd652a600912704ee30ee611cf406ab26982c499d06c747b1a6913730",
+          "bytes": 29372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT18-community-notices-abstract-graphic-panel.glb",
+          "sha256": "b50a35e7b180192b0b7c1a74b505919bb3543ee2e2b6d0ee9cf62557e433cbe0",
+          "bytes": 7584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT19-tide-rooms-former-retail-daylight-cutaway.glb",
+          "sha256": "18a72363e71253eb49c699ac7cf61cdcc898a754e01a213c6fb87a4ca9e2ffb7",
+          "bytes": 799072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-durban/models/DT20-tide-rooms-violet-stage-dressing-cutaway.glb",
+          "sha256": "95ecba38d0052270fd7cfc1380959c39b55e64be7758c43ee1762a0c7d7597be",
+          "bytes": 831316,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "250-violet-room-art",
+      "file": "packs/250-violet-room-art.zip",
+      "source": "250-violet-room-art.zip",
+      "description": "Generic violet ornamental foliage and light-shell visual art",
+      "validation": "30 exact native, 63/63 actual probes; 15 strict and 15 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2469143,
+      "sha256": "1d045346878b54c24e1c18206353d300c5eeb6f1d48f2e8f75b1ccf441543ca7",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-story32-violet/models/VR01-oval-leaf-clay-vessel.glb",
+          "sha256": "62c04d75af5b1bb1b105caa23895e301069b47b0eb4df460c0fc6b530e24e981",
+          "bytes": 81108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR02-broad-oval-leaf-slate-vessel.glb",
+          "sha256": "f2898ede72676f2381c33e9fcddf5dff442fb0536765a9134884e1eac8b4a97e",
+          "bytes": 62672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR03-fern-chalk-glazed-vessel.glb",
+          "sha256": "14a5fdc42eb4e8236634670ee2f703e967ea7fbdc3b310639558eacd4cea13f0",
+          "bytes": 407380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR04-compact-fern-terracotta-bowl.glb",
+          "sha256": "14f3ae5f20c29b8e9bfab618808a122a9d3a8130b61166eea33c4d3d9f66257e",
+          "bytes": 398164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR05-tall-blade-foliage-concrete-cube.glb",
+          "sha256": "6127a0b40658446630ddbd83fa6cdf1601ed9e28ca495c46b3bf5766092ff71c",
+          "bytes": 78084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR06-small-upright-blade-foliage-ash-vessel.glb",
+          "sha256": "3727f5f8414cf21480ade6eecf702d0532a4d484a7b0786b4caeb1a199e1a01c",
+          "bytes": 96524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR07-rosette-olive-ceramic-pot.glb",
+          "sha256": "58cc1f8a82fefb956d390dbf8a0609ab4ef3860a69fd25ab758deac4a075b8eb",
+          "bytes": 77336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR08-rosette-square-sandstone-planter.glb",
+          "sha256": "759189ebad7d38c4df390857f6b8534a1db39d947ca2267d77e305f6668e43b1",
+          "bytes": 68068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR09-deep-green-broad-foliage-tall-clay.glb",
+          "sha256": "04da0dcc58e94484ff6d41932cc680b2a042cc8cb9d01f684a4ab10ea88492fe",
+          "bytes": 81108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR10-gallery-fern-black-tapered-bowl.glb",
+          "sha256": "9cabc536620af8613df3ba1ad3f2658b7a7c916b482d54706e404a548be9c57e",
+          "bytes": 398264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR11-reedlike-ornamental-foliage-violet-planter.glb",
+          "sha256": "1ebec976d7556b25be52bba72cf6f97d57e8541bf7a4d41cab269725c728d301",
+          "bytes": 78088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR12-blue-green-rosette-in-tiny-pale-bowl.glb",
+          "sha256": "fef55f311002e92a1eb62185362e71f49f4d056f295aa21653808f1d1fa9d45f",
+          "bytes": 86504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR13-reclaimed-timber-gallery-bench.glb",
+          "sha256": "88c2362b7c42d2ccfd2d9ea9080cb9ca2ce8c06534f81a1f4cd9fbaa15ac0290",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR14-broad-zinc-showcase-table.glb",
+          "sha256": "6090c30a5464b55261c2de4cf96d46907ca8c696c20f36efd4150fb58b1fc0fa",
+          "bytes": 5764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR15-narrow-pale-reception-side-table.glb",
+          "sha256": "d6a511dc4e3768df046dd5f02f3cfc5ce0d6fe24b633f785a95e17c806b16861",
+          "bytes": 5732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR16-two-level-display-stand.glb",
+          "sha256": "2d3b9777e982f1a7da3ea2ea79384b7106528fc8c742bca6ab57263ffcddfc45",
+          "bytes": 6844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR17-silver-rim-decorative-display-tray.glb",
+          "sha256": "126aca4f66740b5a19203802435ac7eebd11a65f735fcc73a9484e8ad264c37c",
+          "bytes": 4676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR18-clay-colour-rectangular-trinket-tray.glb",
+          "sha256": "7428d12a8978017b3ba505c54a2e995ed928ed7dbe0bd8fea3ba99179fd1df9f",
+          "bytes": 4672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR19-long-slate-art-prop-shelf-tray.glb",
+          "sha256": "897693fccea3832df35c2538628c6e8b015031213c1cef198a2fab94d52cbe30",
+          "bytes": 4676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR20-violet-twin-bar-ceiling-scenic-shell.glb",
+          "sha256": "8259782245a3f81a737b36a540e37c1d530c040a5b98d123e15cbee53842b80a",
+          "bytes": 8428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR21-rose-violet-segmented-ceiling-scenic-shell.glb",
+          "sha256": "5da49a2f06f7e373e8f7d959cbe5701b1a590d520d36c4863f8da094830ba262",
+          "bytes": 7224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR22-lilac-frosted-rectangle-ceiling-scenic-shell.glb",
+          "sha256": "d4ff6dc326c1d9106a7a4c775b5b31e7f112996385c63b0a091003fbab20f4b7",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR23-wide-purple-accent-ceiling-scenic-shell.glb",
+          "sha256": "7fcdb689f578ab2068e3a4aa76edcf2d550017842a26ead9f67033727e06a4be",
+          "bytes": 5756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR24-weathered-wood-scenic-box.glb",
+          "sha256": "1b459ffba787c40b46f6fce243b7a622413373308be8c7e758dc99f258bb6adc",
+          "bytes": 6852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR25-two-stacked-patinated-display-boxes.glb",
+          "sha256": "8fc54fd98485fa5522cdaedf3cac6c13fce68c24c0fc03e1574c07bd6852bf5a",
+          "bytes": 12264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR26-scuffed-violet-wall-cabinet-closed.glb",
+          "sha256": "1255b03fd816d8d4607b423493b43d5179770ddd3eba0f057a670e230440cbfc",
+          "bytes": 6480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR27-decorative-wheeled-platform-plinth.glb",
+          "sha256": "e4a4ad03434cde8d1e4de55a452b16344275d3011f6aab58ac62a6be5e1d7bd8",
+          "bytes": 8888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR28-framed-gradient-purple-graphic-wall-panel.glb",
+          "sha256": "b99cab6f781118d7c5e19be5173d6fad7324bc547db7b2c20da1f9263b0be395",
+          "bytes": 10100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR29-ornamental-violet-theatrical-rows-display-study.glb",
+          "sha256": "8f24f2231be50f9f59b7aeb113df0e49f1188199a6ea513a31820106005463e4",
+          "bytes": 2077612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-violet/models/VR30-lilac-gallery-rows-and-reclaimed-display-furniture-study.glb",
+          "sha256": "1db112ccc092b4b55a176cb1281d5f89e90d969074b321e6be57f322e29b1eca",
+          "bytes": 1741288,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "251-story-set-dressing",
+      "file": "packs/251-story-set-dressing.zip",
+      "source": "251-story-set-dressing.zip",
+      "description": "Neutral abstract story objects and weathered visual set dressing",
+      "validation": "30 exact native, 76/76 actual probes; 28 strict and 2 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 559902,
+      "sha256": "d24b849f03111cb721c2e86e7054129ab6f429ab3e9de04b03329aafa5192f2c",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-story32-dressing/models/SD01-ivory-rounded-scenic-parcel.glb",
+          "sha256": "c36418e791c28babbff7a3a6400a0c3c5ee5cdc66be269f458a3f712f74ce720",
+          "bytes": 5536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD02-cream-irregular-scenic-parcel.glb",
+          "sha256": "3a504f2102765ecdc822eaf018fd8f2211ace77dba786887f6565457e385c0fd",
+          "bytes": 6336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD03-chalk-low-scenic-parcel.glb",
+          "sha256": "7cae3acd476b0095cef5ba0082a1b2d7bbe4f955aa3827bd38d52047a856a2f8",
+          "bytes": 5492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD04-pale-grey-square-scenic-parcel.glb",
+          "sha256": "7f69c9d826802aeac81fc45538e40f22a1b4b2cd4ed00ba828bedcd6aa4398c9",
+          "bytes": 5396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD05-folded-white-paper-sculpture.glb",
+          "sha256": "58164391a2c236af186babff7a5d4b72a5e33f1d5c47f731a2ce34cbd8c9e167",
+          "bytes": 5244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD06-kraft-paper-scenic-sack.glb",
+          "sha256": "68f6a9b0a69c2399c419246ecb26a1bde05968f2718d2dc0b24cfd5f96c5b106",
+          "bytes": 6336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD07-tall-pale-theatrical-prop-bag.glb",
+          "sha256": "36d84d54090274b750d8ea404fdcf8153f62c2df84daef35a42f793461c9bca0",
+          "bytes": 5440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD08-crushed-paper-scenic-bundle.glb",
+          "sha256": "b65bf6e69ab8df1aa502ca76a8dde2fd4fe40f7bb97f77cc078d12700867ef15",
+          "bytes": 5256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD09-small-closed-timber-crate.glb",
+          "sha256": "aaa889f6d97192043ebc288cdcc9bfdc3b90b0aa98b9dde41d7d882a2e73195d",
+          "bytes": 17184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD10-wide-scarred-timber-trunk.glb",
+          "sha256": "f5811e6dba8e104cf57696ef8ba702345cd4000c96954b5e25986cc093270d34",
+          "bytes": 17184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD11-faded-blue-closed-box.glb",
+          "sha256": "2067a8d35a14f19498b321df9262e6bd7cffcbd1d799cdc3f56da53ad69022c2",
+          "bytes": 17184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD12-closed-olive-storage-chest.glb",
+          "sha256": "3e78a167dc6c17e26107aba5788b0d1140ec50c5c9582965f47781c12a7120db",
+          "bytes": 17188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD13-plain-small-kraft-carton.glb",
+          "sha256": "13ae9e0dccc49cb515b07f110fff7baf22386788061b3d9ac25e90009fbd7b40",
+          "bytes": 17184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD14-wide-shallow-archive-box.glb",
+          "sha256": "0f5a1cfe0abd99b6c12a732bc817e04db1bc0a40dcd8a797dcd5dc7a3b3fe2da",
+          "bytes": 17192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD15-scuffed-timber-counter.glb",
+          "sha256": "37f0eb97e275e4c0fcf94e10cb1331a2aa056667d0980cc41db58d2516913daf",
+          "bytes": 18648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD16-painted-salvage-side-table.glb",
+          "sha256": "784d51bb0455329963d2c05744d6c54cf3e2dd872ff244dff14605784730b49c",
+          "bytes": 18280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD17-reclaimed-worktop-scenic-furniture.glb",
+          "sha256": "7f7075f6c87d87b1a98160005f3434ad0fcbd187838514c4338f23f6e2d5c36f",
+          "bytes": 18276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD18-low-patched-coffee-table.glb",
+          "sha256": "a32933ab29f44d48862ac0180da8f6c96219374f8f8cfca9240ab9e0695e9e17",
+          "bytes": 18648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD19-faded-kitchen-chair.glb",
+          "sha256": "2e9994252a1ade9d14cd1df8ec1789d9a84e023974b0cd61349d6a46c859335d",
+          "bytes": 20784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD20-dull-vinyl-seat-chair.glb",
+          "sha256": "f1f24213a1be9be2d36dff817b7314129b7c36b7ae51fd16e2f7c9dbc1e9d49b",
+          "bytes": 20780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD21-scuffed-patched-two-seat-couch.glb",
+          "sha256": "bde1cf3245cd267ca6a707b7bed8f098eab8d7e1ae44a686d0496404f8833d7d",
+          "bytes": 17080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD22-dusty-beige-three-seat-couch.glb",
+          "sha256": "a72073379a85cd7afa6ec0157bb730e97b9d8ffd902aa79ed33df6cfcae6ef49",
+          "bytes": 21832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD23-original-gig-flyer-abstract-indigo.glb",
+          "sha256": "1e51dd672ef91686ed9f98515212816a97e1ace81505127b2d04ae2a74cf819b",
+          "bytes": 9540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD24-original-repair-fair-abstract-graphic.glb",
+          "sha256": "af8e493593a1aca73026fd7e9193c359173a651a3a53fceb8c12b4b6108e0d76",
+          "bytes": 9176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD25-original-sun-disc-poster.glb",
+          "sha256": "c5e39cc50ad937880f641dee1e628bc176addd747befc1343b26636715edd9b3",
+          "bytes": 9540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD26-folded-cloth-offcut.glb",
+          "sha256": "8e3665cf3ec6b9bdf1e28f95722433c99bde4c89a3d162013c41b5adb342d68f",
+          "bytes": 4828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD27-stack-of-old-paper-magazines.glb",
+          "sha256": "cc8392591613d0cc1f47be963e8eba82552e0fa61873ff282e4ba9e83f686d0d",
+          "bytes": 5056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD28-original-circular-decorative-pickup-emblem.glb",
+          "sha256": "bf0bef1438b75ee55b18439025f0fb7ee2b4d57780508e0b07b280d3140976de",
+          "bytes": 24764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD29-cinematic-neutral-scenic-worktop-arrangement.glb",
+          "sha256": "2f14c828d9539cc2fc5dfc07be476a62ba31b7ea1c31d67aeea97ab027b214a2",
+          "bytes": 93908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-story32-dressing/models/SD30-lived-in-fictional-story-lounge-vignette.glb",
+          "sha256": "0845e9bda8bb62370388129fb0b5669bcfc3f725a487b9f43d4a58b5aecba3b1",
+          "bytes": 79792,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 7904,
+  "glbTotal": 8051,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
