@@ -294,8 +294,18 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [257-derelict-cinema](packs/257-derelict-cinema.zip) | Original full derelict Deco cinema exterior, furnished auditorium cutaway and 12 modular elements | 14 |
 
 **Derelict story art:** [placement and integration guide](references/SA-DERELICT-STORY-ART.md) · [model index](references/SA-DERELICT-STORY-MODEL-INDEX.csv).
+| [258-fable-notes-carryalls-part01](packs/258-fable-notes-carryalls-part01.zip) | Original fictional note bundles, carryalls and staged table details (multipart; extract both) | 8 |
+| [258-fable-notes-carryalls-part02](packs/258-fable-notes-carryalls-part02.zip) | Original fictional note bundles, carryalls and staged table details (multipart; extract both) | 16 |
+| [259-violet-botanical-stage-part01](packs/259-violet-botanical-stage-part01.zip) | Ornamental artificial foliage and violet theatrical room studies (multipart; extract both) | 2 |
+| [259-violet-botanical-stage-part02](packs/259-violet-botanical-stage-part02.zip) | Ornamental artificial foliage and violet theatrical room studies (multipart; extract both) | 14 |
+| [260-neon-arcade-part01](packs/260-neon-arcade-part01.zip) | Optional bright fictional arcade toy sculptures and display artwork (multipart; not a gritty story prop) | 13 |
+| [260-neon-arcade-part02](packs/260-neon-arcade-part02.zip) | Optional bright fictional arcade toy sculptures and display artwork (multipart; not a gritty story prop) | 1 |
+| [261-ash-and-bronze](packs/261-ash-and-bronze.zip) | Muted fictional solid theatrical sculptures, decorative visual props only | 8 |
+| [262-night-cast-icons](packs/262-night-cast-icons.zip) | Four simple fictional sidearm and long-prop solid game icon silhouettes; visual placeholders | 4 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8152 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+**Fictional cinematic dressing:** [agent use guide](references/SA-FICTIONAL-CINEMATIC-DRESSING.md) · [model index](references/SA-CINEMATIC-DRESSING-MODEL-INDEX.csv).
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8218 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
