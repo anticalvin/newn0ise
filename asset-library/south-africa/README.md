@@ -399,8 +399,24 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [306-driver-service-waiting-part03](packs/306-driver-service-waiting-part03.zip) | Workshop customer lounge and driver service furnishings; two reception studies | 12 |
 | [307-social-after-hours-part01](packs/307-social-after-hours-part01.zip) | Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies | 7 |
 | [307-social-after-hours-part02](packs/307-social-after-hours-part02.zip) | Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies | 9 |
+| [308-heritage-night-rooms-part01](packs/308-heritage-night-rooms-part01.zip) | Long Street-inspired narrow heritage nightlife fronts, adjoining street details and furnished venue studies | 12 |
+| [308-heritage-night-rooms-part02](packs/308-heritage-night-rooms-part02.zip) | Long Street-inspired narrow heritage nightlife fronts, adjoining street details and furnished venue studies | 11 |
+| [309-jozi-nightshift-part01](packs/309-jozi-nightshift-part01.zip) | Johannesburg industrial and creative-district night venue modules and furnished scene studies | 2 |
+| [309-jozi-nightshift-part02](packs/309-jozi-nightshift-part02.zip) | Johannesburg industrial and creative-district night venue modules and furnished scene studies | 2 |
+| [309-jozi-nightshift-part03](packs/309-jozi-nightshift-part03.zip) | Johannesburg industrial and creative-district night venue modules and furnished scene studies | 17 |
+| [310-durban-clubs-part01](packs/310-durban-clubs-part01.zip) | Durban coastal and city night venue, art-deco inspired frontage and furnished studies | 1 |
+| [310-durban-clubs-part02](packs/310-durban-clubs-part02.zip) | Durban coastal and city night venue, art-deco inspired frontage and furnished studies | 3 |
+| [310-durban-clubs-part03](packs/310-durban-clubs-part03.zip) | Durban coastal and city night venue, art-deco inspired frontage and furnished studies | 16 |
+| [311-kasi-evening-rooms-part01](packs/311-kasi-evening-rooms-part01.zip) | Soweto and Eastern Cape fictional community music lounge interiors and courtyard venues | 9 |
+| [311-kasi-evening-rooms-part02](packs/311-kasi-evening-rooms-part02.zip) | Soweto and Eastern Cape fictional community music lounge interiors and courtyard venues | 10 |
+| [312-rooftop-clubs-part01](packs/312-rooftop-clubs-part01.zip) | Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery | 1 |
+| [312-rooftop-clubs-part02](packs/312-rooftop-clubs-part02.zip) | Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery | 2 |
+| [312-rooftop-clubs-part03](packs/312-rooftop-clubs-part03.zip) | Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery | 17 |
+| [313-halflight-fixtures-part01](packs/313-halflight-fixtures-part01.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 3 |
+| [313-halflight-fixtures-part02](packs/313-halflight-fixtures-part02.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 8 |
+| [313-halflight-fixtures-part03](packs/313-halflight-fixtures-part03.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 9 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9208 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9331 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -517,3 +533,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Detailed Regional Retail Streets Wave 38](references/SA-DETAILED-RETAIL-STREETS-WAVE38.md) ([model index](references/SA-WAVE38-MODEL-INDEX.csv)): 70 original editable candidates with 12 composed scenes, 3,534,308 indexed triangle references, 70 exact native rebuilds, zero nonfinite/degenerate geometry and 4,889 reported sampled clearances/support probes. Stepped Cape rows, textured Jozi apartments, Durban deep service shops, Soweto enterprises, Eastern Cape heritage fronts and inland commuter/repair states. Art only, no runtime integration.
 
 [Mzanzi Careers & Events Wave 39](references/SA-MZANZI-CAREERS-AND-EVENTS-WAVE39.md) ([model index](references/SA-WAVE39-MODEL-INDEX.csv)): 98 original native editable candidate models, 12 scene studies of minibus cabins, hospitality uniforms and roles, public care, BLOCKDAY events, driver/customer service and quiet social spaces; staged static art, no gameplay integration.
+
+[MZANZI Nightlife Wave 40](references/SA-MZANZI-NIGHTLIFE-WAVE40.md) ([model index](references/SA-WAVE40-NIGHTLIFE-MODEL-INDEX.csv)): 123 unique editable original static art candidates across Long Street heritage, industrial Jozi, coastal Durban, community music venues, rooftops and club fixtures/closed decorative safe props. No runtime changes.

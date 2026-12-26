@@ -60972,9 +60972,987 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "308-heritage-night-rooms-part01",
+      "file": "packs/308-heritage-night-rooms-part01.zip",
+      "source": "308-heritage-night-rooms-part01.zip",
+      "description": "Long Street-inspired narrow heritage nightlife fronts, adjoining street details and furnished venue studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3667591,
+      "sha256": "9a1ad33719ad3fc9e3afa73124b5fb86fbf8a9a0f2db35cc0a376a4a1e9b5c90",
+      "files": 73,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/01-afterglow-heritage-front.glb",
+          "sha256": "9e0bcefe9919f5caac8ed57655db33fba23b8a62de8f2673b9aaa1ec9e12eac8",
+          "bytes": 803036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-velvet-line-heritage-front.glb",
+          "sha256": "ed7ff4dc9718cc7ed17f930bc72dbf5fb07b12e55fee1bdae530f21340bf3e43",
+          "bytes": 760616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-cast-iron-balcony-segment.glb",
+          "sha256": "e3c91a57a0c1798c4074461dbabc9cd929c3d6bf0346757ae74bb42b85983831",
+          "bytes": 305860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-original-night-signal-fascia.glb",
+          "sha256": "542072be9d52e4276148c3fed0af23ea0cf7794b59b5179582917c3448d1f41a",
+          "bytes": 166572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-original-velvet-poster-triptych.glb",
+          "sha256": "786f56583f2d5384970ddb642967afeac46fb36219a0754ddf6e4513afa6c2ea",
+          "bytes": 270040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-ribbed-corner-bar-module.glb",
+          "sha256": "996638ae2dc5d65a5a92582c1c3fb72fef37d782b6eb0489664477ae01f079b3",
+          "bytes": 150556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stocked-backbar-mirror.glb",
+          "sha256": "1ed93f5c34ed190b25be63b90f06f11898fc2f98770e6ef748c7931dbe6a64d0",
+          "bytes": 788308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-burgundy-tufted-banquette.glb",
+          "sha256": "1b3218f0a651dd02d3f01992ccc1f290366e9be98aa56a7d0c50a8b27f97ea84",
+          "bytes": 367416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-inert-dj-booth.glb",
+          "sha256": "f8c347a5ecbd7bee5a1d0bf0f890087b19e58ac00d5e2573db37b5289eca46b8",
+          "bytes": 208772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-furnished-admin-office-vignette.glb",
+          "sha256": "5892b8fa5b071448be46b3f4ace643a75fc5b82c12aab6accbb021daa38812d1",
+          "bytes": 424912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-afterglow-dance-room-cutaway.glb",
+          "sha256": "2024b3b5e68146c00a1507a5a01f219d7e44b32e78dc6dbbcd27495f0870892a",
+          "bytes": 3388880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-velvet-line-lounge-cutaway.glb",
+          "sha256": "186e79beb7ddbb20699a7d449c09f8fbf2085e1bb50e3479e0ed1b5dd2735b1a",
+          "bytes": 3058576,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "308-heritage-night-rooms-part02",
+      "file": "packs/308-heritage-night-rooms-part02.zip",
+      "source": "308-heritage-night-rooms-part02.zip",
+      "description": "Long Street-inspired narrow heritage nightlife fronts, adjoining street details and furnished venue studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 726891,
+      "sha256": "7c8598e0666101e7df4cf0918d5486141b15004d5aaa66e573e37737ddd5f89a",
+      "files": 55,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "models/04-french-door-glazed-module.glb",
+          "sha256": "682a465d951e5925be843dd3169c4f3d5300a78bc5d3430b29b524a6260b96d0",
+          "bytes": 32240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-corrugated-red-canopy.glb",
+          "sha256": "5fef2f1daa6ecac07e8b9f811c0a848af35a3c68b9a4e55310726fb4ab429cc9",
+          "bytes": 23108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-tiled-drinks-table.glb",
+          "sha256": "1bb2303ee241f3d3c608dfb14dabcb7cbb53898dd8b3582723e4f265558245ab",
+          "bytes": 33408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-round-stool-set.glb",
+          "sha256": "a1ccd376491d7f6d883166ef799ccdf73139452321108d04e3083e7de06a4d7f",
+          "bytes": 52112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-static-stage-speaker.glb",
+          "sha256": "31abcfb210153abe15d32312fb60fb2c82406a0d77dd3f7e68494f8ce8a90711",
+          "bytes": 161816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-raised-club-stage.glb",
+          "sha256": "090bf1cc1f598fb69743114958049ef257c3d15933e30c6db1ff9a2130c4c485",
+          "bytes": 117032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ceiling-color-spot-fixture.glb",
+          "sha256": "f17c556806c3212066cf2f41a01f1bb605617b967e1cd6705ef5b88d780a430e",
+          "bytes": 46196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-burgundy-pleated-lamp.glb",
+          "sha256": "bd742ce365fa4d500a15d43a3c2fe3535a691c89a024a4e07037ff0e44dcd268",
+          "bytes": 48780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-mirror-tile-sphere.glb",
+          "sha256": "8efaa252701bc23f6de12b9e10dcfb14c2b59820a10b0462acba2d8b77206d17",
+          "bytes": 261752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-closed-inventory-safe-visual.glb",
+          "sha256": "db8bb320222c02b61bdecea8508ebea8f4dc9feb6f5ec83cd64a44e257bc4da7",
+          "bytes": 74852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-compact-venue-washroom.glb",
+          "sha256": "0939314c1ca1dc270a62d7e4b450ef1cb47f2f44257cf4e568ba84cad2ac0ae4",
+          "bytes": 193904,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "309-jozi-nightshift-part01",
+      "file": "packs/309-jozi-nightshift-part01.zip",
+      "source": "309-jozi-nightshift-part01.zip",
+      "description": "Johannesburg industrial and creative-district night venue modules and furnished scene studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3524177,
+      "sha256": "448556891d0c709a016568659d26a96ebe7392d385032047db7aed4296609962",
+      "files": 25,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/03-faceted-acoustic-wall.glb",
+          "sha256": "821ceaf0e6a7b5ca99862f2d1dd086b9e3f03a6c73cca592a97f729f3693a8d1",
+          "bytes": 2567640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-echo-yard-warehouse-study.glb",
+          "sha256": "f1070c2a0fbadd3c1dbcbff953f3725562db1591fdac97ebfca9605873044aa9",
+          "bytes": 4149172,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "309-jozi-nightshift-part02",
+      "file": "packs/309-jozi-nightshift-part02.zip",
+      "source": "309-jozi-nightshift-part02.zip",
+      "description": "Johannesburg industrial and creative-district night venue modules and furnished scene studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3656062,
+      "sha256": "25080d37910c16f339fed0a2fcf399a53bdf3366c1ccf96c58ae15bad87a9e9b",
+      "files": 10,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/09-ribbed-bar.glb",
+          "sha256": "0ab78bc1dd0496680c41b062fc094b2d5444457b27dab55b14433bc1b8f5f3b4",
+          "bytes": 1003604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-loom-room-dance-club-study.glb",
+          "sha256": "81e9bfe40cf95092c1a04eef618e73b6b44db6e29e96b323a873646b4620e35d",
+          "bytes": 8950360,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "309-jozi-nightshift-part03",
+      "file": "packs/309-jozi-nightshift-part03.zip",
+      "source": "309-jozi-nightshift-part03.zip",
+      "description": "Johannesburg industrial and creative-district night venue modules and furnished scene studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2342475,
+      "sha256": "9562a95e334670922315e9ab638ab3adf70b356864ce2b2a71707675b6fd5d97",
+      "files": 85,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-warehouse-portal.glb",
+          "sha256": "c3912861074a1346b1cf1d074d933aad1a82be3e1fff280c7e9199192d9f5dcb",
+          "bytes": 439204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-loom-room-marquee.glb",
+          "sha256": "f9f1dedeb336a790001b5dfcbe81e998990e57e656dd305f84952809c4d62610",
+          "bytes": 414840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-stage-truss.glb",
+          "sha256": "62ad820e7a371a96715304200c461196806209fe6639e87d0f8607dee5475c67",
+          "bytes": 60116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-performance-platform.glb",
+          "sha256": "e1b45712cdb8835e20593bd3bf8f854e28e78320b606bdd8ea92a16d3a109639",
+          "bytes": 845000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-inert-dj-counter.glb",
+          "sha256": "48ef95e8c5866b51a01ff564055d073ceff7a91df9a1a156fd3a4f37972f3d60",
+          "bytes": 278944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-visual-speaker-stack.glb",
+          "sha256": "059341f934b43530d9c28670de828ee7d0a32ce9cea870e9dcb874edad9e9bdc",
+          "bytes": 112064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-dance-floor-panel.glb",
+          "sha256": "dd8a1ec93ef98f28dab5264352ffc3208ebcb47cab3c0f01d4f0a4a332a1f9f6",
+          "bytes": 1084256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-backbar-display.glb",
+          "sha256": "33ed81ef8464fec12eaf69ac621cc02d9a45b971345b34cd30028dda5b7db17a",
+          "bytes": 587724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-tufted-banquette.glb",
+          "sha256": "d6773ab9799c4d51b84d2f458e245b1feb08436a0fc1bec086b04c8b06c35d35",
+          "bytes": 145172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-drinks-table.glb",
+          "sha256": "08567158eb95953adb624aa028cabed4b18b64f7de0d0a98a41de3c0847c1c16",
+          "bytes": 130576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-bar-stool.glb",
+          "sha256": "70819759b7d90822b34c8ccba5865edf5b28ef2e613960dc0b34926a72fc1888",
+          "bytes": 47408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-mezzanine-module.glb",
+          "sha256": "852bbf009307dba981a92d19fb5874287bebb3728b3e50964b6da944bbc67d59",
+          "bytes": 52632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-mezzanine-stair.glb",
+          "sha256": "fbaeebd8e4758688cab133bcfba09fe6f5dbec7f7f346078938463ef9028eb90",
+          "bytes": 92676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-office-desk.glb",
+          "sha256": "d668947f5485ce248ccb7245f0e74f7c38e03735c1cde4c37c4d1edaf91f5c54",
+          "bytes": 195904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-closed-scenic-safe.glb",
+          "sha256": "9c10729f98092f23adc1d5b1a6bfbd589ecad4e73159777cde8c3c83bcd2809c",
+          "bytes": 164780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-industrial-mural-panel.glb",
+          "sha256": "ecc932b15cdb6d75f120669e3f191e46f4c848842e0a04f5a9bec045b890b494",
+          "bytes": 316680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-vanity-module.glb",
+          "sha256": "cad5887da337952c67ddf3abb366b3f4a767ba9e6e89f12f9f50ce50a9e517e3",
+          "bytes": 135708,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "310-durban-clubs-part01",
+      "file": "packs/310-durban-clubs-part01.zip",
+      "source": "310-durban-clubs-part01.zip",
+      "description": "Durban coastal and city night venue, art-deco inspired frontage and furnished studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4018363,
+      "sha256": "351096f3ba07001590fd8e2bbd7f6194ed5da46ca1d37f8c0841087f9822a40a",
+      "files": 18,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/19-salt-signal-coastal-lounge-study.glb",
+          "sha256": "bd87f868bed4503823eec4fa35a491afbba029dadd3f120be9169157d6208334",
+          "bytes": 9173072,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "310-durban-clubs-part02",
+      "file": "packs/310-durban-clubs-part02.zip",
+      "source": "310-durban-clubs-part02.zip",
+      "description": "Durban coastal and city night venue, art-deco inspired frontage and furnished studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4279701,
+      "sha256": "03e9701c604d2a8a005dcdf19c7e29b898982b4f688579c7e60be3fc2d1b509f",
+      "files": 15,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/06-fluted-lounge-bar.glb",
+          "sha256": "dcd72620154f4936899f0333d223648350d46a69469e220157bc549049001240",
+          "bytes": 1183996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-bottle-art-display.glb",
+          "sha256": "9a5633ce9caecbf507e8f1600939106ed1dd5eee0107ac69795ff5e477179d81",
+          "bytes": 1729164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-night-tide-city-dance-study.glb",
+          "sha256": "234b36a9a02c3e205706a3ff31bd0a24a7ad14f847c1864837a830eb10a0f881",
+          "bytes": 8599772,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "310-durban-clubs-part03",
+      "file": "packs/310-durban-clubs-part03.zip",
+      "source": "310-durban-clubs-part03.zip",
+      "description": "Durban coastal and city night venue, art-deco inspired frontage and furnished studies",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3409637,
+      "sha256": "1d3faa5610a75f46d66a598e80a32d56a09eef361e591e1840d3240efd367909",
+      "files": 80,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-salt-signal-deco-frontage.glb",
+          "sha256": "680eae3c0252bf5191d305229fa25f3d2b0e2d30799f464bf4573d9eb798662d",
+          "bytes": 1077780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-night-tide-frontage.glb",
+          "sha256": "e095eff9282508f24368bc68dd3b5f552ce76aa7472ed7dcdb53a8c9189e495c",
+          "bytes": 1037748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-deco-projecting-canopy.glb",
+          "sha256": "61c64c7c5c656e23c1680f047ec7198854b6edea7f43e112407648726b35e2bc",
+          "bytes": 179732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-promenade-veranda-bay.glb",
+          "sha256": "3d6d54cca52e5d37a4267f65530445dc45b18b71739c8e0fd0ccc7e6a7c48ed0",
+          "bytes": 318720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-coastal-palm-planter.glb",
+          "sha256": "f9bfea825124b4c4f51efe4fa089ff52cc53d2337c2551cad5e839788229344f",
+          "bytes": 724792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-studded-round-stool.glb",
+          "sha256": "a95af25f347a89e18f23b88e10c3751c74e56ce05f205a3f2ecfa836ffed5f10",
+          "bytes": 41360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-round-lounge-table.glb",
+          "sha256": "34d8ee59b6783cf1b0bb3eeab7256287efd053680357eb8a0e754dfdbf4a1144",
+          "bytes": 66012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-teal-channel-booth.glb",
+          "sha256": "a407f242be1ea52549cbbfcf5f34cc7b4d379ab75030b75a193ba07c14dbe3c1",
+          "bytes": 570096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-coral-channel-booth.glb",
+          "sha256": "e43a40aa852244b2c162d261be6f3020392ac0bffd84d5b5940d03ffebde3e06",
+          "bytes": 605680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-decorative-dj-console.glb",
+          "sha256": "d00800f5b22dd3231f207d33febfc66b9c593be951fed23ef4835e972da013b6",
+          "bytes": 1028296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-silent-speaker-stack.glb",
+          "sha256": "d4cbed510091278128e2c606cc017b7bc37e5a9adf687e64a74057102578224c",
+          "bytes": 103412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-visual-stage-light-rig.glb",
+          "sha256": "de62faaca5fa184ac5fec4353be07f15661b721eab26c985e1e5a7b22ea388cc",
+          "bytes": 81536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-deco-wave-mural.glb",
+          "sha256": "2ccbfa44519f62529749111baa00d441d4bb2ce5ed34edac46c8ab24c8b24fdd",
+          "bytes": 468380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-fictional-office-safe.glb",
+          "sha256": "00e000c6e2fb10eb091a4e60d810f374ceb87defa3907e8e1c4569f7d8bf798c",
+          "bytes": 185536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-back-office-desk.glb",
+          "sha256": "26b453e2d5b1b7b467ce9f494b79695459e4ac916b86b3a0bd2dc1f24e776c6f",
+          "bytes": 290224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-patterned-dance-floor.glb",
+          "sha256": "8073d7d06d1335c8bb280dbcf3cc1896e66cb2405901a504a478c4450e5a865e",
+          "bytes": 141776,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "311-kasi-evening-rooms-part01",
+      "file": "packs/311-kasi-evening-rooms-part01.zip",
+      "source": "311-kasi-evening-rooms-part01.zip",
+      "description": "Soweto and Eastern Cape fictional community music lounge interiors and courtyard venues",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3536992,
+      "sha256": "dd6391bb1e9d7e50b362192428c5b789a7cd824e76c1f0d9c9fb8b74d93d3471",
+      "files": 58,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/02-copper-yard-open-frontage.glb",
+          "sha256": "9fb1db1c166164e58241b880a8ec65a56e2495f52937b68caba2ac5caf6d864c",
+          "bytes": 402040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-slatted-serving-counter.glb",
+          "sha256": "fcc3af658fc862344b65feb31a8f5250d78f340217cac1f49e83e80e484bac5f",
+          "bytes": 645376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-stitched-teal-booth.glb",
+          "sha256": "6356cb8c7c392b0cc7f9d61299be1cca603c7af290da0402d804cbe81c7ab494",
+          "bytes": 242448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-red-round-stool.glb",
+          "sha256": "0219ce0f22ced0d5a72ae87ae435029effef251e0332af4ff52cb626c33e2e27",
+          "bytes": 32436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-color-light-scenery.glb",
+          "sha256": "60310a00cdcc2eb713edc8fbc57de6d7b3083c355bef73fb5100a73cd484722e",
+          "bytes": 127484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-mature-courtyard-tree.glb",
+          "sha256": "27a469e36e30d971cef4fef80292babb1f16a6b991e01b9f68e0dbe7eec86b4f",
+          "bytes": 135664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-copper-yard-placard.glb",
+          "sha256": "9373ffbfd4a3426d656f7ae91549734cfede4c0ae93b3b59ce445be718530242",
+          "bytes": 266416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-opaque-closed-safe-prop.glb",
+          "sha256": "7188c097083dca55e57d2574a3a36581b0c85bfc985a37aafe1104013a97cda5",
+          "bytes": 145916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-scene-copper-yard-soweto.glb",
+          "sha256": "8c68e0213e0cfb100d73690ff1ea0dd2a3ceb8908dd5e036e39b35172212fb68",
+          "bytes": 6352180,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "311-kasi-evening-rooms-part02",
+      "file": "packs/311-kasi-evening-rooms-part02.zip",
+      "source": "311-kasi-evening-rooms-part02.zip",
+      "description": "Soweto and Eastern Cape fictional community music lounge interiors and courtyard venues",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3567873,
+      "sha256": "5bb00caedf30e848c18c9959c24b45717bdf3631cd4b584731f67e0d5735ccb1",
+      "files": 50,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/01-copper-yard-shade-canopy.glb",
+          "sha256": "62e2264db0a31df2c28579333e17518de681b79c19f8b9cfc1ec9444c4348d14",
+          "bytes": 65844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-stocked-ceramic-display.glb",
+          "sha256": "1ce44f4556aa95f7ac713fcf0460d7f47d718a1a7a2a767de507df3ac2c2bc1f",
+          "bytes": 416152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-timber-yard-picnic.glb",
+          "sha256": "c40501fdecd8bbfef988a0de5893a23b80922bbebc54f2dc8fdd553ed5a22918",
+          "bytes": 521888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-painted-timber-stage.glb",
+          "sha256": "16cb33d3aa26d95ce35ab184c9b86bc0810fb0f8595ebd0c5445e7614e780de8",
+          "bytes": 90184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-speaker-stack-prop.glb",
+          "sha256": "e043c68c38def6834c8dd25e1fcbdb68d964f53d5ed1535c779275a60bd8840b",
+          "bytes": 184872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-geometric-wall-art.glb",
+          "sha256": "4699e44f957d7c1c08a6aab3ab727866504e1a12732dab7fc6701a7ade946511",
+          "bytes": 2565680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-hanging-globe-display.glb",
+          "sha256": "a52a98f2fef3be9eb17338842cfe38dac24b9bafcd553f745fb355d2e6ba38f2",
+          "bytes": 106452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-courtyard-planter.glb",
+          "sha256": "3235f0b692fa08c43a990fc7ba96d09dad5225d29d8ac02269a0b697e3cd41f8",
+          "bytes": 107108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-scene-east-cape-lounge.glb",
+          "sha256": "e3f6f7aa59360d4aa7949cbfc7caafbc2928ecc3521cd70ca743afc8cee0e2cd",
+          "bytes": 5478944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-staff-workstation-scenery.glb",
+          "sha256": "8eefe21c746bfdaa9200a4a4a2dba56fd3972b171cc1931ba233b0deba9bd0ef",
+          "bytes": 124988,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "312-rooftop-clubs-part01",
+      "file": "packs/312-rooftop-clubs-part01.zip",
+      "source": "312-rooftop-clubs-part01.zip",
+      "description": "Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4400849,
+      "sha256": "1edff5e56d41a40e38043e35272c3e140b6b6b5ce86c615e34d169d999781d1f",
+      "files": 18,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/19-violet-line-rooftop-study.glb",
+          "sha256": "4eff51b07f4e8165ed2568629c5e568d22c19971f0d5aa01efe8f532150829b6",
+          "bytes": 10458640,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "312-rooftop-clubs-part02",
+      "file": "packs/312-rooftop-clubs-part02.zip",
+      "source": "312-rooftop-clubs-part02.zip",
+      "description": "Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4457511,
+      "sha256": "48d2a340f408d9af05c49c56d35892b49670a336a2ef8d6e57b024872870ab0b",
+      "files": 10,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/11-geometric-acoustic-panel.glb",
+          "sha256": "6514854124cea69f3d930cc219e284dd8c7264c88d96ba7fef822534b9527d40",
+          "bytes": 6267844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-afterlight-upstairs-jazz-study.glb",
+          "sha256": "742ba7ae80ee5afda53a8f9da6a7eeab33b7d58d392082e00be31792cd20899b",
+          "bytes": 6174328,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "312-rooftop-clubs-part03",
+      "file": "packs/312-rooftop-clubs-part03.zip",
+      "source": "312-rooftop-clubs-part03.zip",
+      "description": "Cape and Gauteng rooftop and intimate upstairs nightlife venues, furniture and lighting visual scenery",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3900130,
+      "sha256": "b6450ac9ddb9dee78d740636a658d7d68b94ac5d379ca9203b4fd1594f111247",
+      "files": 85,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-patterned-roof-parapet.glb",
+          "sha256": "f9f718420130247d8f4ba3894a5edca60e51644c446d93a58dc476273ce0b01e",
+          "bytes": 253624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-glazed-wind-screen.glb",
+          "sha256": "9713ad5b6b7bc64147172e97a2d8e2340503f413afbcd90d4fc1a2028df64027",
+          "bytes": 201696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-violet-line-venue-sign.glb",
+          "sha256": "1427e6fed86ae26b477780c74b51b0ddb318c4d8e4a4c36723e851babe7973e2",
+          "bytes": 300744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-rainscreen-balcony-facade.glb",
+          "sha256": "6c0dca155f3560759e571d22c4516a05f2621774b3f0a26fe8058c823843b5bc",
+          "bytes": 456728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-fluted-velvet-booth.glb",
+          "sha256": "98814e7df8f7283de724beda130a22583b07d0e9e83dc51aac1131389348eb9d",
+          "bytes": 584224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-brass-stone-lounge-table.glb",
+          "sha256": "736873b30fbc5cc9a110a609d37454a86be98965c22584b937dfcbe1f730c944",
+          "bytes": 51108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-sculptural-bar-stool.glb",
+          "sha256": "5539f73316f72ed963204522e8d595e505688a5d3e3f27f0cf18d5e85a15d73f",
+          "bytes": 60636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-stocked-backbar.glb",
+          "sha256": "6bc5a273ee1931c05ef195567628d54cded4322c0f42b55631080410a2dde4ba",
+          "bytes": 981328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-fluted-service-counter.glb",
+          "sha256": "2a12266ec926ca6b31a790389c0cad8478dda5d18fb693df77234ac80a49e2c0",
+          "bytes": 1218012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-silent-electronic-console.glb",
+          "sha256": "789bd838474072b5c5d194006dfbff9ff4101ac512e82c2454d6216cbed4991c",
+          "bytes": 1141184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-triple-pendant-light-study.glb",
+          "sha256": "7db38c7865031808699e89fe6eec0857a7cdbe189d63097bb843a5324d765a52",
+          "bytes": 166228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-brass-nosed-stage.glb",
+          "sha256": "4c9535bb5c33315eac0c52c97b91e4ea35043001f918cd0711f56b0d548c804c",
+          "bytes": 1015624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-static-stage-cabinet.glb",
+          "sha256": "907d8c1967febf210cbe8fb00c5d1b9852d94a68a9a6756257c48ffbc146291f",
+          "bytes": 150464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-decorative-microphone-stand.glb",
+          "sha256": "5af824364cccc5a6ee17c6f4a98b39b76735515bdee4d4d96ff2f10fd5c5b8a2",
+          "bytes": 20968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-rooftop-shrub-planter.glb",
+          "sha256": "d23bd8e51e9a2b79c581329e749cb002eabfcd3d69ce2d68c36ba6f68486f010",
+          "bytes": 974320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-short-access-stair.glb",
+          "sha256": "ecf7d41f811710c6e7c6c441c4f973b86fce7f5b80f2e6e46180f17361bca887",
+          "bytes": 532440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-closed-safe-office-vignette.glb",
+          "sha256": "3b904535f49484d8b1241492c6e50ac3c95e93c9b635d6795d3b416192a15d41",
+          "bytes": 371368,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "313-halflight-fixtures-part01",
+      "file": "packs/313-halflight-fixtures-part01.zip",
+      "source": "313-halflight-fixtures-part01.zip",
+      "description": "Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3719698,
+      "sha256": "99ec70174742aaf8391963524f1f7ebde254c005c2f458d329aac66f8df27d56",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/13-oxblood-pleated-armchair.glb",
+          "sha256": "1f0af4229d6ba55cebaf89ca2d868228e51c908452e2355f6a3b2a9fdc45e393",
+          "bytes": 534476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-halflight-lounge-study.glb",
+          "sha256": "810314e08ccb82f83377d4cc0457dc5b0ef65b5f2ef9fe39888f12a70d13adef",
+          "bytes": 4886808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-venue-office-study.glb",
+          "sha256": "e89a7a746867f04355b73ac26611a10ab43a55e5ab437aab9aa46281bbbe909a",
+          "bytes": 4113372,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "313-halflight-fixtures-part02",
+      "file": "packs/313-halflight-fixtures-part02.zip",
+      "source": "313-halflight-fixtures-part02.zip",
+      "description": "Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3703307,
+      "sha256": "94774df6a8ee29027ad04213b629915e7bb00582ef802740448ea22882aad1b5",
+      "files": 40,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "models/04-coat-check-ribbed-counter.glb",
+          "sha256": "ea54df29af9db98be63cb1be82d1f4d5f6c1067de786a73ba8c890214e6f2664",
+          "bytes": 1005636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-five-drawer-archive-cabinet.glb",
+          "sha256": "e6e9e49d0f38e8ebcbee7341ef9dfb8a890d87ad74c459d9dd8970b8b9f8f04c",
+          "bytes": 726896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-blank-archive-box-shelf.glb",
+          "sha256": "c663fdac2f6adc9da132f23307d4384f1c86ef37084a66b797f5282b09c731bf",
+          "bytes": 2138280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-cloakroom-coats-rack.glb",
+          "sha256": "30686d57fbf58bf974d2cb139c534dd2a9ba524f24f4349af36d1589057d98b6",
+          "bytes": 933624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-plum-channel-booth.glb",
+          "sha256": "80f17bd83337292bd04e2b54f41837b77bdd77ff16e42023d363702808488ec8",
+          "bytes": 750976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-original-geometric-cover-wall.glb",
+          "sha256": "7ef72798e1076b9bbba9c02fc5898ba5d5f88b32712fbd64466dbc5d1779339e",
+          "bytes": 1295316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-static-dj-console.glb",
+          "sha256": "2ec0ac42e9f8c43b88484e64e8428a77ee223d0461569f37ef8969633e8e0673",
+          "bytes": 853540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-unbranded-bottle-display.glb",
+          "sha256": "ea6a67171f404d77b64a363202c49b56b8670768b072869a78256b7b9fd375b5",
+          "bytes": 1930236,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "313-halflight-fixtures-part03",
+      "file": "packs/313-halflight-fixtures-part03.zip",
+      "source": "313-halflight-fixtures-part03.zip",
+      "description": "Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study",
+      "validation": "Original editable static game art; independent geometry checks, native CLI reexports reported and sampled clearance documented. Nonfunctional props; runtime placement and interactions untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1113531,
+      "sha256": "1458883302a0056aef0399c48fb0614246207f7e794ba40aa5705a3e0d1c9f76",
+      "files": 45,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/01-graphite-decorative-safe.glb",
+          "sha256": "80478c74ab4ad4348e8f5e474b3679c031cf5a36a034cfa055db7b42aea63eaa",
+          "bytes": 162188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-oxblood-decorative-safe.glb",
+          "sha256": "7d0df8ca0ef4f981d23134071d2c84cd3b8fcf4e3972c8ea65cd38f435bc3606",
+          "bytes": 162176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-teal-low-decorative-safe.glb",
+          "sha256": "661a5c912ad507dbeeb1e435b48e3d7bd8affbce52a828aed74c959a29e56fd2",
+          "bytes": 162180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-venue-writing-desk.glb",
+          "sha256": "e09c1b10e0befa0ab256539a0a843b5c1c7bf3dcd0c83422b309e7e56d457265",
+          "bytes": 194928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-upholstered-task-chair.glb",
+          "sha256": "9c7ce4e4ab9bcc8af84c8ff6e552d212bc27a826af29ffce4b835f3a36169bf2",
+          "bytes": 521744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-desktop-stationery-set.glb",
+          "sha256": "279bd74bb4c12a8fdc95f7d1444571a7e76faa8342bb25fe233267bc7aa51281",
+          "bytes": 128680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-venue-notice-board.glb",
+          "sha256": "aec26d5ad838c4966c5e6b764ae8f65ad8d9e37a1a5d1042e1a76a4bb0febcb6",
+          "bytes": 217876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-round-cocktail-table.glb",
+          "sha256": "bddd50942dd7c0ac21ee49bbb2aa578af1db7453f80d35e501e350bbf67293d8",
+          "bytes": 30140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-static-stage-speaker-column.glb",
+          "sha256": "2987e699a59020b61742a7576b5dbd7b5a686946e1aa7c830f5798166f62c4af",
+          "bytes": 226288,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9208,
+  "glbTotal": 9331,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
