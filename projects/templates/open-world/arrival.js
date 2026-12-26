@@ -1,0 +1,43 @@
+// The street door of each of your homes: a canopy, the name where you can read it from across the road, planting, somewhere to sit and light over the step. Three buildings, three entrances.
+// Measured from the glass: u along the wall, v out towards the kerb. The way in, 3.2 m to either side of the middle, stays empty at walking height. The plan is pure (tools/arrival-test.mjs).
+import * as THREE from 'three';
+import { inShadow } from './ground.js';
+import { landing, toWorld } from './homeplan.js';
+
+export const WAY = 3.2, HEAD = 2.4;
+/* things: [model of the street kit, u, v, degrees, x stretch]. parts: [u, y, v, w, h, d, colour, 1 = a light, tilt]. sign: [text size w, h, u, y, v, ink, back]. lamps: [u, y, v, strength] */
+const pair = (f, l = [-1, 1]) => l.flatMap(f);
+export const ARRIVALS = {
+  bree: {
+    parts: [[0, 3.52, 1.05, 10.6, .18, 2.2, 0x22272a], [0, 3.415, 1.05, 10.3, .03, 1.95, 0x9a6b42], ...Array.from({ length: 20 }, (_, i) => [-4.94 + i * .52, 3.395, 1.05, .02, .02, 1.95, 0x5f3f27]), [0, 3.52, 2.165, 10.6, .05, .02, 0xb08b51], ...pair(s => [[s * 1.7, 3.385, 1.05, .07, .02, 1.7, 0xffe2b0, 1], [s * 4.6, 3.385, 1.05, .07, .02, 1.7, 0xffe2b0, 1]]),
+      ...pair(s => [[s * 5.12, 1.72, .2, .62, 3.44, .4, 0xb9ad9a], [s * 5.12, .16, .23, .7, .32, .46, 0x6f675c], ...[1, 2, 3, 4].map(i => [s * 5.12, i * .66 + .1, .405, .62, .015, .01, 0x857b6d])]), [0, .012, 1.35, 2.3, .012, 1.1, 0x33363a], ...pair(s => [[s * 1.18, .014, 1.35, .04, .016, 1.1, 0xb08b51]])],
+    signs: [['name', 3.7, .5, 0, 3.9, 2.1, '#fff4dc', '#22272a'], ['16', .5, .5, 5.12, 2.35, .42, '#fff4dc', '#22272a']],
+    things: [['BP19-long-stone-planter-with-salt-tolerant-shrubs', -6.95, .62, 0], ['BP19-long-stone-planter-with-salt-tolerant-shrubs', 9.4, .62, 0], ['BP14-canal-promenade-stone-and-hardwood-bench', 6.7, .5, 0], ['MV22-corten-planter-with-dense-broad-leaf-sidewalk-foliage', -4.15, .55, 0], ['MV22-corten-planter-with-dense-broad-leaf-sidewalk-foliage', 4.15, .55, 0], ['DS06-wave-loop-bicycle-parking-hoops', -9.9, .7, 0]], lamps: [[-3, 3.2, 1.1, 1.3], [0, 3.2, 1.2, 1.5], [3, 3.2, 1.1, 1.3], [-7, 2.6, 1.4, .7], [7, 2.6, 1.4, .7]] },
+  jozi: {
+    parts: [[0, 3.62, 1.0, 8.9, .42, 2.05, 0xa89f92], [0, 3.86, .95, 9.2, .08, 2.2, 0x7e766b], [0, 3.4, 1, 8.5, .03, 1.7, 0xd8cdb9], ...pair(s => [[s * 3.95, 1.7, 1.62, .56, 3.4, .56, 0x8a4632], [s * 3.95, .2, 1.62, .66, .4, .66, 0x7e766b], [s * 3.95, 3.3, 1.62, .66, .16, .66, 0x7e766b], ...Array.from({ length: 13 }, (_, i) => [s * 3.95, .55 + i * .21, 1.62, .57, .012, .57, 0xb79a86]), [s * 3.95, 2.2, 1.93, .16, .34, .08, 0x24282a], [s * 3.95, 2.2, 1.98, .1, .24, .03, 0xffd9a0, 1], [s * 5.15, 1.7, .16, .5, 3.4, .32, 0x8a4632], ...Array.from({ length: 13 }, (_, i) => [s * 5.15, .55 + i * .21, .16, .51, .012, .33, 0xb79a86])]), ...[-2.4, 0, 2.4].map(u => [u, 3.375, 1, 1.3, .02, .12, 0xffe9c4, 1]), [0, .012, 1.3, 2.6, .012, 1.2, 0x7b3b2c], ...[-.9, -.3, .3, .9].map(u => [u, .016, 1.3, .06, .012, 1.2, 0xc9b9a0])],
+    signs: [['name', 4.4, .34, 0, 3.63, 2.035, '#efe6d6', '#6f2f22']],
+    things: [['HALL29-brick-hall-planter', -6.4, .5, 0], ['HALL29-brick-hall-planter', 6.4, .5, 0], ['09_iron_public_bench', -8.4, .5, 0], ['CITY33-street-newspaper-display', 7.8, .4, 0], ['MH34-industrial-brick-planter-seat', 9.1, .65, 0]], lamps: [[-2.4, 3.1, 1.1, 1.1], [2.4, 3.1, 1.1, 1.1], [0, 3.1, 1.1, 1.3], [-4.1, 2.2, 2.3, .8], [4.1, 2.2, 2.3, .8]] },
+  salt: {
+    parts: [...Array.from({ length: 28 }, (_, i) => [-6.07 + i * .45, 3.5, 1.14, .45, .05, 2.5, i % 2 ? 0x4f8f8a : 0xeef0e4, 0, .19]), [0, 3.2, 2.2, 12.6, .14, .12, 0xf4f1e6], ...Array.from({ length: 28 }, (_, i) => [-6.07 + i * .45, 3.2 - .16, 2.3, .4, .2, .02, i % 2 ? 0xeef0e4 : 0x4f8f8a]), ...pair(s => [3.6, 6.15].flatMap(u => [[s * u, 1.62, 2.2, .13, 3.24, .13, 0xf4f1e6], [s * u, .12, 2.2, .24, .24, .24, 0xcfc8b6], ...[1, -1].map(k => [s * u + k * .2, 3, 2.2, .3, .07, .07, 0xf4f1e6]), ...[1, -1].map(k => [s * u + k * .13, 2.86, 2.2, .16, .07, .07, 0xf4f1e6])])), ...Array.from({ length: 19 }, (_, i) => [-5.9 + i * .655, 2.84 - Math.sin(i / 18 * Math.PI * 3) ** 2 * .12, 2.12, .06, .08, .06, i % 3 ? 0xffd89a : 0xffb765, 1]), ...pair(s => [[s * 5.05, 1.62, .1, .34, 3.24, .2, 0x7fb0a6]]), [0, .012, 1.3, 2.4, .012, 1.1, 0x4f8f8a], ...[-.36, 0, .36].map(z => [0, .015, 1.3 + z, 2.4, .012, .06, 0xeef0e4])],
+    signs: [['name', 3.6, .46, 0, 3.62, 2.34, '#f7f3e4', '#2f6a66']],
+    things: [['DUR19-promenade-ribbon-planter', -7.7, .55, 0], ['DUR19-promenade-ribbon-planter', 7.7, .55, 0], ['09_bench_teal', -5.1, .75, 0], ['09_bench_teal', 5.1, .75, 0], ['13_terracotta_cycad_planter', -9.6, .75, 0], ['13_terracotta_cycad_planter', 9.6, .75, 0]], lamps: [[-4.6, 2.8, 1.5, 1], [-1.6, 2.8, 1.6, 1.1], [1.6, 2.8, 1.6, 1.1], [4.6, 2.8, 1.5, 1]] },
+};
+/* what stops you, in the entrance's own metres: [u, v, half w, half d, height]. box(model): its bounds in the kit */
+export function solids(A, box) {
+  const out = []; for (const [u, y, v, w, h, d, , light] of A.parts) if (!light && h > .5 && y - h / 2 < HEAD) out.push([u, v, w / 2, d / 2, y + h / 2]);
+  for (const [m, u, v, deg] of A.things) { const b = box(m); if (!b) continue; const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, w = (b[3] - b[0]) / 2, d = (b[5] - b[2]) / 2; out.push([u + x * c + z * s, v - x * s + z * c, Math.abs(w * c) + Math.abs(d * s), Math.abs(w * s) + Math.abs(d * c), b[4]]); } return out;
+}
+/* which of the things have room: on ground you may stand on, off the road, clear of the building and not on a steep bit. ground(u, v): its height, or null where nothing may stand */
+export const fitting = (A, box, ground) => A.things.filter(q => { const [s] = solids({ parts: [], things: [q] }, box); if (!s) return false; let lo = 1e9, hi = -1e9; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const g = ground(s[0] + a * s[2], s[1] + b * s[3]); if (g === null) return false; lo = Math.min(lo, g); hi = Math.max(hi, g); } return hi - lo < .45; });
+
+/* a slab that leans towards the street */
+const lean = (kit, w, h, d, col, tilt) => { const k = '/' + [w, h, d, col, tilt].join(); if (!kit.extra[k]) { const g = new THREE.BoxGeometry(w, h, d).rotateX(tilt), n = g.attributes.position.count, q = new THREE.Color(col).toArray(), c = new Uint16Array(n * 3); for (let i = 0; i < c.length; i++) c[i] = Math.round(q[i % 3] * 65535); kit.extra[k] = { b: [-w / 2, -h, -d / 2, w / 2, h, d / 2], full: { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array, c } }; } return k; };
+/* set it up in front of a lobby. L: the lobby (homes.js), its glass 5 m out from its middle. R: an empty Room, street: the street's own kit. Returns the solid boxes and a way to dim it */
+export function arrive(L, R, street, w, plate, front) {
+  const A = ARRIVALS[L.h.look]; if (!A) return null; const box = m => street.get(m)?.b, at = (u, v) => toWorld(L.h, u, v), S = w.surface, high = (u, v) => { const p = at(u, v), g = w.heightAt(p.x, p.z), k = landing(u, v); return Math.max(g, g + (L.y + .016 - g) * k); }, ground = (u, v) => { const p = at(u, v), c = S?.classAt(p.x, p.z); return c === 6 || c === 2 || w.bi.inside(p.x, p.z) && v > .3 ? null : high(u, v); };
+  const things = fitting(A, box, ground); for (const [m, u, v, deg] of things) { R.kit.extra[m] ||= street.get(m); R.put(m, u, v + front, deg, false, high(u, v) - L.y); }
+  for (const [u, y, v, a, h, d, col, light, tilt] of A.parts) { if (tilt) R.list.push([lean(R.kit, a, h, d, col, tilt), u, y, v + front, 0, 0xffffff]); else if (y - h / 2 < .05 && h > .3) { const drop = Math.max(0, L.y - Math.min(...[-1, 1].flatMap(p => [-1, 1].map(q => high(u + p * a / 2, v + q * d / 2))))); R.box(u, y - drop / 2, v + front, a, h + drop, d, col); } else R.box(u, y, v + front, a, h, d, col, !!light); }
+  R.finish(A.lamps.map(([u, y, v, s]) => [u, y, v + front, s])); inShadow(R.mat); R.g.children[0].castShadow = true; for (const [t, a, h, u, y, v, ink, back] of A.signs) { const m = plate(t === 'name' ? L.h.name : t, a, h, ink, back, .8); m.position.set(u, y, v + front + .012); R.g.add(m); const b = new THREE.Mesh(new THREE.BoxGeometry(a + .06, h + .06, .05), new THREE.MeshStandardMaterial({ color: back, roughness: .7 })); b.position.set(u, y, v + front - .02); R.g.add(b); }
+  const q = [0, Math.sin(L.angle / 2), 0, Math.cos(L.angle / 2)], boxes = solids({ parts: A.parts, things }, box).map(([u, v, hw, hd, h]) => { const p = at(u, v), g = high(u, v); return { c: [p.x, g + h / 2, p.z], h: [hw, h / 2, hd], q }; });
+  const lights = R.mat.userData.lamps.map(l => l.w); return { boxes, things: things.length, night(k) { R.mat.userData.lamps.forEach((l, i) => { l.w = lights[i] * k; }); } };
+}

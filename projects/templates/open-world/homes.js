@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit, weld } from './stage.js';
 import { inShadow, HOLE } from './ground.js';
 import { suite } from './penthouse.js';
+import { arrive } from './arrival.js';
 import { parking } from './parking.js';
 import { HOMES, LOBBY, FLATS, DRESS, RIDE, POST, TALK, clear, inLobby, toWorld, toHome, floorAt, landing } from './homeplan.js';
 const N = 8, PI = Math.PI;
@@ -70,7 +71,7 @@ export class Homes {
     this.apron(R, h, y);
     this.leaves = [-1, 1].map(s => R.leaf('bree-lift-door', s * .36, LOBBY.leaf)); this.panel = plate('G', .4, .12, '#ffe2ad', '#12191e'); this.panel.position.set(0, 2.56, -4.6); R.g.add(this.panel); this.inside = plate('G', .5, .2, '#ffe2ad', '#12191e'); this.inside.position.set(0, 2.28, -4.98); this.inside.rotation.y = PI; R.g.add(this.inside);
     const level = plate('Parking', .7, .15, '#fff1d6', '#2f5550'); level.position.set(2.7, 2.4, -4.77); R.g.add(level);
-    const sign = plate(h.name, 2.3, .3, '#fff1d6', '#1b2022'); sign.position.set(0, 2.98, 5.03); R.g.add(sign); R.g.position.set(base.x - w.origin.x, y, base.z - w.origin.z); R.g.rotation.y = h.yaw; w.group.add(R.g);
+    const sign = plate(h.name, 2.3, .3, '#fff1d6', '#1b2022'); sign.position.set(0, 2.98, 5.03); sign.name = 'old sign'; R.g.add(sign); R.g.position.set(base.x - w.origin.x, y, base.z - w.origin.z); R.g.rotation.y = h.yaw; w.group.add(R.g);
     this.L = { key: w.regionKey, R, h, x: base.x, z: base.z, y, angle: h.yaw, lobby: true, name: h.name, group: R.g, groundAt: () => y + .016, spots: LOBBY.spots, dispose() {} }; const L = this.L; L.resolve = (x, z) => { const [u, v] = toHome(L, x, z), q = inLobby(u, v, this.open > .85 && !this.ride), p = toWorld(L, ...q); return { ...p, moved: Math.hypot(p.x - x, p.z - z) > 1e-4 }; };
     L.returnTo = { ...this.door, y: w.groundAt(this.door.x, this.door.z), vx: 0, vz: 0, vy: 0, yaw: h.yaw }; this.wall();
   }
@@ -80,6 +81,8 @@ export class Homes {
   unstaff() { if (this.host) this.w.a.combat.remove(this.host); this.host = null; }
   drop() { this.unstaff(); this.ride?.next?.dispose?.(); if (this.L) { const P = this.w.pitU; if (!this.w.storeActive) P.uPit.value.set(0, 0, 0, 0); this.L.R.dispose(); } this.L = null; this.pit = null; this.at = null; this.ride = null; this.open = 0; this.move(); }
   leave() { this.drop(); }
+  /* the piers, posts and pots outside the door, for whoever walks or drives into them */
+  boxes(x, z) { const L = this.L; return L?.front?.boxes && Math.hypot(L.h.x - x, L.h.z - z) < 24 ? L.front.boxes : []; }
   /* ---- in and out of the front door, without a cut ---- */
   enter() { const w = this.w, L = this.L; if (!L || w.home) return false; if (w.storeActive) w.deactivateStore(); w.home = L; w.a.camera.near = .06; w.a.camera.updateProjectionMatrix(); w.hud.querySelector('#ghome').textContent = 'Street'; return true; }
   out(jump) { const w = this.w; if (w.home !== this.L) return; w.home = null; if (jump) Object.assign(w.walker, this.L.returnTo); w.a.camera.near = .4; w.a.camera.updateProjectionMatrix(); w.a.character.root.visible = true; w.hud.querySelector('#ghome').textContent = 'Home'; }
@@ -124,6 +127,7 @@ export class Homes {
     const w = this.w, h = this.here, f = w.focus(); if (this.L && (this.L.key !== w.regionKey || !w.ready)) { if (w.home) w.street(); this.drop(); } if (!h || !w.ready) return; const d = Math.hypot(f.x - h.x, f.z - h.z);
     if (!this.L) { if (d < 150 && this.ready()) { if (this.kit.ok) this.build(); else this.kit.load().catch(e => { if (!this.told) { this.told = true; console.warn('homes', e); } }); } return; }
     if (d > 260 && !w.home) return this.drop(); this.move(); const L = this.L, me = w.walker, P = w.pitU; L.group.position.set(L.x - w.origin.x, L.y, L.z - w.origin.z); if (!w.storeActive && this.pit) { P.uPit.value.set(this.pit.x - w.origin.x, this.pit.z - w.origin.z, 5, 6.1); P.uPitYaw.value = L.angle; }
+    if (!L.front) { const K = w.stage?.kit; if (K?.ok) { const A = new Room(this.kit, 'arrival'); L.front = arrive(L, A, K, w, plate, LOBBY.front) || {}; if (L.front.boxes) { const o = L.group.getObjectByName('old sign'); if (o) o.visible = false; } L.group.add(A.g); } else K?.load().catch(() => 0); } L.front?.night?.(.12 + .88 * (1 - w.a.env.day));
     L.group.visible = !w.home || !!w.home.lobby; const want = d < 45 && L.group.visible; if (want && !this.host) this.staff(); else if (!want && this.host) this.unstaff();
     const [u, v] = toHome(L, me.x, me.z), foot = !w.driving && !w.tour.mode && !w.god; if (!w.home && foot && Math.abs(me.y - L.y) < 1.2 && Math.abs(u) < .95 && v > 4 && v < 5.62) { const s = Math.sin(L.angle), c = Math.cos(L.angle); if (me.vx * s + me.vz * c < -.2 || v < 5) this.enter(); } else if (w.home === L && v > 5.66) this.out();
     const R = this.ride; let to = 0; if (R) { R.t += dt; if (!R.down && R.t < 1.3) this.face(L.angle, dt); if (R.down) { if (R.t > RIDE.up) this.ride = null; } else if (R.t > 1.35 && !R.asked) this.prepare(R); else if (R.t > RIDE.up && !R.sent) { R.sent = true; this.up(); } const s = String(floorAt(R.t, L.h.floor, R.down) || 'G'); this.panel.write(s); this.inside.write(s); } else { this.panel.write('G'); this.inside.write('G'); to = w.home === L && Math.hypot(u, v + 5.4) < 2.7 ? 1 : 0; if (w.home === L && v < -4.3 && v > -5.3) to = 1; }
