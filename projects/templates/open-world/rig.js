@@ -16,6 +16,12 @@ const pick = (arr, h, sh) => arr[(h >>> sh) % arr.length];
 export const palette = id => { const h = h32(String(id)); return { jacket: pick(TOP, h, 0), pants: pick(BOT, h, 5), skin: pick(SKIN, h, 9), hair: pick(HAIR, h, 13), trim: 0x16181b }; };
 const busy = ac => !!(ac.fall || ac.state !== 'free');
 
+const limbs = (c, l, lb, r, rb, la, le, ra, re, open = .06) => {
+  const set = (o, x, y, z) => o.rotation.set(x, y, z); set(c.legL.up, l, 0, open); set(c.legL.lo, lb, 0, 0); set(c.legL.end, Math.max(-.7, Math.min(.5, -(l + lb))), 0, 0); set(c.legR.up, r, 0, -open); set(c.legR.lo, rb, 0, 0); set(c.legR.end, Math.max(-.7, Math.min(.5, -(r + rb))), 0, 0);
+  set(c.armL.up, la, 0, .12); set(c.armL.lo, -le, 0, 0); set(c.armR.up, ra, 0, -.12); set(c.armR.lo, -re, 0, 0);
+};
+/* anybody sitting on a seat this high above the floor under them, for whoever is not in the street */
+export const seated = (h, seed = 0) => c => { const k = 1 / c.root.scale.x, st = Math.sin(performance.now() / 1400 + seed % 7) * .03, F = fold(h * k); c.body.rotation.set(0, 0, 0); c.hips.rotation.set(0, 0, 0); c.body.position.set(0, F.hip, 0); c.spine.rotation.x = .05; limbs(c, F.leg, F.shin, F.leg, F.shin, -.5 + st, .75, -.5 - st, .75, .1); };
 export class WorldRig {
   constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
@@ -74,10 +80,6 @@ export class WorldRig {
   /* The body of somebody who is busy with something: the same limbs the simple figures use (sim.js), put on a full one. Returns what to do to the character each frame, or null for standing and walking. */
   busyWith(s, ac) {
     const pose = poseOf(s), live = LIVELY[pose]; if (!live && !/^(sit|bench|ground|lie|catch)$/.test(pose || '')) return null; const T = () => this.w.sim.time, base = new THREE.Matrix4(), tmp = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3();
-    const limbs = (c, l, lb, r, rb, la, le, ra, re, open = .06) => {
-      const set = (o, x, y, z) => o.rotation.set(x, y, z); set(c.legL.up, l, 0, open); set(c.legL.lo, lb, 0, 0); set(c.legL.end, Math.max(-.7, Math.min(.5, -(l + lb))), 0, 0); set(c.legR.up, r, 0, -open); set(c.legR.lo, rb, 0, 0); set(c.legR.end, Math.max(-.7, Math.min(.5, -(r + rb))), 0, 0);
-      set(c.armL.up, la, 0, .12); set(c.armL.lo, -le, 0, 0); set(c.armR.up, ra, 0, -.12); set(c.armR.lo, -re, 0, 0);
-    };
     return c => {
       const t = T(), k = 1 / c.root.scale.x, st = Math.sin(t * .7 + s.seed % 7) * .03; c.body.rotation.set(0, 0, 0); c.body.position.set(0, .96, 0); c.hips.rotation.set(0, 0, 0);
       if (live) { live.body(t, s, base.identity(), tmp); base.decompose(v, q, one); c.body.quaternion.copy(q); c.body.position.set(0, .96, 0).applyQuaternion(q).add(v); limbs(c, ...live.limbs(t * live.rate + s.seed % 11, s.hue)); }

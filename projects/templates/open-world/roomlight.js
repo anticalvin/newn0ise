@@ -13,7 +13,7 @@ export function panes(P, y = 0) {
 }
 /* is the lamp of this room on? 0 off, up to 1. seed: of the building; p: who is in (insides.js dweller) */
 export function lampOn(t, i, seed, hour, p, kind, sunny) {
-  const r = h1(seed % 1000003, i, 701), dark = hour < 6.4 || hour > 18; if (t === 'lobby') return dark ? .85 : .8; if (t === 'corridor') return dark ? .85 : .7; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
+  const r = h1(seed % 1000003, i, 701), dark = hour < 6.4 || hour > 18; if (kind === 'hospital') return t === 'ward' ? dark ? .42 : .75 : .95; if (t === 'lobby') return dark ? .85 : .8; if (t === 'corridor') return dark ? .85 : .7; if (kind === 'bank' || kind === 'shop' || kind === 'office' || kind === 'shed') return p.open ? .85 : r > .7 ? .4 : 0;
   if (!dark) return sunny ? 0 : /bath|hall/.test(t) ? .5 : .6; if (!p.home) return t === 'hall' || r > .86 ? .4 : 0; if (p.asleep) return t === 'hall' ? .28 : t === 'bath' && r > .6 ? .4 : 0; return /living|open|one|motel|landing/.test(t) ? .95 : t === 'kitchen' ? .9 : t === 'hall' ? .55 : r > .55 ? .7 : 0;
 }
 
