@@ -19,6 +19,7 @@ export function loadRapier() {
 export const LEVEL_HALF = 500;
 // Only solid things stop or push a body: without this flag the controller also collides with sensors, and a crate in the hands shoves its carrier along.
 const SOLID = R => R.QueryFilterFlags.EXCLUDE_SENSORS;
+const WALKS = (1 << 16) | 0xfff7;   // everything but the walls that only falling bodies feel (cage.js)
 export class Phys {
   constructor(app) {
     this.a = app; this.ready = false; this.failed = false; this.R = null; this.world = null; this.hf = null; this.hfRev = -1; this.hfAt = 0;
@@ -88,7 +89,7 @@ export class Phys {
   removeStatic(c) { try { this.world.removeCollider(c, false); } catch (e) { /* already gone */ } }
   // camera boom: distance to the first fixed (non-dynamic, non-kinematic) collider along a ray, or null
   /** Height of the fixed surface under (x,z), looking down from `fromY` for at most `drop` metres: stairs, floors, roofs, paving, terrain colliders. null when nothing is there (callers fall back to the heightfield). */
-  groundAt(x, z, fromY, drop = 1.6) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }), drop, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC | R.QueryFilterFlags.EXCLUDE_SENSORS); return h ? fromY - h.timeOfImpact : null; }
+  groundAt(x, z, fromY, drop = 1.6) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }), drop, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC | R.QueryFilterFlags.EXCLUDE_SENSORS, WALKS); return h ? fromY - h.timeOfImpact : null; }
   castBoom(o, dx, dy, dz, max) { if (!this.ready) return null; const R = this.R, h = this.world.castRay(new R.Ray({ x: o.x, y: o.y, z: o.z }, { x: dx, y: dy, z: dz }), max, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC | R.QueryFilterFlags.EXCLUDE_KINEMATIC); return h ? h.timeOfImpact : null; }
   cameraClearance(origin, offset) {
     const flags = this.R.QueryFilterFlags.EXCLUDE_DYNAMIC | this.R.QueryFilterFlags.EXCLUDE_KINEMATIC | this.R.QueryFilterFlags.EXCLUDE_SENSORS;
@@ -157,7 +158,7 @@ export class Phys {
     const want = { x: a.vel.x * dt, y: a.vel.y * dt, z: a.vel.z * dt };
     const carried = a.soma?.move(this.cc, want, dt);
     if (!carried) {
-      this.cc.computeColliderMovement(a.col, want, SOLID(this.R));
+      this.cc.computeColliderMovement(a.col, want, SOLID(this.R), WALKS);
       a.soma?.contacts(this.cc);
     }
     let m = carried || this.cc.computedMovement(), grounded = !!carried || this.cc.computedGrounded();
@@ -165,13 +166,13 @@ export class Phys {
     const wantH = Math.hypot(want.x, want.z);
     if (!carried && wantH > 2e-3 && a.vel.y <= 0 && (a.onGround || grounded) && Math.hypot(m.x, m.z) < wantH * 0.85) {
       const r = (RAD * (a.fscale || 1) + 0.09) / wantH, top = this.groundAt(a.pos.x + want.x * r, a.pos.z + want.z * r, a.pos.y + 0.42, 0.44), rise = top === null ? 0 : top - a.pos.y;
-      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }, SOLID(this.R)); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
+      if (rise > 0.015 && rise < 0.4) { this.cc.computeColliderMovement(a.col, { x: want.x, y: Math.min(rise + 0.03, dt * 2.4), z: want.z }, SOLID(this.R), WALKS); const up = this.cc.computedMovement(); if (up.y > 1e-3) { m = up; grounded = true; } }
     }
     a.pos.x += m.x; a.pos.y += m.y; a.pos.z += m.z; a.wasGround = a.onGround;
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
     const vg = this.a.voxelGround; if (vg && vg.active) { if (a.pos.y < -30) { a.pos.y = vg.service.heightAt(a.pos.x, a.pos.z) + 1; a.vel.y = 0; } }   // voxel ground has real colliders (tunnels and caves: no floor clamp), only a fall out of the world is caught
-    else { const g = T.hAt(a.pos.x, a.pos.z); if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } }   // safety net while the heightfield is rebuilding
+    else { const f = a.streetFloor?.(a.pos.x, a.pos.z), g = Number.isFinite(f) ? f : T.hAt(a.pos.x, a.pos.z);   /* somebody in a house has the floor of that house, not the hill over it */ if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } }   // safety net while the heightfield is rebuilding
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }

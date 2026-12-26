@@ -31,6 +31,7 @@ export function startPhysicalFall(actor, direction, speed, opts = {}) {
   const rig = new SomaRig(ph.R, ph.world, d, actor.pos.toArray(), facing, { collisionGroups: PARTS, damping: 1.1, sleep: true, reach: STOPS });
   actor.col.setEnabled(false);
   ph.falls.add(actor);
+  for (const body of Object.values(rig.parts)) body.enableCcd(true);   // a thin wall stops a hard throw
   for (const body of Object.values(rig.parts)) body.setLinvel({
     x: direction.x * speed + actor.vel.x * .8,
     y: Math.min(2, speed * .18) + Math.max(0, actor.vel.y) * .35,
@@ -76,6 +77,9 @@ export function tame(rig) {
   }
 }
 
+// the whole body, moved in one piece (back to the side of a wall it came from): what drove it that way is spent
+export function shiftFall(actor, dx, dz) { const rig = actor.fall?.rig; if (!rig) return false; const L = Math.hypot(dx, dz) || 1, x = dx / L, z = dz / L; for (const b of Object.values(rig.parts)) { const t = b.translation(), v = b.linvel(), k = Math.min(0, v.x * x + v.z * z); b.setTranslation({ x: t.x + dx, y: t.y, z: t.z + dz }, true); b.setLinvel({ x: v.x - k * x, y: v.y, z: v.z - k * z }, true); } return true; }
+
 function nearest(rig, p) { let best = '', bd = 9; for (const [n, b] of Object.entries(rig.parts)) { const t = b.translation(), d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z); if (d < bd) { bd = d; best = n; } } return best; }
 // the blow itself: an impulse at the contact point, on the body part nearest to it (a punch to the head turns the head, a shot to the leg takes the leg)
 export function pushRagdoll(actor, point, dir, impulse, rig = actor.fall && actor.fall.rig) {
@@ -90,7 +94,7 @@ export function tickPhysicalFall(actor, dt) {
   const center = rig.parts.pelvis.translation(), v = rig.parts.pelvis.linvel();
   const floor = actor.soma?.floor(center) ?? ph.groundAt(center.x, center.z, center.y + .12, 3);
   // safety net: a body that got below the ground (a huge frame step, a world that was rebuilt under it) is lifted back onto it instead of falling forever
-  if (floor == null) { const vg = actor.app.voxelGround, th = vg && vg.active ? null : actor.app.terrain.hAt(center.x, center.z); if (th != null && center.y < th - 1.2) { const up = th + .4 - center.y; for (const b of Object.values(rig.parts)) { const t = b.translation(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } } }
+  if (floor == null) { const vg = actor.app.voxelGround, own = actor.streetFloor?.(center.x, center.z), th = vg && vg.active ? null : Number.isFinite(own) ? own : actor.app.terrain.hAt(center.x, center.z); if (th != null && center.y < th - 1.2) { const up = th + .4 - center.y; for (const b of Object.values(rig.parts)) { const t = b.translation(); b.setTranslation({ x: t.x, y: t.y + up, z: t.z }, true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); } } }
   actor.pos.set(center.x, Math.max(floor ?? -80, center.y - headroom), center.z);
   actor.vel.set(v.x, v.y, v.z);
   const still = Math.hypot(v.x, v.y, v.z) < .75;

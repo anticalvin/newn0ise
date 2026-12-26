@@ -1,5 +1,6 @@
 // Player on foot and one drivable car. Both are kinematic controllers on the streamed terrain: they sample the tile heightfields, collide with building footprints and
 // store colliders, and carry on across tile edges because they live in region metres, not in a tile. (A Rapier raycast vehicle was not benchmarked; see docs/WORLD.md.)
+import { lie } from './stand.js';
 import { finishOwnCar } from './carfinish.js';
 import { carry } from './style.js';
 import * as THREE from 'three';
@@ -131,6 +132,8 @@ export class Car {
     if (into > 2.2) w.onImpact?.(Math.min(1, into / 14), into, nx, nz);
   }
   /* the body's turn about its own axes, so that it lies along the ground */
+  /* set down somewhere: it stands on the ground there at once */
+  rest(ground) { const p = lie((x, z) => ground(x, z, this.y + .6), this.x, this.z, this.yaw); this.pitch = -Math.atan(p.f); this.roll = Math.atan(p.r); return this; }
   lean() { return [this.pitch, 0, -this.roll]; }
   apply(ox, oz) {
     this.root.position.set(this.x - ox, this.y, this.z - oz); this.root.rotation.set(0, this.yaw, 0);

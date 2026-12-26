@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { kit, sign } from './stalls.js';
 import { STRIKES } from '../../../src/core/moves.js';
+import { Cage, round } from './cage.js';
+import { same } from './faces.js';
 import { zest } from './mood.js';
 import { beat, card4, catchPad, padPay, mend, hunger, WORK, LADDER, card, clean, eat, health, judge, mark, pass, power, press, run, settle, shape, speed, stride, train, word } from './body.js';
 
@@ -33,7 +35,8 @@ let _geo; export function gymGeo() {
   for (const [x, c] of [[-5.6, red], [-4.9, bone], [-4.2, 0x2c4766], [-3.5, red], [-2.8, bone], [-2.1, 0x2c4766], [-1.4, red], [-.7, bone]]) k.box(x, 3.7, -4.68, .5, .56, .02, c);
   return _geo = k.done();
 }
-let _bag; const bagGeo = () => { if (_bag) return _bag; const k = kit(); k.cyl(0, -1.15, 0, .19, 1.15, 0x7a2d26, 0, 18); k.cyl(0, -.57, 0, .195, .06, 0x24282c, 0, 18); k.cyl(0, -1.15, 0, .193, .05, 0xe4ddcb, 0, 18); k.cyl(0, -1.72, 0, .17, .04, 0x24282c, 0, 18); for (const a of [0, 2.1, 4.2]) k.box(Math.sin(a) * .08, -.3, Math.cos(a) * .08, .014, .56, .014, 0xb9bcbd, 0, a); return _bag = k.done(); };
+// the bag hangs from chest to hip: .9 to 2.1 m off the floor, the same as what stops you (SOLID)
+let _bag; const bagGeo = () => { if (_bag) return _bag; const k = kit(); k.cyl(0, -1.85, 0, .19, 1.15, 0x7a2d26, 0, 18); k.cyl(0, -1.27, 0, .195, .06, 0x24282c, 0, 18); k.cyl(0, -1.85, 0, .193, .05, 0xe4ddcb, 0, 18); k.cyl(0, -2.42, 0, .17, .04, 0x24282c, 0, 18); for (const a of [0, 2.1, 4.2]) k.box(Math.sin(a) * .08, -.63, Math.cos(a) * .08, .014, 1.26, .014, 0xb9bcbd, 0, a); return _bag = k.done(); };
 export function gymMesh(s, mat) {
   const g = new THREE.Group(), b = new THREE.Mesh(gymGeo(), mat); b.castShadow = b.receiveShadow = true; const bag = s.bag = new THREE.Group(); bag.position.set(...BAG); bag.position.y = 3.9; const m = new THREE.Mesh(bagGeo(), mat); m.position.y = -.55; m.castShadow = true; bag.add(m);
   const map = sign(s.name.toUpperCase(), '#24282c', '#efe6d2', 512, 64, '700 38px'), board = new THREE.Mesh(new THREE.PlaneGeometry(6, .75), new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .12, roughness: .7 })); board.position.set(0, 3.72, 4.95); s.board = board; const tube = new THREE.Mesh(new THREE.BoxGeometry(2.4, .05, .2), new THREE.MeshBasicMaterial({ color: 0xfff1d2 })); tube.position.set(RING.x, 3.86, RING.z); g.add(b, bag, board, tube); return g;
@@ -46,7 +49,7 @@ export const CSS = `#za-shell .z-gym{position:absolute;left:50%;bottom:calc(92px
 #za-shell .z-bout{position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);width:min(620px,74vw);display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;font:650 15px/1.2 var(--f-ui,system-ui);text-shadow:0 1px 8px #000a}#za-shell .z-bout i{display:block;height:9px;border-radius:9px;background:#ffffff33;overflow:hidden;margin-top:6px}#za-shell .z-bout s{display:block;height:100%;background:#fff;border-radius:9px;transition:width .18s}#za-shell .z-bout div:last-child{text-align:right}#za-shell .z-bout div:last-child s{margin-left:auto}#za-shell .z-bout em{font:700 24px/1 var(--f-ui,system-ui);font-style:normal;font-variant-numeric:tabular-nums}`;
 
 export class Gyms {
-  constructor(life) { this.l = life; this.w = life.w; this.job = null; this.bout = null; this.t = 0; addEventListener('keydown', e => this.key(e), true); addEventListener('pointerdown', e => { if (this.job && e.button === 0 && e.target?.tagName === 'CANVAS') { e.stopImmediatePropagation(); this.tap('j'); } }, true); }
+  constructor(life) { this.l = life; this.w = life.w; this.job = null; this.bout = null; this.t = 0; this.ropes = new Cage(this.w); addEventListener('keydown', e => this.key(e), true); addEventListener('pointerdown', e => { if (this.job && e.button === 0 && e.target?.tagName === 'CANVAS') { e.stopImmediatePropagation(); this.tap('j'); } }, true); }
   get me() { const m = this.l.daily.me; return m.body && m.body === this.b ? this.b : (this.b = m.body = clean(m.body)); }
   /* ---- the body ---- */
   apply() { const P = this.w.a.player; if (!P) return; const b = this.me, full = !P.maxHp || P.hp >= P.maxHp - 1; this.was ||= { hp: P.maxHp, power: P.power }; P.power = power(b); P.maxHp = health(b); if (full || P.hp > P.maxHp) P.hp = P.maxHp; }
@@ -71,6 +74,11 @@ export class Gyms {
     J.rep++; J.sum += q; J.q = q; J.flash = .16; this.w.a.hap?.();
     if (J.id === 'bag') { const n = q === 1 ? (J.side > 0 ? 'hook' : 'overhand') : q ? (J.side > 0 ? 'jab' : 'cross') : 'jab', M = STRIKES[n]; J.side = -J.side; J.act = M; J.actT = 0; J.hit = false; J.zone = .25 + Math.random() * .5; } else if (J.id === 'bar') { J.want = q ? 1 : .35; J.zone = .3 + Math.random() * .55; }
     if (J.rep >= J.W.reps) { J.done = .8; }
+  }
+  /* a punch or a kick at the heavy bag, whenever you like: it swings away from you, and it costs nothing */
+  strike(p, power = 1) {
+    if (this.job || this.bout) return false; const s = this.l.stalls.near(p.x, p.z, 3, 'gym'); if (!s?.bag) return false; const [x, z] = local(s, p.x, p.z), dx = BAG[0] - x, dz = BAG[2] - z, d = Math.hypot(dx, dz) || 1; if (d > 1.75) return false; const f = p.yaw - s.yaw, fx = Math.sin(f), fz = Math.cos(f); if ((dx * fx + dz * fz) / d < .55) return false;
+    if (this.bagS !== s) { this.bagS = s; this.sw = null; } const S = this.sw ||= { a: 0, v: 0 }, k = Math.min(1.7, .95 * power); S.v = Math.max(-4, Math.min(4, S.v - fz * k)); S.w = Math.max(-4, Math.min(4, (S.w || 0) + fx * k)); this.w.a.fx?.play?.(power > 1.3 ? 'heavy' : 'punch', .9); this.w.a.hap?.(); return true;
   }
   /* the pads on your hands */
   mitts(on) { const ch = this.w.a.player.character; for (const m of this.pads || []) m.removeFromParent(); this.pads = []; if (!on) return; this.mitt ||= [new THREE.CylinderGeometry(.125, .135, .06, 18), new THREE.MeshStandardMaterial({ color: 0x8f342c, roughness: .55 })]; for (const a of [ch.armL, ch.armR]) { const m = new THREE.Mesh(...this.mitt); m.position.copy(a.end.position).add(this.off ||= new THREE.Vector3(0, -.08, .05)); m.castShadow = true; a.lo.add(m); this.pads.push(m); } }
@@ -104,16 +112,16 @@ export class Gyms {
   fight(i) {
     const w = this.w, s = this.at, f = this.cards?.[i], b = this.me, P = w.a.player; w.play.close(); if (!f || !s?.mesh || this.bout) return; if (b.energy < 20) return w.say('Too tired to fight. Eat something first', 3000); if (w.play.record.credits < f.fee) return w.shell.note('You need R ' + num(f.fee) + ' to enter'); if (f.fee) this.l.pay(-f.fee); w.brawl.holster(); this.apply(); P.hp = P.maxHp;
     const m = at(s, RING.x, RING.z + 1.4), o = at(s, RING.x, RING.z - 1.4); Object.assign(w.walker, { x: m.x, z: m.z, y: s.y + .07, vx: 0, vz: 0, speed: 0, yaw: s.yaw + Math.PI }); w.a.cam.yaw = s.yaw + .5;
-    const ac = w.a.combat.add('brawler', o.x - w.origin.x, o.z - w.origin.z, s.yaw, { y: s.y + .07, hp: f.hp, power: f.power, palette: { jacket: [0x8f342c, 0x2c4766, 0x4c5a3a, 0xb08a55][f.i % 4], pants: 0x1e2024 } }); ac.name = f.name; ac.metOnce = ac.noRespawn = true; this.l.floor(ac); if (ac.brain) { ac.brain.skill = f.skill; ac.brain.aggro = false; } ac.target = P;
+    const ac = w.a.combat.add('brawler', o.x - w.origin.x, o.z - w.origin.z, s.yaw, { y: s.y + .07, hp: f.hp, power: f.power, palette: { jacket: [0x8f342c, 0x2c4766, 0x4c5a3a, 0xb08a55][f.i % 4], pants: 0x1e2024 } }); same(ac, w.wardrobe, 'fighter' + f.i, 'crew'); ac.name = f.name; ac.metOnce = ac.noRespawn = true; this.l.floor(ac); if (ac.brain) { ac.brain.skill = f.skill; ac.brain.aggro = false; } ac.target = P;
     const who = { ac, owner: 'gym', t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: f.i, x: o.x, z: o.z } }; this.l.foes.push(who); this.bout = { s, f, ac, who, t: -3.2, landed: 0, taken: 0, hp0: P.hp, last: f.hp }; ac.sentry = () => { ac.intent.mx = ac.intent.mz = 0; ac.wantBlock = false; };
-    const el = this.top = document.createElement('div'); el.className = 'z-bout'; el.setAttribute('role', 'status'); el.innerHTML = `<div>You<i><s></s></i></div><em></em><div>${esc(f.name)}<i><s></s></i></div>`; w.shell.el.append(el); this.tops = [el.querySelector('s'), el.querySelector('em'), el.querySelectorAll('s')[1]];
+    { const m = at(s, RING.x, RING.z); this.ropes.set(round(m.x, m.z, s.yaw, RING.r - .12, RING.r - .12, s.y - .5, s.y + 3.4)); } const el = this.top = document.createElement('div'); el.className = 'z-bout'; el.setAttribute('role', 'status'); el.innerHTML = `<div>You<i><s></s></i></div><em></em><div>${esc(f.name)}<i><s></s></i></div>`; w.shell.el.append(el); this.tops = [el.querySelector('s'), el.querySelector('em'), el.querySelectorAll('s')[1]];
   }
   /* called when your health runs out (life.js): in the ring that is a loss, not a trip to the clinic */
   floored() { if (!this.bout || this.bout.end) return !!this.bout; this.finish(false, 'Knocked out'); return true; }
   finish(won, how) { const B = this.bout, w = this.w, b = this.me; if (!B || B.end) return; B.end = 4; B.won = won; const got = settle(b, B.f, won); if (got) this.l.pay(got); if (won) this.l.event = 'bout'; if (B.ac.brain) { B.ac.brain.aggro = false; } B.ac.sentry = () => { B.ac.intent.mx = B.ac.intent.mz = 0; B.ac.wantBlock = false; }; w.a.player.hp = Math.max(w.a.player.hp, w.a.player.maxHp * .45); this.apply(); this.l.save(); w.shell.card(won ? how + ' · You win' : how + ' · You lose', won ? 'R ' + num(got) + (B.f.again ? '' : b.rank < LADDER.length ? '. Next up: ' + LADDER[b.rank].name : '. Nobody left to beat') : 'The entry money is gone. Train, and come back', true); w.a.fx?.play?.(won ? 'pickup' : 'thud', 1); w.a.hap?.(); }
-  drop() { const B = this.bout; if (!B) return; this.bout = null; this.top?.remove(); this.top = null; const i = this.l.foes.indexOf(B.who); if (i >= 0) { this.l.foes.splice(i, 1); this.w.a.combat.remove(B.ac); } }
+  drop() { const B = this.bout; if (!B) return; this.bout = null; this.ropes.clear(); this.top?.remove(); this.top = null; const i = this.l.foes.indexOf(B.who); if (i >= 0) { this.l.foes.splice(i, 1); this.w.a.combat.remove(B.ac); } }
   /* both of you stay inside the ropes */
-  fence(B) { const w = this.w, me = w.walker, lim = RING.r - .3, keep = (x, z) => { const [a, b] = local(B.s, x, z), p = clamp(a, RING.x - lim, RING.x + lim), q = clamp(b, RING.z - lim, RING.z + lim); return p === a && q === b ? null : at(B.s, p, q); }; let o = keep(me.x, me.z); if (o) { me.x = o.x; me.z = o.z; } const p = B.ac.pos; o = keep(p.x + w.origin.x, p.z + w.origin.z); if (o) { p.x = o.x - w.origin.x; p.z = o.z - w.origin.z; w.a.phys?.teleport?.(B.ac); } }
+  fence(B) { const w = this.w, me = w.walker, lim = RING.r - .3, keep = (x, z) => { const [a, b] = local(B.s, x, z), p = clamp(a, RING.x - lim, RING.x + lim), q = clamp(b, RING.z - lim, RING.z + lim); return p === a && q === b ? null : at(B.s, p, q); }; let o = keep(me.x, me.z); if (o) { me.x = o.x; me.z = o.z; } const p = B.ac.pos; o = B.ac.fall ? null : keep(p.x + w.origin.x, p.z + w.origin.z); if (o) { p.x = o.x - w.origin.x; p.z = o.z - w.origin.z; w.a.phys?.teleport?.(B.ac); } this.ropes.sync(); }
   /* hunger and healing: you mend when you are fed and left alone */
   live(dt) {
     const w = this.w, P = w.a.player, b = this.me; if (!P || P.hp == null || this.bout) return; const max = P.maxHp || 120; this.quiet = P.hp < (this.hpWas ?? P.hp) - .6 ? 0 : (this.quiet || 0) + dt; const m = mend(b, P.hp / max, this.quiet); if (m) P.hp = Math.max(1, Math.min(max, P.hp + m * dt * (m > 0 ? zest(this.l.mood?.joy ?? 58) : 1))); this.hpWas = P.hp;
@@ -122,7 +130,7 @@ export class Gyms {
   update(dt) { if(this.job)this.hint();
     const w = this.w, b = this.me, me = w.walker; this.t += dt; if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 1.5; const h = w.a.env.p.time, d = this.h0 == null ? 0 : (h - this.h0 + 24) % 24; this.h0 = h; if (d > 0 && d < 1) pass(b, d); this.apply(); if (!w.driving && !w.tour.mode && !me.swimming && !this.bout && !this.job) this.reshape(); }
     if (!w.driving && !w.tour.mode && !me.swimming && me.onGround && me.speed > 4) run(b, dt); this.live(dt);
-    const J = this.job; if (J) this.stepJob(J, dt); const s = J?.s || this.bagS; if (s?.bag && J?.id === 'bag') this.bagS = s; if (this.bagS?.bag) { const S = this.sw ||= { a: 0, v: 0 }; S.v += (-S.a * 11 - S.v * .9) * dt; S.a += S.v * dt; this.bagS.bag.rotation.x = S.a; }
+    const J = this.job; if (J) this.stepJob(J, dt); const s = J?.s || this.bagS; if (s?.bag && J?.id === 'bag') this.bagS = s; if (this.bagS?.bag) { const S = this.sw ||= { a: 0, v: 0 }; S.v += (-S.a * 11 - S.v * .9) * dt; S.a += S.v * dt; S.w = (S.w || 0) + (-(S.b || 0) * 11 - (S.w || 0) * .9) * dt; S.b = (S.b || 0) + S.w * dt; this.bagS.bag.rotation.set(S.a, 0, S.b); }
     const B = this.bout; if (!B) return; if (!B.s.mesh || w.driving) { this.drop(); return; } const P = w.a.player, was = B.t; B.t += dt; this.fence(B);
     if (B.t < 0) { P.hp = P.maxHp; const n = Math.ceil(-B.t); if (n !== B.n && n <= 3) { B.n = n; w.a.fx?.play?.('click', 1); } B.ac.yaw = Math.atan2(me.x - w.origin.x - B.ac.pos.x, me.z - w.origin.z - B.ac.pos.z); } else if (was < 0) { B.ac.sentry = null; if (B.ac.brain) B.ac.brain.aggro = true; w.brawl.lock = B.who.who; w.brawl.stance = 3; w.a.fx?.play?.('parry', 1); }
     if (B.ac.hp < B.last) { B.landed++; B.last = B.ac.hp; } if (P.hp < B.hp0 - .5) B.taken++; B.hp0 = P.hp; this.tops[0].style.width = clamp(P.hp / P.maxHp, 0, 1) * 100 + '%'; this.tops[2].style.width = clamp(B.ac.hp / B.f.hp, 0, 1) * 100 + '%'; const left = Math.max(0, Math.ceil(120 - Math.max(0, B.t))), tx = B.end ? '' : B.t < 0 ? String(Math.min(3, Math.ceil(-B.t))) : Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); if (this.tops[1].textContent !== tx) this.tops[1].textContent = tx;

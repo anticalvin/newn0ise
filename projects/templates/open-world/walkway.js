@@ -103,3 +103,11 @@ export function shoulder(a, yaw, T) {
 }
 /* people turn, they do not flip */
 export function turned(a, yaw, T) { const dt = T - (a.yt ?? -9), was = a.yw; a.yt = T; if (was === undefined || dt > 1 || dt < 0) return a.yw = yaw; const d = Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)), m = 6.5 * dt; return a.yw = Math.abs(d) <= m ? yaw : was + Math.sign(d) * m; }
+
+/* how far to step aside for the cars parked on or over the pavement: cars [x, z, yaw, half length, half width], (hx, hz) the way you walk. Metres to the left (+) of the path; it comes on and goes off over `ease` metres, so nobody jumps. `shut(x, z)` tells a side that is walled off. */
+export function skirt(x, z, hx, hz, cars, shut = null, body = .32, ease = 1.7) {
+  let best = 0; for (const [cx, cz, yaw, hl, hw] of cars) {
+    const dx = cx - x, dz = cz - z, f = dx * hx + dz * hz, l = dx * hz - dz * hx, s = Math.abs(Math.sin(yaw) * hx + Math.cos(yaw) * hz), c = Math.sqrt(Math.max(0, 1 - s * s)), ef = hl * s + hw * c + body, el = hl * c + hw * s + body; if (Math.abs(f) > ef + ease || Math.abs(l) >= el) continue;
+    const gap = Math.max(0, Math.abs(f) - ef) / ease, k = 1 - gap * gap * (3 - 2 * gap), a = l - el, b = l + el, near = Math.abs(a) <= Math.abs(b) ? a : b, far = near === a ? b : a, bad = q => shut && shut(x + dx + hz * (q - l), z + dz - hx * (q - l)), q = bad(near) && Math.abs(far) < 3.2 && !bad(far) ? far : near; if (Math.abs(q * k) > Math.abs(best)) best = q * k;
+  } return best;
+}
