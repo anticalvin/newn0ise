@@ -60204,9 +60204,777 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "302-minibus-cabin-part01",
+      "file": "packs/302-minibus-cabin-part01.zip",
+      "source": "302-minibus-cabin-part01.zip",
+      "description": "Minibus cabin seating, trim and commuter belongings; two fictional cutaways",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3060819,
+      "sha256": "df0dc3473173068938388cdc2ec058e09a8130637a5b05c0bb4a9b3576035a01",
+      "files": 29,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/MC05-seamed-triple-rear-bank.glb",
+          "sha256": "33f538fa6d99f82ed114e08cc595de0ca60110b2f919759b461538577f3047a5",
+          "bytes": 2388904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC10-inset-side-trim-panel.glb",
+          "sha256": "a4cb25669ffb1959a3842a639f20230eeffe2dc1e34a28c93b791c39d0095ceb",
+          "bytes": 126528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC15-kopje-ride-cabin-cutaway.glb",
+          "sha256": "d30a782dc4dee387e040a431e246675f1cbe0f26b1a2dda39887e73c56cd306d",
+          "bytes": 6461696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC16-coast-loop-cabin-cutaway.glb",
+          "sha256": "620613f36b9d8117f9e07c8708e2ab18433cff9c06f074ff6d9975973773ef6b",
+          "bytes": 6564684,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "302-minibus-cabin-part02",
+      "file": "packs/302-minibus-cabin-part02.zip",
+      "source": "302-minibus-cabin-part02.zip",
+      "description": "Minibus cabin seating, trim and commuter belongings; two fictional cutaways",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3069762,
+      "sha256": "7bcca72274c29457d47aab02ac01973ead227fcc773abbf818d21c35b7b7d7c1",
+      "files": 48,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/MC01-contoured-driver-upholstery.glb",
+          "sha256": "2c81fa96c3d1f40520b07dbaf7708bbbe50b3519a3c0c4421ab916bb062c0326",
+          "bytes": 967892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC02-fabric-passenger-compact.glb",
+          "sha256": "749e3e1ec76ad7418099573595bec4bc9211aa70b69227b80d7c0a0d09133d26",
+          "bytes": 903660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC03-low-back-rear-upholstery.glb",
+          "sha256": "c74ca812ed66c0732c950879182dc817635b800a41341713299f897d853a2813",
+          "bytes": 796972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC04-twin-pocketed-coastal-row.glb",
+          "sha256": "56c88dbb2bf109ace7fa75e022910729288c4031fa57ef50dd1f08442d0d638b",
+          "bytes": 1806168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC06-weekend-messenger-bag.glb",
+          "sha256": "2c5fd5e6a9bcd8dd4a4d4d94972f6c6c48478fb6150db160283abe719b270094",
+          "bytes": 468136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC07-canvas-zip-travel-duffel.glb",
+          "sha256": "7309929b2db4203e45b9227389a133bc8b5c984bb1022bbfab4ae2323eb52bbc",
+          "bytes": 241488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC08-woven-shopping-tote.glb",
+          "sha256": "d1f8cc892a0fb3f3a21d536ea9e2ad4ba24f20b22681dd5c8fc8270e6f9f4c7b",
+          "bytes": 191780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC09-kopje-ride-interior-placard.glb",
+          "sha256": "b6973259ac35a96501f436e9f613113885dc6b3b2abcfff1da911d2d5da0e185",
+          "bytes": 251672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC11-ceiling-trim-and-opal-light.glb",
+          "sha256": "c1e8e8506f54854eb23a72de95c4e8865a49730d73122a518e938a8ea45eba52",
+          "bytes": 306912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC12-ribbed-travel-floor-mat.glb",
+          "sha256": "3b089546539fb52cb0479e650f42b1c1973bb17b6efeed9aa4158bdbe7ab052b",
+          "bytes": 1068808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC13-seatback-pocket-map-dressing.glb",
+          "sha256": "b9d600da605bc344e2f18d64325eaf90cc5449318fcae8aa7e8e1c7a7d173472",
+          "bytes": 156556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/MC14-paired-interior-sunshades.glb",
+          "sha256": "780a2f6639b1b048afdedcf649e68ae4bbe398088bf66c66974c292a3937a8a4",
+          "bytes": 110340,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "303-public-hospitality-roles-part01",
+      "file": "packs/303-public-hospitality-roles-part01.zip",
+      "source": "303-public-hospitality-roles-part01.zip",
+      "description": "Public hospitality clothing displays and service furnishings; two original venue corners",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3239309,
+      "sha256": "b131d9737775176e3e66dccde91f36d6453ac502c7761058181f9c9a96e82ee9",
+      "files": 59,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/01-concierge-vest-display.glb",
+          "sha256": "664cd38c7bfe55afdeb17a0d3fd10b1a6fca4719e740215d1fa43198d6358eda",
+          "bytes": 298572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-kitchen-coat-display.glb",
+          "sha256": "0ea5c6a32f52054dca4cc228daf20740204334748c0159635e95267fbfc55c9c",
+          "bytes": 288916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-retail-shirt-display.glb",
+          "sha256": "4a3bff36a92d3abc111a6ba0e1e99d43dbb6d3f4592cec17d904033bbd33d6e6",
+          "bytes": 297132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-guide-canvas-satchel.glb",
+          "sha256": "a4ffe6d4e0f197db9f30ecc17bb064d16bdb1b8b1c0e928126fade80fbe3d604",
+          "bytes": 217852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-folded-service-linen.glb",
+          "sha256": "5fdbc8140fb773f0645b94384e2bb4d3e20847aa178e740f858d86c0d252379f",
+          "bytes": 636800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-venue-cap-display.glb",
+          "sha256": "82b01840c01fb83765c7ecbeca212517d728eaf267873c6fdd517ba54317eb4b",
+          "bytes": 435460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-local-guide-brochures.glb",
+          "sha256": "5f49f930cdf151211831743ff9a42daa7d85f0eecb85419ba733ff72836801e6",
+          "bytes": 695956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-cafe-specials-board.glb",
+          "sha256": "9108a5a5e255afe85847fc625c16527d19017efbaa10ae398ec53acafe8accc0",
+          "bytes": 433576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-shift-clothing-rail.glb",
+          "sha256": "a86ead70bfb87f3b720b0886fc4f5e74d68effa90a05380e1c728c6266571ad8",
+          "bytes": 488592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-table-service-tray.glb",
+          "sha256": "434da1c5a89ed89740328d4abc604843f6073bb2522af1e2c916c578f94bbda2",
+          "bytes": 330080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-local-walks-host-corner.glb",
+          "sha256": "702b8538525c8d8e6157f9dd1a640aeb16736552846dfd35002fb22859bba922",
+          "bytes": 1899420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-staff-shift-shop-study.glb",
+          "sha256": "81c0f87ee893f8f5ea299dadb4c06f124dd0b8f236151e4fae0397a22873b7c8",
+          "bytes": 1722144,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "303-public-hospitality-roles-part02",
+      "file": "packs/303-public-hospitality-roles-part02.zip",
+      "source": "303-public-hospitality-roles-part02.zip",
+      "description": "Public hospitality clothing displays and service furnishings; two original venue corners",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 347918,
+      "sha256": "53b3bf49f21bb875d2a667ee2f30153d51abbaffb4619a9adaf7dcd82975ffa7",
+      "files": 12,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/02-cafe-polo-display.glb",
+          "sha256": "499d0c4ee94277a823fe3d12b36644d548e269f50a4a4e3fbe058cbd974440db",
+          "bytes": 299064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-green-barista-apron.glb",
+          "sha256": "e000182c9f245d3c451b30dd3c7b61f8e42becbac6539a226ea72116b647fb82",
+          "bytes": 210424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-clay-shop-apron.glb",
+          "sha256": "7875032c8387f54f6904db15a0040371b05ee91da3af3135c01ef53b9d5c854c",
+          "bytes": 210484,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "304-neighbour-care",
+      "file": "packs/304-neighbour-care.zip",
+      "source": "304-neighbour-care.zip",
+      "description": "Community care role visuals, welcome and wellbeing props; two public event studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3372288,
+      "sha256": "fbced95a0114ab4c2bd2773b1af1048fedf0bf96607a3a222597f5d41631b2f1",
+      "files": 74,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/01-neighbour-care-textile-satchel.glb",
+          "sha256": "7d154779084aeeda13bcb622a00ece5b2b5d36efb25a61e0c330b568fc55f9d1",
+          "bytes": 308120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/02-event-care-role-vest-display.glb",
+          "sha256": "c407516b71f5358faa035fddd4842318d8081bdb10d687f1383c52035485d385",
+          "bytes": 406880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/03-community-wellness-scrub-display.glb",
+          "sha256": "854567d178f5a6b25fef95b74bbc8b7d2cbb75a22bbfcbf45d981b88a2924fcc",
+          "bytes": 267204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/04-care-day-canvas-tote.glb",
+          "sha256": "0c38ef907ad38370e19b4f4565fc648fc542afc122dc93274cf30516d93a6b60",
+          "bytes": 275884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/05-closed-hospitality-cooler.glb",
+          "sha256": "d074427f8e7ae952c021ed67f4dc75dbeffbac21c472538878e301eb624e911b",
+          "bytes": 290352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/06-public-hydration-table.glb",
+          "sha256": "382da2dabaed692ca3a536213f2e916bedad022f8373ca96e85f0cc35fbe1edf",
+          "bytes": 678592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/07-folded-textile-care-rack.glb",
+          "sha256": "28c22a3bc0f5967dc5fa36f4851cc53c45c6e346bc98daf629f781baeb355498",
+          "bytes": 1092532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/08-community-distribution-carton-display.glb",
+          "sha256": "e0b116fb2af5a28643e5e4cdb82defe11cff5551a774de81e1826835ec32bb71",
+          "bytes": 2322680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/09-wellbeing-event-rollup.glb",
+          "sha256": "9f292202cd263dee9bd779e92d53ab454cd0df2fcb2156236aed0ab8fc2d2681",
+          "bytes": 392548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/10-ask-here-welcome-board.glb",
+          "sha256": "1df511ee1defb757201b1d030fb47e357520543cf39a34d91f9ca55fd37add5d",
+          "bytes": 271188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/11-quiet-conversation-screen.glb",
+          "sha256": "bf02719abfba5003849ecf2ba7c73613344c104f0a39d584c3d3225f4e283e7e",
+          "bytes": 764704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/12-neighbour-care-welcome-counter.glb",
+          "sha256": "3070260d06854201169d22e38920e3f0800a5bce501f32c5bc6132c113965734",
+          "bytes": 1071776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/13-community-day-shade-marquee.glb",
+          "sha256": "828d13940bc0ac0503273b3a22310a551a0e0c810775985edf535739477bf788",
+          "bytes": 512168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/14-community-rest-bench-and-folded-blankets.glb",
+          "sha256": "7c764c0fd8b5231bfaf5be7095118f948304650a6bd17c73a87bde73e0a9e86d",
+          "bytes": 368900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/15-cape-neighbour-wellbeing-day.glb",
+          "sha256": "681161a80db8e44d4638a5ad6a3f0942bd0b4724b0ab8ba66da10ee77b1576ec",
+          "bytes": 3249740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-NEIGHBOUR-CARE/models/16-kzn-community-fair-care-corner.glb",
+          "sha256": "5e8836624d16591a2d44d0273f054ce9478f160e3d630c4e90e96298ed42eb6f",
+          "bytes": 3247684,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "305-blockday-events-part01",
+      "file": "packs/305-blockday-events-part01.zip",
+      "source": "305-blockday-events-part01.zip",
+      "description": "BLOCKDAY public street-event stage, makers and sports-day fixtures; two event studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3072021,
+      "sha256": "8c771a07eb15e95be4724ca2dc4f1d64f90325e2e5df2645cf1b5d68c1f90827",
+      "files": 47,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV03-colour-market-pavilion.glb",
+          "sha256": "faaffad4f100bb1bedc69715940bec53cc920da49e43bbd6859dfcb408e5151a",
+          "bytes": 447388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV04-makers-paint-worktable.glb",
+          "sha256": "05fe90b678809de8fcc6bfcd7b8f1c28ad8f7f253f07e58a657d03502c3baedb",
+          "bytes": 324276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV07-branded-event-feather-banner.glb",
+          "sha256": "d15f0e2ec7c0c9eabab13c1c092345a0903535235709a4b289819324b94ce348",
+          "bytes": 74120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV12-local-sports-podium.glb",
+          "sha256": "b08a2be6d276f425f8adba46c63526eb65b710b7daa7916ef9fd84ab5d0f69d7",
+          "bytes": 154768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV13-street-cup-scoreboard.glb",
+          "sha256": "516fc2697847cc0d9c6825c90c30198c0fb17d2271ec9ad641d5774b084d57c3",
+          "bytes": 376172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV15-flat-colour-movement-mats.glb",
+          "sha256": "637b22042c331d8bf47eec384d0af25eb14d74f567c8f81bf07d767e330471f1",
+          "bytes": 593076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV16-blockday-makers-market-stage-study.glb",
+          "sha256": "b3937a7d15f2a2bab4c40ca429912db0b9fd53eecb6073df69780743f2bfff01",
+          "bytes": 4754956,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "305-blockday-events-part02",
+      "file": "packs/305-blockday-events-part02.zip",
+      "source": "305-blockday-events-part02.zip",
+      "description": "BLOCKDAY public street-event stage, makers and sports-day fixtures; two event studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3073166,
+      "sha256": "04d8b29aafc73df95f11f7a47f879f92987d0c146b047685f8740eb51d13155f",
+      "files": 50,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV01-event-entry-portal.glb",
+          "sha256": "47051033b4158a13b4330cf1f07fcc3cba780cdf856a1ea83072db52f89ba656",
+          "bytes": 417912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV02-blockday-outdoor-street-stage.glb",
+          "sha256": "b32fd65c8b5219e32ae00f24c1f58dd7ce0f1a856f8f39bfb862c307a0e10218",
+          "bytes": 879840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV05-open-air-artwork-gallery-rack.glb",
+          "sha256": "b72ab600c8098fe0e0cb50a13f74ed848fe3d0cfc80f0b98ccf583c009d16d0b",
+          "bytes": 330912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV06-three-way-event-signpost.glb",
+          "sha256": "96b07a6bca167e07a0f204f86a1b868c563bfea8bef430e0d9637a0c0ac6b9aa",
+          "bytes": 541356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV08-color-swag-bunting-span.glb",
+          "sha256": "68507fa06fe51ac10beec02f934659cc0f892e09a50b02504d6a22275cafda39",
+          "bytes": 64724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV09-playful-target-game-booth.glb",
+          "sha256": "6a4478472119620c2e2381aa8efce4ae7a7a40d4abfa92e163bf0778af35d284",
+          "bytes": 252280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV10-community-photo-frame.glb",
+          "sha256": "ffc6e73741c1572e944462b6a73694e63bd75029d39d06d43cb404e24aa98553",
+          "bytes": 231548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV11-event-water-table.glb",
+          "sha256": "209b14d874c8b2af4b42aad9ffd64e049c62b0c6e9d41b92f99e688b7254e6ce",
+          "bytes": 646016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV14-day-goods-merchandise-table.glb",
+          "sha256": "e05b922dcd8fb2669a4dad96b79d8b81cba1de5597d7a14e9bf42d78ad56ba56",
+          "bytes": 893400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-BLOCKDAY-EVENTS/models/EV17-side-street-club-sports-study.glb",
+          "sha256": "121cc01a38315bb441a81acfb73c02b9abae7d6a88ff4d3a7c6139cc8e5a0c27",
+          "bytes": 3495660,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "306-driver-service-waiting-part01",
+      "file": "packs/306-driver-service-waiting-part01.zip",
+      "source": "306-driver-service-waiting-part01.zip",
+      "description": "Workshop customer lounge and driver service furnishings; two reception studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3197477,
+      "sha256": "8099d5b719288bd3806084a205278e802753f0c93724f4bc596a24f3768bbe2c",
+      "files": 22,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/01-accessible-service-counter.glb",
+          "sha256": "4056111e81f03ed535e09312329d237f94fc763fc171c10d8716dc1650656ea6",
+          "bytes": 1253832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-bend-auto-customer-lounge.glb",
+          "sha256": "77d3a730e03691feb16b78026186495a99028b96a37d31567026c5476a47d5b8",
+          "bytes": 8226916,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "306-driver-service-waiting-part02",
+      "file": "packs/306-driver-service-waiting-part02.zip",
+      "source": "306-driver-service-waiting-part02.zip",
+      "description": "Workshop customer lounge and driver service furnishings; two reception studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3005088,
+      "sha256": "cef0f778209920d1077b4654987023c1ef457a971c54bf1b098078235d02c5df",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/02-advisor-screen-cluster.glb",
+          "sha256": "f360ea5c7ebed8ed48622d965e3da524c7bc920b3e52d0bebf34a9c819a02062",
+          "bytes": 1255168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-road-mat-display.glb",
+          "sha256": "392fa69a8fa15178c24c703c6b49d9673a211542e422ffd1f0903bed6cd25f29",
+          "bytes": 1301248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-planter-lounge.glb",
+          "sha256": "1cc778d796fa2ff0324ab877956a9b8720f8d1af1e74f54b32d2a04046730e3d",
+          "bytes": 666184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-karoo-pitstop-reception.glb",
+          "sha256": "5cc80ddc9110f34666b501f65bdf073b172dc7430cbce0c2f6331674d30b581b",
+          "bytes": 5604416,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "306-driver-service-waiting-part03",
+      "file": "packs/306-driver-service-waiting-part03.zip",
+      "source": "306-driver-service-waiting-part03.zip",
+      "description": "Workshop customer lounge and driver service furnishings; two reception studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2367811,
+      "sha256": "6aae8b62bb34d0f2fa74b4087ca26016891c0de7b26224f101d15af66a9ae74c",
+      "files": 60,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/03-upholstered-lounge-chair.glb",
+          "sha256": "0ac2de396ca8e810e9651feda8524a0855d283031cfa1e7cb790b76902c43285",
+          "bytes": 359804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-three-seat-lounge.glb",
+          "sha256": "cf5389aa802a70fd43774bdf604e7b72176f10098ad01b52d75ba9aeba125853",
+          "bytes": 433616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-customer-coffee-brochures.glb",
+          "sha256": "d98b7782beaff73933d16b2374ba99c3c4ea398af4b20a668029ad719e81d28d",
+          "bytes": 174460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-service-status-board.glb",
+          "sha256": "ea0e1e9c0eb5ababedebcf83ced538709a0a87d1e005f028e0f7706c9db44627",
+          "bytes": 895844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-tea-waiting-cabinet.glb",
+          "sha256": "bc590ae373945de7846b58b6c15f0c8fdb2620194c0efd95630cb7e91c6cc682",
+          "bytes": 665056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-water-station.glb",
+          "sha256": "f43357bcf7382d59ce728fc9ce053518215f1a082f9289a9b096746270d18b71",
+          "bytes": 208240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-service-folder-papers.glb",
+          "sha256": "1a0b8e4ea084a32f0a33964220f25ad69c4a6bee0ee08c30fc87b39aeede3e75",
+          "bytes": 99240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-motor-guide-display.glb",
+          "sha256": "341a2cc5373188c52b2ef2da17165bca8a5221f6879685360d4e98d8494c822f",
+          "bytes": 864008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-finish-sample-gallery.glb",
+          "sha256": "fb8f2ff086f8694ce3813804b9c3f78656e7e6052c9fe004793d11f2e3e26289",
+          "bytes": 777892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-service-welcome-stand.glb",
+          "sha256": "f2010836d30856f6aade0e41ae1aa3f92e6f6a8d1e0571882b03d32a02c8ddcf",
+          "bytes": 426576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-public-collect-window.glb",
+          "sha256": "69451c58de38b9536d8f72e69b7258b1b721a4a8442fc9f26735c6912944d930",
+          "bytes": 274408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-customer-collection-desk.glb",
+          "sha256": "2eeb4144c092305d803133f2b0b5eed5444b26a2ef495b270cdd1b361d0c240a",
+          "bytes": 466700,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "307-social-after-hours-part01",
+      "file": "packs/307-social-after-hours-part01.zip",
+      "source": "307-social-after-hours-part01.zip",
+      "description": "Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3117222,
+      "sha256": "1010ef2a8548afe75059b4db5b1d2d762153d8372dc0ed0ed544233eb4826b31",
+      "files": 48,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "models/03-inert-stage-microphone.glb",
+          "sha256": "e500eb1aae5049f7c8b8931ed5551983e7b21f00bca63aede876d63d0022ac20",
+          "bytes": 22492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-woven-cafe-chair.glb",
+          "sha256": "8d2a4f885dddc4a2fae9c01f1cf35a8f489a3564975e9686192d77dbeceba42c",
+          "bytes": 134104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-social-timber-table.glb",
+          "sha256": "6d0243055366f098a30fc81f56a0ea16622a6e84d36b638d4684d52611b0684c",
+          "bytes": 292332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-tile-game-set.glb",
+          "sha256": "249c81ef038db6bf2db515513d519cfdb68f9330c085e9b6fb345bb13b6267af",
+          "bytes": 120516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-domino-tray.glb",
+          "sha256": "53f63c2c32b402feebdb66dcfbfc112765f82d0f367ae60dacdce9aba83f5752",
+          "bytes": 310180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-chapbook-cart.glb",
+          "sha256": "cbfb0553abe1ea7d3af7d48ca89fc29231e69efb58c8dc74c63154febb662007",
+          "bytes": 827336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-obs-verse-room-study.glb",
+          "sha256": "7eaa12eb9c08f98f3306cc151e2c63281814b6dc7cc140d1fd5eba84939b3819",
+          "bytes": 6139216,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "307-social-after-hours-part02",
+      "file": "packs/307-social-after-hours-part02.zip",
+      "source": "307-social-after-hours-part02.zip",
+      "description": "Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies",
+      "validation": "Original editable static game art; exact native CLI reexports reported, independently checked indexed mesh geometry, sampled clearance in pack validation; decorative contacts expected; runtime untested.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3130791,
+      "sha256": "a29ecd592e39766b86be081c62cafa58aaeced92065a0221811f671bae3b98ee",
+      "files": 45,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/01-verse-platform.glb",
+          "sha256": "030c0de5cf2934b9bb5d021a9aa5a16f07e1bdf5c7096f24889d1fa1798e8d30",
+          "bytes": 624036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-poetry-lectern.glb",
+          "sha256": "cf75a1f822d5c87148b9833c361a253057a814fe19ab6d9188ef17833eda941f",
+          "bytes": 117452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-acoustic-art-panel.glb",
+          "sha256": "176ecab9c1cce1b4d3dc4817810971fbca56f4075623dd2112112db05319e7b0",
+          "bytes": 518216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-coffee-service-tray.glb",
+          "sha256": "0be2bccdb4f2560ec370b035fe1dec425d3792542f6477ebbdcbbc9b0b37e42b",
+          "bytes": 838700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-zine-display-stack.glb",
+          "sha256": "6130e1173b496b9d7cc9b7e8f7a9f784d2788924a1669a43555a8f717d5dde5c",
+          "bytes": 207548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-tabletop-game-library.glb",
+          "sha256": "108aa4a93b682b9084515e81c9cc2274f72d8886af1196951a99f9f7a1d6488f",
+          "bytes": 836852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-pleated-floor-lamp.glb",
+          "sha256": "5e973456f8a251c951843dd3652c17795cc91c8bf8602f3b8570828c147a7723",
+          "bytes": 46008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-sidewalk-verse-sign.glb",
+          "sha256": "927f0375791b7d98772e89f8847b99363bb5ab9b93a617136502c4125f9961e7",
+          "bytes": 138312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-jozi-table-club-study.glb",
+          "sha256": "906390d25585c29316d0d9ac8789cdc15fe3b41afc1bba2dbae2967a5942244e",
+          "bytes": 5216892,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9110,
+  "glbTotal": 9208,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

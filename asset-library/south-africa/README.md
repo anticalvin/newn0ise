@@ -387,8 +387,20 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [300-ecape-thread-trade](packs/300-ecape-thread-trade.zip) | Eastern Cape heritage bays, shopfront and rear service courtyards | 10 |
 | [301-inland-transport-corridor-part01](packs/301-inland-transport-corridor-part01.zip) | Inland commuter and repair-service frontages, fictional signage and stocked props | 10 |
 | [301-inland-transport-corridor-part02](packs/301-inland-transport-corridor-part02.zip) | Inland commuter and repair-service frontages, fictional signage and stocked props | 4 |
+| [302-minibus-cabin-part01](packs/302-minibus-cabin-part01.zip) | Minibus cabin seating, trim and commuter belongings; two fictional cutaways | 4 |
+| [302-minibus-cabin-part02](packs/302-minibus-cabin-part02.zip) | Minibus cabin seating, trim and commuter belongings; two fictional cutaways | 12 |
+| [303-public-hospitality-roles-part01](packs/303-public-hospitality-roles-part01.zip) | Public hospitality clothing displays and service furnishings; two original venue corners | 12 |
+| [303-public-hospitality-roles-part02](packs/303-public-hospitality-roles-part02.zip) | Public hospitality clothing displays and service furnishings; two original venue corners | 3 |
+| [304-neighbour-care](packs/304-neighbour-care.zip) | Community care role visuals, welcome and wellbeing props; two public event studies | 16 |
+| [305-blockday-events-part01](packs/305-blockday-events-part01.zip) | BLOCKDAY public street-event stage, makers and sports-day fixtures; two event studies | 7 |
+| [305-blockday-events-part02](packs/305-blockday-events-part02.zip) | BLOCKDAY public street-event stage, makers and sports-day fixtures; two event studies | 10 |
+| [306-driver-service-waiting-part01](packs/306-driver-service-waiting-part01.zip) | Workshop customer lounge and driver service furnishings; two reception studies | 2 |
+| [306-driver-service-waiting-part02](packs/306-driver-service-waiting-part02.zip) | Workshop customer lounge and driver service furnishings; two reception studies | 4 |
+| [306-driver-service-waiting-part03](packs/306-driver-service-waiting-part03.zip) | Workshop customer lounge and driver service furnishings; two reception studies | 12 |
+| [307-social-after-hours-part01](packs/307-social-after-hours-part01.zip) | Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies | 7 |
+| [307-social-after-hours-part02](packs/307-social-after-hours-part02.zip) | Quiet after-hours tabletop and poetry gathering furniture and props; two original room studies | 9 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9110 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9208 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -503,3 +515,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Fictional Precinct Destinations Wave 37](references/SA-PRECINCT-DESTINATIONS.md) ([model index](references/SA-WAVE37-MODEL-INDEX.csv)): 100 original native editable GLBs, four fictional regional public exteriors/forecourts, three furnished public-reception studies, seven independent cinematic holding-room sets, modular fixtures. 2,017,402 independently validated triangle references; native reexports exact. Art only; see gameplay handoff.
 
 [Detailed Regional Retail Streets Wave 38](references/SA-DETAILED-RETAIL-STREETS-WAVE38.md) ([model index](references/SA-WAVE38-MODEL-INDEX.csv)): 70 original editable candidates with 12 composed scenes, 3,534,308 indexed triangle references, 70 exact native rebuilds, zero nonfinite/degenerate geometry and 4,889 reported sampled clearances/support probes. Stepped Cape rows, textured Jozi apartments, Durban deep service shops, Soweto enterprises, Eastern Cape heritage fronts and inland commuter/repair states. Art only, no runtime integration.
+
+[Mzanzi Careers & Events Wave 39](references/SA-MZANZI-CAREERS-AND-EVENTS-WAVE39.md) ([model index](references/SA-WAVE39-MODEL-INDEX.csv)): 98 original native editable candidate models, 12 scene studies of minibus cabins, hospitality uniforms and roles, public care, BLOCKDAY events, driver/customer service and quiet social spaces; staged static art, no gameplay integration.
