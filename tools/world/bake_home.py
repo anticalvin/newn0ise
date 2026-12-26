@@ -42,19 +42,63 @@ SIZE.update({'bag': (.8, .5), 'minibar': (.56, .56)}); P.update({'bag': ['RL42',
 MID = {'table', 'coffee', 'rug', 'plant', 'wtable', 'wcoffee', 'case', 'litter', 'wbed', 'wsingle'}   # stands in the middle of its place, not against a wall
 FACE = {'bed', 'single', 'sofa', 'chair', 'loo', 'wsofa', 'wchair'}   # the high end is the back
 
+ONLY = {'PG28': 'duffel', 'GC01': 'crt', 'GC02': 'monitor', 'GC05': 'panel-tv', 'GC21': 'keyboard', 'FR01': 'daybed', 'FR05': 'bookshelf', 'FR35': 'dresser', 'HW01': 'desk', 'HW04': 'desk', 'HW07': 'sewing', 'HW08': 'secretary', 'HW18': 'bolt', 'HW22': 'sketchpad', 'HW26': 'easel'}
+# shelves and wardrobes come empty: every open board gets books, tins and folded cloth, and a rail its clothes. Seeded by the name, so a bake is always the same
+FILL = {'GC33': 'books', 'TF16': 'books', 'DL23': 'plates', 'FR05': 'books', 'EH06': 'tins', 'EH09': 'shoes', 'EH11': 'tins', 'TF14': 'plates', 'TF15': 'plates', 'WB07': 'clothes', 'WB08': 'clothes', 'WB10': 'clothes', 'TF11': 'books'}
+TONES = {'books': ['7a2f2a', '2f4a5c', 'd8c39a', '4f6b57', '2b2b30', 'b5742a', '6b3a4a', 'c9c2b2', '3f6f8a'], 'plates': ['e9e6da', 'd9d2c2', '8fa9b0', 'b9694a', 'c9a13a', 'f2efe6', '6f8a72'], 'tins': ['b8862c', '8f342c', '3f5f4a', 'd9cdb4', '4a5a6a'], 'shoes': ['2b2420', 'e6e2d8', '6b3a2a', '3a4652'], 'clothes': ['39556b', 'd9d2c6', '7d2f2a', '5a5f3c', '2b2b2f', 'cdbb95', '4a2a44', '8a9a9e', 'b5742a']}
+def stock(g, name):
+    import random
+    kind = FILL[name]; R = random.Random(name); p, n, c, ix = g; t = np.asarray(ix).reshape(-1, 3); lo, hi = p.min(0), p.max(0); a, b, d = p[t[:, 0]], p[t[:, 1]], p[t[:, 2]]; up = np.cross(b - a, d - a)[:, 1] > 1e-7; flat = up & (np.abs(a[:, 1] - b[:, 1]) < .004) & (np.abs(a[:, 1] - d[:, 1]) < .004)
+    G = .03; nx = int((hi[0] - lo[0]) / G); zc = (lo[2] + hi[2]) / 2 + .02; rows = [set() for _ in range(nx)]
+    for i in range(nx):   # which boards a hand would meet in this slice of the piece, seen from the front
+        x = lo[0] + (i + .5) * G
+        for A, B, C in zip(a[flat], b[flat], d[flat]):
+            D = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2])
+            if abs(D) < 1e-9: continue
+            u = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (zc - C[2])) / D; v = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (zc - C[2])) / D
+            if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6: rows[i].add(round(float(A[1]), 2))
+    L = [g]; depth = hi[2] - lo[2]; rgb = lambda h: tuple((int(h[q:q + 2], 16) / 255) ** 2.2 for q in (0, 2, 4)); tone = lambda: rgb(R.choice(TONES[kind])); put = lambda x, y, w, h, e, z=0: L.append(K.box(x, y + h / 2, zc + z, w, h, e, tone())); levels = sorted({y for r in rows for y in r})
+    for y in levels:
+        if y > hi[1] - .02: continue
+        spans = []; s = None
+        for i in range(nx + 1):
+            on = i < nx and y in rows[i]; gap = min([q - y for q in rows[i] if q > y + .06], default=float(hi[1]) - y) if on else 0; key = round(gap, 1) if on and gap > .15 else None
+            if s and s[1] != key: spans.append((s[0], i, s[2])); s = None
+            if key is not None and not s: s = [i, key, gap]
+        for i, j, gap in spans:
+            x0, x1 = lo[0] + i * G + .03, lo[0] + j * G - .03
+            if x1 - x0 < .12: continue
+            x = x0
+            if kind == 'clothes' and gap > .8:
+                top = y + gap - .16; L.append(K.box((x0 + x1) / 2, top + .06, zc, x1 - x0, .02, .02, rgb('8b9196'))); x += .04
+                while x < x1 - .05:
+                    h = R.uniform(.5, min(.95, gap - .3)); L.append(K.box(x, top - h / 2, zc, .035, h, min(.42, depth - .14), tone())); x += R.choice([.05, .06, .075, .16])
+                continue
+            while x < x1 - .03:
+                if kind == 'books':
+                    w = R.uniform(.022, .05); h = min(R.uniform(.17, .27), gap - .04); put(x + w / 2, y, w - .002, h, min(.17, depth - .08)); x += w + (R.uniform(.06, .16) if R.random() < .12 else 0)
+                elif kind == 'clothes': w = min(.24, x1 - x); [put(x + w / 2, y + q * .045, w - .02, .04, min(.32, depth - .14)) for q in range(min(R.randint(1, 4), int((gap - .04) / .045)))]; x += w + .03
+                elif kind == 'shoes': w = .085; [put(x + w / 2 + q * .1, y, w, .08, .24) for q in (0, 1) if x + w + q * .1 < x1]; x += .24
+                else:
+                    w = R.uniform(.08, .17); h = min(R.uniform(.05, .2), gap - .04)
+                    if x + w > x1: break
+                    put(x + w / 2, y, w, h, w); x += w + R.uniform(.03, .12)
+    return K.weld(*K.join(L))
 def main():
-    want = {q if isinstance(q, str) else None for l in P.values() for q in l} | {a[0] for l in P.values() for q in l if not isinstance(q, str) for a in q}; want.discard(None); src = {}
+    want = {q if isinstance(q, str) else None for l in P.values() for q in l} | {a[0] for l in P.values() for q in l if not isinstance(q, str) for a in q}; want.discard(None); src = {}; names = {}
     for z in sorted(os.listdir(K.PACKS)):
         if not z.endswith('.zip') or not (81 <= int(z.split('-')[0]) <= 116 or z.split('-')[0] in ('56', '119', '137', '139', '140', '141', '152')): continue
         with zipfile.ZipFile(os.path.join(K.PACKS, z)) as Z:
             for n in Z.namelist():
                 m = os.path.basename(n); k = m.split('-')[0]
                 if not m.endswith('.glb') or k not in want or k in src: continue
+                if k in ONLY and ONLY[k] not in m or k[:2] == 'DL' and z.startswith('152'): continue   # two waves used the same number: furniture, not the car showroom
+                names[k] = m
                 g = K.weld(*K.flat(*K.glb(Z.read(n)))); size = float((g[0].max(0) - g[0].min(0)).max()); full = g
                 for d in (150, 110, 80, 60, 46, 34, 26, 20):
                     if len(g[3]) <= 3 * 2600: break
                     g = K.simple(*full, size / d) or g
-                src[k] = g
+                src[k] = stock(g, k) if k in FILL else g
     gone = want - set(src)
     if gone: raise SystemExit('not in the packs: ' + ' '.join(sorted(gone)))
     out = {}; report = []
@@ -72,5 +116,5 @@ def main():
             if min(sx, sz) < .76: report.append(f'{kind}~{i} {q if isinstance(q, str) else q[0][0]} too big {sx:.2f} {sz:.2f}'); continue
             p = (p - np.array([(lo[0] + hi[0]) / 2, 0, (lo[2] + hi[2]) / 2 if kind in MID else lo[2]])) * np.array([sx, 1, sz]) - np.array([0, 0, 0 if kind in MID else D / 2])
             k = sum(1 for m in out if m.startswith(kind + '~')); out[f'{kind}~{k}'] = K.weld(p, n, c, ix); report.append(f"{kind}~{k} {q if isinstance(q, str) else q[0][0]}{' turned' if turned else ''} {sx:.2f} {sz:.2f}") if turned or min(sx, sz) < .85 else None
-    K.pack(out, 'home', False); print('\n'.join(report))
+    K.pack(out, 'home', False); print('\n'.join(report)); print(' '.join(sorted(names.values())))
 main()
