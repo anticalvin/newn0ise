@@ -15,11 +15,13 @@ export class Deeds {
   key(I) { return (this.w.regionKey || 'za') + ':' + I.id; }
   owns(I) { if (!I || I.kind !== 'house' || I.room) return false; const k = this.key(I); return this.list.some(d => d.k === k); }
   cost(I) { return price(I.F.w, I.F.d, I.floors, I.seed); }
+  /* a house, not a room or a flat or a shop, not yours yet, and you have room for one more */
+  can(I) { return !!I && I.kind === 'house' && !I.room && !this.owns(I) && this.list.length < MOST; }
   /* for the front door */
-  offer(I) { return I.kind === 'house' && !I.room && this.list.length < MOST ? [['life:in:offer', 'Make an offer', 'R ' + this.cost(I).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ')]] : []; }
+  offer(I) { return this.can(I) ? [['life:in:offer', 'Make an offer', 'R ' + this.cost(I).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ')]] : []; }
   ask(I) { const n = this.cost(I).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' '); this.w.shell.talk('Number ' + I.number, 'For the right price', told(I.seed) + ' One payment, and the key is yours for good.', [['life:in:buy', 'Buy it', 'R ' + n], ['close', 'Think about it']], 'The agent, on the phone'); }
   buy(I) {
-    const w = this.w; if (this.owns(I) || this.list.length >= MOST || !w.life.daily.spend(this.cost(I))) return false; const L = this.i.log(I.id); L.took = {}; L.open = 0; this.list.push({ k: this.key(I), n: 'Number ' + I.number, x: Math.round(I.f.x * 10) / 10, z: Math.round(I.f.z * 10) / 10, p: this.cost(I) });
+    const w = this.w; if (!this.can(I) || !w.life.daily.spend(this.cost(I))) return false; const L = this.i.log(I.id); L.took = {}; L.open = 0; this.list.push({ k: this.key(I), n: 'Number ' + I.number, x: Math.round(I.f.x * 10) / 10, z: Math.round(I.f.z * 10) / 10, p: this.cost(I) });
     w.life.event = 'deed'; w.life.save(); w.a.fx?.play?.('pickup', 1); w.shell.card('Number ' + I.number, 'It is yours. Sleep here, eat here, keep your clothes here', true); return true;
   }
   sell(I) { const k = this.key(I), l = this.list, j = l.findIndex(d => d.k === k); if (j < 0) return; const n = back(l[j].p); l.splice(j, 1); this.w.life.pay(n); this.w.life.save(); this.w.home && this.i.leave(); this.w.say('Sold for R ' + n.toLocaleString('en-ZA').replace(/\u00a0|,/g, ' '), 3400); }
