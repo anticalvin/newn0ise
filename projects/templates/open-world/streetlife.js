@@ -105,7 +105,7 @@ export class StreetLife {
   }
   /* somebody minds every spaza, behind the counter and facing the door side */
   keepers() {
-    const w = this.w, f = w.focus(), K = this.kept ||= new Map(); for (const s of w.life.stalls.all()) if ((s.kind === 'spaza' || s.kind === 'guns' || s.kind === 'gym') && !s.built && Math.hypot(s.x - f.x, s.z - f.z) < 220) { const t = w.tileAt(s.x, s.z); if (t?.state === 'ready') K.set(this.keeper(s, t), s); }
+    const w = this.w, f = w.focus(), K = this.kept ||= new Map(); for (const s of w.life.stalls.all()) if ((s.kind === 'spaza' || s.kind === 'guns' || s.kind === 'gym' || s.kind === 'resale') && !s.built && Math.hypot(s.x - f.x, s.z - f.z) < 220) { const t = w.tileAt(s.x, s.z); if (t?.state === 'ready') K.set(this.keeper(s, t), s); }
     for (const [id, s] of K) if (Math.hypot(s.x - f.x, s.z - f.z) > 260) { const a = w.sim.actors.get(id); if (a && !a.rig) w.sim.actors.delete(id); K.delete(id); }
   }
   keeper(s, t) { const w = this.w, id = `${t.key}#k${s.id}`, c = Math.cos(s.yaw), q = Math.sin(s.yaw), [a, b] = s.stand || KEEPER, x = s.x + c * a + q * b, z = s.z - q * a + c * b, k = s.seed; if (w.sim.actors.has(id)) return id; w.sim.actors.set(id, { id, kind: 'ped', still: { x, z, yaw: s.yaw + (s.stand ? 0 : Math.PI / 2), pose: 'stand', kind: 'keeper', stay: true, from: 0, to: 24 }, t: .5, dir: 1, speed: 1.2, seed: Math.floor(k * 2 ** 31), x, z, px: x, pz: z, yaw: s.yaw + (s.stand ? 0 : Math.PI / 2), tier: 'far', last: 0, acc: 0, hue: k, tile: t.key }); return id; }
