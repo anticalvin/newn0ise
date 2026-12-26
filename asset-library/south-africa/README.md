@@ -313,8 +313,17 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [268-lowveld-verges](packs/268-lowveld-verges.zip) | Mbombela Lowveld gateway and service courtyard, architectural and subtropical landscape pieces | 31 |
 
 **Wave 33:** [Regional public life](references/SA-REGIONAL-PUBLIC-LIFE.md) · [model index](references/SA-REGIONAL-WAVE33-MODEL-INDEX.csv).
+| [269-ashbrick-mill](packs/269-ashbrick-mill.zip) | Original 3-storey former industrial mill exterior, three-level furnished cutaway and 22 components | 24 |
+| [270-after-the-whistle](packs/270-after-the-whistle.zip) | Fictional long rail-era warehouse and separate furnished two-level office annex, 21 reusable visual modules | 23 |
+| [271-dustline-commercial-ruin](packs/271-dustline-commercial-ruin.zip) | Original weathered four-storey commercial shell and four separate decorated floor cutaways, 19 modules | 24 |
+| [272-ash-court-hotel](packs/272-ash-court-hotel.zip) | Original three-storey weathered lodging exterior, representative stacked cutaway and room modules | 22 |
+| [273-old-workshop-block](packs/273-old-workshop-block.zip) | Original three-storey workshop facade and exterior, ground/upper cutaways plus 19 modular ordinary props | 23 |
+| [274-fable-after-hours-part01](packs/274-fable-after-hours-part01.zip) | Original neutral cinematic interior objects, invented currency-like tokens, artificial foliage and two stage scenes (multipart; extract all) | 12 |
+| [274-fable-after-hours-part02](packs/274-fable-after-hours-part02.zip) | Original neutral cinematic interior objects, invented currency-like tokens, artificial foliage and two stage scenes (multipart; extract all) | 19 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8382 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[The Hollow Blocks: multilevel fictional story sets](references/SA-HOLLOW-BLOCKS.md) — larger original architectural shells, cutaways, modular visual details and verified index.
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8529 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
