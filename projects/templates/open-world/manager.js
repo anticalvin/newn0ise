@@ -77,6 +77,7 @@ import { Stage, FIRM } from './stage.js';
 import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { Ball } from './ball.js';
 import { fillSteps, joinEdge } from './infill.js';
 import { Smash } from './smash.js';
+import { Glass } from './glass.js';
 import { Cover } from './cover.js';
 import { Crashes } from './crash.js';
 import { Afloat } from './afloat.js';
@@ -198,6 +199,7 @@ export class GeoWorld {
   latLon(x = this.walker.x, z = this.walker.z) { return this.frame.toLatLon(x, z); }
   // ---------- heights ----------
   tileAt(x, z) { const T = this.T || 1000; return this.tiles.get(Math.floor(x / T) + '_' + Math.floor(z / T)); }
+  streetAt(x, z) { return !!this.surfaceOn && [SURF.ROAD, SURF.PAVEMENT, SURF.PLAZA, SURF.APRON, SURF.PATH].includes(this.surface.classAt(x, z)); }
   heightAt(x, z) {
     const t = this.tileAt(x, z);
     if (t && t.hf) return t.hf.at(x - t.ox, z - t.oz);
@@ -1041,7 +1043,7 @@ export class GeoWorld {
     else if (!this.driving && !this.god && Math.hypot(cam.position.x - px, cam.position.z - pz) < .72 && cam.position.y < w.y + 2.1) a.character.root.visible = false;   // backed against a wall: look past yourself, not through yourself
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
-    if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); this.ball.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); }
+    if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); this.ball.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); (this.panes ||= new Glass(this)).update(dt); }
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
     this.shell.update(dt);
     this.t.hud += dt; if (this.t.hud > 0.3) { this.t.hud = 0; this.updateHud(); }
