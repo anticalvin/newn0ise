@@ -52,6 +52,11 @@ test('short street facade wins over long side wall regardless of winding',()=>{
     assert.equal(lot.front.nz,-1);assert.equal(lot.rear.nz,1);assert.ok(lot.wood);
   }
 });
+test('a tower in parts has one door, in the part and the wall that look on the street, and so has any other big building',()=>{
+  const back=[100,200,300,200,300,400,100,400],lobby=[150,100,250,100,250,200,150,200],roads=[{id:2,c:'residential',p:[0,20,400,20]}];
+  const t={tx:1,tz:5,roads,buildings:[{k:'commercial',id:7,h:40,p:[100,100,300,100,300,400,100,400],parts:[{id:71,h:40,p:back},{id:72,h:6,p:lobby},{id:73,h:50,mh:20,p:lobby}]},{k:'hotel',id:8,h:20,p:[320,100,380,100,380,390,320,390]}]};
+  const W=frontages(t,true).ways,a=W.get(7),b=W.get(8);assert.equal(a.part,lobby);assert.equal(a.f.nz,-1);assert.equal(b.f.nz,-1);assert.ok(Math.abs(b.f.x-35)<1.6&&Math.abs(b.f.z-10)<.01);
+});
 test('blocked exit uses the opposite door, and never exits into a building',()=>{
   const calls=[],model={anchors:{exitD:[-2,0,0],seat:[-.4,0,0]},setDoor:(...args)=>calls.push(args)};
   const w={car:{...driver,mesh:{scale:{x:1,z:1},userData:{model}}},walker:{},groundAt:()=>0,bi:{resolve:x=>({moved:x<0})}};

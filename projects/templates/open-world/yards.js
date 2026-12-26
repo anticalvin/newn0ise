@@ -40,7 +40,29 @@ export function frontages(tile,cape){
       .sort((a,b)=>b.len-a.len)[0];
     fronts.set(b.id,{front,rear,wood,beach,paint:(wood?cottages:beach?coast:[])[b.id%(wood?cottages.length:coast.length)]});
   }
-  return {fronts,index};
+  return {fronts,index,ways:ways(tile,index,fronts)};
+}
+// Every other building has a front too: the wall that looks on to the nearest street. A tower drawn in parts has one door,
+// in the part that stands there. id -> {part, i, f}: which ring, which wall of it, and where the door is.
+export function ways(tile,index,fronts=new Map()){
+  const out=new Map(),inside=(p,x,z)=>{let on=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])on=!on;return on;};
+  for(const b of tile.buildings){
+    if(fronts.has(b.id)||b.deck||b.post)continue;
+    const rings=b.parts?.length?b.parts.filter(q=>!(q.mh>0)).map(q=>q.p):b.mh>0?[]:[b.p];let top=Infinity,best=null;
+    for(const p of rings){
+      let area=0;for(let i=0;i<p.length;i+=2){const j=(i+2)%p.length;area+=(p[i]*p[j+1]-p[i+1]*p[j])/200;}if(Math.abs(area)<9)continue;
+      for(let i=0;i<p.length;i+=2){
+        const j=(i+2)%p.length,dx=(p[j]-p[i])/10,dz=(p[j+1]-p[i+1])/10,len=Math.hypot(dx,dz);if(len<2.4)continue;
+        const s=Math.sign(area),nx=dz*s/len,nz=-dx*s/len,x=(p[i]+p[j])/20,z=(p[i+1]+p[j+1])/20;
+        if(rings.length>1&&rings.some(q=>q!==p&&inside(q,(x+nx*.8)*10,(z+nz*.8)*10)))continue;
+        const score=index.outward(x,z,nx,nz)-Math.min(5,len*.22);if(!(score<top))continue;top=score;
+        const bays=Math.max(1,Math.round(len/2.95)),t=(Math.floor(bays/2)+.5)/bays;
+        best={part:p,i:i/2,f:{x:p[i]/10+dx*t,z:p[i+1]/10+dz*t,nx,nz,yaw:Math.atan2(nx,nz),i:i/2,len}};
+      }
+    }
+    if(best)out.set(b.id,best);
+  }
+  return out;
 }
 
 // Batch by neighbourhood for frustum culling. Sample clearance at the corners and centre of

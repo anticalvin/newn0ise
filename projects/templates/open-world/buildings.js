@@ -78,19 +78,26 @@ function pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height = null, front,
     const j=(i+1)%n, length=Math.hypot(xs[i]-xs[j],zs[i]-zs[j]);
     if(length>longest){ longest=length; entrance=i; }
   }
-  if(front)entrance=front.i;
+  if(front)entrance=front.i;   // -1: the door is in another part of this building
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, dx = xs[j] - xs[i], dz = zs[j] - zs[i], L = Math.hypot(dx, dz); if (L < 0.05) continue;
-    const nx = sign * dz / L, nz = -sign * dx / L, q = S.pos.length / 3;
+    const nx = sign * dz / L, nz = -sign * dx / L;
     const bays = L<1.7 ? 0 : Math.max(1,Math.round(L/2.95));
     // The entrance wall counts its floors from the street, not from the highest ground under the building: on a slope the door would otherwise hang above the pavement.
     let gb = gmin; if (height && bays > 0) { const t = (Math.floor(bays / 2) + 0.5) / bays, px = xs[i] + dx * t, pz = zs[i] + dz * t; gb = Math.min(gmin, (height(px, pz) + height(px + nx * 1.4, pz + nz * 1.4)) / 2); gb = Math.max(gb, bottom + 0.05); }
-    const h = top-gb, flag = i===entrance ? bays : -bays, quiet = !!sells && h > 7 && !sells(xs[i], zs[i], xs[j], zs[j], nx, nz); if (quiet) (S.quiet ||= []).push(q); if (shop && !quiet) S.shops.push(...openShops(xs[i], zs[i], xs[j], zs[j], nx, nz, bays, h, i === entrance, shop.style, shop.sd));
+    if (i === entrance && front?.grand && bays > 0) entry(S, xs[i] + dx * (Math.floor(bays / 2) + .5) / bays, zs[i] + dz * (Math.floor(bays / 2) + .5) / bays, dx / L, dz / L, nx, nz, gb, top - gb, front.grand);
+    const q0 = S.pos.length / 3, h = top-gb, flag = i===entrance ? bays : -bays, quiet = !!sells && h > 7 && !sells(xs[i], zs[i], xs[j], zs[j], nx, nz); if (quiet) (S.quiet ||= []).push(S.pos.length / 3); if (shop && !quiet) S.shops.push(...openShops(xs[i], zs[i], xs[j], zs[j], nx, nz, bays, h, i === entrance, shop.style, shop.sd));
     S.facade.push(0,bottom-gb,h,flag, bays,bottom-gb,h,flag, bays,h,h,flag, 0,h,h,flag);
     S.pos.push(xs[i], bottom, zs[i], xs[j], bottom, zs[j], xs[j], top, zs[j], xs[i], top, zs[i]);
     for (let k = 0; k < 4; k++) { S.nor.push(nx, 0, nz); S.col.push(wc.r, wc.g, wc.b); S.base.push(gb); }
-    S.idx.push(q, q + 1, q + 2, q, q + 2, q + 3);
+    S.idx.push(q0, q0 + 1, q0 + 2, q0, q0 + 2, q0 + 3);
   }
+}
+/* what makes a door a way in, seen from across the street: a frame that stands proud of the wall, a step, and a canopy with its own edge */
+function entry(S, x, z, tx, tz, nx, nz, y, tall, g) {
+  const hw = tall / 3.25 + .5 < 3 ? .54 : .92, bar = (a, b, d, y0, y1, c) => ledge(S, x + tx * a, z + tz * a, x + tx * b, z + tz * b, nx, nz, d, y + y0, y + y1, c, y); if (tall < 3.1) return;
+  const frame = new THREE.Color([0x2d3134, 0x5a3b28, 0xd8d2c4, 0x31473f, 0x7b2f2a][Math.floor(g.sd * 53) % 5]), hood = new THREE.Color([0x34383b, 0x8a857a, 0x5d2b28, 0x2c4650, 0xb9b2a4][Math.floor(g.sd * 71) % 5]), stone = new THREE.Color(0x8c887f), w = tall > 14 ? .85 : .45, d = tall > 14 ? 1.25 : .85;
+  for (const s of [-1, 1]) bar(...(s < 0 ? [-hw - .17, -hw] : [hw, hw + .17]), .13, -.25, 2.36, frame); bar(-hw - .17, hw + .17, .15, 2.2, 2.42, frame); bar(-hw - .3, hw + .3, .46, -.55, .035, stone); bar(-hw - w, hw + w, d, 2.56, 2.7, hood); bar(-hw - w, hw + w, d + .03, 2.52, 2.57, frame);
 }
 function tri(S, a, b, c, col, gmin, sign) {   // one roof triangle, normal flipped to face up
   const q = S.pos.length / 3; S.pos.push(...a, ...b, ...c);
@@ -231,6 +238,8 @@ export function inset(xs, zs, d, sign) {
   const n = xs.length, X = [], Z = [], N = xs.map((x, i) => { const j = (i + 1) % n, l = Math.hypot(xs[j] - x, zs[j] - zs[i]) || 1; return [-(zs[j] - zs[i]) / l * sign, (xs[j] - x) / l * sign]; }); for (let i = 0; i < n; i++) { const a = N[(i + n - 1) % n], b = N[i], k = d / Math.max(.35, 1 + a[0] * b[0] + a[1] * b[1]); X.push(xs[i] + (a[0] + b[0]) * k); Z.push(zs[i] + (a[1] + b[1]) * k); } return [X, Z];
 }
 export function buildGeometry(tile, height, filter, opt = {}) {
+  /* the wall this ring has its door in: the one that looks on the street (yards.js ways), and none when the door is in another part */
+  const door = (b, p, style, sd, isPart) => { const W = tile.ways?.get(b.id); if (!W) return undefined; if (W.part !== p) return isPart ? { i: -1 } : undefined; return { i: W.i, grand: !opt.mid && style < 6 ? { sd } : null }; };
   const back = tile.stepsBack ||= stepsBack(tile.buildings);
   const land = tile.land ||= working(tile.areas); const S = { pos: [], nor: [], col: [], base: [], facade: [], style: [], idx: [], shops: [] }; let count = 0, parts = 0;
   const emit = (b, p, owner, isPart) => {
@@ -260,7 +269,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     if(lot?.paint && !owner.col)wc.setHex(lot.paint);
     if(lot?.beach && !owner.rc)rc.setHex([0x505a61,0x767573,0x945746][owner.id%3]);
     const style = facadeStyle(owner, b.h, Math.abs(A), tile), sd = hash(owner.id * 31 + 7); if (!owner.col && !lot?.paint) styleColour(wc, style, sd, tile.region);
-    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front, !isPart && !opt.mid ? { style, sd } : null, sells);
+    const sells = opt.street && !mh ? (...w) => trades(owner, opt.street, ...w) : null; S.quiet = null; pushWalls(S, xs, zs, bottom, top, wc, gmin, sign, height,lot?.front || door(owner, p, style, sd, isPart), !isPart && !opt.mid ? { style, sd } : null, sells);
     const form = opt.mid ? { shape: 'flat' } : roofForm(b, Math.abs(A), n, top, xs, zs, cx, cz, b.h);
     if (b.box && form.shape !== 'flat') {   // an L or T shaped house under one roof: the roof covers its whole box, so the notch becomes a covered stoep; too open a shape stays flat
       const bx = [], bz = []; for (let i = 0; i < 8; i += 2) { bx.push(b.box[i] / 10); bz.push(b.box[i + 1] / 10); } const BA = ringArea(bx, bz);

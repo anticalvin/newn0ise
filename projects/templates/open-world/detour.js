@@ -1,0 +1,15 @@
+// A short way round on foot for something wider than a person: a stretcher with somebody at each end. A grid between the two places, the shortest open way over it, and then the corners cut where the line is free. Pure (tools/detour-test.mjs).
+/* is the straight line free, a step at a time? */
+export const straight = (a, b, free, step = .35) => { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / step); for (let i = 1; i <= n; i++) if (!free(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+/* from a to b, or null when there is no way within `pad` metres of the two. The first and last metre may be tight: that is where the body lies and where the doors are */
+export function detour(a, b, free, { step = .6, pad = 9, near = 1.1, most = 6000 } = {}) {
+  const ok = (x, z) => Math.hypot(x - a.x, z - a.z) < near || Math.hypot(x - b.x, z - b.z) < near || free(x, z); if (straight(a, b, ok)) return [{ ...a }, { ...b }];
+  const x0 = Math.min(a.x, b.x) - pad, z0 = Math.min(a.z, b.z) - pad, W = Math.ceil((Math.abs(a.x - b.x) + 2 * pad) / step) + 1, D = Math.ceil((Math.abs(a.z - b.z) + 2 * pad) / step) + 1, at = (x, z) => Math.round((x - x0) / step) + Math.round((z - z0) / step) * W, X = k => x0 + (k % W) * step, Z = k => z0 + Math.floor(k / W) * step;
+  const S = at(a.x, a.z), E = at(b.x, b.z), g = new Map([[S, 0]]), from = new Map(), done = new Set(), open = [[0, S]], est = k => Math.hypot(X(k) - b.x, Z(k) - b.z); let looked = 0, found = false;
+  while (open.length && looked++ < most) { let j = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[j][0]) j = i; const [, k] = open.splice(j, 1)[0]; if (done.has(k)) continue; done.add(k); if (k === E) { found = true; break; } const i = k % W, r = Math.floor(k / W);
+    for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { if (!p && !q || i + p < 0 || i + p >= W || r + q < 0 || r + q >= D) continue; const n = k + p + q * W; if (done.has(n) || n !== E && !ok(X(n), Z(n))) continue; const c = g.get(k) + Math.hypot(p, q) * step; if (c < (g.get(n) ?? 1e9)) { g.set(n, c); from.set(n, k); open.push([c + est(n), n]); } } }
+  if (!found) return null; const l = []; for (let k = E; k !== undefined; k = from.get(k)) l.unshift({ x: X(k), z: Z(k) }); l[0] = { ...a }; l[l.length - 1] = { ...b }; const out = [l[0]]; let i = 0; while (i < l.length - 1) { let j = l.length - 1; while (j > i + 1 && !straight(l[i], l[j], ok)) j--; out.push(l[j]); i = j; } return out;
+}
+export const long = P => { let d = 0; for (let i = 1; i < P.length; i++) d += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); return d; };
+/* where you are after d metres of it, and which way it goes there */
+export function along(P, d) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], L = Math.hypot(b.x - a.x, b.z - a.z); if (d <= L || i === P.length - 1) { const t = L ? Math.min(1, d / L) : 1; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(b.x - a.x, b.z - a.z), i }; } d -= L; } return { ...P[0], yaw: 0, i: 0 }; }
