@@ -442,3 +442,9 @@ html:root:root body .railtabs>button[data-f][aria-pressed=true]{background:color
 .clt:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:18px}
 @media(max-height:700px){.clt canvas{height:60px}}
 @media(prefers-reduced-motion:reduce){.clt canvas{transition:none}}
+
+/* phones: full-size targets, and 16px fields so iOS does not zoom the page when one is tapped */
+@media(pointer:coarse){.fx-groups .chip{min-height:44px}.dock .ir .v,.dock .ir select,.dock .ir .hx{font-size:16px}.dock .ir select,.dock .ir .hx{min-height:44px}}
+/* phones: the effect strip is one row you swipe. Wrapped, three effects covered most of the panel because the strip is sticky */
+@media(max-width:959px){body .dock .strip{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:8px 14px}.dock .strip>*{flex:none}.dock .strip .ly{width:116px;touch-action:pan-x;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.dock .strip .ly.held{outline:2px solid var(--ink,#fff);outline-offset:-2px}.dock .strip .add[aria-label="Add effect"]{position:sticky;right:0;z-index:1;min-width:48px;background:var(--panel,#161618)}}
+@media(max-width:959px){.dock .strip .nvopen{order:1}.dock .strip .btn{order:2}}

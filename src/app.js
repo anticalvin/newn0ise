@@ -3963,7 +3963,7 @@ const fmtv=(p,v)=>p.step&&p.step<1?(+v).toFixed(p.step<.2?2:1):String(Math.round
 
 function rowRange(host,label,get,set,min,max,step,def){
   const r=el('div','ir'),l=el('span','l',label),inp=document.createElement('input'),v=document.createElement('input');
-  inp.type='range';inp.min=min;inp.max=max;inp.step=step||1;v.className='v';v.type='text';v.inputMode='decimal';
+  inp.type='range';inp.min=min;inp.max=max;inp.step=step||1;v.className='v';v.type='text';v.inputMode='decimal';inp.setAttribute('aria-label',label);v.setAttribute('aria-label',label+' value');
   const paint=()=>{const x=get();inp.value=x;v.value=fmtv({step},x);inp.style.setProperty('--p',((x-min)/(max-min)*100)+'%');};
   inp.addEventListener('input',()=>{set(+inp.value);paint();});
   v.addEventListener('focus',()=>v.select());v.addEventListener('change',()=>{const n=parseFloat(v.value);if(!isNaN(n))set(Math.min(max,Math.max(min,n)));paint();});
@@ -3981,7 +3981,7 @@ function rowParam(host,p,V,onchange){
   if(p.t==='r')return rowRange(host,p.label||p.k,()=>V[p.k],set,p.min,p.max,p.step,p.def);
   if(p.t==='range2'){
     const r=el('div','ir r2'),l=el('span','l',p.label||p.k);l.style.cursor='default';const w=el('div','dual'),a=document.createElement('input'),b=document.createElement('input'),v=el('span','v');
-    [a,b].forEach(x=>{x.type='range';x.min=p.min;x.max=p.max;x.step=p.step||1;});
+    [a,b].forEach((x,i)=>{x.setAttribute('aria-label',(p.label||p.k)+(i?' high':' low'));x.type='range';x.min=p.min;x.max=p.max;x.step=p.step||1;});
     const paint=()=>{a.value=V[p.k][0];b.value=V[p.k][1];v.textContent=Math.round(V[p.k][0])+'–'+Math.round(V[p.k][1]);w.style.setProperty('--a',(V[p.k][0]-p.min)/(p.max-p.min)*100+'%');w.style.setProperty('--b',(V[p.k][1]-p.min)/(p.max-p.min)*100+'%');};
     a.addEventListener('input',()=>{V[p.k][0]=Math.min(+a.value,V[p.k][1]);paint();onchange&&onchange(p);});
     b.addEventListener('input',()=>{V[p.k][1]=Math.max(+b.value,V[p.k][0]);paint();onchange&&onchange(p);});
@@ -4006,9 +4006,9 @@ function rowParam(host,p,V,onchange){
     r.append(b,fi);host.appendChild(r);return;
   }
   const r=el('div','ir'),l=el('span','l',p.label||p.k);l.style.cursor='default';r.appendChild(l);
-  if(p.t==='c'){const s=document.createElement('select');p.opts.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o;s.appendChild(op);});s.value=V[p.k];s.addEventListener('change',()=>set(+s.value));r.appendChild(s);}
-  else if(p.t==='b'){const c=document.createElement('input');c.type='checkbox';c.className='cb';c.checked=!!V[p.k];c.addEventListener('change',()=>set(c.checked));r.appendChild(c);}
-  else if(p.t==='color'){const c=document.createElement('input');c.type='color';c.value=V[p.k];const h=document.createElement('input');h.className='hx';h.value=V[p.k];
+  if(p.t==='c'){const s=document.createElement('select');p.opts.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o;s.appendChild(op);});s.value=V[p.k];s.setAttribute('aria-label',p.label||p.k);s.addEventListener('change',()=>set(+s.value));r.appendChild(s);}
+  else if(p.t==='b'){const c=document.createElement('input');c.type='checkbox';c.className='cb';c.setAttribute('aria-label',p.label||p.k);c.checked=!!V[p.k];c.addEventListener('change',()=>set(c.checked));r.appendChild(c);}
+  else if(p.t==='color'){const c=document.createElement('input');c.type='color';c.value=V[p.k];const h=document.createElement('input');h.className='hx';h.value=V[p.k];c.setAttribute('aria-label',p.label||p.k);h.setAttribute('aria-label',(p.label||p.k)+' hex');
     c.addEventListener('input',()=>{h.value=c.value;set(c.value);});h.addEventListener('change',()=>{if(/^#[0-9a-f]{6}$/i.test(h.value)){c.value=h.value;set(h.value);}});r.append(c,h);}
   host.appendChild(r);
 }
@@ -4097,10 +4097,15 @@ function renderStrip(){
     const n=el('b','',String(i+1).padStart(2,'0'));const c=moduleThumb(l.module,112,60);c.style.height='30px';
     b.append(n,c,el('span','',m.name+(l.solo?' · solo':'')));
     let drag=null;
-    b.addEventListener('pointerdown',e=>{drag={x:e.clientX,i,moved:false};});
-    b.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved&&Math.abs(e.clientX-drag.x)>10){drag.moved=true;b.setPointerCapture(e.pointerId);b.classList.add('drag');}
+    /* a finger swipes the row, so on touch a card is held for a moment before it can be dragged to a new place */
+    let hold=0;const letGo=()=>{clearTimeout(hold);b.classList.remove('held');};
+    b.addEventListener('pointerdown',e=>{const touch=e.pointerType==='touch';drag={x:e.clientX,i,moved:false,ready:!touch};if(touch)hold=setTimeout(()=>{if(drag){drag.ready=true;b.classList.add('held');buzz(12);}},320);});
+    b.addEventListener('touchmove',e=>{if(drag&&drag.ready)e.preventDefault();},{passive:false});
+    b.addEventListener('contextmenu',e=>{if(drag)e.preventDefault();});
+    b.addEventListener('pointercancel',()=>{letGo();drag=null;b.style.transform='';b.classList.remove('drag');});
+    b.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.ready){if(Math.abs(e.clientX-drag.x)>10){letGo();drag=null;}return;}if(!drag.moved&&Math.abs(e.clientX-drag.x)>10){drag.moved=true;b.setPointerCapture(e.pointerId);b.classList.add('drag');}
       if(drag.moved)b.style.transform=`translateX(${e.clientX-drag.x}px)`;});
-    b.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;b.style.transform='';b.classList.remove('drag');
+    b.addEventListener('pointerup',e=>{letGo();if(!drag)return;const d=drag;drag=null;b.style.transform='';b.classList.remove('drag');
       if(!d.moved)return;e.preventDefault();b._swallow=true;
       const kids=[...s.querySelectorAll('.ly')],xs=kids.map(k=>{const r=k.getBoundingClientRect();return r.left+r.width/2;});
       let to=0;xs.forEach((cx,j)=>{if(e.clientX>cx)to=j;});to=Math.min(STACK.layers.length-1,Math.max(0,to));
@@ -4109,6 +4114,7 @@ function renderStrip(){
   const nb=el('button','add nvopen','Nodes');nb.setAttribute('aria-label','Open nodes view');nb.addEventListener('click',()=>nodesView().open_());s.appendChild(nb);
   const a=el('button','add','+');a.setAttribute('aria-label','Add effect');a.addEventListener('click',()=>{INS.gallery=!INS.gallery;renderInspector();});s.appendChild(a);
   const nz=el('button','btn','Noise: '+['off','low','full'][[0,.3,1].indexOf(window.__noiseK)]);nz.id='nzb';nz.style.cssText='flex:none;align-self:center';nz.title='Digital snow and sensor noise on every look';nz.addEventListener('click',cycleNoise);const lens=el('button','btn','No fisheye');lens.id='lensb';lens.style.cssText='flex:none;align-self:center';lens.title='Turn off barrel and fisheye distortion on every look';lens.setAttribute('aria-pressed',!!window.__lensOff);lens.addEventListener('click',toggleLens);const lf=el('button','btn','Left');lf.title='Flip controls for left-handed use';lf.style.cssText='flex:none;align-self:center';lf.addEventListener('click',toggleLefty);s.append(nz,lens,lf);
+  const on=s.querySelector('.ly[aria-current=true]');if(on&&s.scrollWidth>s.clientWidth)s.scrollLeft=on.offsetLeft-(s.clientWidth-on.offsetWidth)/2;
 }
 
 /* In the 3D and World pages the gallery hides looks that only make sense on a flat picture (paper, print, plotted lines, generators
@@ -4877,8 +4883,8 @@ function wireSheet(){
   const mqS=matchMedia('(max-width:640px),(pointer:coarse) and (max-width:900px)'),mqL=matchMedia('(orientation:landscape) and (max-height:520px)');
   const full=()=>Math.round(innerHeight*.5),mainEl=document.querySelector('.fxmain');
   const live=ty=>{ST.freeze=performance.now()+520;app.style.setProperty('--stagepad',Math.max(0,full()-ty)+'px');};
-  const apply=(s,anim=true)=>{SHEET.s=s;const v=SHEET.vis()[s];dock.style.setProperty('--sheet',full()+'px');dock.style.transition=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';
-    ST.freeze=performance.now()+520;mainEl.style.transition='';dock.style.setProperty('--ty',(full()-v)+'px');app.style.setProperty('--stagepad',v+'px');dock.dataset.state=['hidden','peek','half','full'][s];if(s>=2)renderInspector();};
+  const apply=(s,anim=true,keep=false)=>{SHEET.s=s;const v=SHEET.vis()[s];dock.style.setProperty('--sheet',full()+'px');dock.style.transition=anim?'transform .26s cubic-bezier(.2,.8,.2,1)':'none';
+    ST.freeze=performance.now()+520;mainEl.style.transition='';dock.style.setProperty('--ty',(full()-v)+'px');app.style.setProperty('--stagepad',v+'px');dock.dataset.state=['hidden','peek','half','full'][s];if(s>=2&&!keep)renderInspector();};
   SHEET.apply=apply;
   let y0=0,t0=0,ty0=0,drag=false,moved=false;
   grab.addEventListener('pointerdown',e=>{drag=true;moved=false;y0=e.clientY;t0=performance.now();ty0=parseFloat(dock.style.getPropertyValue('--ty'))||0;grab.setPointerCapture(e.pointerId);dock.style.transition='none';});
@@ -4913,7 +4919,11 @@ function wireSheet(){
   const vv=window.visualViewport;
   const kb=()=>{if(!vv||!mqS.matches)return;const k=Math.max(0,innerHeight-vv.height-vv.offsetTop);dock.style.setProperty('--kb',(k>80?k:0)+'px');};
   if(vv){vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);}
-  dock.addEventListener('focusin',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&SHEET.s<2)apply(2);setTimeout(()=>{try{e.target.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){}},250);});
+  /* only fields that open the keyboard are lifted: buttons and sliders take focus on a tap too, and must not move the panel */
+  /* a row built by hand takes the name people can see beside it, so a screen reader says it too */
+  const nameRows=()=>{for(const r of dock.querySelectorAll('.ir,.fx-row')){const l=r.querySelector('.l,label,span')?.textContent.trim();if(l)for(const c of r.querySelectorAll('input:not([aria-label]),select:not([aria-label])'))if(!c.labels?.length)c.setAttribute('aria-label',l);}};
+  let nameT=0;new MutationObserver(()=>{if(!nameT)nameT=requestAnimationFrame(()=>{nameT=0;nameRows();});}).observe(dock,{childList:true,subtree:true});nameRows();
+  dock.addEventListener('focusin',e=>{const t=e.target,typing=/^(TEXTAREA|SELECT)$/.test(t.tagName)||t.tagName==='INPUT'&&!/^(range|checkbox|radio|color|file|button)$/.test(t.type);if(!typing)return;if(SHEET.s<2)apply(2,true,true);/* keep: rebuilding the panel now would delete the field being typed in */setTimeout(()=>{try{e.target.scrollIntoView({block:'center',behavior:'smooth'});}catch(_){}},250);});
   const upd=()=>{if(mqS.matches&&mqL.matches)document.body.dataset.side='1';else delete document.body.dataset.side;
     /* phones use a fixed split (picture above, instrument below, its own scroll), not a draggable sheet */
     delete document.body.dataset.sheet;dock.style.removeProperty('--ty');dock.style.removeProperty('--sheet');app.style.removeProperty('--stagepad');};

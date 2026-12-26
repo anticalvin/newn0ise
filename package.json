@@ -39,7 +39,7 @@
     "test:world": "node tools/world/check_geo.mjs && node tools/world/road_quality.mjs --check && node tools/world/road_audit.mjs --check && node tools/core-smoke.mjs world:",
     "bake:roads": "node tools/world/bake_roads.mjs",
     "test:ui": "node tools/ui-check.mjs && node --test tools/launcher-test.mjs",
-    "test:pro": "node studio-app/test/pro-tools.cjs && node studio-app/test/3d-pro.cjs",
+    "test:pro": "node studio-app/test/pro-tools.cjs && node studio-app/test/3d-pro.cjs && node studio-app/test/phone-fixes.cjs",
     "test:board": "node --test tools/board-test.mjs tools/board-entry-test.mjs && node tools/board-e2e.mjs",
     "test:launch": "node --test tools/launcher-test.mjs",
     "bench:launch": "node tools/launch-bench.mjs",
