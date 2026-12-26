@@ -9,6 +9,7 @@ import { pierce } from './ground.js';
 import { h1 } from './stalls.js';
 import { CLASSES, carriageWidth } from './roads.js';
 import { survey } from './lots.js';
+import { counters } from './counters.js';
 import { furnish, groundOf, paths } from './yardkit.js';
 import { SCENES, LOTS, YARDS, HOMES, SAND, BUSY, FILL, pick, zones, elsewhere } from './scenes.js';
 import { provinceOf } from './daily-rules.js';
@@ -221,7 +222,7 @@ export class Stage {
     const S = this.sets.get(t.key), out = { people: [], vendors: [], fires: [] }; if (!S) return out; S.L.spots.forEach((s, i) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw), P = (a, b) => [s.x + a * c + b * n + t.ox, s.z - a * n + b * c + t.oz], q = s.q, sat = [];
       q.people.forEach(([a, b, yaw, pose, kind], k) => { if (h1(s.seed, k, 461) > (s.home ? .3 : kind === 'keeper' || q.buy && !k ? 1 : kind ? .94 : .8)) return;   /* whoever sells is always there */ let [x, z] = P(a, b), seat; if (this.kit.ok && (pose === 'sit' || pose === 'bench')) { const at = this.seat(S, x - t.ox, z - t.oz, sat); if (at) { sat.push(at); x = at.x + t.ox; z = at.z + t.oz; seat = at.y; } else pose = kind === 'keeper' ? 'stand' : 'ground'; }   /* on the seat itself, not beside it or in the air above it */
         out.people.push({ id: `${t.key}#w${i}_${k}`, x, z, yaw: s.yaw + yaw, pose, seat, kind: kind || q.name, from: q.from, to: q.to, seed: s.seed + k * 7, scene: i }); });
-      if (q.buy) for (const [k, p] of [[0, q.at || 1], ...(q.also || [])].entries()) { const [x, z] = P(...p); out.vendors.push({ id: `${t.key}w${i}` + (k || ''), k: q.buy[0], n: q.buy[1], x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
+      if (q.buy) for (const [k, p] of counters(q).entries()) { const [x, z] = P(p.x, p.z); out.vendors.push({ id: `${t.key}w${i}` + (k || ''), k: p.k, n: p.n, still: true, x, z, yaw: s.yaw, from: q.from, to: q.to }); } if (q.smoke) { const [x, z] = P(...q.smoke); out.fires.push([x, z, q.from, q.to]); } }); return out;
   }
   /* the scene you are standing at, or null: { q, x, z, yaw, i, t } in region metres */
   near(x, z, pad = 1) { const t = this.w.tileAt(x, z), S = t && this.sets.get(t.key); if (!S) return null; const X = x - t.ox, Z = z - t.oz; let best = null, bd = 1e9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const s of S.grid.get((Math.floor(X / 16) + a) + ',' + (Math.floor(Z / 16) + b)) || []) { const dx = X - s.x, dz = Z - s.z, u = Math.abs(dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)) - s.q.size[0], v = Math.abs(dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)) - s.q.size[1], d = Math.max(u, v); if (d < pad && d < bd) { bd = d; best = s; } } return best && { q: best.q, x: best.x + t.ox, z: best.z + t.oz, yaw: best.yaw, s: best, i: S.L.spots.indexOf(best), key: t.key, d: bd }; }

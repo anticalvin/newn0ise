@@ -1,6 +1,7 @@
 // The scenes a street is made of. Each is a small group of things that belong together, the people who are there, and what you can do at it. Pure data and small pure functions: node tests it.
 // Models come from the asset library (data/world/za/kit.json, packed by tools/world/bake_kit.py) or from kitmore.js. Metres; the front faces +z, towards the street or the way people come from.
 // A place gets scenes by what the map says it is: how small and how close its homes are, where its shops, sheds, sea and bridges are. Never by who lives there, and never as a mark of danger.
+import { sellers } from './counters.js';
 import { locale } from './locale.js';
 import { grounds } from './grounds.js';
 import { blocks } from './blocks.js';
@@ -11,7 +12,7 @@ const S = {}, add = (name, size, zones, parts, people = [], more = {}) => { S[na
 const chair = 'sa-plastic-chair', BOX = [0xffffff, 0xff9a80, 0x8ec5ff, 0xb8e09a, 0xffd980, 0xc9c9c9];
 
 // ---- shopping streets and the city centre
-add('flowers', [1.7, 1], { centre: 7, suburb: 2, beach: 1 }, [['sa-flower-table', 0, .1], ['trade.sunshade', .2, -.4], ['sa-decorative-cylinder', -1.2, .1], ['nature.fynbos-shrub', 1.25, .25], ['trade.produce-crate', 1.2, -.5]], [[-.6, -.75, 0, 'stand', 'keeper'], [.5, 1.15, PI, 'stand']], { buy: ['shop:greengrocer', 'the flower and fruit table'] });
+add('flowers', [1.7, 1], { centre: 7, suburb: 2, beach: 1 }, [['sa-flower-table', 0, .1], ['trade.sunshade', .2, -.4], ['sa-decorative-cylinder', -1.2, .1], ['nature.fynbos-shrub', 1.25, .25], ['trade.produce-crate', 1.2, -.5]], [[-.6, -.75, 0, 'stand', 'keeper'], [.5, 1.15, PI, 'stand']], { buy: ['shop:florist', 'the flower table'] });
 add('coffee', [2, 1.1], { centre: 7, beach: 5, suburb: 1.5 }, [['food.coffee-cart', -.7, -.1], ['bree-parasol', .7, -.3], ['bree-stool', .3, .2], ['bree-stool', 1.2, .1], ['taped-poster-board', 1.7, .7, .3, 0, .5]], [[-.7, -.85, 0, 'stand', 'keeper'], [-.7, .95, PI, 'phone'], [1.2, .15, -.5, 'bench']], { buy: ['amenity:cafe', 'the coffee cart'] });
 add('terrace', [4.2, .9], { centre: 9, beach: 6, suburb: 1 }, [['swallow-table-set', 0, 0, PI / 2], ['bree-parasol', -2.4, 0], ['bree-parasol', 0, 0], ['bree-parasol', 2.4, 0], ['bree-planter', -4.1, 0], ['bree-planter', 4.1, 0]], [[-2.5, -.55, 0, 'bench'], [-1.4, .55, PI, 'bench'], [.4, -.55, 0, 'bench'], [1.5, .55, PI, 'bench'], [2.7, -.55, 0, 'bench']], { from: 8, to: 22 });
 add('planters', [2.4, .5], { centre: 5, beach: 3, suburb: 1 }, [['bree-planter', -1.9, 0], ['promenade-bench', 0, 0], ['bree-planter', 1.9, 0]], [[-.4, .05, 0, 'bench'], [.5, .05, 0, 'phone']], { do: 'sit' });
@@ -352,3 +353,4 @@ export function zones(tile, region = null) {
   for (const [x, z, r] of tile.docks || []) for (let k = 0; k < N; k++) if (Math.hypot((k % n + .5) * CELL - x, (Math.floor(k / n) + .5) * CELL - z) < r) out[k] = { zone: 'harbour', dense: 0 };
   return (x, z) => out[Math.min(n - 1, Math.max(0, Math.floor(z / CELL))) * n + Math.min(n - 1, Math.max(0, Math.floor(x / CELL)))];
 }
+for (const T of [S, L, Y]) for (const q of Object.values(T)) q.people.push(...sellers(q));   /* nobody's stand is left alone */
