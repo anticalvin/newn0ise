@@ -357,7 +357,21 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [286-highveld-study-civic-part02](packs/286-highveld-study-civic-part02.zip) | Highveld study and civic streets; stocked shop and reading-square models | 15 |
 | [287-upington-river-red-earth](packs/287-upington-river-red-earth.zip) | Upington river market and arid recreation edge; complete scenes and modules | 28 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8940 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+| [288-cape-central-precinct](packs/288-cape-central-precinct.zip) | Fictional Cape civic precinct campus, public forecourt and architectural modules | 11 |
+| [289-jozi-civic-precinct](packs/289-jozi-civic-precinct.zip) | Johannesburg fictional civic precinct campus, public forecourt, exterior and details | 12 |
+| [290-durban-baylight-precinct-part01](packs/290-durban-baylight-precinct-part01.zip) | Durban Baylight civic precinct original shell, shaded frontage and visitor forecourt | 2 |
+| [290-durban-baylight-precinct-part02](packs/290-durban-baylight-precinct-part02.zip) | Durban Baylight civic precinct original shell, shaded frontage and visitor forecourt | 10 |
+| [291-holding-room-scenery](packs/291-holding-room-scenery.zip) | Original fictional holding-room vignette art; three open-sided studies and decorative furniture | 14 |
+| [292-precinct-public-reception-part01](packs/292-precinct-public-reception-part01.zip) | Three original region-matched furnished public reception stages and modular furniture | 3 |
+| [292-precinct-public-reception-part02](packs/292-precinct-public-reception-part02.zip) | Three original region-matched furnished public reception stages and modular furniture | 4 |
+| [292-precinct-public-reception-part03](packs/292-precinct-public-reception-part03.zip) | Three original region-matched furnished public reception stages and modular furniture | 4 |
+| [292-precinct-public-reception-part04](packs/292-precinct-public-reception-part04.zip) | Three original region-matched furnished public reception stages and modular furniture | 3 |
+| [293-precinct-public-details-part01](packs/293-precinct-public-details-part01.zip) | Fictional precinct visitor furniture and ordinary civic props | 15 |
+| [293-precinct-public-details-part02](packs/293-precinct-public-details-part02.zip) | Fictional precinct visitor furniture and ordinary civic props | 5 |
+| [294-dorp-precinct](packs/294-dorp-precinct.zip) | Small-town fictional single-storey civic precinct, forecourt and modular details | 8 |
+| [295-holding-room-variations](packs/295-holding-room-variations.zip) | Four distinct isolated holding-room set pieces and nonfunctional visual furnishing props | 9 |
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9040 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -468,3 +482,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Cinematic Story Sets Wave 32B](references/SA-CINEMATIC-STORY-SETS.md) ([model index](references/SA-WAVE32B-MODEL-INDEX.csv)): 147 original editable GLBs, 438052 total triangle references, 674/674 static sampled geometry checks, 112 strict-clean, 35 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Four original multi-level fictional sets, violet ornamental scenery and reusable neutral story props. Regional/source-aware art only, no runtime changes.
 
 [Regional Street Life Wave 36](references/SA-REGIONAL-STREET-LIFE-WAVE36.md) ([model index](references/SA-WAVE36-MODEL-INDEX.csv)): 167 original editable GLB candidate outputs and 12 scene studies, 970,820 triangle references, exact native reexports and no independently detected nonfinite/degenerate triangles. Garden Route, Oudtshoorn, Graaff-Reinet, Rustenburg, Highveld and Upington. Static art only; no gameplay or nav/physics integration.
+
+[Fictional Precinct Destinations Wave 37](references/SA-PRECINCT-DESTINATIONS.md) ([model index](references/SA-WAVE37-MODEL-INDEX.csv)): 100 original native editable GLBs, four fictional regional public exteriors/forecourts, three furnished public-reception studies, seven independent cinematic holding-room sets, modular fixtures. 2,017,402 independently validated triangle references; native reexports exact. Art only; see gameplay handoff.
