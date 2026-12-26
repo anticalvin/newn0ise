@@ -65,7 +65,7 @@ footer{flex:none;display:flex;justify-content:space-between;gap:12px;padding:9px
 <script>if(n0Device.mobile){const a=document.querySelector('header .mark');a.href='desktop.html';a.setAttribute('aria-label','Open Orchard OS');a.lastElementChild.textContent='Orchard ↗'}</script>
 <div class="views" role="group" aria-label="Launcher view">
 <button data-view="app" aria-pressed="true">List</button><button data-view="grid" aria-pressed="false">Grid</button><a class="desktop-link" href="desktop.html" aria-label="Open windowed Orchard OS">Orchard OS</a></div>
-<div data-n-sound></div></header>
+<div><button type="button" data-n0-account>Account</button><span data-n-sound></span></div></header>
 <form id="tool-finder" role="search" aria-label="Find a creative tool" hidden>
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>
   <input id="tool-query" type="search" placeholder="Find a tool, e.g. photo, 3D, vector…" aria-label="Find a creative tool" aria-controls="tools" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -279,5 +279,6 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
 <script type="module" src="ui/sound.js"></script>
 <script type="module" src="ui/kit.js"></script>
 <script type="module" src="ui/launch.js"></script>
+<script type="module">import {installAccountEntry} from "./ui/account.js"; installAccountEntry();</script>
 </body>
 </html>

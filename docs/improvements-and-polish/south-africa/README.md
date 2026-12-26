@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Mzanzi online alpha:** [shared-city implementation gates](2026-12-26-mzanzi-shared-city.md) and [Supabase lobby backend](../../../supabase/README.md) — optional accounts, private host/join, and a safe isolated online-world roadmap. Do not overwrite the existing local Story/Roam save.
+
 **City action director:** [10× action through taxi careers, fictional crew stories, police and private security](2026-12-26-city-action-director.md) — a shared event ledger, stable actors, 12 scene families and staged acceptance.
 
 **Precinct V2:** [one game-hour or skip, revised visual door and holding scene](2026-12-26-precinct-holding-v2.md) — builds on the [precinct destination handoff](2026-12-26-precinct-destination.md); one custody outcome, no clock double count.

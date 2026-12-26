@@ -1,0 +1,7 @@
+// Local launcher preferences only; no cloud character or game save is modified.
+export const PROFILE='n0.mzanzi.launch.v1', CUSTOM='n0.mzanzi.custom.v1', DRAFT='n0.mzanzi.draft.v1';
+export const CITIES=Object.freeze({'joburg':{label:'Johannesburg',lat:-26.2041,lon:28.0473},'cape-town':{label:'Cape Town',lat:-33.9206,lon:18.4233},durban:{label:'Durban',lat:-29.8587,lon:31.0218}});
+export function read(store,key){try{return JSON.parse(store.getItem(key)||'null')}catch{return null}}
+export function validProfile(value){const {mode,city,kind,name}=value||{}; if(!['story','roam','online'].includes(mode)||!Object.hasOwn(CITIES,city)||!['sienna','male','custom'].includes(kind)||typeof name!=='string'||!name.trim()||name.trim().length>40)return null;return {mode,city,kind,name:name.trim()};}
+export function localWorldURL(p,{resume=false}={}){p=validProfile(p);if(!p||p.mode==='online')throw new Error('Select a local profile');const q=new URLSearchParams({start:'world',mzanzi:'1',resume:'1'});if(!resume){const c=CITIES[p.city];q.set('lat',c.lat);q.set('lon',c.lon)}return 'core.html?'+q;}
+export function gameProfile(){try{if(new URLSearchParams(location.search).get('mzanzi')!=='1')return null;return validProfile(read(sessionStorage,PROFILE))}catch{return null}}
