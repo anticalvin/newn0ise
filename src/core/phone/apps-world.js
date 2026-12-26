@@ -56,7 +56,7 @@ export function worldApps(host) {
         y = k.row('locate', 'Locate nearest car', y + 4, () => { const c = host.nearestCar(); if (c) { host.setPin(c); os.push('map'); } else os.toast('No car nearby'); }, { icon: 'pin' }); k.endScroll(y); } },
     // what there is to do from where you stand, nearest first; one tap puts the way there on the road
     { id: 'nearby', title: 'Nearby', live: () => true,
-      draw(os, k, page) { const P = k.P; page.tab ||= 'all'; k.segmented('nt', [['all', 'All'], ['work', 'Work'], ['shop', 'Shops'], ['see', 'Finds']], page.tab, 100, t => { page.tab = t; page.scroll = 0; os.dirty = true; }); const l = host.around().filter(q => page.tab === 'all' || q.tab === page.tab); let y = k.startScroll(144, 676) + 6;
+      draw(os, k, page) { const P = k.P; page.tab ||= 'all'; k.segmented('nt', [['all', 'All'], ['work', 'Work'], ['shop', 'Shops'], ['home', 'Homes'], ['see', 'Finds']], page.tab, 100, t => { page.tab = t; page.scroll = 0; os.dirty = true; }); const l = host.around().filter(q => page.tab === 'all' || q.tab === page.tab); let y = k.startScroll(144, 676) + 6;
         for (const q of l) y = k.row('nb-' + q.id, q.name, y, () => { host.setPin(q); }, { icon: q.icon, sub: q.sub, value: fmtDist(q.dist), h: 58, chevron: false });
         if (!l.length) { k.text(host.world() ? 'Nothing close by' : 'Opens in South Africa', W / 2, 330, 17, P.text, 700, 'center'); k.text(host.world() ? 'Drive a little and look again' : 'Start the world to see what is around', W / 2, 358, 13, P.muted, 500, 'center'); } k.endScroll(y); } },
     // a minibus, called instead of waved at: same drivers, same fares (rides.js)

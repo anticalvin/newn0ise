@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { pierce } from './ground.js';
 import {roadIndex} from './roads.js';
+import {leafy} from './leafy.js';
 
 const timber=0x695142, chalk=0xeee9dc, iron=0x3f494c;
 const material=pierce(new THREE.MeshStandardMaterial({roughness:.86}));
@@ -68,9 +69,9 @@ export function yards(t,H,bi){
       }
       if(depth<1.1)continue;
       for(const key of keys)occupied.add(key);
-      const box=(a,d,y,w,h,l,color)=>{
+      const box=(a,d,y,w,h,l,color,shape='box')=>{
         const [u,v]=point(a,d);
-        parts.push([u,H(u,v)+y,v,Math.atan2(nx,nz),w,h,l,color]);
+        parts.push([u,H(u,v)+y,v,Math.atan2(nx,nz),w,h,l,color,shape]);
       };
       const bays=Math.max(1,Math.round(len/2.95)),door=bays%2?0:face.sign*len/(2*bays);
       const roof=wood?[0x4a6866,0x975244,0x586373][id%3]:iron;
@@ -90,8 +91,8 @@ export function yards(t,H,bi){
       if(half>2.6 && depth>1.62){
         for(const side of [-1,1]){
           const a=side*(half-.52);
-          box(a,porch-.25,.31,.42,.42,.42,0x995331);
-          box(a,porch-.25,.65,.48,.38,.48,id%2?0x53724b:0x67763e);
+          box(a,porch-.25,.23,.44,.42,.44,id%3?0x995331:0xcfc8ba,'pot');
+          box(a,porch-.25,.68,.62,.66,.62,id%2?0x53724b:0x67763e,'leaves');
         }
       }
     }
@@ -99,14 +100,25 @@ export function yards(t,H,bi){
   if(!parts.length)return;
   const cells=new Map();
   for(const part of parts){
-    const key=Math.floor(part[0]/160)+','+Math.floor(part[2]/160);
+    const key=part[8]+Math.floor(part[0]/160)+','+Math.floor(part[2]/160);
     if(!cells.has(key))cells.set(key,[]);
     cells.get(key).push(part);
   }
   for(const batch of cells.values())addBatch(t,batch);
 }
+/* one metre across: a box, a flower pot, or a plant with leaves on it (leafy.js), in greys that the colour of each one is laid over */
+function shapeOf(k){
+  if(k==='pot')return new THREE.CylinderGeometry(.5,.37,1,12);
+  if(k!=='leaves')return new THREE.BoxGeometry();
+  const s=new THREE.SphereGeometry(.4,8,6),n=s.attributes.position.count,c=new Uint16Array(n*3);
+  for(let i=0;i<n;i++){c[i*3]=20000;c[i*3+1]=40000;c[i*3+2]=20000;}
+  const q=leafy({p:s.attributes.position.array,n:s.attributes.normal.array,c,i:s.index.array},'porch'),g=new THREE.BufferGeometry(),v=new Float32Array(q.c.length);
+  for(let i=0;i<v.length;i+=3)v[i]=v[i+1]=v[i+2]=Math.min(1.3,q.c[i+1]/40000);
+  g.setAttribute('position',new THREE.BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.BufferAttribute(q.n,3));g.setAttribute('color',new THREE.BufferAttribute(v,3));g.setIndex(new THREE.BufferAttribute(q.i,1));return g;
+}
+const leaves=pierce(new THREE.MeshStandardMaterial({roughness:.86,vertexColors:true,side:THREE.DoubleSide}));
 function addBatch(t,parts){
-  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),material,parts.length);
+  const mesh=new THREE.InstancedMesh(shapeOf(parts[0][8]),parts[0][8]==='leaves'?leaves:material,parts.length);
   const m=new THREE.Matrix4(),scale=new THREE.Vector3(),color=new THREE.Color();
   parts.forEach(([x,y,z,yaw,w,h,l,c],i)=>{
     mesh.setMatrixAt(i,m.makeRotationY(yaw).scale(scale.set(w,h,l)).setPosition(x,y,z));
