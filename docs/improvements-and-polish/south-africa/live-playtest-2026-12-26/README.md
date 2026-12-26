@@ -2,7 +2,7 @@
 
 **Creator's rule:** every reported spot or circumstance is a reproduction case. Fix the underlying system so the same class of defect disappears across the world. A local patch is acceptable only when the data itself is genuinely unique; still add a shared regression. Current gameplay feels smooth. Keep all established movement, combat, economy, indoor transitions, existing art, controller and pause behavior stable. Implement independent reversible checkpoints, not one broad speculative rewrite.
 
-**Directly authorized narrow hotfix:** [PR #504](https://github.com/anticalvin/newn0ise/pull/504) fixes the wheel only. R1 cycles Weapons/Items while open, Triangle alias remains, select and cancel semantics retained; actual item SVG-in-label corruption fixed. 39 local regressions and 21 Chromium fixture tests pass; deterministic build complete. GitHub required workflows pending at this writing. No other gameplay code touched. On regression, revert the owned change with the corresponding generated bundle/version or rebuild from reverted source on current main.
+**Directly authorized narrow hotfix:** [PR #504](https://github.com/anticalvin/newn0ise/pull/504) fixes the wheel only. R1 cycles Weapons/Items while open, Triangle alias remains, select and cancel semantics retained; actual item SVG-in-label corruption fixed. 39 local regressions and 21 Chromium fixture tests pass; deterministic build complete. GitHub static and Core publish checks passed; First Light Direct browser reopen/end-anchor check failed, one rerun requested. Merge must wait for all required checks. No other gameplay code touched. On regression, revert the owned change with the corresponding generated bundle/version or rebuild from reverted source on current main.
 
 ## Implementation agent priority order
 
@@ -23,6 +23,10 @@
 | P1 | Food availability is low; active stalls should sell real food. Preserve night closure, but reflect schedule and stock. Owned food must be edible inside safehouse; existing home routing bypasses eating. Add fictional game equipment shop discovery via existing systems. | [Food, home and shop coverage](sa-food-safehouse-audit.md) |
 | P2 | Safehouse surroundings too bare; all three cities need distinct, walkable arrivals and existing modular asset reuse. | [Safehouse arrivals](sa-safehouse-arrival-audit.md) |
 | P2 | Riebeek Lane missing visible doors, hotels should have credible entrances, suitable buildings should have diverse parking/garages with persistent cars. Use appropriate building/hotel layouts and reachable levels without replacing working house interiors. | [Entrance and parking](sa-entrance-parking-audit.md) |
+
+## Interior room clearance (latest player note)
+
+Test every authored and generated floor with player capsule and NPC body geometry; reserve a reachable walking route between the legitimate game entry, room interiors, stairs, authored window/door portals, and major interactions. Place furniture, moving drawers, scenery crates and carried-item volumes only where they do not obstruct required connectivity. Prefer repositioning/reorienting or swapping props, not deleting the character of the room. Existing house layouts are approved; solve clearance using their existing planner, enforce collision in current floor/zone and preserve the immediate first-person entry. Include seed sweeps across small and large houses, hotels and multi-level buildings, and test with carried objects and actors moving. Do not model real premises or security/escape methods; this is synthetic game portal and navigation testing.
 
 ## Art additions
 
