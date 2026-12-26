@@ -64,11 +64,11 @@ export const shopfront = (w, lots) => { const L = [lots[w.a - 1], w.b ? lots[w.b
 
 /* Fill one square's land. S: from survey(). d: { H, put, fits, items, paint, long, paint tins, region, rural, most }. Yields now and then. */
 export function* furnish(S, d) {
-  const { N, own: who, hard, lots, walls, lanes } = S, { H: ground, put, fits, items } = d, stats = { yards: 0, things: 0, walls: 0, lanes: 0 }; let n = 0;
+  const { N, own: who, hard, lots, walls, lanes } = S, { H: ground, put, fits, items } = d, stats = { yards: 0, things: 0, walls: 0, lanes: 0, asked: 0, laid: 0 }; let n = 0;
   const on = (x, z, o) => { const i = Math.floor(x), j = Math.floor(z); return i > 4 && j > 4 && i < N - 5 && j < N - 5 && who[j * N + i] === o && hard[j * N + i] !== 3; };
   const inside = (x, z, yaw, w, l, o) => { const s = Math.sin(yaw), c = Math.cos(yaw), a = Math.ceil(w), b = Math.ceil(l); for (let i = -a; i <= a; i++) for (let j = -b; j <= b; j++) { const u = i / a * w, v = j / b * l; if (!on(x + u * c + v * s, z - u * s + v * c, o)) return false; } return true; };
   /* the walls */
-  for (const w of walls) { if (++n % 30 === 0) yield; const kind = wallKind(w, S, d.region, d.rural), step = d.long(kind), seed = w.street ? lots[w.a - 1].seed : w.seed, tint = d.tins[kind]?.[Math.floor(h1(seed, 855) * d.tins[kind].length)] ?? 0xffffff; w.kind = kind; for (const [x, z, yaw, l] of pieces(w, step, ground)) if (d.wall(kind, x, z, yaw, l, step, tint, shopfront(w, lots))) stats.walls++; }
+  for (const w of walls) { if (++n % 30 === 0) yield; const kind = wallKind(w, S, d.region, d.rural), step = d.long(kind), seed = w.street ? lots[w.a - 1].seed : w.seed, tint = d.tins[kind]?.[Math.floor(h1(seed, 855) * d.tins[kind].length)] ?? 0xffffff; w.kind = kind; const open = shopfront(w, lots), lay = (x, z, yaw, l) => { stats.asked += l; if (d.wall(kind, x, z, yaw, l, step, tint, open)) { stats.walls++; stats.laid += l; return; } if (l < 1.4) return; /* something is in the way of part of it: the rest still stands, right up to it */ stats.asked -= l; const h = l / 4, c = Math.cos(yaw) * h, s = Math.sin(yaw) * h; lay(x - c, z + s, yaw, l / 2); lay(x + c, z - s, yaw, l / 2); }; for (const p of pieces(w, step, ground)) lay(...p); }
   const edge = new Map(); for (const w of walls) if (!w.side && !w.street && w.L > 1.6) for (const o of [w.a, w.b]) if (o) (edge.get(o) || edge.set(o, []).get(o)).push(w); yield;
   /* against the walls: a pipe down from the gutter, a gas bottle, the brooms, a row of pots. This is what fills a yard two steps wide. And in a big garden, planting along the wall and in clumps, on any slope */
   const dress = (l, o, A, B, C) => {
