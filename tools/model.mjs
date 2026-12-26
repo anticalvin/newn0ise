@@ -9,6 +9,7 @@
 // Exit code: 0 clean, 1 script error, 2 built but has findings (use --strict to treat findings as failure).
 import fs from 'node:fs';
 import zlib from 'node:zlib';
+import { COMMANDS, modelMain } from './model-cli.mjs';
 import { check, model, functions, toGLB, toSTL, toOBJ } from '../src/model/agent.js';
 import { EXAMPLES } from '../src/model/examples.js';
 import { REGISTRY } from '../src/model/parts.js';
@@ -17,6 +18,9 @@ import { checkSketch, looksLikeSketch } from '../src/model/sketch.js';
 import { readBundle, makeBundle, scriptForMeshes } from '../src/model/p5bridge.js';
 import { modelItem, newProject, readProject, writeProject, updateObject, diagnose, listObjects } from '../src/model/project.js';
 
+// The working commands (help, new, view, review, looks …) live in model-cli.mjs; the flag form below stays exactly as it was.
+if (!process.argv[2] || process.argv[2] === '--help' || process.argv[2] === '-h') process.argv[2] = 'help';
+if (COMMANDS.includes(process.argv[2])) process.exit(await modelMain(process.argv.slice(2)));
 const a = process.argv.slice(2), flag = n => a.includes('--' + n), val = n => { const i = a.indexOf('--' + n); return i >= 0 ? a[i + 1] : null; };
 if (flag('functions')) { for (const f of functions()) console.log(`${f.signature}${f.pipe ? '  (pipe)' : ''}: ${f.doc}`); process.exit(0); }
 if (flag('parts')) { for (const p of [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY]) console.log(`${p.id} (${p.kind}): ${p.about}`); for (const p of P5_EXAMPLES) console.log(`${p.id} (p5 sketch): ${p.about}`); process.exit(0); }
@@ -39,7 +43,7 @@ if (val('emit-script')) fs.writeFileSync(val('emit-script'), script);
 if (val('bundle') && c.ok) fs.writeFileSync(val('bundle'), JSON.stringify(makeBundle({ name: (file || 'model').replace(/^.*\//, '').replace(/\.[^.]*$/, ''), script, meshes: isSketch ? meshes : meshes, sketch: sketchSrc })) + '\n');
 if (val('out') && c.ok) {
   const m = model(script, { meshes }), r = m._result, out = val('out'), ext = out.split('.').pop().toLowerCase();
-  if (ext === 'glb') fs.writeFileSync(out, toGLB(r)); else if (ext === 'stl') fs.writeFileSync(out, toSTL(r)); else if (ext === 'obj') { const o = toOBJ(r); fs.writeFileSync(out, o.obj); if (o.mtl) fs.writeFileSync(out.replace(/\.obj$/, '.mtl'), o.mtl); } else { console.error('--out wants .glb, .stl or .obj'); process.exit(1); }
+  if (ext === 'glb') fs.writeFileSync(out, toGLB(r, { deflate: b => zlib.deflateSync(b) })); else if (ext === 'stl') fs.writeFileSync(out, toSTL(r)); else if (ext === 'obj') { const o = toOBJ(r); fs.writeFileSync(out, o.obj); if (o.mtl) fs.writeFileSync(out.replace(/\.obj$/, '.mtl'), o.mtl); } else { console.error('--out wants .glb, .stl or .obj'); process.exit(1); }
 }
 // native project: build an editable object into a new project, or update one named object in an existing one (place, look and other objects stay)
 let proj = null;

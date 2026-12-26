@@ -9,6 +9,8 @@ export class OpError extends Error { constructor(msg, hint) { super(msg); this.c
 
 // ---- bevel: runs of selected convex edges become one swept cutter each (flat chamfer, or rounded with segs > 1) and are cut away ----
 export function bevel(mesh, w, sel = 'sharp', segs = 1, opts = {}) {
+  const one = mesh.mat[0];   // a body in one material is bevelled as one, so the cutters never split its faces by colour, then painted back
+  if (one && mesh.mat.every(m => m === one)) { const r = bevel({ ...mesh, mat: new Uint16Array(mesh.mat.length) }, w, sel, segs, opts); return { ...r, mat: r.mat.map(() => one) }; }
   if (!(w > 0)) throw new OpError(`bevel(): the size must be greater than zero (got ${w}).`);
   const edges = selectEdges(mesh, sel).filter(e => e.convex);
   if (!edges.length) throw new OpError(`bevel(): no outside edges matched "${sel}".`, 'Inside corners are left alone. Try a different selector, for example top_rim, vertical or sharp.');

@@ -6,9 +6,14 @@ import { formatReport } from './lint.js';
 import { toGLB, toSTL, toOBJ } from './export.js';
 import { EXAMPLES } from './examples.js';
 import { buildGroup } from './three.js';
+import { SHAPES, ACTIONS, MATERIALS, partsIn, addShape, addStep } from './quick.js';
+import { LOOKS } from './surfaces.js';
 import { makeBundle, readBundle, evaluateMeshes } from './p5bridge.js';
 
 const CSS = `
+.mk-q{display:flex;flex-direction:column;gap:8px}.mk-q select,.mk-q input{width:100%;min-height:44px;box-sizing:border-box;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(0,0,0,.28);color:var(--ink,#eee);padding:0 12px;font:inherit;font-size:16px}
+.mk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}.mk-tabs button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--mute,#aaa);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}.mk-tabs button[aria-pressed=true]{background:rgba(255,255,255,.18);color:var(--ink,#fff)}
+.mk-pick{display:flex;flex-wrap:wrap;gap:6px;max-height:236px;overflow-y:auto;overscroll-behavior:contain}.mk-pick button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:12px;background:rgba(255,255,255,.05);color:var(--ink,#eee);font:500 13px/1 inherit;font-family:inherit;cursor:pointer}.mk-pick button:active{background:rgba(255,255,255,.2)}.mk-pick i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff30}
 .mk{display:flex;flex-direction:column;gap:10px}
 .mk-ed{position:relative;display:flex;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:12px;background:rgba(0,0,0,.28);overflow:hidden;min-height:180px;max-height:46dvh}
 .mk-gut{flex:none;min-width:34px;padding:10px 6px 10px 8px;text-align:right;font:12px/1.55 var(--f-mono,ui-monospace,Menlo,monospace);color:var(--mute,#8a8a85);white-space:pre;overflow:hidden;user-select:none;border-right:1px solid var(--line,rgba(255,255,255,.1))}
@@ -66,6 +71,21 @@ export function createModelPanel(host, h) {
   const bRun = btn('Build', '', () => run()), bUndo = btn('Undo', '', () => stepHist(-1)), bRedo = btn('Redo', '', () => stepHist(1));
   const bPlace = btn(h.placeLabel || 'Add to scene', 'pri', () => placeNow(false)), bUpd = btn('Update selected', '', () => placeNow(true));
   bUpd.hidden = true; acts.append(bRun, bUndo, bRedo, bPlace, bUpd); top.appendChild(acts);
+
+  /* tap to build: the buttons write the script, so the same model can be finished by hand or by an agent */
+  const qk = el('div', 'mk-q'), tabs = el('div', 'mk-tabs'), who = document.createElement('select'), look = document.createElement('input'), chips = el('div', 'mk-pick'); let mode = 'Add', target = ''; who.setAttribute('aria-label', 'Part to change'); look.type = 'search'; look.placeholder = 'Search materials'; look.setAttribute('aria-label', 'Search materials');
+  const longest = name => { const r = S.result; if (!r || !r.ok || !r.parts.length) return 1; const l = name ? r.parts.filter(p => p.name === name) : r.parts; let m = 0; for (let k = 0; k < 3; k++) m = Math.max(m, Math.max(...l.map(p => p.bbox.max[k])) - Math.min(...l.map(p => p.bbox.min[k]))); return m || 1; };
+  const tryEdit = (src, what) => { const was = S.src; if (src == null) { toast('Pick a part that is written on its own line.', 3200); return false; } setSrc(src, false); const r = run(); if (!r.ok) { const e = r.errors[0]; setSrc(was, false); run(); toast(what + ' does not fit here. ' + (e.message || ''), 5000); return false; } pushHist(); drawQuick(); return true; };
+  function drawQuick() {
+    const names = S.result && S.result.ok ? partsIn(S.src, S.result.parts.map(p => p.name)) : []; if (!names.includes(target)) target = names[names.length - 1] || ''; who.replaceChildren(...names.map(v => new Option(v, v, false, v === target))); who.hidden = mode === 'Add' || !names.length; look.hidden = mode !== 'Material'; [...tabs.children].forEach(b => b.setAttribute('aria-pressed', b.textContent === mode));
+    const b = (label, fn, dot) => { const q = el('button'); q.type = 'button'; if (dot) { const i = document.createElement('i'); i.style.background = dot; q.append(i); } q.append(label); q.addEventListener('click', fn); return q; };
+    if (mode !== 'Add' && !names.length) { chips.replaceChildren(el('div', 'note', 'Add a shape first.')); return; }
+    if (mode === 'Add') chips.replaceChildren(...Object.keys(SHAPES).map(k => b(k, () => { const r = addShape(S.src, k, longest() * (S.src.trim() ? 0.5 : 1)); target = r.name; if (tryEdit(r.src, k)) toast(k + ' added.', 1400); })));
+    else if (mode === 'Change') chips.replaceChildren(...Object.keys(ACTIONS).map(k => b(k, () => tryEdit(addStep(S.src, target, ACTIONS[k](longest(target))), k))));
+    else { const w = look.value.trim().toLowerCase(); chips.replaceChildren(...MATERIALS.filter(k => !w || (k + ' ' + LOOKS[k][0]).toLowerCase().includes(w)).map(k => b(k[0].toUpperCase() + k.slice(1), () => tryEdit(addStep(S.src, target, `mat("${k}")`), k), LOOKS[k][1]))); }
+  }
+  for (const t of ['Add', 'Change', 'Material']) { const b = el('button', '', t); b.type = 'button'; b.addEventListener('click', () => { mode = t; drawQuick(); }); tabs.append(b); } who.addEventListener('change', () => { target = who.value; }); look.addEventListener('input', drawQuick); look.addEventListener('keydown', e => e.stopPropagation());
+  qk.append(tabs, who, look, chips); top.appendChild(qk);
 
   const rep = sec(root, 'Checks', 'size, solid, walls, fit'), pre = document.createElement('pre'); pre.className = 'mk-rep'; rep.appendChild(pre);
   const ex = sec(root, 'Export'), exr = el('div', 'mk-row');
@@ -127,7 +147,7 @@ export function createModelPanel(host, h) {
       for (const e of r.errors.slice(0, 4)) { const b = el('button', 'mk-err'); b.innerHTML = `<b>Line ${e.line}</b>: ${esc(e.message)}${e.hint ? '<small>' + esc(e.hint) + '</small>' : ''}`; b.addEventListener('click', () => jump(e.line, e.col)); errs.appendChild(b); }
       pre.textContent = ''; bPlace.disabled = true; return r;
     }
-    gutter(0); bPlace.disabled = !r.parts.length; status.className = 'mk-st';
+    gutter(0); bPlace.disabled = !r.parts.length; status.className = 'mk-st'; drawQuick();
     const tris = r.parts.reduce((s, p) => s + p.mesh.idx.length / 3, 0);
     status.textContent = `${r.parts.length} part${r.parts.length === 1 ? '' : 's'}${r.assemblies && r.assemblies.length ? ' in ' + r.assemblies.length + ' assembl' + (r.assemblies.length === 1 ? 'y' : 'ies') : ''} · ${tris.toLocaleString()} triangles · ${Math.round(performance.now() - t)} ms`;
     const lines = r.report ? formatReport(r.report) : [];
@@ -150,7 +170,7 @@ export function createModelPanel(host, h) {
     else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); pushHist(); run(); }
   });
   ta.addEventListener('keyup', e => e.stopPropagation());
-  pushHist(); gutter(0); drawMeshes();
+  pushHist(); gutter(0); drawMeshes(); drawQuick();
 
   const api = {
     root, run, get src() { return S.src; }, get result() { return S.result; }, get name() { return S.name; },

@@ -2,6 +2,9 @@
    A mesh is {P: welded points xyz, T: counter-clockwise triangles, U: six uv numbers per triangle or null, G: material index per triangle or null}.
    A modifier never changes its input. evaluate() runs a list of {t, on, p} over a base mesh, so an object keeps its original shape and every step
    stays editable. Distances are fractions of the shape's own size, so the same numbers work on a ring and on a building. */
+import {hull as wrapHull, pointsOf, offsetMesh, remesh as rebuild} from './model/solids.js';
+import {boolean} from './model/csg.js';
+import {sample as patternAt, PATTERNS, faceAxis, longAxis, uvAt} from './model/surfaces.js';
 export const MAX_TRIS = 400000;
 const F = Float64Array, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), AX = {x: 0, y: 1, z: 2};
 export const tris = m => m.T.length / 3;
@@ -339,8 +342,20 @@ export function scatter(on, item, {count = 60, seed = 1, scale = .15, vary = .4,
   return merge(out);
 }
 
+/* ---------- the solid kit (src/model) as modifiers ---------- */
+const kit = m => ({pos: Float64Array.from(m.P), idx: Uint32Array.from(m.T), mat: m.G ? Uint16Array.from(m.G) : new Uint16Array(tris(m))});
+const closed = m => { const e = new Map(); for (let t = 0; t < m.T.length; t += 3) for (let k = 0; k < 3; k++) { const a = m.T[t + k], b = m.T[t + (k + 1) % 3], i = a < b ? a * 4294967 + b : b * 4294967 + a; e.set(i, (e.get(i) || 0) + (a < b ? 1 : -1)); } for (const v of e.values()) if (v) return false; return true; };
+const needSolid = (m, what) => { if (!closed(m)) throw new Error(what + ' needs a closed solid. Add Thickness or Fuse before it.'); };
+/* new skin has no texture coordinates of its own: project them from the side each face points to, one repeat across the longest side */
+function fromKit(r, multi) {
+  const m = mesh(r.pos, r.idx, null, multi ? r.mat : null), b = bounds(m), big = Math.max(...b.size) || 1, long = longAxis(b.size), U = new Float32Array(m.T.length * 2);
+  for (let t = 0; t < tris(m); t++) { const q = [0, 1, 2].map(k => { const i = m.T[t * 3 + k] * 3; return [m.P[i], m.P[i + 1], m.P[i + 2]]; }), u = q[1].map((v, k) => v - q[0][k]), w = q[2].map((v, k) => v - q[0][k]), ax = faceAxis([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]);
+    q.forEach((v, k) => { const c = uvAt(v.map(n => n / big), ax, long); U[t * 6 + k * 2] = c[0]; U[t * 6 + k * 2 + 1] = c[1]; }); }
+  return mesh(m.P, m.T, U, m.G);
+}
+
 /* ---------- the modifiers ---------- */
-const N_ = (k, label, min, max, step, def) => ({k, label, type: 'num', min, max, step, def}), A_ = (def, label = 'Axis') => ({k: 'axis', label, type: 'axis', def}), B_ = (k, label, def) => ({k, label, type: 'bool', def}), rad = Math.PI / 180;
+const N_ = (k, label, min, max, step, def) => ({k, label, type: 'num', min, max, step, def}), A_ = (def, label = 'Axis') => ({k: 'axis', label, type: 'axis', def}), B_ = (k, label, def) => ({k, label, type: 'bool', def}), K_ = (k, label, options, def) => ({k, label, type: 'pick', options, def}), rad = Math.PI / 180;
 export const MODS = {
   array: {label: 'Array', group: 'Repeat', hint: 'Copies in a row', params: [N_('count', 'Copies', 1, 60, 1, 4), N_('x', 'Step X', -3, 3, .01, 1.1), N_('y', 'Step Y', -3, 3, .01, 0), N_('z', 'Step Z', -3, 3, .01, 0), N_('turn', 'Turn each', -180, 180, 1, 0), N_('scale', 'Size each', .5, 1.5, .01, 1)],
     run(m, p) { const b = bounds(m), out = []; guard(tris(m) * p.count); for (let i = 0; i < p.count; i++) { const s = p.scale ** i; out.push(move(m, o => { for (let q = 0; q < 3; q++) o[q] = b.mid[q] + (o[q] - b.mid[q]) * s; turn(o, 1, p.turn * i * rad, b.mid); o[0] += p.x * b.size[0] * i; o[1] += p.y * b.size[1] * i; o[2] += p.z * b.size[2] * i; })); } return merge(out); }},
@@ -367,13 +382,24 @@ export const MODS = {
     run(m, p) { const P = [], T = [], G = m.G ? [] : null, U = m.U ? [] : null, r = rng(p.seed + 1), d = bounds(m).d * p.amount; for (const {c, g} of polygons(m)) { const v = c.map(q => [m.P[q.v * 3], m.P[q.v * 3 + 1], m.P[q.v * 3 + 2]]), mid = [0, 1, 2].map(q => v.reduce((s, x) => s + x[q], 0) / v.length), a = v[1].map((x, i) => x - v[0][i]), b = v[2].map((x, i) => x - v[0][i]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n) || 1, k = d * (.5 + r()), ax = Math.floor(r() * 3), an = (r() * 2 - 1) * p.spin * rad, o = P.length / 3; for (const x of v) { const y = x.map((e, q) => mid[q] + (e - mid[q]) * (1 - p.shrink)); turn(y, ax, an, mid); P.push(...y.map((e, q) => e + n[q] / l * k)); } for (let i = 1; i + 1 < v.length; i++) { T.push(o, o + i, o + i + 1); if (U) U.push(...c[0].u, ...c[i].u, ...c[i + 1].u); if (G) G.push(g); } } return solidify(mesh(P, T, U, G), bounds(m).d * .004); }},
   fuse: {label: 'Fuse', group: 'Mesh', hint: 'Melt parts into one clean skin', params: [N_('detail', 'Detail', 12, 110, 1, 48), N_('melt', 'Melt', 0, 6, 1, 1)], run: (m, p) => fuse(m, p.detail, p.melt)},
   decimate: {label: 'Simplify', group: 'Mesh', hint: 'Fewer triangles, same shape', params: [N_('keep', 'Keep', .01, 1, .01, .4)], run: (m, p) => decimate(m, p.keep)},
+  shear: {label: 'Slant', group: 'Deform', hint: 'Lean like italics', params: [N_('amount', 'Lean', -1.5, 1.5, .01, .35), A_('x', 'Towards'), B_('side', 'Lean the other way up', false)], run(m, p) { const a = AX[p.axis], u = a === 1 ? (p.side ? 2 : 0) : p.side ? (a === 0 ? 2 : 0) : 1, b = bounds(m); return move(m, o => { o[a] += (o[u] - b.mid[u]) * p.amount; }); }},
+  wave: {label: 'Wave', group: 'Deform', hint: 'Flags, water and ribbons', params: [N_('amount', 'Height', 0, .5, .002, .08), N_('waves', 'Waves', .25, 12, .05, 2), N_('phase', 'Phase', 0, 1, .01, 0), A_('x', 'Along'), {k: 'up', label: 'Rises along', type: 'axis', def: 'y'}], run(m, p) { const a = AX[p.axis], u = AX[p.up] === a ? (a + 1) % 3 : AX[p.up], b = bounds(m), t = tessellate(m, Math.max(b.size[a] / Math.max(24, p.waves * 14), b.d / 160)); return move(t, o => { o[u] += Math.sin(((o[a] - b.lo[a]) / (b.size[a] || 1) * p.waves + p.phase) * 2 * Math.PI) * p.amount * b.d / 2; }); }},
+  relief: {label: 'Relief', group: 'Surface', hint: 'Bricks, weave, scales, for real', params: [K_('pattern', 'Pattern', Object.keys(PATTERNS).filter(k => k !== 'none'), 'brick'), N_('depth', 'Depth', -.1, .1, .001, .015), N_('repeat', 'Repeats', .5, 12, .25, 2), N_('detail', 'Detail', 20, 150, 5, 70)],
+    run(m, p) { const b = bounds(m), big = Math.max(...b.size) || 1, t = tessellate(m, big / p.detail), N = pointNormals(t), long = longAxis(b.size); let i = 0; return move(t, o => { const k = i++ * 3, n = [N[k], N[k + 1], N[k + 2]], q = uvAt(o.map(v => v / big * p.repeat), faceAxis(n), long), h = patternAt(p.pattern, q[0], q[1]).h * p.depth * big; o[0] += n[0] * h; o[1] += n[1] * h; o[2] += n[2] * h; }); }},
+  slice: {label: 'Slice', group: 'Build', hint: 'Cut it open, cleanly capped', params: [A_('x', 'Across'), N_('at', 'Where', -1, 1, .01, 0), B_('other', 'Keep the other side', false)],
+    run(m, p) { needSolid(m, 'Slice'); const b = bounds(m), a = AX[p.axis], c = b.mid[a] + p.at * b.size[a] / 2, g = b.d, lo = b.mid.map(v => v - g), hi = b.mid.map(v => v + g); if (p.other) hi[a] = c + b.d * 1.37e-6; else lo[a] = c + b.d * 1.37e-6;
+      const P = [], T = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5]; for (let i = 0; i < 8; i++) P.push(i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]);
+      const r = boolean('cut', kit(m), {pos: Float64Array.from(P), idx: Uint32Array.from(T), mat: new Uint16Array(12)}, {strict: false}).mesh; if (!r.idx.length) throw new Error('nothing is left on that side.'); return fromKit(r, !!m.G); }},
+  grow: {label: 'Offset', group: 'Build', hint: 'Thicker or thinner, rounded', params: [N_('amount', 'Amount', -.2, .2, .002, .03), N_('detail', 'Detail', 12, 60, 1, 26)], run(m, p) { needSolid(m, 'Offset'); const b = bounds(m), r = offsetMesh(kit(m), p.amount * b.d, Math.max(...b.size) / p.detail); if (!r.idx.length) throw new Error('that shrinks it away completely.'); return fromKit(r); }},
+  wrap: {label: 'Wrap', group: 'Build', hint: 'Shrink-wrap it tight', params: [], run: m => fromKit(wrapHull(pointsOf(kit(m))))},
+  rebuild: {label: 'Rebuild', group: 'Mesh', hint: 'Even mesh, ready to sculpt', params: [N_('detail', 'Detail', 12, 80, 1, 32)], run(m, p) { needSolid(m, 'Rebuild'); return fromKit(rebuild(kit(m), Math.max(...bounds(m).size) / p.detail)); }},
 };
 export const defaults = t => Object.fromEntries(MODS[t].params.map(p => [p.k, p.def]));
 /* a stack from a file, a link or an agent: unknown steps are dropped, numbers are kept in range */
 export function cleanStack(list) {
   if (!Array.isArray(list)) return [];
   return list.filter(s => s && Object.hasOwn(MODS, s.t)).slice(0, 24).map(s => {
-    const p = {}; for (const d of MODS[s.t].params) { const v = s.p && s.p[d.k]; p[d.k] = d.type === 'num' ? (Number.isFinite(+v) && v !== null && v !== '' && v !== undefined ? clamp(d.step >= 1 ? Math.round(+v) : +v, d.min, d.max) : d.def) : d.type === 'axis' ? (Object.hasOwn(AX, v) ? v : d.def) : typeof v === 'boolean' ? v : d.def; }
+    const p = {}; for (const d of MODS[s.t].params) { const v = s.p && s.p[d.k]; p[d.k] = d.type === 'num' ? (Number.isFinite(+v) && v !== null && v !== '' && v !== undefined ? clamp(d.step >= 1 ? Math.round(+v) : +v, d.min, d.max) : d.def) : d.type === 'axis' ? (Object.hasOwn(AX, v) ? v : d.def) : d.type === 'pick' ? (d.options.includes(v) ? v : d.def) : typeof v === 'boolean' ? v : d.def; }
     return {t: s.t, on: s.on !== false, p};
   });
 }

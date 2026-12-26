@@ -18,7 +18,7 @@ const StudioRegistry = (() => {
   const num = (v,what,min,max) => { if (typeof v !== 'number' || !Number.isFinite(v) || v < min || v > max) fail(`${what} must be a number from ${min} to ${max}.`); return v; };
   const hex = (v,what) => { if (typeof v !== 'string' || !HEX.test(v)) fail(`${what} must be a #rrggbb colour.`); return v.toLowerCase(); };
   const BLENDS = () => B.modes.map(m => m.id);
-  const SHAPES = ['rectangle','ellipse','triangle'];
+  const SHAPES = typeof StudioKit !== 'undefined' ? Object.keys(StudioKit.SHAPES) : ['rectangle','ellipse','triangle'];
   const EFFECTS = FX.KEYS || ['shadow','glow','stroke','overlay'];
 
   /* ---- parameter specs: {type,min,max,default,enum,description} -> checked values ---- */
@@ -82,9 +82,9 @@ const StudioRegistry = (() => {
   def('background.set','Set the background colour','Canvas','Make the bottom layer a solid colour background (creates it if the project has none).',
     {fill:{...P.colour('#000000'),required:true}},
     (c,a) => { let l = c.project.layers.find(x => x.type === 'background'); if (!l) { l = D.layer('background',{id:c.newId(undefined,'background'),name:'Background'}); c.project.layers.push(l); } l.fill = a.fill; return {layer:l.id}; },{target:'canvas',example:{fill:'#111111'}});
-  def('shape.add','Add a shape','Layers','Add a rectangle, ellipse or triangle with a fill and optional outline. Position is the shape centre in canvas pixels.',
+  def('shape.add','Add a shape','Layers','Add a live shape with a fill and optional outline: rectangle, ellipse, polygon, star, ring, pie, arrow, gear, speech bubble, spiral and more. Position is the shape centre in canvas pixels. Change its own numbers (corner radius, points, sweep) with shape.edit.',
     {shape:{type:'string',enum:SHAPES,default:'rectangle',description:'Which shape.'},x:P.x,y:P.y,width:{...n(1,16384,undefined,'Width in pixels.'),required:true},height:{...n(1,16384,undefined,'Height in pixels.'),required:true},fill:{...P.colour('#ffffff')},stroke:{...P.colour(undefined),description:'Outline colour #rrggbb.'},strokeWidth:n(0,200,0,'Outline width in pixels.'),...COMMON},
-    (c,a) => { const l = c.add(D.layer('shape',{id:c.newId(a.id,'shape'),name:a.name || 'Shape',...c.pos(a),shape:a.shape,width:a.width,height:a.height,fill:a.fill,stroke:a.stroke ?? a.fill,strokeWidth:a.strokeWidth,...layerCommon(a)})); return {layer:l.id}; },{target:'new',example:{shape:'ellipse',x:540,y:600,width:700,height:700,fill:'#ff3b30'}});
+    (c,a) => { const l = c.add(D.layer('shape',{id:c.newId(a.id,'shape'),name:a.name || 'Shape',...c.pos(a),shape:a.shape,width:a.width,height:a.height,fill:a.fill,stroke:a.stroke ?? a.fill,strokeWidth:a.strokeWidth || (typeof StudioKit !== 'undefined' && StudioKit.SHAPES[a.shape].open ? 6 : 0),...layerCommon(a)})); return {layer:l.id}; },{target:'new',example:{shape:'ellipse',x:540,y:600,width:700,height:700,fill:'#ff3b30'}});
   def('text.add','Add text','Layers','Add a native, editable text layer. Use \\n for line breaks (lines are left-aligned inside a box centred on x,y; use one layer per line to centre lines). Check font casing: Bebas Neue and Anton are all-caps.',
     {text:{type:'string',minLength:1,maxLength:500,required:true,description:'The words.'},font:{type:'string',enum:null,default:'Inter',description:'A Studio font (see enums.font).'},fontSize:n(8,600,64,'Size in pixels.'),fontWeight:n(100,900,undefined,'Weight 100-900 (must exist for the font).'),fill:P.colour('#ffffff'),x:P.x,y:P.y,...COMMON},
     (c,a) => { if (a.fontWeight !== undefined) { const w = Math.round(a.fontWeight/100)*100; if (!F.weights(a.font).includes(w)) fail(`${a.font} has no weight ${a.fontWeight}. It has ${F.weights(a.font).join(', ')}.`); a.fontWeight = w; }

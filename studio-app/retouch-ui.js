@@ -28,7 +28,7 @@ const StudioRetouchUI = (() => {
       return {x:(q.x/l.width+.5)*s.w,y:(q.y/l.height+.5)*s.h};
     }
     function toBoard(x,y) {
-      const [w,h] = d.dims(); if (s.mask) return {x:x*w/s.w,y:y*h/s.h}; const l = s.layer(), c = R.center(l,w,h), k = l.scale/100, q = R.transform((x/s.w-.5)*l.width*k,(y/s.h-.5)*l.height*k,R.radians(l.rotation)); return {x:c.x+q.x,y:c.y+q.y};
+      const [w,h] = d.dims(); if (s.mask) return {x:x*w/s.w,y:y*h/s.h}; const l = s.layer(), c = R.center(l,w,h), q = R.place(l,(x/s.w-.5)*l.width,(y/s.h-.5)*l.height); return {x:c.x+q.x,y:c.y+q.y};
     }
     const perPixel = () => { const [w] = d.dims(); if (s.mask) return s.w/w; const l = s.layer(); return s.w/l.width/(l.scale/100); };
     /* open (or keep) the surface for a layer; `src` ties it to the document, so an undo or another edit reopens it fresh */
@@ -50,7 +50,7 @@ const StudioRetouchUI = (() => {
     function close() { if (s) { R.setLive(s.id,null); R.setLive('mask:'+s.id,null); } s = null; st = null; source = null; }
     function gate() {   /* the pixel selection, seen from this surface */
       const mask = d.selectionCanvas(); if (!mask) return null; const c = canvasOf(s.w,s.h), g = c.getContext('2d',{willReadFrequently:true}), [w,h] = d.dims(); g.imageSmoothingEnabled = true;
-      if (!s.mask) { const l = s.layer(), q = R.center(l,w,h); g.translate(s.w/2,s.h/2); g.scale(s.w/l.width,s.h/l.height); g.scale(100/l.scale,100/l.scale); g.rotate(-R.radians(l.rotation)); g.translate(-q.x,-q.y); g.drawImage(mask,0,0,w,h); } else g.drawImage(mask,0,0,s.w,s.h);
+      if (!s.mask) { const l = s.layer(), q = R.center(l,w,h); g.translate(s.w/2,s.h/2); g.scale(s.w/l.width,s.h/l.height); { const [a,b,c,e] = StudioKit.matrix(l), k = a*e-b*c || 1e-9; g.transform(e/k,-b/k,-c/k,a/k,0,0); } g.translate(-q.x,-q.y); g.drawImage(mask,0,0,w,h); } else g.drawImage(mask,0,0,s.w,s.h);
       const px = g.getImageData(0,0,s.w,s.h).data, out = new Uint8Array(s.w*s.h); for (let i = 0; i < out.length; i++) out[i] = px[i*4+3]; return out;
     }
     function target(p) {   /* the layer a stroke lands on */
@@ -128,7 +128,7 @@ const StudioRetouchUI = (() => {
       const px = c => ({w:c.width,h:c.height,data:c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data}), [w,h] = d.dims(), at = {...l,crop:l.crop && [...l.crop]}, x0 = (cx-.5)*l.width, y0 = (cy-.5)*l.height, x1 = x0+cw*l.width, y1 = y0+ch*l.height;
       quad = {id:l.id,before:d.capture(),at,small:px(small),full:() => px(full),fw:full.width/(cw*l.width),pts:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],start:null,drag:-1,w,h}; quad.start = quad.pts.map(p => [...p]); return true;
     }
-    const board = q => { const c = R.center(quad.at,quad.w,quad.h), t = R.transform(q[0]*quad.at.scale/100,q[1]*quad.at.scale/100,R.radians(quad.at.rotation)); return {x:c.x+t.x,y:c.y+t.y}; };
+    const board = q => { const c = R.center(quad.at,quad.w,quad.h), t = R.place(quad.at,q[0],q[1]); return {x:c.x+t.x,y:c.y+t.y}; };
     const convex = pts => { let sign = 0; for (let i = 0; i < 4; i++) { const a = pts[i],b = pts[(i+1)%4],c = pts[(i+2)%4], z = (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]); if (Math.abs(z) < 1) return false; if (sign && Math.sign(z) !== sign) return false; sign = Math.sign(z); } return true; };
     function bake(src,limit) {
       const xs = quad.pts.map(p => p[0]), ys = quad.pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), lw = Math.max(...xs)-x0, lh = Math.max(...ys)-y0, k = Math.min(limit/Math.max(lw,lh),limit > 1000 ? quad.fw : 9), ow = Math.max(1,Math.round(lw*k)), oh = Math.max(1,Math.round(lh*k));

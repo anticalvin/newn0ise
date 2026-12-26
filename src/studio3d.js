@@ -32,6 +32,7 @@ import {createMaterials,PRESETS as MATPRESETS,normMat} from './matsys.js';
 import {openMatLab} from './matlab.js';
 import {openNodeMat} from './nodemat-ui.js';
 import {createMatStudio,recipeMP} from './matstudio.js';
+import {createPro3D} from './pro3d.js';
 import {openModelBrowser} from './sketchfab.js';
 import {openRender} from './render.js';
 import {createBuild} from './build.js';
@@ -2400,7 +2401,7 @@ let SLID=0;
 function sliderRow(parent,label,get,set,min,max,step,fmt){
   const r=el('div','row'),sid='sl'+(++SLID);r.innerHTML=`<label for="${sid}">${label}</label><input id="${sid}" type="range" min="${min}" max="${max}" step="${step}"><output for="${sid}"></output>`;
   const i=r.querySelector('input'),o=r.querySelector('output');
-  const f=fmt||(v=>step<1?(+v).toFixed(step<.1?2:1):String(Math.round(v)));
+  const f=fmt||(v=>step<1?(+v).toFixed(step<.01?3:step<.1?2:1):String(Math.round(v)));
   let lo=min,hi=max;
   const paint=()=>{const v=get();if(v<lo||v>hi){lo=Math.min(lo,v);hi=Math.max(hi,v);i.min=lo;i.max=hi;} /* a value outside the slider's range (typed, or from a script) widens it instead of clamping */i.value=v;o.textContent=f(v);o.setAttribute('aria-label',label+': '+f(v)+'. Edit exact value');const at=((v-lo)/(hi-lo||1)*100)+'%';i.style.setProperty('--p',at);i.style.setProperty('--fill',at);};
   i.addEventListener('input',()=>{set(+i.value);paint();});paint();
@@ -2603,6 +2604,7 @@ function refreshInspector(soft){
   const acts=el('div','object-actions');
   acts.append(btn('Frame','',()=>frameObj(o)),btn('Copy','',()=>dupObj(o)),btn('To floor','',()=>dropObj(o)));
   inspEl.append(acts,advanced);
+  if(PRO)PRO.dimensions(inspEl,o);
   if(PR)posePanel(o);
   KIT.layersPanel(inspEl,o);
   if(o.meta&&o.meta.collide){ // collision: imported models use their real triangles (walls, doors, floors); a box is the fallback
@@ -2709,7 +2711,7 @@ function ctlRow(parent,c){
 const SURF=createSurface({THREE,S,objById});
 const MAT=createMaterials({THREE,S});
 const NG={apply:(o,g)=>{try{return ngApply(THREE,o,g,512);}catch(e){console.error(e);}},clear:o=>ngClear(o)};
-let MS=null,BLD=null;
+let MS=null,BLD=null,PRO=null;
 const PHX={setPbr:(o,a)=>MS&&MS.setPbr(o,a),clearPbr:o=>MS&&MS.clearPbr(o),applyTex:(o,a)=>MS&&MS.applyTex(o,a),clearTex:o=>MS&&MS.clearTex(o)};
 const DOC=createSceneDoc({S,SURF,MAT,LGT,NG,PH:PHX});
 const MX=window.__mods=createMods({THREE,S,objById,registerObject,doc:()=>DOC,accelerate,toast,bump:()=>bump(),markDirty:()=>markDirty(),uPush:()=>uPush(),refresh:()=>refreshInspector(),el,btn,sec,sliderRow,chipRow,showPage:k=>showPage(k),frame:o=>frameObj(o),select:id=>selectObj(id),geoToBytes});
@@ -3112,6 +3114,7 @@ function buildExportPane(){
   const mb=el('div','chips');
   mb.append(btn('Open in Effects','pri',()=>openInEffects()),btn('Scene → GLB','',()=>exportGLB()),btn('Scene → smaller GLB','',()=>exportGLB(true)),btn('Selected → PLY','',()=>{const o=objById(S.sel);if(!o)toast('Select an object first.');else exportPLY(o);}));m.appendChild(mb);
   m.appendChild(el('div','note','GLB carries meshes and points with standard PBR materials and supported extensions. Metallic and roughness share one texture; bump needs EXT_materials_bump support in the receiving app. n0ise procedural shader effects, Screen FX and editable material graphs are not exported as live effects. Keep a native project ZIP to edit them. Splats stay in their own format.'));
+  const printHost=el('div');p.append(printHost);queueMicrotask(()=>PRO&&PRO.exports(printHost));
   const k=sec(p,'Look');
   const kb=el('div','chips');
   kb.append(btn('Save look file','',()=>deliver(new Blob([JSON.stringify({n0ise:1,P:N0.P,mask:S.mask})],{type:'application/json'}),'n0ise-look.json')),
@@ -3470,6 +3473,10 @@ function uPush(){if(UH.busy||S.tab==='world'||(!S.objs.length&&!LGT.rig.length))
   else{UH.last=n;return;}if(n===UH.last)return;UH.u.push(UH.last);if(UH.u.length>50)UH.u.shift();UH.r.length=0;UH.last=n;}
 function undo3(){if(window.__edit&&window.__edit.active)return window.__edit.undo();if(window.__scu&&window.__scu.on)return window.__scu.undo();if(S.tab==='build'&&BLD)return BLD.undo();if(!UH.u.length){toast('Nothing to undo');return;}UH.r.push(uSnap());uApply(UH.u.pop());toast('Undo');}
 function redo3(){if((window.__edit&&window.__edit.active)||(window.__scu&&window.__scu.on)){toast('Press Done first, then redo.');return;}if(S.tab==='build'&&BLD)return BLD.redo();if(!UH.r.length){toast('Nothing to redo');return;}{const nx=JSON.parse(UH.r[UH.r.length-1]).objs;if(nx.some(d=>!objById(d.id))){UH.r.pop();toast('That step added an object. Add it again to redo.',3000);return;}}UH.u.push(uSnap());uApply(UH.r.pop());toast('Redo');}
+PRO=window.__pro3d=createPro3D({THREE,S,$,objById,el,btn,sec,chipRow,sliderRow,toast,MX,bump,uPush,markDirty:()=>markDirty(),deliver,holderBox,accelerate,select:id=>selectObj(id),setTab,showPage,addPrimitive,tall:()=>{if(!mqDesk.matches)sheet.setIdx(3);},renderObjList:()=>renderObjList(),shapes:Object.keys(PRIMS),
+  useMat:(o,r)=>MS?MS.matLib.use(o,r):toast('Still loading. Try again in a moment.'),dockBefore:$('#panes'),
+  tools:{setTool,dup:dupObj,drop:dropObj,remove:id=>removeObj(id),undo:()=>undo3(),redo:()=>redo3(),mesh:()=>{window.__edit.toggle();paintBar();},sculpt:()=>{window.__scu.setOn(true);bump();},scene:()=>sceneTools(),render:()=>renderScene(),glb:()=>exportGLB(),
+    angle:v=>document.querySelector('[data-angle="'+v+'"]')?.click()}});
 ['pointerup','keyup','change'].forEach(ev=>addEventListener(ev,()=>setTimeout(uPush,30),true));
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.metaKey||e.ctrlKey)||k!=='z'||e.target.matches&&e.target.matches('input,textarea,select'))return;if(S.tab==='world')return;e.preventDefault();e.shiftKey?redo3():undo3();});
 setTimeout(()=>{try{UH.last=uSnap();}catch(e){}},1500);
@@ -3915,7 +3922,7 @@ function shortcutSheet(){
   const ex=document.getElementById('n0keys');if(ex){ex.remove();return;}
   const sh=document.createElement('div');sh.id='n0keys';sh.style.cssText='position:fixed;inset:0;z-index:92;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5)';
   const box=document.createElement('div');box.className='glass';box.style.cssText='width:min(440px,calc(100vw - 24px));max-height:86dvh;overflow:auto;padding:16px;border-radius:18px;background:rgba(18,18,20,.88);backdrop-filter:blur(22px);color:#f2efe9;font:14px/1.5 system-ui,sans-serif';
-  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['F','Frame the selection (or everything)'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
+  const rows=[['W · E · R','Move · rotate · scale handles'],['Q','Orbit only'],['/','Find any tool'],['F','Frame the selection (or everything)'],['1 · 3 · 7 · 5','Front · right · top · flat view'],['Tab','Edit points, edges and faces'],['Ctrl/Cmd + D','Duplicate'],['Delete','Delete'],['Ctrl/Cmd + Z / Shift','Undo / redo'],['Esc','Deselect'],['G','Grid on or off'],['Space (hold)','Compare with the original picture'],['Click a number','Type an exact value'],['Walk mode','WASD move · Space jump · E use or drive · F or click shoot · Esc back']];
   const h=document.createElement('div');h.textContent='Shortcuts';h.style.cssText='font-weight:700;font-size:16px;margin-bottom:8px';box.appendChild(h);
   rows.forEach(([a,b])=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)';const x=document.createElement('b');x.textContent=a;x.style.cssText='flex:0 0 150px';const y=document.createElement('span');y.textContent=b;r.append(x,y);box.appendChild(r);});
   const c=document.createElement('button');c.type='button';c.textContent='Close';c.style.cssText='margin-top:12px;min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit';c.addEventListener('click',()=>sh.remove());box.appendChild(c);

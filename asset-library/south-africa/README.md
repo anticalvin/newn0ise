@@ -186,8 +186,77 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [152-bulky-street-discards](packs/152-bulky-street-discards.zip) | Furniture fragments, discarded shells and bulky waste | 50 |
 | [153-street-waste-clusters](packs/153-street-waste-clusters.zip) | Contextual litter and cleanup assemblies | 48 |
 | [154-street-cleanup-recovery](packs/154-street-cleanup-recovery.zip) | Collection and recycling objects, tools and carts | 48 |
+| [155-public-sports](packs/155-public-sports.zip) | Sports, training, club and spectator areas | 36 |
+| [156-mall-arcades](packs/156-mall-arcades.zip) | Public shopping arcades and food hall interiors | 36 |
+| [157-public-culture](packs/157-public-culture.zip) | Library, museum, gallery interiors and original exhibits | 36 |
+| [158-public-baths-aquatics](packs/158-public-baths-aquatics.zip) | Public bath and pool venue candidates | 36 |
+| [159-auto-courts](packs/159-auto-courts.zip) | Original dealership, showroom and car forecourt art | 35 |
+| [160-outdoor-adventure](packs/160-outdoor-adventure.zip) | Outdoor recreation gateways, trails, boardwalks and shelters | 36 |
+| [161-longstreet-heritage](packs/161-longstreet-heritage.zip) | Narrow heritage commercial shells, iron lace and attached rows | 24 |
+| [162-after-dark-clubs](packs/162-after-dark-clubs.zip) | Original grunge club and music-venue cutaways plus modules | 30 |
+| [163-longstreet-upstairs](packs/163-longstreet-upstairs.zip) | Upper-floor bars, stairs, landing, terrace and lounges | 32 |
+| [164-longstreet-signcraft](packs/164-longstreet-signcraft.zip) | Original visual nightlife signage, plaques and abstract lighting | 48 |
+| [165-longstreet-nightwalk](packs/165-longstreet-nightwalk.zip) | Adjacent nightlife thresholds and street-level props | 36 |
+| [166-longstreet-corridor](packs/166-longstreet-corridor.zip) | Three adjacent mixed-use heritage rows and constituent modules | 19 |
+| [167-hospital-exteriors](packs/167-hospital-exteriors.zip) | Regional fictional hospital facades, public and emergency approaches | 24 |
+| [168-hospital-public-interiors](packs/168-hospital-public-interiors.zip) | Hospital reception, public waiting, lifts, discharge and amenities | 36 |
+| [169-hospital-wards](packs/169-hospital-wards.zip) | Patient-room and recovery ward visual art | 38 |
+| [170-hospital-emergency](packs/170-hospital-emergency.zip) | Fictional emergency arrival and examination room visual art | 36 |
+| [171-hospital-diagnostics](packs/171-hospital-diagnostics.zip) | Nonfunctional diagnostic and public clinic visual props | 36 |
+| [172-hospital-journeys](packs/172-hospital-journeys.zip) | Coherent fictional hospital public circulation and recovery cutaways | 24 |
+| [173-ridge-hospital-campus](packs/173-ridge-hospital-campus.zip) | Master complete hospital site, open-roof and interior cutaways, floor module | 4 |
+| [174-ridge-hospital-exterior](packs/174-ridge-hospital-exterior.zip) | Regional three-storey exterior, ground and detachable upper shells | 3 |
+| [175-ridge-hospital-parking](packs/175-ridge-hospital-parking.zip) | Sixteen-bay landscaped parking and public visitor forecourt | 1 |
+| [176-ridge-hospital-public](packs/176-ridge-hospital-public.zip) | Ground-floor reception and waiting furnishings | 1 |
+| [177-ridge-hospital-wards](packs/177-ridge-hospital-wards.zip) | Six-bed ward and recovery zone | 1 |
+| [178-ridge-hospital-recovery](packs/178-ridge-hospital-recovery.zip) | Fictional examination and recovery room visual area | 1 |
+| [179-ridge-hospital-details](packs/179-ridge-hospital-details.zip) | Staff appearance studies and public-facing furniture/wayfinding | 10 |
+| [180-cape-hospital-campus](packs/180-cape-hospital-campus.zip) | Cape Valley complete master and ground-floor cutaway | 2 |
+| [181-cape-hospital-exterior](packs/181-cape-hospital-exterior.zip) | Cape pavilion architecture, upper shell and 24-bay arrival | 4 |
+| [182-cape-hospital-interior](packs/182-cape-hospital-interior.zip) | Cape family public waiting, recovery and consultation art | 1 |
+| [183-jozi-hospital-campus](packs/183-jozi-hospital-campus.zip) | Jozi City complete and open-roof campus masters | 2 |
+| [184-jozi-hospital-exterior](packs/184-jozi-hospital-exterior.zip) | Five-storey civic tower architecture and parking | 4 |
+| [185-jozi-hospital-interior](packs/185-jozi-hospital-interior.zip) | City reception, lift vestibule, consultation and recovery art | 1 |
+| [186-durban-hospital-campus](packs/186-durban-hospital-campus.zip) | Baylight complete and open-roof hospital campus | 2 |
+| [187-durban-hospital-exterior](packs/187-durban-hospital-exterior.zip) | Coastal stepped canopy and parking, floor and shell | 5 |
+| [188-durban-hospital-interior](packs/188-durban-hospital-interior.zip) | Coastal furnished public interior and recovery zones | 1 |
+| [189-everyday-grocery-takeaways](packs/189-everyday-grocery-takeaways.zip) | South African groceries, local takeaways, pantry and carriers | 40 |
+| [190-everyday-household-goods](packs/190-everyday-household-goods.zip) | Household supplies and personal care purchasable candidates | 42 |
+| [191-everyday-street-goods](packs/191-everyday-street-goods.zip) | Street-market fashion, craft, stationery and phone accessories | 40 |
+| [192-cape-produce-journey-part01](packs/192-cape-produce-journey-part01.zip) | Philippi and Epping inspired produce site and handling goods (part 1/2; extract both together) | 18 |
+| [192-cape-produce-journey-part02](packs/192-cape-produce-journey-part02.zip) | Philippi and Epping inspired produce site and handling goods (part 2/2; extract both together) | 18 |
+| [193-cape-adderley-flowers-part01](packs/193-cape-adderley-flowers-part01.zip) | Adderley flower stall props and three-bay study (part 1/2; extract both together) | 15 |
+| [193-cape-adderley-flowers-part02](packs/193-cape-adderley-flowers-part02.zip) | Adderley flower stall props and three-bay study (part 2/2; extract both together) | 21 |
+| [194-jozi-social-sport](packs/194-jozi-social-sport.zip) | Johannesburg community sport assets and two activity sites | 38 |
+| [195-jozi-reuse-work](packs/195-jozi-reuse-work.zip) | Johannesburg civic reuse, repair and local work | 36 |
+| [196-durban-coastal-activity](packs/196-durban-coastal-activity.zip) | Durban coast and family leisure props and scenes | 36 |
+| [197-durban-culture-estuary](packs/197-durban-culture-estuary.zip) | Durban culture, estuary and heritage welcome assets | 36 |
+| [198-cape-split-level](packs/198-cape-split-level.zip) | Cape split-level homes and landscaped step-down gardens | 24 |
+| [199-jozi-frontages](packs/199-jozi-frontages.zip) | Johannesburg deep mixed-use frontages, service courts and thresholds | 22 |
+| [200-durban-verandahs](packs/200-durban-verandahs.zip) | Durban steep/coastal verandah houses and shop parcels | 22 |
+| [201-soweto-khayelitsha-home-business](packs/201-soweto-khayelitsha-home-business.zip) | Home business and separate courtyard/annex parcel art | 24 |
+| [202-ec-kzn-roadside](packs/202-ec-kzn-roadside.zip) | Eastern Cape and KZN public roadside threshold and waiting art | 22 |
+| [203-karoo-dorp](packs/203-karoo-dorp.zip) | Free State Karoo and Northern Cape dorp frontages | 22 |
+| [204-fictional-old-rooms](packs/204-fictional-old-rooms.zip) | Three original ordinary domestic story room studies and reusable art | 24 |
+| [205-fictional-retail-reuse](packs/205-fictional-retail-reuse.zip) | Three fictional retail, arcade and creative reuse interiors | 24 |
+| [206-fictional-industrial-venues](packs/206-fictional-industrial-venues.zip) | Three generic industrial workshop and creative reuse cutaways | 22 |
+| [207-fictional-halls-stages](packs/207-fictional-halls-stages.zip) | Three original public culture hall and rehearsal art compositions | 24 |
+| [208-fictional-roadside-coastal](packs/208-fictional-roadside-coastal.zip) | Three original roadside and coastal repurposed room studies | 22 |
+| [209-fictional-second-life](packs/209-fictional-second-life.zip) | Three original former office/workshop and adapted lawful story rooms | 22 |
+| [210-false-bay-resort](packs/210-false-bay-resort.zip) | False Bay terraced resort and family coastal picnic art | 32 |
+| [211-cape-discovery-learning](packs/211-cape-discovery-learning.zip) | Cape public learning and original visual exhibits | 33 |
+| [212-jozi-learning-opportunity](packs/212-jozi-learning-opportunity.zip) | Jozi public study, digital learning and opportunity centre art | 32 |
+| [213-jozi-maker-rooftop](packs/213-jozi-maker-rooftop.zip) | Jozi lawful maker fair and rooftop social garden models | 34 |
+| [214-durban-heritage-rail-makers](packs/214-durban-heritage-rail-makers.zip) | Durban heritage rail public visitor and maker fair visual art | 33 |
+| [215-kzn-outer-west-activity](packs/215-kzn-outer-west-activity.zip) | KZN Outer West public recreation and hill gateways | 32 |
+| [216-cape-waterside](packs/216-cape-waterside.zip) | Cape inland wetland public leisure and waterside activity | 30 |
+| [217-strand-promenade](packs/217-strand-promenade.zip) | Strand family promenade and mini golf art | 30 |
+| [218-gauteng-interchange](packs/218-gauteng-interchange.zip) | Gauteng public interchange destinations and arrival | 30 |
+| [219-city-deep](packs/219-city-deep.zip) | Johannesburg City Deep produce-to-spaza trade | 30 |
+| [220-inanda-valley](packs/220-inanda-valley.zip) | Durban Inanda valley outdoor community leisure | 28 |
+| [221-grey-street](packs/221-grey-street.zip) | Durban Grey Street food and textile storefronts | 30 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 5549 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7178 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -264,3 +333,25 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [The Working Street Wave 24](references/SA-THREE-CITY-STREET-EDGES.md) and [model index](references/SA-WAVE24-MODEL-INDEX.csv) add 239 original editable regional asset outputs: 36 Woodstock main road frontage, 38 Salt River workshop edges, 45 Johannesburg retail corridors, 38 Durban market trade/clean-up edges, 42 street service patina and 40 ordinary working industrial modules. Locally informed representative scene assemblies and clear route/host-placement rules are included; selected static art only, no gameplay integrations.
 
 [Street Waste & the City’s Edges Wave 25A](references/SA-STREET-WASTE-DETAIL.md) and [model index](references/SA-WAVE25A-MODEL-INDEX.csv) add 290 original editable GLBs across six packs: takeaway waste, gutter drift, bins and lids, bulky discard, contextual clusters, street cleaning and recovery. Optional region- and host-aware art, no gameplay integration; keep travel clear, ground correctly, distinguish clean/maintained from worn states.
+
+[Public Life Wave 25](references/SA-PUBLIC-LIFE-INTERIORS.md) and [model index](references/SA-WAVE25-MODEL-INDEX.csv) add 215 original editable GLBs: community sports and fitness, public arcade/mall, cultural interiors, public pool, fictional dealership, and outdoor visitor gateways with actual geometry studies. Match real POI, host footprint, region, grade, routes and existing simulation identity; static art only, not live functionality.
+
+[Long Street After Dark Wave 25B](references/SA-LONG-STREET-AFTER-DARK.md) and [model index](references/SA-WAVE25B-MODEL-INDEX.csv) add 189 original editable GLBs across six packs: narrow attached heritage rows, three ground-level dark club cutaways, two upper-floor lounge/venue cutaways, original signage, adjacent door and queue prop cluster, and three continuous street corridor studies (5–7 distinct building bays). The guide includes a source-only low-rise facade diagnostic and tests (not actual Long Street verification). Locally grounded fictional art, silent static models, preserve real places and current runtime.
+
+[Hospital World Art Wave 25C](references/SA-HOSPITAL-WORLD-ART.md) and [model index](references/SA-WAVE25C-MODEL-INDEX.csv) add 194 original editable GLBs from six packs: hospital exteriors, public reception and circulation, ward art, emergency-room visual art, nonfunctional diagnostic/clinic props and fictional connected recovery/public floor cutaways. Source-linked existing rescue/KO path, stable door destination and no repeat charges; preserve public place protections and actual terrain. Art-only, not medical operations or runtime integration.
+
+[Ridge Hospital Campus Hero Wave 25D](references/SA-RIDGE-HOSPITAL-CAMPUS.md) ([model index](references/SA-WAVE25D-MODEL-INDEX.csv)) adds 21 original editable GLBs in seven packs, including one complete three-storey hospital shell with sixteen-bay parking, landscaped public approach, furnished ground-level reception, waiting and recovery/wards, open-roof and ground-floor cutaways, modular matching assets and medical-role visual studies. 4,622 sampled geometry probes across master and component outputs; exact native re-exports and no errors/degen. Static art only. Integrate existing health POI, rescue/KO and protected public venue systems; upper floors are architectural shells, not fitted rooms. Do not duplicate master and module meshes. Existing cars and staff placement samples are optional preview references, not baked characters/vehicles.
+
+[Three City Hospitals Wave 25E](references/SA-THREE-CITY-HOSPITALS.md) ([model index](references/SA-WAVE25E-MODEL-INDEX.csv)): 22 original editable GLBs across nine packs, three distinctive fictional campuses and matching open-roof masters, modular components and furnished ground floors. Regionally inspired Cape Valley, Jozi City and Baylight; 8,217 sampled geometry probes and exact native re-exports; design-time art only. Upper levels unfurnished architecture; actual rescue, collision, navigation and spawn integration remains code-agent work.
+
+[Everyday Goods Expansion Wave 25F](references/SA-EVERYDAY-GOODS-EXPANSION.md), [model index](references/SA-WAVE25F-MODEL-INDEX.csv) add 122 original editable GLBs in three packs: groceries and takeaways, household/personal care and street-market goods. Exact native re-exports and 246 geometry probes; item candidate maps are design-time only, including existing FOOD key aliases and proposed IDs. Reuse current Goods/FOOD, shop stock, carrying, shelf and wardrobe; no new live gameplay.
+
+[Three Cities Everyday Activity Assets Wave 25G](references/SA-THREE-CITY-ACTIVITY-ASSETS.md) ([model index](references/SA-WAVE25G-MODEL-INDEX.csv)): 218 original editable GLBs, 747 actual geometry checks and exact native reexports; Cape produce/flowers, Jozi sports/reuse, Durban coastal/culture/estuary, with distinct sample clusters. 192 and 193 each split into two exact-member archives; extract both parts to one parent. Use existing region/site/actor identity and gameplay systems, no wholesale import, collision and actual gameplay validation still needed.
+
+[Regional Architecture & Parcel Edges Wave 26](references/SA-REGIONAL-ARCHITECTURE-PARCELS.md) ([model index](references/SA-WAVE26-MODEL-INDEX.csv)): 136 original editable GLBs, 1,445 geometry probes, exact native reexports. Cape split-level terraces, Jozi frontages, Durban verandahs, Soweto/Khayelitsha home businesses, EC/KZN roadside and provincial dorp architecture. Single boundaries and floor/door support, site-adapted grade, no flat floating pads, design-time models only.
+
+[Fictional Story Venues Wave 26B](references/SA-FICTIONAL-STORY-VENUES.md) ([model index](references/SA-WAVE26B-MODEL-INDEX.csv)): 138 original editable GLBs and 18 distinct fictional room/cutaway studies: old rooms, retail reuse, industrial, hall/stage, roadside/coastal and former offices. 914/914 static geometry probes and exact native reexports; neutral ordinary visual art for authored fictional episodes, no real-world criminal attribution or operational content. No gameplay edits.
+
+[Recreation, Learning & Local Work Wave 27](references/SA-RECREATION-LEARNING-LOCAL-WORK.md) ([model index](references/SA-WAVE27-MODEL-INDEX.csv)): 196 original editable GLBs, 340082 total triangle references, 1012/1012 static sampled geometry checks, 150 strict-clean, 46 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. False Bay picnic, Cape visual discovery, Jozi learning and maker rooftops, Durban heritage rail/craft and KZN Outer West recreation. Regional/source-aware art only, no runtime changes.
+
+[Waterside Life, Travel & Local Trade Wave 28](references/SA-WATERSIDE-TRAVEL-LOCAL-TRADE.md) ([model index](references/SA-WAVE28-MODEL-INDEX.csv)): 178 original editable GLBs, 376800 total triangle references, 799/799 static sampled geometry checks, 140 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Zandvlei, Strand, Gauteng interchange, City Deep, Inanda and Grey Street. Regional/source-aware art only, no runtime changes.

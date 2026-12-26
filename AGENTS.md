@@ -4,7 +4,7 @@ n0ise Core is a no-build web game engine (three + Rapier, bundled by `node tools
 - Making a game: read [docs/GAMEDEV.md](docs/GAMEDEV.md). Everything is `n0.exec({cmd,...})`; `{"cmd":"describe"}` lists the commands.
 - Making any picture, movie or design from one JSON recipe (sketch, 3D, effects, text): `node tools/n0.mjs guide`. Details: [docs/AGENT_PLUGIN.md](docs/AGENT_PLUGIN.md)
 - Making a whole world, cinematic shots or a cutscene movie (streets, forests, cities, cars, people, weather, camera moves) from one JSON file: `node tools/n0.mjs film guide`, then `film new street --out scene.json` and `film render scene.json --draft`. Look at the sheet, fix, repeat. Details: [docs/FILM.md](docs/FILM.md)
-- Making 3D models from text (any page, Node CLI, Core): [docs/MODELING_AGENT.md](docs/MODELING_AGENT.md), index in [llms.txt](llms.txt). `node tools/model.mjs script.pipe --render x.png` builds and shows you the result with no browser.
+- Making 3D models from text (any page, Node CLI, Core): [docs/MODELING_AGENT.md](docs/MODELING_AGENT.md), index in [llms.txt](llms.txt). `node tools/model.mjs guide`, then `new`, `build`, `view`, `review`; older form `node tools/model.mjs script.pipe --render x.png` builds and shows you the result with no browser.
 - Scene API: [AI.md](AI.md). Overhaul programme order and status: `docs/CORE_OVERHAUL.md`. Engine map and status: `docs/ENGINE_MAP.md`, `docs/ENGINE_ROADMAP.md`, `docs/INTERACTION.md`.
 - Rebuild after editing `src/`: `node tools/build.mjs` (commit the bundle and cache-bust hashes).
 - Tests: `npm run test:project <id>` (gameplay of one starter), `node tools/core-smoke.mjs <prefix>:` (one group), `npm run check:cycles`, `npm run check:projects`, `npm run docs:gamedev` (regenerates the vocabulary tables).

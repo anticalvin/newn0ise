@@ -1,5 +1,6 @@
 // Tests for checks that understand assemblies: declared relationships, ranking, JSON, strict exit code, speed.
 //   node --test tools/model-checks-test.mjs
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -75,8 +76,8 @@ test('check() and the CLI: --json for agents, exit code 2 only for unexpected fi
   const c = check(fs.readFileSync(new URL('./model-fixtures/apartment.pipe', import.meta.url), 'utf8'), { render: false, svg: false });
   assert.ok(c.ok && !c.clean && c.counts.unexpected === c.findings.length && c.counts.declared > 200 && c.timings.total >= 0);
   assert.ok(c.findings.every(f => f.fix && f.rank));
-  const cli = (args, input) => spawnSync(process.execPath, [new URL('./model.mjs', import.meta.url).pathname, ...args], { input, encoding: 'utf8' });
-  const fx = new URL('./model-fixtures/apartment.pipe', import.meta.url).pathname;
+  const cli = (args, input) => spawnSync(process.execPath, [fileURLToPath(new URL('./model.mjs', import.meta.url)), ...args], { input, encoding: 'utf8' });
+  const fx = fileURLToPath(new URL('./model-fixtures/apartment.pipe', import.meta.url));
   assert.equal(cli([fx, '--strict']).status, 2);
   assert.equal(cli([fx]).status, 0);
   const j = JSON.parse(cli([fx, '--json']).stdout); assert.ok(j.findings.length && j.counts.declared > 200);

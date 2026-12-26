@@ -216,7 +216,7 @@
       "post": {
         "operationId": "model3d",
         "summary": "Build a 3D model from a script",
-        "description": "Builds a 3D model from a short script of piped functions (for example box(1,1,1) | bevel(0.1)) and returns a four-view PNG, a size and watertightness report, plain-language errors with fixes, and the GLB (base64) plus an n0ise model bundle. Read the function list first: n0ise_list_tools with domain \"model\". LOOK at the picture and iterate.",
+        "description": "Builds a detailed 3D model from a script of piped functions, for example rbox(1,0.1,0.6,0.02) | mat(\"walnut\"). Returns a lit picture, sizes, a watertightness check, errors with fixes, a review of what still looks unfinished, and a GLB with textures plus an n0ise bundle. Read the language first: n0ise_list_tools with domain \"model\". Then work in a loop: block out the big shapes, LOOK at the picture, add parts and materials, use focus and section to check each area, and act on the review.",
         "x-openai-isConsequential": false,
         "requestBody": {
           "required": true,
@@ -237,7 +237,94 @@
                     "type": "integer",
                     "minimum": 128,
                     "maximum": 1024,
-                    "description": "Size of each view in pixels. Default 480."
+                    "description": "Height of each view in pixels. Default 480."
+                  },
+                  "views": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "items": {
+                      "enum": [
+                        "hero",
+                        "front",
+                        "back",
+                        "right",
+                        "left",
+                        "top",
+                        "bottom",
+                        "low",
+                        "high",
+                        "hero_left",
+                        "hero_back"
+                      ]
+                    },
+                    "description": "Default hero, front, right, top."
+                  },
+                  "az": {
+                    "type": "number",
+                    "description": "Any camera angle around, in degrees."
+                  },
+                  "el": {
+                    "type": "number",
+                    "description": "Camera height, in degrees."
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 20
+                  },
+                  "focus": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Frame these parts up close."
+                  },
+                  "only": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Show only these parts."
+                  },
+                  "hide": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Leave these parts out, to see behind them."
+                  },
+                  "section": {
+                    "type": "string",
+                    "description": "Cut the model open: x=0, y=0.4, or z=0- for the other half."
+                  },
+                  "mode": {
+                    "enum": [
+                      "lit",
+                      "clay",
+                      "parts",
+                      "normal",
+                      "wire",
+                      "plain"
+                    ]
+                  },
+                  "labels": {
+                    "type": "boolean",
+                    "description": "Write the part names on the picture."
+                  },
+                  "lods": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "exclusiveMaximum": 1
+                    },
+                    "description": "Also export lighter versions, e.g. [0.5, 0.2]."
+                  },
+                  "collision": {
+                    "type": "boolean",
+                    "description": "Also export UCX_ collision hulls for game engines."
                   }
                 }
               }

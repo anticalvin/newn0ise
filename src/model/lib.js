@@ -39,6 +39,24 @@ function split4(m) {
   for (let t = 0; t < triCount(m); t++) { const a = m.idx[t * 3], b = m.idx[t * 3 + 1], c = m.idx[t * 3 + 2], ab = get(a, b), bc = get(b, c), ca = get(c, a), mt = m.mat[t]; idx.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); mat.push(mt, mt, mt, mt); }
   return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx), mat: Uint16Array.from(mat), edgeOf, nv };
 }
+// split only the edges that are too long. An edge is cut the same way from both sides, so a closed shape stays closed
+export function refineLong(m, maxEdge, maxTris = 400000) {
+  if (!(maxEdge > 0)) throw new LibError('refine(): the edge length must be above zero.');
+  let pos = Array.from(m.pos), idx = Array.from(m.idx), mat = Array.from(m.mat); const M2 = maxEdge * maxEdge, d2 = (a, b) => (pos[a * 3] - pos[b * 3]) ** 2 + (pos[a * 3 + 1] - pos[b * 3 + 1]) ** 2 + (pos[a * 3 + 2] - pos[b * 3 + 2]) ** 2;
+  for (let pass = 0; pass < 12; pass++) {
+    const mid = new Map(), I = [], T = []; let any = false;
+    const half = (a, b) => { const k = a < b ? a * 4294967296 + b : b * 4294967296 + a; let v = mid.get(k); if (v === undefined) { v = pos.length / 3; pos.push((pos[a * 3] + pos[b * 3]) / 2, (pos[a * 3 + 1] + pos[b * 3 + 1]) / 2, (pos[a * 3 + 2] + pos[b * 3 + 2]) / 2); mid.set(k, v); } return v; };
+    for (let t = 0; t < mat.length; t++) {
+      const v = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]], l = [0, 1, 2].map(k => d2(v[k], v[(k + 1) % 3]) > M2), n = l.filter(Boolean).length, put = (a, b, c) => { I.push(a, b, c); T.push(mat[t]); };
+      if (!n) { put(...v); continue; } any = true;
+      if (n === 3) { const a = half(v[0], v[1]), b = half(v[1], v[2]), c = half(v[2], v[0]); put(v[0], a, c); put(a, v[1], b); put(c, b, v[2]); put(a, b, c); }
+      else if (n === 1) { const k = l.indexOf(true), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3], h = half(a, b); put(a, h, c); put(h, b, c); }
+      else { const k = l.indexOf(false), a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3], p = half(b, c), q = half(c, a); if (d2(a, p) <= d2(b, q)) { put(a, b, p); put(a, p, q); } else { put(a, b, q); put(b, p, q); } put(q, p, c); }
+    }
+    idx = I; mat = T; guardTris(mat.length, maxTris, 'refine()'); if (!any) break;
+  }
+  return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx), mat: Uint16Array.from(mat) };
+}
 export function refine(m, maxEdge, maxTris = 400000) {
   if (!(maxEdge > 0)) throw new LibError('refine(): the edge length must be above zero.');
   let cur = m;

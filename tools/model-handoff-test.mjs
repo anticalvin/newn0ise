@@ -1,5 +1,6 @@
 // Lab -> 3D -> CLI handoff: valid identifiers, honest failures, bundles, native projects, diagnostics and the shared build cache.
 //   node --test tools/model-handoff-test.mjs
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ const cube = (name, x = 0, color) => ({ name, positions: [0,0,0, 1,0,0, 1,1,0, 0
 const msg = list => validateMeshMessage({ n0ise: true, type: 'mesh', meshes: list });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'n0h-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-const cli = (args, input) => spawnSync(process.execPath, [new URL('./model.mjs', import.meta.url).pathname, ...args], { input, encoding: 'utf8', cwd: tmp });
+const cli = (args, input) => spawnSync(process.execPath, [fileURLToPath(new URL('./model.mjs', import.meta.url)), ...args], { input, encoding: 'utf8', cwd: tmp });
 
 test('numeric-leading names make real parts, with the display name kept apart from the id', () => {
   const v = msg([cube('01 Draped ivory', 0, '#f3ecdc')]); assert.ok(v.ok);

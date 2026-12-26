@@ -45,6 +45,27 @@ Tests: `studio-app/test/adjust.test.cjs` (maths and Layers == Graph), `studio-ap
 
 Tests: `studio-app/test/plugins.test.mjs` (formula parser and evaluator, rejected syntax, limits, validator, shipped files) and `studio-app/test/plugins.cjs` (browser: install, refusal of a hostile file, layer and Graph node from one file, same pixels in both, off and on again, missing-plugin round trip, text warp styles, edit text after warping, one undo per bend change; desktop and emulated iPhone).
 
+## Working (pro tools: vector, type, finder, your space, export)
+
+| Area | What it does | Where |
+| --- | --- | --- |
+| Live shapes | 20 shapes (polygon, star, badge, gear, ring, pie, arrow, bubble, heart, spiral, wave…) that keep their numbers: sides, corner radius (one or four), inner size, thickness. Edit points turns one into a path. | `vectorkit.js` |
+| Fill | Colour, linear, radial and angle gradients with draggable stops and stop opacity, and six patterns, on shapes, closed paths and text. | `vectorart.js`, `pro.js` |
+| Stroke | Centre, inside or outside; corners, ends, dashes, arrowheads, width along the line, outline stroke. | same |
+| Path tools | Unite, minus front, intersect, exclude, divide, trim; offset, simplify, smooth, reverse, split, join, blend, repeat (grid, circle, steps). Text is outlined on the way in, inside the same undo step. | `registry-vector.js` |
+| Type | Italic, underline, strike, capitals, wrap width, text on a circle, arch, wave, slope or any path. | same |
+| Arrange | Align to each other, the first picked or the canvas; even or exact gaps; flip, slant, 90 degree turns. | `pro.js` |
+| Colours | Every colour in the artwork, each one swappable everywhere; shift them all. | `pro.js` |
+| Trace | A picture becomes one editable path per colour, stacked so there are no gaps. Best on logos and flat art. | `pro.js` `traceColours` |
+| Pixel selection | Freehand marquee; the wand can fill on tap. | `app.js` |
+| Finder | `/` or Search: every tool, shape, menu command, adjustment and registry command, with pins. | `pro.js` |
+| Your space | Pinned quick tools, canvas surround, button size, names on or off, side the tool row starts. Kept on the device. | `pro.js` |
+| Export | PNG, JPG, WebP and one-page PDF, 0.5x to 4x (limited by the device), quality, see-through background, whole artboard or just the selection, share sheet. The exact file size is shown first. | `pro.js` |
+
+Limits: PDF export holds a picture, not vectors (use SVG for those). Angle gradients, and gradients on curved text, are rasterised in SVG. Paths that follow another path keep a copy of it, so moving the original does not move the text.
+
+Tests: `npm run test:pro` (browser, phone and desktop), `vectorkit.cjs`, `registry-vector.test.mjs`.
+
 ## Partial
 
 - **Painting into the empty layer.** Studio has no raster paint tool yet. Brush, Pen and Eraser create vector strokes on their own layers. The empty layer is ready to hold pixels (and can receive imported or merged pixels) but cannot be painted on directly.

@@ -15,7 +15,7 @@ function studioSvgPlan(doc) {
     else if (groups.get(l.id).length) shown.push(l,...groups.get(l.id));
   }
   const vector = l => ['shape','text','path','brush','procedure'].includes(l.type) && !(l.mask || StudioLayerFx.hasStyle(l)) && !l.look &&
-    !(l.type === 'text' && l.warp?.bend) && !l.chain?.nodes.some(n => n.type === 'effect');
+    !(l.type === 'text' && l.warp?.bend && !l.flow) && l.paint?.kind !== 'angle' && !(l.paint && l.flow) && !l.chain?.nodes.some(n => n.type === 'effect');
   const reasons = [];
   const name = l => l.name || StudioDocument.labels[l.type] || l.type;
   if (StudioDocument.pipeline(doc.graph)?.some(n => n.amount > 0)) reasons.push('Document effect graph');
@@ -40,6 +40,10 @@ function createStudioRender(vector) {
   const radians = degrees => degrees*Math.PI/180;
   const transform = (x,y,a) => ({x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)});
   const center = (l,w,h) => ({x:w/2+l.x,y:h/2+l.y});
+  /* a point in a layer's own space, turned, scaled, flipped and slanted the way the layer is (add center() for the artboard position), and back again */
+  const place = (l,x,y) => { const m = StudioKit.matrix(l); return {x:m[0]*x+m[2]*y,y:m[1]*x+m[3]*y}; };
+  const unplace = (l,x,y) => { const [a,b,c,d] = StudioKit.matrix(l), k = a*d-b*c || 1e-9; return {x:(d*x-c*y)/k,y:(a*y-b*x)/k}; };
+  const art = createVectorArt({Path,FabricText});
 
   let onDecode = null;
   function image(src) {
@@ -173,19 +177,22 @@ function createStudioRender(vector) {
   }
 
   function project(l) {
-    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks,lives.get(l.id)?.v];
+    const key = [l.type,l.videoId,l.fill,l.stroke,l.strokeWidth,l.shape,l.width,l.height,l.text,l.font,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.fontWeight,fontEpoch,l.src,l.crop,l.points,l.points?.length,l.closed,l.breaks,lives.get(l.id)?.v,
+      l.geo || l.line || l.paint || l.flow || l.italic || l.underline || l.strike || l.case || l.boxWidth ? JSON.stringify([l.geo,l.line,l.paint,l.flow,l.italic,l.underline,l.strike,l.case,l.boxWidth]) : 0];
     const cached = projections.get(l);
     if (cached && (cached.key === key || (Array.isArray(key) && key.every((v,i) => v === cached.key[i])))) return cached.value;
     const style = {originX:'center',originY:'center',objectCaching:false,fill:l.fill,
-      stroke:l.stroke,strokeWidth:l.strokeWidth ?? 0,strokeLineJoin:'round',strokeLineCap:'round'};
+      stroke:l.stroke,strokeWidth:l.strokeWidth ?? 0,strokeLineJoin:'round',strokeLineCap:'round',...art.lineStyle(l)};
     let object, x = 0, y = 0;
-    if (l.type === 'shape') {
+    if (art.composed(l)) {
+      const made = art.build(l,style); if (!made) return null; object = made; x = made.pathOffset?.x || 0; y = made.pathOffset?.y || 0;
+    } else if (l.type === 'shape') {
       const {width,height} = l;
       if (l.shape === 'ellipse') object = new Ellipse({...style,rx:width/2,ry:height/2});
       else if (l.shape === 'triangle') object = new Triangle({...style,width,height});
       else object = new Rect({...style,width,height});
     } else if (l.type === 'text') {
-      object = new FabricText(l.text || ' ',{...style,fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,textAlign:l.align || 'left',lineHeight:l.lineHeight || 1.16,fontWeight:l.fontWeight || 400});
+      object = new FabricText(art.words(l),{...style,...art.textStyle(l),fontFamily:typeof StudioFonts !== 'undefined' ? StudioFonts.css(l.font) : l.font,fontSize:l.fontSize,charSpacing:l.letterSpacing || 0,textAlign:l.align || 'left',lineHeight:l.lineHeight || 1.16,fontWeight:l.fontWeight || 400});
     } else if (l.type === 'image') {
       const img = pictureOf(l);
       if (!img.naturalWidth) return null;
@@ -204,6 +211,7 @@ function createStudioRender(vector) {
       x = object.pathOffset.x;
       y = object.pathOffset.y;
     } else return null;
+    if (l.paint && !(object instanceof art.Composed)) { const paint = art.filler(l.paint,object); if (object.fill || l.type === 'text') object.set({fill:paint}); }
     object.set({left:x,top:y});
     object.setCoords();
     const value = {object,x,y};
@@ -304,14 +312,13 @@ function createStudioRender(vector) {
       ctx.globalCompositeOperation = l.blend;
     }
     ctx.translate(p.x,p.y);
-    ctx.rotate(radians(l.rotation));
-    ctx.scale(scale,scale);
+    ctx.transform(...StudioKit.matrix(l),0,0);
     const projected = project(l);
     if (l.type === 'video') {
       const v = media.video(l);
       if (v) v._drawn = performance.now();
       if (v && v.videoWidth && v.readyState >= 2) ctx.drawImage(v,-l.width/2,-l.height/2,l.width,l.height);
-    } else if (projected && l.type === 'text' && l.warp && l.warp.bend) {
+    } else if (projected && l.type === 'text' && l.warp && l.warp.bend && !l.flow) {
       projected.object.globalCompositeOperation = composite ? l.blend : 'source-over';
       drawWarped(ctx,projected.object,l.warp);
     } else if (projected) {
@@ -335,6 +342,7 @@ function createStudioRender(vector) {
   function layerSig(l,depth = 0) {
     if (!l) return 0;
     const base = [l.id,l.type,l.x,l.y,l.scale,l.rotation,l.width,l.height,l.shape,l.text,l.fontSize,l.letterSpacing,l.align,l.lineHeight,l.font,l.fill,l.stroke,l.strokeWidth,l.gradient,l.points,l.breaks,l.closed,l.crop,l.definition,l.src ? String(l.src).length : 0,l.opacity,l.visible];
+    if (!StudioKit.plain(l) || l.geo || l.line || l.paint || l.flow || l.italic || l.underline || l.strike || l.case || l.boxWidth) base.push([l.flipX,l.flipY,l.skewX,l.skewY,l.geo,l.line,l.paint,l.flow,l.italic,l.underline,l.strike,l.case,l.boxWidth]);
     if (l.type === 'procgraph' && depth < 6) { const layers = liveDoc?.layers || []; base.push(liveDoc?.time ?? 0,JSON.stringify(l.graph),StudioProc.refsOf(l.graph).map(r => layerSig(layers.find(x => x.id === r.layer),depth+1))); }
     return JSON.stringify(base);
   }
@@ -510,11 +518,11 @@ function createStudioRender(vector) {
     const whole = pieceCv[0] ??= document.createElement('canvas'), out = pieceCv[1] ??= document.createElement('canvas');
     draw(whole,{...doc,layers:[{...l,opacity:100,opacityKeys:undefined,blend:'source-over'}]},gpu,scale,true);
     if (out.width !== cw) out.width = cw; if (out.height !== ch) out.height = ch;
-    const g = out.getContext('2d'), c = center(l,w,h), k = l.scale/100;
+    const g = out.getContext('2d'), c = center(l,w,h), k = l.scale/100, m = StudioKit.matrix(l), [ia,ib,ic,id] = m, det = ia*id-ib*ic || 1e-9;
     g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cw,ch);
-    const place = () => { g.setTransform(cw/w,0,0,ch/h,0,0); g.translate(c.x,c.y); g.rotate(radians(l.rotation)); g.scale(k,k); };
+    const place = () => { g.setTransform(cw/w,0,0,ch/h,0,0); g.translate(c.x,c.y); g.transform(...m,0,0); };
     /* undo the layer transform, so the finished picture lands exactly where it was before the piece moved */
-    const paint = () => { g.scale(1/k,1/k); g.rotate(-radians(l.rotation)); g.translate(-c.x,-c.y); g.drawImage(whole,0,0,w,h); };
+    const paint = () => { g.transform(id/det,-ib/det,-ic/det,ia/det,0,0); g.translate(-c.x,-c.y); g.drawImage(whole,0,0,w,h); };
     if (p.wipe) {
       const [side,q] = p.wipe, box = localBox(l,w,h), pad = Math.max(box.w,box.h)*.06+20/k, x = box.x-pad, y = box.y-pad, W = box.w+pad*2, H = box.h+pad*2;
       g.save(); place(); g.beginPath();
@@ -692,7 +700,7 @@ function createStudioRender(vector) {
         markup = '<title>'+groupName(l.name)+'</title>'+kids.map(fragment).join('');
       } else if (vector(l)) {
         const p = center(l,w,h);
-        const transform = `translate(${p.x} ${p.y}) rotate(${l.rotation}) scale(${l.scale/100})`;
+        const transform = StudioKit.plain(l) ? `translate(${p.x} ${p.y}) rotate(${l.rotation}) scale(${l.scale/100})` : `matrix(${[...StudioKit.matrix(l),p.x,p.y].join(' ')})`;
         const drawing = l.type === 'procedure' ? geometryMarkup(procedural(l).geometry) : project(l).object.toSVG();
         markup = `<g transform="${transform}">${drawing}</g>`;
       } else {
@@ -708,7 +716,7 @@ function createStudioRender(vector) {
   function rasterSignature(layer,projection) {
     const transform = JSON.stringify([layer.x,layer.y,layer.scale,layer.rotation,layer.gradient,layer.fill,
       layer.stroke,layer.strokeWidth,layer.width,layer.height,layer.shape,layer.text,layer.fontSize,layer.letterSpacing,layer.warp,
-      layer.points,layer.breaks,layer.crop,layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.live(layer.videoId) ? performance.now() : media.video(layer)?.currentTime] : null]);
+      layer.points,layer.breaks,layer.crop,[layer.flipX,layer.flipY,layer.skewX,layer.skewY,layer.geo,layer.line,layer.paint,layer.flow,layer.italic,layer.underline,layer.strike,layer.case,layer.boxWidth],layer.type === 'procgraph' ? [liveDoc?.time,JSON.stringify(layer.graph),layerSig(layer)] : null,layer.type === 'video' ? [layer.start,layer.trim,media.live(layer.videoId) ? performance.now() : media.video(layer)?.currentTime] : null]);
     const key = rasterKeys.get(layer);
     if (key && key.transform === transform && key.projection === projection) return key;
     const next = {projection,transform};
@@ -719,7 +727,7 @@ function createStudioRender(vector) {
   const hitContext = document.createElement('canvas').getContext('2d');
   function local(l,p,w,h) {
     const c = center(l,w,h);
-    return transform((p.x-c.x)*100/l.scale,(p.y-c.y)*100/l.scale,-radians(l.rotation));
+    return unplace(l,p.x-c.x,p.y-c.y);
   }
 
   function inside(l,p,w,h,tolerance) {
@@ -746,6 +754,10 @@ function createStudioRender(vector) {
     const projected = project(l);
     if (!projected) return false;
     const {object} = projected;
+    if (l.type === 'shape' && art.composed(l)) {
+      const g = StudioKit.geometry(l), path = new Path2D(pathData(g)), band = Math.max(g.closed ? l.strokeWidth || 0 : l.strokeWidth || 4,tolerance*200/l.scale); hitContext.lineWidth = band; hitContext.lineCap = 'round';
+      return (g.closed && hitContext.isPointInPath(path,q.x,q.y,'evenodd')) || (band > 0 && hitContext.isPointInStroke(path,q.x,q.y));
+    }
     if (l.type === 'shape' && l.shape === 'ellipse') {
       return Math.hypot(q.x/(object.rx+l.strokeWidth/2),q.y/(object.ry+l.strokeWidth/2)) <= 1;
     }
@@ -776,7 +788,7 @@ function createStudioRender(vector) {
     }
     const c = center(l,w,h);
     return points.map(p => {
-      const q = transform(p.x*l.scale/100,p.y*l.scale/100,radians(l.rotation));
+      const q = place(l,p.x,p.y);
       return {x:q.x+c.x,y:q.y+c.y};
     });
   }
@@ -787,5 +799,5 @@ function createStudioRender(vector) {
   }
 
   const textObject = l => project(l)?.object || null;
-  return {set onDecode(f) { onDecode = f; },setLive,maskSurface,media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
+  return {set onDecode(f) { onDecode = f; },setLive,maskSurface,media,activeAt,draw,drawMovie,drawLayer,toSVG,svgPlan:studioSvgPlan,prepare,image,inside,bounds,corners,local,dimensions,center,place,unplace,transform,radians,pathData,vectorImage,procStatus,procPeek,setExact,rasterizeLayer,layerRaster,layerSig,textObject,bumpFonts};
 }
