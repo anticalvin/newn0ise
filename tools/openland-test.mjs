@@ -27,3 +27,10 @@ test('no garden wall runs across the gate of a house that has its own', async ()
     for (const s of L.spots) { if (!/^home[A-Z]/.test(s.q.name)) continue; homes++; const c = Math.cos(s.yaw), q = Math.sin(s.yaw); for (const i of L.items) { if (!i[7]) continue; const dx = i[1] - s.x, dz = i[3] - s.z, a = dx * c - dz * q, b = dx * q + dz * c; assert.ok(!(Math.abs(a) < s.q.size[0] - .2 && b > -s.q.size[1] + .2 && b < s.q.size[1] + 2.3), `${k} ${s.q.name}: ${i[0]} at ${a.toFixed(1)}, ${b.toFixed(1)}`); } } }
   assert.ok(homes > 5, 'homes ' + homes);
 });
+
+test('one street block has one paving, and a small court takes the slabs of its street', async () => {
+  const { finishes, corners, CORNER } = await import('../projects/templates/open-world/surface.js'), n = 60, g = new Uint8Array(n * n), P = 8, B = 7, R = 6, W = 4, at = (i, j) => j * n + i;
+  for (let j = 3; j < 57; j++) for (let i = 3; i < 57; i++) g[at(i, j)] = (i % 9 < 7 && j % 9 < 7) ? B : P; for (let i = 0; i < n; i++) for (const k of [28, 29, 30]) g[at(k, i)] = R;
+  const f = finishes(g, n), l = new Set(), r = new Set(); for (let q = 0; q < n * n; q++) if (g[q] === P) (q % n < 28 ? l : r).add(f[q]); assert.equal(l.size, 1); assert.equal(r.size, 1); assert.ok(!l.has(0)); assert.ok(!g.some((c, q) => c === B && f[q] > 0 && ![1, -1, n, -n, 2, -2, 2 * n, -2 * n, n + 1, n - 1, -n + 1, -n - 1].some(e => g[q + e] === P)));
+  const h = new Uint8Array(n * n), dir = new Uint8Array(n * n); for (let i = 0; i < n; i++) { h[at(i, 10)] = W; dir[at(i, 10)] = 200; } for (let j = 11; j < 17; j++) for (let i = 5; i < 10; i++) h[at(i, j)] = P; for (let j = 11; j < 40; j++) for (let i = 30; i < 50; i++) h[at(i, j)] = P; corners(h, n, dir); assert.equal(dir[at(7, 16)], 200); assert.equal(dir[at(40, 30)], 0); assert.ok(CORNER * 4 < 400);
+});

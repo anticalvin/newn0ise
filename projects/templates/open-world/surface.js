@@ -69,6 +69,17 @@ export function rasterizeTile(data, size) {
   return { n, g, dir, counts };
 }
 
+/* What is left over behind that, when it is small: a court, an entry, the gap between two houses. The street's slabs run on into it, instead of a second paving a few metres wide. */
+export const CORNER = 70;   // cells of 2 m by 2 m
+export function corners(g, n, dir) {
+  const seen = new Uint8Array(n * n), on = q => g[q] === SURF.PLAZA && !dir[q];
+  for (let s = 0; s < n * n; s++) {
+    if (seen[s] || !on(s)) continue; const l = [s]; seen[s] = 1; let rim = [];
+    for (let k = 0; k < l.length; k++) { const q = l[k], i = q % n; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) { const o = q + e; if (!e || o < 0 || o >= n * n) continue; if (dir[o] && g[o] !== SURF.ROAD) rim.push([q, dir[o]]); else if (!seen[o] && on(o)) { seen[o] = 1; l.push(o); } } }
+    if (l.length > CORNER || !rim.length) continue; const mine = new Set(l); while (rim.length) { const next = []; for (const [q, v] of rim) { if (!mine.delete(q)) continue; dir[q] = v; const i = q % n; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) if (e && mine.has(q + e)) next.push([q + e, v]); } rim = next; }
+  }
+}
+
 /* Where buildings stand shoulder to shoulder, or the map says shops and industry, nothing grows between them: that ground is paved. Judged on 20 m blocks over a 100 m neighbourhood. */
 function pave(g, n, data) {
   const B = 10, m = Math.ceil(n / B), built = new Float32Array(m * m), trade = new Uint8Array(n * n), sum = new Float64Array((m + 1) * (m + 1));
@@ -86,14 +97,15 @@ function pave(g, n, data) {
   if (!data.country) { const fill = []; for (let j = 3; j < n - 3; j++) for (let i = 3; i < n - 3; i++) { const q = j * n + i, c = g[q]; if (c !== SURF.NONE && c !== SURF.GREEN && c !== SURF.BEACH) continue; for (const e of [1, n]) { let a = 0, b = 0; for (let k = 1; k < 4; k++) { const A = g[q + e * k], B = g[q - e * k]; if (!a && A >= SURF.PAVEMENT) a = A; if (!b && B >= SURF.PAVEMENT) b = B; } if (a === SURF.PAVEMENT && b === SURF.PATH || a === SURF.PATH && b === SURF.PAVEMENT) { fill.push(q); break; } } } for (const q of fill) g[q] = SURF.PLAZA; }
 }
 
-/* What a paved block is laid with: 1 tar, 2 concrete, 3 brick, 4 gravel, times 12 (under the 64 where the angle of a pavement starts). One finish from street to street, so a square never changes from tar to sand half way across.
+/* What a paved block is laid with: 1 tar, 2 concrete, 3 brick, 4 gravel, times 12 (under the 64 where the angle of a pavement starts). One finish from street to street, the houses in between included, so a square never changes from tar to sand half way across.
    A block that runs over the edge of the square is concrete, because its other half cannot be asked. The two cells round it carry the same code, for the ragged edge. */
 export const FINISH_STEP = 12;
 export function finishes(g, n, rural = false) {
-  const f = new Uint8Array(n * n), on = c => c === SURF.PLAZA || c === SURF.APRON, stack = new Int32Array(n * n);
+  const f = new Uint8Array(n * n), on = c => c === SURF.PLAZA || c === SURF.APRON, one = c => on(c) || c === SURF.BUILDING || c === SURF.YARD, stack = new Int32Array(n * n);
   for (let s = 0; s < n * n; s++) { if (f[s] || !on(g[s])) continue; let top = 0, size = 0, edge = false; const mine = []; stack[top++] = s; f[s] = 255;
-    while (top) { const q = stack[--top], i = q % n; mine.push(q); size++; if (i === 0 || i === n - 1 || q < n || q >= n * (n - 1)) edge = true; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) { const k = q + e; if (e && k >= 0 && k < n * n && !f[k] && on(g[k])) { f[k] = 255; stack[top++] = k; } } }
+    while (top) { const q = stack[--top], i = q % n; mine.push(q); size++; if (i === 0 || i === n - 1 || q < n || q >= n * (n - 1)) edge = true; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) { const k = q + e; if (e && k >= 0 && k < n * n && !f[k] && one(g[k])) { f[k] = 255; stack[top++] = k; } } }
     const h = Math.abs(Math.sin(s * 12.9898 + size * 78.233) * 43758.5453) % 1, kind = edge ? 2 : rural && h > .6 ? 4 : h < .36 ? 1 : h < .7 ? 2 : 3; for (const q of mine) f[q] = kind * FINISH_STEP; }
+  for (let q = 0; q < n * n; q++) if (!on(g[q])) f[q] = 0;
   for (let r = 0; r < 2; r++) { const was = f.slice(); for (let q = n + 1; q < n * n - n - 1; q++) if (!was[q]) f[q] = was[q - 1] || was[q + 1] || was[q - n] || was[q + n]; }
   return f;
 }
@@ -140,6 +152,7 @@ export class SurfaceMap {
   /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls), blue under forecourts and a quarter of it under roads, alpha where it is a pavement */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, dir = t.dir || new Uint8Array(n * n), d = new Uint8Array(n * n * 4), firm = c => c === SURF.PLAZA || c === SURF.PAVEMENT;
+    if (t.dir) corners(g, n, dir);   // also over what the yards laid since
     /* the strip along the kerb is a mesh of its own with a straight edge. The land under it is hard only where more paving goes on behind it: beside a lawn, 2 m squares would show past that edge as blobs */
     const on = q => { for (const e of [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1, 2, -2, 2 * n, -2 * n]) { const c = g[q + e]; if (c === SURF.PLAZA || c === SURF.APRON) return true; } return false; };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT && on(q)) d[q * 4] = 255; else if (c === SURF.ROAD && !t.rural) { d[q * 4] = 255; d[q * 4 + 2] = 64; } else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }

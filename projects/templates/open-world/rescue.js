@@ -35,6 +35,8 @@ export function lying(c) { const set = (o, x, y, z) => o.rotation.set(x, y, z); 
 
 /* seconds the hospital's streets may take to arrive */
 const WAIT = 9;
+/* what makes a white van an ambulance: band, name, lamps. A fresh set for each van. */
+export function ambulance() { const g = new THREE.Group(), lamps = []; const band = new THREE.MeshStandardMaterial({ color: 0xd8432e, roughness: .55 }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.012, .26, 4.3), band); b.position.set(s * 1.008, 1.05, -.45); g.add(b); const p = plate('AMBULANCE', 2, .36, '#1f6b5a', '#f4f6f5'); p.position.set(s * 1.016, 1.72, -.8); p.rotation.y = s * Math.PI / 2; g.add(p); } for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .13, .28), new THREE.MeshBasicMaterial({ color: 0x511 })); l.position.set(s * .5, 2.62, .7); g.add(l); lamps.push(l); } return { g, lamps }; }
 export class Rescue {
   constructor(world) { this.w = world; this.on = false; this.g = new THREE.Group(); this.g.name = 'rescue'; this.n = 0; this.men = []; this.stage = null; this.stats = { shot: 0, out: 0, frisked: 0, hospital: 0 }; this.eye = new THREE.Vector3(); this.at = new THREE.Vector3(); }
   get cash() { return this.w.play.record?.credits ?? 0; }
@@ -62,7 +64,7 @@ export class Rescue {
   free() { const w = this.w, P = w.a.player, me = w.walker; if (!P.alive || P.fall || P.state !== 'free') P.respawn(me.x - w.origin.x, me.z - w.origin.z, me.yaw, me.y); P.hp = Math.max(1, P.hp * .2); P.inv = 60; this.flat = true; w.a.character.poser = this.pose ||= c => lying(c); }
   call() {
     const w = this.w, me = w.walker, n = w.graph?.nearest(me.x, me.z, 90, true); this.kerb = n ? { x: n.x, z: n.z } : { x: me.x + 6, z: me.z }; const m = fleetModel('courier'), v = this.van = { m: new THREE.Group(), x: this.kerb.x, z: this.kerb.z, yaw: 0, v: 13, path: [], lamps: [], id: 9000 + this.n, y: undefined, box: { c: [0, 0, 0], h: [WIDE, 1.1, LONG], q: [0, 0, 0, 1], of: ['police car'] } }, body = new THREE.Mesh(m.geometry, m.material); body.castShadow = true; v.m.add(body);
-    const band = new THREE.MeshStandardMaterial({ color: 0xd8432e, roughness: .55 }); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.012, .26, 4.3), band); b.position.set(s * 1.008, 1.05, -.45); v.m.add(b); const p = plate('AMBULANCE', 2, .36, '#1f6b5a', '#f4f6f5'); p.position.set(s * 1.016, 1.72, -.8); p.rotation.y = s * Math.PI / 2; v.m.add(p); } for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .13, .28), new THREE.MeshBasicMaterial({ color: 0x511 })); l.position.set(s * .5, 2.62, .7); v.m.add(l); v.lamps.push(l); }
+    const A = ambulance(); v.m.add(A.g); v.lamps.push(...A.lamps);
     if (n) { let far = null; for (let i = 0; i < 8 && !far; i++) { const a = me.yaw + Math.PI + i * .78, q = w.graph.nearest(this.kerb.x + Math.cos(a) * 85, this.kerb.z + Math.sin(a) * 85, 40, true), r = q && Math.hypot(q.x - me.x, q.z - me.z) > 45 && w.graph.route(q, this.kerb, { maxNodes: 1500 }); if (r?.length) far = { q, r }; } if (far) { Object.assign(v, { x: far.q.x, z: far.q.z }); v.path = ahead(v, [...far.r.map(p => ({ x: p.x, z: p.z })), { ...this.kerb }]); if (v.path[0]) v.yaw = Math.atan2(v.path[0].x - v.x, v.path[0].z - v.z); } else { const e = n.edge; v.yaw = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z); } }
     this.room(v); this.g.add(v.m); this.put(v); w.sim.events?.emit('siren', v.x, v.z, { strength: .5, radius: 90, ttl: 10 });
   }
