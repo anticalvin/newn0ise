@@ -415,8 +415,18 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [313-halflight-fixtures-part01](packs/313-halflight-fixtures-part01.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 3 |
 | [313-halflight-fixtures-part02](packs/313-halflight-fixtures-part02.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 8 |
 | [313-halflight-fixtures-part03](packs/313-halflight-fixtures-part03.zip) | Independent nightclub fixtures, office furniture and closed decorative safe models, lounge study | 9 |
+| [314-retreat-homes](packs/314-retreat-homes.zip) | Retreat-inspired Cape Flats family housing, resident-owned service additions and street-to-yard details | 18 |
+| [315-yeoville-belle-court-part01](packs/315-yeoville-belle-court-part01.zip) | Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances | 4 |
+| [315-yeoville-belle-court-part02](packs/315-yeoville-belle-court-part02.zip) | Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances | 4 |
+| [315-yeoville-belle-court-part03](packs/315-yeoville-belle-court-part03.zip) | Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances | 9 |
+| [316-chatsworth-rising-street-part01](packs/316-chatsworth-rising-street-part01.zip) | Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds | 3 |
+| [316-chatsworth-rising-street-part02](packs/316-chatsworth-rising-street-part02.zip) | Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds | 13 |
+| [317-orlando-family-streets](packs/317-orlando-family-streets.zip) | Orlando-inspired Soweto family residences, varied parcels and shared domestic yard edges | 17 |
+| [318-karoo-sunward-residential-part01](packs/318-karoo-sunward-residential-part01.zip) | Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions | 3 |
+| [318-karoo-sunward-residential-part02](packs/318-karoo-sunward-residential-part02.zip) | Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions | 15 |
+| [319-ecape-shore-path](packs/319-ecape-shore-path.zip) | Eastern Cape coastal village ordinary housing, working-life edges and public approaches | 19 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9331 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9436 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -535,3 +545,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Mzanzi Careers & Events Wave 39](references/SA-MZANZI-CAREERS-AND-EVENTS-WAVE39.md) ([model index](references/SA-WAVE39-MODEL-INDEX.csv)): 98 original native editable candidate models, 12 scene studies of minibus cabins, hospitality uniforms and roles, public care, BLOCKDAY events, driver/customer service and quiet social spaces; staged static art, no gameplay integration.
 
 [MZANZI Nightlife Wave 40](references/SA-MZANZI-NIGHTLIFE-WAVE40.md) ([model index](references/SA-WAVE40-NIGHTLIFE-MODEL-INDEX.csv)): 123 unique editable original static art candidates across Long Street heritage, industrial Jozi, coastal Durban, community music venues, rooftops and club fixtures/closed decorative safe props. No runtime changes.
+
+[MZANZI Regional Housing Wave 41](references/SA-MZANZI-REGIONAL-HOUSING-WAVE41.md) ([model index](references/SA-WAVE41-REGIONAL-HOUSING-INDEX.csv)): 105 unique original editable static game-art candidates across Cape Flats, Yeoville, Chatsworth, Orlando, Karoo/Northern Cape and Eastern Cape coastal housing scenes. Art only; runtime integration untested.

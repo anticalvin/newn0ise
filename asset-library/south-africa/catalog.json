@@ -61950,9 +61950,789 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "314-retreat-homes",
+      "file": "packs/314-retreat-homes.zip",
+      "source": "314-retreat-homes.zip",
+      "description": "Retreat-inspired Cape Flats family housing, resident-owned service additions and street-to-yard details",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7075778,
+      "sha256": "2591a09c07f43660875e035282a325d47809575c3474366b491f2aeaa3548006",
+      "files": 86,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-retreat-pitched-family-house.glb",
+          "sha256": "b800f4bb6ed3b53387ba640aad902f4ae8d67267a0cef4973ac0636e2e33a5f1",
+          "bytes": 298736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-retreat-offset-stoep-house.glb",
+          "sha256": "0994e5335e08edb5a6bed5641e107188cb8437a4866475e91dc3192e330efd41",
+          "bytes": 352152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-thread-and-mend-workshop.glb",
+          "sha256": "c425dcf3e9fc1df4465f74c4c0ebcb1d06a45aee6f81e8aca299a0b7e7c26d2d",
+          "bytes": 273876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-painted-window-casement.glb",
+          "sha256": "6b2697d38362e58c1917eb7a5872cc8a75b770492a9f6bd98e5badf846314dc6",
+          "bytes": 16496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-open-stoep-doorway.glb",
+          "sha256": "e6c618ee08ae40fd7a8fa4f9026d8abd98de8a5dee8fdbc847b1057e00f7fbc2",
+          "bytes": 13580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-painted-timber-low-boundary.glb",
+          "sha256": "c5b9d4cb3125a6e18c645b6bf5ca5e186d6c33314b11d9244f6f604591269889",
+          "bytes": 615556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-boundary-corner-return.glb",
+          "sha256": "6a9ad2014f055b2ef14a3a52d3ca511844d908772dd6c162831057307e2357a5",
+          "bytes": 582924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-terracotta-front-planter.glb",
+          "sha256": "94c397d3e3675aa1d5914e7e4f9ad13c80283897cad8d906f4c6c8508f7eab69",
+          "bytes": 115664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-reused-timber-stoep-bench.glb",
+          "sha256": "34920faa88a73cb52457c4f1cc151433b3e4fe770fe183b5da787c0578234bce",
+          "bytes": 293340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-family-laundry-line.glb",
+          "sha256": "0bda3afb5dda487439a494091c24e1f24e58350586b037afdbcc6f47446200b7",
+          "bytes": 81708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-local-shade-tree.glb",
+          "sha256": "1a58b6f4816545100237b48bacb435871583ef2c7e671133947c69a7b994669b",
+          "bytes": 128012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-edible-raised-garden.glb",
+          "sha256": "9dd1f065cc209e57359bdd2231bfdb58854d3a1d069b9b2f0653c99bb3951c6c",
+          "bytes": 110252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-grounded-paver-run.glb",
+          "sha256": "26aa75f9dac9fb53b7df3b8037e4ab647940e77b36de6364c39ded9468e2980d",
+          "bytes": 1604060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-grade-transition.glb",
+          "sha256": "1de4e4dd16fcc12813055c144efae469d5023d575d125ecb17eb612e83842332",
+          "bytes": 4568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-corrugated-carport.glb",
+          "sha256": "45476f78f057298692b7a7ffdd6027274990134ad693b7e9050cc6d0c5a8a717",
+          "bytes": 41244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-thread-and-mend-worktable.glb",
+          "sha256": "5c569be71298954d17c5b621f4f240c24dba978300ba2cc12244f911ad9210ca",
+          "bytes": 365528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-scene-retreat-family-street.glb",
+          "sha256": "5aa282921f4a6b190394bc871aabca2b803ea68fb3568cbfb3c478621b467721",
+          "bytes": 5030948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-scene-retreat-home-enterprise.glb",
+          "sha256": "000773082778266b30cbe223bac77db7a116c8b079396417399fbef8b08f3de6",
+          "bytes": 5875464,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part01",
+      "file": "packs/315-yeoville-belle-court-part01.zip",
+      "source": "315-yeoville-belle-court-part01.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8825826,
+      "sha256": "4d360c5723e6875d8c49da35aa8bac58ca4f82d8b4b87ed4ca55b83ad0dba304",
+      "files": 38,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/02-pressed-tile-lace-veranda.glb",
+          "sha256": "6389b4ae108a804e642ba395711d7f473f9c2855373c99a99db0f97884507ce8",
+          "bytes": 1754324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-mend-house-workshop-front.glb",
+          "sha256": "bcf051eb815248b1dd9a8410e330c436679d549487e1f85d1f6a1f964652b5bb",
+          "bytes": 1493660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-brick-terrace-planting-edge.glb",
+          "sha256": "3390027ed6034393fa7398b7c2d382a342bb5181125b5be92789b3f708db0123",
+          "bytes": 2180260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-high-street-mixed-residential-retail-study.glb",
+          "sha256": "fb0fb09a2b3c975e0a1a055aa92521278cf31e3f4dbf88114244bc31d2979aae",
+          "bytes": 10779096,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part02",
+      "file": "packs/315-yeoville-belle-court-part02.zip",
+      "source": "315-yeoville-belle-court-part02.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8417817,
+      "sha256": "0815882971ff3dc6f38443d5177a74af52646c8da04354cc1833bdecd60af9ad",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-edwardian-tin-roof-bungalow.glb",
+          "sha256": "9c82d66c9923416124c2d0fcfc3705975302fea37d572da2a698614ff7c9d8f2",
+          "bytes": 4460648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-deco-belle-court-walkup.glb",
+          "sha256": "0d0728740e30c94b28b61369291d90f69e9bb07e8148b0b6de73fcea13682432",
+          "bytes": 5799644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-lime-and-loaf-shop.glb",
+          "sha256": "4fdba11c07a66ca745d5c90bd2b70ccea0aaf53d5f867fd39af6cb6271165d2a",
+          "bytes": 1780532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-residential-stoep-street-study.glb",
+          "sha256": "a596e28f98ec45260fb64aef20fc16a31ccfc0507823550f850adb336e0cb863",
+          "bytes": 10024324,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part03",
+      "file": "packs/315-yeoville-belle-court-part03.zip",
+      "source": "315-yeoville-belle-court-part03.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2381070,
+      "sha256": "0f916f33fcceafdc5816dc00b9775b9f61ebcbe86e98bcb5563a82989cfbac9d",
+      "files": 45,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/04-reeded-open-apartment-portal.glb",
+          "sha256": "a900a523d7f9a10ec7214f520abbf26ed0104093026bdd217f57ccb254e02cd1",
+          "bytes": 235496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-deco-balcony-with-apron.glb",
+          "sha256": "50d6df682ed4cb9aebd8220f6f7e3dc3da0fb3e3e5862b6810e6225366244cd7",
+          "bytes": 557004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-brick-maisonette-court.glb",
+          "sha256": "3494a594a38a914d1d18742a74346c7449b27a97f08530708e19e945cb41fc59",
+          "bytes": 1891188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-resident-owned-repair-annex.glb",
+          "sha256": "57fc4105f2a80ad4a847d14ecd720a0eabea8b716ee41e735e4dde966c7761fc",
+          "bytes": 670200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-open-stoep-garden-boundary.glb",
+          "sha256": "5e0e7bc735a0f59ea50653c4844c868f52ac707b3220eba562756d75c0f4b746",
+          "bytes": 161068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-lobby-mail-cabinet.glb",
+          "sha256": "19b032c48fba599d9b015466242f16a63b13ecc9c48f4a8d9f0f12340d09c74d",
+          "bytes": 764636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-produce-display-cart.glb",
+          "sha256": "190963fbd5ec41e45822bc5d0cf4b21d51b5caef85ba90fedc79bfb9f24f2cc2",
+          "bytes": 325844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-stoep-timber-bench.glb",
+          "sha256": "5ce77772b3758e2b9dc5f6a10693f02ace73791e1e1a8499aebac35f978394d8",
+          "bytes": 362084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-grade-transition-tactile-landing.glb",
+          "sha256": "6165e2f351a68f2a1be89b7b21377bfd333b9e74f06e32c0812ef8714c84ec01",
+          "bytes": 70048,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "316-chatsworth-rising-street-part01",
+      "file": "packs/316-chatsworth-rising-street-part01.zip",
+      "source": "316-chatsworth-rising-street-part01.zip",
+      "description": "Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8275202,
+      "sha256": "a82c181ac7e4348a5bec879452e7031fd13c9c50ef91181dd4515c8c2afac5e3",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/04-ridge-pantry-neighbourhood-shop.glb",
+          "sha256": "28a25fa4dcf3c07ab7fa91bdbb29ef674583330f48c3f75ee300a6755558d16d",
+          "bytes": 2015592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-risecliff-two-home-street-study.glb",
+          "sha256": "1d8cb4b7d478e4440e0fe62ebd54f3e80f36bfe6c35050c54b344e94518724de",
+          "bytes": 8642132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ridge-pantry-and-home-street-study.glb",
+          "sha256": "d3f124e8614fa12cc81b676e829a1a793b8371eadc7a7b33f901448fe79d2d3f",
+          "bytes": 8886548,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "316-chatsworth-rising-street-part02",
+      "file": "packs/316-chatsworth-rising-street-part02.zip",
+      "source": "316-chatsworth-rising-street-part02.zip",
+      "description": "Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3094909,
+      "sha256": "a9c7e959db357bff2474ae89df0215ce9e245dcdb5b693d70b5db187bfe5e621",
+      "files": 65,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "models/01-tiled-single-storey-family-home.glb",
+          "sha256": "9cf67498c60950ade813fe918a6287be83929b37323d06166d022981fa39a9ba",
+          "bytes": 1384648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-louvred-low-family-home.glb",
+          "sha256": "1095397b2f8a89292f5e90ce41bc750636b97da860002f554a47dd8463d6d2e2",
+          "bytes": 1179144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-two-storey-extended-home.glb",
+          "sha256": "495fb3bef885133983e72c9a88db63e9f2deea6db298d918c80f80f4deb0cfff",
+          "bytes": 1853388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-shaded-stoep-module.glb",
+          "sha256": "0bb5fa1473725cd47d17c51a2b13c27f3578855fa9bf5daade9fc0afbf401f80",
+          "bytes": 353340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-sided-carport.glb",
+          "sha256": "8b78323bc5ed5fbf70bf6da0690bc129ad6d0639bc664165b44f978774f2302c",
+          "bytes": 38700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-laundry-yard.glb",
+          "sha256": "ad8ef706cb0e160733ab6c545e99ad309bd77e8bc25527cdad599ecd669aa7fe",
+          "bytes": 271740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-open-pillar-gate.glb",
+          "sha256": "c75b6d7fd958b6450a6ef9aaf118c8eb26cac04f1b478270a834999afda5a25e",
+          "bytes": 24848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stepped-grade-entry.glb",
+          "sha256": "ea178a0ec4340b1dd8974e6f770c11a2ec694cbe311571d27fa3f3be9f2b7665",
+          "bytes": 99676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-facebrick-retaining-edge.glb",
+          "sha256": "141f82f673afd0f5c4d8871157fe60f6b2a0142c9b692c5fcca58cebdb311812",
+          "bytes": 99216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-grassed-footpath-and-drain.glb",
+          "sha256": "0503ffb2f66db12bd362ecb4d2da72b57df3dcbf21cdfb45a33f47de5c64fc7d",
+          "bytes": 282060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-subtropical-raised-planter.glb",
+          "sha256": "c92babc215c05cf1592606954a4b403776fca93fa2f004367c6146920b50f3e9",
+          "bytes": 1176764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-fresh-goods-rack.glb",
+          "sha256": "2eb19611dc266f62d41eac49104ac95c74dfd7340e1562986823502b293a5eba",
+          "bytes": 345904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-local-wayfinding.glb",
+          "sha256": "0e13a65b9a525f5fce262cbd79ff3597ba36b4e504e00520da00aa9cbeba0906",
+          "bytes": 293064,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "317-orlando-family-streets",
+      "file": "packs/317-orlando-family-streets.zip",
+      "source": "317-orlando-family-streets.zip",
+      "description": "Orlando-inspired Soweto family residences, varied parcels and shared domestic yard edges",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3146349,
+      "sha256": "d670626f7c5006da7f42112cb291c5d46d7854946544cc600fbf06bfdfa64078",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-clinker-family-home.glb",
+          "sha256": "afc684dff84523961883e05defe073e3c1fa08acc57928375486aa07a3c90847",
+          "bytes": 835880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-deep-veranda-family-home.glb",
+          "sha256": "34c06cf490b71bd75985c2cf643737cd7c06fb6f51ddb55875f2abc9b3a6267b",
+          "bytes": 245336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-contemporary-parapet-home.glb",
+          "sha256": "00dc8094543aaf6612c311bd7b48bef3dbdb88d22b41dd15f7908098bb0cc8c0",
+          "bytes": 91352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-extended-side-wing-home.glb",
+          "sha256": "36559f918cd3c0c7b60ca766dc842aaa69b464a2916196dd883a3e3c3ccf820f",
+          "bytes": 221492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-compact-backyard-home.glb",
+          "sha256": "871e49ecb2db2a03b4c23c434775e340c88e2b4b94eb708db23c3edb65603c7a",
+          "bytes": 164724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-stoep-canopy.glb",
+          "sha256": "0ac67198a3987f3e00b28ffbdf8d417a96ae59a6b6707b4dce784d6e51c198c3",
+          "bytes": 44216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-breeze-block-boundary.glb",
+          "sha256": "a2700df62506d46d6fbf5c4e7f5086b18e50a594a3c09c11680521cab6869e71",
+          "bytes": 58212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-open-pedestrian-gate.glb",
+          "sha256": "f2f946964b41bae78491a23cba191c64027613b048f4ea00300b6176297c9de1",
+          "bytes": 20468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-corrugated-carport.glb",
+          "sha256": "b26549503f51e6b12d9884f5e65418fac5a124bd01c6cf917ca8eec4d6b3bd93",
+          "bytes": 59164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-grounded-paver-path.glb",
+          "sha256": "85c35afa87792dfc30239b17cbf7acf3f2ce9555cf0fa2c49dd735c10b9f0363",
+          "bytes": 62716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-raised-flower-garden.glb",
+          "sha256": "79f68c1f197736c95f6c9e7d76f8effb091a446d5e610f233b3c5e75928058e9",
+          "bytes": 69812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-family-laundry-yard.glb",
+          "sha256": "da02d0cf8d69ffb756784f6da63655d9fa8e77e60aa78c3cc5174bd9fec65314",
+          "bytes": 37988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-brick-timber-stoep-bench.glb",
+          "sha256": "70944b5898442a03971c76362994cc4ca6a1ec068cc792b5a116d05d3aedad87",
+          "bytes": 290988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-domestic-water-tank.glb",
+          "sha256": "817533e6ff23fedb54bd6a28b1ca69c18c40aa8a4c54aa7350ce2c9cdc6e3a5c",
+          "bytes": 63728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-mature-yard-tree.glb",
+          "sha256": "929b3904f3a76f82937eb35ac0ae8857ffe1f8b114e15246d7026e506d8174c7",
+          "bytes": 119844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-scene-orlando-neighbour-street.glb",
+          "sha256": "333de77feb479ffd476c31f7379c75933025247956943c0517407be320b92496",
+          "bytes": 2858704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-scene-orlando-family-garden.glb",
+          "sha256": "26351984332b97392ac7d7a88e6bf920513d037916e45d6c24847b1416f8a6e5",
+          "bytes": 1547656,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "318-karoo-sunward-residential-part01",
+      "file": "packs/318-karoo-sunward-residential-part01.zip",
+      "source": "318-karoo-sunward-residential-part01.zip",
+      "description": "Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7738897,
+      "sha256": "205a40cb4e19e122535e11c62ece37614ee02cd88f403d191f634a76ccdf40d3",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/10-low-water-garden.glb",
+          "sha256": "574ef1e8fb384b3fad576701830376b0e2a3ccee753f8cd6c19574993c8aef24",
+          "bytes": 2026620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-parapet-townhouse-parcel.glb",
+          "sha256": "339b4c5bf04af642f5c8c9641bb358852dad41ac0645a83612d6362f5fd34000",
+          "bytes": 8822260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-terraced-saddle-house-parcel.glb",
+          "sha256": "890a20508e006ab528c28283db8995c3b84c583c1a14386b9590db166f58cd1e",
+          "bytes": 8997172,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "318-karoo-sunward-residential-part02",
+      "file": "packs/318-karoo-sunward-residential-part02.zip",
+      "source": "318-karoo-sunward-residential-part02.zip",
+      "description": "Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3903351,
+      "sha256": "318cb4c19f4f25ecb66fbadea224ac0e59331711e3f24858641db566c486354e",
+      "files": 75,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/01-parapet-townhouse.glb",
+          "sha256": "aa08851529dfeada3f48fa0f8339a5080a743e08b5534cf9ef9410d3e99b7b6e",
+          "bytes": 441720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-saddle-roof-house.glb",
+          "sha256": "bfd5281d5b84ee853ae78c2c6bc4beaaa2ec9ff9c560d96b6b09ad34798537d0",
+          "bytes": 790460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-compact-modern-cottage.glb",
+          "sha256": "5879dc4b6011061b1d24a253bf0e07193b85a9f6fa70b579dbc9aaf8a929e292",
+          "bytes": 406216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-lean-to-house.glb",
+          "sha256": "d55e54851b1a7709cf87d3fdbf72c273ceae0a7a1cc503fccf299624e3433e6b",
+          "bytes": 349240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-rear-yard-cottage.glb",
+          "sha256": "13a0f2dff69b2797298dfd908428fa6a00ecffd3bfdfa2ed837b4ba1b621011e",
+          "bytes": 317792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-low-stone-boundary.glb",
+          "sha256": "6dc55d3a8e465d7a59cd91545a4968a3390bdccaa6c2f035a87111159a1ef4d7",
+          "bytes": 2858880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-open-pedestrian-gate.glb",
+          "sha256": "71bce2649d60c6183b1b09a0c1af10b044c6b3c0d61f9b3075bde9695a66be3d",
+          "bytes": 21740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-dry-street-pergola.glb",
+          "sha256": "6c1a2e4f6cc3e6c79c3cda68aaa16c6db9b137752f5d7b7e46df281563bbb919",
+          "bytes": 39796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stoep-bench.glb",
+          "sha256": "7b0c55c407bc783f3513f1a2db1db1320658d3946c37f7a6e3785b8af0e3886c",
+          "bytes": 394888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-dryland-shade-tree.glb",
+          "sha256": "663891dc932c3ed6d6ab2b26a0908c6e0aeea9ba0dae5dd517c2deb7f66c79b3",
+          "bytes": 179244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-household-water-tank.glb",
+          "sha256": "3e863e3d769c32228e90bef0c4b79dd1df2153d584c560792cc83bcf641395ef",
+          "bytes": 137484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-shallow-swale-crossing.glb",
+          "sha256": "6e365eb6100926cb7b1a3b53d8fe7fa7f22dec528ed9d10cd4fcc9bc3d19ff35",
+          "bytes": 877444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-supported-graded-walkway.glb",
+          "sha256": "be699654e9e34c0e3ac0e177a6e27a0a6e762d99802e7d88a7f40a28fe1e7fc6",
+          "bytes": 1191848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-terraced-stone-boundary.glb",
+          "sha256": "d22c83acf952f9b377ab41c7c78bc1596cbbb2978a6710f46617207dd8af7461",
+          "bytes": 2153544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-backyard-laundry-corner.glb",
+          "sha256": "6bcebbe118efa5c38bc9eb702ee8ee7962285b5e116f423da718dbdaf1026958",
+          "bytes": 230196,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "319-ecape-shore-path",
+      "file": "packs/319-ecape-shore-path.zip",
+      "source": "319-ecape-shore-path.zip",
+      "description": "Eastern Cape coastal village ordinary housing, working-life edges and public approaches",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8829867,
+      "sha256": "68b5cfe0cfcf9b6b41a6443286cbb9f025a9af7280c2e2fe8b1cc865fcfbf777",
+      "files": 109,
+      "glbCount": 19,
+      "glbs": [
+        {
+          "member": "models/01-rendered-gable-family-house.glb",
+          "sha256": "cd321ce8206e2dd2c0864c2eb820f54f6417ad1863e9812029c3d13caaf67348",
+          "bytes": 280752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-extended-family-house.glb",
+          "sha256": "485b59e912c548bd3c394fc3f6c716547705188fc5e0eda99c42b171cf315c24",
+          "bytes": 320312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-cutaway-family-house.glb",
+          "sha256": "941dc48780ffad8b534fb2bedae577daf6caf3140615c12594b52fea10a44f16",
+          "bytes": 417024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-round-reed-roof-dwelling.glb",
+          "sha256": "5553bd6cfe2fc0097b09432651fd94a572f0c884c1a3f299b975cc8f679d0310",
+          "bytes": 415252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-round-room-cutaway.glb",
+          "sha256": "393d505f77c006e95972b8db5def9ea29be67de2862c0bcc8179891fbb5aeb3b",
+          "bytes": 209776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-shore-path-shop.glb",
+          "sha256": "30c8498816d9e0aab5fcd80c1bc204ee725f326335c50dfe2f7c2bcec6353f09",
+          "bytes": 1281172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-neighbourhood-mending-studio.glb",
+          "sha256": "370888fe27e96b58786a2d76814c97201f7863561c31ea1892f3ee73e0e6aec9",
+          "bytes": 355324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-rainwater-vessel-scenery.glb",
+          "sha256": "d04fbce390a480f5d7ce235be998eda83a09f610813fcf3c5fda790ed0d68540",
+          "bytes": 73052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-household-vegetable-bed.glb",
+          "sha256": "0de93b605fb4f714bf977696b57e1803b63c73da83c421f20fd5ec84165233e5",
+          "bytes": 461600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-laundry-day-yard-frame.glb",
+          "sha256": "ecc1fa62e77d6815a6fd59fb5e2f64a79f899722790d34a892b8bc7ba51b9f05",
+          "bytes": 70632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-reed-yard-shade-screen.glb",
+          "sha256": "0c5a34c96feeaa13462701850b023918a0c84b610a07c6e2dd1fff14b7501a6e",
+          "bytes": 125364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-stone-edge-boundary.glb",
+          "sha256": "559c52540babdc89fcc5944b9527675ee6f492b45ae5e21b6d672fe10859fb2a",
+          "bytes": 1855204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-hillside-six-tread-path.glb",
+          "sha256": "7d20fc430701d32989fa6e40ac753e21e7b743ff68ae3d269286bdeb6c09cd14",
+          "bytes": 34128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-covered-neighbour-bench.glb",
+          "sha256": "e365deac5da3435238b2c9131c87b9998010f8a795f87381d82d54ed452bd8c9",
+          "bytes": 51400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-foothill-drain-crossing.glb",
+          "sha256": "bc6cc3782c10af2909b259a9a604bca30c1e38727d1aecebd098fc5a31eb3396",
+          "bytes": 518784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-round-yard-gather-table.glb",
+          "sha256": "16c855f6867b831626b94a58d2e6d6d1f78fdc487dd59b012fb1f51a83317512",
+          "bytes": 47972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-open-yard-tool-nook.glb",
+          "sha256": "3cd6584ee7a37a456cda4bb707c341089a6b648e2c87f66c17bbfa3d85b313ee",
+          "bytes": 407340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-hillside-shared-family-parcels.glb",
+          "sha256": "0a4fedcaebdc7f4972d30dbaf55062351a57412ef421e1c7a64d30b900c2d338",
+          "bytes": 6636812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-shore-path-work-and-meeting.glb",
+          "sha256": "fd87dab9ed2c3f0632df4b17bd3b6414e926629c9346d3e1186dcffbec723aad",
+          "bytes": 4630272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9331,
+  "glbTotal": 9436,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
