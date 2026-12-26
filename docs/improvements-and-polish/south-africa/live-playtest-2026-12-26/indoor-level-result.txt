@@ -1,0 +1,3 @@
+{ worldReach: 1, sceneReach: 0 }
+{ targetUpperFloor: true }
+{ wallFarSideUncorrected: null, wallBetween: true }

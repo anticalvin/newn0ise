@@ -4,6 +4,12 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Cash Confusers physical venues:** [Existing brand art, runtime registration and map discovery](2026-12-26-cash-confusers-runtime.md) — five Wave21 original packs, ordinary game resale/capacity contract, map waypoint and multi-city pilot.
+
+**Latest doorway and laptop feedback:** [Portal integrity & tangible laptops](2026-12-26-interior-door-laptop-followup.md) — Church Street reproduction, world-wide open-portal clearance and reuse of the existing physical carry system.
+
+**Latest live playtest follow-up:** [Live playtest: systemic fixes, wheel, world integrity and NPCs](live-playtest-2026-12-26/README.md) — source-backed observations, preserve smooth gameplay, distinct from the narrow reversible wheel repair.
+
 **Visual fidelity & technical R&D:** [Twelve rendering techniques, quality gates and earlier Scout tool index](2026-12-26-visual-fidelity-and-tool-index.md) — source-reconciled Three/Rust rendering capabilities, grounding, material-map parity, lighting, water, quality tiers, ten practical research experiments and comprehensive candidate navigation. Documentation only.
 
 **26 Dec reconciliation:** [Five new source-backed continuity and living-world opportunities](2026-12-26-regression-reconciliation.md) — actual #486–490 code reconciliation, streamed parcel seams, recovery arrival transaction, item-wheel click/controller modal focus, lawful first-home discovery and deed eligibility; separate [brand & satire supplement](2026-12-26-brand-continuity.md). [Parcel diagnostic](2026-12-26-parcel-seam-probe.mjs) and [pinned result](2026-12-26-parcel-seam-result.json).

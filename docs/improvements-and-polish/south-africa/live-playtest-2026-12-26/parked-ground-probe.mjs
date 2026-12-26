@@ -1,0 +1,16 @@
+import {plan} from '../../../../projects/templates/open-world/clutter.js';
+import {fleetModel} from '../../../../projects/templates/open-world/traffic-models.js';
+import {Car} from '../../../../projects/templates/open-world/vehicle.js';
+const H=(x,z)=>.12*x+.20*z;
+const tile={size:1000,roads:[{id:12345,c:'residential',p:[1000,1000,1000,8000]}],buildings:[],areas:[]};
+const cars=plan(tile,'capetown',H,()=>99,()=>true).cars;
+let [x,y,z,a,m]=cars[0];
+const h=(u,v)=>H(x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a));
+const r=[];for(const u of [-.8,.8])for(const v of [-1.35,1.35])r.push(+(y-h(u,v)).toFixed(3));
+const geom=fleetModel(m).geometry;geom.computeBoundingBox();
+console.log({cars:cars.length,first:[x,y,z,a,m],angleFromSlope:Math.atan(Math.hypot(.12,.2))*180/Math.PI,representativeWheelResidual:r,realModelMinY:geom.boundingBox.min.y});
+const c=new Car({physicsOnly:true});Object.assign(c,{x:0,z:0,y:0,yaw:0,speed:0});
+const saddle=(x,z)=>.2*x*z;
+const w={groundAt:saddle,roadAt:()=>({d:0,edge:{cls:{w:10,speed:30},c:'primary',r:{}}}),resolve:(x,z)=>({x,z,moved:false})};
+for(let i=0;i<120;i++)c.update(1/60,0,0,true,w);
+console.log({playerSaddle:{pitch:c.pitch,roll:c.roll,y:c.y},cornerHeights:[saddle(.95,1.35),saddle(.95,-1.35),saddle(-.95,1.35),saddle(-.95,-1.35)]});
