@@ -262,8 +262,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [226-durban-botanical-part01](packs/226-durban-botanical-part01.zip) | Durban botanical nursery and education (part 1/2; extract both together) | 12 |
 | [226-durban-botanical-part02](packs/226-durban-botanical-part02.zip) | Durban botanical nursery and education (part 2/2; extract both together) | 18 |
 | [227-durban-maritime](packs/227-durban-maritime.zip) | Durban maritime heritage public gallery | 30 |
+| [228-battery-park](packs/228-battery-park.zip) | Cape urban canal and skate recreation | 31 |
+| [229-soetwater](packs/229-soetwater.zip) | Cape coastal camp and day recreation | 30 |
+| [230-germiston-lake](packs/230-germiston-lake.zip) | Germiston freshwater recreation | 30 |
+| [231-soweto-sport](packs/231-soweto-sport.zip) | Soweto community sports and public gathering | 32 |
+| [232-durban-stadium](packs/232-durban-stadium.zip) | Durban sport and promenade gathering | 30 |
+| [233-kzn-craft-heritage](packs/233-kzn-craft-heritage.zip) | KZN craft learning and public heritage | 30 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7360 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7543 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -364,3 +370,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Waterside Life, Travel & Local Trade Wave 28](references/SA-WATERSIDE-TRAVEL-LOCAL-TRADE.md) ([model index](references/SA-WAVE28-MODEL-INDEX.csv)): 178 original editable GLBs, 376800 total triangle references, 799/799 static sampled geometry checks, 140 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Zandvlei, Strand, Gauteng interchange, City Deep, Inanda and Grey Street. Regional/source-aware art only, no runtime changes.
 
 [Nature, Science & Public Life Wave 29](references/SA-NATURE-SCIENCE-PUBLIC-LIFE.md) ([model index](references/SA-WAVE29-MODEL-INDEX.csv)): 182 original editable GLBs, 670900 total triangle references, 814/814 static sampled geometry checks, 130 strict-clean, 52 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Tygerberg, Cape Flats, Braamfontein, Joubert Park, Durban botanical gardens and maritime heritage. Regional/source-aware art only, no runtime changes.
+
+[Recreation, Sport & Heritage Wave 30](references/SA-RECREATION-SPORT-HERITAGE.md) ([model index](references/SA-WAVE30-MODEL-INDEX.csv)): 183 original editable GLBs, 315148 total triangle references, 754/754 static sampled geometry checks, 145 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Battery Park, Soetwater, Germiston Lake, Soweto, Durban stadium district and KZN heritage. Regional/source-aware art only, no runtime changes.

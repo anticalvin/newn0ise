@@ -48009,9 +48009,1197 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "228-battery-park",
+      "file": "packs/228-battery-park.zip",
+      "source": "228-battery-park.zip",
+      "description": "Cape urban canal and skate recreation",
+      "validation": "31 exact native, 106/106 actual probes; 24 strict and 7 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 843213,
+      "sha256": "0430281d072abe32f6ed8786d499477ed1a0ebc2904b1918b0d1249f9a76f5f2",
+      "files": 142,
+      "glbCount": 31,
+      "glbs": [
+        {
+          "member": "sa-wave30-battery/models/BP01-broad-concrete-bank-with-coping.glb",
+          "sha256": "4bb0ad14fcec29b87becbff52066b9a306e63b116f1a65f726f2ca7a8e9785c8",
+          "bytes": 3024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP02-low-concrete-practice-bank.glb",
+          "sha256": "36242d09ba49b60ab4529d8efa509e5ce4f50d7a7e9f00e1ae0ac2153152c6ce",
+          "bytes": 3024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP03-curved-concrete-quarter-pipe-1m.glb",
+          "sha256": "255fa93ff45df8fb2795f0d5a8ce947e5db788884e30fa5ce3df3e8f298a4c4e",
+          "bytes": 6996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP04-curved-concrete-shallow-quarter-pipe.glb",
+          "sha256": "cc8ed0e25615411a46533e032a9d0632a6100d103717f4b1df9d0992cd220aae",
+          "bytes": 6996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP05-symmetric-street-skate-pyramid.glb",
+          "sha256": "5f384ab189dd2c043ab21cd3571fdcc168b2095d484c0e809e234a9989d2538b",
+          "bytes": 3888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP06-concrete-riding-manual-platform.glb",
+          "sha256": "8a2a7f243b429d5293ecb52d1ac2e626289d8e515e6f88ce7c82d918e813d024",
+          "bytes": 2884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP07-low-grind-ledge-with-rounded-metal-lips.glb",
+          "sha256": "680ad08e4d5e3b80a501081adbf99f57e89b427de74b8f556e8f3735eaeb2b7c",
+          "bytes": 4700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP08-tall-broad-grind-ledge.glb",
+          "sha256": "be889b37fae79ec499a22eab52c5151ec9ae1cd9f825ffc871c6faf95816f5e2",
+          "bytes": 4696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP09-flat-circular-practice-rail.glb",
+          "sha256": "8c871791b972de1e8be7c06a00d12efa55eff592b79b2f3642d9eb66fe3731db",
+          "bytes": 11008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP10-round-rail-with-return-tip.glb",
+          "sha256": "3e8a1eb54286276e6851fbc39a0bb04c345a0d0e580f099e1b1c0cc4c9628767",
+          "bytes": 12672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP11-four-step-skate-street-staircase.glb",
+          "sha256": "9afc53404af888df02d1d7f922dfc6ce01ae4545fdc6b8c882dbc8a75a93753f",
+          "bytes": 7180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP12-downhill-tapered-street-rail-visual.glb",
+          "sha256": "f6b1c15afd37899f6644586a92955734926f277e3a0b7f591d66ada2ac46dd58",
+          "bytes": 11008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP13-street-skateboard-with-plain-griptape-and-cream-wheels.glb",
+          "sha256": "e5b2ea7deebcc60aab32c4df2943ae07fa53153ab8ec131b43fc4e204e207982",
+          "bytes": 30896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP14-canal-promenade-stone-and-hardwood-bench.glb",
+          "sha256": "7850e1348b98c1aed521a63b0761242c58c9be1494cecd3bc57104c4397884c0",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP15-canal-cut-stone-retaining-wall-low.glb",
+          "sha256": "5c39f6e9c071e8467b08e3ab51ce296dc0d35bc8209249b742e1a70dd58d0cc0",
+          "bytes": 14784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP16-canal-rail-and-coping-module.glb",
+          "sha256": "a3dc839790bdbdf6ff72881ff71b2090be519a816531cbd14646b96fe9930c5d",
+          "bytes": 14200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP17-public-short-grand-stair-and-handrails-module.glb",
+          "sha256": "f0be5c52747e69e0f35c34997b7059ebfb1579c53c869aa701459e90aa2135d4",
+          "bytes": 18536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP18-broad-low-level-link-inclined-plane.glb",
+          "sha256": "2638fe511d806345de80986935e98b8c834153f55e33074936020c17e98b5b1b",
+          "bytes": 3024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP19-long-stone-planter-with-salt-tolerant-shrubs.glb",
+          "sha256": "93b9d83a3f547e99082d04d729d4411e51ea71f19407d7609252a422edd75a71",
+          "bytes": 145104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP20-square-urban-tree-planter-with-real-branching-canopy.glb",
+          "sha256": "fd10d7ef0e31c015faf5258889beef1810eda98e747ee967feb65db6bd0b032e",
+          "bytes": 77676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP21-three-stainless-inverted-u-cycle-stands.glb",
+          "sha256": "78cab59a0f9d9cccc89ea8d0a179401870d17836692297385e087377a9c43b3d",
+          "bytes": 13608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP22-round-canal-litter-bin-with-metal-collar.glb",
+          "sha256": "f87ff5286f81b7cc8357e467d350c3196058be1f598e480e5d658ab4190b70d9",
+          "bytes": 20160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP23-public-drinking-fountain-sculpt.glb",
+          "sha256": "fbfc2cb5208172e0f427e368e4bd11dca87b8eca03e19f9ce6a574ef242df72a",
+          "bytes": 7780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP24-canal-pedestrian-bollard-reflective-cap.glb",
+          "sha256": "ecd7de1f963449cef6d869d33394eb6a0ed389535d72bc9862edefa8e154843a",
+          "bytes": 10900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP25-public-canal-landing-timber-visual-segment.glb",
+          "sha256": "e8d3e1b1f0b686a268980430269b449a447906ea1e98fe50ba888673eaefad79",
+          "bytes": 15476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP26-stand-up-paddleboard-striped-deck-visual.glb",
+          "sha256": "c383442f3a70b0af1a8470aeb5958a9d69bb0da440a9ab6652a8a9515469f964",
+          "bytes": 9764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP27-canal-leisure-board-display-rack.glb",
+          "sha256": "10d035a033ad218837a29c6fa4e98cb965cac66e2357996648893897cbc2df1f",
+          "bytes": 34808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP28-jointed-rectangular-canal-piazza-paving-panel.glb",
+          "sha256": "81b1541ad474a02eadacb9f81c48f08de8125b3583b3caec456707d30154e34e",
+          "bytes": 9340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP29-original-public-leisure-pictogram-waypoint-board.glb",
+          "sha256": "26a842fa04e842e4f6c88907eb839e570f080f8c12001374c81ca2f3b3b1651b",
+          "bytes": 8324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP30-fictional-elevated-canal-district-skate-plaza-study.glb",
+          "sha256": "096dd9efb3029f926c802adb42bb8d18655f628d680788cc7b4c8270c0aa9626",
+          "bytes": 499180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-battery/models/BP31-fictional-canal-piazza-public-walking-and-water-view-terrace-study.glb",
+          "sha256": "bad17ba75fffb5c03ee80acdf9da424566f971ae53fd5f9e1cc0fd648cb5dffb",
+          "bytes": 420812,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "229-soetwater",
+      "file": "packs/229-soetwater.zip",
+      "source": "229-soetwater.zip",
+      "description": "Cape coastal camp and day recreation",
+      "validation": "30 exact native, 119/119 actual probes; 22 strict and 8 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 873228,
+      "sha256": "32d83c564f4fc29b4bafa64c8b360afb7e9b68bf736932c2096e19c0e7c20f2a",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave30-soetwater/models/SW01-low-salt-worn-timber-windbreak-slat-panel.glb",
+          "sha256": "ad235d2e91e1145a3ba47edab43e469c3ebb60e521a75d15413399d256e538ee",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW02-l-return-wind-sheltered-tent-pitch-panel.glb",
+          "sha256": "49340478a48d1de32206789a6f51bdaa6d4370e5d5f6b0601c910e7438a11f77",
+          "bytes": 20532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW03-raised-irregular-pebble-pitch-footprint.glb",
+          "sha256": "d7e948981bb29facb6114cff04b58c59fba4fc326ce99e7e564f19bb15931d2f",
+          "bytes": 69352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW04-pale-compacted-shell-sand-pedestrian-path-section.glb",
+          "sha256": "3493a19a6966b733c6e134b303d769527dae81a92658a09f90d1e7c05b9b08ea",
+          "bytes": 3588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW05-windward-low-sculpted-stone-seat-and-terrain-edge.glb",
+          "sha256": "15d35df8ef35beb6da5b09f8c2c4f6e1e618500548b5c9f92f7be9d7ad226f7c",
+          "bytes": 102700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW06-low-two-person-canvas-windward-tent-visual.glb",
+          "sha256": "b06f17c8c7c532c8c623218ea0514746b255a016365a071a89efe1bc7c5e176c",
+          "bytes": 28656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW07-larger-broad-low-canvas-tent-with-rust-orange-roof.glb",
+          "sha256": "470c0f023b39f80016c94c065cbd9fe2fdaf91c0643d0e0370f0488ae2603a62",
+          "bytes": 28664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW08-foldable-camp-bed-with-woven-fabric-and-frame.glb",
+          "sha256": "b49bb656dc0be135df1c6f4fe91b62d5ba8334407a0d5087949d1497d14fea1c",
+          "bytes": 21096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW09-large-camping-drinks-flask-and-visual-carry-loop.glb",
+          "sha256": "423fc726b724160738c100219c2dcd981eee68cb7240b9c6aad98347fb0430de",
+          "bytes": 25084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW10-compact-rigid-coastal-lunch-cooler.glb",
+          "sha256": "ace7c9f3dd14af10a268dab1ace6ff656a5bc5840d092ffbc6158de70987b00d",
+          "bytes": 6492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW11-low-fabric-reclining-camp-chair.glb",
+          "sha256": "cd930c75b026fae0f17f0df1e5ff2d95ae6da0b2c3fdbb2a187faaff6b45244b",
+          "bytes": 13332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW12-cross-legged-camp-drinks-side-table.glb",
+          "sha256": "e73959c80be7d585450a438021bd62f8f7a6bf298c0d527fb7649b8edbcddd4d",
+          "bytes": 8116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW13-round-coastal-picnic-woven-mat-with-stitched-stripes.glb",
+          "sha256": "5ec3fd30ffe744ae4d7d94afd8e1cd8735f1db5811d3a113f9386d507e3cc407",
+          "bytes": 13088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW14-fictional-campsite-abstract-marker-post.glb",
+          "sha256": "10b88a5e2c2d09b36b16a736317a73607087a7e01e910f05a80abfbc2b8e9fab",
+          "bytes": 4680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW15-coastal-public-picnic-table-slat-and-frame-variant.glb",
+          "sha256": "ba1f0e577fb3180a191c4ccf6a2ac0db31822b0e42312430f819f9169037f9e3",
+          "bytes": 14404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW16-public-ablution-waiting-bench-with-coastal-block-supports.glb",
+          "sha256": "8bbe00f36546c99b6825c8e67800dac0c9eedecd0d1193186b00ed71e9649ecd",
+          "bytes": 5036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW17-double-wash-trough-with-paired-visual-taps.glb",
+          "sha256": "34b3d49543e1f3e5d3874044c16ac0653a5189ff627d8433c771e6bb9152bf58",
+          "bytes": 15812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW18-single-freestanding-amenity-vanity-visual.glb",
+          "sha256": "9e1f4b44561ba842090fbe9add1e056bc19b74f900d967f7b7c765a381862c0f",
+          "bytes": 10064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW19-single-walk-in-tiled-shower-cubicle-open-end.glb",
+          "sha256": "0a3550a9086f9247ed38c0b53424c368218e115971dedbdb2bfc0de0d6731ecd",
+          "bytes": 9832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW20-amenity-folded-towel-and-cubby-station.glb",
+          "sha256": "c434186bda869e71c723268215b499a887881f36334286baab6920d48c2707de",
+          "bytes": 12620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW21-public-beach-gear-airing-rail-with-textile-detail.glb",
+          "sha256": "e5032f8257243c94641c78f943afaa3c92c3cd4335d856e3275c2d944dc8d989",
+          "bytes": 6840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW22-coastal-public-refuse-receptacle-with-sloping-top.glb",
+          "sha256": "9f51be9de6e39746a6f1e2d91af36660bac8c43c28685a305564fb4339358524",
+          "bytes": 5052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW23-low-sandy-footwear-changing-rail-and-platform.glb",
+          "sha256": "cc2838989ff2d0af475e3545d700e81874d049407e2a5cdfbe70b18975dd7472",
+          "bytes": 4652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW24-salt-tolerant-low-wind-pruned-coastal-shrub-sculpt.glb",
+          "sha256": "bf754ed02ad9ce25ec05a6773428c5b8428a49612cfa4c7dfd74287fc3f6ddb4",
+          "bytes": 44424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW25-naturalistic-strand-shelf-weathered-stone-cluster.glb",
+          "sha256": "3747df3ee7444b7c3fd9b2f7e6f5eff0e4a8c56c9cca68c38355bb70e2230b17",
+          "bytes": 10620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW26-fictional-coastal-learning-panel-wave-and-pebble-pictograms.glb",
+          "sha256": "9c5e2cb96ef00e7b4227be96174dbc97b29e9d701f1c75b4f238542972945ace",
+          "bytes": 19744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW27-outdoor-learning-specimen-illustration-and-pebble-table.glb",
+          "sha256": "e261661e326703f10417f321158eb6a945a9f610b6a2902bed987ec28dcc3781",
+          "bytes": 17016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW28-public-amenity-block-cutaway-with-sheltered-exterior-openings.glb",
+          "sha256": "6f3af0fe4704701a9e494b5d6839b7cd71ecfdf07246a24d1c3fd977a3138dda",
+          "bytes": 35244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW29-fictional-windward-double-camp-pitch-and-central-path-study.glb",
+          "sha256": "6d5f1a1ac57134a83951183532f0f3d631864890f4dbc3557579f2e09705f5ae",
+          "bytes": 391404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soetwater/models/SW30-fictional-coastal-day-picnic-and-open-amenity-arrival-study.glb",
+          "sha256": "1e580a22a0077e37060191eae35631eac0f6d33b53f29b145ebd4c6f3ddd829e",
+          "bytes": 287204,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "230-germiston-lake",
+      "file": "packs/230-germiston-lake.zip",
+      "source": "230-germiston-lake.zip",
+      "description": "Germiston freshwater recreation",
+      "validation": "30 exact native, 189/189 actual probes; 25 strict and 5 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 943397,
+      "sha256": "6a522f030aa923d3c781529f1a4b8850038a311a69dfb95621d665af84a02e74",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave30-germiston/models/GL01-lake-view-backed-wooden-slat-bench.glb",
+          "sha256": "2eef15b3282d4caebdb783431af7e46a3dcae6798dfe6752df34eca990ab6341",
+          "bytes": 11164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL02-backless-curved-edge-rest-bench.glb",
+          "sha256": "5fe095590e956dc54899a29354ea530c28a3fe81299629f9444cded2467c2d24",
+          "bytes": 8272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL03-picnic-communal-slatted-table-and-attached-seats.glb",
+          "sha256": "223d879137493ee8532981184b0e131bf5632d5a4941edbc52bf4803c3e59fbb",
+          "bytes": 12976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL04-green-roof-four-post-picnic-shelter.glb",
+          "sha256": "e1b67c630880c8120431e8d1636f6e5b3933563906cab98bc970cd0337f29c16",
+          "bytes": 18408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL05-small-green-roof-shaded-table-shelter.glb",
+          "sha256": "f5230ce1e6cbc0ebf1e563600fd4f2f3028167ddaeb3f903fdd6ce0be3e115c2",
+          "bytes": 30332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL06-cold-masonry-picnic-braai-visual.glb",
+          "sha256": "45fcd6f32a3e18e6d226294dcb89ce27bf2da6c74b1fd1987ac7c3552c123a40",
+          "bytes": 12264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL07-mauve-brick-jogging-promenade-tile.glb",
+          "sha256": "3cf50bf1d0b80ccf06e578724f85e3e4518668abdb984ddb4908ee6b00cbed8a",
+          "bytes": 146552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL08-asphalt-jog-lane-with-offset-markings.glb",
+          "sha256": "b6c3bc65e466110240386776a2985f721dc970bdc7fa45bd368f2ca9ca8b03f5",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL09-segmented-lakeside-coping-module.glb",
+          "sha256": "fe0a9b6f3f868cf1fddab39a584634502174b1a9953411683f3916ef4cc4b0d5",
+          "bytes": 6484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL10-low-freshwater-planted-shore-buffer-tile.glb",
+          "sha256": "25b027ee4c410eae33e4279c619c1261786e5b380b92c6edcd029323fcb1c56a",
+          "bytes": 55132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL11-trail-waypoint-abstract-arrow-plaque.glb",
+          "sha256": "2d18b366996f03c5ea34654752f605bb5501282e3c5881ad508fe593e2d2fe1c",
+          "bytes": 10820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL12-lake-recreation-etiquette-pictogram-board.glb",
+          "sha256": "d99ab655cbadb169073b5e2368dc707a46f014ed68b1834bfd81d6baec68c908",
+          "bytes": 17576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL13-highveld-dual-post-pull-up-visual-station.glb",
+          "sha256": "de3c3a76307dc3b14dfa473cf2a20ea2b4447f05e0240485f81f278c69462bfc",
+          "bytes": 28172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL14-parallel-rail-stretch-and-dip-station.glb",
+          "sha256": "09c4716ca2f2f69cbb616e430666e9eff831cf1247642e08c2534e9e95832fc6",
+          "bytes": 44748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL15-twin-fixed-shoulder-circle-display.glb",
+          "sha256": "8aa448c0c89a6b2aad537a7bcefbfad973accf39e59109aa3564547a536e0623",
+          "bytes": 24872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL16-paired-air-walker-static-leisure-silhouette.glb",
+          "sha256": "86f4a78736440519699c83d1484fca1cbe5c7a9209342b10c1fded8a54d14473",
+          "bytes": 31136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL17-twist-disc-public-fitness-station-static.glb",
+          "sha256": "27e53964d005ebd39b8671201e5f7451f0b01a0a6a4a1df5de4e0fcc288e5680",
+          "bytes": 32592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL18-padded-horizontal-stretch-rest-beam.glb",
+          "sha256": "75df0ef346682cab1d13ea2d3bf96fca8c43d74ad18ba603c384412c1392434b",
+          "bytes": 22844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL19-public-fitness-rubber-standing-mat.glb",
+          "sha256": "ee3938a6b62a9d8660e857e0f254ba54c257457a18080e079ac12a2e81a4531e",
+          "bytes": 5020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL20-low-childrens-look-deck-colour-panels.glb",
+          "sha256": "799ca1d78487a2745cd6fe0f98802fd1816d88e7984474bdfc72719553c74c76",
+          "bytes": 14436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL21-blue-playground-ground-tile-contrast-border.glb",
+          "sha256": "e5e508bf7544b71aaeec850b9436f1c30256a141342e8956a6e39fbb32d9b66b",
+          "bytes": 3592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL22-round-lakeside-refuse-bin-rib-cage.glb",
+          "sha256": "58366ad42222d2d84bc9a430b353a5adb0173cee73fba3ac4bcf214b93d1ff72",
+          "bytes": 21080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL23-freestanding-drinking-fountain-visual.glb",
+          "sha256": "f755da7145323a3c781066b46102804cd8529c475f115d488ae2a45d6f9aa16d",
+          "bytes": 16324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL24-entrance-decorative-fountain-basin-static-water.glb",
+          "sha256": "d8320c05a5c456d403c26afbddd8cbefb0dbed1e3443c79ddb5848f29ea7bb0b",
+          "bytes": 47860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL25-broad-planted-lakeside-shade-tree-silhouette.glb",
+          "sha256": "9bd1d826ca51561bfc7a116161e90de255e69fc11a9cc6a6359c5be3a68d1247",
+          "bytes": 51456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL26-low-trimmed-park-shrub-cluster.glb",
+          "sha256": "8dd6ce30cf12316631e21450ba69cf28a2130a99468d0457d0a0fa9003598b56",
+          "bytes": 43580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL27-family-cooler-picnic-tote.glb",
+          "sha256": "647045abaf54cf19e5dbc01c0f9784c91f7e6750fa4f3fcef0de1ccdd7e34d36",
+          "bytes": 7188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL28-picnic-blanket-cup-and-flask-vignette.glb",
+          "sha256": "edece0d66d5a017c2647028cb781a53142b09c66825f281d142496624ed43106",
+          "bytes": 12304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL29-fictional-germiston-green-roof-family-picnic-shore-study.glb",
+          "sha256": "3c733015b248020aace220f5e105c7fd12be8486cf742453698f0a7aeccdf19b",
+          "bytes": 393380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-germiston/models/GL30-fictional-germiston-outdoor-fitness-jogging-promenade-study.glb",
+          "sha256": "394790097a0d1e3a753f76f3dea9af4b6cd5b7fbb77c8e375c24e0e7cfa45647",
+          "bytes": 508428,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "231-soweto-sport",
+      "file": "packs/231-soweto-sport.zip",
+      "source": "231-soweto-sport.zip",
+      "description": "Soweto community sports and public gathering",
+      "validation": "32 exact native, 118/118 actual probes; 24 strict and 8 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1187207,
+      "sha256": "715ed8500fb03dfade7c515840ea369641351569d3d70bd1177b8d7482fdd6ca",
+      "files": 146,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "sa-wave30-soweto/models/SW01-public-golf-lesson-tee-mat-alignment-stripes.glb",
+          "sha256": "82b6ec32b0bbcb89b5064e63c03c1bf5ac4a69d2266f05b2779b1f2fce7b7a26",
+          "bytes": 8404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW02-mown-golf-practice-turf-tile.glb",
+          "sha256": "14b0a37a9f56860b9ba1204a6e64bb3678f4e0c631bcc55940e01cea35b84fa7",
+          "bytes": 7196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW03-golf-green-rough-transition-strip.glb",
+          "sha256": "f03d3bf0cc971b1f35d42db2ba2b5031ed6298a0a12a9c1214d9fa474f0ada59",
+          "bytes": 19068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW04-portable-putting-target-rings.glb",
+          "sha256": "9fd8d958612d8e4342c80d7f7fb3f39a3187a83f33e3abc691f2325233aa47ff",
+          "bytes": 41084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW05-burgundy-training-green-flag-and-removable-stand.glb",
+          "sha256": "073b052d5a6e50d8f111cfa3e2ea68c7f64381f2efea41358cda993c1ae92459",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW06-saffron-training-green-flag-alternate.glb",
+          "sha256": "8280080345718e4d29af500036a8fbaae8b81c2a8e2c7ccb2e2a8cfb80bf0eaa",
+          "bytes": 11168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW07-wire-range-ball-basket-with-loose-practice-balls.glb",
+          "sha256": "13b6454d826e2096579c2c2f120f0342e71790cfff002c11e311de32b8239201",
+          "bytes": 93316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW08-practice-golf-ball-tray-full.glb",
+          "sha256": "2c229d32d673d3f3836715fdbf1c10129828c80fc105deeb1fe73c830b4f9a3c",
+          "bytes": 106576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW09-standing-burgundy-golf-bag-with-practice-equipment.glb",
+          "sha256": "f4d480028b724a47bbe35655b38afae0d3f9c7ee42bc3303e523414e5067741e",
+          "bytes": 38616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW10-fictional-golf-scorecard-clipboard.glb",
+          "sha256": "e9511c0c2dcffcb186662b8643a86cd0817f9ca76265ae4cc9c2e87b4e88e656",
+          "bytes": 10820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW11-two-place-golf-bag-rest-and-boot-mat.glb",
+          "sha256": "8cd5fb7f5259bf332088173f05bd0f5144c1d7d0e65671a4b9b7a31a8cea43b5",
+          "bytes": 33064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW12-public-practice-green-illustrated-waymarker.glb",
+          "sha256": "0d05dad782303aded21be51d042000b6704d86fc0a3b3ac21afced01f11a957b",
+          "bytes": 10660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW13-low-grooved-golf-footwear-tray.glb",
+          "sha256": "77f87d398bbc6cf3f3168fdcd4207d5c5df25d4b8d2465641b1d8afc0e2db1b5",
+          "bytes": 9028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW14-foldable-golf-carry-cart-silhouette.glb",
+          "sha256": "e0424a2c17fb71198b494ab850e4bc39c1689a131700889892a494baf46f7337",
+          "bytes": 18808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW15-two-target-practice-putting-surface-module.glb",
+          "sha256": "832bdd0e5bba01b0cf748fec8418d566ec2919cf3a58c3efc55387197544069c",
+          "bytes": 96944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW16-terracotta-banded-civic-paving-panel.glb",
+          "sha256": "a4ad3050f60074e54c218a7754dde9c3cca5d85579be47c9e32e1eada58bcdd9",
+          "bytes": 24480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW17-low-fired-brick-arrival-seat-wall.glb",
+          "sha256": "741f000ca5876e14a1331d67b5fc86c2606d362c4e2821997db8e3952ffbbf3b",
+          "bytes": 6132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW18-arrival-plaza-highveld-ornamental-grass-planter.glb",
+          "sha256": "bd2c9708d52b9d27efeca74282a697d0cf7c2404ca3a831d637af290c1e88d28",
+          "bytes": 172064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW19-original-civic-matchday-welcome-board.glb",
+          "sha256": "b30bed916dcbe9eb88b9e40c95bca3af7a81e21f6c16304b7e73550ae87f9e1c",
+          "bytes": 19936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW20-green-and-ochre-crowd-day-street-pennant.glb",
+          "sha256": "a3652683da6053329c0d36a43b847c01929fce7db924b7819cd1672d14a8ac2b",
+          "bytes": 10700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW21-burgundy-and-ochre-crowd-day-street-pennant.glb",
+          "sha256": "d87f7650fca4d832a92dfc919a1453f94c9f4a0f96fd1c82a30cf8965daadc0f",
+          "bytes": 10696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW22-small-civic-shade-pavilion-striped-fabric-roof.glb",
+          "sha256": "d820bbf5666eaff453deec4cb0b1f50e72cec5d5aa986ba245c6c13a1dc54847",
+          "bytes": 14796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW23-community-hydration-counter-dual-visual-fountains.glb",
+          "sha256": "4e66cb7158e65ed66224d445d11cf243c7702965f9dd8bae597f00f88e8a313d",
+          "bytes": 18704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW24-community-fan-merchandise-counter-original-team-colours.glb",
+          "sha256": "f67c4aa1cc717b7117a67ecaa8c3b484c9a563835d63882942d50bdb9dd69a72",
+          "bytes": 11568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW25-fictional-supporter-scarves-folded-display-tray.glb",
+          "sha256": "c081bcd51f19b1c1d5f43b3aa164fa533f4bf44c0fc47f53a3d80e1ce50fe366",
+          "bytes": 26332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW26-original-community-sports-participation-medals-display.glb",
+          "sha256": "f5de9109c4b3e00960d51d4430be28c6ffbff99611aa608ccb86357195ecad2c",
+          "bytes": 26620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW27-original-local-league-cup-award.glb",
+          "sha256": "51350944e946f7342a2beef7d8d9c5b9b5cfc5debc3fe0c7428ba1252c6c787f",
+          "bytes": 45908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW28-fictional-match-day-public-information-counter.glb",
+          "sha256": "b46b29e9ceb06d62d536d9191a88ab917b771495348ee74499b9fa7091373460",
+          "bytes": 7952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW29-original-terracotta-pattern-supporter-photo-backdrop.glb",
+          "sha256": "f728c278c17e49d2d0397b297378a55104f13c05b32ac5f4adaf2d61c5a89d0b",
+          "bytes": 76364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW30-separate-shaded-supporter-waiting-bay-with-brick-seat.glb",
+          "sha256": "1ef6dc33ab4c54906aafa071141642789b1f0fd1faf18a0178f4ecd459bab447",
+          "bytes": 19464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW31-fictional-soweto-community-golf-practice-and-social-court.glb",
+          "sha256": "205fefc857610023a83e11c350c3ba866163ba6d020fd15932292a2f5212c5de",
+          "bytes": 588064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-soweto/models/SW32-fictional-nasrec-inspired-public-fan-plaza-and-market-edge.glb",
+          "sha256": "98fb7f7fd93f38571f5d7535a4a7cf2f73ef01e2c1af8894780d89525b9e9fdb",
+          "bytes": 861844,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "232-durban-stadium",
+      "file": "packs/232-durban-stadium.zip",
+      "source": "232-durban-stadium.zip",
+      "description": "Durban sport and promenade gathering",
+      "validation": "30 exact native, 124/124 actual probes; 29 strict and 1 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 838723,
+      "sha256": "7322408cccff62f9d67a49a9c0e7e6296a3915b9580b48de7829c68c4646e62f",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave30-durban-stadium/models/DS01-community-track-lane-segment-and-crossing-line.glb",
+          "sha256": "3c6097ec49406bab86bcce18fc88ecc3741035625db5f66101e082fa09171a3d",
+          "bytes": 5036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS02-coastal-promenade-paving-and-contrasting-border.glb",
+          "sha256": "20216d49d8146572402f67155005a978500fa4ff6d3267b79e800e9c0219c47c",
+          "bytes": 14100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS03-tactile-promenade-warning-edge-module.glb",
+          "sha256": "5c724775710da66d890598e30c23b3b18bca63aedbf73ee92d517155e31a45d1",
+          "bytes": 51852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS04-tiered-informal-spectator-seating-plinth.glb",
+          "sha256": "fb04b950dbc271633579aaa562320769ee0c6d339c1f242214e2661fbd97800c",
+          "bytes": 5408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS05-long-curved-profile-promenade-spectator-bench.glb",
+          "sha256": "4d030f647f66de4cf371d599c77d1fd7037ead9526868ce2a3604225da545f1d",
+          "bytes": 7580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS06-wave-loop-bicycle-parking-hoops.glb",
+          "sha256": "cb01fe4fab9f4324b306f7531bab94e7514b407f38b425d721c92322a06d98e4",
+          "bytes": 46192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS07-sport-plaza-teal-litter-receptacle.glb",
+          "sha256": "96cb8a9c3fc450622bde1220bd1417ba8836cbda012e682629db4c428c4c4f0b",
+          "bytes": 26824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS08-public-hydration-pedestal-decorative.glb",
+          "sha256": "025db0324a76d9727b972772e5ffee579225bf057a22f7945049d8007de2b57c",
+          "bytes": 14592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS09-park-caf-family-picnic-table-and-benches.glb",
+          "sha256": "217f821e20bb497c49d84218d77406fb5d8ba1f1e63b489d1753c50e0190ed1b",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS10-square-powder-coated-open-coastal-caf-canopy.glb",
+          "sha256": "a91cfd1fa05dc20c95196382bf5ad839ef3d7450203f5545edb81ec0d652a5da",
+          "bytes": 10808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS11-fictional-weekend-coffee-pop-up-counter-and-cups.glb",
+          "sha256": "bd9482081a1a077d03c193d663260bd5e755ae2c0b7d63d4236e3b7b1a4113fe",
+          "bytes": 19884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS12-chilled-drink-display-trolley-decorative.glb",
+          "sha256": "052f1acef783249a994bcf6b509604463e3f1eb33959a3eeb0eceea9d4f27d42",
+          "bytes": 27872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS13-fictional-supporters-scarf-retail-rack.glb",
+          "sha256": "d7686466540f0025c7c0b45f7f527bf37914194f78e961d5a2a0c4bf0d27cfbc",
+          "bytes": 14460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS14-public-gathering-abstract-sport-pennant.glb",
+          "sha256": "40b561bba95f5401b05bf6be0a1362ff66dacfae9bc1185f75a3ee913e0b22e8",
+          "bytes": 8128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS15-community-sports-day-abstract-results-noticeboard.glb",
+          "sha256": "46c943b8147be8d5304c55c2b3c53cb2aa092aba15ae8a0805f0cd7e5c8c2f94",
+          "bytes": 11576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS16-public-activity-route-marker-colour-panel.glb",
+          "sha256": "5abfd760ff47bbb74a8fecbab77450093c1347438565302c5e5d742718e6f7a5",
+          "bytes": 10528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS17-public-recreation-programme-freestanding-placard.glb",
+          "sha256": "5fe096df7bae810aec1963515265a3cb84e56164326987526d76952b17e9686d",
+          "bytes": 7584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS18-original-coastal-arch-photo-frame-for-play-area.glb",
+          "sha256": "cfd63cad9aa2458abc48402a43abc3945948ac1bf38e25add4a8a8abc81e6ec8",
+          "bytes": 16940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS19-three-low-colourful-play-stepping-pods.glb",
+          "sha256": "0f75efa2c8e62880736594caa139c2b67b06fe028bb978ccd029a55ecc5d54c3",
+          "bytes": 15956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS20-low-play-area-colourful-circle-sculpture.glb",
+          "sha256": "6863637575a1d105b98718f512bc85ee7a916a129fc1bb8846a5fee4570011b1",
+          "bytes": 40000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS21-stretch-and-mobility-rail-display-edge.glb",
+          "sha256": "f3c398e236d883953468d30db2f1d9372625345e890abdef1ada2df7f3b70d49",
+          "bytes": 14440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS22-public-practice-ball-display-rack.glb",
+          "sha256": "42bf8d05dd869921355b73ac292029a61fdbabb99ef0866ed25585a4ee17d878",
+          "bytes": 122372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS23-promenade-miniature-table-tennis-visual-furniture.glb",
+          "sha256": "61f4d46582d335ebbfce961415452e6738c6c2d8241b55f4ecf146c2f33db67e",
+          "bytes": 9048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS24-community-sports-day-gear-cubbies.glb",
+          "sha256": "9aaeada4c5c3bc0c8b7a59a79b1c305fc2123f259cc4bf6aff64297d4395124d",
+          "bytes": 12276,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS25-coastal-low-tree-planted-seating-island.glb",
+          "sha256": "2b26ae255a3524dacd47aa77799c84b9774620bfa5ae16ab6a894d57baaea2c8",
+          "bytes": 47700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS26-raised-coastal-planting-bed-wind-hardy-leaf-clumps.glb",
+          "sha256": "652d9949328925345d9ed1318ffd65c257e24d38cda8bb47a3ded27deb980a96",
+          "bytes": 107980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS27-abstract-decorative-shallow-fountain-basin.glb",
+          "sha256": "0440a33be0c598d873c82d2b15071c186b737c514b38637e1118e1a6b19678aa",
+          "bytes": 17336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS28-public-sports-day-refreshments-kiosk-scenic-shell.glb",
+          "sha256": "25e02b6406c8d48d8f69a03822cde4c856f5b6001f3b2893fd0c4cfaac85cb18",
+          "bytes": 7976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS29-fictional-durban-sport-promenade-and-running-garden-study.glb",
+          "sha256": "628d0be6bc532908008f5f7043d6a66b3d3247962c50a1f7e1bd9d6af5f48682",
+          "bytes": 219656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-durban-stadium/models/DS30-fictional-durban-weekend-sport-market-and-family-plaza-study.glb",
+          "sha256": "ec9d97d7810b414fb24743420e3c503c53cc17b570dce208e26c0f9a3639be94",
+          "bytes": 120952,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "233-kzn-craft-heritage",
+      "file": "packs/233-kzn-craft-heritage.zip",
+      "source": "233-kzn-craft-heritage.zip",
+      "description": "KZN craft learning and public heritage",
+      "validation": "30 exact native, 98/98 actual probes; 21 strict and 9 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1952641,
+      "sha256": "3b62d30da9e5a09665400a96e8606424d7391e6e42ba9bab0d121feb0da7b487",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH01-plain-fibre-shallow-coiled-teaching-bowl.glb",
+          "sha256": "c104ea356aee07f58c70bf51b019efce588d9ebf9241141093aa28afd73a0752",
+          "bytes": 227780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH02-tall-layered-fibre-and-blue-stripe-teaching-basket.glb",
+          "sha256": "ff676457c69866e22f5c6f1f52db4b446a3ed5a25340573db8d73d8051f516be",
+          "bytes": 535552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH03-low-rust-and-straw-striped-coiled-sample.glb",
+          "sha256": "fef9409e2df1fa9f52ffe6634e731f3499bc8bc1c603b02838953909a4990f58",
+          "bytes": 325888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH04-unglazed-terracotta-open-practice-bowl.glb",
+          "sha256": "5f98cf371916a6e69a917cb52f56a2cb1f114d2c73be9ad8e8ce5e9fd318ee29",
+          "bytes": 17540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH05-burnished-dark-clay-rounded-learning-jar.glb",
+          "sha256": "8db6c12454d96bdf878e3859d89dd5748abbcd47ceae9053e2a6d75c47c6df3e",
+          "bytes": 27920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH06-ochre-coloured-round-neck-studio-vessel.glb",
+          "sha256": "5e908feb5ece973b026a524eb0e2092e818c9cebf053446945ca98d066cb97bf",
+          "bytes": 26180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH07-paired-pottery-teaching-sample-plinth.glb",
+          "sha256": "b35a6528268f4f3be04928f09caf2bae25f610754b9f2c3bf5bdbfa25d1446d5",
+          "bytes": 44128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH08-small-woven-colour-and-texture-demonstration-tile.glb",
+          "sha256": "287781377f5c0c2acfb5d6ffea48f42857d60af9619063e93382a54786f10d5c",
+          "bytes": 18784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH09-original-abstract-beaded-material-sample-tray.glb",
+          "sha256": "ce155fb2aeec91e1ca2a40e5c712b74009622b1e2e84fe9eb0fd1ec587f7b2f3",
+          "bytes": 177184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH10-ceramic-glaze-colour-comparison-strip.glb",
+          "sha256": "7decc7013932cf5ee0dccc2a7ad49c71c480bd8aaa916bbbcdb1d6f56ff2c865",
+          "bytes": 10496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH11-fibre-swatch-conservation-handling-tray.glb",
+          "sha256": "b26ced007655fd769a3744a8a27714549f6308952e7f96f18aba01369fce0292",
+          "bytes": 15896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH12-three-abstract-colour-loop-exhibit-samples.glb",
+          "sha256": "2bb79f3e1ec8748fc6cd908c2f740c90fe26fa1665ecb361974b0f71998dbe99",
+          "bytes": 45480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH13-single-object-gallery-timber-capped-interpretation-plinth.glb",
+          "sha256": "e6b88e12daabdb206869fb65394b5ecb2524a87ad002471ce618ef762fb28afc",
+          "bytes": 3596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH14-open-timber-frame-ceramic-and-fibre-exhibition-case.glb",
+          "sha256": "5093a5f93a64c9315fe7ee2c8871e5525639db060be681ba9ad305bea5e61e49",
+          "bytes": 349384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH15-open-gallery-specimen-shelving-with-removable-style-bowls.glb",
+          "sha256": "9905dc3b496f801da4b45e16277c54c7a05c94dc95042265e252fc1e2eb9ef5b",
+          "bytes": 106372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH16-interpretation-reading-stand-with-original-page-blocks.glb",
+          "sha256": "05d08c49577380692f5e3d4b215870090f39f5475bef37602b1e2d1b1e3b8e27",
+          "bytes": 6864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH17-craft-media-material-colour-comparison-board.glb",
+          "sha256": "5d7df9d4693045833f21f93941a6dceab595a4a135d626c192ebbb04ee6b77a9",
+          "bytes": 11936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH18-public-learner-gallery-orientation-board.glb",
+          "sha256": "28c71a91368e148a01c5e4b694eab8723eec6d659a4c77fa076ab5ed609b6ea5",
+          "bytes": 11936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH19-abstract-geometric-craft-palette-wall-display.glb",
+          "sha256": "a6d820065bf674936ff3b709bf160e7037aa0ef77967619c84e99f682290ba9d",
+          "bytes": 23812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH20-two-learner-workbench-with-washable-mats.glb",
+          "sha256": "4bb6387c99cac354eb2da1eb697f74bbb64cfc07797d36a29e7260921a8d7de1",
+          "bytes": 8288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH21-tutor-demonstration-sorting-table-with-fibre-samples.glb",
+          "sha256": "51171f901b33f7033af8dcf151eb76cf1ccef46ea430e09c0ebe0c99aa3a6840",
+          "bytes": 543532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH22-ceramic-learner-table-original-tactile-samples.glb",
+          "sha256": "5d17c1b0d5464277cc4e272d37f1b058ce364e5c2b65b9017f8650a890f1f4c3",
+          "bytes": 49900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH23-compact-learner-square-stool.glb",
+          "sha256": "3c248c241f9961426afd2b0f33d33ca00ad98350dfa335f4bca06e8d986ad70f",
+          "bytes": 6484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH24-visitor-break-bench-timber-slats.glb",
+          "sha256": "8e253932e81fa515e9c1a25683a22b7e672de1fd5caa4a188df375ca583fc290",
+          "bytes": 9360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH25-craft-room-shallow-learner-supply-cubby-cabinet.glb",
+          "sha256": "59b55644c9b22124fb4a801556e0408a62667e773202ac73c37d6e3f22eb720a",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH26-education-room-labelled-sample-storage-visually-closed.glb",
+          "sha256": "815cece05e7ca38059d4479a7cb131da837113930d6b049d778f1fa5223b4336",
+          "bytes": 8264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH27-drop-in-visitor-comment-card-station-scenic-cabinet.glb",
+          "sha256": "47ec8bf07a01bca23b7cd14b7eba18e2404c987498c3daa8b242156f1124f1d4",
+          "bytes": 6144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH28-small-community-gallery-welcome-counter.glb",
+          "sha256": "16313c48e1d2b0d45bc0f05f658cdb27552b49bcfb7366900ab84c9971f75514",
+          "bytes": 6140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH29-fictional-kzn-craft-learning-gallery-cutaway-study.glb",
+          "sha256": "beea923baf50e3aa3496397627c928e2f942efbaac05249c00265fc070ae9956",
+          "bytes": 1073780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave30-kzn-heritage/models/KH30-fictional-kzn-community-fibre-and-ceramics-workshop-cutaway-study.glb",
+          "sha256": "dac9041eb72567c86da0b63faccda1e09d627972c1abbd2970ee60fa52134f97",
+          "bytes": 866732,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 7360,
+  "glbTotal": 7543,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
