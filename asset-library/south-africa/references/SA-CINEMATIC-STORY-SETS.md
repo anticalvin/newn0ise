@@ -1,0 +1,20 @@
+# Cinematic Story Sets — Wave 32B
+
+A new multi-level collection of fully fictional South African crime-drama **visual art**, not a recreation of real premises or criminal operations. Build on Wave 24A–C and Wave 26B. Original scenes are stage sets designed for the game with exterior and furnished indoor forms, actual stairs/landings, ordinary furniture, distressed materials, violet-toned ornamental plant tableaux and off-white abstract story-package props. Individual props are reusable for ordinary home, horticultural display, film-stage, workshop or storage scenes independent of any fictional encounter.
+
+## Integration for the game agent
+
+- Use only explicit authored fictional story site IDs for dramatic campaign encounters. Real homes, public facilities, actual businesses and ordinary neighborhood populations must not receive hostile or criminal attribution because of appearance or location.
+- Compose a small number of distinct, highly legible indoor environments; use ordinary architecture and furnishings as simulated collision shapes; connect floors with verified stairs and reachable landings. Preserve existing first-person indoor transitions and current movement/interaction routes. Full models are static art candidates, not actual gameplay collision/nav tests or evidence that authored combat works.
+- Reuse existing authored episode states, game actor identities, player items, save and recovery contracts. A fictional dramatic package or abstract gear token is a narrative art object, not a real material, weapon component or operational device. Do not assign real production, storage, concealment, tactical or handling instructions to art geometry.
+- Reserve real clearance at doorways and stairs. Use modular models if individual objects should be moved, displayed or knocked over; use assemblies only where they fit. Do not double-place a baked set and its components. Register material/lighting separately in runtime; colored mesh surfaces alone are not emitted light. Keep dark atmosphere readable with current flashlight and accessible settings.
+- Acceptance: authored fictional episode test scene opens correctly, walk from ground floor to next landing and return through the intended transition, no clipping or duplicates, stable article IDs through save/load. Imported props do not obstruct doors or steps; visible surface and collision agree; ordinary neighborhood and existing story routes remain intact. Verify game runtime and both input types separately.
+
+Source ledgers use public architecture/material context and original forms. No protected source footage/logo/art, operational facility plans or actual criminal-place references. No functional weapon models, cultivation technology or illicit-material handling guidance. All art is designed for fictional staging only.
+
+## Current implementation seam (26 Dec)
+
+`projects/templates/open-world/dens.js` currently composes furniture variants over existing `indoors.js` room plans; `Room` and `THINGS` drive the art/interaction boundary. The clear next coding task is an optional authored fictional venue-art recipe keyed by an explicit synthetic story ID, with named level and module metadata (floor, shell, stair, ordinary furniture, decorative story object, lighting shell). Choose existing floor plan/actor ownership and safe transition contracts; size-match the candidate asset and only then attach eligible render modules. Never automatically recategorize real mapped premises. For the first pass prove one art-only venue's multi-level geometry against a scratch synthetic game location before expanding. Keep the existing outcome/loot ledger separate: decorative assets are not automatically collectible and neither duplicate existing items nor introduce illicit transactions. No gameplay implementation is included here.
+
+## Verification
+147 original editable GLBs, 438052 total triangle references, 674/674 static sampled geometry checks, 112 strict-clean, 35 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Static art only.

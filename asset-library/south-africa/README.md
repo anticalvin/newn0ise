@@ -274,8 +274,20 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [237-melville](packs/237-melville.zip) | Johannesburg small mixed-use cafe and bookshop street | 30 |
 | [238-glenwood](packs/238-glenwood.zip) | Durban hillside verandah and apartment streets | 30 |
 | [239-pmb-civic-market](packs/239-pmb-civic-market.zip) | Pietermaritzburg civic-market street and heritage | 30 |
+| [240-stellenbosch](packs/240-stellenbosch.zip) | Stellenbosch heritage street, covered shopfront and cycling | 30 |
+| [241-paarl-wellington](packs/241-paarl-wellington.zip) | Paarl and Wellington fruit-town service street and farm-shop frontage | 30 |
+| [242-tshwane](packs/242-tshwane.zip) | Pretoria/Tshwane Jacaranda neighborhood frontages and civic paths | 30 |
+| [243-vaal](packs/243-vaal.zip) | Vaal river-town street and leisure edge | 30 |
+| [244-richards-bay](packs/244-richards-bay.zip) | Richards Bay public town and coastal recreation | 31 |
+| [245-mthatha](packs/245-mthatha.zip) | Mthatha Eastern Cape civic-market streets and town services | 30 |
+| [246-fictional-warehouse-loft](packs/246-fictional-warehouse-loft.zip) | Original fictional industrial loft and multi-floor narrative scenery | 22 |
+| [247-fictional-split-level-house](packs/247-fictional-split-level-house.zip) | Cape-inspired fictional split-level period house scene | 23 |
+| [248-fictional-city-conversion](packs/248-fictional-city-conversion.zip) | Johannesburg-inspired fictional multi-storey conversion | 22 |
+| [249-fictional-coastal-conversion](packs/249-fictional-coastal-conversion.zip) | Durban-inspired fictional multi-storey service conversion | 20 |
+| [250-violet-room-art](packs/250-violet-room-art.zip) | Generic violet ornamental foliage and light-shell visual art | 30 |
+| [251-story-set-dressing](packs/251-story-set-dressing.zip) | Neutral abstract story objects and weathered visual set dressing | 30 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7723 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8051 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -380,3 +392,7 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Recreation, Sport & Heritage Wave 30](references/SA-RECREATION-SPORT-HERITAGE.md) ([model index](references/SA-WAVE30-MODEL-INDEX.csv)): 183 original editable GLBs, 315148 total triangle references, 754/754 static sampled geometry checks, 145 strict-clean, 38 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Battery Park, Soetwater, Germiston Lake, Soweto, Durban stadium district and KZN heritage. Regional/source-aware art only, no runtime changes.
 
 [Urban Streets & Thresholds Wave 31](references/SA-URBAN-STREETS-THRESHOLDS.md) ([model index](references/SA-WAVE31-MODEL-INDEX.csv)): 180 original editable GLBs, 173212 total triangle references, 699/699 static sampled geometry checks, 146 strict-clean, 34 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Pinelands, Salt River, Hillbrow, Melville, Durban Glenwood and Pietermaritzburg. Regional/source-aware art only, no runtime changes.
+
+[Regional Town Streets Wave 32](references/SA-REGIONAL-TOWN-STREETS.md) ([model index](references/SA-WAVE32-MODEL-INDEX.csv)): 181 original editable GLBs, 245890 total triangle references, 796/796 static sampled geometry checks, 152 strict-clean, 29 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Stellenbosch, Paarl/Wellington, Tshwane, Vaal, Richards Bay and Mthatha. Regional/source-aware art only, no runtime changes.
+
+[Cinematic Story Sets Wave 32B](references/SA-CINEMATIC-STORY-SETS.md) ([model index](references/SA-WAVE32B-MODEL-INDEX.csv)): 147 original editable GLBs, 438052 total triangle references, 674/674 static sampled geometry checks, 112 strict-clean, 35 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. Four original multi-level fictional sets, violet ornamental scenery and reusable neutral story props. Regional/source-aware art only, no runtime changes.

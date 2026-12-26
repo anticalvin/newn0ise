@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**26 Dec reconciliation:** [Five new source-backed continuity and living-world opportunities](2026-12-26-regression-reconciliation.md) — actual #486–490 code reconciliation, streamed parcel seams, recovery arrival transaction, item-wheel click/controller modal focus, lawful first-home discovery and deed eligibility; separate [brand & satire supplement](2026-12-26-brand-continuity.md). [Parcel diagnostic](2026-12-26-parcel-seam-probe.mjs) and [pinned result](2026-12-26-parcel-seam-result.json).
+
 **Crime-drama design:** [Real context, fictional story venues and consequences](2026-12-26-crime-drama-and-fictional-story-venues.md) — national source research, twelve authored art families, original story phases and engine acceptance.
 
 **Regional R&D:** [Three cities: real public places and connected activities](regional-rd-2026-12-26/README.md) — 48 source-grounded opportunities in Cape Town, Johannesburg/Gauteng and Durban/KZN; concrete shared-system and art deltas.
