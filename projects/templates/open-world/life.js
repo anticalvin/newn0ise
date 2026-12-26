@@ -27,7 +27,7 @@ import { Finds, KINDS } from './finds.js';
 import { kerbOf } from './lives.js';
 import { dress, lookOf } from './looks.js';
 import { STARS } from './police.js';
-import { Work } from './work.js';
+import { Work } from './work.js'; import { cast } from './faces.js';
 import { Haul } from './haul.js';
 
 const SAVE = 'n0ise.za.life.v1', CREW = { Nightjars: 0x4b3a5c, 'Glass Tide': 0x1f5a63, Kestrels: 0x8a3b2a, Guards: 0x23344c };
@@ -84,7 +84,7 @@ export class Life {
   }
   floor(ac) { const w = this.w; ac.streetFloor = (x, z) => w.pavement(x + w.origin.x, z + w.origin.z, w.groundAt(x + w.origin.x, z + w.origin.z)); ac.groundFn = () => ac.streetFloor; }
   person(o) {
-    const w = this.w, y = w.pavement(o.x, o.z, w.heightAt(o.x, o.z)), ac = w.a.combat.add('civilian', o.x - w.origin.x, o.z - w.origin.z, o.yaw, { y, palette: w.sim.palette(o) || palette(o.id) }); if (w.sim.bodyOf(o)) { ac.face = o.face0; ac.faceId = o.id; } ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.hp = ac.maxHp = 90; ac.name = o.name; this.floor(ac); o.ac = ac; dress(ac, { ...lookOf(o.id, { hour: w.a.env.p.time }), ...(ac.face !== undefined ? { hat: w.sim.bodyOf(o).hat, hatCol: w.sim.bodyOf(o).hatCol } : null) });
+    const w = this.w, y = w.pavement(o.x, o.z, w.heightAt(o.x, o.z)), ac = w.a.combat.add('civilian', o.x - w.origin.x, o.z - w.origin.z, o.yaw, { y, palette: w.sim.palette(o) || palette(o.id) }); const tag = o.trade === 'police' ? 'law' : o.trade === 'crew' ? 'crew' : null, B = o.trade && cast(ac, w.wardrobe, o.id, o.name, tag); if (tag) ac.lookTag = tag; if (!B && w.sim.bodyOf(o)) { ac.face = o.face0; ac.faceId = o.id; } ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.hp = ac.maxHp = 90; ac.name = o.name; this.floor(ac); o.ac = ac; dress(ac, { ...lookOf(o.id, { hour: w.a.env.p.time }), ...(B ? { hat: tag === 'law' ? 'cap' : B.hat, hatCol: B.hatCol, bag: null, ...(tag === 'law' ? { hue: .0155, hatCol: null } : null) } : ac.face !== undefined ? { hat: w.sim.bodyOf(o).hat, hatCol: w.sim.bodyOf(o).hatCol } : null) });
     o.dot = new THREE.Sprite(this.dotMat); o.dot.scale.setScalar(o.where === 'boss' ? 0.42 : 0.3); this.group.add(o.dot);
   }
   unpeople(o) { if (o.ac) this.w.a.combat.remove(o.ac); o.dot?.removeFromParent(); o.ac = o.dot = null; }

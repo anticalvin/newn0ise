@@ -6,7 +6,7 @@ const rnd = s => () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 
 /* the smooth green eggs of a model: [{ v: its corners, c: middle, h: half sizes, col }] */
 export function eggs(g) {
   const n = g.p.length / 3, green = i => { const r = g.c[i * 3], e = g.c[i * 3 + 1], b = g.c[i * 3 + 2]; return e > r * 1.12 && e > b * 1.12; }; let any = false; for (let i = 0; i < n && !any; i++) any = green(i); if (!any) return [];
-  const ids = new Map(), at = new Int32Array(n), up = []; for (let i = 0; i < n; i++) { const k = Math.round(g.p[i * 3] * 1000) + ',' + Math.round(g.p[i * 3 + 1] * 1000) + ',' + Math.round(g.p[i * 3 + 2] * 1000); let j = ids.get(k); if (j === undefined) { ids.set(k, j = up.length); up.push(j); } at[i] = j; }
+  const ids = new Map(), at = new Int32Array(n), up = []; for (let i = 0; i < n; i++) { const k = ((Math.round(g.p[i * 3] * 1000) + 32768) * 65536 + Math.round(g.p[i * 3 + 1] * 1000) + 32768) * 65536 + Math.round(g.p[i * 3 + 2] * 1000) + 32768; let j = ids.get(k); if (j === undefined) { ids.set(k, j = up.length); up.push(j); } at[i] = j; }
   const root = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }; for (let t = 0; t < g.i.length; t += 3) { const a = root(at[g.i[t]]); up[root(at[g.i[t + 1]])] = a; up[root(at[g.i[t + 2]])] = a; }
   const parts = new Map(); for (let i = 0; i < n; i++) { const r = root(at[i]); let q = parts.get(r); if (!q) parts.set(r, q = { v: [], t: 0, g: 0 }); q.v.push(i); if (green(i)) q.g++; } for (let t = 0; t < g.i.length; t += 3) parts.get(root(at[g.i[t]])).t++;
   const out = []; for (const q of parts.values()) {

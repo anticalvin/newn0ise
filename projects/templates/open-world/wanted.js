@@ -10,6 +10,8 @@ export const phoneTime = (n, jacked) => (jacked ? 13 : 8) + ((n * 2654435761 >>>
 export const caller = (list, x, z, r = SEE) => { let b = null, bd = r; for (const p of list) { if (p.dead || p.gone || p.out) continue; const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; b = p; } } return b; };
 /* seconds a patrol has to look at a known car before it is sure; null: too far. In the ring they are looking for it, elsewhere they only have a list */
 export const doubt = (d, inside, k = 1) => d > (inside ? 62 : KNOW) * k ? null : inside ? .5 + d / 40 : 1.6 + d / 14;
+/* where a patrol looks next for a known car: first the place it was seen, then round it in widening turns. It does not know where you are */
+export const sweep = (b, n) => { if (!n) return [b.x, b.z]; const a = n * 2.4 + b.x, r = Math.min(b.r * .72, 60 + n * 34 % (b.r * .66)); return [b.x + Math.cos(a) * r, b.z + Math.sin(a) * r]; };
 export class Known {
   constructor(b = null) { this.b = b?.key ? { ...b } : null; }
   set(key, x, z, T) { this.b = { key, x, z, r: RING, until: T + KEEP_S }; }

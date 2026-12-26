@@ -11,7 +11,7 @@ import { chase, LONG, WIDE, corners, drive, exits, finish, touch } from './patro
 import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
-import { Bulletin, HOLD } from './wanted.js';
+import { Bulletin, HOLD, sweep } from './wanted.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
 
@@ -134,7 +134,8 @@ export class Police {
   /* its rounds: past where you are, not to you, then on to somewhere else; once it is far behind it is gone */
   round(u, dt, me) {
     const w = this.w, d = Math.hypot(u.x - me.x, u.z - me.z); if (d > 460 || u.jam > 14 && !this.shown(u, me)) return this.remove(u);
-    if (!u.path.length || u.path.length === 1 && Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) < 8) { if (this.t - (u.plan || -9) < 1.2) return this.go(u, dt, 0); u.plan = this.t; const a = u.id * 2.4 + u.legs++ * 2.2, r = 60 + (u.legs * 67) % 170, n = w.graph.nearest(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r, 120, true), way = n && w.graph.route({ x: u.x, z: u.z }, { x: n.x, z: n.z }, { maxNodes: 3000 }); if (way?.length > 1) { u.path = way.map(p => ({ x: p.x, z: p.z })); u.from = null; ahead(u, u.path); } }
+    const K = this.bulletin.K.b, hunt = K && Math.hypot(me.x - K.x, me.z - K.z) < K.r + 60 ? K : null; if (hunt && u.hunt !== hunt) { u.hunt = hunt; u.legs = 0; u.path = []; u.plan = -9; }   /* a car is wanted here: go and look for it */
+    if (!u.path.length || u.path.length === 1 && Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) < 8) { if (this.t - (u.plan || -9) < 1.2) return this.go(u, dt, 0); u.plan = this.t; const a = u.id * 2.4 + u.legs * 2.2, r = 60 + (u.legs * 67 + 67) % 170, to = hunt ? sweep(hunt, u.legs) : [me.x + Math.cos(a) * r, me.z + Math.sin(a) * r], n = (u.legs++, w.graph.nearest(to[0], to[1], 120, true)), way = n && w.graph.route({ x: u.x, z: u.z }, { x: n.x, z: n.z }, { maxNodes: 3000 }); if (way?.length > 1) { u.path = way.map(p => ({ x: p.x, z: p.z })); u.from = null; ahead(u, u.path); } }
     this.go(u, dt, this.quiet ? 9 : 11);
   }
   /* whoever is on their rounds close by takes the call */
