@@ -59529,9 +59529,684 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "296-woodstock-stepped-row-part01",
+      "file": "packs/296-woodstock-stepped-row-part01.zip",
+      "source": "296-woodstock-stepped-row-part01.zip",
+      "description": "Woodstock-Salt River stepped, stocked mixed-use row and modules",
+      "validation": "11 family exact native reexports; 1230016 triangles zero degenerate; 945 passage checks; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3252755,
+      "sha256": "ae533eab9b193d3a5e168375c491a62b0e215ffb26165b9b80872ebf1d215af7",
+      "files": 13,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/01-victoria-slope-row.glb",
+          "sha256": "78d4cf98d74c1319298d48489da0db01c7dc040cda58f186d2527a1c8397cb0e",
+          "bytes": 10412712,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "296-woodstock-stepped-row-part02",
+      "file": "packs/296-woodstock-stepped-row-part02.zip",
+      "source": "296-woodstock-stepped-row-part02.zip",
+      "description": "Woodstock-Salt River stepped, stocked mixed-use row and modules",
+      "validation": "11 family exact native reexports; 1230016 triangles zero degenerate; 945 passage checks; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3199935,
+      "sha256": "d596087b97a29ff0d56aea42f5f19d87ecd759d510cdecd98bf973f4d925aba7",
+      "files": 4,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/02-albert-terrace-row.glb",
+          "sha256": "17afd9f0c38977933f6ecdad5b08a80e5b3946336acc36a70084ee4840653185",
+          "bytes": 10413600,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "296-woodstock-stepped-row-part03",
+      "file": "packs/296-woodstock-stepped-row-part03.zip",
+      "source": "296-woodstock-stepped-row-part03.zip",
+      "description": "Woodstock-Salt River stepped, stocked mixed-use row and modules",
+      "validation": "11 family exact native reexports; 1230016 triangles zero degenerate; 945 passage checks; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2763435,
+      "sha256": "33b4c85da8b268f9031b0c157c6792d8b5e24b02ff5d0abc8c8917d0839bb17f",
+      "files": 8,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/03-fynbos-food-shop.glb",
+          "sha256": "72f4a610e6531950fa9bd5f069bfec2e6bf5f6e7693c9eace535f92161ef30be",
+          "bytes": 3260720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-salt-stitch-store.glb",
+          "sha256": "7cd28fa6e96aa70905e39f3274b037ac67a8edca4d1e972645958e557c46f1b8",
+          "bytes": 5044136,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "296-woodstock-stepped-row-part04",
+      "file": "packs/296-woodstock-stepped-row-part04.zip",
+      "source": "296-woodstock-stepped-row-part04.zip",
+      "description": "Woodstock-Salt River stepped, stocked mixed-use row and modules",
+      "validation": "11 family exact native reexports; 1230016 triangles zero degenerate; 945 passage checks; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2645469,
+      "sha256": "e52b7eae678e6ebc965f5ddf64fce2c4f34c59705753ce1ddb255df59d82b0f6",
+      "files": 28,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "models/04-grove-cafe-shop.glb",
+          "sha256": "68aa5117913c41a3551a41136ebcb050e6b3140bc59af815776e25358d48f85a",
+          "bytes": 1939200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-pantry-stock-shelf.glb",
+          "sha256": "e7bf8c012888b96fc6067d21213731698054af458dfb76673005b16d13418d96",
+          "bytes": 899020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-bottle-stock-shelf.glb",
+          "sha256": "bbd8530addee36100c554f87354532bc628701d71823385070f3c1c2e841e641",
+          "bytes": 201372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-folded-fabric-rack.glb",
+          "sha256": "05e1876ade99af372690f6bffeb7fed6c4387cd39630715a7673737fec1e663b",
+          "bytes": 1719992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-striped-canopy-and-sign.glb",
+          "sha256": "5929ad90541ce3b992c57491ac38f969e4b463246f8496b9ed56dc666794d24c",
+          "bytes": 711232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-sash-brick-infill-study.glb",
+          "sha256": "832a43d82c829b56807f98a256ecce9f3ca5ba013ab248408a9abba3f7b7c334",
+          "bytes": 120392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-produce-crate.glb",
+          "sha256": "45949bf5bef14826b5db61efe613a188137e50adc6da6ff3e4f36dc0a69fee39",
+          "bytes": 99128,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "297-jozi-living-apartments-part01",
+      "file": "packs/297-jozi-living-apartments-part01.zip",
+      "source": "297-jozi-living-apartments-part01.zip",
+      "description": "Jozi textured multi-floor apartment street life, balconies and modules",
+      "validation": "10 family exact native; 98900 tris; 80 static clearance; embedded procedural maps; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3315124,
+      "sha256": "651901ed14c5329a7b51e2c8ca71e733a1875325fd656418b6efdaf10d62562b",
+      "files": 17,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/02-facebrick-rental-block.glb",
+          "sha256": "a845838e3df6234972429e82ef24cf99321d05f69af2240be1af167c7de994e6",
+          "bytes": 2552532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-retail-and-balcony-close.glb",
+          "sha256": "f263695c4a822170bec48a1e1bd93138c89168c9188ad3982c7f8f3b95a76797",
+          "bytes": 2056648,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "297-jozi-living-apartments-part02",
+      "file": "packs/297-jozi-living-apartments-part02.zip",
+      "source": "297-jozi-living-apartments-part02.zip",
+      "description": "Jozi textured multi-floor apartment street life, balconies and modules",
+      "validation": "10 family exact native; 98900 tris; 80 static clearance; embedded procedural maps; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3066383,
+      "sha256": "6da3dbab161dca520644f15e4406cb907e9addf71867991190c1fda202b5e381",
+      "files": 8,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/03-postwar-balcony-flats.glb",
+          "sha256": "c40d1a2e6fe4ecadb5364fd546d732e27bafa3f75868e865331c61a1cd96446a",
+          "bytes": 2105484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-hillbrow-living-row.glb",
+          "sha256": "7a21098c2ac0ce2aabca6368b26f0db5012289c6a9756da66a854716f01c8490",
+          "bytes": 4531336,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "297-jozi-living-apartments-part03",
+      "file": "packs/297-jozi-living-apartments-part03.zip",
+      "source": "297-jozi-living-apartments-part03.zip",
+      "description": "Jozi textured multi-floor apartment street life, balconies and modules",
+      "validation": "10 family exact native; 98900 tris; 80 static clearance; embedded procedural maps; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3123369,
+      "sha256": "98edb1a011b1cb68170862ba909333d6bf1b15f27503ee0d4d90013291566aca",
+      "files": 16,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-deco-mixed-use-court.glb",
+          "sha256": "ffcff7677fb64950217964b07c5968dcaea8cfe719096fc95fde4530feef8ee8",
+          "bytes": 2386124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-deco-balcony-solid.glb",
+          "sha256": "80993bda81e736bc9bdcda7b1d878164d1a88be612dc1fb8843adf44c506cecd",
+          "bytes": 292028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stocked-open-grocer.glb",
+          "sha256": "9bf71e242b9d90c6486265b7d36b27f3a11c0ee171792e882c6635e5bc5f25f1",
+          "bytes": 537588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-open-service-shop.glb",
+          "sha256": "80c94d6efc61d3b88b257da8ef29e8f4156fba8ce6d8dd3d8555fdc75ecc6340",
+          "bytes": 600000,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "297-jozi-living-apartments-part04",
+      "file": "packs/297-jozi-living-apartments-part04.zip",
+      "source": "297-jozi-living-apartments-part04.zip",
+      "description": "Jozi textured multi-floor apartment street life, balconies and modules",
+      "validation": "10 family exact native; 98900 tris; 80 static clearance; embedded procedural maps; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 902044,
+      "sha256": "53133fb90d7099e1f32d6cae1047ab69c2ac24b5967fedff38bd6d235d532f54",
+      "files": 8,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/06-steel-sash-curtains.glb",
+          "sha256": "baa4b413224d9d0b71886e175cb259f7d20bfe627e93c830997562c931d5d052",
+          "bytes": 217176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-lived-balcony-rail.glb",
+          "sha256": "1846e71d0c5cd935a9744011a43b76348f73ec6cdd4e5d383620ffd419793164",
+          "bytes": 285764,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "298-durban-service-street-part01",
+      "file": "packs/298-durban-service-street-part01.zip",
+      "source": "298-durban-service-street-part01.zip",
+      "description": "Durban deep ordinary service storefronts and stocked fixtures",
+      "validation": "13 family exact native reexports; 1259384 triangles zero degenerate; 600 passage samples; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3010244,
+      "sha256": "758df2fde9a1e34e52302d30c8557368319f880d76d544cc68d60dc38a9f7701",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/12-grey-street-service-bays.glb",
+          "sha256": "ebddb70df915dcc256e7e3dcbc69958e31ade15781f9e2f2ba71a04b7da4b079",
+          "bytes": 7754344,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "298-durban-service-street-part02",
+      "file": "packs/298-durban-service-street-part02.zip",
+      "source": "298-durban-service-street-part02.zip",
+      "description": "Durban deep ordinary service storefronts and stocked fixtures",
+      "validation": "13 family exact native reexports; 1259384 triangles zero degenerate; 600 passage samples; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3127987,
+      "sha256": "9be45807620904f12bd5863bae2f1344c914b82b02ca8074d688a1b910888f24",
+      "files": 10,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/01-alteration-shop.glb",
+          "sha256": "42187b1c7c811fb3c49770455eac21202d66705b24583385cd31207e9342fb25",
+          "bytes": 4948720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/13-warwick-service-arcade.glb",
+          "sha256": "3e3651a1c12a58a582974f4a7f1498f9b9b4befaec9122b8f63f2d9c9ef9a252",
+          "bytes": 5259120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "298-durban-service-street-part03",
+      "file": "packs/298-durban-service-street-part03.zip",
+      "source": "298-durban-service-street-part03.zip",
+      "description": "Durban deep ordinary service storefronts and stocked fixtures",
+      "validation": "13 family exact native reexports; 1259384 triangles zero degenerate; 600 passage samples; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2792410,
+      "sha256": "c5edc80a84842ab6e45d157acf2445e5011d1475c41a1b79d9da32aa6087b447",
+      "files": 15,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/02-homeware-shop.glb",
+          "sha256": "f7c72d8fa8df6ca1f2bb76b8bf94bb6d0e9bb19809431c25c9fbc4f069044444",
+          "bytes": 2804396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/04-print-copy-shop.glb",
+          "sha256": "5aa7fd73009bff647bd1eaa2d57d869d064a0dbe19250af6f640580e12daae2b",
+          "bytes": 2724624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/05-folded-textile-rack.glb",
+          "sha256": "c79e473dd47441f209d2c58de87de06245283ee93ea871778e5173d691b2a931",
+          "bytes": 3297920,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "298-durban-service-street-part04",
+      "file": "packs/298-durban-service-street-part04.zip",
+      "source": "298-durban-service-street-part04.zip",
+      "description": "Durban deep ordinary service storefronts and stocked fixtures",
+      "validation": "13 family exact native reexports; 1259384 triangles zero degenerate; 600 passage samples; individual part subsets",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2512246,
+      "sha256": "8f5d04f6bef465afcaf121abd287070c610f3c79bca3993d3b10279a68faf4f2",
+      "files": 35,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/03-shoe-care-shop.glb",
+          "sha256": "bdbf3d50fa4aa7008046ea32e38364b88fa8b0e41a46c095c82376882af25a93",
+          "bytes": 2704000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/06-stocked-homeware-rack.glb",
+          "sha256": "4fa3aa2436f1e923a96fe2183ecd0a45983927113e4e56c98e9d08c3432c3da7",
+          "bytes": 1304776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/07-shoebox-rack.glb",
+          "sha256": "79df980fe35df02911ed491fe42df82ac37c8c4465df899ad24e7484260c6211",
+          "bytes": 1185060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/08-paper-and-stationery-rack.glb",
+          "sha256": "39d1a3aed425cab6effa72f35d8a7107c1a9fd79aebe135f990deca4e8cea2d1",
+          "bytes": 1185244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/09-checkout-counter.glb",
+          "sha256": "e33e33aff6224ae3c724070d1e9a48217fe9a6a1e19a2f7cd0d200607e3efdff",
+          "bytes": 292772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/10-alterations-worktable.glb",
+          "sha256": "cf76c82c9e0f89f8c72766b5fc2f989478086e192433498846885b51bbe3b3e2",
+          "bytes": 153448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-SERVICE-STREET/models/11-stock-trolley.glb",
+          "sha256": "6cb490fefd3139094a45e9816b093f7d62343593b1d0331f1d970054494acfd3",
+          "bytes": 168812,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "299-soweto-enterprises-part01",
+      "file": "packs/299-soweto-enterprises-part01.zip",
+      "source": "299-soweto-enterprises-part01.zip",
+      "description": "Soweto neighbourhood enterprises, food, salon and maker stocked frontages",
+      "validation": "12 family native exact; 585720 tris; 2256 passage probes; geometric contact advisories; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3297895,
+      "sha256": "4a7047a6214f8adb56a2dcb8003676db330dd8a1c3e2e842b73b5dc868c54518",
+      "files": 36,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "models/05-salon-products-shelf.glb",
+          "sha256": "48d9187edff320be97a076c47eb2088dc7bc91bf2ed3df4b231a76bec15dd2b7",
+          "bytes": 297280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-folded-textiles-shelf.glb",
+          "sha256": "348dc19f7468bfc377e756ff3ece03ef4903c438931f82ddc1c7fed13656d0b5",
+          "bytes": 1199684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-lunch-counter.glb",
+          "sha256": "428701b38f29ce864f841ea08d28207bd10872dd20c5c125a02e8c2fe739b39e",
+          "bytes": 514592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-fresh-produce-crate.glb",
+          "sha256": "8b9d239484ecb8fa6facedae2ba9a7d69bc3b4d5d864223ec7d28f292873f6ce",
+          "bytes": 36076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-makers-and-food-street.glb",
+          "sha256": "034825c3af09fa39b423fd8b8c33d4f43324ab92d1986cfaa1a312aa7893cada",
+          "bytes": 4889140,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "299-soweto-enterprises-part02",
+      "file": "packs/299-soweto-enterprises-part02.zip",
+      "source": "299-soweto-enterprises-part02.zip",
+      "description": "Soweto neighbourhood enterprises, food, salon and maker stocked frontages",
+      "validation": "12 family native exact; 585720 tris; 2256 passage probes; geometric contact advisories; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3343151,
+      "sha256": "f721980eb264fd3e678e94674403560580ef578f820c5c9628cfa151594aebbc",
+      "files": 28,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "models/01-lemon-stoep-food-shop.glb",
+          "sha256": "d110228c118f5e029f877eaae0901593f40a28df293a30469d44fc3d932f5ffd",
+          "bytes": 2546400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-bloom-hair-studio.glb",
+          "sha256": "f74bb019e41e68a9ed4145321ee9a38f48f72a1cdd0d1854b3ba2fe4b289152c",
+          "bytes": 1263844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-ink-and-thread-maker-shop.glb",
+          "sha256": "da69f52bdbf3b0f1ec86605917c92b7094dafc4fc55fda21e3fd1f1f4669cb36",
+          "bytes": 2207972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-stocked-food-shelf.glb",
+          "sha256": "aed9036c0ea8dff23e362a68d79ca8ea322962af9eeacf1059909e09cc7f63c8",
+          "bytes": 1244864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-salon-workstation.glb",
+          "sha256": "8107ff42ede6d811cb1cf879d7f51e1ccb4a6028b2a489ee1c97a5e462fa3c5c",
+          "bytes": 219156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-textile-maker-bench.glb",
+          "sha256": "d2141ec864a40e02c4cc3e73b4cf3dbd04609e0e0c758c80497bae1599912c06",
+          "bytes": 258928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-food-and-hair-street.glb",
+          "sha256": "c6e474aeef10ef4874bd4e43458b62a5b2bd23f8755124e28b3377e486f88de0",
+          "bytes": 3945032,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "300-ecape-thread-trade",
+      "file": "packs/300-ecape-thread-trade.zip",
+      "source": "300-ecape-thread-trade.zip",
+      "description": "Eastern Cape heritage bays, shopfront and rear service courtyards",
+      "validation": "10 family native exact; 69776 tris; 480 sampled AABB clearances; zero degenerate",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2054664,
+      "sha256": "6c9e5e49de07a3f8d16a22ab56d77a8a3b54077acd97c01b5c25e9d9522c6a3f",
+      "files": 48,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/01-bay-thread-house.glb",
+          "sha256": "d07743898f80b495b7d2e2fd078509d417063052559e189cb79a7e4380a084f5",
+          "bytes": 460228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-oxford-inspired-step-gable.glb",
+          "sha256": "b3ed4bf30711001176043f89fd685a2417a78373f40b094e956f725c8af6f32a",
+          "bytes": 676592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-shopfront-bay-thread.glb",
+          "sha256": "e40bf069a5d2164477dd9cf7570f09c5858162fcdb73e260880ff61c781d2cb9",
+          "bytes": 264324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-shopfront-bakery.glb",
+          "sha256": "17c7c20d786c4ce3e3c10f530c6eeb44227ccae747602e66eb97d18bddf42eb3",
+          "bytes": 274792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-sash-and-stone.glb",
+          "sha256": "d53e80bfee68963cabbb69d56a06607ae5c42d858d47fa777cb1008781682c14",
+          "bytes": 23236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-rear-courtyard.glb",
+          "sha256": "86765c1a72b3964282b7c56375f62dcada55f1aa2e36fe80db3dac71e32dd0d1",
+          "bytes": 243436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-stock-wall.glb",
+          "sha256": "eedae0c500831a9eac67e6b99cd99054426152b3e2fb206f558b2402767f59ec",
+          "bytes": 85824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-crate-and-bin-cluster.glb",
+          "sha256": "60d8feff0379c8940be658e42b6b416f7bfff858eb1e797b984073e7984ea599",
+          "bytes": 89836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-three-door-heritage-row.glb",
+          "sha256": "0d36680b37b33bba06be55f08ca94edca021b68546fe60cd93db615ce3e21c14",
+          "bytes": 1911360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-service-yard-rear-study.glb",
+          "sha256": "49623377a1a133f9046d5147c31d94127a2a580dfaa7fcd93ace8a412f0b2bde",
+          "bytes": 848600,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "301-inland-transport-corridor-part01",
+      "file": "packs/301-inland-transport-corridor-part01.zip",
+      "source": "301-inland-transport-corridor-part01.zip",
+      "description": "Inland commuter and repair-service frontages, fictional signage and stocked props",
+      "validation": "14 family exact; 290512 tris; 528 sampled clearance and support; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3313693,
+      "sha256": "2eca4ed01e7a56ce8064dace83628ece85595e2d246dfd98b539594ed66e0215",
+      "files": 53,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/03-commuter-bench.glb",
+          "sha256": "ae3e680b3e8bb21ba0419be26cc907782b296f7250857c2ca56adf476a5eefbe",
+          "bytes": 359208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-weathered-shelter.glb",
+          "sha256": "e5419035cd8d5814ba39cf5b3154109eec68eee861012984071a678ee3a59c84",
+          "bytes": 422320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-ordinary-parts-stock.glb",
+          "sha256": "88ea3a68887d5040bc4cedc215326147db013870e7c837c106fa89c4f769a683",
+          "bytes": 604280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-operator-livery-display.glb",
+          "sha256": "f6ebb71707b030bc42a8a925fee2a83c0a18371f5344024d6d23a4bacbac4d3f",
+          "bytes": 210480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-tea-rusks-kiosk.glb",
+          "sha256": "e4f706d382a996e1549bc81c27dcf798d6fa1c9020794fb427d0a69e031275db",
+          "bytes": 1052936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-driver-rest-cluster.glb",
+          "sha256": "073974e9905d264488b4aaa2530e70f93c1ffb27f2f9c076edaaf8249419a9f2",
+          "bytes": 413048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-highveld-tyre-care.glb",
+          "sha256": "9f6e35e7b7605415b5825eb1e5a8998521ab657391a843b6f8e8f149bcff6328",
+          "bytes": 1260560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-kopje-link-office.glb",
+          "sha256": "b0c2cd45a85592c549628b8d5535a0bc2cebaf653feb8391b888930db821657d",
+          "bytes": 433772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-kopje-commuter-corridor.glb",
+          "sha256": "cf27ab062bf0cfd3927db495bffa1d68ea99b3ea6d6066e2bb72998ac882e6aa",
+          "bytes": 2896744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-highveld-repair-corridor.glb",
+          "sha256": "9dcaaf075dc3ce4a5b8546adfd0b9fc48977de031155281f29e318f202f3e589",
+          "bytes": 2743076,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "301-inland-transport-corridor-part02",
+      "file": "packs/301-inland-transport-corridor-part02.zip",
+      "source": "301-inland-transport-corridor-part02.zip",
+      "description": "Inland commuter and repair-service frontages, fictional signage and stocked props",
+      "validation": "14 family exact; 290512 tris; 528 sampled clearance and support; part subset",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 273960,
+      "sha256": "9508d91dd5c445bd4d9670426371ca19b5ff659c5252fd12740e344dc4d8cdc6",
+      "files": 16,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-operator-information-board.glb",
+          "sha256": "da79f844dc1550ba54d1e226121383c76806bad70fa84bf9880a47b56942f55d",
+          "bytes": 185132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-operator-service-counter.glb",
+          "sha256": "1e5e3aecb7e09e5754c31fe9a21f1e0e0a17be1f470ed089058b080cfc5f2ec8",
+          "bytes": 135348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-tyre-display.glb",
+          "sha256": "a62a154eb7c05f5c7daa7f4adb36e8cc6fa4ef5d09179419584e6211c3ac8838",
+          "bytes": 139872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-workshop-trolley.glb",
+          "sha256": "6cf520fc6e04c6ab6a17a253d845c9f11206fbbb4f4b926f626ef8198facd749",
+          "bytes": 169968,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9040,
+  "glbTotal": 9110,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
