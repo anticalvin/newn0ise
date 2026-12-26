@@ -223,8 +223,34 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [189-everyday-grocery-takeaways](packs/189-everyday-grocery-takeaways.zip) | South African groceries, local takeaways, pantry and carriers | 40 |
 | [190-everyday-household-goods](packs/190-everyday-household-goods.zip) | Household supplies and personal care purchasable candidates | 42 |
 | [191-everyday-street-goods](packs/191-everyday-street-goods.zip) | Street-market fashion, craft, stationery and phone accessories | 40 |
+| [192-cape-produce-journey-part01](packs/192-cape-produce-journey-part01.zip) | Philippi and Epping inspired produce site and handling goods (part 1/2; extract both together) | 18 |
+| [192-cape-produce-journey-part02](packs/192-cape-produce-journey-part02.zip) | Philippi and Epping inspired produce site and handling goods (part 2/2; extract both together) | 18 |
+| [193-cape-adderley-flowers-part01](packs/193-cape-adderley-flowers-part01.zip) | Adderley flower stall props and three-bay study (part 1/2; extract both together) | 15 |
+| [193-cape-adderley-flowers-part02](packs/193-cape-adderley-flowers-part02.zip) | Adderley flower stall props and three-bay study (part 2/2; extract both together) | 21 |
+| [194-jozi-social-sport](packs/194-jozi-social-sport.zip) | Johannesburg community sport assets and two activity sites | 38 |
+| [195-jozi-reuse-work](packs/195-jozi-reuse-work.zip) | Johannesburg civic reuse, repair and local work | 36 |
+| [196-durban-coastal-activity](packs/196-durban-coastal-activity.zip) | Durban coast and family leisure props and scenes | 36 |
+| [197-durban-culture-estuary](packs/197-durban-culture-estuary.zip) | Durban culture, estuary and heritage welcome assets | 36 |
+| [198-cape-split-level](packs/198-cape-split-level.zip) | Cape split-level homes and landscaped step-down gardens | 24 |
+| [199-jozi-frontages](packs/199-jozi-frontages.zip) | Johannesburg deep mixed-use frontages, service courts and thresholds | 22 |
+| [200-durban-verandahs](packs/200-durban-verandahs.zip) | Durban steep/coastal verandah houses and shop parcels | 22 |
+| [201-soweto-khayelitsha-home-business](packs/201-soweto-khayelitsha-home-business.zip) | Home business and separate courtyard/annex parcel art | 24 |
+| [202-ec-kzn-roadside](packs/202-ec-kzn-roadside.zip) | Eastern Cape and KZN public roadside threshold and waiting art | 22 |
+| [203-karoo-dorp](packs/203-karoo-dorp.zip) | Free State Karoo and Northern Cape dorp frontages | 22 |
+| [204-fictional-old-rooms](packs/204-fictional-old-rooms.zip) | Three original ordinary domestic story room studies and reusable art | 24 |
+| [205-fictional-retail-reuse](packs/205-fictional-retail-reuse.zip) | Three fictional retail, arcade and creative reuse interiors | 24 |
+| [206-fictional-industrial-venues](packs/206-fictional-industrial-venues.zip) | Three generic industrial workshop and creative reuse cutaways | 22 |
+| [207-fictional-halls-stages](packs/207-fictional-halls-stages.zip) | Three original public culture hall and rehearsal art compositions | 24 |
+| [208-fictional-roadside-coastal](packs/208-fictional-roadside-coastal.zip) | Three original roadside and coastal repurposed room studies | 22 |
+| [209-fictional-second-life](packs/209-fictional-second-life.zip) | Three original former office/workshop and adapted lawful story rooms | 22 |
+| [210-false-bay-resort](packs/210-false-bay-resort.zip) | False Bay terraced resort and family coastal picnic art | 32 |
+| [211-cape-discovery-learning](packs/211-cape-discovery-learning.zip) | Cape public learning and original visual exhibits | 33 |
+| [212-jozi-learning-opportunity](packs/212-jozi-learning-opportunity.zip) | Jozi public study, digital learning and opportunity centre art | 32 |
+| [213-jozi-maker-rooftop](packs/213-jozi-maker-rooftop.zip) | Jozi lawful maker fair and rooftop social garden models | 34 |
+| [214-durban-heritage-rail-makers](packs/214-durban-heritage-rail-makers.zip) | Durban heritage rail public visitor and maker fair visual art | 33 |
+| [215-kzn-outer-west-activity](packs/215-kzn-outer-west-activity.zip) | KZN Outer West public recreation and hill gateways | 32 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6312 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 7000 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -313,3 +339,11 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Three City Hospitals Wave 25E](references/SA-THREE-CITY-HOSPITALS.md) ([model index](references/SA-WAVE25E-MODEL-INDEX.csv)): 22 original editable GLBs across nine packs, three distinctive fictional campuses and matching open-roof masters, modular components and furnished ground floors. Regionally inspired Cape Valley, Jozi City and Baylight; 8,217 sampled geometry probes and exact native re-exports; design-time art only. Upper levels unfurnished architecture; actual rescue, collision, navigation and spawn integration remains code-agent work.
 
 [Everyday Goods Expansion Wave 25F](references/SA-EVERYDAY-GOODS-EXPANSION.md), [model index](references/SA-WAVE25F-MODEL-INDEX.csv) add 122 original editable GLBs in three packs: groceries and takeaways, household/personal care and street-market goods. Exact native re-exports and 246 geometry probes; item candidate maps are design-time only, including existing FOOD key aliases and proposed IDs. Reuse current Goods/FOOD, shop stock, carrying, shelf and wardrobe; no new live gameplay.
+
+[Three Cities Everyday Activity Assets Wave 25G](references/SA-THREE-CITY-ACTIVITY-ASSETS.md) ([model index](references/SA-WAVE25G-MODEL-INDEX.csv)): 218 original editable GLBs, 747 actual geometry checks and exact native reexports; Cape produce/flowers, Jozi sports/reuse, Durban coastal/culture/estuary, with distinct sample clusters. 192 and 193 each split into two exact-member archives; extract both parts to one parent. Use existing region/site/actor identity and gameplay systems, no wholesale import, collision and actual gameplay validation still needed.
+
+[Regional Architecture & Parcel Edges Wave 26](references/SA-REGIONAL-ARCHITECTURE-PARCELS.md) ([model index](references/SA-WAVE26-MODEL-INDEX.csv)): 136 original editable GLBs, 1,445 geometry probes, exact native reexports. Cape split-level terraces, Jozi frontages, Durban verandahs, Soweto/Khayelitsha home businesses, EC/KZN roadside and provincial dorp architecture. Single boundaries and floor/door support, site-adapted grade, no flat floating pads, design-time models only.
+
+[Fictional Story Venues Wave 26B](references/SA-FICTIONAL-STORY-VENUES.md) ([model index](references/SA-WAVE26B-MODEL-INDEX.csv)): 138 original editable GLBs and 18 distinct fictional room/cutaway studies: old rooms, retail reuse, industrial, hall/stage, roadside/coastal and former offices. 914/914 static geometry probes and exact native reexports; neutral ordinary visual art for authored fictional episodes, no real-world criminal attribution or operational content. No gameplay edits.
+
+[Recreation, Learning & Local Work Wave 27](references/SA-RECREATION-LEARNING-LOCAL-WORK.md) ([model index](references/SA-WAVE27-MODEL-INDEX.csv)): 196 original editable GLBs, 340082 total triangle references, 1012/1012 static sampled geometry checks, 150 strict-clean, 46 documented cosmetic THIN_WALL advisories; exact native reexports, zero compiler errors and degenerate faces. False Bay picnic, Cape visual discovery, Jozi learning and maker rooftops, Durban heritage rail/craft and KZN Outer West recreation. Regional/source-aware art only, no runtime changes.
