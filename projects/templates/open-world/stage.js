@@ -1,6 +1,7 @@
 // Puts the scenes of a street (scenes.js) on the ground and draws them: stalls, workshops, yards, taxi stops, promenades and boundary walls, wherever the map leaves a street with nothing on it.
 // Placing is worked out from the road ids, so a street is the same every visit. Every spot is tested against the surface raster: never on a road, a path, water or a building, and a clear way past on the pavement.
 // Drawing: all the things of a 100 m square become one mesh, full models close by and simple ones further off, so hundreds of things cost a handful of draw calls.
+import { leafy } from './leafy.js';
 import { settle } from './settle.js';
 import { FRAMES, LOW } from './yardpacks.js';
 import { seatAt } from './seats.js';
@@ -167,10 +168,10 @@ export class Kit {
     return this.ready ||= Promise.all([fetch(this.base + this.file + '.json').then(r => r.json()), fetch(this.base + this.file + '.bin').then(r => r.arrayBuffer())]).then(([j, b]) => {
       const P = new Int16Array(b, 0, j.n * 3), I = new Uint16Array(b, j.n * 6, j.i), o = j.n * 6 + j.i * 2, N = new Int8Array(b, o, j.n * 3), C = new Uint8Array(b, o + j.n * 3, j.n * 3), G = new Uint16Array(256); for (let i = 0; i < 256; i++) G[i] = Math.round((i / 255) ** 2.2 * 65535);
       const cut = (v, i, s) => { const p = new Float32Array(v[1] * 3), n = new Float32Array(v[1] * 3), c = new Uint16Array(v[1] * 3); for (let k = 0; k < v[1] * 3; k++) { p[k] = P[v[0] * 3 + k] * s; n[k] = N[v[0] * 3 + k] / 127; c[k] = G[C[v[0] * 3 + k]]; } return { p, n, c, i: I.subarray(i[0], i[0] + i[1]) }; };
-      for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, k: r.k, f: r.f, room: r.r, get full() { const g = cut(r.v, r.i, r.s); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
+      for (const k in j.models) { const r = j.models[k]; this.m[k] = { b: r.b, k: r.k, f: r.f, room: r.r, get full() { const g = leafy(cut(r.v, r.i, r.s), k); Object.defineProperty(this, 'full', { value: g }); return g; }, get far() { const g = r.V ? cut(r.V, r.I, r.s) : this.full; Object.defineProperty(this, 'far', { value: g }); return g; } }; } this.ok = true; return this;
     });
   }
-  get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (name.startsWith('plinth:')) { const g = plinth(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (name.startsWith('boards:')) { const g = boards(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (!MORE.includes(name)) return null; const g = make(name); return this.extra[name] = { b: g.b, full: g, get far() { const q = coarse(g); Object.defineProperty(this, 'far', { value: q }); return q; } }; }
+  get(name) { const q = this.m[name] || this.extra[name]; if (q) return q; if (name.startsWith('plinth:')) { const g = plinth(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (name.startsWith('boards:')) { const g = boards(...name.split(':').slice(1).map(Number)); return this.extra[name] = { b: g.b, full: g, far: g }; } if (!MORE.includes(name)) return null; const g = leafy(make(name), name); return this.extra[name] = { b: g.b, full: g, get far() { const q = coarse(g); Object.defineProperty(this, 'far', { value: q }); return q; } }; }
 }
 /* what a wall looks like from far away: its box */
 const slab = b => { const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], Math.max(.1, b[5] - b[2])).translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); return { p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array }; };
