@@ -144,3 +144,7 @@
 }
 @media(min-width:681px){.motionpanel{border-radius:0}.mo-body{max-width:1100px;width:100%}}
 @media(max-height:560px){.mo-auto .mo-note,.motionpanel .mo-body>.mo-note{display:none}}
+
+/* phones: full-size buttons, and Close stays in view instead of waiting at the end of the row */
+@media(max-width:680px){.nst-top{padding:0 0 0 6px}.nst-actions{gap:2px}.nst-actions button{height:44px;min-width:44px;align-self:center;margin-block:0}.nst-actions .nst-export{height:44px}.nst-actions [data-nst=close]{position:sticky;right:0;z-index:2;border-radius:0;min-width:48px;font-size:20px;background:#1b1c1e;box-shadow:-10px 0 10px #1b1c1e}}
+@media(max-width:680px){.nst-actions .mo-toggle{display:inline-flex;align-items:center;justify-content:center;position:static;transform:none;margin:0;padding:0 10px;line-height:1;font-size:13px}}

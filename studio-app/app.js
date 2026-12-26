@@ -2103,6 +2103,11 @@
     const key = [l?.id,l?.locked,adjActive,params.map(p => p.key).join(','),stack.canUndo].join('|');
     if (key === adjKey && adjCtl) { const p = params.find(x => x.key === adjActive); if (p && p.t !== 'color') adjCtl.set(p.get()); return; }
     adjKey = key; adjCtl = null;
+    if (!doc.layers.some(x => x.visible && !x.locked && !['background','crt','group'].includes(x.type))) {   /* nothing on the canvas to adjust: say so and offer the way on, not a row of dead buttons */
+      const row = document.createElement('div'); row.className = 'adjhead adjempty';
+      row.append(Object.assign(document.createElement('span'),{className:'adjname',textContent:doc.layers.some(x => !['background','crt','group'].includes(x.type)) ? 'Every layer is hidden or locked' : 'Add a layer to adjust it'}),adjButton('Add layer','Add layer',() => { setSheet('canvas'); $('firstLayer').click(); },'adjadd'),adjButton('Done','Done',() => setSheet('canvas'),'adjdone'));
+      adjTray.replaceChildren(row); $('workspace').style.setProperty('--tray-h',Math.ceil(adjTray.getBoundingClientRect().height)+'px'); return;
+    }
     const head = document.createElement('div'); head.className = 'adjhead';
     const name = Object.assign(document.createElement('span'),{className:'adjname',textContent:l ? layerLabel(l) : 'Nothing selected'});
     const compare = adjButton('Compare','Hold to compare with before',() => {},'adjcompare'); compare.id = 'adjCompare'; compare.setAttribute('aria-pressed','false');
@@ -4074,18 +4079,21 @@
     nameIn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } };
     nameBox.append(nameIn);
     menu('Export artwork',[
-      ['Send to Effects',() => sendArtwork('effects')],
-      ['Draw with it in Lab',() => sendArtwork('lab')],
       ['Download PNG',downloadPNG],
       ['Choose size and format (JPG, WebP, PDF, 2×)…',() => pro.exporter()],
-      ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
       ['Export video',() => window.n0iseMotionUI?.exportVideo()],
+      ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
+      ['Save editable project',save],
       ['Download SVG',downloadSVG],
       ['Export for Photoshop (.psd)',downloadPSD],
-      ['Save editable project',save],
-      ['Show in node editor',showInNodes],
-      ['Open in 3D as relief',() => sendArtwork('3d')]
+      ['Send to Effects',() => sendArtwork('effects')],
+      ['Draw with it in Lab',() => sendArtwork('lab')],
+      ['Open in 3D as relief',() => sendArtwork('3d')],
+      ['Show in node editor',showInNodes]
     ]);
+    /* the common download leads; the rest is grouped by what it is for */
+    $('modalcontent').classList.add('exportmenu');
+    for (const b of [...$('modalcontent').children]) { const h = {'Save editable project':'To keep editing','Send to Effects':'Carry on in'}[b.textContent.trim()]; if (h) b.before(Object.assign(document.createElement('h3'),{textContent:h})); }
     $('modalcontent').prepend(nameBox);
   }
   /* phones: Export lives in the header with the other buttons (white), and the title is named inside the export flow */

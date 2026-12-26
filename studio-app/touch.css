@@ -151,3 +151,11 @@
   body #n-toasts{top:calc(env(safe-area-inset-top,0px) + 62px)!important;bottom:auto!important;pointer-events:none}
   .context-menu{max-width:calc(100vw - 16px)}
 }
+
+@media(max-width:680px){
+  /* Layers: fixed rows, so a hidden opacity row cannot hand the list's space to the bin */
+  #left.mobileopen>.list{grid-row:5}#left.mobileopen>.layerbin,#left.mobileopen>.footerrail{grid-row:6}
+  #left.mobileopen .panebtns button{min-width:44px;min-height:44px;font-size:17px}
+  #left.mobileopen .railTabs button{min-height:44px}
+  .adjhead.adjempty{flex-wrap:nowrap;gap:8px;padding:4px}.adjhead.adjempty .adjname{flex:1;max-width:none;white-space:normal;padding-left:10px}
+}
