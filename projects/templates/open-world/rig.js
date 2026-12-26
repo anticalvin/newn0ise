@@ -3,6 +3,7 @@
 // follows that point while it is on its feet, and while it is down (punched, shot, run over) the sim follows the Actor, so nobody teleports and nobody disappears.
 // It also gives the shared Core systems the ground they expect: Core's island is a few hundred metres across, so while LEVIATHAN is open `terrain.hAt` answers with the street's height and the
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
+import { boxPush } from './solid.js';
 import { poseOf } from './habits.js';
 import * as THREE from 'three';
 import { LIVELY, seatOf } from './sim.js';
@@ -29,6 +30,19 @@ export class WorldRig {
     const P = a.phys; if (P) { if (this.floor && P.world) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } } this.floor = null; P.noHf = false; if (P.ready) { try { P.buildHeightfield(); P.refreshQueries(); } catch (e) { void e; } } }
   }
   clear() { for (const [id, ac] of this.map) { const s = this.w.sim.actors.get(id); if (s) { s.rig = null; } this.w.a.combat.remove(ac); } this.map.clear(); }
+  /* officers, crews and anybody else with a mind of their own: walls, fences and parked police cars stop them as they stop you. Whoever started inside a building (a gym, a bank, a house) is left alone until they have come out of it. */
+  walls(ac){
+    const w=this.w;if(ac.isPlayer||ac.civilian||!(ac.brain||ac.sentry))return;
+    const x=ac.pos.x+w.origin.x,z=ac.pos.z+w.origin.z,rad=.3;
+    if(!w.bi.inside(x,z))ac.outside=true;else if(!ac.outside)return;
+    const r=w.bi.resolve(x,z,rad,null,ac.pos.y),k=ac.wallK||={x:1e9,z:0,t:0,l:[]};
+    if(Math.abs(k.x-x)+Math.abs(k.z-z)>1.5||w.frameN-k.t>40){k.x=x;k.z=z;k.t=w.frameN;k.l=w.life.boxes(x,z);}
+    let X=r.moved?r.x:x,Z=r.moved?r.z:z;
+    for(const b of k.l){const o=boxPush(X,Z,rad,b,ac.pos.y);if(o&&Math.hypot(o.x-X,o.z-Z)<.75){X=o.x;Z=o.z;}}
+    if(X!==x||Z!==z){const q=w.bi.resolve(X,Z,rad*.8,null,ac.pos.y);X=q.x;Z=q.z;}
+    if(w.bi.inside(X,Z)){if(ac.dry&&Math.hypot(ac.dry.x-X,ac.dry.z-Z)<3){X=ac.dry.x;Z=ac.dry.z;}}else{const D=ac.dry||={x:0,z:0};D.x=X;D.z=Z;}   /* squeezed between a car and a wall: back to where there was room */
+    if(X!==x||Z!==z){ac.pos.x+=X-x;ac.pos.z+=Z-z;if(w.a.phys?.ready)w.a.phys.teleport(ac);}
+  }
   // Ragdolls, drops and crates must meet the street beneath them, including
   // on hillsides. Refresh on a snapped grid only when the player or tile changes.
   keepFloor(){
@@ -139,6 +153,7 @@ export class WorldRig {
         if(snap && P?.ready)P.teleport(ac);
       }
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
+      this.walls(ac);
     }
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;

@@ -15,6 +15,8 @@ export const held = (d, off, aiming) => aiming && d < 8 && Math.abs(off) < .16 +
 const PI = Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const PLEAD = ['Okay, okay! Take what you want.', 'Please. There is nothing worth that.', 'I did not see your face. I am looking at the floor.'], RUN = ['Help! Somebody is in my house!', 'I am going, I am going!'], DOOR = ['Police! Open the door!', 'Police! We know you are in there!', 'This is the police. Come out with your hands up.'];
 
+/* does this knock keep them down? */
+export const outcold = (falls, hp, max = 100) => falls >= 2 || hp < max * .45;
 export class Household {
   constructor(indoors) { this.i = indoors; this.w = indoors.w; this.torch = null; this.dir = new THREE.Vector3(); this.stats = { froze: 0, fled: 0, called: 0, raids: 0 }; }
   get armed() { const b = this.w.brawl; return !!b && b.weapon !== 'fists' && b.weapon !== 'spray'; }
@@ -55,7 +57,7 @@ export class Household {
     const I = this.i, H = I.H, w = this.w, me = w.walker, b = w.brawl, aiming = this.armed && (b.aiming || b.stance > 0), yaw = b?.camYaw() || 0; this.beam(dt);
     if (H.siren !== undefined && !H.stopped && H.siren <= 0) this.known('alarm'); if (H.known) H.known += dt;
     for (const q of [...I.people]) {
-      const ac = q.ac; if (!ac || ac.hp <= 0) { if (ac) this.thaw(q); continue; } if (q.fights || q.role === 'cop') this.lead(q);
+      const ac = q.ac; if (ac) this.falls(q); if (!ac || ac.hp <= 0) { if (ac) this.thaw(q); continue; } if (q.fights || q.role === 'cop') this.lead(q);
       if (H.I.bank || q.role || q.desk) continue; const dx = q.x - me.x, dz = q.z - me.z, d = Math.hypot(dx, dz), on = q.l === I.L && held(d, wrap(Math.atan2(dx, dz) - yaw), aiming) && !I.blocked(q, u, v);
       if (on && !q.asleep && q.does !== 'freeze' && !q.climb) { q.gun = (q.gun || 0) + dt; if (q.gun > .55) { if (!q.up) { q.up = .001; q.lives = true; } if (reaction(q.seed + 7, q.brave, true) === 'freeze') this.freeze(q); else q.gun = -6; } }
       if (q.does === 'freeze') { if (ac.fall) { this.thaw(q); q.does = 'call'; q.up = .001; continue; } ac.intent.mx = ac.intent.mz = 0; q.cold = on || d < 2.4 && q.l === I.L ? 0 : (q.cold || 0) + dt; if (q.cold > LETGO) { this.thaw(q); q.does = 'flee'; } }
@@ -65,6 +67,14 @@ export class Household {
     this.raid(dt);
   }
   told() { const w = this.w, me = w.walker; this.stats.called++; this.known('phone'); w.brawl.report('theft', me.x, me.z, 1.5, 70, 30); }
+
+  /* knocked down twice, or once when badly hurt already, and they stay down: no getting up again and again */
+  falls(q) {
+    const ac = q.ac, down = !!ac.fall || ac.state === 'down'; if (down && !q.fell && ac.hp > 0 && !q.role && !q.desk && !this.i.H.I.bank) { q.falls = (q.falls || 0) + 1; if (outcold(q.falls, ac.hp, ac.maxHp || 100)) { ac.hp = 0; ac.state = 'dead'; if (ac.fall) ac.fall.dead = true; ac.brain = null; } } q.fell = down;
+    if (ac.hp <= 0 && !q.role) { const [u, v] = toHome(this.i.H, ac.pos.x + this.w.origin.x, ac.pos.z + this.w.origin.z), L = this.i.log(this.i.H.I.id), O = L.out ||= {}, had = O[q.seed]; O[q.seed] = [+u.toFixed(2), +v.toFixed(2), q.l, had?.[3] || 0]; if (!had) { this.w.say('Out cold. They are not getting up for a while', 2800); this.w.life.daily.errands.dropped({ kind: 'ped', seed: q.seed, x: ac.pos.x + this.w.origin.x, z: ac.pos.z + this.w.origin.z }, this.i.H.base + q.l * RISE + .01); } }
+  }
+  /* you come back the same day: whoever you left on the floor is still on the floor */
+  lying(H, l) { const O = this.i.log(H.I.id).out; if (!O) return; for (const [seed, [u, v, L]] of Object.entries(O)) if (L === l && !this.i.people.some(q => String(q.seed) === seed)) { const q = this.i.body(l, +seed, { x: u, z: v, yaw: h1(+seed % 99991, 5, 671) * 6.28 }); q.done = q.fell = true; q.up = 1; q.ac.hp = 0; q.ac.state = 'dead'; q.ac.stateT = 60; } }
 
   /* ---- the police at the door ---- */
   raid(dt) {
