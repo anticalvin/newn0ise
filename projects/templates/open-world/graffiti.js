@@ -117,11 +117,16 @@ export class Graffiti {
   }
   /* the atlas is painted a few cells a frame, so arriving in a city never waits for it */
   paintAtlas(n = 2) { if (!this.mat || this.next >= CELLS) return; const x = this.cx; for (; n-- && this.next < CELLS; this.next++) { x.save(); x.translate((this.next % COLS) * CW, Math.floor(this.next / COLS) * CH); x.beginPath(); x.rect(0, 0, CW, CH); x.clip(); cell(x, this.next); x.restore(); } if (this.next >= CELLS) { for (let i = 0; i < CELLS; i++) { x.save(); x.translate((i % COLS) * CW, Math.floor(i / COLS) * CH); wear(x, i); x.restore(); } this.tex.needsUpdate = true; for (const m of this.sets.values()) m.visible = true; } }
-  build(t, H) {
-    if (this.sets.has(t.key)) return; const w = this.w, bush = t.data.country && !t.data.town, l = [...bush ? [] : walls({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id)), ...roadside(t.decks, bush ? .14 : .8), ...bush ? [] : yardWalls(w.stage?.sets.get(t.key)?.L.items || [])]; if (!l.length) return; this.mats();
+  get done() { return this.next >= CELLS; }
+  /* on buildings and on the road's own concrete: stands as long as they do (wallart.js) */
+  wall(t, H) { const w = this.w, bush = t.data.country && !t.data.town; return this.mesh([...bush ? [] : walls({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id)), ...roadside(t.decks, bush ? .14 : .8)]); }
+  /* on garden walls, which come and go with the street */
+  build(t) { if (this.sets.has(t.key) || t.data.country && !t.data.town) return; const m = this.mesh(yardWalls(this.w.stage?.sets.get(t.key)?.L.items || [])); if (!m) return; t.props.add(m); this.sets.set(t.key, m); }
+  mesh(l) {
+    if (!l.length) return null; this.mats();
     const p = [], n = [], u = [], ix = []; for (const [x, y, z, yaw, W, h, c0] of l) { const c = vary(c0, h1(Math.round(x * 5), Math.round(z * 5), 341)), q = p.length / 3, ax = Math.cos(yaw) * W / 2, az = -Math.sin(yaw) * W / 2, u0 = (c % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(c / COLS) / ROWS, v0 = v1 - 1 / ROWS; p.push(x - ax, y, z - az, x + ax, y, z + az, x + ax, y + h, z + az, x - ax, y + h, z - az); for (let k = 0; k < 4; k++) n.push(Math.sin(yaw), 0, Math.cos(yaw)); u.push(u0, v0, u1, v0, u1, v1, u0, v1); ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, this.mat); m.name = 'graffiti'; m.receiveShadow = true; m.renderOrder = 1; m.visible = this.next >= CELLS; m.userData.shared = true; m.userData.count = l.length; t.props.add(m); this.sets.set(t.key, m);
+    const m = new THREE.Mesh(g, this.mat); m.name = 'graffiti'; m.receiveShadow = true; m.renderOrder = 1; m.visible = this.next >= CELLS; m.userData.shared = true; m.userData.count = l.length; return m;
   }
   drop(t) { const m = this.sets.get(t.key); if (m) { m.geometry.dispose(); this.sets.delete(t.key); } }
   // ---------- the can in your hand ----------

@@ -75,7 +75,7 @@ import { propModels } from '../../../src/core/propmodels.js';
 import { boxPush } from './solid.js';
 import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
-import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { Ball } from './ball.js';
+import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { WallArt } from './wallart.js'; import { Ball } from './ball.js';
 import { fillSteps, joinEdge } from './infill.js';
 import { Smash } from './smash.js';
 import { Glass } from './glass.js';
@@ -173,7 +173,7 @@ export class GeoWorld {
     this.stride = new Stride(); this.walker = new Walker(); this.walker.onLand = v => this.landed(v); this.walker.onGrip = () => { this.a.fx?.play?.('step', .5); this.a.hap?.(); if (!this.climbed) { this.climbed = true; this.say('Forward climbs · jump leaps · back and jump lets go', 4500); } }; this.bumps = new Contact(this); this.car = new Car(); this.group.add(this.car.root);
     this.launch=new Launch(this.group); this.venues=new Venues(this); this.radio=new Radio(this); this.streetlife=new StreetLife(this);
     this.grainU = { uOrg: GROUND.uOrg }; loadSurfaces();
-    this.sitting = new Sitting(this); this.graffiti = new Graffiti(this); this.papers = new Papers(this); this.ball = new Ball(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.travel=new Travel(this); this.roofs=new Roofs(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.hug = new Hug(this); this.trespass = new Trespass(this); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
+    this.sitting = new Sitting(this); this.graffiti = new Graffiti(this); this.papers = new Papers(this); this.art = new WallArt(this); this.ball = new Ball(this); this.nightDrive=new NightDrive(this.group,this.car); this.homes=new Homes(this,new URL('data/world/za/',document.baseURI).href); this.indoors=new Indoors(this); this.flow=new Flow(this); this.ko=new Knockout(this); this.aim=new Aim(this); this.travel=new Travel(this); this.roofs=new Roofs(this); this.driving = false; this.heightGen = 0; this.flora = new Flora(); this.grass = new GrassField(); this.blades = new GrassField(104, .26, true); this.group.add(this.grass.mesh, this.blades.mesh); this.pylons = new Pylons(this); this.group.add(this.pylons.group); this.places = new Places(); this.hug = new Hug(this); this.trespass = new Trespass(this); this.brawl = new Brawl(this); this.ramps = new Ramps(this); this.rig = new WorldRig(this); this.land = new Country(); this.wilds = new Wilds(this);   // heightGen is bumped whenever heightAt's answer can change (tile or wilds chunk loaded/unloaded), so height caches know they are stale
     this.tiles = new Map(); this.origin = { x: 0, z: 0 }; this.frame = null; this.region = null; this.regionKey = null; this.tileList = [];
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
@@ -539,7 +539,7 @@ export class GeoWorld {
     const o = e.a === n ? e.b : e.a, L = Math.hypot(o.x - n.x, o.z - n.z), ux = (o.x - n.x) / L, uz = (o.z - n.z) / L;
     const d = Math.min(28, L * 0.85); return { edge: e, x: n.x + ux * d, z: n.z + uz * d, hx: -ux, hz: -uz };
   }
-  unloadAll() { this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
+  unloadAll() { this.ball?.clear(); this.crash?.clear(); this.trains?.clear(); this.graffiti?.clear(); this.papers?.clear(); this.art?.clear(); this.stage?.clear(); this.trespass.clear(); this.smash?.d.clear(); this.cover?.clear(); this.lives?.clear(); this.clutter?.clear(); this.cape.clear();this.horizon?.dispose(); this.horizon=null; this.sunField?.dispose(); this.sunField=null; for (const k of [...this.tiles.keys()]) this.unloadTile(k); this.group.remove(this.sim.group); this.sim.dispose(); }
 
   // ---------- the nearest store becomes the one accessible interior (LOD 3) ----------
   // Cache eligible footprints with their tile. Only one fitted interior is live.
@@ -777,6 +777,7 @@ export class GeoWorld {
     if (t.sky) t.sky.visible = next === 'far';
     if (next === 'near' && !t.props) { if (t.street) this.addProps(t); }   // before that the bridges are not built, and lamps would be placed through them; the finished tile comes back here
     else if (next !== 'near' && t.props) this.dropProps(t);
+    if (next === 'far') this.art.drop(t); else if (t.street && this.surfaceOn && this.clutterOn !== false && !this.art.sets.has(t.key)) { const T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T)); (t.later ||= []).push(this.art.hang(t, H, (x, z) => this.pavement(clamp(x, 0, T) + t.ox, clamp(z, 0, T) + t.oz, H(x, z)))); }
     // ground clutter (flora.js): full density near, trees and rocks only in the mid ring, nothing far away
     const fd = next === 'near' ? 1 : next === 'mid' ? 0.5 : 0;
     if (fd !== (t.floraD || 0)) { if (!fd) { this.flora.drop(t.flora); t.flora = null; } t.floraD = fd;   // the old plants stand until the new ones are ready
@@ -829,7 +830,7 @@ export class GeoWorld {
     if (t.abort && t.state === 'loading') { t.abort.abort(); this.surface.removeTile(k); return; }
     // Reclaim only dormant procedural actors. Edited actors and live travellers survive.
     for(const [id,a] of this.sim.actors)if(a.tile===k && a.tier==='far' && !id.startsWith('edit#'))this.sim.actors.delete(id);
-    this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.flora.drop(t.flora); t.flora = null;
+    this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.art.drop(t); this.flora.drop(t.flora); t.flora = null;
     t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose();
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); t.iconMats?.forEach(m=>m.dispose()); }
     this.stats.unloaded++;
@@ -923,7 +924,7 @@ export class GeoWorld {
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;
     this.frameN = (this.frameN || 0) + 1; this.runJobs();
-    const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, dt);
+    const fade = [...this.tiles.values()]; for (const t of fade) if (t.mats.length) fadeIn(t.mats, dt); this.art.update(dt);
     if (this.ready) {
       this.t.stream += dt; if (this.t.stream > 0.25) { this.t.stream = 0; this.stream(); this.storeTick(); }
       const yaw = c.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); let mvx = fx * inp.mz + rx * inp.mx, mvz = fz * inp.mz + rz * inp.mx;

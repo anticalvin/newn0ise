@@ -53,15 +53,22 @@ export class Papers {
     if (this.mat) return; const tex = this.tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; this.mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, vertexColors: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.load = Promise.all([fetch('assets/world/papers.json').then(r => r.ok ? r.json() : Promise.reject(Error('papers ' + r.status))), new THREE.ImageLoader().loadAsync('assets/world/papers.webp')]).then(([j, i]) => { this.cells = j.cells; tex.image = i; tex.needsUpdate = true; }).catch(e => console.warn('posters', e));
   }
+  get soft() { const s = this.w.surface; return t => (x, z) => { const c = s?.classAt?.(x + t.ox, z + t.oz); return c == null || c === 0 || c === 4 || c === 5 || c === 8 || c === 9; }; }
+  on(t, H) { const w = this.w; return papers({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id), this.soft(t), this.cells); }
+  /* posters and murals on buildings: they stay as long as the wall does (wallart.js) */
+  wall(t, H) { return t.data.country && !t.data.town ? null : this.mesh(this.on(t, H).filter(q => !q[9])); }
+  /* litter, and paper on garden walls: these go with the street */
   build(t, H) {
     if (this.sets.has(t.key) || t.data.country && !t.data.town) return; this.mats(); if (!this.cells) { this.load.then(() => { if (this.cells && this.w.tiles.get(t.key) === t && t.props) this.build(t, H); }); return; }
-    const w = this.w, surf = w.surface, soft = (x, z) => { const c = surf?.classAt?.(x + t.ox, z + t.oz); return c == null || c === 0 || c === 4 || c === 5 || c === 8 || c === 9; }, l = papers({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id), soft, this.cells); l.push(...hoardings(t.data, w.stage?.sets.get(t.key)?.L.items || [], H, (x, z) => { const c = surf?.classAt?.(x + t.ox, z + t.oz); return c === 4 || c === 6 || c === 8 || c === 9; }, this.cells)); if (!l.length) return;
-    const p = [], n = [], u = [], k = [], ix = []; for (const [x, y, z, yaw, W, h, c, tilt, tint, flat] of l) {
+    const w = this.w, surf = w.surface, l = this.on(t, H).filter(q => q[9]); l.push(...hoardings(t.data, w.stage?.sets.get(t.key)?.L.items || [], H, (x, z) => { const c = surf?.classAt?.(x + t.ox, z + t.oz); return c === 4 || c === 6 || c === 8 || c === 9; }, this.cells)); const m = this.mesh(l); if (!m) return; t.props.add(m); this.sets.set(t.key, m);
+  }
+  mesh(l) {
+    if (!l.length) return null; const p = [], n = [], u = [], k = [], ix = []; for (const [x, y, z, yaw, W, h, c, tilt, tint, flat] of l) {
       const q = p.length / 3, [, u0, v0, u1, v1] = this.cells[c]; if (flat) for (const g of flat) p.push(...g); else { const cx = Math.cos(yaw), cz = -Math.sin(yaw), a = Math.cos(tilt), b = Math.sin(tilt); for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const s = (e * a * W - f * b * h) / 2, v = (e * b * W + f * a * h) / 2; p.push(x + cx * s, y + h / 2 + v, z + cz * s); } }
       const N = flat ? [0, 1, 0] : [Math.sin(yaw), 0, Math.cos(yaw)]; for (let i = 0; i < 4; i++) { n.push(...N); k.push(...TINT[tint]); } u.push(u0, v0, u1, v0, u1, v1, u0, v1); ix.push(q, q + 1, q + 2, q, q + 2, q + 3);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(k, 3)); g.setIndex(ix); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, this.mat); m.name = 'papers'; m.receiveShadow = true; m.renderOrder = .5; m.userData.shared = true; m.userData.count = l.length; t.props.add(m); this.sets.set(t.key, m);
+    const m = new THREE.Mesh(g, this.mat); m.name = 'papers'; m.receiveShadow = true; m.renderOrder = .5; m.userData.shared = true; m.userData.count = l.length; return m;
   }
   drop(t) { const m = this.sets.get(t.key); if (m) { m.geometry.dispose(); this.sets.delete(t.key); } }
   clear() { for (const m of this.sets.values()) m.geometry.dispose(); this.sets.clear(); }
