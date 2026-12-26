@@ -321,7 +321,7 @@ export class Sim {
     return out;
   }
   /* someone with a place of their own (streetlife.js) stays there; fright sends them off along the nearest street, from where they stood */
-  leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = Math.max(-7, Math.min(7, x - a.x)); a.oz = Math.max(-7, Math.min(7, z - a.z)); this.place(a); }
+  leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = x - a.x; a.oz = z - a.z; this.place(a); }
   /* round the cars that stand on the pavement, and yours */
   around(a, yaw) {
     if (!this.carsNear || a.tier === 'far') return; const k = a.carK ||= { x: 1e9, z: 0, t: 0, l: [] }; if (Math.abs(k.x - a.x) + Math.abs(k.z - a.z) > 2.5 || this.time - k.t > 4) { k.x = a.x; k.z = a.z; k.t = this.time; k.l = this.carsNear(a.x, a.z); }
@@ -346,8 +346,8 @@ export class Sim {
   shove(a, dt) {
     const k = Math.exp(-6 * dt); a.ox = (a.ox || 0) + (a.vx || 0) * dt; a.oz = (a.oz || 0) + (a.vz || 0) * dt; a.vx = (a.vx || 0) * k; a.vz = (a.vz || 0) * k;
     if (Math.abs(a.vx) < 0.05 && Math.abs(a.vz) < 0.05) a.vx = a.vz = 0;
-    if (!(a.down > this.time) && !a.vx && !a.vz) { const r = Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r; if (a.twist) { a.twist *= r; if (Math.abs(a.twist) < .01) a.twist = 0; } if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
-    const m = Math.hypot(a.ox, a.oz); if (m > 7) { a.ox *= 7 / m; a.oz *= 7 / m; }
+    if (!(a.down > this.time) && !a.vx && !a.vz) { const far = Math.hypot(a.ox, a.oz), r = a.kind === 'ped' ? Math.max(0, 1 - Math.min(.9 * far, a.panic > this.time ? 2.2 : .8) * dt / (far || 1)) : Math.exp(-0.9 * dt); a.ox *= r; a.oz *= r;   /* a person walks back to their line; they used to glide back at up to 6 m/s */ if (a.twist) { a.twist *= r; if (Math.abs(a.twist) < .01) a.twist = 0; } if (Math.abs(a.ox) < 0.01) a.ox = 0; if (Math.abs(a.oz) < 0.01) a.oz = 0; }
+    const m = Math.hypot(a.ox, a.oz); const most = a.kind === 'ped' ? 16 : 7; if (m > most) { a.ox *= most / m; a.oz *= most / m; }
   }
   update(dt, fx, fz) {
     this.fx = fx; this.fz = fz; this.time += dt; this.events.tick(dt); const S = this.stats; S.near = S.medium = S.far = S.cars = S.peds = 0;

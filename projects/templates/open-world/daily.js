@@ -11,6 +11,7 @@ import { GOODS, stock } from './goods.js';
 import { FOOD, DRINK, OUTFITS, PETROL, SIGHT, PROVINCE, provinceOf, menu, spaza, tank, burn, sightNote, kindName, famous, wake } from './daily-rules.js';
 
 /* the forecourt's concrete: flat, with its edges eased into the ground so a car rolls on */
+const CUTS = { fade: 'short03', crop: 'short02', shave: 'none' };
 const V = new THREE.Vector3(), V2 = new THREE.Vector3(), STAY = 420, mats = new Map();
 const mat = (c, r = 0.75) => { const k = c + '/' + r; return mats.get(k) || mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: r })).get(k); };
 /* one thing you can hold. Its parts are ordered so that each bite takes the next one away. */
@@ -31,7 +32,7 @@ export function foodMesh(name) {
 
 const oclock = h => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round(h % 1 * 60)).padStart(2, '0');
 export class Daily {
-  constructor(life) { this.tables = {}; this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); this.law = new Custody(this); this.errands = new Errands(this); }
+  constructor(life) { this.tables = {}; this.l = life; this.w = life.w; this.held = null; this.bite = 0; this.pump = null; this.places = []; this.slow = 0; this.last = null; this.warned = false; this.own = new Belongings(this); this.law = new Custody(this); this.errands = new Errands(this); if (this.w.a) this.w.a.myLook = look => { try { return this.whole(look); } catch (e) { console.warn('own clothes', e.message); return null; } }; }
   get me() { const m = this.l.data.me ||= {}; if (!m.goods && !m.fridge) m.fridge = ['Milk tart', 'Naartjie', 'Cold drink']; if (m.fuel == null || !m.seen) { m.fuel ??= 0.62; m.outfit ??= -1; m.seen ||= {}; m.nights ??= 0; } return m; }
   get goods() { return this.own.g; }
   prov() { const p = this.w.latLon(); return provinceOf(p.lat, p.lon); }
@@ -141,12 +142,18 @@ export class Daily {
   async wear(i, quiet) {
     const o = OUTFITS[i]; this.w.play.close(); if (!o) return; this.me.outfit = i; this.goods.takeOff(); this.l.save(); return this.style(o[0], this.cut(i), this.me.tint?.[i] || o[2], quiet);
   }
+  /* the first body of the day is made with your own clothes and hair already on it. They used to be put on one after the other, so you changed in front of everybody. */
+  whole(look) {
+    const L = structuredClone(look), m = this.me, on = this.goods.in('worn')[0], G = on && GOODS[on.def], o = OUTFITS[m.outfit]; let fit = null; if (G?.[6]) fit = [G[6], '#' + G[4].toString(16).padStart(6, '0')]; else if (m.outfit >= 0 && o) fit = [this.cut(m.outfit), m.tint?.[m.outfit] || o[2]];
+    if (fit && L.suit) { this.put(L, ...fit); this.w.a.player?.character?.mats[0].color.set(fit[1]); } if (m.hair && L.hair && CUTS[m.hair]) { L.hair = { ...L.hair, style: CUTS[m.hair] }; } this.dressed = this.trimmed = this.own.dressed = true; return L;
+  }
+  put(base, pair, color) { return Object.assign(base, { suit: { ...base.suit, style: pair[base.base === 'female' ? 1 : 0], color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' }, ...(base.outer ? { outer: { ...base.outer, style: 'none' } } : null) }); }
   /* the same clothes on a changed body (gym.js) */
   /* a haircut: a new head of hair on the same person, kept for next time. True when it worked. */
-  async hair(v) { const T = this.w.a.bchars?.userT, L = T?.look; if (!L?.hair) return false; const style = { fade: 'short03', crop: 'short02', shave: 'none' }[v]; if (!style) return false; await this.shape({ hair: { ...L.hair, style } }); const ok = this.w.a.bchars.userT !== T; if (ok) { this.me.hair = v; this.l.save(); } return ok; }
+  async hair(v) { const T = this.w.a.bchars?.userT, L = T?.look; if (!L?.hair) return false; const style = CUTS[v]; if (!style) return false; await this.shape({ hair: { ...L.hair, style } }); const ok = this.w.a.bchars.userT !== T; if (ok) { this.me.hair = v; this.l.save(); } return ok; }
   async shape(s) { const bc = this.w.a.bchars, P = this.w.a.player; if (!bc?.h || bc.busy || bc.building || !bc.userT?.look) return; const look = { ...structuredClone(bc.userT.look), ...s }; bc.building = true; try { const T = await bc.makeTemplate(look, 'you'); bc.userT = T; bc.swap(P, T, true); } catch (e) { console.warn('shape', e.message); } finally { bc.building = false; } }
   async style(name, pair, color, quiet) {
-    const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; const f = base.base === 'female', style = pair[f ? 1 : 0]; Object.assign(base, { suit: { ...base.suit, style, color }, top: { ...base.top, style: 'none' }, bottom: { ...base.bottom, style: 'none' } });
+    const w = this.w, bc = w.a.bchars, P = w.a.player; P.character.mats[0].color.set(color); if (!bc?.h || bc.busy) return; const base = structuredClone(bc.userT?.look || {}); if (!base.suit) return; this.put(base, pair, color);
     if (bc.building) { setTimeout(() => this.style(name, pair, color, quiet), 900); return; } bc.building = true; try { const T = await bc.makeTemplate(base, 'you'); bc.userT = T; bc.swap(P, T, true); if (!quiet) w.say(name, 1800); } catch (e) { console.warn('outfit', e.message); } finally { bc.building = false; }
   }
   act(a) {

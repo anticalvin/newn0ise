@@ -43,9 +43,11 @@ export async function dressed(root, ms = 12000) {
   let bare = 0; for (const m of mats) for (const k of MAPS) if (!drawn(m[k])) { m[k] = null; if (k === 'map' || k === 'alphaMap') { m.alphaTest = 0; m.alphaToCoverage = false; m.transparent = false; } m.needsUpdate = true; bare++; } return bare;
 }
 
+const bald = look => !!look.head?.style && look.head.style !== 'none';   // under a hat no hair is loaded
 /** What this look should be wearing and is not. A garment whose file failed to load is left out without a word, and the body under it would be worn by everybody who gets this look. */
 export function missing(root, look) {
   const on = new Set(); root.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') on.add(n.name); }); const whole = look.suit?.style && look.suit.style !== 'none';
+  const hair = look.hair?.style; if (hair && hair !== 'none' && !hair.startsWith('g:') && !bald(look)) { let has = false; root.traverse(n => { if (n.isMesh && n.userData.kind === 'hair') has = true; }); if (!has) return ['hair ' + hair]; }
   return (whole ? ['suit'] : ['top', 'bottom']).map(k => look[k]?.style).filter(id => id && id !== 'none' && !on.has(id));
 }
 
@@ -68,7 +70,7 @@ export class BuilderChars {
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
   makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
   async makeNow(look, name) {
-    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); for (let i = 0; name.startsWith('npc') && missing(h.root, look).length; i++) { if (i > 2) throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
     h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
   }
@@ -79,7 +81,7 @@ export class BuilderChars {
   }
   userLook() { try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
   async buildUser() {
-    const look = this.userLook(); this.userSent = !!look; const l = look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
+    const look = this.userLook(); this.userSent = !!look; const l = this.a.myLook?.(look || makeLook(0, 3)) || look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
     this.userT && this.attach(this.a.player, this.userT, true);
   }
   /* a new body is made ready out of sight and put on in one go; until then the person keeps the figure they had */

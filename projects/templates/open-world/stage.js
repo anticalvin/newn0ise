@@ -309,7 +309,7 @@ export class Stage {
     if ((this.t += dt) < .05 || !this.kit.ok) return; this.t = 0; const f = this.w.focus(); let cells = 0, next = null, nd = 1e9;
     for (const S of this.sets.values()) for (const c of S.cells.values()) { const h = c.half, d = Math.hypot(Math.max(0, Math.abs(f.x - c.x - S.t.ox) - h), Math.max(0, Math.abs(f.z - c.z - S.t.oz) - h)), full = d < c.near, far = d < c.far;
       if ((full && !c.fullM || far && !full && !c.farM) && d < nd) { nd = d; next = [S, c, !full]; } if (d > c.near + 40) this.free(c, 'fullM'); if (d > c.far + 80) this.free(c, 'farM');
-      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) this.build(...next);   /* one a turn, the nearest first */
+      if (c.fullM) c.fullM.visible = full || !c.farM && far; if (c.farM) c.farM.visible = far && !(full && c.fullM); if (c.fullM || c.farM) cells++; } if (next) { const t0 = performance.now(); this.build(...next); if (performance.now() - t0 < 1.5) this.t = .05; }   /* the nearest first; quick ones follow each other frame by frame, so a street fills in before you get there */
     this.stats.cells = cells;
   }
   drop(t) { const S = this.sets.get(t.key); if (!S) return; this.sets.delete(t.key); for (const c of S.cells.values()) { this.free(c, 'fullM'); this.free(c, 'farM'); } S.strips?.geometry.dispose(); S.group.getObjectByName('fires')?.geometry.dispose(); S.group.removeFromParent(); this.count(); }

@@ -440,7 +440,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
   function dropMesh(k){const m=meshes[k];if(m){m.removeFromParent();m.geometry.dispose();meshes[k]=null;}}
   /* public: (re)build from the character state. Cheap no-op when nothing relevant changed. */
   /* settled: resolves once every build asked for so far is on the head */
-  async function settled(){await update();while(busy)await new Promise(r=>setTimeout(r,20));}
+  async function settled(force){await update();while(busy)await new Promise(r=>setTimeout(r,20));if(force&&last.sig!==JSON.stringify([H.S.hair||{},H.S.beard||{style:'none'},H.measure&&H.measure.version,H.S.seed]))return settled();}
   async function update(force){
     const S=H.S,hs=S.hair||{},bs=S.beard||{style:'none'};
     const sig=JSON.stringify([hs,bs,H.measure&&H.measure.version,S.seed]);
@@ -450,7 +450,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       const hsig=JSON.stringify([hs,H.measure&&H.measure.version,S.seed]),bsig=JSON.stringify([bs,H.measure&&H.measure.version,S.seed]);
       if(force||hsig!==last.h){last.h=hsig;
         const id=isGroom(hs.style)?hs.style.slice(2):null;
-        if(!id){dropMesh('hair');dropMesh('cap');}else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});if(m){dropMesh('hair');dropMesh('cap');meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
+        if(!id){dropMesh('hair');dropMesh('cap');}else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});dropMesh('hair');dropMesh('cap');if(m){meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
       if(force||bsig!==last.b){last.b=bsig;
         const id=isBeard(bs.style)?bs.style.slice(2):null;
         if(!id)dropMesh('beard');else{const m=await make('beard',{...BEARD_BY_ID[id]},{...bs,seed:S.seed||1,tier:H.portrait.tier});if(m){dropMesh('beard');meshes.beard=m;H.root.add(m);}}}
