@@ -11,7 +11,7 @@ import { Extras } from './extras.js';
 import { Roofs, pose as holdWall } from './climb.js';
 import { makeLook } from '../../../src/core/builderchars.js';
 import { Lakes } from './lakes.js';
-import { Contact } from './contact.js';
+import { Contact, past } from './contact.js';
 import { lightCars } from './carfinish.js';
 import {board,finishDoor,poseDoor} from './boarding.js';
 import {frontages,yards} from './yards.js';
@@ -855,6 +855,11 @@ export class GeoWorld {
       if (rec && y < this.groundAt(x + ox, z + oz) + (rec.b.h || 10) + (rec.b.rs === 'gabled' ? rec.b.rh || 2.4 : .6)) { const g = Math.max(Math.min(.1, 1.2 / (len || 1)), f - (len / M + .5) / (len || 1)); pos.set(target.x + (pos.x - target.x) * g, target.y + (pos.y - target.y) * g, target.z + (pos.z - target.z) * g); this.stats.boomHits = (this.stats.boomHits || 0) + 1; return; }
     }
   }
+  /* somebody between you and the camera: it eases in past them, and out again when they have gone */
+  bystand(eye, pos, dt) {
+    let want = 1; if (!this.driving && !this.tour.mode && !this.launch.root.visible && !this.home) { const ox = this.origin.x, oz = this.origin.z, l = this.byst ||= []; l.length = 0; for (const a of this.sim.actors.values()) if (a.kind === 'ped' && a.tier === 'near' && !a.gone && !a.dead && !(a.down > this.sim.time) && Math.abs(a.x - ox - eye.x) < 8 && Math.abs(a.z - oz - eye.z) < 8) l.push({ x: a.x - ox, z: a.z - oz, y: this.actorFloor(a.x, a.z, a) }); if (l.length) want = past(eye.x, eye.y, eye.z, pos.x, pos.y, pos.z, l); }
+    const k = this.byK ?? 1; this.byK = k + (want - k) * (1 - Math.exp(-(want < k ? 9 : 2.6) * dt)); if (this.byK < .995) pos.lerpVectors(eye, pos, this.byK);
+  }
   /* The + menu in the world: everything lands on the street in front of you, not on Core's island. */
   spawnItem(what, dist = 6) {
     if (!this.ready || this.god) return { ok: false, msg: 'Walk somewhere first. The world is still loading.' };
@@ -1018,7 +1023,7 @@ export class GeoWorld {
     if (this.driving) c.dist = Math.min(11, Math.max(6.4, c.dist)); if (this.tour.mode === 'plane') c.dist = Math.max(this.tour.item ? this.tour.item.c.dist * .6 : 16,c.dist); else if (!this.driving && !this.god && c.dist > (this.launch.root.visible ? 34 : 14)) c.dist = this.launch.root.visible ? 34 : 14;
     const cp = Math.cos(c.pitch), cam = a.camera; const V = this.driving || this.god ? { side: 0, up: 0, zoom: 0 } : this.view, eye = (this.eye ||= new THREE.Vector3()).set(c.target.x + V.side * Math.cos(c.yaw), c.target.y + V.up, c.target.z - V.side * Math.sin(c.yaw)); cam.position.set(eye.x + Math.sin(c.yaw) * cp * dist, eye.y + Math.sin(c.pitch) * dist, eye.z + Math.cos(c.yaw) * cp * dist);
     const shop = !this.home && !this.driving && !this.god && !this.tour.mode && (!!this.life.stalls.inside(w.x, w.z, true) || !!this.stage?.room(w.x, w.z)); if (shop !== !!this.inShop) { this.inShop = shop; cam.near = shop ? .06 : .4; cam.updateProjectionMatrix(); if (!shop) a.character.root.visible = true; }   // a room this small is seen through your own eyes
-    if (!this.god && !this.inStore(1)) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); }
+    if (!this.god && !this.inStore(1)) { if (V.side > .05) this.boom(c.target, eye); this.boom(eye, cam.position); this.bystand(eye, cam.position, dt); }
     if(w.swimming || this.launch.root.visible){const sea=this.waterTop(cam.position.x+this.origin.x,cam.position.z+this.origin.z);cam.position.y=w.swimming&&w.dive>.6?Math.min(cam.position.y,sea-.25):Math.max(cam.position.y,sea+.45);}
     const fl = this.heightAt(cam.position.x + this.origin.x, cam.position.z + this.origin.z) + (w.dive > .6 ? .35 : 0.9); { const low = this.driving || this.god || this.tour.mode || w.swimming ? fl : fl - .6; if (cam.position.y < low) { if (eye.y > low + .1 && c.pitch < .1) cam.position.lerp(eye, clamp((low - cam.position.y) / (eye.y - cam.position.y), 0, .92)); else cam.position.y = Math.max(cam.position.y, low); } }   /* looking up from low down: come closer, never into the ground */
     cam.lookAt(eye); if (!this.god) { const f = (this.fov0 ||= cam.fov) - V.zoom + (this.flair?.zoom || 0) * 9 - (this.brawl?.down.zoom || 0) * 7; if (Math.abs(cam.fov - f) > .02) { cam.fov = f; cam.updateProjectionMatrix(); } } this.aim.draw(this.reticle, this.brawl.def(this.brawl.weapon), cam.fov); if (this.god) this.godCam(); else if (cam.far !== 140000) { cam.far = 140000; cam.near = 0.4; cam.updateProjectionMatrix(); }

@@ -32,11 +32,12 @@ export function impact(car,a,origin){
   }
   return Math.max(0,closing);
 }
-export function respond(p,sp,yaw,time,brawl){
+/* by: who did it, when it was not you */
+export function respond(p,sp,yaw,time,brawl,by){
   p.hitT=time+1.5;p.panic=time+4;
   if(sp<6.5){p.stopT=time+.25;return;}
   const push=Math.min(3.4,sp*.21);
-  if(p.rig)brawl?.rigHit(p,{dmg:Math.min(38,sp*2.2),push,fell:sp>=12?1:0,soft:sp<12,yaw,kind:'prop'});
+  if(p.rig)brawl?.rigHit(p,{dmg:Math.min(38,sp*2.2),push,fell:sp>=12?1:0,soft:sp<12,yaw,kind:'prop',by});
   else if(sp<9){p.stopT=time+.65;}
   else{
     brawl?.fall(p,yaw,Math.min(4,1.5+sp/9));

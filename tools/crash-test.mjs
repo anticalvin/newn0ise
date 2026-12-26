@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-const { meet, bounce, slide, roll, finer, dent, harm } = await import('../projects/templates/open-world/crash.js');
+const { meet, bounce, slide, roll, finer, dent, harm, fault } = await import('../projects/templates/open-world/crash.js');
 const { Car } = await import('../projects/templates/open-world/vehicle.js');
 const car = o => ({ x: 0, z: 0, yaw: 0, W: 1.8, L: 4.4, m: 1400, vx: 0, vz: 0, w: 0, ...o }), P = l => [l.reduce((s, o) => s + o.m * o.vx, 0), l.reduce((s, o) => s + o.m * o.vz, 0)], E = l => l.reduce((s, o) => s + o.m * (o.vx ** 2 + o.vz ** 2) / 2 + o.m * (o.W ** 2 + o.L ** 2) / 12 * o.w ** 2 / 2, 0);
 test('boxes apart do not meet; overlapping ones give the way out', () => { assert.equal(meet(car(), car({ x: 1.9 })), null); const h = meet(car(), car({ z: 4.2 })); assert.ok(h.nz === 1 && Math.abs(h.depth - .2) < 1e-6); assert.ok(meet(car(), car({ x: 2.4, yaw: Math.PI / 2 }))); });
@@ -24,3 +24,5 @@ test('someone inside a car has four ways out, the nearest first, and each one le
   const { exits } = await import('../projects/templates/open-world/crash.js'); for (const yaw of [0, .7, 2.4, -1.9]) { const b = { x: 5, z: -3, yaw, W: 1.8, L: 4.2 }, x = 5 + Math.cos(yaw) * .6 + Math.sin(yaw) * .3, z = -3 - Math.sin(yaw) * .6 + Math.cos(yaw) * .3, o = exits(b, x, z);
     assert.equal(o.length, 4); assert.ok(Math.abs(o[0][2] - .6) < 1e-9); for (const [i, j, d] of o) { assert.ok(d >= o[0][2]); assert.equal(exits(b, x + i * (d + .01), z + j * (d + .01)), null); assert.ok(exits(b, x + i * (d - .01), z + j * (d - .01))); } assert.equal(exits(b, 5 + Math.cos(yaw) * 1.3, -3 - Math.sin(yaw) * 1.3), null); }
 });
+test('a crash is yours only when you drove into them', () => { const me = o => car(o), h = (a, b) => meet(a, b), f = (a, b) => fault(a, b, h(a, b));
+  assert.equal(f(me({ vz: 12 }), car({ z: 4.2 })), true, 'into a parked car'); assert.equal(f(me(), car({ z: -4.2, vz: 12 })), false, 'hit from behind at a robot'); assert.equal(f(me(), car({ z: 4.2, vz: -12 })), false, 'head on while standing'); assert.equal(f(me({ vz: 1.5 }), car({ z: 4.2, vz: -1 })), false, 'a nudge'); assert.equal(f(me({ vz: 14 }), car({ z: 4.2, vz: 6 })), true, 'into the back of a moving one'); });
