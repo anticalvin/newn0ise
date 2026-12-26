@@ -46812,9 +46812,1206 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "222-tygerberg",
+      "file": "packs/222-tygerberg.zip",
+      "source": "222-tygerberg.zip",
+      "description": "Tygerberg contour walks and nature interpretation",
+      "validation": "31 exact native, 153/153 actual probes; 24 strict and 7 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1572626,
+      "sha256": "3d3c47dd64f44edfaf412c64a6cea9a36b9612f225eded498831cb267a8d47b9",
+      "files": 142,
+      "glbCount": 31,
+      "glbs": [
+        {
+          "member": "sa-wave29-tygerberg/models/TG01-gentle-hill-contour-path-grade-strip.glb",
+          "sha256": "8405f3818efc039e60069e61afed41a59e776eead4f5702d921843e4c33f9f20",
+          "bytes": 28100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG02-steep-pedestrian-footpath-grade-strip.glb",
+          "sha256": "ff44e037b2999910b9d2d4033d5b5ca0bcc7e23b1c6718481e2e077fbbb8c1f7",
+          "bytes": 26660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG03-broad-gentle-learning-path-grade-strip.glb",
+          "sha256": "32fe4f8df65f752a624fc1ea2340f5ab56c00a20a58d770b314e37f899896736",
+          "bytes": 30264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG04-five-shallow-stone-edged-trail-steps.glb",
+          "sha256": "649b939da02c19dc7ff93c8c471264415acb1869682f6a3e691561592aa1afbd",
+          "bytes": 9320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG05-switchback-footpath-turning-landing-with-retaining-edge.glb",
+          "sha256": "cedbb95c7957b93543218f7a823612ed6bf42fb25c01d9f16a7b909ce7d17c05",
+          "bytes": 18016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG06-low-shale-retaining-wall-with-weathered-coping.glb",
+          "sha256": "df8e0a6bff1db69a562eb206046bbadffea1cbb572552fb9694cfebc91f338ad",
+          "bytes": 15844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG07-short-ridge-edge-stone-coping-with-timber-guard-visual.glb",
+          "sha256": "baa6cb3602990ee834ec6b2e214601f4d37559268ab57a979468a8855578f3cf",
+          "bytes": 20192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG08-timber-conservation-edge-rail-reusable-span.glb",
+          "sha256": "4171f106fa1c0db1eca010213664737b63c3f7c8556f42395517557544707a7d",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG09-shale-tread-stepping-stone-erosion-strip.glb",
+          "sha256": "eab83bba746be438d2cc53df5cf1584e24ed6b6b35ac447ceba33cdcf9ecd02e",
+          "bytes": 4316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG10-rest-bench-shale-feet-and-slatted-weathered-seat.glb",
+          "sha256": "d88561b3b5018dc680f36d206bc4d39616db6a83918a95a7c6714fa7c9f507e5",
+          "bytes": 8668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG11-pause-bay-with-stone-feet-seat-and-walking-apron.glb",
+          "sha256": "4372ef26a0f7f7bf713f7ef73daf6dbe58fafba88fc9ae9f3394a98d6ce97922",
+          "bytes": 10812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG12-angled-panorama-observation-table-original-map-marks.glb",
+          "sha256": "3b2c8398b7fce66a56c997036ee2d5213b081a6eaa48d5415002c39eb0c0ba89",
+          "bytes": 7192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG13-static-paired-public-viewing-eyepiece-silhouette.glb",
+          "sha256": "b242fa6ad29906acd22e142016c4c91839472106d262189ea542c7dfef629b59",
+          "bytes": 17852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG14-open-ridge-viewing-terrace-stone-base-timber-guard.glb",
+          "sha256": "b00990268c72cb3ccad7ca8119c0b3ae4b44f931f7243c8c9e607c94dacbb959",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG15-renosterveld-habitat-education-board.glb",
+          "sha256": "f51420e85658e5c8eb576621df012d2b9bb0a4e11e5f28da5f9fc0bf38e8a4ab",
+          "bytes": 116680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG16-daisy-family-nature-education-board.glb",
+          "sha256": "59cb3ee316d7d64fabe405816ac4379c0eca3825fa621a789137c17717767645",
+          "bytes": 74196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG17-bulb-plant-education-board.glb",
+          "sha256": "2b4a8f6339fa9876449c4de3597fdd9c5c065bf76172f06c68c507d4a63a5cee",
+          "bytes": 68532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG18-grassland-nature-education-board.glb",
+          "sha256": "cdadd80cca44181ed98578012a5d8a37f6d45bf29a3f0c8fe844677df35acaf0",
+          "bytes": 68868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG19-original-fictional-hill-contour-map-and-wayfinding-board.glb",
+          "sha256": "2be41c0b405f5a332378acdcfcef990ebc3a0c54521d6b70d65b94fa59bd43f9",
+          "bytes": 78744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG20-walking-only-small-directional-route-marker.glb",
+          "sha256": "36cb7b448c07836854c74e50ce1a9154fedc125aea719e353cdd7b32859c3690",
+          "bytes": 5420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG21-nature-centre-reading-shelf-with-assorted-field-books.glb",
+          "sha256": "6415bbb6e01cd6ad84388cce405903e53e3cde623eb4fb822c595a058bb0ce0a",
+          "bytes": 42188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG22-shallow-herbarium-style-display-drawer-cabinet-static.glb",
+          "sha256": "2f04f41571a1e7575a57fdd35620ecc9033aea7e673728f1a2a3c224a5337e6c",
+          "bytes": 12268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG23-field-education-specimen-illustration-display-table.glb",
+          "sha256": "454fb5bb2f01b0442cdd665c83bba613fd58aec2fe1ad8e390cfbe75e7074625",
+          "bytes": 18532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG24-open-field-notebook-with-original-ruled-sheet-and-pencil.glb",
+          "sha256": "7e744551a59f59653c67ee070e62420c641856dbc03e5a0a2e6d538ba619c4c4",
+          "bytes": 10060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG25-field-study-magnifier-on-illustrated-display-card.glb",
+          "sha256": "80558e3364c1b3e98fef540b65c354f8793aa1b11775648a79686dcb7ea3345f",
+          "bytes": 11084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG26-silver-grey-low-renosterveld-shrub-sculptural-clump.glb",
+          "sha256": "f94250984a0d4967e773dab7a38c35b2778f5c9e1e50e6ff35d7cf4f79c48c6c",
+          "bytes": 56884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG27-low-tufted-indigenous-grass-visual-sculpt.glb",
+          "sha256": "16a31a963c10fc80fe0a204f8021a37a244c73d2daaa9478e4686ed8c8505473",
+          "bytes": 34932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG28-yellow-daisy-like-seasonal-flower-visual-clump.glb",
+          "sha256": "5c7a460a33eb3eee6aac5331f8c5eeda47e5799871664298972da13f337c207a",
+          "bytes": 117508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG29-purple-bulb-flower-inspired-seasonal-sculpt.glb",
+          "sha256": "37bf175c2728ff5854f72d09c373a9e6a798d8b661247a5b864ba31ad3cc0b16",
+          "bytes": 88336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG30-fictional-tygerberg-grade-trail-and-interpretation-lookout-study.glb",
+          "sha256": "e48f9612e4c98d7ec0af930e020ce6c1bfb9a84bdc6fc0bca87cec6d0e8f9a9f",
+          "bytes": 2266920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-tygerberg/models/TG31-fictional-field-lesson-pavilion-garden-and-open-arrival-study.glb",
+          "sha256": "ba17966ef4b6eb64a1f08de9167b70d6832a696f20db635e7e341aa17d020f28",
+          "bytes": 439560,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "223-cape-community-farm",
+      "file": "packs/223-cape-community-farm.zip",
+      "source": "223-cape-community-farm.zip",
+      "description": "Cape Flats community micro-farm and gathering",
+      "validation": "29 exact native, 120/120 actual probes; 18 strict and 11 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1954549,
+      "sha256": "bf664059f8c367093017878e5eb982ec1be9b0621f4b329ad78c894e32911965",
+      "files": 134,
+      "glbCount": 29,
+      "glbs": [
+        {
+          "member": "sa-wave29-cape-farm/models/CF01-timber-cabbage-plot-mature.glb",
+          "sha256": "d88d93ec3556ce55b074eab6c96849a1d9a831607a2f479446cae7c6d15b038b",
+          "bytes": 289372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF02-low-block-edged-chard-plot.glb",
+          "sha256": "6c16c1bc43f4b8a747d46dc233235875e3b646421b644718e42f3f981cd82bca",
+          "bytes": 346028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF03-sandy-raised-onion-plot.glb",
+          "sha256": "626d4f1b1c44d90dd7c165342fd499cbef0f0ca0edb3c0ac9a6ca08091f96ecf",
+          "bytes": 115928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF04-mulched-root-vegetable-plot.glb",
+          "sha256": "ce9384f8b60d16e6e96918bf1ef455aaa91167df1a04e8dd0798512b945685cd",
+          "bytes": 437088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF05-staked-tomato-community-plot.glb",
+          "sha256": "ca1553d4696791e152b6621d5f19f12bf0e47c944092003cbf30fe4035f3ca3b",
+          "bytes": 512960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF06-tall-gardener-reach-demonstration-bed.glb",
+          "sha256": "873b671f2f00a4be60807c3fc1b919cf6d58383c871c226180f95ea99bd60a36",
+          "bytes": 285432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF07-reused-pale-tub-with-healthy-chard.glb",
+          "sha256": "b0da0fc39f2372647fb3ee7301f5cd5eb690e2f760fc19a30f2b8c9b040726f0",
+          "bytes": 45160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF08-reused-cut-barrel-cabbage-container.glb",
+          "sha256": "3fd8a50792fb23cc8f1204325e51b673fb5f1b52e77759d404aec5b65a3308df",
+          "bytes": 40876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF09-round-terracotta-onion-planter.glb",
+          "sha256": "ce6aecb12da9029776409cf73f6dc1ca931b3a75be425d31080b6f429434c44c",
+          "bytes": 28260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF10-young-seedlings-in-reusable-plug-tray.glb",
+          "sha256": "09808bd12d8ee2b6bdc01a970f7864843cc684fdbf2f2dee10c2cbf417b190cb",
+          "bytes": 308012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF11-prepared-potting-soil-cell-tray.glb",
+          "sha256": "50a919e6d7dfcdf9253816f76b81983879ae2eca6f3f26ee85c3a05757f1ce41",
+          "bytes": 41144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF12-community-seedling-training-table.glb",
+          "sha256": "e276b444ae0ca249da608ce1ba8f10c7839e15dadfe866a6e3d7177fc086a2cd",
+          "bytes": 354548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF13-harvest-basket-cabbage-heads.glb",
+          "sha256": "e6df82778f19e71229be4e163fb1cb3cc4663673551dd248fa8f95d2d520c7f8",
+          "bytes": 170656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF14-harvest-basket-bunches-of-carrots.glb",
+          "sha256": "37abce8fcc2afbca734a9b8ae64859ddeb6e465c155f77acf22f9480bb05f0cb",
+          "bytes": 46380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF15-harvest-basket-red-tomatoes.glb",
+          "sha256": "24077ec3218aadd72990af2f28396dcc5fafcb1176a72e0a2676b48322796927",
+          "bytes": 68700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF16-harvest-basket-mixed-chard-leaves.glb",
+          "sha256": "b97ac440787b70b3384d3435879dda5f9c95f71068c2a45fdbdaca60abf319ae",
+          "bytes": 52192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF17-empty-reused-reed-harvest-basket.glb",
+          "sha256": "7e3d534d81a21b0f8441c6a763b02aa87c4e72c388bb7e27e57b15de05220f43",
+          "bytes": 28464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF18-two-basin-harvest-rinse-visual-bench.glb",
+          "sha256": "75d5acb079226c3e483fc56f2bdf5564c8414652d9f120b170e5130107d86597",
+          "bytes": 28352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF19-shared-harvest-basket-sorting-station.glb",
+          "sha256": "e18e71cf03078bbb832f6face97c38473628e881f35d6fdebff5fa9c69a53a89",
+          "bytes": 101100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF20-volunteer-register-and-plan-table.glb",
+          "sha256": "67f5f35fe88200fe28cbf0d9a63874ecb57c6d2b7e84a56dc2ee7f856ccf562f",
+          "bytes": 11516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF21-timber-work-break-bench.glb",
+          "sha256": "8a4d3d4cc961df9379f5bc2801aad6509ccbc9fa0f642449adc9998b792dbade",
+          "bytes": 5732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF22-open-front-compost-demonstration-bay.glb",
+          "sha256": "2b877da564e9fb2e1a13eed1262a7059734c2f39d6f2cb4006df2e1cbafd5219",
+          "bytes": 16936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF23-blue-lidded-community-water-butt-visual.glb",
+          "sha256": "6c0a07d214866cbff4305ac1e124048bd5bb3cd345a982240f7ff109c3fe0e6d",
+          "bytes": 64876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF24-original-plot-icon-and-meeting-point-board.glb",
+          "sha256": "b5e09da3411162c79df3a7a11616e9eef166c75084c3c0d82f5e5b0b83542adb",
+          "bytes": 18776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF25-short-slatted-garden-windbreak-section.glb",
+          "sha256": "8cd2f4acc1008266ef3a12a7fbf56cf1ec45ee24b0cc74f23c4a2e76ae89fc0e",
+          "bytes": 25924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF26-open-sided-garden-volunteer-shade-shelter.glb",
+          "sha256": "ad1330f672220a5d2c00c60878968aabcd70963068f6fe287a8273b67e908ef4",
+          "bytes": 16220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF27-small-open-garden-teaching-canopy-and-tables.glb",
+          "sha256": "13a35d1b3a4e8604306a5c9350f9611af09f185ba8593acea1f89ff1e9976272",
+          "bytes": 26676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF28-fictional-neighbourhood-micro-garden-with-volunteer-meeting-edge.glb",
+          "sha256": "b308c5884d1b2457df8aa2c8006050ccd8de6c7a7c9f2d26e2f7221ec4f9fb35",
+          "bytes": 1436944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-cape-farm/models/CF29-fictional-larger-cape-flats-allotment-and-shaded-meeting-court.glb",
+          "sha256": "3b6da61b843fdf2b51ccca5c896ec6167727422e6bd17dabf2ba4045aafa13fe",
+          "bytes": 1640880,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "224-jozi-dome",
+      "file": "packs/224-jozi-dome.zip",
+      "source": "224-jozi-dome.zip",
+      "description": "Braamfontein public astronomy education",
+      "validation": "30 exact native, 191/191 actual probes; 25 strict and 5 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1150672,
+      "sha256": "675cd5895fdeb24dc7b00c61bb16c69db4aae405bf1b1893f088ccb1c2269e41",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave29-jozi-dome/models/JD01-brick-campus-entrance-canopy-with-step-free-threshold.glb",
+          "sha256": "973b74e8d16f65aa95220cbec8ef5878629352cc599cbf3c8faee1391415594b",
+          "bytes": 25972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD02-civic-silver-sandstone-dome-exterior-roof-cap.glb",
+          "sha256": "7f79331f3430c9fd2f896b1793cbb73dcb051ac656968f7c78924eed22fb28fb",
+          "bytes": 141612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD03-cutaway-curved-auditorium-lower-screen-wall.glb",
+          "sha256": "438f1d486a7175c903724bd2e60f7cc976bfb11b029b4b60404f7194c1cc504c",
+          "bytes": 28068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD04-glazed-passage-frame-and-accessible-covered-link.glb",
+          "sha256": "ed199112cf294e5343976cd19fa921d2193a867d9dc38658dd6428454a0c60f4",
+          "bytes": 16236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD05-individual-reclining-auditorium-chair-blue.glb",
+          "sha256": "f44a584686ce1938841050403d686303ecb4e2114f33d55dc6ab2e6dae516ba4",
+          "bytes": 8300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD06-individual-reclining-auditorium-chair-wine.glb",
+          "sha256": "cf5b15facd39ae078891f3be2d9c283dbeac7cefe89a7f0c93320e874b1ea0c3",
+          "bytes": 8300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD07-four-seat-auditorium-row-blue.glb",
+          "sha256": "90b3fa933840daf4ce1b71cdb233343c8f6fe6ed863b3a1d85a73e39a2d895e6",
+          "bytes": 27748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD08-three-seat-separate-armrest-wine-row.glb",
+          "sha256": "a0a40abb27e48c00604aa85de9848b30f26daeafcf7b722f7bb05031456d3a29",
+          "bytes": 21264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD09-lobby-bench-timber-seat-blue.glb",
+          "sha256": "8ae6dbebfba03eacaca0d84f4fe160a526b03126b3eae9dd12d5987bddd6de46",
+          "bytes": 6140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD10-accessible-companion-viewing-bay-floor-marker.glb",
+          "sha256": "8f62c422714e447111f503a96ddf2ff2b944da27859d04f168fdf82d8ab72c4b",
+          "bytes": 6488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD11-ticket-reception-counter-with-terminal-and-scanner-visual.glb",
+          "sha256": "b0557c8205d408031a630472231e9fbd21382e1da5525063d08c55a912d4fd9c",
+          "bytes": 18808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD12-foyer-low-information-desk-with-visitor-leaflets.glb",
+          "sha256": "042261834039a563e6674222d0478435f0c9ce5c7c5c22777496500c0021ecb8",
+          "bytes": 14092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD13-freestanding-show-timetable-touch-display-visual.glb",
+          "sha256": "a28647716e2831cb4c33d3dfbe376a0586539aadad647a26bf8370ef1c00687b",
+          "bytes": 7592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD14-original-show-directory-standing-wayfinder.glb",
+          "sha256": "7b1952799451355242671b876804b447c5e9f936d5340be7a018900e3ac20bbd",
+          "bytes": 7196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD15-astronomy-programme-pamphlet-shelf.glb",
+          "sha256": "9c4e052867e678392b3d6cc918c9e4322d111449f5d0f49e93c4b715fe5344c2",
+          "bytes": 9380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD16-foyer-freestanding-queue-post.glb",
+          "sha256": "e8f4bb619f05ecca81500b7129c36319da84cc62a54c06271c246c66274b350d",
+          "bytes": 7344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD17-dedicated-foyer-waste-receptacle.glb",
+          "sha256": "e2d08966a27e64a9417e3766677a63fbbe582e976db9b86a2432a202717d9549",
+          "bytes": 5028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD18-original-deep-sky-constellation-diagram-cabinet.glb",
+          "sha256": "c15e924034a221d1dda314543c2e3a6e445e7acb6ca83258c0d5ba2e4b97dbdb",
+          "bytes": 90380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD19-schematic-orrery-solar-family-visitor-plinth.glb",
+          "sha256": "ddb420ab9de7577b762e6053bcb45d5533b2a412341e7ed2ade613c2a4c77296",
+          "bytes": 129736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD20-earth-rotation-globe-schematic-on-tilted-ring.glb",
+          "sha256": "daea34d0b024a7248f1f9c42bf454a64607e42f2e492140d10eacc31857a375c",
+          "bytes": 90692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD21-moon-illumination-sequence-graphic-stand.glb",
+          "sha256": "9633ad59aa017222767bd3b1bacaf2c5ddd39db38f347ae565217da94ac35ca2",
+          "bytes": 30672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD22-eclipse-alignment-concept-demonstration-stand.glb",
+          "sha256": "95d57fdb41d0c6f0998f55e1634672d02a706aa2c250693653f3f0c58e8aaf83",
+          "bytes": 34044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD23-abstract-nested-orbit-sculpture.glb",
+          "sha256": "e2ea1b7d5fdadc94621eb9dc02572a011243649a4ccff44940489632d592b48f",
+          "bytes": 84324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD24-decorative-radio-astronomy-reflector-exhibit.glb",
+          "sha256": "ad7506b0612c99c7ba669563337eaa99963bda510b395395f65ca50a76a317c2",
+          "bytes": 22588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD25-educational-optical-tube-silhouette-exhibit.glb",
+          "sha256": "65eaa9c63c0c0d25f365e69231d8a4180552a6d6cfc3350558e6ba2825a39f43",
+          "bytes": 24508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD26-invented-meteorite-tactile-sample-pedestal.glb",
+          "sha256": "4fd427d0acab16a1b5d71629b00fbc02247c231fddb91ae95c31ca4db39ebfd3",
+          "bytes": 44292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD27-angled-accessible-sky-explorer-screen-visual.glb",
+          "sha256": "786e1fdecbafe8bdafd831ad21bfb8e654049bc7c8971577b95ce4644c891cc5",
+          "bytes": 15856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD28-presenter-lectern-with-original-cue-panel.glb",
+          "sha256": "13baaab1e169fc58d56220bc89fed8b1ad3fb682e721473c6bb87bae4891601c",
+          "bytes": 11920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD29-braamfontein-fictional-astronomy-foyer-walk-through-study.glb",
+          "sha256": "2ae0889a704ca63af31337ef58e90663928a893878b1e3fc7c012fa075175e86",
+          "bytes": 391468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-jozi-dome/models/JD30-fictional-digital-dome-auditorium-cutaway-aisle-study.glb",
+          "sha256": "f6d323b23f81c74fee37b7d3dbbddf1ca87b86073e3d38a74c9590ed255f8868",
+          "bytes": 506324,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "225-joubert-park",
+      "file": "packs/225-joubert-park.zip",
+      "source": "225-joubert-park.zip",
+      "description": "Joubert Park social recreation and portrait fixtures",
+      "validation": "32 exact native, 103/103 actual probes; 24 strict and 8 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1573593,
+      "sha256": "7536a33445a457e420bd89ac67e6917c8e819896c09a5449f292f40dff103c0d",
+      "files": 146,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "sa-wave29-joubert/models/JP01-ivory-oversized-park-pawn.glb",
+          "sha256": "b5bad20c38d7f626312252b17a04e970b3b63c5eacb08e9f55541d7088d95258",
+          "bytes": 16152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP02-ivory-oversized-park-rook.glb",
+          "sha256": "6ab9e0384f230a74605e9b5a0bbcbe685a91d3ed8022488ec74506571f0768ed",
+          "bytes": 20952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP03-ivory-oversized-park-knight.glb",
+          "sha256": "4a7acdaff2ac90882aa6a0a293ef199dea7c7fb8a8a019cdcdade9b9ff2744b5",
+          "bytes": 31836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP04-ivory-oversized-park-bishop.glb",
+          "sha256": "82654464fadb8139d2fe407c207af466931dc1c5b6795bbd15e042f6717a9261",
+          "bytes": 23288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP05-ivory-oversized-park-queen.glb",
+          "sha256": "232c3b282a70e7fa73f26f607cf179e6f54bd83dad82c50af50253008f2e5a46",
+          "bytes": 60752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP06-ivory-oversized-park-king.glb",
+          "sha256": "7b202c2f40fe3f4b2f07fe6f1eecd23b082774ebe60a4d3a8e28e3bf016f75a1",
+          "bytes": 17544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP07-ebony-oversized-park-pawn.glb",
+          "sha256": "ff05b89267204d5a380bf7d6fd5e55f2afdde4d84344f14ab992ec7de38b3ec4",
+          "bytes": 16156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP08-ebony-oversized-park-rook.glb",
+          "sha256": "0f4a2a38ea39bdaa33b7cf34376d77bc130448174d9cbe7d98759db3ab1ea86e",
+          "bytes": 20956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP09-ebony-oversized-park-knight.glb",
+          "sha256": "30923f647b9d4a4db97985db8e15213fb320bf29ca43b8ca41d40a95f49c0ace",
+          "bytes": 31844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP10-ebony-oversized-park-bishop.glb",
+          "sha256": "13134543c885efeea30077d4d5b3c21406f069d7984bdc604c4247721c640a56",
+          "bytes": 23296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP11-ebony-oversized-park-queen.glb",
+          "sha256": "420c89e44750e2eb02da483dc9e092a307e34f1239c6238cef1b6bea6eb2dca8",
+          "bytes": 60756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP12-ebony-oversized-park-king.glb",
+          "sha256": "7837ab45c6e8ce2d3c763868a239475a6af1c5c831b0e950be581e3d317c3d84",
+          "bytes": 17548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP13-large-accessible-chess-paving-panel-empty.glb",
+          "sha256": "1d6af0c0ee752f4d8ccc30a0056ff361a941108b60d8d0d1d4d7e1200037fd70",
+          "bytes": 51876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP14-large-chess-paving-midgame-display.glb",
+          "sha256": "268bc77bf7f4be87b680ff18fb2d5fff19f6aae900e642f679a2e7b778f6f6f4",
+          "bytes": 734440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP15-fixed-park-chess-table-midgame-with-two-seats.glb",
+          "sha256": "92dca5e1e8a951fd95babb71fef8bedb16e07f6e5fe5e1a79e9d3537a018c3b3",
+          "bytes": 753544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP16-portable-wood-border-board-with-midgame-pieces.glb",
+          "sha256": "633b936e0a304bcbb4eb9fa1efe13b6c03aa08ceca2434b448a33e7bb7056892",
+          "bytes": 734456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP17-fictional-playing-card-deck-and-cover.glb",
+          "sha256": "208676e61a7284d6398121ebcd385925ba8ee47bccb0598a59fbab6e9798d9b0",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP18-spread-of-five-original-playing-cards.glb",
+          "sha256": "fb02f9a56bd40b3cba95478be362cad11ed74ddc766369b7c2b1f70a931ac32b",
+          "bytes": 20184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP19-park-card-table-active-arrangement-with-stools.glb",
+          "sha256": "f0a7e59baf46f3c22cffde7a588ed9e08603c2af0ae25abf930e553c08b8dd53",
+          "bytes": 38288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP20-slatted-public-spectator-bench-green-frame.glb",
+          "sha256": "4834a46181e7a666dabd27a0c9c7f5e4f93a3e6d4d3d414e6446a9373c31ec25",
+          "bytes": 12256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP21-freestanding-fabric-shade-canopy.glb",
+          "sha256": "a7a47453579cc2d243f9eca44adc22133b084ee9232b735038b5d3187909a4dc",
+          "bytes": 28740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP22-fictional-compact-street-portrait-camera.glb",
+          "sha256": "f2444989d0af341ba729c10d6c029acaeb766616aa02d156fbc42e10d9c4d2b5",
+          "bytes": 14008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP23-three-leg-park-photo-camera-tripod.glb",
+          "sha256": "25ee1a7a3e5d71c49a12f0cfebab574843339b72e042d1a26edecd3b82c50b7a",
+          "bytes": 28016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP24-freestanding-original-portrait-sample-display.glb",
+          "sha256": "e8fdbbd85f47c3b63ba4edaa18e96c166ca48de8fda73a2f17f0e0bb972943a2",
+          "bytes": 77164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP25-original-geometric-portrait-backdrop-frame.glb",
+          "sha256": "4c41592252f8711bb5a69d93782f229ae81dfa5b1882b7115c92e23f6b99f32a",
+          "bytes": 12272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP26-portable-portrait-sitter-wooden-stool.glb",
+          "sha256": "06576b79398a2dd9bbdd43ceed2be1937795910f1e724d1836d8edce539b68f8",
+          "bytes": 5056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP27-portable-portrait-print-counter-and-collection-tray.glb",
+          "sha256": "3268fcc569ef6494919184747bd34272078fd6d3d744d5ac9fd5336a38eb6a2a",
+          "bytes": 13024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP28-photo-print-order-envelope-and-three-keepsakes.glb",
+          "sha256": "b16386d2048a291763fd5827e4959ee64985733045cbe80463f9800145c670bc",
+          "bytes": 6164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP29-quiet-fictional-remembrance-planter-and-plaque.glb",
+          "sha256": "ed3c93eeedcaebb2ef8494cbfff773eb679fd561afa03dca80d3c7aabb82f2c7",
+          "bytes": 131648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP30-original-abstract-civic-sculpture-loop-and-plinth.glb",
+          "sha256": "a59bb76baa51464ab571f9361067883abe1bc86bb70000da29d3354e9a3e2ace",
+          "bytes": 41260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP31-joubert-inspired-public-chess-plaza-study.glb",
+          "sha256": "ee7745431b05ba78ed3356b0ae12a6ac43d4d0d831e0c6a33e01d2cc3257a98d",
+          "bytes": 788348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-joubert/models/JP32-joubert-inspired-outdoor-portrait-courtyard-study.glb",
+          "sha256": "01daa37f6c99f7f7bdcdcf7ec8d6fd92e5e93840dc28690a1bd6cc74b315ef0b",
+          "bytes": 187484,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "226-durban-botanical-part01",
+      "file": "packs/226-durban-botanical-part01.zip",
+      "source": "226-durban-botanical-part01.zip",
+      "description": "Durban botanical nursery and education (part 1/2; extract both together)",
+      "validation": "30 exact native, 137/137 actual probes; 21 strict and 9 cosmetic THIN_WALL. No errors/degen. Portion of original package.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2621789,
+      "sha256": "6f1302042573b1a2efdee783c2fe2e63e40e5b90edf89cdde0d0ee89172b5108",
+      "files": 13,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "sa-wave29-durban-plants/models/BG29-berea-botanical-collection-learning-circuit.glb",
+          "sha256": "c0b2e9b01b018e1fa41af4657f299642b6263f9bfd9071b1825267a54abb5025",
+          "bytes": 3105744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG01-low-cycad-interpretation-specimen.glb",
+          "sha256": "0c077fd6a1b07e6bc8c91389d5b207b6b0e73602e134242677926a9c95e82237",
+          "bytes": 602668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG24-orchid-interpretive-display-rack.glb",
+          "sha256": "d48edb717e97cef9129ad6252014a3ac9ba4529d2615439fe8c32816c04214a4",
+          "bytes": 440148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG06-bromeliad-lime-tipped-rosette.glb",
+          "sha256": "53fdef4461deed987d458dcd273e68631a7008ad27bd1d5dc35685f4beffb8e5",
+          "bytes": 102328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG10-paired-bromeliad-collection-island.glb",
+          "sha256": "51261a713d77f794a190f81d209bb9eda6709302afb1424c48a8c3f3264978cf",
+          "bytes": 108200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG07-mauve-orchid-visitor-display.glb",
+          "sha256": "e42752902ec5ee1a69638c1ae5f8e9324bd2566de77d302944f8a3339aea9429",
+          "bytes": 147120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG27-banyan-inspired-heritage-tree-vignette.glb",
+          "sha256": "38b81d10277f1f66ffa0844a9b33a45f24f5f77400dc01648a17acfd6ca0fe4e",
+          "bytes": 117928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG25-sample-pot-collection-resting-display.glb",
+          "sha256": "6d27f93466e71cec0983fcd99fb163a3321c3307e2fdc3561262d60347cd48d3",
+          "bytes": 131560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG11-tall-freestanding-illustrated-botanical-tag.glb",
+          "sha256": "6b32fb7ef6f5eb4edd719b617686e13d4fc1a71ed5edece1700bf07a97d7585f",
+          "bytes": 11240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG26-garden-education-specimen-card-storage.glb",
+          "sha256": "38b5dad7a31e2ac85bddb485680246df1c464fa9c18767be122ba0529325702e",
+          "bytes": 14080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG17-garden-education-timber-bench.glb",
+          "sha256": "e3e42bb49984145305ff981ac5faf74672b4c7a061b1cb56c9b2becb1ade0b08",
+          "bytes": 11176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG19-visitor-field-journal-display-cube.glb",
+          "sha256": "822019072fed91d75c3d7cc808758969a0d2e1d8f193f5da56f2fb94732d1643",
+          "bytes": 7588,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "226-durban-botanical-part02",
+      "file": "packs/226-durban-botanical-part02.zip",
+      "source": "226-durban-botanical-part02.zip",
+      "description": "Durban botanical nursery and education (part 2/2; extract both together)",
+      "validation": "30 exact native, 137/137 actual probes; 21 strict and 9 cosmetic THIN_WALL. No errors/degen. Portion of original package.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2519352,
+      "sha256": "cb4c0a3d78563c9301dfdcc7a3d98a825895dd23bc5deff7172debac44e74cdd",
+      "files": 125,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "sa-wave29-durban-plants/models/BG30-shaded-nursery-learning-pavilion-study.glb",
+          "sha256": "988b1a348cef1d95c08a56ecca45a3d62f25e12a58fcd26a8bab57f1148f3ced",
+          "bytes": 1711760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG04-paired-low-shade-ferns.glb",
+          "sha256": "28004f16fa372072b654a58cbbb12429174beac5d4dcaed2b3d6c545d3f54c35",
+          "bytes": 821500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG02-older-sculptural-cycad-specimen.glb",
+          "sha256": "6c7844f61b68eea79663e49d0beeb7d12b300c5a0b0715268c24a735d90bc988",
+          "bytes": 695296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG23-public-nursery-seedling-sample-trays.glb",
+          "sha256": "236a3b89a6462b374d9c43bf91aec23968a3f5a40896d3cc5ba337843e519b7c",
+          "bytes": 996588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG03-feather-palm-teaching-specimen.glb",
+          "sha256": "9855a0aa50c2118e7b6302b1f46e6053aa272e4f33b71b0145c6cc386cf03dec",
+          "bytes": 608136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG22-bromeliad-demonstrator-shelf.glb",
+          "sha256": "bd878634e418e51a087424bb19126f61a794bd9a645ec18e3cff7b82cf1c9ec5",
+          "bytes": 173216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG05-bromeliad-coral-colour-rosette.glb",
+          "sha256": "2d0dc2caf7d620cc2a5247d3e461b2f393001412f497e101e688263c0ba4a01a",
+          "bytes": 91408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG08-pale-orchid-visitor-display.glb",
+          "sha256": "34e1b5392146b584492dea6295c58f0d2586d26a1945fc05d77de719df947acd",
+          "bytes": 146748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG09-bird-of-paradise-inspired-specimen.glb",
+          "sha256": "07e5a8df4d2c7043314ebe2b566a8eaa0e9d943163261b104e61dd631b02a03e",
+          "bytes": 82380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG20-tactile-material-learning-collection-table.glb",
+          "sha256": "77c1dbd9df42187e19c06cd08b228396b0109dd551894096889b4cdc89312259",
+          "bytes": 37720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG13-botanical-collection-comparison-panel.glb",
+          "sha256": "e9cde573f984299ad7209848f1a0d6b369090db2e9995f548b99fffd32653d19",
+          "bytes": 26812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG14-climate-and-biodiversity-pictogram-board.glb",
+          "sha256": "894abdcacb27ef9c6ccd096dd36ce84d31c11ffc6f700512cf605d1b26dd4c79",
+          "bytes": 29016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG28-tactile-edge-sensory-paving-panel.glb",
+          "sha256": "a6fa3bc6299cb9c7851a93789686f1e0824b3c6ec22b80b7f9edf34c0994d07e",
+          "bytes": 23732,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG21-open-sided-tropical-education-pergola.glb",
+          "sha256": "2c85d8e0da58c7cd7574da99ed5b0a2cf1fac7d384b0d63bf2c0cbea77f17870",
+          "bytes": 21628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG12-low-plant-bed-reading-tag.glb",
+          "sha256": "6f13bb7add0cbe48aac55474b57d7b741886cabdea3e51cb375fb0931bc3f021",
+          "bytes": 11232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG16-learning-loop-directional-wayfinding-post.glb",
+          "sha256": "52af042fdcadf27601c2227bfc8947ebc2c5318d6f77d01885ea8fee9201f218",
+          "bytes": 10108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG15-low-illustrated-learning-lectern.glb",
+          "sha256": "37503e41affb8f7375d585ab08eaeb0c2ec0b60fbe1c0a74e1f080714e898950",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-plants/models/BG18-learning-table-with-reference-work-shelf.glb",
+          "sha256": "57ed2f6253d138a6b0d1c52246c12f1b7b25e3477dce496d6244107faf0dda4f",
+          "bytes": 6828,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "227-durban-maritime",
+      "file": "packs/227-durban-maritime.zip",
+      "source": "227-durban-maritime.zip",
+      "description": "Durban maritime heritage public gallery",
+      "validation": "30 exact native, 110/110 actual probes; 18 strict and 12 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 959275,
+      "sha256": "20f553589123cbe245c0870f44bc5e4ec10376f39053ba18aab87e0d0a08de93",
+      "files": 138,
+      "glbCount": 30,
+      "glbs": [
+        {
+          "member": "sa-wave29-durban-maritime/models/MM01-fictional-yellow-funnel-harbour-tug-display-model.glb",
+          "sha256": "10e933ecbf38610c2b4c3d6b5eae3f2d6c4d30ab2b0c13af8e7f856b0a73f918",
+          "bytes": 91400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM02-tug-museum-open-vitrine-frame.glb",
+          "sha256": "5e6d2f9ed6990348b807bd18472fed5ebad85bd2d1c6793ae0a33e4e93ead1d4",
+          "bytes": 100412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM03-ship-wheel-decorative-display-silhouette.glb",
+          "sha256": "3202aec02ff76a0426279bf98c9e8b1f49914eed1d9004e780a3852d9316e9ac",
+          "bytes": 78428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM04-oversized-compass-rose-tabletop-exhibit.glb",
+          "sha256": "bad2014b2683d67f5856aba16ec59d85fa5555fef7efc7b2f5b8e30f4d84a941",
+          "bytes": 43016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM05-bell-shaped-nonfunctional-museum-casting.glb",
+          "sha256": "80939134623e740c3bf8a1c1ccbdb1ec0c4b2e3913005f9eba1ccd7b83061b2b",
+          "bytes": 28244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM06-open-fictional-crew-journal-on-reading-stand.glb",
+          "sha256": "b0decc9a80263f38b7e3ded71e220a168aa2cd2726d3da85500b44961f4e150d",
+          "bytes": 12292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM07-original-passenger-ticket-facsimile-display.glb",
+          "sha256": "871235f544d5389e9ed09e7002b3626ccdc125e7cb5bf10c323661db24cc7d22",
+          "bytes": 11200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM08-seafarers-and-shoreline-oral-history-information-board.glb",
+          "sha256": "e58b1f45fbcd0b7cde58cab00fb7781447d99f7171b6e0c1ad1191839d7b8c14",
+          "bytes": 13368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM09-indian-ocean-museum-map-colour-block-panel.glb",
+          "sha256": "4a422353717343cfb8dbcefb44f10a4bbd980db2ce868fc171507b5438a83539",
+          "bytes": 12300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM10-deck-etiquette-abstract-interpretation-sign.glb",
+          "sha256": "d57e0faf09b0521890c320ffb0bd53e114f85a4f1ebb91f122e1c417864fc040",
+          "bytes": 13384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM11-harbour-gallery-wooden-slatted-bench-with-steel-feet.glb",
+          "sha256": "8236dcea9dbad2cc17f70b6b735f44b9c00c614514bc981c9eed154b460813b9",
+          "bytes": 8304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM12-mini-museum-welcome-and-ticket-desk.glb",
+          "sha256": "91736d98edd4aa282e41062410ae95938e673f7fab2b7b7b906afe1216535f0e",
+          "bytes": 6512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM13-folded-brochure-dispenser-with-four-original-cards.glb",
+          "sha256": "0d71caeba904abb206f4cbd048ab10b3981037a35e4385bdfdd8c13cca3fa04f",
+          "bytes": 9044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM14-museum-collection-donations-visual-cabinet.glb",
+          "sha256": "d280f787ff9e77f75839d2fe5e477311488af02b555e48fc0ba7b17403ebd93e",
+          "bytes": 6508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM15-salt-resistant-cylindrical-public-litter-receptacle.glb",
+          "sha256": "e9e00cfaa931aff038d42cf8053bf6be954cfc180f415a0dd6cf748f569bcd67",
+          "bytes": 23716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM16-fictional-archival-frames-and-quotations-wall.glb",
+          "sha256": "350f62d4b56bcfb73712661eb7f2ab6dbb8b4b848e9dcd94c03595e2dba8efcb",
+          "bytes": 16628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM17-ceramic-cargo-history-artifact-trio.glb",
+          "sha256": "77e067d97ae9fdd5b2be9668f2245096433f4cc073baa08a3d23f1956afbd2f1",
+          "bytes": 130008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM18-decorative-coiled-rope-specimen-plinth.glb",
+          "sha256": "692369998d2f15f944406299e80378109b5a73846bfdf5983d3773c22fa469f6",
+          "bytes": 97244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM19-vintage-ring-buoy-static-visual.glb",
+          "sha256": "c6ff5181677204eafcd3810efc8be3bdc5d3c7fdcc94895ef62765cd66391196",
+          "bytes": 27488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM20-paired-teal-optic-housing-relics-nonfunctional.glb",
+          "sha256": "60abfe9e966d6946982e520585a8047119fed13063159457659bea6c75fa4704",
+          "bytes": 22448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM21-tabletop-painted-funnel-cutaway-sculpture.glb",
+          "sha256": "104c83a2b0b54b405202ea8ef02e8a52de8842eb85c990f57af8d4c8b5f63df9",
+          "bytes": 19748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM22-public-souvenir-photo-standing-frame-with-top-panel.glb",
+          "sha256": "240f601be332acd99d2480834909ea18c6634c5c3648d045819dbba93db0ce3c",
+          "bytes": 6864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM23-salt-weathered-gallery-viewing-deck-side-rail.glb",
+          "sha256": "d6b0afcb8465ad1d7c930d58d1755a66ebdf36057ef3de0c07ae801639b29820",
+          "bytes": 17640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM24-open-plank-viewing-deck-middle-bay.glb",
+          "sha256": "3fe4b3e32dbdb50c006bd1945ba1826849817583d792873fc3d1144d04fcc5d6",
+          "bytes": 13660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM25-corner-viewing-deck-with-two-parapet-faces.glb",
+          "sha256": "7b0cd56e66dc650ca23d8aa119a7b647cb247c5b891566921c9cc3c3b114a008",
+          "bytes": 19080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM26-level-visitor-bridge-scenic-module.glb",
+          "sha256": "cac8974271997dbf981634d4eed7472e8d076b318b99fe43aa8e5475b6dd7b2f",
+          "bytes": 16912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM27-detached-viewing-railing-with-timber-handrest.glb",
+          "sha256": "d2ec92431ef0065466128bda004bf7f0c58ff725a802ac2a511bbb9efd861928",
+          "bytes": 10840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM28-low-pause-perch-for-harbour-deck.glb",
+          "sha256": "57daa12857139a23e9fdb7236c32e6be0a78bce80a559d62ae20f8e02e2fec0d",
+          "bytes": 4676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM29-fictional-durban-bay-maritime-gallery-cutaway-visitor-study.glb",
+          "sha256": "467a76efc20f7e41e266af612bf02bf48bf2d7e4ebff7b76673a38ed6154e6bc",
+          "bytes": 220900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave29-durban-maritime/models/MM30-fictional-durban-maritime-visitor-terrace-assembly.glb",
+          "sha256": "8debeab1ed5d76b223e4c8b13d7e0f81dfe0933e136b5bca918874524be57c10",
+          "bytes": 93600,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 7178,
+  "glbTotal": 7360,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
