@@ -26,6 +26,12 @@ export class HeightField {
     if (this.det) { const e = Math.min(x, z, this.size - x, this.size - z); if (e <= 0) return b; const sl = Math.hypot(h[j * n + i + 1] - h[j * n + i], h[(j + 1) * n + i] - h[j * n + i]) / this.step; return b + this.det(this.ox + x, this.oz + z, b, sl) * smooth(0, this.fade || 8, e); }   // fades to zero at the tile edge so neighbouring tiles still agree exactly   // synthesised rock detail: see mountainDetail
     return b;
   }
+  /* the ground as it is drawn up close: the same triangles, with the bit they are let down under roads. What stands on open ground stands on this. */
+  seen(x, z) {
+    const D = this.drawn; if (!D) return this.at(x, z);
+    const n = D.m + 1, fx = Math.min(D.m - 1e-4, Math.max(0, x / D.step)), fz = Math.min(D.m - 1e-4, Math.max(0, z / D.step)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, h = D.h, b = h[j * n + i + 1], c = h[(j + 1) * n + i];
+    if (u + v <= 1) { const a = h[j * n + i]; return a + (b - a) * u + (c - a) * v; } const d = h[(j + 1) * n + i + 1]; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
   /* turn on detail synthesis for a tile that has high ground (set ox, oz = the tile origin in region metres). Returns whether it applies. */
   enableDetail(ox, oz, det) { let mx = -1e9; for (let i = 0; i < this.h.length; i += 7) if (this.h[i] > mx) mx = this.h[i]; if (mx < 150) return false; this.ox = ox; this.oz = oz; this.det = det; this.detailed = true; return true; }
   baseAt(x, z) { const d = this.det; this.det = null; const v = this.at(x, z); this.det = d; return v; }
@@ -124,6 +130,7 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const face = idx.length, edge = [];   // skirt: duplicate border vertices lower down
   const add = (i, j) => { const k = j * (m + 1) + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 40, pos[k * 3 + 2]); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); edge.push(k); return grid + edge.length - 1; };
+  if (stride === 1) { const l = new Float32Array(grid); for (let k = 0; k < grid; k++) l[k] = pos[k * 3 + 1]; hf.drawn = { h: l, m, step }; }
   const top = [], bottom = [], left = [], right = [];
   for (let i = 0; i <= m; i++) { top.push(add(i, 0)); bottom.push(add(i, m)); }
   for (let j = 0; j <= m; j++) { left.push(add(0, j)); right.push(add(m, j)); }

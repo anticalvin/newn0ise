@@ -1,4 +1,5 @@
 // Shared, mipmapped surface grain. Periodic octaves keep tile borders continuous.
+import { WEAR_GLSL, BOARD_GLSL } from './wear.js';
 import * as THREE from 'three';
 let texture;
 export function grain() {
@@ -50,10 +51,7 @@ export const groundFinish = `
       float thin = texture2D(uGrain, rp*.031).r*.6 + texture2D(uGrain, rp*.21).r*.4, bare = smoothstep(.50,.72,thin + (stoneL-1.)*.16)*(1.-smoothstep(60.,160.,away));
       diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
     } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
-      vec2 pv = rp*1.65; float block = step(.52,gn(rp*.021)); pv.x += .5*mod(floor(pv.y),2.)*block; vec2 pe = abs(fract(pv)-.5);
-      float joint = smoothstep(.455,.49,max(pe.x,pe.y))*(1.-smoothstep(14.,46.,away));
-      diffuseColor.rgb = mix(vec3(.225,.22,.21),vec3(.25,.2,.165),block*.8)*(.82+.2*gh(floor(pv))*(1.-smoothstep(14.,70.,away))+.3*gn(rp*.37)+.12*gn(rp*6.))*(1.-.5*joint)*(1.-.3*smoothstep(.6,.78,gn(rp*.55+31.)));
-      diffuseColor.rgb *= 1.-.35*smoothstep(.70,.74,texture2D(uGrain,floor(rp*7.)/256.).r)*(1.-smoothstep(5.,16.,away));   // old gum
+      diffuseColor.rgb = flags(vec2(vRoad.x, -vRoad.y), rp, away);
     }
     if (vRoad.y>0.0) {
       float edge = abs(vRoad.x);
@@ -113,6 +111,7 @@ export const facadeFinish = `
     diffuseColor.rgb *= mix(.66,1.,smoothstep(0.,1.1,height+.35*grain));
     float weather=texture2D(uGrain,vec2(uv.x*.5,height*.022)).r, streak=texture2D(uGrain,vec2(uv.x*2.3,height*.012+sd)).r;
     diffuseColor.rgb*=1.-.20*smoothstep(.45,.8,streak)*smoothstep(4.5,0.,top)-.12*weather;
+${WEAR_GLSL}
     vec3 wall=diffuseColor.rgb; float settle=smoothstep(.16,.62,px);
     if(uDetail>.5 && height>=0. && abs(vFacade.w)>.5){
       bool shop=rows>=3.&&id.y<.5&&st!=6&&st!=7, door=vFacade.w>0.&&id.y<.5&&id.x==floor(vFacade.w*.5), last=id.y>rows-1.5;
@@ -146,7 +145,7 @@ export const facadeFinish = `
         vec2 q=p+thrown*deep; float shade=1.; if(hw<5.) shade*=smoothstep(-.02,.03,hw-abs(q.x)); shade*=smoothstep(-.02,.03,hi-q.y); shade=mix(.42,1.,shade);
         // see round the reveal
         vec2 look=vec2(dot(V,along),V.y)/max(.12,-dot(V,N)); vec2 g=p+look*deep; bool side=(hw<5.&&abs(g.x)>hw)||g.y>hi||g.y<lo;
-        if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68)*mix(.8,1.,shade); }
+${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68)*mix(.8,1.,shade); }
         else if(door&&(st==6||rows<3.)){ vec3 ink=seed>.6?vec3(.23,.10,.045):seed>.3?vec3(.07,.14,.13):vec3(.30,.055,.045); vec2 pn=abs(fract(vec2(g.x/hw,g.y/hi*2.5))-.5); diffuseColor.rgb=ink*(max(pn.x,pn.y)>.40?.62:1.)*shade; if(distance(g,vec2(hw-.12,1.02))<.035) diffuseColor.rgb=vec3(.8,.6,.3); }
         else {
           float wide=hw>5.?BW*.5:hw, bx=abs(fract((g.x/wide*.5+.5)*bars)-.5)/bars*wide*2., mull=wide/bars-bx; float cross=st==1?min(abs(g.y-.72),abs(g.y-H+.04)):st==2?abs(g.y-mix(lo,hi,.5)):st==5||shop?abs(g.y-mix(lo,hi,.84)):9.;

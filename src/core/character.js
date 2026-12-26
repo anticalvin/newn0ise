@@ -74,6 +74,7 @@ export const ACTIONS = {
   // food at the mouth and back (open-world/daily.js): the hand comes up, the head goes down to meet it, a drink tips the head back instead
   eat: mk(1.15, [[0, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0] }], [0.34, { uaR: [-0.66, 0.1, 0.06], laR: [-1.98, 0.25, 0], head: [0.2, 0, 0], spine: [0.04, 0, 0] }], [0.62, { uaR: [-0.64, 0.1, 0.06], laR: [-1.94, 0.25, 0], head: [0.1, 0, 0], spine: [0.03, 0, 0] }], [1.15, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0] }]], { fadeIn: 0.1 }),
   drink: mk(1.15, [[0, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0] }], [0.34, { uaR: [-0.7, 0.1, 0.06], laR: [-1.96, 0.25, 0], head: [-0.16, 0, 0], spine: [-0.03, 0, 0] }], [0.74, { uaR: [-0.8, 0.1, 0.06], laR: [-1.98, 0.25, 0], head: [-0.26, 0, 0], spine: [-0.05, 0, 0] }], [1.15, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0] }]], { fadeIn: 0.1 }),
+  brolly: mk(0.3, [[0, {}], [0.3, { uaR: [-0.62, 0.1, -0.06], laR: [-1.72, 0.1, 0] }]], { hold: true, fadeIn: 0.25 }),   // an umbrella: the hand in front of the shoulder
   carry1: mk(0.2, [[0, {}], [0.2, { uaR: [-0.55, 0, -0.14], laR: [-1.45, 0, 0], spine: [0.02, 0, 0] }]], { hold: true, fadeIn: 0.12 }),
   getupFront: mk(.75, [
     [0, { body: [1.43, 0, 0], bpos: [0, -.72, 0], uaR: [-2.3, 0, -.2], uaL: [-2.3, 0, .2], laR: [-1.25, 0, 0], laL: [-1.25, 0, 0] }],

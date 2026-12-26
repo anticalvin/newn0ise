@@ -49,6 +49,7 @@ export class GameMode {
   exit() { const a = this.a; this.pause(false); this.on = false; a.gameMode = false; delete document.body.dataset.game; if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); dispatchEvent(new Event('resize')); if (a.mode === 'explore') a.setMode('edit'); }
   toggle() { this.on ? this.exit() : this.enter(); }
   pause(v) {
+    if (v && this.a.geo?.active && this.a.geo.shell?.el) { const s = this.a.geo.shell; if (!s.paused) s.pause(true); return; }   // the streamed world has its own pause menu: this older card never opens over it
     if (v === this.paused) return; this.paused = v; this.pEl.classList.toggle('on', v); if (v) { this.prevHold = this.a.hold; this.a.hold = true; } else this.a.hold = !!this.prevHold;
     if (v) { this.closeWheel(false); if (document.pointerLockElement) document.exitPointerLock(); this.drawMap(); this.note.textContent = this.wp ? 'Waypoint set. Click the map to move it.' : 'Click the map to set a waypoint. It shows on the minimap and as a beam in the world.'; const b = this.pEl.querySelector('[data-a=resume]'); b && b.focus(); }
     else if (this.on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});

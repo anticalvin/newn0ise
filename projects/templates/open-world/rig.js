@@ -3,6 +3,7 @@
 // follows that point while it is on its feet, and while it is down (punched, shot, run over) the sim follows the Actor, so nobody teleports and nobody disappears.
 // It also gives the shared Core systems the ground they expect: Core's island is a few hundred metres across, so while LEVIATHAN is open `terrain.hAt` answers with the street's height and the
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
+import { boxPush } from './solid.js';
 import { poseOf } from './habits.js';
 import * as THREE from 'three';
 import { LIVELY, seatOf } from './sim.js';
@@ -29,6 +30,19 @@ export class WorldRig {
     const P = a.phys; if (P) { if (this.floor && P.world) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } } this.floor = null; P.noHf = false; if (P.ready) { try { P.buildHeightfield(); P.refreshQueries(); } catch (e) { void e; } } }
   }
   clear() { for (const [id, ac] of this.map) { const s = this.w.sim.actors.get(id); if (s) { s.rig = null; } this.w.a.combat.remove(ac); } this.map.clear(); }
+  /* officers, crews and anybody else with a mind of their own: walls, fences and parked police cars stop them as they stop you. Whoever started inside a building (a gym, a bank, a house) is left alone until they have come out of it. */
+  walls(ac){
+    const w=this.w;if(ac.isPlayer||ac.civilian||!(ac.brain||ac.sentry))return;
+    const x=ac.pos.x+w.origin.x,z=ac.pos.z+w.origin.z,rad=.3;
+    if(!w.bi.inside(x,z))ac.outside=true;else if(!ac.outside)return;
+    const r=w.bi.resolve(x,z,rad,null,ac.pos.y),k=ac.wallK||={x:1e9,z:0,t:0,l:[]};
+    if(Math.abs(k.x-x)+Math.abs(k.z-z)>1.5||w.frameN-k.t>40){k.x=x;k.z=z;k.t=w.frameN;k.l=w.life.boxes(x,z);}
+    let X=r.moved?r.x:x,Z=r.moved?r.z:z;
+    for(const b of k.l){const o=boxPush(X,Z,rad,b,ac.pos.y);if(o&&Math.hypot(o.x-X,o.z-Z)<.75){X=o.x;Z=o.z;}}
+    if(X!==x||Z!==z){const q=w.bi.resolve(X,Z,rad*.8,null,ac.pos.y);X=q.x;Z=q.z;}
+    if(w.bi.inside(X,Z)){if(ac.dry&&Math.hypot(ac.dry.x-X,ac.dry.z-Z)<3){X=ac.dry.x;Z=ac.dry.z;}}else{const D=ac.dry||={x:0,z:0};D.x=X;D.z=Z;}   /* squeezed between a car and a wall: back to where there was room */
+    if(X!==x||Z!==z){ac.pos.x+=X-x;ac.pos.z+=Z-z;if(w.a.phys?.ready)w.a.phys.teleport(ac);}
+  }
   // Ragdolls, drops and crates must meet the street beneath them, including
   // on hillsides. Refresh on a snapped grid only when the player or tile changes.
   keepFloor(){
@@ -41,7 +55,7 @@ export class WorldRig {
     let f=0;
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
       const u=x+(i-24)*4,v=z+(j-24)*4,k=j*n+i;
-      verts[3*k]=u-w.origin.x;verts[3*k+1]=w.groundAt(u,v);verts[3*k+2]=v-w.origin.z;
+      verts[3*k]=u-w.origin.x;verts[3*k+1]=w.drawnAt(u,v);verts[3*k+2]=v-w.origin.z;
       if(i&&j){
         faces[f++]=k-n-1;faces[f++]=k-1;faces[f++]=k-n;
         faces[f++]=k-1;faces[f++]=k;faces[f++]=k-n;
@@ -103,13 +117,17 @@ export class WorldRig {
         continue;
       }
       const st = s.still || (s.trip?.go === 0 && s.trip.pose && Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) < .16 ? s.trip : null); if (st && !(s.panic > T)) { const y = w.actorFloor(s.x, s.z, s); ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; if (Math.hypot(s.x - ox - ac.pos.x, s.z - oz - ac.pos.z) > 0.05) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0); a.phys.teleport(ac); } ac.yaw = s.yaw; if (ac.posed !== st.pose) { ac.posed = st.pose; ac.character.poser = this.busyWith(s, ac); } if (ac.character.poser) { ac.pos.set(s.x - ox, y, s.z - oz); ac.prev.copy(ac.pos); ac.vel.set(0, 0, 0);   /* held in place: the chair is solid and would push them off it */ ac.onGround = true; if (ac.poseOverride) ac.poseOverride = null; continue; } const act = st.pose === 'phone' || st.pose === 'hold' ? 'carry1' : null; if (act !== (ac.poseOverride?.act || null)) ac.poseOverride = act ? { act, t: 1, hold: true } : null; continue; } if (ac.poseOverride) ac.poseOverride = null; if (ac.posed) { ac.posed = null; ac.character.poser = null; }   /* up on their feet again */
-      ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz);
+      ac.guided = !s.loose && !s.dead; const tx = s.x - ox, tz = s.z - oz, dx = tx - ac.pos.x, dz = tz - ac.pos.z, dd = Math.hypot(dx, dz); s.lag = dd;
+      /* held up by something the plan of the street does not know (a parked car, a bin): a step to one side, then the other; the simulation waits for the body meanwhile */
+      if (dd > .75 && Math.hypot(ac.vel.x, ac.vel.z) < .45) ac.held = (ac.held || 0) + dt; else if (dd < .5) ac.held = 0; const go = ac.held > .5 && !(s.panic > T) ? Math.atan2(dx, dz) + (Math.floor((ac.held - .5) / 1.1) % 2 ? -1 : 1) * 1.25 : null;
       if (dd > 4) { ac.pos.set(tx, w.actorFloor(s.x,s.z,s), tz); ac.prev.copy(ac.pos); a.phys.teleport(ac); ac.vel.set(0, 0, 0); }
       else if (dd > 0.12) { ac.intent.mx = dx / dd; ac.intent.mz = dz / dd; ac.intent.analog = true; ac.intent.run = (s.panic > T || dd > 1.6) && !(s.injured && !gait(s.injured).run); ac.rock = s.injured ? gait(s.injured).rock * Math.sin(T * 6.2 + s.seed % 7) * Math.min(1, dd * 2) : 0; ac.intent.walk = !ac.intent.run; ac.intent.mx *= Math.min(1, dd * 1.4); ac.intent.mz *= Math.min(1, dd * 1.4); }
       else { ac.intent.mx = ac.intent.mz = 0; ac.intent.run = false; }
-      if (s.gawk > T && s.face !== undefined) ac.yaw = s.face;
+      if (go !== null && dd > .12 && dd <= 4) { ac.intent.mx = Math.sin(go); ac.intent.mz = Math.cos(go); ac.intent.run = false; ac.intent.walk = true; } if (s.gawk > T && s.face !== undefined) ac.yaw = s.yaw;
     }
     this.step(dt);
+    /* until the full body has been made ready, and beyond the reach of those, the person stays the simple figure they were in the crowd (sim.js draws it): never a third look in between */
+    for (const ac of this.map.values()) { const plain = !ac.modelAsset && !busy(ac) && ac.hp > 0 && !ac.gun; if (plain !== !!ac.plain) { ac.plain = plain; ac.root.visible = !plain; } }
   }
   /* Core's fixed step (combat, physics, hit reactions) does not run while the world owns the frame, so the world runs it here: 60 Hz, and the actors are drawn between the last two steps. */
   step(dt) {
@@ -137,11 +155,12 @@ export class WorldRig {
         if(snap && P?.ready)P.teleport(ac);
       }
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
+      this.walls(ac);
     }
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;
       /* somebody behind you, or a good way off, is drawn from fewer frames; the time they miss is made up, so they walk no slower */
-      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
+      ac.owed = (ac.owed || 0) + dt; const x = ac.pos.x + w.origin.x, z = ac.pos.z + w.origin.z, d = Math.hypot(x - w.walker.x, z - w.walker.z), every = ac.fall || ac.state !== 'free' || d < 7 ? 1 : w.sim.sight && !w.sim.sight(x, z, d) ? 4 : d > 24 ? 2 : 1; const shine = ac.character.model?.shine, close = d < 9; if (shine && ac.shone !== close) { ac.shone = close; for (const m of shine) m.visible = close; }   /* the wet layer over an eye is a pixel at nine metres */ ac.turnN = (ac.turnN || 0) + 1; if (ac.turnN < every) continue; ac.turnN = 0; ac.render(al, Math.min(.1, ac.owed)); ac.owed = 0; }
     // the player's own body: out of health is out cold, until you get up (ko.js)
     const me = a.player; if (me && !w.ko.down && (me.state === 'dead' || me.hp <= 0)) w.ko.fell();
   }

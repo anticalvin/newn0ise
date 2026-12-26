@@ -31,11 +31,11 @@ export class Errands {
   constructor(daily) { this.d = daily; this.w = daily.w; this.l = daily.l; this.job = null; this.by = 0; this.warned = 0; this.stats = { played: 0, found: 0 }; this.purses = []; }
   get log() { const m = this.d.me, day = Math.floor(this.d.goods.d.clock / 24); if (m.spots?.day !== day) m.spots = { day, done: {} }; return m.spots; }
   /* somebody goes down hard and their wallet lands beside them. Once a person, twelve at a time, and gone after two minutes. */
-  dropped(a) {
+  dropped(a, floor) {
     const w = this.w; if (a.purse || a.kind !== 'ped' || w.life.gyms?.bout) return; a.purse = true; if (h1((a.seed || 1) % 99991, 3, 533) < .3) return; this.pm ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 });
-    const x = a.x + (Math.random() - .5) * 1.6, z = a.z + (Math.random() - .5) * 1.6, m = new THREE.Mesh(purseGeo(), this.pm); m.scale.setScalar(1.5); m.rotation.y = Math.random() * 6; this.l.group.add(m); this.purses.push({ x, z, y: w.groundAt(x, z), m, n: purse(a.seed || 1), t: 120 }); if (this.purses.length > 12) this.purses.shift().m.removeFromParent();
+    const near = floor === undefined ? 1.6 : .7, x = a.x + (Math.random() - .5) * near, z = a.z + (Math.random() - .5) * near, m = new THREE.Mesh(purseGeo(), this.pm); m.scale.setScalar(1.5); m.rotation.y = Math.random() * 6; this.l.group.add(m); this.purses.push({ x, z, y: floor ?? w.groundAt(x, z), in: floor !== undefined, m, n: purse(a.seed || 1), t: 120 }); if (this.purses.length > 12) this.purses.shift().m.removeFromParent();
   }
-  purseNear() { const p = this.w.walker; return this.purses.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8) || null; }
+  purseNear() { const p = this.w.walker; return this.purses.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8 && Math.abs(o.y - p.y) < 1.4) || null; }
   pocket(o) { const w = this.w; o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); this.l.pay(o.n); this.l.save(); w.a.hap?.(); w.say('R ' + o.n + ' in the wallet', 2600); w.brawl.report('theft', o.x, o.z, .5, 28, 14); }
   key(s) { return Math.round(s.x) + '_' + Math.round(s.z); }
   aim() {
@@ -88,7 +88,7 @@ export class Errands {
   }
   /* people who live here mind being stood over; walking on is always enough */
   update(dt) {
-    const w = this.w, me = w.walker, j = this.job; for (const o of [...this.purses]) { o.m.position.set(o.x - w.origin.x, o.y + .01, o.z - w.origin.z); if ((o.t -= dt) < 0 || w.home) { o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); } } if (j) { j.t += dt; if (w.driving || w.home || Math.hypot(me.x - j.x, me.z - j.z) > 2.2) { this.job = null; w.say('You walk off', 1600); } }
+    const w = this.w, me = w.walker, j = this.job; for (const o of [...this.purses]) { o.m.position.set(o.x - w.origin.x, o.y + .01, o.z - w.origin.z); if (o.in && w.home && Math.hypot(o.x - me.x, o.z - me.z) < .8 && Math.abs(o.y - me.y) < 1.4) { this.pocket(o); continue; } if ((o.t -= dt) < 0 || !!w.home !== o.in) { o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); } } if (j) { j.t += dt; if (w.driving || w.home || Math.hypot(me.x - j.x, me.z - j.z) > 2.2) { this.job = null; w.say('You walk off', 1600); } }
     if ((this.tick = (this.tick || 0) + dt) < .5) return; const step = this.tick; this.tick = 0; const s = w.driving || w.home || w.play.panel || w.tour?.mode ? null : w.stage?.near(me.x, me.z, 2.4);
     if (s?.q.do !== 'camp' || this.key(s) !== this.kind && this.by < 0) { this.by = this.by < 0 && s?.q.do !== 'camp' ? this.by : Math.max(0, this.by - step * 2); if (!this.by) this.warned = 0; if (s?.q.do !== 'camp') return; }
     this.kind = this.key(s); this.by += step; const p = patience(this.by, s.s.seed); if (p <= this.warned) return; this.warned = p; if (p < 3) return w.say('“' + MOVE[p - 1] + '”', 4600);

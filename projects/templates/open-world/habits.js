@@ -6,7 +6,7 @@ export const jogs = (hue, hour) => (hue * 977) % 1 < .066 && (hour >= 5.2 && hou
 /* the nearest door worth going to from here: near, and not straight behind a wall of traffic (the same side of the street, so within a few metres) */
 export function doorFor(doors, x, z, most = 9) { let b = null, bd = most; for (const d of doors || []) { const q = Math.hypot(d.x - x, d.z - z); if (q < bd && q > 1.2) { bd = q; b = d; } } return b; }
 /* start one: kind 'shop' (go in, stay, come out), 'window' (stop and look) or 'ride' (get on and leave) */
-export function set(a, kind, x, z, T, stay, yaw = null) { a.trip = { kind, x: a.x, z: a.z, hx: a.x, hz: a.z, tx: x, tz: z, yaw: a.yaw, look: yaw, go: 1, stay, t0: T }; a.pace = 1; }
+export function set(a, kind, x, z, T, stay, yaw = null) { const X = a.x - (a.ox || 0), Z = a.z - (a.oz || 0); a.trip = { kind, x: X, z: Z, hx: X, hz: Z, tx: x, tz: z, yaw: a.yaw, look: yaw, go: 1, stay, t0: T }; a.pace = 1; }
 const free = (a, T) => !(a.still || a.trip || a.buddy || a.leg || a.rig?.foe || a.dead || a.panic > T || a.down > T || a.stopT > T || a.gawk > T || a.busyTill > T);
 /* two people who know each other: they walk up to one another, talk for as long, and each goes on the way they were going */
 export function meet(a, b, T, stay) {

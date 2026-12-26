@@ -27,7 +27,7 @@ const wholeOf = o => { for (let p = o; p; p = p.parent) if (p.userData.whole) re
 export class Warm {
   constructor(app) { this.a = app; this.q = new Set(); this.known = new WeakMap(); this.used = new WeakSet(); this.wait = []; this.todo = []; this.building = new Set(); this.on = false; this.stats = { built: 0, waited: 0, late: 0, longest: 0 }; }
   start() { if (this.on || this.no) return this.on; const c = this.a.renderer.getContext?.(); if (this.no = !this.a.renderer.isWebGLRenderer || !c?.getExtension('KHR_parallel_shader_compile'))  return false; hook(); listeners.add(this.q); this.a.scene.add(this.kinds = casters()); this.kindsT = 90; return this.on = true; }
-  stop() { this.kinds?.userData.end(); this.kinds = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait.concat(this.todo)) this.show(w); this.wait.length = this.todo.length = 0; this.on = false; }
+  stop() { this.kinds?.userData.end(); this.kinds = null; listeners.delete(this.q); this.q.clear(); for (const w of this.wait.concat(this.todo)) { this.show(w); w.whole?.userData.ready?.(); } this.wait.length = this.todo.length = 0; this.on = false; }
   show(w) { if (w.o.layers.mask === 0) w.o.layers.mask = w.mask; w.done?.(); }
   /* something not in the scene yet (a person's look): resolves when it can be worn without a stall */
   prepare(root) {
@@ -40,9 +40,9 @@ export class Warm {
   update(target = null) {
     if (!this.on) return; if (this.kinds && --this.kindsT < 0) { this.kinds.userData.end(); this.kinds = null; } const { renderer: R, scene, camera } = this.a, now = performance.now();
     if (this.q.size) {
-      const news = [], same = [];
-      for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material), whole = wholeOf(o), n = this.fresh(o, mats); if (n || whole) (n ? news : same).push({ o, mats, mask: o.layers.mask, t: now, whole }); }); } this.q.clear();
-      const part = new Set(news.map(w => w.whole).filter(Boolean)); for (const w of news.concat(same.filter(w => part.has(w.whole)))) { this.todo.push(w); w.o.layers.mask = 0; }
+      const news = [], same = [], all = new Set();
+      for (const root of this.q) { let p = root; while (p.parent) p = p.parent; if (p !== scene) continue; root.traverse(o => { if (!drawable(o) || !o.material || o.userData.warm === false || !o.layers.mask) return; const mats = [].concat(o.material), whole = wholeOf(o), n = this.fresh(o, mats); if (whole) all.add(whole); if (n || whole) (n ? news : same).push({ o, mats, mask: o.layers.mask, t: now, whole }); }); } this.q.clear();
+      const part = new Set(news.map(w => w.whole).filter(Boolean)); for (const w of news.concat(same.filter(w => part.has(w.whole)))) { this.todo.push(w); w.o.layers.mask = 0; } for (const h of all) if (!part.has(h)) h.userData.ready?.();
     }
     // a few at a time: the driver answers every other question late while it is building many
     let busy = 0; for (const p of this.building) if (this.used.has(p) || p.isReady()) this.building.delete(p); else busy++;
@@ -64,7 +64,7 @@ export class Warm {
       }
       w.ok = true; if (w.whole && !late && (this.todo.some(v => v.whole === w.whole) || this.wait.some(v => v.whole === w.whole && !v.ok))) continue;
       if (late) this.stats.late++; this.stats.longest = Math.max(this.stats.longest, now - w.t); if (!w.whole) { this.show(w); this.wait.splice(i--, 1); continue; }
-      this.wait = this.wait.filter(v => v.whole !== w.whole || (this.show(v), false)); this.todo = this.todo.filter(v => v.whole !== w.whole || (this.show(v), false)); i = -1;   // everybody arrives dressed
+      this.wait = this.wait.filter(v => v.whole !== w.whole || (this.show(v), false)); this.todo = this.todo.filter(v => v.whole !== w.whole || (this.show(v), false)); i = -1; w.whole.userData.ready?.();   // everybody arrives dressed
     }
   }
 }

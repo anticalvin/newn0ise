@@ -7239,6 +7239,11 @@
     "file": "capetown/blocks.bin",
     "bytes": 639312,
     "sha256": "3ace04d2193f28972314094ed289e078e29369d88a420de4aa88835c5abc329a"
+   },
+   "edges": {
+    "file": "capetown/edges.json",
+    "bytes": 1577499,
+    "sha256": "15b50a6f96afe185a8d2a44560e70bce497dcaf65daa372695969f9133209ab7"
    }
   },
   "robben": {
@@ -10694,6 +10699,11 @@
     "file": "johannesburg/blocks.bin",
     "bytes": 525072,
     "sha256": "e2c93ae5da25d39a292450babdf7bbdf96e02e1da5d16cf5434a7ec236194890"
+   },
+   "edges": {
+    "file": "johannesburg/edges.json",
+    "bytes": 1299489,
+    "sha256": "603bad3224d0f844af059b12f122f8644db8068fc8bae227e18076bd2d078fc5"
    }
   },
   "durban": {
@@ -14127,6 +14137,11 @@
     "file": "durban/blocks.bin",
     "bytes": 672656,
     "sha256": "dc30ee56d58d87cccfd7280c5615cd1197eac3fecaead40736a2d42f1ddccee3"
+   },
+   "edges": {
+    "file": "durban/edges.json",
+    "bytes": 923495,
+    "sha256": "c378541f20b08ed80870f613cd44a05049fed131ec6312b9a33055ee5dd9300a"
    }
   }
  },

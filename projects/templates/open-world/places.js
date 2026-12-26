@@ -2,6 +2,7 @@
 // gets a readable storefront when its tile is near: a lit name sign and an awning on the facade of the building it sits in (the edge that faces the street),
 // café tables outside cafés and restaurants, and for fuel stations a forecourt canopy with pumps beside the road. Names are OSM data; signs carry the
 // name as plain text only (no brand logos). Geometry is small and per tile; textures are disposed with the tile.
+import { treats } from './hospitals.js';
 import { drawStation } from './forecourt.js';
 import { kit } from './stalls.js';
 import { CLASSES, roadIndex, laneInfo } from './roads.js';
@@ -159,7 +160,7 @@ export class Places {
       if (slot >= MAX_SIGNS) continue;
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
-      t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship') { n++; continue; }   // a door you can be sent to, not a shopfront
+      t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz) }); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
       const st = STYLE[k] || generic(k), w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)
       const col = slot % COLS, row = Math.floor(slot / COLS), px = col * AW, py = row * AH; slot++;

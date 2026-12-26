@@ -6,6 +6,7 @@ import { Trail } from './chase.js';
 import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
 import { Shooter, struck } from './armed.js';
+import { chase, LONG, WIDE, corners, drive, exits, finish, touch } from './patrolcar.js';
 import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
@@ -27,7 +28,7 @@ export const cool = (heat, dt, hidden) => Math.max(0, heat - dt * (hidden ? 0.09
 export const LOST = 12;
 export function hunt(heat, dt, { seen, unseen, met, runs, cap = TOP }) { if (seen) return runs ? Math.max(heat, Math.min(cap, heat + dt * .035)) : heat; return cool(heat, dt, met && unseen > LOST); }
 /* a new route starts at a crossing that may already be behind the car: go on along the street it is on, never back to the start of it */
-export function ahead(u, path) { while (path.length > 1) { const a = path[0], b = path[1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; if (L2 < 1) { path.shift(); continue; } const t = ((u.x - a.x) * dx + (u.z - a.z) * dz) / L2, off = Math.abs((u.x - a.x) * dz - (u.z - a.z) * dx) / Math.sqrt(L2); if (t > 0 && t < 1.05 && off < 14) path.shift(); else break; } return path; }
+export function ahead(u, path) { while (path.length > 1) { const a = path[0], b = path[1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz; if (L2 < 1) { path.shift(); continue; } const t = ((u.x - a.x) * dx + (u.z - a.z) * dz) / L2, off = Math.abs((u.x - a.x) * dz - (u.z - a.z) * dx) / Math.sqrt(L2); if (t > 0 && t < 1.05 && off < 14) u.from = path.shift(); else break; } return path; }
 /* steer a point toward the next waypoint: returns the new heading and the speed for this step (slower for sharp turns), consuming reached waypoints */
 export function follow(u, path, dt, vmax = 19) {
   while (path.length > 1 && Math.hypot(path[0].x - u.x, path[0].z - u.z) < 7) path.shift();
@@ -64,7 +65,16 @@ export class Police {
     const n = w.graph.nearest(st.x, st.z, 120, true); if (n) { const E = n.edge, A = E.a, B = E.b; u.x = A.x + (B.x - A.x) * n.t; u.z = A.z + (B.z - A.z) * n.t; }
     this.g.add(u.m); this.units.push(u); return u;
   }
-  plan(u) { const w = this.w, me = w.driving ? w.car : w.walker, L = this.last, k = L && (this.unseen || 0) > 1.5 ? Math.min(60, 8 + this.unseen * 2) : 0, to = k ? { x: L.x + Math.cos(u.id * 2.4 + this.t * .2) * k, z: L.z + Math.sin(u.id * 2.4 + this.t * .2) * k } : { x: me.x, z: me.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = r ? r.map(p => ({ x: p.x, z: p.z })) : [to]; u.path.push(to); ahead(u, u.path); u.plan = this.t; if (!u.near) { u.near = true; const c = closer(u, u.path); if (c.x !== u.x || c.z !== u.z) { u.x = c.x; u.z = c.z; u.path = c.path; u.v = 14; if (c.path[0]) u.yaw = Math.atan2(c.path[0].x - u.x, c.path[0].z - u.z); } } }
+  plan(u) { const w = this.w, me = w.driving ? w.car : w.walker, L = this.last, k = L && (this.unseen || 0) > 1.5 ? Math.min(60, 8 + this.unseen * 2) : 0, to = k ? { x: L.x + Math.cos(u.id * 2.4 + this.t * .2) * k, z: L.z + Math.sin(u.id * 2.4 + this.t * .2) * k } : { x: me.x, z: me.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }), onto = w.graph.nearest(to.x, to.z, 160, true), E = onto?.edge; if (!r) { u.path = []; u.plan = this.t; if (!u.near) this.anew(u, me); return; } u.path = finish(r.map(p => ({ x: p.x, z: p.z })), onto, E); u.from = null; ahead(u, u.path); u.plan = this.t;
+    if (!u.near) { u.near = true; for (let far = 190; far < 420; far += 16) { const c = closer(u, u.path, far); if (c.x === u.x && c.z === u.z) break; const q = { x: c.x, z: c.z, yaw: c.path[0] ? Math.atan2(c.path[0].x - c.x, c.path[0].z - c.z) : u.yaw }; if (this.units.some(o => o !== u && Math.hypot(o.x - q.x, o.z - q.z) < 12) || this.shown(q, me) || corners(q.x, q.z, q.yaw).some(k => w.bi.inside(k[0], k[1]))) continue; Object.assign(u, q, { path: c.path, v: 14, from: { x: c.x, z: c.z } }); break; } } }
+  /* no way through from there: it was on patrol somewhere near instead */
+  anew(u, me) { const w = this.w, n = (u.tryN = (u.tryN || 0) + 1), a = u.id * 2.1 + n * 1.3, R = 420 - n * 25, q = n < 10 && w.graph.nearest(me.x + Math.cos(a) * R, me.z + Math.sin(a) * R, 160, true); if (n >= 10) return this.remove(u); if (q) { u.x = q.x; u.z = q.z; } u.plan = -9; }
+  /* everything a police car must not drive into: the others, the traffic, your car, the cars of a road block, people who are down */
+  bodies(u, all = true) { const w = this.w, l = []; for (const o of this.units) if (o !== u && Math.abs(o.x - u.x) + Math.abs(o.z - u.z) < 60) l.push(o); for (const b of this.blocks || []) for (const c of b.cars) if (Math.abs(c.x - u.x) + Math.abs(c.z - u.z) < 60) l.push({ x: c.x, z: c.z, yaw: c.yaw, v: 0 }); if (all) for (const c of w.sim.actors.values()) if (c.kind === 'car' && !c.gone && Math.abs(c.x - u.x) + Math.abs(c.z - u.z) < 50) l.push({ x: c.x, z: c.z, yaw: c.yaw, v: (c.v || 0) * Math.cos(c.yaw - u.yaw) }); if (all) for (const b of w.clutter?.boxes(u.x, u.z, 30) || []) if (b.h[0] > .7 && b.h[2] > 1.6) l.push({ x: b.c[0], z: b.c[2], yaw: 2 * Math.atan2(b.q[1], b.q[3]), l: b.h[2], w: b.h[0], v: 0 }); if (w.car?.root.visible) l.push({ x: w.car.x, z: w.car.z, yaw: w.car.yaw, v: Math.max(0, w.car.speed * Math.cos(w.car.yaw - u.yaw)) }); return l; }
+  /* out of your sight and getting nowhere: on past the trouble, where there is room */
+  hop(u) { u.jam = 0; let L = 0, a = u; for (let i = 0; i < u.path.length - 1; i++) { const b = u.path[i], c = u.path[i + 1]; L += Math.hypot(b.x - a.x, b.z - a.z); a = b; if (L < 18) continue; const q = { x: b.x, z: b.z, yaw: Math.atan2(c.x - b.x, c.z - b.z) }, all = this.bodies(q); if (this.shown(q, this.w.walker) || all.some(o => o !== u && touch(q, o, 1)) || corners(q.x, q.z, q.yaw).some(k => this.w.bi.inside(k[0], k[1]))) continue; Object.assign(u, q, { v: 8, path: u.path.slice(i + 1), from: { x: b.x, z: b.z }, lane: undefined, back: 0 }); return; } }
+  /* one step along its road. Its box moves with it, so nobody walks through it and it stops a round */
+  go(u, dt, vmax) { const w = this.w; if ((u.lookT = (u.lookT || 0) - dt) < 0) { u.lookT = .12; u.all = this.bodies(u, this.shown(u, w.driving ? w.car : w.walker)); } drive(u, u.path, dt, vmax, { bodies: u.all, wall: (x, z) => !!w.bi.inside(x, z) }); const y = w.groundAt(u.x, u.z, (u.y ?? w.heightAt(u.x, u.z)) + .6); u.y = y; const b = u.box ||= { c: [0, 0, 0], h: [WIDE, .85, LONG], q: [0, 0, 0, 1], of: ['police car'] }; b.c[0] = u.x; b.c[1] = y + .85; b.c[2] = u.z; b.q[1] = Math.sin(u.yaw / 2); b.q[3] = Math.cos(u.yaw / 2); }
   update(dt) {
     const w = this.w; this.t += dt; this.flash += dt; if (!this.loaded) this.load();
     const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z);
@@ -74,17 +84,20 @@ export class Police {
     // dispatch up to the star count from the nearest station
     for (const o of this.officers) { o.who.x = o.ac.pos.x + w.origin.x; o.who.z = o.ac.pos.z + w.origin.z; o.who.dead = o.ac.hp <= 0 || o.ac.state === 'dead'; if (o.who.dead) { o.alive = false; o.deadT = (o.deadT || 0) + dt; if (o.deadT > 40) { this.dismiss(o); break; } } }
     this.look(dt, me);
-    const R = RANK[this.stars]; if (R && this.units.filter(u => u.state !== 'leave' && !this.spent(u)).length < R.units && (this.t - (this.lastDispatch || -9)) > (this.stars > 2 ? 3.5 : 5)) { const st = near?.station || (this.stars > 1 && this.t - (this.since || 0) > 9 ? this.patrol(me) : null); if (st) { this.dispatch(st); this.lastDispatch = this.t; } }
+    const R = RANK[this.stars]; if (R && this.units.filter(u => u.state !== 'leave' && !this.spent(u)).length < R.units && (this.t - (this.lastDispatch || -9)) > (this.stars > 2 ? 3.5 : 5)) { const st = near && near.d < 1200 && near.station || ((near || this.stars > 1) && this.t - (this.since || 0) > 9 ? this.patrol(me) : null); if (st) { this.dispatch(st); this.lastDispatch = this.t; } }
     let closest = 1e9;
     for (const u of [...this.units]) {
       const d = Math.hypot(u.x - me.x, u.z - me.z); closest = Math.min(closest, d);
       if (this.stars === 0 && u.state !== 'leave' && !(u.wait > this.t)) { u.state = 'leave'; u.path = []; }
       if (u.state === 'respond') {
         if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
-        const fast = w.driving && Math.abs(w.car.speed) > 6; if (d < 16 && !(fast && this.stars > 1)) { u.v = Math.max(0, u.v - 14 * dt); if (u.v < 1 && !u.arrived) { u.arrived = this.t; this.spawnOfficers(u); } }
-        else { if (u.arrived && (d > 70 || fast && d > 26)) this.recall(u); if (!u.arrived) { if (d < 9) u.v = Math.min(u.v, Math.abs(w.car.speed) * .9); follow(u, u.path, dt, d < 60 ? Math.max(15, fast ? Math.min(R?.v || 19, Math.abs(w.car.speed) + 3) : 15) : (R?.v || 21)); } }
-      } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = ahead(u, r ? r.map(p => ({ x: p.x, z: p.z })) : [to]); u.plan = this.t; } follow(u, u.path, dt, 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260) this.remove(u); }
-      const y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
+        const fast = w.driving && Math.abs(w.car.speed) > 6, left = u.path.length === 1 ? Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) : 1e9, queue = u.hold && (u.hold.arrived || u.hold === undefined) && d < 60, there = !(fast && this.stars > 1) && (d < 16 || left < 5 && d < 170 || queue);
+        if (u.arrived && (d > Math.max(70, u.off + 40) || fast && d > 26)) this.recall(u);
+        this.go(u, dt, there || u.arrived ? 0 : chase(this.stars, fast ? w.car.speed : 0, d, R?.v || 21)); if (there && u.v < .6 && !u.arrived) { u.arrived = this.t; u.off = d; w.sim.events.emit('hazard', u.x, u.z, { strength: .4, radius: 26, ttl: 25, by: null }); this.spawnOfficers(u); }
+        else if (!there && !u.arrived && u.jam > 8 && d < 90) { u.arrived = this.t; u.off = d; this.spawnOfficers(u); }   // it cannot get any closer: on foot from here
+        else if (!u.arrived && u.jam > 3 && !this.shown(u, me)) this.hop(u);
+      } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = ahead(u, r ? r.map(p => ({ x: p.x, z: p.z })) : [to]); u.plan = this.t; u.from = null; } this.go(u, dt, u.wait > this.t ? 0 : 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260 || u.jam > 9 && !this.shown(u, me)) this.remove(u); }
+      if (!this.units.includes(u)) continue; if (u.y === undefined) u.y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, u.y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
     }
     if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
@@ -134,8 +147,8 @@ export class Police {
   spawnOfficers(u) {
     const ox = this.w.origin.x, oz = this.w.origin.z, cap = RANK[this.stars]?.men || 2; u.met = true; if (this.officers.length >= cap) return;
     for (let i = 0; i < 2 && this.officers.length < cap; i++) {
-      const x = u.x + Math.cos(u.yaw) * (i ? -2.2 : 2.2) - ox, z = u.z - Math.sin(u.yaw) * (i ? -2.2 : 2.2) - oz;
-      this.post(x + ox, z + oz, u.yaw, i, u);
+      const w = this.w, q = exits(u, i, (x, z) => !w.bi.resolve(x, z, .4, null).moved && !this.officers.some(o => o.alive && Math.hypot(o.who.x - x, o.who.z - z) < .7) && !this.units.some(o => o !== u && touch({ x, z, yaw: 0, l: .3, w: .3 }, o))); if (!q) continue; void ox; void oz;
+      this.post(q.x, q.z, u.yaw, i, u);
     }
   }
   /* one more officer on the street, at a place in region metres */
@@ -157,7 +170,9 @@ export class Police {
     if (!R?.block || !w.driving || Math.abs(w.car.speed) < 9 || this.blocks.length || this.t - (this.lastBlock || -99) < 24) return; this.lastBlock = this.t - 20; const c = w.car, n = w.graph.nearest(c.x + Math.sin(c.yaw) * 190, c.z + Math.cos(c.yaw) * 190, 40, true); if (!n || n.edge.r?.deck || n.edge.len < 12) return;
     const e = n.edge, yaw = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), wide = Math.min(4.2, (e.cls.w || 7) / 2), b = { x: n.x, z: n.z, yaw, t: this.t, cars: [] }; for (const s of [-1, 1]) { const x = n.x + Math.cos(yaw) * s * wide * .62, z = n.z - Math.sin(yaw) * s * wide * .62, m = this.mesh(s > 0 ? 'policevan' : 'police'), a = yaw + Math.PI / 2 + s * .22; m.rotation.y = a; this.g.add(m); b.cars.push({ x, z, y: w.groundAt(x, z), yaw: a, m, box: { c: [x, w.groundAt(x, z) + .8, z], h: [.98, .9, 2.35], q: [0, Math.sin(a / 2), 0, Math.cos(a / 2)] } }); } this.blocks.push(b); this.lastBlock = this.t;
   }
-  boxes(x, z) { const l = []; for (const b of this.blocks || []) if (Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20) for (const c of b.cars) l.push(c.box); return l; }
+  /* could you be looking at it? */
+  shown(u, me) { const d = Math.hypot(u.x - me.x, u.z - me.z); return d < 45 || d < 190 && (!this.w.sim.sight || this.w.sim.sight(u.x, u.z, d)); }
+  boxes(x, z) { const l = []; for (const u of this.units) if (u.box && Math.abs(u.x - x) < 20 && Math.abs(u.z - z) < 20) l.push(u.box); for (const b of this.blocks || []) if (Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20) for (const c of b.cars) l.push(c.box); return l; }
   /* the helicopter: circles you, lights you up at night and keeps you seen. It has fuel for ninety seconds, then it is away for a minute. */
   air(dt, R, me) {
     const w = this.w, F = this.fly; if (!F) { if (!R?.air || this.t - (this.landed || -99) < 60 || !w.tileAt(me.x, me.z)) return; const m = craftMesh('heli', 1), beam = new THREE.Mesh(new THREE.ConeGeometry(7, 1, 24, 1, true).translate(0, -.5, 0), new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.name = 'beam'; this.g.add(m, beam); this.fly = { m, beam, a: 0, t: 0, x: me.x + 380, z: me.z + 260, y: w.heightAt(me.x, me.z) + 90, vx: 0, vz: 0, shot: 4 }; return; }

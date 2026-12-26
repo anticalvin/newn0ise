@@ -88,11 +88,12 @@ export class StreetFloor {
       }
     }
   }
-  at(x,z,base){
+  /* base: how high the land is; low: the ground that is drawn there when no strip covers it */
+  at(x,z,base,low=base){
     const cell=this.cells.get(Math.floor(x/12)*128+Math.floor(z/12));
-    if(!cell)return base;
+    if(!cell)return low;
     const p=this.xyz,I=this.indices;
-    let h=base;
+    let h=low;
     for(const i of cell){
       const a=3*I[i],b=3*I[i+1],c=3*I[i+2];
       const bx=p[b]-p[a],bz=p[b+2]-p[a+2],cx=p[c]-p[a],cz=p[c+2]-p[a+2];

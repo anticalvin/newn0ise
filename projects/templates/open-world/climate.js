@@ -1,6 +1,6 @@
 // The weather of the streamed world. Every region has its own habits: Highveld afternoons build into thunderstorms, the Cape gets wind and slow grey fronts, Durban is humid with quick showers,
 // the Karoo hardly ever sees rain. forecast() is pure and seeded, so a day has the same weather for everyone and node can test it. Core's weather.js owns the falling rain, wetness and rain sound;
-// this file decides when it rains and adds what a storm brings: a dark sky, lightning and thunder, spray behind cars and umbrellas on the pavement. It is invented weather, not a live report.
+// this file decides when it rains and adds what a storm brings: a dark sky, lightning and thunder, spray behind cars and (umbrellas.js) umbrellas on the pavement. It is invented weather, not a live report.
 import { Dust } from './dust.js';
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
@@ -37,7 +37,7 @@ export class Climate {
     if (!w.a.camera) return; a.weather.update(dt, a.camera);   // Core's own loop does not step the weather while this world runs
     const wet = this.wet = a.weather.wet; w.gripMul = 1 - .26 * wet; if (this.quick > 0 && a.weather.target > .3) a.weather.wet = Math.min(1, a.weather.wet + dt * .25);
     WET.uWet.value = wet; WET.uRain.value = a.weather.rain; WET.uClock.value = (WET.uClock.value + dt) % 1000;
-    this.lightning(dt); this.spray(dt); (this.dust ||= new Dust(w)).update(dt); this.umbrellas(dt);
+    this.lightning(dt); this.spray(dt); (this.dust ||= new Dust(w)).update(dt);
   }
   /* a storm takes the light out of the day, and the town answers by switching its lamps on */
   darken(g) { const E = this.w.a.env; if (Math.abs(g - (E.gloom || 0)) < .03 && (g || !E.gloom)) return; E.gloom = g; E.set({}); this.w.nightfall(); }
@@ -65,14 +65,7 @@ export class Climate {
     if (this.wet > .12) { const c = w.car; if (w.driving && Math.abs(c.speed) > 5) emit(c.x, c.y, c.z, c.yaw, Math.abs(c.speed), .72, 1.5); let n = 0; for (const a of w.sim.actors.values()) if (a.kind === 'car' && a.tier === 'near' && (a.v ?? a.speed ?? 0) > 5 && n++ < 6 && Math.random() < .5) emit(a.x, w.groundAt(a.x, a.z), a.z, a.yaw, Math.min(16, a.v ?? a.speed), .72, 1.7); }
     const P = this.mist.geometry.attributes.position, K = this.mist.geometry.attributes.k; let live = 0; this.P.forEach((p, i) => { if (p.l > 0) { p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 3.2 * dt; live++; const u = Math.max(0, p.l / p.T); P.setXYZ(i, p.x - ox, p.y, p.z - oz); K.setXY(i, p.a * u, .5 + 1.5 * (1 - u)); } else K.setXY(i, 0, 0); }); P.needsUpdate = K.needsUpdate = true; this.mist.visible = live > 0; this.mistU.uDay.value = w.a.env.day; this.mistU.uPx.value = w.a.renderer.domElement.height;
   }
-  // ---------- umbrellas ----------
-  umbrellas() {
-    const w = this.w, up = clamp((w.a.weather.rain - .12) * 5, 0, 1); if (up <= 0) { if (this.brolly) this.brolly.visible = false; return; }
-    if (!this.brolly) { const n = 8, p = [], ix = [], R = .56; p.push(0, .24, 0); for (let i = 0; i < n; i++) { const a = i / n * 6.283; p.push(Math.sin(a) * R * .6, .17, Math.cos(a) * R * .6); } for (let i = 0; i < n; i++) { const a = i / n * 6.283; p.push(Math.sin(a) * R, 0, Math.cos(a) * R); } for (let i = 0; i < n; i++) { const j = (i + 1) % n; ix.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j); } const s = p.length / 3; p.push(-.012, -1.12, 0, .012, -1.12, 0, .012, .28, 0, -.012, .28, 0); ix.push(s, s + 1, s + 2, s, s + 2, s + 3); const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g0.setIndex(ix); const g = g0.toNonIndexed(); g.computeVertexNormals(); this.brolly = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .5 }), 70); this.brolly.frustumCulled = false; this.brolly.castShadow = true; w.a.scene.add(this.brolly); this.M = new THREE.Matrix4(); this.C = new THREE.Color(); }
-    let n = 0; const f = w.focus(), INK = [0x1b1d20, 0x1b1d20, 0x23324a, 0x7e2320, 0x2f5a44, 0xd9b23c, 0x6b6e72]; for (const a of w.sim.actors.values()) { if (n >= 70) break; if (a.kind !== 'ped' || a.dead || a.tier === 'far' || Math.abs(a.x - f.x) > 90 || Math.abs(a.z - f.z) > 90) continue; const r = (a.seed % 997) / 997; if (r > .62) continue; const y = (a.y ?? w.groundAt(a.x, a.z)) + (a.still?.pose === 'sit' ? 1.52 : 1.98); this.M.makeRotationY(a.yaw).scale(new THREE.Vector3(up, 1, up)).setPosition(a.x - w.origin.x + Math.cos(a.yaw) * .25 + Math.sin(a.yaw) * .05, y, a.z - w.origin.z - Math.sin(a.yaw) * .25 + Math.cos(a.yaw) * .05); this.brolly.setMatrixAt(n, this.M); this.brolly.setColorAt(n++, this.C.setHex(INK[a.seed % 7])); }
-    this.brolly.count = n; this.brolly.visible = n > 0; this.brolly.instanceMatrix.needsUpdate = true; if (this.brolly.instanceColor) this.brolly.instanceColor.needsUpdate = true;
-  }
-  leave() { const a = this.w.a; this.dust?.leave(); if (this.w.flair) { this.w.flair.leave(); this.w.flair = null; } a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist', 'brolly']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
+  leave() { const a = this.w.a; this.dust?.leave(); if (this.w.flair) { this.w.flair.leave(); this.w.flair = null; } a.weather.set(0); a.weather.wet = 0; WET.uWet.value = WET.uRain.value = 0; this.w.gripMul = 1; for (const k of ['bolt', 'mist']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; } }
 }
 /* shared by every road, ground and wall material (buildings.js) */
 export const WET = { uWet: { value: 0 }, uRain: { value: 0 }, uClock: { value: 0 } };

@@ -1,0 +1,72 @@
+// Hospitals: which places on the map really take people in, and a front door for each, built onto the real wall that faces the street: a lit entrance hall behind glass doors that slide,
+// a roof over the place where the ambulance stops, seats, a sign. The ambulance brings you here and you walk out of here (rescue.js). A public place: nothing in it can be robbed.
+// treats() and frontage() are pure (tools/hospitals-test.mjs).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { plate } from './homes.js';
+import { inShadow } from './ground.js';
+
+/* a hospital, or an ordinary clinic. Not a laboratory, a test tent, a skin or eye practice, or a scout hall that somebody marked as one */
+const NOT = /test|lab(s|o|\b)|radiolog|fertil|derma|\beye\b|laser|opti|optom|dent|addict|rehab|men.?s health|scout|theme park|pathcare|bio-?art|cosmet|alchimia|aesthet|physio|\bvet|spine|chiropr|plastic|psychiat|associates|practice|oncolog|travel|^dr\.? |^surgery$/i;
+export const treats = p => /^amenity:(hospital|clinic)$/.test(p.k) && !(NOT.test(p.n || '') && !/hospital/i.test(p.n || ''));
+/* the nearest one, where a hospital counts for more than a clinic. A place without a name is the last resort */
+export const best = (list, x, z, far = 1e9, not = null) => { let b = null, bd = far; for (const p of list) { if (!treats(p) || not?.has(Math.round(p.x) + ',' + Math.round(p.z))) continue; const d = Math.hypot(p.x - x, p.z - z) * (/hospital/.test(p.k) ? 1 : 4) + (p.n ? 0 : 900); if (d < bd) { bd = d; b = p; } } return b; };
+export const HALF = 2.9, DEEP = 1.7;
+/* the best wall for the entrance: straight, wide enough, facing a street, with level open ground in front. rings: [[x, z, x, z …]]. q: { inside(x, z), road(x, z): in a street, ground(x, z), toRoad(x, z): metres to the nearest street } */
+export function frontage(rings, p, q, reach = 9) {
+  let out = null, top = 1e9;
+  for (const r of rings) { let cx = 0, cz = 0, n = r.length / 2; for (let i = 0; i < r.length; i += 2) { cx += r[i] / n; cz += r[i + 1] / n; } const off = Math.hypot(cx - p.x, cz - p.z);
+    for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, dx = r[j] - r[i], dz = r[j + 1] - r[i + 1], L = Math.hypot(dx, dz); if (L < HALF * 2 + .5) continue; const ux = dx / L, uz = dz / L; let nx = uz, nz = -ux; { const mx = (r[i] + r[j]) / 2, mz = (r[i + 1] + r[j + 1]) / 2, a = q.inside(mx + nx * .5, mz + nz * .5), b = q.inside(mx - nx * .5, mz - nz * .5); if (a === b) continue; if (a) { nx = -nx; nz = -nz; } }
+      const m = Math.max(1, Math.floor((L - HALF * 2) / 3)); for (let k = 0; k <= m; k++) { const s = HALF + .2 + (L - HALF * 2 - .4) * k / m, x = r[i] + ux * s, z = r[i + 1] + uz * s, y = q.ground(x + nx, z + nz); let deep = 0, lo = y, hi = y; for (let d = .7; d <= reach; d += .7) { let ok = true; for (const u of [-HALF, 0, HALF]) { const X = x + nx * d + ux * u, Z = z + nz * d + uz * u; if (q.inside(X, Z) || q.road(X, Z)) { ok = false; break; } const g = q.ground(X, Z); lo = Math.min(lo, g); hi = Math.max(hi, g); } if (!ok || hi - lo > .22 + d * .09) break; deep = d; }
+        if (deep < DEEP + 1) continue; const away = q.toRoad(x + nx * 3, z + nz * 3); if (away > 26) continue; const cost = off * .8 + away * 1.1 - Math.min(deep, 7) * 2 + (hi - lo) * 6; if (cost < top) { top = cost; out = { door: { x, z }, yaw: Math.atan2(nx, nz), deep, y, hi }; } } } }
+  return out;
+}
+const M = {}; const mat = (k, o) => M[k] ||= inShadow(new THREE.MeshStandardMaterial(o));
+/* everything in front of the wall, in its own space: the wall at z = 0, the street towards +z */
+function build(f, name, big) {
+  const g = new THREE.Group(), L = {}, box = (m, w, h, d, x, y, z, ry = 0) => (L[m] ||= []).push(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y + h / 2, z)), roof = Math.min(4.6, f.deep - .3), W = HALF, up = f.hi - f.y + .03;
+  // the ground: paving that follows it, so that nothing floats on a slope
+  // the hall: side walls, roof slab, a floor, and what you see through the glass
+  for (const s of [-1, 1]) box('wall', .16, 3.02, DEEP, s * (W - .08), 0, DEEP / 2); box('wall', W * 2 + .3, .26, DEEP + .16, 0, 2.98, DEEP / 2 + .02); box('floor', W * 2 - .3, .05, DEEP, 0, up - .02, DEEP / 2); box('hall', W * 2 - .34, 2.9, .04, 0, .05, .05); box('lamp', W * 1.5, .04, .5, 0, 2.92, DEEP / 2);
+  box('teal', 1.7, 1.04, .42, -1.2, .05, .34); box('white', 1.82, .06, .52, -1.2, 1.09, .36); box('dark', .42, .28, .03, -1.45, 1.2, .3); box('teal', W * 2 - .34, .34, .045, 0, 1.5, .055); for (const x of [.55, 1.15, 1.75]) { box('dark', .46, .06, .42, x, .46, .34); box('teal', .46, .42, .05, x, .54, .13); box('steel', .04, .44, .3, x, .05, .32); }
+  // frame and the fixed panes
+  for (const x of [-W + .16, -1.2, 1.2, W - .16]) box('steel', .07, 2.72, .09, x, .05, DEEP); box('steel', W * 2 - .3, .12, .1, 0, 2.62, DEEP); for (const s of [-1, 1]) box('glass', W - 1.46, 2.56, .02, s * (W + 1.04) / 2, .06, DEEP);
+  // the roof over the ambulance
+  box('white', W * 2 + 1.4, .16, roof - DEEP + .3, 0, 3.24, (roof + DEEP) / 2); box('teal', W * 2 + 1.44, .34, .05, 0, 3.16, roof + .16); for (const s of [-1, 1]) { box('teal', .05, .34, roof - DEEP + .3, s * (W + .7), 3.16, (roof + DEEP) / 2); if (roof > 3.1) { box('white', .16, 3.6, .16, s * (W + .42), -.36, roof - .1); box('warn', .19, .7, .19, s * (W + .42), .1, roof - .1); } } for (const x of [-1.9, 0, 1.9]) box('lamp', .7, .03, .22, x, 3.215, (roof + DEEP) / 2 + .1);
+  box('white', W * 2 - .2, .62, .1, 0, 3.52, roof + .06); 
+  // beside it: a bench, planters, a bin, a wheelchair that waits
+  const S = W + 1.35; for (const [a, b] of [[-S, .5]]) { box('wood', 1.5, .06, .42, a, .43, b); box('steel', .06, .43, .36, a - .55, 0, b); box('steel', .06, .43, .36, a + .55, 0, b); box('wood', 1.5, .34, .05, a, .58, b - .2); } box('stone', .62, .5, .62, S - .3, 0, .5); for (let i = 0; i < 7; i++) (L.leaf ||= []).push(new THREE.IcosahedronGeometry(.2 + (i % 3) * .05, 1).scale(1, .8, 1).translate(S - .3 + Math.sin(i * 2.4) * .19, .62 + (i % 2) * .16, .5 + Math.cos(i * 2.4) * .19));
+  box('dark', .5, .07, .46, W + .42 + .02, .47, DEEP + .35, -.4); box('dark', .48, .5, .06, W + .34, .5, DEEP + .13, -.4); for (const s of [-1, 1]) (L.steel ||= []).push(new THREE.TorusGeometry(.29, .022, 6, 20).rotateY(Math.PI / 2 - .4).translate(W + .44 + s * .26, .3, DEEP + .32 + s * .1));
+  const MAT = { wall: mat('wall', { color: 0xe9ebe6, roughness: .85 }), white: mat('white', { color: 0xf4f5f2, roughness: .6 }), hall: mat('hall', { color: 0xe6e4d8, roughness: .9, emissive: 0xfff0d6, emissiveIntensity: .25 }), floor: mat('floor', { color: 0xb9bfbd, roughness: .35 }), teal: mat('teal', { color: 0x1c6f74, roughness: .55 }), steel: mat('steel', { color: 0x9aa3a8, roughness: .35, metalness: .6 }), dark: mat('dark', { color: 0x23282c, roughness: .6 }), wood: mat('wood', { color: 0x8a6a45, roughness: .8 }), stone: mat('stone', { color: 0xa9a59b, roughness: .9 }), leaf: mat('leaf', { color: 0x4d7242, roughness: .9, flatShading: true }), warn: mat('warn', { color: 0xd9a72e, roughness: .6 }), lamp: mat('lamp', { color: 0xfffaf0, emissive: 0xfff1d8, emissiveIntensity: 1 }), glass: mat('glass', { color: 0xbfd6dc, roughness: .06, metalness: .1, transparent: true, opacity: .26, depthWrite: false }) };
+  for (const k in L) { const o = new THREE.Mesh(mergeGeometries(L[k].map(q => q.index ? q.toNonIndexed() : q)), MAT[k]); o.castShadow = !/glass|lamp|hall/.test(k); o.receiveShadow = k !== 'glass'; o.name = 'hospital ' + k; g.add(o); }
+  g.userData.doors = [-1, 1].map(s => { const d = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(1.16, 2.5, .025), MAT.glass), e = new THREE.Mesh(new THREE.BoxGeometry(.05, 2.5, .05), MAT.steel); p.position.set(s * .6, 1.31, DEEP + .05); e.position.set(s * .04, 1.31, DEEP + .05); d.add(p, e); g.add(d); return [d, s]; });
+  const sign = (t, w, h, ink, back, x, y, z) => { const p = plate(t, w, h, ink, back); p.position.set(x, y, z); g.add(p); return p; }; sign(big ? 'EMERGENCY' : 'CLINIC', 3.2, .3, '#ffffff', '#1c6f74', -.6, 3.33, roof + .195); sign('H', .3, .3, '#1c6f74', '#ffffff', 2.4, 3.33, roof + .195); sign('RECEPTION', 1.3, .2, '#ffffff', '#1c6f74', -1.2, 1.67, .09); sign(name || 'Clinic', W * 2 - .4, .56, '#1c6f74', '#f4f5f2', 0, 3.83, roof + .12);
+  g.traverse(o => { o.userData.shared = !!(o.isMesh && Object.values(MAT).includes(o.material)); }); return g;
+}
+export class Hospitals {
+  constructor(w) { this.w = w; this.tiles = new Map(); this.g = new THREE.Group(); this.g.name = 'hospitals'; w.group.add(this.g); }
+  /* the entrances of one square, found once, when its walls and ground are there */
+  of(t) { let l = this.tiles.get(t); if (l) return l; const w = this.w; l = []; if (!t.data || !t.hf) return l; this.tiles.set(t, l); const T = w.T, more = w.land?.pois?.(t.ox + T / 2, t.oz + T / 2, T * .71, q => /^amenity:(hospital|clinic)$/.test(q.k)) || []; const mid = b => { let x = 0, z = 0; const n = b.p.length / 2; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / n; z += b.p[i + 1] / n; } return { k: 'amenity:' + b.am, n: b.n, x: t.ox + x / 10, z: t.oz + z / 10 }; };
+    for (const P of [...(t.data.buildings || []).filter(b => b.am === 'hospital' || b.am === 'clinic').map(mid), ...(t.data.pois || []).map(p => ({ k: p.k, n: p.n, x: t.ox + p.x / 10, z: t.oz + p.z / 10 })), ...more.map(p => ({ k: p.k, n: p.n, x: p.x, z: p.z })).filter(p => p.x >= t.ox && p.z >= t.oz && p.x < t.ox + T && p.z < t.oz + T)]) { if (treats(P) && !l.some(s => Math.hypot(s.place.x - P.x, s.place.z - P.z) < 60)) { const f = this.find(P); if (f) { l.push({ ...f, place: P }); this.late(l.at(-1)); } } } return l; }
+  /* an entrance found after its street was laid out: what stands there already goes */
+  late(s) { const st = this.w.stage, S = st?.sets.get(this.w.tileAt(s.door.x, s.door.z)?.key); if (!S) return; const t = S.t, on = q => this.claims(q[1] + t.ox, q[3] + t.oz, q[7] ? 1.3 : .3); for (const q of S.L.items) if (on(q)) st.hide(S, q); for (const c of S.cells.values()) for (const k of ['things', 'walls']) if (c[k].some(q => q.gone)) c[k] = c[k].filter(q => !q.gone); }
+  find(P, R = 75) { const w = this.w, G = w.graph, near = [...w.bi.near(P.x, P.z, R)].filter(r => r.pts), rings = near.map(r => r.pts); if (!rings.length) return null;
+    return frontage(rings, P, { inside: (x, z) => !!w.bi.inside(x, z), road: (x, z) => !G.clearOfRoads(x, z, .2), ground: (x, z) => w.heightAt(x, z), toRoad: (x, z) => { const n = G.nearest(x, z, 80, true); return n ? Math.hypot(n.x - x, n.z - z) : 80; } }); }
+  /* the entrance of this place, if it has one */
+  at(place) { const t = this.w.tileAt(place.x, place.z); if (!t) return null; const l = this.of(t), s = l.filter(s => Math.hypot(s.place.x - place.x, s.place.z - place.z) < 70)[0]; if (s || l.none?.has(place.x)) return s || null; const f = this.find(place); if (f && !l.some(q => Math.hypot(q.door.x - f.door.x, q.door.z - f.door.z) < 14)) { const n = { ...f, place: { k: place.k, n: place.name, x: place.x, z: place.z } }; l.push(n); this.late(n); return n; } (l.none ||= new Set()).add(place.x); return null; }   /* the country's own list knows places the square does not */
+  *all() { for (const l of this.tiles.values()) yield* l; }
+  /* nothing else may stand here: yard things, stalls, plants */
+  claims(x, z, pad = 0) { for (const s of this.all()) { const dx = x - s.door.x, dz = z - s.door.z; if (dx * dx + dz * dz > 170) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (a < HALF + 2.2 + pad && b > -.6 && b < s.deep + 1.2 + pad) return true; } return false; }
+  /* what was planned for the ground of an entrance goes: fences, plants, people sitting there */
+  clear4(L, ox, oz) { if (![...this.all()].some(s => s.door.x > ox - 14 && s.door.z > oz - 14 && s.door.x < ox + this.w.T + 14 && s.door.z < oz + this.w.T + 14)) return; L.items = L.items.filter(q => !this.claims(q[1] + ox, q[3] + oz, q[7] ? 1.3 : .3)); L.spots = L.spots.filter(s => !this.claims(s.x + ox, s.z + oz, .3)); L.cars = L.cars.filter(c => !this.claims(c[0] + ox, c[1] + oz, 2)); }
+  /* walls and posts: the hall can be stepped into through its doors */
+  boxes(x, z) { const o = []; for (const s of this.all()) { if (Math.abs(s.door.x - x) > 14 || Math.abs(s.door.z - z) > 14) continue; const c = Math.cos(s.yaw), n = Math.sin(s.yaw), Q = [0, Math.sin(s.yaw / 2), 0, Math.cos(s.yaw / 2)], roof = Math.min(4.6, s.deep - .3), put = (a, b, hw, hd, hh = 1.5, y = 1.5) => o.push({ c: [s.door.x + c * a + n * b, s.y + y, s.door.z - n * a + c * b], h: [hw, hh, hd], q: Q }); for (const k of [-1, 1]) { put(k * (HALF - .08), DEEP / 2, .1, DEEP / 2); put(k * (HALF + 1.2) / 2, DEEP, (HALF - 1.2) / 2, .06); if (roof > 3.1) put(k * (HALF + .42), roof - .1, .1, .1); } put(-1.2, .36, .9, .24, .55, .55); put(1.15, .32, .85, .24, .3, .3); put(-HALF - 1.35, .5, .75, .22, .3, .3); put(HALF + 1.05, .5, .32, .32, .35, .35); } return o; }
+  update(dt, x, z) {
+    const w = this.w; for (const [t, l] of this.tiles) if (w.tiles.get(t.key) !== t) { for (const s of l) this.drop(s); this.tiles.delete(t); }
+    if ((this.tick = (this.tick || 0) - dt) < 0) { this.tick = .5; for (const t of w.tiles.values()) if (t.state === 'ready' && t.data && !this.tiles.has(t) && Math.abs(t.ox + w.T / 2 - x) < w.T && Math.abs(t.oz + w.T / 2 - z) < w.T) { this.of(t); break; } }
+    const night = w.dark ?? 0; if (M.lamp) { M.lamp.emissiveIntensity = .35 + night * 1.6; M.hall.emissiveIntensity = .22 + night * .75; }
+    for (const s of this.all()) { const d = Math.hypot(s.door.x - x, s.door.z - z); if (d > 420) { if (s.mesh) this.drop(s); continue; } if (!s.mesh) { s.mesh = build(s, s.place.n, /hospital/.test(s.place.k)); s.mesh.rotation.y = s.yaw; this.g.add(s.mesh); s.open = 0; } s.mesh.position.set(s.door.x - w.origin.x, s.y, s.door.z - w.origin.z); const near = d < 5.5 || s.held > 0; s.held = Math.max(0, (s.held || 0) - dt); s.open += ((near ? 1 : 0) - s.open) * (1 - Math.exp(-5 * dt)); for (const [o, k] of s.mesh.userData.doors) o.position.x = k * s.open * 1.1; }
+  }
+  drop(s) { if (!s.mesh) return; s.mesh.removeFromParent(); s.mesh.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (!o.userData.shared) { o.material.map?.dispose?.(); o.material.dispose(); } } }); s.mesh = null; }
+  clear() { for (const s of this.all()) this.drop(s); this.tiles.clear(); }
+}
