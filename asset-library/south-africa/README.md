@@ -223,8 +223,16 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [189-everyday-grocery-takeaways](packs/189-everyday-grocery-takeaways.zip) | South African groceries, local takeaways, pantry and carriers | 40 |
 | [190-everyday-household-goods](packs/190-everyday-household-goods.zip) | Household supplies and personal care purchasable candidates | 42 |
 | [191-everyday-street-goods](packs/191-everyday-street-goods.zip) | Street-market fashion, craft, stationery and phone accessories | 40 |
+| [192-cape-produce-journey-part01](packs/192-cape-produce-journey-part01.zip) | Philippi and Epping inspired produce site and handling goods (part 1/2; extract both together) | 18 |
+| [192-cape-produce-journey-part02](packs/192-cape-produce-journey-part02.zip) | Philippi and Epping inspired produce site and handling goods (part 2/2; extract both together) | 18 |
+| [193-cape-adderley-flowers-part01](packs/193-cape-adderley-flowers-part01.zip) | Adderley flower stall props and three-bay study (part 1/2; extract both together) | 15 |
+| [193-cape-adderley-flowers-part02](packs/193-cape-adderley-flowers-part02.zip) | Adderley flower stall props and three-bay study (part 2/2; extract both together) | 21 |
+| [194-jozi-social-sport](packs/194-jozi-social-sport.zip) | Johannesburg community sport assets and two activity sites | 38 |
+| [195-jozi-reuse-work](packs/195-jozi-reuse-work.zip) | Johannesburg civic reuse, repair and local work | 36 |
+| [196-durban-coastal-activity](packs/196-durban-coastal-activity.zip) | Durban coast and family leisure props and scenes | 36 |
+| [197-durban-culture-estuary](packs/197-durban-culture-estuary.zip) | Durban culture, estuary and heritage welcome assets | 36 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6312 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6530 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -313,3 +321,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Three City Hospitals Wave 25E](references/SA-THREE-CITY-HOSPITALS.md) ([model index](references/SA-WAVE25E-MODEL-INDEX.csv)): 22 original editable GLBs across nine packs, three distinctive fictional campuses and matching open-roof masters, modular components and furnished ground floors. Regionally inspired Cape Valley, Jozi City and Baylight; 8,217 sampled geometry probes and exact native re-exports; design-time art only. Upper levels unfurnished architecture; actual rescue, collision, navigation and spawn integration remains code-agent work.
 
 [Everyday Goods Expansion Wave 25F](references/SA-EVERYDAY-GOODS-EXPANSION.md), [model index](references/SA-WAVE25F-MODEL-INDEX.csv) add 122 original editable GLBs in three packs: groceries and takeaways, household/personal care and street-market goods. Exact native re-exports and 246 geometry probes; item candidate maps are design-time only, including existing FOOD key aliases and proposed IDs. Reuse current Goods/FOOD, shop stock, carrying, shelf and wardrobe; no new live gameplay.
+
+[Three Cities Everyday Activity Assets Wave 25G](references/SA-THREE-CITY-ACTIVITY-ASSETS.md) ([model index](references/SA-WAVE25G-MODEL-INDEX.csv)): 218 original editable GLBs, 747 actual geometry checks and exact native reexports; Cape produce/flowers, Jozi sports/reuse, Durban coastal/culture/estuary, with distinct sample clusters. 192 and 193 each split into two exact-member archives; extract both parts to one parent. Use existing region/site/actor identity and gameplay systems, no wholesale import, collision and actual gameplay validation still needed.
