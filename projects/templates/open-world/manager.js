@@ -1319,7 +1319,7 @@ export class GeoWorld {
         this.tour.start(k === 'k' ? 'bike' : 'plane');
       }
       else if (k === 'g' && this.mode === 'edit') { e.preventDefault(); this.god ? this.exitGod() : this.enterGod(); }
-      else if ((k === '.' || k === ',') && this.mode === 'play' && !this.a.ui.modalOpen() && this.radio.has()) { e.preventDefault(); e.stopImmediatePropagation(); { const d = k === '.' ? 1 : -1; this.shell.liveTune(d) || this.radio.tune(d); } }
+      else if ((k === '.' || k === ',') && this.mode === 'play' && !this.a.ui.modalOpen() && this.radio.has()) { e.preventDefault(); e.stopImmediatePropagation(); { const d = k === '.' ? 1 : -1; this.shell.liveTune(d); } }
       else if (k === 'v' && this.mode === 'play' && !this.prompting) { e.preventDefault(); this.cycleClass(); }
       else if (k === 'enter' && this.god) { e.preventDefault(); this.dropFromGod(); }
     }, true);
