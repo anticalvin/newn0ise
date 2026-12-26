@@ -1,0 +1,10 @@
+import {Indoors} from '../../../../projects/templates/open-world/indoors.js';
+import {Brawl} from '../../../../projects/templates/open-world/brawl.js';
+const H={x:1000,z:4000,yaw:0,base:0,I:{F:{w:8,d:8}},plans:[{solid:[],high:3},{solid:[],high:3}]};
+const I=Object.create(Indoors.prototype);Object.assign(I,{H,w:{walker:{y:0}}});
+console.log({worldReach:I.reach(1000,4000,1000,4001),sceneReach:I.reach(0,0,0,1)});
+const lower={kind:'ped',tier:'near',x:0,z:1,l:0,rig:{state:'free',pos:{y:0}}};const upper={...lower,l:1,rig:{state:'free',pos:{y:3}}};
+const b=Object.create(Brawl.prototype);b.w={walker:{x:0,z:0,y:0},sim:{time:0,actors:new Map([['upper',upper]])}};
+console.log({targetUpperFloor:b.target(3,.2,0)===upper});
+H.plans[0].solid=[[0,0,.08,3]];
+console.log({wallFarSideUncorrected:I.hold(1001,4000,0),wallBetween:I.wall(999,4000,1001,4000)});

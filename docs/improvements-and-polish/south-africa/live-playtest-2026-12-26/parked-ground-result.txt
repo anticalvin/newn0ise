@@ -1,0 +1,11 @@
+{
+  cars: 113,
+  first: [ 103.24, 35.36880000000001, 114.9, 0.02303496372420341, 'cross' ],
+  angleFromSlope: 13.128846149374038,
+  representativeWheelResidual: [ 0.366, -0.181, 0.181, -0.366 ],
+  realModelMinY: 0.005317276809364557
+}
+{
+  playerSaddle: { pitch: 0, roll: 0, y: 0 },
+  cornerHeights: [ 0.2565, -0.2565, -0.2565, 0.2565 ]
+}
