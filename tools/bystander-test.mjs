@@ -13,3 +13,4 @@ test('back to a wall the camera climbs, and only then', async () => {
   assert.equal(overhead(() => .3, .12, 5.4), 0, 'under a low roof it stays where it is'); assert.equal(overhead(wall(.7), -.4, 5.4), 0, 'you are looking up'); assert.ok(raised(5.4, 0) === 5.4 && Math.abs(raised(5.4, 1) - 1.8) < 1e-9);
   assert.equal(overhead(wall(2.05), .12, 5.4, 0), 0); assert.ok(overhead(wall(2.05), .12, 5.4, .5) > 0, 'it does not flicker at the edge');
 });
+test('no method of the world is written over by a value of the same name', async () => { const { readFileSync } = await import('node:fs'), s = readFileSync(new URL('../projects/templates/open-world/manager.js', import.meta.url), 'utf8'), methods = new Set([...s.matchAll(/\n  (?:async |\*)?([a-zA-Z]\w*)\([^)]*\) ?\{/g)].map(m => m[1])), fields = [...s.matchAll(/this\.(\w+) (?:=|\|\|=|\+=)(?!=)/g)].map(m => m[1]); assert.deepEqual(fields.filter(f => methods.has(f)), []); });
