@@ -19,7 +19,7 @@ export class Custody {
   get priors() { const m = this.me; return m.fines + m.arrests; }
   officers() { const w = this.w, p = w.walker; return (w.police?.officers || []).filter(o => o.ac.state !== 'dead').map(o => ({ o, d: Math.hypot(o.ac.pos.x + w.origin.x - p.x, o.ac.pos.z + w.origin.z - p.z) })); }
   /* the car you are in, or beside, is the one they are looking for */
-  get hot() { const w = this.w, b = w.police?.bulletin.K.b, c = w.car; return !!(b && c?.root.visible && keyOf(c) === b.key && (w.driving || Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 14)); }
+  get hot() { const w = this.w, b = w.police?.bulletin.now, c = w.car; return !!(b && c?.root.visible && keyOf(c) === b.key && (w.driving || Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 14)); }
   update() {
     const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; this.grip = 0; return; } let hand = false, door = false; if (w.play.panel || this.busy) return;
     for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'grab' && d < REACH && !w.driving && w.a.player.alive && !w.walker.c) hand = true; if (s === 'grab' && d < DOOR && w.driving && Math.abs(w.car.speed) < 1.5) hand = door = true; if (s === 'fight') { if (ac.sentry && !o.gun && !o.in) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }

@@ -83,6 +83,14 @@ USE = {
   '235': ['SA11-independent-textile-sample-rack', 'SA12-fabric-roll-bundle-on-low-receiving-tray', 'SA13-textile-cutting-sample-counter-with-inset-drawers', 'SA15-public-studio-directory-board-original-abstract-graphics', 'SA16-material-offcut-and-finish-sample-easel', 'SA19-open-studio-storage-with-coloured-material-bins', 'SA27-textile-showroom-display-forms-with-raised-plinths', 'SA28-two-bay-low-stoep-bicycle-loop-fixture'],
   '237': ['MV07-converted-container-frontage-open-clear-entry-and-side-ribs', 'MV09-freestanding-timber-shelves-full-of-original-neutral-books', 'MV10-low-collectible-paperbacks-shelving-with-original-category-strip', 'MV11-independent-book-browsing-island-display-and-paperback-row', 'MV12-used-books-and-zine-low-table-with-stacked-editions', 'MV13-independent-record-and-illustrated-sleeve-browse-crates', 'MV15-sidewalk-charity-books-bargain-box', 'MV18-round-street-cafe-table-with-espresso-and-paperback', 'MV19-cafe-chair-timber-back-and-powder-coated-metal-legs', 'MV22-corten-planter-with-dense-broad-leaf-sidewalk-foliage', 'MV23-cafe-octagonal-ivory-sunshade-with-dark-foot', 'MV24-independent-cafe-pavement-menu-panel', 'MV28-timber-slatted-street-tree-tub-and-planting'],
   # wave 33: six more cities, each with its own shops and street things
+  # places a crew can hold, or nobody: made up, and set down on open works land only
+  '246': ['WH21-fictional-brick-industrial-loft-complete-exterior', 'WH12-four-tier-industrial-shelf-empty', 'WH14-large-ordinary-timber-transit-crate', 'WH18-reclaimed-charcoal-lounge-seat', 'WH19-workshop-notice-and-paperwork-display-prop'],
+  '251': ['SD10-wide-scarred-timber-trunk', 'SD12-closed-olive-storage-chest', 'SD18-low-patched-coffee-table', 'SD21-scuffed-patched-two-seat-couch'],
+  '252': ['15_terrace_cutaway_hero', '07_rubble_patch', '05_scratched_table'], '253': ['jozi-office-hero-cutaway', 'jozi-neutral-rubble', 'jozi-worn-couch', 'jozi-office-desk'],
+  '254': ['salt_and_silt_hero', 'masonry_rubble', 'retired_utility_drum', 'worn_brown_sofa', 'worn_green_sofa'],
+  '255': ['old_couch_claret', 'discarded_cartons', 'floorboards_lifted', 'rubble_brick_and_plaster', 'old_door_panel', 'brick_nib_low'],
+  '256': ['14_full_derelict_motel', '10_parched_courtyard_planter', '06_lodging_bed', '08_rubble_and_paper'],
+  '257': ['13-hero-faded-cinema-streetfront', '06-worn-auditorium-row', '08-chipped-masonry-pile', '11-layered-poster-board', '09-weathered-lobby-sofa'],
   '263': ['16_coastal_two_storey_terrace', '17_ivory_two_storey_terrace', '18_street_bakery_bay', '19_florist_corner_bay', '20_street_cafe_pair', '23_market_produce_table', '24_sidewalk_chalkboard', '25_coastal_lantern_post', '26_heritage_seat', '11_art_walk_mosaic'],
   '264': ['01-recycled-boardwalk', '02-coastal-rail-section', '03-sea-view-bench', '04-slat-recycling-bin', '05-route-wayfinding', '06-surfboard-art', '07-surf-hire-display-rack', '12-shade-canopy', '13-snack-kiosk', '14-civic-window-frontage', '15-deco-commercial-frontage', '17-cycle-stand', '18-public-rinse-shower', '19-public-picnic-table', '23-bus-shelter', '25-community-noticeboard'],
   '265': ['01_brick_stoep_grocer', '02_brick_stoep_tailor', '03_brick_stoep_cafe', '04_brick_stoep_books', '05_shade_teal', '06_shade_ochre', '07_shade_iron', '08_bench_wood', '09_bench_teal', '10_produce_oranges', '11_produce_apples', '13_vendor_table', '20_slatted_refuse_bin', '21_sidewalk_notice_board', '23_sunshade_waiting_shelter'],
@@ -102,8 +110,10 @@ OPEN = {'AUTO01-handwash-canopy-double', 'AUTO02-tyre-fitment-shop', 'AUTO03-det
 CIVIC = {'122', '123', '124', '125', '126', '127'}
 WHOLE = {'16_coastal_two_storey_terrace', '17_ivory_two_storey_terrace', '18_street_bakery_bay', '19_florist_corner_bay', '06_cream_timber_shop', '07_russet_book_shop', '08_navy_memento_shop'}
 OPEN |= WHOLE
+SETS = {'WH21-fictional-brick-industrial-loft-complete-exterior', '15_terrace_cutaway_hero', 'jozi-office-hero-cutaway', 'salt_and_silt_hero', '14_full_derelict_motel', '13-hero-faded-cinema-streetfront'}   # broken places you walk about in
+OPEN |= SETS
 HOUSE = set()   # whole buildings: walls worked out from their shape, and a finer look from far off
-LEAN = {'263', '264', '265', '266', '267', '268', '228', '229', '230', '232', '234', '235', '237', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
+LEAN = {'246', '251', '252', '253', '254', '255', '256', '257', '263', '264', '265', '266', '267', '268', '228', '229', '230', '232', '234', '235', '237', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 

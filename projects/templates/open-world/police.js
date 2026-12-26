@@ -17,16 +17,20 @@ const DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
 
 export const STARS = [0.5, 1.6, 3.2, 5.5, 8.5];          // heat needed for 1 to 5 stars
 /* what each star brings. One: a stop, or a hand on your shoulder if you walk off. From two they draw. Three: more of them, with vests. Four: rifles and a road block. Five: the helicopter as well. */
-export const RANK = [null, { units: 1, men: 2, v: 19, says: 'They want a word' }, { units: 2, men: 3, v: 24, gun: 'pistol', says: 'They have drawn their guns' }, { units: 2, men: 4, v: 27, gun: 'pistol', hp: 110, says: 'They are shooting to stop you' }, { units: 3, men: 6, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 4, men: 7, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
+export const RANK = [null, { units: 1, men: 1, v: 19, says: 'They want a word' }, { units: 1, men: 2, v: 24, gun: 'pistol', says: 'They have drawn their guns' }, { units: 2, men: 3, v: 27, gun: 'pistol', hp: 110, says: 'They are shooting to stop you' }, { units: 2, men: 4, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 3, men: 5, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
 export const TOP = 12;
 /* seconds from the first star to the first car, and then between one car and the next: they have to come from somewhere */
 export const FIRST = 9, NEXT = [0, 20, 17, 14, 12, 10];
+/* how many are still in it: on their feet, or down so recently that nobody has come in their place. GAP: seconds between one getting out and the next */
+export const GAP = 1.6, REST = 15, afoot = l => l.reduce((n, o) => n + (o.alive || (o.deadT || 0) < REST ? 1 : 0), 0);
 export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
 export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
 export const unitsFor = stars => RANK[Math.max(0, Math.min(5, stars))]?.units || 0;
 /* start a car this many metres of road from you, not at a station across town: { x, z, path } from a found route */
 export function closer(from, path, far = 300) { let L = 0; for (let i = path.length - 1; i > 0; i--) { const a = path[i], b = path[i - 1]; L += Math.hypot(a.x - b.x, a.z - b.z); if (L > far) return { x: b.x, z: b.z, path: path.slice(i) }; } return { x: from.x, z: from.z, path }; }
 export function nearestStation(list, x, z, maxD = 4000) { let best = null, bd = maxD; for (const s of list) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } } return best ? { station: best, d: bd } : null; }
+/* far from where they last saw you, and nobody has since */
+export const AWAY = 340, away = (last, me, unseen) => !!last && (unseen || 0) > 3 && Math.hypot(me.x - last.x, me.z - last.z) > AWAY;
 export const cool = (heat, dt, hidden) => Math.max(0, heat - dt * (hidden ? 0.09 : 0.012));   // heat fades quickly once nobody is near, slowly while they are on you
 /* What being seen does. In sight it never fades, and running from them makes it worse, up to a limit. Out of sight they search where they last saw you, and only after LOST seconds does it start to go. */
 export const LOST = 12;
@@ -76,7 +80,7 @@ export class Police {
   plan(u) { const w = this.w, me = w.driving ? w.car : w.walker, L = this.last, k = L && (this.unseen || 0) > 1.5 ? Math.min(60, 8 + this.unseen * 2) : 0, to = k ? { x: L.x + Math.cos(u.id * 2.4 + this.t * .2) * k, z: L.z + Math.sin(u.id * 2.4 + this.t * .2) * k } : { x: me.x, z: me.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }), onto = w.graph.nearest(to.x, to.z, 160, true), E = onto?.edge; if (!r) { u.path = []; u.plan = this.t; if (!u.near) this.anew(u, me); return; } u.path = finish(r.map(p => ({ x: p.x, z: p.z })), onto, E); u.from = null; ahead(u, u.path); u.plan = this.t;
     if (!u.near) { u.near = true; for (let far = 190; far < 420; far += 16) { const c = closer(u, u.path, far); if (c.x === u.x && c.z === u.z) break; const q = { x: c.x, z: c.z, yaw: c.path[0] ? Math.atan2(c.path[0].x - c.x, c.path[0].z - c.z) : u.yaw }; if (this.units.some(o => o !== u && Math.hypot(o.x - q.x, o.z - q.z) < 12) || this.shown(q, me) || corners(q.x, q.z, q.yaw).some(k => w.bi.inside(k[0], k[1]))) continue; Object.assign(u, q, { path: c.path, v: 14, from: { x: c.x, z: c.z } }); break; } } }
   /* no way through from there: it was on patrol somewhere near instead */
-  anew(u, me) { const w = this.w, n = (u.tryN = (u.tryN || 0) + 1), a = u.id * 2.1 + n * 1.3, R = 420 - n * 25, q = n < 10 && w.graph.nearest(me.x + Math.cos(a) * R, me.z + Math.sin(a) * R, 160, true); if (n >= 10) return this.remove(u); if (q) { u.x = q.x; u.z = q.z; } u.plan = -9; }
+  anew(u, me) { const w = this.w, n = (u.tryN = (u.tryN || 0) + 1), a = u.id * 2.1 + n * 1.3, R = 420 - n * 25, q = n < 10 && w.graph.nearest(me.x + Math.cos(a) * R, me.z + Math.sin(a) * R, 160, true); if (n >= 10) return this.remove(u); if (q && !this.units.some(o => o !== u && Math.hypot(o.x - q.x, o.z - q.z) < 14)) { u.x = q.x; u.z = q.z; } u.plan = -9; }
   /* everything a police car must not drive into: the others, the traffic, your car, the cars of a road block, people who are down */
   bodies(u, all = true) { const w = this.w, l = []; for (const o of this.units) if (o !== u && Math.abs(o.x - u.x) + Math.abs(o.z - u.z) < 60) l.push(o); for (const b of this.blocks || []) for (const c of b.cars) if (Math.abs(c.x - u.x) + Math.abs(c.z - u.z) < 60) l.push({ x: c.x, z: c.z, yaw: c.yaw, v: 0 }); if (all) for (const c of w.sim.actors.values()) if (c.kind === 'car' && !c.gone && Math.abs(c.x - u.x) + Math.abs(c.z - u.z) < 50) l.push({ x: c.x, z: c.z, yaw: c.yaw, v: (c.v || 0) * Math.cos(c.yaw - u.yaw) }); if (all) for (const b of w.clutter?.boxes(u.x, u.z, 30) || []) if (b.h[0] > .7 && b.h[2] > 1.6) l.push({ x: b.c[0], z: b.c[2], yaw: 2 * Math.atan2(b.q[1], b.q[3]), l: b.h[2], w: b.h[0], v: 0 }); if (w.car?.root.visible) l.push({ x: w.car.x, z: w.car.z, yaw: w.car.yaw, v: Math.max(0, w.car.speed * Math.cos(w.car.yaw - u.yaw)) }); return l; }
   /* out of your sight and getting nowhere: on past the trouble, where there is room */
@@ -93,7 +97,7 @@ export class Police {
     // dispatch up to the star count from the nearest station
     for (const o of this.officers) { o.who.x = o.ac.pos.x + w.origin.x; o.who.z = o.ac.pos.z + w.origin.z; o.who.dead = o.ac.hp <= 0 || o.ac.state === 'dead'; if (o.who.dead) { o.alive = false; o.deadT = (o.deadT || 0) + dt; if (o.deadT > 40) { this.dismiss(o); break; } } }
     this.look(dt, me);
-    this.met0 = this.stars ? this.met0 || !this.quiet : false; const R = RANK[this.stars], on = this.units.filter(u => u.state === 'respond' && !this.spent(u)).length; if (R && !this.quiet && on < R.units && this.join(me)) this.lastDispatch = this.t; else if (R && !this.quiet && on < R.units && this.t - this.since > FIRST && this.t - (this.lastDispatch ?? -99) > NEXT[this.stars]) { const st = near && near.d < 1200 && near.station || ((near || this.stars > 1) && this.t - (this.since || 0) > FIRST ? this.patrol(me) : null); if (st) { this.dispatch(st); this.lastDispatch = this.t; } }
+    this.met0 = this.stars ? this.met0 || !this.quiet : false; const R = RANK[this.stars], on = this.units.filter(u => u.state === 'respond' && !this.spent(u)).length; if (R && !this.quiet && on < R.units && this.join(me)) this.lastDispatch = this.t; else if (R && !this.quiet && on < R.units && this.t - this.since > FIRST && this.t - (this.lastDispatch ?? -99) > NEXT[this.stars]) { const st = near && near.d < 1200 && near.station || ((near || this.stars > 1) && this.t - (this.since || 0) > FIRST ? this.patrol(me) : null); if (st && !this.units.some(o => Math.hypot(o.x - st.x, o.z - st.z) < 14)) { this.dispatch(st); this.lastDispatch = this.t; } }
     let closest = 1e9;
     for (const u of [...this.units]) {
       const d = Math.hypot(u.x - me.x, u.z - me.z); closest = Math.min(closest, d);
@@ -102,7 +106,7 @@ export class Police {
       if (u.state === 'respond') {
         if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
         const fast = w.driving && Math.abs(w.car.speed) > 6, left = u.path.length === 1 ? Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) : 1e9, queue = u.hold && (u.hold.arrived || u.hold === undefined) && d < 60, there = !(fast && this.stars > 1) && (d < 16 + 9 * this.units.filter(o => o !== u && o.arrived && Math.hypot(o.x - me.x, o.z - me.z) < 60).length || left < 5 && d < 170 || queue);
-        if (u.arrived && (d > Math.max(70, u.off + 40) || fast && d > 26)) this.recall(u);
+        if (u.arrived && (d > Math.max(70, u.off + 40) || fast && d > 26)) this.recall(u); if (u.boardT) this.board(u, dt, me); else if (u.arrived) this.unload(u, dt);
         this.go(u, dt, there || u.arrived ? 0 : chase(this.stars, fast ? w.car.speed : 0, d, R?.v || 21)); if (there && u.v < .6 && !u.arrived) { u.arrived = this.t; u.off = d; w.sim.events.emit('hazard', u.x, u.z, { strength: .4, radius: 26, ttl: 25, by: null }); this.spawnOfficers(u); }
         else if (!there && !u.arrived && u.jam > 8 && d < 90) { u.arrived = this.t; u.off = d; this.spawnOfficers(u); }   // it cannot get any closer: on foot from here
         else if (!u.arrived && u.jam > 3 && !this.shown(u, me)) this.hop(u);
@@ -111,7 +115,7 @@ export class Police {
     }
     if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
-    { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: (this.unseen || 0) / pull(w.life?.mood?.fame || 0), met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
+    { const mv = w.driving ? Math.abs(w.car.speed) : Math.hypot(w.walker.vx || 0, w.walker.vz || 0); this.heat = hunt(this.heat, dt, { seen: this.seen, unseen: (this.unseen || 0) / pull(w.life?.mood?.fame || 0), met: this.units.some(u => u.arrived || u.met), runs: mv > (w.driving ? 9 : 3.2) && this.stars > 1, cap: STARS[3] + .4 }); } if (this.stars && this.stars < 3 && !ring && away(this.last, me, this.unseen)) this.heat = Math.max(0, this.heat - dt * .28);   /* one or two stars belong to the streets they happened in */ if (this.heat < 0.05) this.heat = 0;   // running from people who can see you earns more stars, as far as four; the fifth you have to earn with something worse
     if (this.marks) { const on = Math.floor(this.flash * 2) % 2 === 0; for (const g of this.marks.values()) g.children.find(o => o.userData.lamp)?.material.color.setHex(on ? 0x4d8dff : 0x1b3470); }
     if (this.stars === 0) this.standDown(dt);
   }
@@ -134,7 +138,7 @@ export class Police {
   /* its rounds: past where you are, not to you, then on to somewhere else; once it is far behind it is gone */
   round(u, dt, me) {
     const w = this.w, d = Math.hypot(u.x - me.x, u.z - me.z); if (d > 460 || u.jam > 14 && !this.shown(u, me)) return this.remove(u);
-    const K = this.bulletin.K.b, hunt = K && Math.hypot(me.x - K.x, me.z - K.z) < K.r + 60 ? K : null; if (hunt && u.hunt !== hunt) { u.hunt = hunt; u.legs = 0; u.path = []; u.plan = -9; }   /* a car is wanted here: go and look for it */
+    const K = this.bulletin.now, hunt = K && Math.hypot(me.x - K.x, me.z - K.z) < K.r + 60 ? K : null; if (hunt && u.hunt !== hunt) { u.hunt = hunt; u.legs = 0; u.path = []; u.plan = -9; }   /* a car is wanted here: go and look for it */
     if (!u.path.length || u.path.length === 1 && Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) < 8) { if (this.t - (u.plan || -9) < 1.2) return this.go(u, dt, 0); u.plan = this.t; const a = u.id * 2.4 + u.legs * 2.2, r = 60 + (u.legs * 67 + 67) % 170, to = hunt ? sweep(hunt, u.legs) : [me.x + Math.cos(a) * r, me.z + Math.sin(a) * r], n = (u.legs++, w.graph.nearest(to[0], to[1], 120, true)), way = n && w.graph.route({ x: u.x, z: u.z }, { x: n.x, z: n.z }, { maxNodes: 3000 }); if (way?.length > 1) { u.path = way.map(p => ({ x: p.x, z: p.z })); u.from = null; ahead(u, u.path); } }
     this.go(u, dt, this.quiet ? 9 : 11);
   }
@@ -169,12 +173,16 @@ export class Police {
     this.el.style.display = this.stars ? '' : 'none'; this.el.textContent = '★'.repeat(this.stars) + '☆'.repeat(Math.max(0, 5 - this.stars));
     this.el.style.color = this.stars >= 3 ? '#ff6b6b' : '#ffe27a'; this.el.title = 'Wanted level';
   }
-  spawnOfficers(u) {
-    const ox = this.w.origin.x, oz = this.w.origin.z, cap = RANK[this.stars]?.men || 2; u.met = true; if (this.officers.length >= cap) return;
-    for (let i = 0; i < 2 && this.officers.length < cap; i++) {
-      const w = this.w, q = exits(u, i, (x, z) => !w.bi.resolve(x, z, .4, null).moved && !this.officers.some(o => o.alive && Math.hypot(o.who.x - x, o.who.z - z) < .7) && !this.units.some(o => o !== u && touch({ x, z, yaw: 0, l: .3, w: .3 }, o))); if (!q) continue; void ox; void oz;
-      this.post(q.x, q.z, u.yaw, i, u);
-    }
+  /* two in every car. They get out one after the other, and only while there are fewer on their feet than the stars allow */
+  spawnOfficers(u) { u.met = true; u.seats ??= 2; u.outT = Math.min(u.outT ?? .5, .5); }
+  unload(u, dt) {
+    if (!(u.seats > 0) || (u.outT -= dt) > 0 || !this.stars || afoot(this.officers) >= (RANK[this.stars]?.men || 0)) return; u.outT = GAP; const w = this.w, i = 2 - u.seats;
+    const q = exits(u, i, (x, z) => !w.bi.resolve(x, z, .4, null).moved && !this.officers.some(o => o.alive && Math.hypot(o.who.x - x, o.who.z - z) < .7) && !this.units.some(o => o !== u && touch({ x, z, yaw: 0, l: .3, w: .3 }, o))); if (!q) return; u.seats--; this.post(q.x, q.z, u.yaw, i, u);
+  }
+  /* back to the car at a run, and in, before it moves off. Nobody is taken off the street while you can see them */
+  board(u, dt, me) {
+    let left = 0; u.boardT += dt; for (const o of [...this.officers]) { if (o.u !== u || o.in || !o.alive) continue; const dx = u.x - o.who.x, dz = u.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (d < 2.7 || u.boardT > 9 || u.boardT > .4 && !this.shown(o.who, me)) { this.dismiss(o); u.seats = Math.min(2, (u.seats || 0) + 1); continue; } left++; o.ac.faceTarget = o.ac.wantBlock = false; o.ac.sentry = () => { const I = o.ac.intent; I.walk = false; I.run = true; I.mx = dx / d; I.mz = dz / d; }; }
+    if (!left) { u.boardT = 0; u.arrived = 0; u.plan = -9; }
   }
   /* one more officer on the street, at a place in region metres */
   post(x, z, yaw, i, u) { const w = this.w, ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, yaw, { palette: { jacket: 0x14284b, pants: 0x0f1623, skin: i ? 0x8d5a3c : 0xb98363, hair: 0x15110d, trim: 0x0a0e18 } }); this.uniform(ac, i); if (ac.brain) { ac.brain.aggro = true; ac.brain.mode = 'approach'; } const o = { ac, alive: true, u, who: this.badge(ac, i) }; this.officers.push(o); this.stats.officers++; return o; }
@@ -183,15 +191,15 @@ export class Police {
   /* no station anywhere near: a highway patrol comes along the road from out of sight */
   patrol(me) { const w = this.w, a = this.t * 1.7; for (let i = 0; i < 6; i++) { const n = w.graph.nearest(me.x + Math.cos(a + i) * 420, me.z + Math.sin(a + i) * 420, 160, true); if (n) return { x: n.x, z: n.z, name: 'Highway patrol' }; } return null; }
   /* you drove off: they get back in and come after you */
-  recall(u) { u.arrived = 0; u.plan = -9; for (const o of [...this.officers]) if (o.u === u && o.ac.state !== 'dead' && o.ac.hp > 0) this.dismiss(o); }
+  recall(u) { if (u.boardT) return; u.boardT = .001; for (const o of this.officers) if (o.u === u && o.alive) { o.kind = null; o.gun = null; o.ac.weaponPose = null; o.ac.character.setGun(null); if (o.ac.brain) o.ac.brain.aggro = false; o.back = true; } }
   /* the stars decide whether they carry a gun in the hand, whatever they came with */
   arm(R) {
     const w = this.w; for (const o of this.officers) { const want = R?.gun || null; if (o.ac.hp <= 0 || o.ac.state === 'dead') { if (o.gun && !o.dropped) { o.dropped = true; w.brawl.lay(o.kind === 'rifle' ? 'rifle' : 'pistol', o.ac.pos.x + w.origin.x, o.ac.pos.z + w.origin.z, 0, 8); o.ac.character.setGun(null); } continue; }
-      if (want === (o.kind || null)) continue; o.kind = want; if (want) { o.gun = new Shooter(w, o.ac, want, true); o.gun.t = 1.4 + Math.random(); } else { o.gun = null; o.ac.sentry = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } }
+      if (o.back || want === (o.kind || null)) continue; o.kind = want; if (want) { o.gun = new Shooter(w, o.ac, want, true); o.gun.t = 1.4 + Math.random(); } else { o.gun = null; o.ac.sentry = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } }
   }
   /* two cars across the road ahead of you, once you are really moving */
   block(dt, R, me) {
-    const w = this.w; this.blocks ||= []; for (const b of [...this.blocks]) { const d = Math.hypot(b.x - me.x, b.z - me.z); if (!this.stars || d > 320 || this.t - b.t > 70) { for (const c of b.cars) this.g.remove(c.m); this.blocks.splice(this.blocks.indexOf(b), 1); continue; } for (const c of b.cars) { c.m.position.set(c.x - w.origin.x, c.y, c.z - w.origin.z); const on = Math.floor(this.flash * 6) % 2 === 0; c.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); c.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff); } if (d < 45 && !b.out) { b.out = true; this.spawnOfficers({ x: b.x, z: b.z, yaw: b.yaw }); } }
+    const w = this.w; this.blocks ||= []; for (const b of [...this.blocks]) { const d = Math.hypot(b.x - me.x, b.z - me.z); if (!this.stars || d > 320 || this.t - b.t > 70) { for (const c of b.cars) this.g.remove(c.m); this.blocks.splice(this.blocks.indexOf(b), 1); continue; } for (const c of b.cars) { c.m.position.set(c.x - w.origin.x, c.y, c.z - w.origin.z); const on = Math.floor(this.flash * 6) % 2 === 0; c.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); c.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff); } if (d < 45 && !b.out) { b.out = { x: b.x, z: b.z, yaw: b.yaw }; this.spawnOfficers(b.out); } if (b.out) this.unload(b.out, dt); }
     if (!R?.block || !w.driving || Math.abs(w.car.speed) < 9 || this.blocks.length || this.t - (this.lastBlock || -99) < 24) return; this.lastBlock = this.t - 20; const c = w.car, n = w.graph.nearest(c.x + Math.sin(c.yaw) * 190, c.z + Math.cos(c.yaw) * 190, 40, true); if (!n || n.edge.r?.deck || n.edge.len < 12) return;
     const e = n.edge, yaw = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), wide = Math.min(4.2, (e.cls.w || 7) / 2), b = { x: n.x, z: n.z, yaw, t: this.t, cars: [] }; for (const s of [-1, 1]) { const x = n.x + Math.cos(yaw) * s * wide * .62, z = n.z - Math.sin(yaw) * s * wide * .62, m = this.mesh(s > 0 ? 'policevan' : 'police'), a = yaw + Math.PI / 2 + s * .22; m.rotation.y = a; this.g.add(m); b.cars.push({ x, z, y: w.groundAt(x, z), yaw: a, m, box: { c: [x, w.groundAt(x, z) + .8, z], h: [.98, .9, 2.35], q: [0, Math.sin(a / 2), 0, Math.cos(a / 2)] } }); } this.blocks.push(b); this.lastBlock = this.t;
   }

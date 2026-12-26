@@ -3,6 +3,7 @@
 //  medium (< 650 m)  stepped at 4 Hz and interpolated between steps
 //  far    (beyond / tile unloaded)  not stepped at all; when they come back into range they are fast-forwarded along the graph with their own seeded turns
 // So nothing teleports, nothing duplicates, and the cost scales with what you can see.
+import { lie, turn } from './stand.js';
 import { gait } from './vitals.js';
 import { WORN, tagOf } from './looks.js';
 import { pick as pickBody, colours } from './faces.js';
@@ -21,7 +22,7 @@ import { WorldEvents } from '../../../src/core/city/events.js';
 import { pickClass, TRAFFIC_LOOK } from '../../../src/core/vehclasses.js';
 
 import { awake, pedestrianRoad as onFoot } from './streetlife.js';
-import { walkable, stroll, stand, crossOver, gapInTraffic, giveWay, berth, stub, shoulder, turned } from './walkway.js';
+import { walkable, stroll, stand, crossOver, gapInTraffic, giveWay, berth, stub, shoulder, turned, skirt } from './walkway.js';
 /* people who are doing something on the spot. body moves the whole figure; limbs gives leg and knee, leg and knee, arm and elbow, arm and elbow */
 const bounce = (k, turn) => (t, a, m, r) => { const T = t * 6.2 + a.seed % 11; m.multiply(r.makeTranslation(Math.sin(T / 2) * k * .8, Math.abs(Math.sin(T)) * k - .03, 0)); if (turn) m.multiply(r.makeRotationY(Math.sin(T / 4) * turn)); };
 /* how high the seat under a sitting person is, above the floor they were put on. Plastic chairs, stools and picnic benches are all about .46 */
@@ -313,13 +314,18 @@ export class Sim {
   }
   /* someone with a place of their own (streetlife.js) stays there; fright sends them off along the nearest street, from where they stood */
   leave(a) { const s = a.still; a.still = null; const x = a.x, z = a.z; a.ox = a.oz = 0; if (!this.place(a)) { a.still = s; return; } a.ox = Math.max(-7, Math.min(7, x - a.x)); a.oz = Math.max(-7, Math.min(7, z - a.z)); this.place(a); }
+  /* round the cars that stand on the pavement, and yours */
+  around(a, yaw) {
+    if (!this.carsNear || a.tier === 'far') return; const k = a.carK ||= { x: 1e9, z: 0, t: 0, l: [] }; if (Math.abs(k.x - a.x) + Math.abs(k.z - a.z) > 2.5 || this.time - k.t > 4) { k.x = a.x; k.z = a.z; k.t = this.time; k.l = this.carsNear(a.x, a.z); }
+    const P = this.parked, l = P && Math.abs(P.x - a.x) + Math.abs(P.z - a.z) < 9 ? [...k.l, [P.x, P.z, P.yaw, 2.3, .95]] : k.l; if (!l.length) return; const hx = Math.sin(yaw), hz = Math.cos(yaw), q = skirt(a.x, a.z, hx, hz, l, this.graph.wall); if (q) { a.x += hz * q; a.z -= hx * q; }
+  }
   place(a) {
     if (a.loose) { a.x = a.loose.x; a.z = a.loose.z; a.yaw = a.loose.yaw; return true; }   // struck: it goes where the crash sent it (crash.js)
     if (a.still) { a.x = a.still.x + (a.ox || 0); a.z = a.still.z + (a.oz || 0); a.yaw = a.greet > this.time && !/sit|lie|ground|bench/.test(a.still.pose) ? a.still.face : a.still.yaw; return true; }
     if (a.trip) { a.x = a.trip.x + (a.ox || 0); a.z = a.trip.z + (a.oz || 0); a.yaw = a.trip.yaw + (a.twist || 0); return true; }
     const e = this.edgeOf(a); if (!e) return false;
     const A = this.graph.nodes.get(a.ak), B = this.graph.nodes.get(a.bk); if (!A || !B) return false;
-    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { shoulder(a, p.yaw, this.time); p.x += a.bx; p.z += a.bz; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); a.yaw = turned(a, a.gawk > this.time && a.face !== undefined ? a.face : p.yaw, this.time) + (a.twist || 0); return true; }
+    if (a.kind === 'ped') { const p = stand(this.graph, a, e); if (!p) return false; if (a.buddy) { shoulder(a, p.yaw, this.time); p.x += a.bx; p.z += a.bz; } a.x = p.x + (a.ox || 0) + (a.wx || 0); a.z = p.z + (a.oz || 0) + (a.wz || 0); this.around(a, p.yaw); a.yaw = turned(a, a.gawk > this.time && a.face !== undefined ? a.face : p.yaw, this.time) + (a.twist || 0); return true; }
     const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, hx = dx / L * a.dir, hz = dz / L * a.dir;
     if (a.kind === 'car') { a.bends = !a.kerb && !!(a.nx || a.pv) && this.corner(a, e); if (a.bends) return true; }
     const width=carriageWidth(e.r);
@@ -409,6 +415,11 @@ export class Sim {
     } }
   }
   /* write instances in scene space (origin subtracted). height(x,z) -> metres. */
+  /* a car on a hill leans with it. The hill under it is looked at again once it has moved on, and it leans over smoothly */
+  lean(a, x, z, height, q) {
+    const g = a.hill ||= { x: 1e9, z: 0, gx: 0, gz: 0, tx: 0, tz: 0, n: 0 }; if (Math.abs(g.x - x) + Math.abs(g.z - z) > .8) { const far = Math.abs(g.x - x) + Math.abs(g.z - z) > 12, p = lie((X, Z) => height(X, Z, a), x, z, a.yaw), s = Math.sin(a.yaw), c = Math.cos(a.yaw); g.x = x; g.z = z; g.tx = s * p.f + c * p.r; g.tz = c * p.f - s * p.r; if (far) { g.gx = g.tx; g.gz = g.tz; } }
+    g.gx += (g.tx - g.gx) * .16; g.gz += (g.tz - g.gz) * .16; const s = Math.sin(a.yaw), c = Math.cos(a.yaw); q.fromArray(turn(a.yaw, g.gx * s + g.gz * c, g.gx * c - g.gz * s));
+  }
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
@@ -417,7 +428,7 @@ export class Sim {
     for (const a of this.actors.values()) {
       const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
       const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
-      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
+      p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
         if(a.loose)continue;
         if(nc++>=320)continue;

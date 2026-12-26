@@ -54,6 +54,8 @@ export class WorldRig {
   keepFloor(){
     const w=this.w,P=w.a.phys;
     if(!P?.ready||!P.world)return;
+    /* inside a house dug into a hill, the hill is not what you fall on */
+    const inside=!!(w.home?.visit&&w.indoors.H);if(this.floor&&this.buried!==inside){this.buried=inside;this.floor.setEnabled(!inside);}if(inside)return;
     const x=Math.round(w.walker.x/32)*32,z=Math.round(w.walker.z/32)*32;
     const key=x+','+z+','+w.storeActive;
     if(this.floor&&this.fc===key)return;
@@ -69,7 +71,7 @@ export class WorldRig {
     }
     const collider=P.world.createCollider(P.R.ColliderDesc.trimesh(verts,faces).setFriction(.9).setRestitution(.08));
     if(this.floor)P.world.removeCollider(this.floor,false);
-    this.floor=collider;this.fc=key;
+    this.floor=collider;this.fc=key;this.buried=false;
   }
   /* the floating origin moved: shift everything that lives in scene coordinates */
   rebase(dx, dz) {

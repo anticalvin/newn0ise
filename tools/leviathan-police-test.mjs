@@ -1,6 +1,12 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { starsOf, unitsFor, nearestStation, cool, follow, STARS, hunt, LOST, ahead, starsOf as sOf } from '../projects/templates/open-world/police.js';
-test('stars rise with heat and units follow stars', () => { assert.equal(starsOf(0), 0); assert.equal(starsOf(STARS[0]), 1); assert.equal(starsOf(2), 2); assert.equal(starsOf(99), 5); assert.equal(unitsFor(3), 2); assert.equal(unitsFor(5), 4); });
+import { starsOf, unitsFor, nearestStation, cool, follow, STARS, hunt, LOST, ahead, starsOf as sOf, RANK, afoot, REST, GAP, Police } from '../projects/templates/open-world/police.js';
+test('stars rise with heat and units follow stars', () => { assert.equal(starsOf(0), 0); assert.equal(starsOf(STARS[0]), 1); assert.equal(starsOf(2), 2); assert.equal(starsOf(99), 5); assert.equal(unitsFor(3), 2); assert.equal(unitsFor(5), 3); });
+test('one more of them for every star, five at the very most, and the last one who fell still counts for a while', () => { assert.deepEqual([1, 2, 3, 4, 5].map(s => RANK[s].men), [1, 2, 3, 4, 5]); for (let s = 1; s < 6; s++) assert.ok(RANK[s].units * 2 >= RANK[s].men && RANK[s].units <= 3); assert.equal(afoot([{ alive: true }, { alive: false, deadT: 3 }, { alive: false, deadT: REST + 1 }]), 2); assert.ok(GAP > 1); });
+test('people get out of a car one at a time, never past what the stars allow, and the last seat is the last one', () => {
+  const P = Object.create(Police.prototype), out = []; Object.assign(P, { stars: 3, officers: [], units: [], w: { bi: { resolve: () => ({ moved: false }) } }, post(x, z) { out.push(T); P.officers.push({ alive: true, who: { x, z } }); } }); let T = 0; const cars = [0, 30, 60].map(x => ({ x, z: 0, yaw: 0 })); P.units = cars; for (const u of cars) P.spawnOfficers(u);
+  for (; T < 20; T += .1) { const n = P.officers.length; for (const u of cars) P.unload(u, .1); assert.ok(P.officers.length <= 3); if (T < .4) assert.equal(n, 0); } assert.equal(P.officers.length, 3); assert.equal(cars.reduce((n, u) => n + u.seats, 0), 3);
+  P.officers[0].alive = false; P.officers[0].deadT = 5; for (const u of cars) P.unload(u, 5); assert.equal(P.officers.length, 3, 'nobody takes a place at once'); P.officers[0].deadT = 20; for (const u of cars) P.unload(u, 5); assert.equal(P.officers.length, 4);
+});
 test('the nearest station is chosen, and none is chosen beyond the range', () => {
   const l = [{ name: 'a', x: 0, z: 0 }, { name: 'b', x: 500, z: 0 }]; assert.equal(nearestStation(l, 400, 0).station.name, 'b'); assert.equal(nearestStation(l, 9000, 0), null);
 });
