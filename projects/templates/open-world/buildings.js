@@ -297,13 +297,18 @@ export function buildGeometry(tile, height, filter, opt = {}) {
 
 /* Pavement, seen from above: u is metres along the street and across it, so joints run with the kerb. Poured concrete, square flags or clay brick by district, with trenches filled in tar, sunk slabs and dirt in the joints. */
 const FLAGS_GLSL = `
+/* a slab breaks from edge to edge, in a line that wanders a little, and now and then forks. l: metres from its middle, id: which slab */
+float broken(vec2 l, vec2 id, float often) {
+  if (gh(id + 17.) > often) return 0.; float a = gh(id + 23.) * 3.1416, way = (gh(id + 29.) - .5) * .5, w = (gn(l * 3.3 + id * 7.) - .5) * .3 + (gn(l * 14. + id) - .5) * .06; vec2 n = vec2(cos(a), sin(a)); float s = dot(l, n) + way * .5 + w, d = abs(s);
+  if (gh(id + 31.) > .5) { float b = a + .7 + .8 * gh(id + 37.); vec2 m = vec2(cos(b), sin(b)); d = min(d, max(abs(dot(l, m) + way * .3 + w * .8), s * 1.) + step(s, 0.)); }
+  return 1. - smoothstep(.0025, .0075 + fwidth(l.x) * .8, d);
+}
 vec3 flags(vec2 u, vec2 wp, float far) {
   float k = gn(wp * .009 + 41.), fine = 1. - smoothstep(10., 38., far), mid = 1. - smoothstep(26., 90., far), mott = gn(wp * .37), px = max(fwidth(u.x), fwidth(u.y)) * .7; vec3 c;
-  if (k < .42) { vec2 q = u / vec2(1.8, 1.7), e = (.5 - abs(fract(q) - .5)) * vec2(1.8, 1.7); float j = 1. - smoothstep(.008, .016 + px, min(e.x, e.y)), t = gh(floor(q)); c = vec3(.208, .203, .19) * (.9 + .13 * t * mid + .05 * gn(vec2(u.x * 46., u.y * 3.)) * fine); c *= 1. - .42 * j * mid; }
-  else if (k < .64) { vec2 q = u / .6; q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * .6; float j = 1. - smoothstep(.006, .013 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.198, .192, .178), vec3(.212, .196, .17), gh(floor(q) + 7.)) * (.86 + .22 * t * mid); c *= 1. - .3 * step(.955, gh(floor(q) + 3.)) * mid; c *= 1. - .5 * j * mid; }
-  else { vec2 q = u / vec2(.22, .11); q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * vec2(.22, .11); float j = 1. - smoothstep(.004, .009 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.2, .142, .112), vec3(.176, .15, .132), smoothstep(.35, .7, gn(wp * .06))) * (.86 + .3 * t * fine); c *= 1. - .42 * j * fine; }
+  if (k < .42) { vec2 q = u / vec2(1.8, 1.7), e = (.5 - abs(fract(q) - .5)) * vec2(1.8, 1.7); float j = 1. - smoothstep(.008, .016 + px, min(e.x, e.y)), t = gh(floor(q)); c = vec3(.208, .203, .19) * (.9 + .13 * t * mid + .05 * gn(vec2(u.x * 46., u.y * 3.)) * fine); c *= 1. - .42 * j * mid; if (fine > 0.) c *= 1. - .5 * fine * broken((fract(q) - .5) * vec2(1.8, 1.7), floor(q), .22); }
+  else if (k < .64) { vec2 q = u / .6; q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * .6; float j = 1. - smoothstep(.006, .013 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.198, .192, .178), vec3(.212, .196, .17), gh(floor(q) + 7.)) * (.86 + .22 * t * mid); c *= 1. - .3 * step(.955, gh(floor(q) + 3.)) * mid; c *= 1. - .5 * j * mid; if (fine > 0.) c *= 1. - .5 * fine * broken((fract(q) - .5) * .6, floor(q), .09); }
+  else { vec2 q = u / vec2(.22, .11); q.x += .5 * mod(floor(q.y), 2.); vec2 e = (.5 - abs(fract(q) - .5)) * vec2(.22, .11); float j = 1. - smoothstep(.004, .009 + px, min(e.x, e.y)), t = gh(floor(q)); c = mix(vec3(.2, .142, .112), vec3(.176, .15, .132), smoothstep(.35, .7, gn(wp * .06))) * (.86 + .3 * t * fine); c *= 1. - .42 * j * fine; c *= 1. - .3 * step(.62, gn(floor(q) * vec2(.22, .11) * 1.3 + 5.)) * step(.72, t) * fine; }
   float cell = floor(u.x / 7.), dug = step(.86, gh(vec2(cell, floor(k * 40.)))), a = fract(u.x / 7.) * 7. - 1. - 2. * gh(vec2(cell, 3.)), in_ = step(0., a) * step(a, 1.1 + 1.6 * gh(vec2(cell, 5.))); c = mix(c, vec3(.088, .088, .09) * (.85 + .3 * gn(wp * 6.)), dug * in_ * .86 * mid);
-  float cw = gn(wp * .7 + 2.) + .22 * gn(wp * 4.1), cd = abs(cw - .62); c *= 1. - .4 * fine * (1. - smoothstep(.004, .016, cd)) * step(.6, gn(wp * .17 + 11.));
   c *= .9 + .2 * mott + .1 * (gh(floor(wp * 46.)) - .5) * fine; c *= 1. - .26 * smoothstep(.58, .8, gn(wp * .5 + 31.)) * mid; c *= 1. - .34 * step(.982, gh(floor(wp * 7.))) * (1. - smoothstep(5., 16., far)); return c;
 }`;
 const GRAIN_GLSL = '\nuniform vec2 uOrg;\nfloat gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gh(i),gh(i+vec2(1.0,0.0)),f.x),mix(gh(i+vec2(0.0,1.0)),gh(i+vec2(1.0,1.0)),f.x),f.y);}' + FLAGS_GLSL;
@@ -350,7 +355,7 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           vec3 sd = raw * (.86 + .16 * gn(gp * .19) + .08 * gn(gp * 1.1)) * (1. + fine * (.16 * (gh(floor(gp * 150.)) - .5) + .05 * rip * (1. - tide)) - near * .12 * smoothstep(.55, .85, dent) * (1. - tide)); sd *= mix(vec3(1.), vec3(.60, .55, .50), tide);
           diffuseColor.rgb = mix(diffuseColor.rgb, sd, sandy); rockUp = sandy * near * (1. - tide) * (dent * .05 + rip * .004 * fine); }
         // City ground: concrete pavers and tar where the map is built up solid, worn earth along the edges. The surface raster (surface.js) says where.
-        vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float hard = smoothstep(.42, .58, gr.r), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
+        vec3 gr = texture2D(uGround, (vLocal.xz + (vec2(gn(gp * .9), gn(gp * .9 + 7.)) - .5) * 1.6) / 1000.).rgb; float lay = texture2D(uGround, vLocal.xz / 1000.).r, soft = clamp(fwidth(lay), .012, .08); gr.r = lay; float hard = smoothstep(.5 - soft, .5 + soft, lay), worn = smoothstep(.12, .5, gr.g) * (1. - hard);
         if (hard > 0.) {
           // Four finishes, one to a block (surface.js says which): rolled tar with mends and cracks, poured concrete in bays, small brick, and swept gravel.
           float laid = floor(texelFetch(uGround, clamp(ivec2(vLocal.xz * .5), ivec2(0), textureSize(uGround, 0) - 1), 0).a * 255. / 12. + .5), pick = laid < .5 || laid > 4.5 ? .5 : laid < 1.5 ? .2 : laid < 2.5 ? .5 : laid < 3.5 ? .7 : .9, fine = 1. - smoothstep(9., 34., far), mott = gn(gp * .37), grit = gh(floor(gp * 46.)) - .5;
@@ -363,6 +368,9 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
           // the pavement itself: the same paving as the strip along the kerb, laid along the street it belongs to (the angle is in the alpha of the raster)
           float walk = smoothstep(.25, .4, texture2D(uGround, vLocal.xz / 1000.).a); if (walk > 0.) { float code = texelFetch(uGround, clamp(ivec2(vLocal.xz * .5), ivec2(0), textureSize(uGround, 0) - 1), 0).a * 255., th = (max(code, 160.) - 160.) / 94. * 1.5707963; vec2 h = vec2(cos(th), sin(th)); slab = mix(slab, flags(vec2(dot(vLocal.xz, h), dot(vLocal.xz, vec2(-h.y, h.x))), gp, far), walk); }
           if (gr.b > .3) { vec2 bay = abs(fract(gp / 7.5) - .5); float seam = smoothstep(.489, .497, max(bay.x, bay.y)) * (1. - smoothstep(60., 220., far)); vec3 conc = vec3(.29, .285, .27) * (.88 + .16 * gh(floor(gp / 7.5)) + .12 * gn(gp * .8) + .05 * gn(gp * 9.)); conc *= 1. - .45 * seam; conc *= 1. - .42 * smoothstep(.66, .82, gn(gp * .16 + 3.)) * gn(gp * 1.7); slab = mix(slab, conc, smoothstep(.3, .6, gr.b)); }
+          // where paving ends it ends in a row of set stones, on the ground just as in life
+          float rim = (1. - smoothstep(.565, .565 + soft, lay)) * (1. - smoothstep(.02, .06, gr.b)) * (1. - smoothstep(25., 60., far)); if (rim > 0.) { vec2 e = vec2(texture2D(uGround, (vLocal.xz + vec2(.5, 0.)) / 1000.).r - texture2D(uGround, (vLocal.xz - vec2(.5, 0.)) / 1000.).r, texture2D(uGround, (vLocal.xz + vec2(0., .5)) / 1000.).r - texture2D(uGround, (vLocal.xz - vec2(0., .5)) / 1000.).r); e = abs(e.x) > abs(e.y) ? vec2(0., 1.) : vec2(1., 0.);
+            float run = dot(gp, e) * 2.6, jt = smoothstep(.44, .49, abs(fract(run) - .5)); slab = mix(slab, vec3(.27, .262, .24) * (.84 + .22 * gh(vec2(floor(run), 3.)) + .1 * gn(gp * 7.)) * (1. - .5 * jt * fine), rim); }
           diffuseColor.rgb = mix(diffuseColor.rgb, slab, hard); }
         diffuseColor.rgb = mix(diffuseColor.rgb, uSoil * uSoil * (.7 + .6 * gn(gp * 1.9)), worn * .55 * step(.02, uSoil.r));
         // The mapped colour says what grows here; the textures say what it looks like. Towns, paving and beaches keep their own finish.

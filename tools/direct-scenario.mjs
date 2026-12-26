@@ -205,11 +205,13 @@ try {
     const file = join(out, 'closing-time.direction.json'); writeFileSync(file, JSON.stringify(project, null, 1)); report.fixture = file;
     if (args['save-fixture']) { const dst = join(root, 'tools/fixtures/closing-time.direction.json'); mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, JSON.stringify(project, null, 1)); }
   });
+  /* until the sequence is over, however slowly a software renderer draws it: reading the outcome half way through is not a result */
+  const finished = async b2 => { const end = Date.now() + 420e3; while (await b2.eval(`n0.app.sequence.active`)) { if (Date.now() > end) throw Object.assign(new Error('sequence still playing after 420 s'), { expected: 'finished', actual: 'playing' }); await b2.sleep(300); } };
   await step('reopen:clean-profile-plays-same', async () => {
     if (!fl) return 'skipped';
     const o = await fresh(async b2 => { await b2.open('/core.html?start=first-light&fldebug', '!!document.querySelector("[data-act=begin]")'); await b2.eval(`document.querySelector('[data-act="begin"]').click();new Promise(r=>setTimeout(r,1200))`);
       await b2.eval(`n0.exec({cmd:'direction.load',project:${JSON.stringify(JSON.parse(readFileSync(report.fixture, 'utf8')))}})`); await b2.eval(`n0.exec({cmd:'sequence.play'})`);
-      for (let i = 0; i < 300 && await b2.eval(`n0.app.sequence.active`); i++) await b2.sleep(300); return JSON.parse(await b2.eval(`(()=>JSON.stringify(n0.app.sequence.stage().outcome()))()`)); });
+      await finished(b2); return JSON.parse(await b2.eval(`(()=>JSON.stringify(n0.app.sequence.stage().outcome()))()`)); });
     check(o);
   });
   await step('export:player-plays-the-sequence', async () => {
@@ -219,7 +221,7 @@ try {
     const file = join(out, 'player.html'); writeFileSync(file, r);
     const o = await fresh(async b2 => { const ok = await b2.open('/tools/out/direct/player.html', '!!document.querySelector("[data-act=begin]")'); if (!ok) throw Object.assign(new Error('player'), { expected: 'player boots', actual: b2.errors.slice(0, 2) });
       await b2.eval(`document.querySelector('[data-act="begin"]').click();new Promise(r=>setTimeout(r,1200))`); await b2.eval(`n0.exec({cmd:'sequence.play'})`);
-      for (let i = 0; i < 300 && await b2.eval(`n0.app.sequence.active`); i++) await b2.sleep(300); return JSON.parse(await b2.eval(`(()=>JSON.stringify(n0.app.sequence.stage().outcome()))()`)); });
+      await finished(b2); return JSON.parse(await b2.eval(`(()=>JSON.stringify(n0.app.sequence.stage().outcome()))()`)); });
     check(o);
   });
 } finally {

@@ -299,8 +299,9 @@ export function* layRoads(tile, height, closed, decks) {
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
             finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
             finish(a,FINISH.kerb,()=>ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xa5a297),.118+up,H));
+            finish(a,FINISH.kerb,()=>upstand(a,run,levels,(off-.85)*side,(off-.94)*side,.118+up,H));
             /* where a side street cuts it off, the kerb goes round the end */
-            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; ribbon(a, [at(off - .84), at(off + .8)], [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); }
+            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; const tipped = [at(off - .84), at(off + .8)], out = -side * (e ? 1 : -1); ribbon(a, tipped, [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); upstand(a, tipped, [levels[e], levels[e]], out * .09, out * .17, .12 + up, H); }
           }
         }
       }
@@ -495,6 +496,12 @@ export function ribbon(a, pts, ys, w, offset, col, lift, H, floor) {
     const nx = -dz, nz = dx, y = ys[i] + lift;
     for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
   }
+  for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+}
+/* the face of a kerb: from its top edge (`from`, metres off the line) down into the tar at `to`. Without it a kerb is a strip in the air, with the soil under the street showing beside it. In its own shade, as faces are. */
+const FACE = new THREE.Color(0x77746b);
+export function upstand(a, pts, ys, from, to, lift, H, drop = .19) {
+  const base = a.p.length / 3; for (let i = 0; i < pts.length; i++) { const [dx, dz] = tangent(pts, i), at = o => [pts[i][0] - dz * o, pts[i][1] + dx * o], t = at(from), top = H ? H(t[0], t[1]) + .03 + lift : ys[i] + lift; for (const o of from < to ? [from, to] : [to, from]) { const q = at(o); a.p.push(q[0], o === from ? top : top - drop, q[1]); a.c.push(FACE.r, FACE.g, FACE.b); } }
   for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
 }
 /* vertical-ish banks on both sides, going down 1.2 m, so a road on a slope never floats */
