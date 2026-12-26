@@ -71,29 +71,25 @@ test('actual CityAudio insect graph uses bounded noise modulation upstream of it
   assert.ok(!nodes.some(n => n.kind === 'oscillator' && n.frequency.value >= 2000), 'no sustained insect carrier');
 });
 
-test('radio goes foreground in an active cabin, then restores world mix on mute, exit, pause and off', async () => {
-  const { Radio, STATIONS, barLen } = await import('../projects/templates/open-world/radio.js');
+test('synthetic radio is disabled even for existing saved station choices and restores world mix', async () => {
+  const { Radio, GAME_RADIO_ENABLED, STATIONS, DIAL } = await import('../projects/templates/open-world/radio.js');
   const { cabinMix } = await import('../src/core/city/audiomap.js');
-  const param = () => ({ value: 0, setTargetAtTime(v) { this.value = v; } });
-  const node = () => ({ gain: param(), frequency: param(), connect() {}, disconnect() {}, context: C });
-  const C = { state: 'running', currentTime: 10, createGain: node, createBiquadFilter: node };
-  const w = { driving: true, tour: {}, launch: { root: { visible: false } }, life: { daily: { me: { radio: 0 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: C, out: node() } } };
-  const r = new Radio(w); r.now = () => barLen(STATIONS[0]) * 12;
-  let scheduled = 0; r.voice = () => { scheduled++; }; r.update(.02);
-  assert.ok(scheduled > 0, 'the actual radio scheduler emits score events');
-  assert.equal(r.bus.gain.value, .72);
-  assert.equal(r.priority(), true);
-  const on = cabinMix(r.priority()); assert.ok(on.street < 0.5 && on.engine < 0.4 && on.tyres > 0.5);
-  w.shell.paused = true; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false); assert.equal(r.next, -1);
-  w.shell.paused = false; w.a.map = { el: { classList: { contains: x => x === 'on' } } }; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false); assert.equal(r.next, -1);
-  delete w.a.map; w.a.ui.modalOpen = () => true; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
-  w.a.ui.modalOpen = () => false; w.life.daily.me.radio = -1; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
-  assert.deepEqual(cabinMix(r.priority()), { street: 1, engine: 1, tyres: 1 });
-  w.life.daily.me.radio = 0; w.a.fx.sound = false; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
-  w.a.fx.sound = true; w.driving = false; r.update(.02); assert.equal(r.bus.gain.value, 0); assert.equal(r.priority(), false);
-  w.driving = true; r.update(.02); assert.equal(r.bus.gain.value, .72); assert.equal(r.priority(), true);
+  const C = { state: 'running', currentTime: 10, createGain() { throw Error('disabled synth must never allocate a bus'); } };
+  const w = { active: true, ready: true, mode: 'play', driving: true, life: { daily: { me: { radio: 0 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: C } } };
+  const r = new Radio(w); let scheduled = 0; r.voice = () => { scheduled++; };
+  assert.equal(GAME_RADIO_ENABLED, false); assert.equal(STATIONS.length, 6); assert.equal(DIAL.length, 3);
+  for (const driving of [true,false]) for (const home of [null,{visit:true}]) {
+    w.driving=driving;w.home=home;
+    assert.equal(r.has(),true);assert.equal(r.activeStation(),null);r.update(.02);
+    assert.equal(r.priority(),false);assert.equal(r.bus,undefined);
+    assert.equal(r.selectGame(0),false);assert.equal(r.tune(1),false);
+  }
+  assert.equal(scheduled,0);assert.deepEqual(cabinMix(r.priority()),{street:1,engine:1,tyres:1});
+  // Stale synthetic bus from an earlier state must be faded, never scheduled.
+  r.bus={gain:{value:1,setTargetAtTime(v){this.value=v;}},context:C};r.next=100;r.update(.02);
+  assert.equal(r.bus.gain.value,0);assert.equal(r.next,-1);assert.equal(scheduled,0);
+  assert.equal(r.me.radio,0,'legacy saved station choice remains untouched');
 });
-
 
 test('city loops fade while master sound is muted, even with an existing audio graph', async () => {
   const { CityAudio } = await import('../src/core/cityaudio.js');
@@ -107,30 +103,33 @@ test('city loops fade while master sound is muted, even with an existing audio g
   a.stop(); assert.equal(stopped, 1);
 });
 
-test('game radio plays until an online station is really started, and online stations use official players only', async () => {
+test('real stations work on foot and stay selected across vehicles; disconnect never plays generic music', async () => {
   const { Radio, LIVE_STATIONS, STATIONS, DIAL, liveFor } = await import('../projects/templates/open-world/radio.js');
-  const w = { active: true, ready: true, mode: 'play', regionKey: 'capetown', driving: false, tour: {}, launch: { root: { visible: false } }, life: { daily: { me: { radio: 2 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: { state: 'suspended' } } } };
-  let opened = 0, removed = 0;
-  const host = { ownerDocument: { createElement(kind) { assert.equal(kind, 'iframe'); opened++; return { style: {}, setAttribute() {}, remove() { removed++; } }; } }, append() {} };
-  const r = new Radio(w);
-  assert.equal(STATIONS.length, 6); assert.deepEqual(DIAL.length, 3); assert.ok(LIVE_STATIONS.length >= 25 && new Set(LIVE_STATIONS.map(x => x.url)).size === LIVE_STATIONS.length); for (const x of LIVE_STATIONS) assert.match(x.url, /^https:\/\/iframe\.iono\.fm\/s\/\d+$/); assert.equal(liveFor('durban')[0].id, 'ecr'); assert.equal(liveFor('durban').length, LIVE_STATIONS.length);
-  assert.equal(r.maybeAutoLive(host), false); w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0);
-  w.a.fx.audio.state = 'running'; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 0); assert.equal(r.activeStation(), STATIONS[2], 'getting in never means silence');
-  assert.equal(r.connectLive('uct', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[0].url+'?layout=mini'); assert.equal(r.activeStation(), STATIONS[2], 'game radio goes on until Play is pressed');
-  globalThis.document = { activeElement: null }; assert.equal(r.listenIn(), false); document.activeElement = r.liveFrame; assert.equal(r.listenIn(), true); assert.equal(r.activeStation(), null, 'one radio at a time'); delete globalThis.document;
-  assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1);
-  w.shell.paused = true; r.checkLive(); assert.equal(removed, 0, 'the menu does not cut a station off'); w.shell.paused = false; w.driving = false; r.checkLive(); assert.equal(removed, 0, 'it goes with you when you get out'); r.phone = false; r.checkLive(); assert.equal(removed, 1); assert.equal(r.liveFrame, null); r.preferredLive = null;
-  w.driving = true; assert.equal(r.maybeAutoLive(host), false); assert.equal(opened, 1); assert.equal(r.activeStation(), STATIONS[2], 'resume falls back to game music');
-  assert.equal(r.connectLive('kaya', host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini'); assert.equal(r.me.radio, 2);
-  w.driving = false; r.checkLive(); assert.equal(r.liveFrame, null); w.driving = true;
-  assert.equal(r.maybeAutoLive(host), true); assert.equal(r.liveFrame.src, LIVE_STATIONS[1].url+'?layout=mini');
-  assert.equal(r.priority(), true, 'an open player is not proof of a stream, so game radio goes on');
-  w.a.fx.audio.state = 'suspended'; r.checkLive(); assert.equal(r.liveFrame,null); w.a.fx.audio.state = 'running'; assert.equal(r.activeStation(),STATIONS[2]);
-  r.stopLive(); assert.equal(r.liveFrame, null); assert.equal(r.activeStation(), null);
-  w.driving = false; r.checkLive(); w.driving = true; assert.equal(r.maybeAutoLive(host), false);
-  r.offlineRadio(); assert.equal(r.activeStation(), STATIONS[2]); assert.equal(r.me.radio, 2);
-  assert.equal(r.connectLive('https://untrusted.invalid', host), false); assert.equal(opened, 3);
-  r.dispose(); assert.equal(r.me.radio, 2); assert.equal(r.liveFrame, null);
+  const w = { active: true, ready: true, mode: 'play', regionKey: 'capetown', driving: false, life: { daily: { me: { radio: 2 } } }, play: {}, shell: {}, a: { ui: {}, fx: { sound: true, audio: { state: 'running' } } } };
+  let opened=0,removed=0,listener;
+  const host={ownerDocument:{createElement(kind){assert.equal(kind,'iframe');opened++;return {style:{},setAttribute(){},addEventListener(event,fn){if(event==='error')listener=fn;},remove(){removed++;}};}},append(){}};
+  const r=new Radio(w);
+  assert.equal(STATIONS.length,6);assert.equal(DIAL.length,3);
+  assert.ok(LIVE_STATIONS.length>=25&&new Set(LIVE_STATIONS.map(x=>x.url)).size===LIVE_STATIONS.length);
+  for(const x of LIVE_STATIONS)assert.match(x.url,/^https:\/\/iframe\.iono\.fm\/s\/\d+$/);
+  assert.equal(liveFor('durban')[0].id,'ecr');
+  assert.equal(r.has(),true);assert.equal(r.maybeAutoLive(host),false);assert.equal(opened,0);assert.equal(r.activeStation(),null);
+  assert.equal(r.connectLive('uct',host),true);assert.equal(r.liveFrame.src,LIVE_STATIONS[0].url+'?layout=mini');
+  assert.equal(r.activeStation(),null,'waiting for Play stays silent');
+  globalThis.document={activeElement:r.liveFrame};assert.equal(r.listenIn(),true);delete globalThis.document;
+  assert.equal(r.activeStation(),null,'listening never schedules game music');
+  for(const driving of [true,false]){w.driving=driving;r.checkLive();assert.ok(r.liveFrame);}
+  w.home={visit:true};r.checkLive();assert.ok(r.liveFrame,'inside a home stays available');w.home=null;
+  w.shell.paused=true;r.checkLive();assert.ok(r.liveFrame,'pause does not cut provider off');w.shell.paused=false;
+  listener();assert.equal(removed,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.match(r.label(),/disconnected/);
+  assert.equal(r.activeStation(),null);assert.equal(r.maybeAutoLive(host),false);assert.equal(opened,1);
+  assert.equal(r.connectLive('kaya',host),true);assert.equal(r.liveFrame.src,LIVE_STATIONS[1].url+'?layout=mini');
+  w.a.fx.audio.state='suspended';r.checkLive();assert.equal(r.liveFrame,null);w.a.fx.audio.state='running';
+  assert.equal(r.activeStation(),null);assert.equal(r.maybeAutoLive(host),false);
+  r.offlineRadio();assert.equal(r.activeStation(),null);assert.equal(r.liveMode,'off');
+  assert.equal(r.connectLive('https://untrusted.invalid',host),false);
+  assert.equal(r.connectLive('uct',host),true);r.stopLive();assert.equal(r.liveFrame,null);assert.equal(r.liveChoice,null);
+  assert.equal(r.me.radio,2);r.dispose();assert.equal(r.me.radio,2);assert.equal(r.liveFrame,null);
 });
 
 test('radio picker owns arrow, activation and Escape keys, clears driving input, and hands focus back to the scene', async () => {
@@ -139,17 +138,16 @@ test('radio picker owns arrow, activation and Escape keys, clears driving input,
   const doc = globalThis.document = { activeElement: null, getElementById: () => ({ focus() { focusedScene++; } }), querySelector: () => null };
   try {
     const button = station => ({ disabled: false, dataset: { station }, setAttribute() {}, focus() { doc.activeElement = this; }, closest() { return this; } });
-    const cards = [button('live:uct'), button('game:0'), button('off')], close = button('close'), toggle = { setAttribute() {} };
-    const radio = { me: { radio: 0 }, has: () => true, quiet: () => false, liveEligible: () => true, selectGame(i) { selected = i; } };
+    const cards = [button('live:uct'), button('live:kaya'), button('off')], close = button('close'), toggle = { setAttribute() {} };
+    const radio = { me: { radio: 0 }, has: () => true, quiet: () => false, liveEligible: () => true, connectLive(id) { selected = id; this.liveChoice = {id}; return true; }, stopLive() { selected = 'off'; } };
     const w = { active: true, ready: true, mode: 'play', radio, a: { ui: {}, input: { keys: { clear() { cleared++; } } } }, brawl: {} };
     const shell = new Shell(w); shell.$ = { radioPicker: { hidden: true, querySelectorAll: () => cards }, liveRadio: { hidden: false } };
     shell.q = sel => sel === '[data-z-live=toggle]' ? toggle : close; shell.liveRadio = () => {};
     const event = (key, extra = {}) => ({ key, target: doc.activeElement, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...extra });
-    let e = event(';'); shell.el = { hidden: false }; shell.key(e); assert.equal(shell.radioPicker,true); assert.equal(cleared,1); assert.equal(doc.activeElement,cards[1]); assert.ok(e.prevented&&e.stopped);
-    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[2]); assert.ok(e.prevented&&e.stopped);
-    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[0]);
+    let e = event(';'); shell.el = { hidden: false }; shell.key(e); assert.equal(shell.radioPicker,true); assert.equal(cleared,1); assert.equal(doc.activeElement,cards[2]); assert.ok(e.prevented&&e.stopped);
+    e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[0]); assert.ok(e.prevented&&e.stopped);
     e = event('ArrowRight'); shell.key(e); assert.equal(doc.activeElement,cards[1]);
-    e = event('Enter'); shell.key(e); assert.equal(selected,0); assert.equal(shell.radioPicker,false); assert.equal(cleared,2); assert.equal(focusedScene,1); assert.ok(e.prevented&&e.stopped);
+    e = event('Enter'); shell.key(e); assert.equal(selected,'kaya'); assert.equal(shell.radioPicker,false); assert.equal(cleared,2); assert.equal(focusedScene,1); assert.ok(e.prevented&&e.stopped);
     shell.setRadioPicker(true); e = event('Escape'); shell.key(e); assert.equal(shell.radioPicker,false); assert.ok(e.prevented&&e.stopped);
   } finally { if (saved === undefined) delete globalThis.document; else globalThis.document = saved; }
 });
@@ -165,7 +163,7 @@ test('isolated Core uses standard credentialless embed before loading, with unsu
     const r=new Radio(w);assert.equal(r.connectLive('uct',host),true);
     assert.equal(attached,1);assert.equal(attrs.referrerpolicy,'origin');assert.equal(src,'https://iframe.iono.fm/s/36?layout=mini');
     host.ownerDocument.createElement=()=>({style:{},setAttribute(){}});
-    assert.equal(r.connectLive('kaya',host),true);assert.equal(attached,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.equal(r.activeStation(),STATIONS[0]);
+    assert.equal(r.connectLive('kaya',host),true);assert.equal(attached,1);assert.equal(r.liveFrame,null);assert.equal(r.liveFallback,true);assert.equal(r.activeStation(),null);
   } finally {if(previous)Object.defineProperty(globalThis,'crossOriginIsolated',previous);else delete globalThis.crossOriginIsolated;}
 });
 

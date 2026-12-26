@@ -10,7 +10,7 @@ export function padLabels(pad) {
 export function padHelp(L) {
   return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch. With a gun out: the next gun you carry']]],
     ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
-    ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Game radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
+    ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Change live radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
     ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
     ['Map and menus',[[L.map,'Map'],['Sticks','Move the map'],[L.fire+' '+L.guard,'Zoom'],[L.jump,'Choose'],[L.use,'Route to the place you chose'],[L.wheel+' '+L.reload,'Next page in the pause menu'],[L.phone,'Phone'],[L.pause,'Pause'],[L.mode,'Edit or Play']]]];
@@ -105,7 +105,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   else if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
   if(w.driving){
     if(edge(15)&&sh?.radioAvailable()){sh.setRadioPicker(true);return {blocked:true};}
-    if((edge(4)||edge(5))&&w.radio?.has?.())w.radio.tune(edge(5)?1:-1);
+    if((edge(4)||edge(5))&&w.radio?.has?.())sh?.liveTune?.(edge(5)?1:-1);
     if(edge(14))w.cycleClass?.();
     if(long(1,550))w.recoverCar?.();
   } else if(foot){
