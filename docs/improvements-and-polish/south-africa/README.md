@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Latest doorway and laptop feedback:** [Portal integrity & tangible laptops](2026-12-26-interior-door-laptop-followup.md) — Church Street reproduction, world-wide open-portal clearance and reuse of the existing physical carry system.
+
 **Latest live playtest follow-up:** [Live playtest: systemic fixes, wheel, world integrity and NPCs](live-playtest-2026-12-26/README.md) — source-backed observations, preserve smooth gameplay, distinct from the narrow reversible wheel repair.
 
 **Visual fidelity & technical R&D:** [Twelve rendering techniques, quality gates and earlier Scout tool index](2026-12-26-visual-fidelity-and-tool-index.md) — source-reconciled Three/Rust rendering capabilities, grounding, material-map parity, lighting, water, quality tiers, ten practical research experiments and comprehensive candidate navigation. Documentation only.
