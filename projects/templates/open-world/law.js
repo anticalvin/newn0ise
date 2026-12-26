@@ -41,6 +41,7 @@ export class Law {
     c.setClass(id); if (tint && tint.color) c.bodyMat.color.setHSL(...tint.color); else c.setHue(a.hue || 0.1);
     c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; c.steer = 0; c.y = w.groundAt(x, z); c.root.visible = true; w.stuck = 0;
     w.nearK = null; board(w, true); w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4));
+    if (String(a.id).startsWith('job#')) { this.stats.given = (this.stats.given || 0) + 1; return { ok: true, msg: 'The keys are in it' }; }   /* the car that comes with a job is yours to take */
     this.spawnDriver(x - Math.cos(yaw) * 2.0, z + Math.sin(yaw) * 2.0, yaw, a);
     w.sim.events.emit('theft', x, z, { strength: this.seen(x, z) ? 1 : UNSEEN, radius: 45, ttl: 20, by: 'player', car: true }); w.police?.bulletin.theft(x, z, this.drivers.at(-1)?.ac);
     w.sim.events.emit('fight', x, z, { strength: 0.6, radius: 40, ttl: 12, by: null });   // bystanders panic, the player is not charged for it twice

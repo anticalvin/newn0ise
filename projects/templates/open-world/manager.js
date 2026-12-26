@@ -1153,12 +1153,13 @@ export class GeoWorld {
       this.driving=false;
       return {ok:true,msg:'Out of the car'};
     }
-    if(this.car.root.visible && Math.hypot(this.walker.x-this.car.x,this.walker.z-this.car.z)<5){
+    const waiting=this.life.work.car();   // the car that comes with a job, when you stand closer to it than to your own
+    if(!(waiting&&this.law) && this.car.root.visible && Math.hypot(this.walker.x-this.car.x,this.walker.z-this.car.z)<5){
       if(!board(this,true))return {ok:false,msg:'Both doors are blocked'};
       this.driving = true; this.brawl.holster(); this.a.cam.dist = Math.min(8, Math.max(this.a.cam.dist, 6.4)); return { ok: true, msg: 'In the car · W throttle, S brake, A D steer, Space handbrake, F to get out' }; }
     if (!this.driving && this.law) { const t = this.law.theft.find(); if (t && !nearestCar(this.sim.actors.values(), this.walker.x, this.walker.z, 2.2)) { const j = this.law.theft.use(); if (j) return j; } }
     if (this.kick()) return { ok: true, msg: 'Kick' };
-    if (!this.driving && !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }
+    if (!this.driving && (waiting || !(this.region && Math.hypot(this.walker.x - this.car.x, this.walker.z - this.car.z) < 5)) && this.law) { const j = this.law.carjack(); if (j) { this.say(j.msg, 3500); return j; } }
     if (this.storeActive) return this.a.core.exec({ cmd: 'interact.use' });
     return { ok: false, msg: 'Nothing to use here. Walk up to your car (F) or a shop door.' };
   }
