@@ -3,6 +3,7 @@
 // Every home, name and object here is invented. A plan never depends on who lives in an area, and schools, clinics and places of worship have no inside at all.
 import { h1 } from './stalls.js';
 import { wardPlan } from './wardplan.js';
+import { hallPlan, cellPlan } from './stationplan.js';
 
 /* metres. u runs along the street wall, v towards the street, both from the middle of the plan. */
 export const HIGH = 2.6, RISE = 2.8, WALL = .14, DOOR = .96, HEAD = 2.08, LIFT = 1.9, HALL = 1.7;
@@ -252,6 +253,7 @@ function tidy(P, W, D, from) {
 export const storeys = (kind, h, W, D) => kind === 'house' ? h >= 5.2 && W >= 6.6 && D >= 8.4 ? 2 : 1 : kind === 'flats' || kind === 'office' ? (W >= 5.6 && D >= 6.4 ? Math.max(1, Math.floor((h - .4) / 3.1)) : 1) : 1;
 /* one floor of a building. see(u, v): is there daylight outside at this point? */
 export function floorPlan(kind, R, seed, level = 0, h = 4, see = () => true) {
+  if (kind === 'station') { const P = new Plan(R.w, R.d, seed), c = R.style.startsWith('cell-'); (c ? cellPlan : hallPlan)(P, R.w, R.d, c ? R.style.slice(5) : R.style); P.kind = kind; P.level = 0; P.floors = 1; return P; }
   if (kind === 'hospital') { const P = wardPlan(new Plan(R.w, R.d, seed), R.w, R.d, seed); P.kind = kind; P.level = 0; P.floors = 1; return P; }
   const n = storeys(kind, h, R.w, R.d); let P; if (kind === 'house' || (kind === 'flats' || kind === 'office') && n < 2) P = house(R.w, R.d, R.door, seed, level, kind === 'house' && n > 1, R.motel ? () => false : see, !!R.motel, R.back ?? null); else if (kind === 'flats') P = level ? landing(R.w, R.d, seed, level, see, R.hotel ? 'hotel' : 'flat', level === n - 1 && n > 5) : lobby(R.w, R.d, R.door, seed, kind, see); else if (kind === 'office') P = level ? h1(seed % 1000003, level, 825) < .38 ? landing(R.w, R.d, seed, level, see, 'office') : offices(R.w, R.d, seed, level, see) : lobby(R.w, R.d, R.door, seed, kind, see); else P = (kind === 'shed' ? shed : kind === 'bank' ? bank : shop)(R.w, R.d, R.door, seed, see);
   if (R.hotel && !level && P.desk) { const T = P.desk, c = Math.cos(T.yaw), s = Math.sin(T.yaw), f = T.d / 2 + .32; P.spots.push({ x: T.x + c * .95 + s * f, z: T.z - s * .95 + c * f, r: .7, k: 'till', id: 'desk', thing: 'front' }); }

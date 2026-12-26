@@ -25,7 +25,7 @@ export class Custody {
   /* the car you are in, or beside, is the one they are looking for */
   get hot() { const w = this.w, b = w.police?.bulletin.now, c = w.car; return !!(b && c?.root.visible && keyOf(c) === b.key && (w.driving || Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 14)); }
   update() {
-    const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; this.grip = 0; return; } let hand = false, door = false; if (this.out) { this.grip = 0; this.asked = false; if (this.open) { this.open = false; w.play.close(); } return; } if (w.play.panel || this.busy) return; this.open = false;
+    const w = this.w, P = w.police; if (!P) return; if (!P.stars) { this.refused = this.asked = false; this.grip = 0; return; } let hand = false, door = false; if (this.out) { this.grip = 0; this.asked = false; if (this.open) { this.open = false; w.play.close(); } return; } if (w.play.panel || this.busy || w.indoors.stations.on) return; this.open = false;
     for (const { o, d } of this.officers()) { const s = stance(P.stars, d, this.refused), ac = o.ac; if (s === 'grab' && d < REACH && !w.driving && w.a.player.alive && !w.walker.c) hand = true; if (s === 'grab' && d < DOOR && w.driving && Math.abs(w.car.speed) < 1.5) hand = door = true; if (s === 'fight') { if (ac.sentry && !o.gun && !o.in) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
       ac.sentry = (dt, p) => { const L = P.seen || !P.last || o.in ? null : P.last, dx = (L ? L.x - w.origin.x : p.pos.x) - ac.pos.x, dz = (L ? L.z - w.origin.z : p.pos.z) - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > (s === 'grab' ? .7 : 2.4); ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = s === 'grab' || k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; const q = go && k > 3 && P.way(o); if (q) { const X = q.x - w.origin.x - ac.pos.x, Z = q.z - w.origin.z - ac.pos.z, m = Math.hypot(X, Z) || 1; ac.intent.mx = X / m; ac.intent.mz = Z / m; ac.intent.run = true; ac.yaw = Math.atan2(X, Z); } };
       if (s === 'talk' && !this.asked && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
@@ -54,12 +54,13 @@ export class Custody {
   }
   station(r = 1e9) { const w = this.w, me = w.walker; let b = null, bd = r; for (const s of w.police?.stations || []) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < bd) { bd = d; b = s; } } return b; }
   arrest() {
-    if (this.out) return; this.w.life.event = 'arrest';
+    if (this.out || this.w.indoors.stations.on) return; this.w.life.event = 'arrest';
     const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; const hot = this.hot; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.(); const ch = a.character, up = (c, t) => kneel(c, t ?? 1 / 60); ch.kneelT = 0; ch.poser = up;
     w.shell.fade(() => {
       if (ch.poser === up) ch.poser = null; if (this.out) { this.busy = false; return; }   /* shot while kneeling: the ambulance has you */ if (w.indoors.H) w.indoors.leave(); const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { if (!hot) m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
-      a.env.set({ time: (a.env.p.time + HOURS[Math.min(5, stars)]) % 24 }); w.nightfall?.(); if (s) this.release(s); a.player.hp = Math.max(a.player.hp, 60);
-      this.busy = false; this.d.l.save(); w.save(); w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : ''), true);
+      a.player.hp = Math.max(a.player.hp, 60); const hours = HOURS[Math.min(5, stars)], card = inside => w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : '') + (inside ? ' · the way out is past the desk' : ''), true);
+      this.busy = false; this.d.l.save(); w.save(); if (!s) { a.env.set({ time: (a.env.p.time + hours) % 24 }); w.nightfall?.(); return card(); }
+      /* settled: what follows is only shown (station.js) */ w.indoors.stations.begin({ s, hours, done: (shown, inside) => { if (!shown) this.release(s); w.save(); card(inside); } });
     });
   }
   /* on foot outside any station: settle up, or fetch the car */

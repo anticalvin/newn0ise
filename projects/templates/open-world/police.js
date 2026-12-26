@@ -151,7 +151,7 @@ export class Police {
     if (!this.loaded || this.t - (this.mt || -9) < 1) return; this.mt = this.t; const w = this.w; this.marks = this.marks || new Map();
     for (const s of this.stations) {
       const d = Math.hypot(s.x - me.x, s.z - me.z), has = this.marks.get(s);
-      if (d < 900 && !has) { const g = this.stationMesh(s); this.g.add(g); this.marks.set(s, g); }
+      if (d < 900 && !has) { if (w.tilePending(s.x, s.z)) continue; const g = w.hospitals?.at({ k: 'amenity:police', x: s.x, z: s.z, name: s.name }) ? new THREE.Group() : this.stationMesh(s);   /* a station with a front door of its own needs no post in the ground */ this.g.add(g); this.marks.set(s, g); }
       else if (d > 1300 && has) { this.g.remove(has); has.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); this.marks.delete(s); }
       const g = this.marks.get(s); if (g) g.position.set(s.x - w.origin.x, w.heightAt(s.x, s.z), s.z - w.origin.z);
     }

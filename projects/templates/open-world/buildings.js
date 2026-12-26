@@ -277,7 +277,7 @@ export function buildGeometry(tile, height, filter, opt = {}) {
     } else pushRoof(S, xs, zs, top, form, b, rc, gmin, sign, cx, cz);
     if (mh > 0) under(S, xs, zs, bottom, wc, gmin);
     while (S.facade.length < S.base.length*4) S.facade.push(0,0,0,0);
-    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
+    if (!opt.mid) { if (!isPart && form.shape === 'flat') { crown(S, xs, zs, top, wc, gmin, sign, style, sd, b.h, bottom); plant(S, xs, zs, top, gmin, sd, Math.abs(A), b.h, style); } if (style === 5 && b.h < 60) balconies(S, xs, zs, gmin, top, wc, sign, sd, bottom); if (!isPart && !mh && opt.pave && style < 6 && b.h > 6.4 && sd < .78 && !/^(hospital|clinic|police)$/.test(b.am || '')) veranda(S, xs, zs, gmin, sign, sd, opt.pave, height, b.h > 17 || style < 2 || style > 3, sells); }
     { const kept = pack(style, wearOf(owner, style, owner.h, landOf(land, cx * 10, cz * 10))); while (S.style.length < S.base.length*2) S.style.push(kept, sd); for (const q of S.quiet || []) for (let k = 0; k < 4; k++) S.style[(q + k) * 2 + 1] = sd - 2; }   /* a number below zero: no shops in this wall (finish.js) */
     if (isPart) parts++;
   };
