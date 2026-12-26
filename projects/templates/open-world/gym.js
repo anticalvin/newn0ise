@@ -92,7 +92,7 @@ export class Gyms {
   hint(){if(!this.job||!this.el)return;const L=this.w.a.input.geoLabels(), p=this.w.a.input.pad.active;this.el.querySelector('[data-gym-hint]').textContent=(this.job.id==='pads'?L.left+' or '+L.right+' as the punch lands on that side':this.job.id==='mill'?L.left+' and '+L.right+' in turn, in time with the belt':L.timing+' when the mark is in the band')+' · '+(p?L.cancel:L.secondary)+' to stop';}
   /* you are fixed to a station: the walker is not steered */
   holds() { return !!this.job || !!(this.bout && this.bout.t < 0); }
-  pace() { return speed(this.me); }
+  pace() { return speed(this.me) * this.l.haul.pace(); }
   /* what your body does there, for the street's character state (brawl.js) */
   pose() {
     const J = this.job; if (!J) return null; if (J.id === 'mill') { const v = 3.4 + 2 * (J.pace || 0); return { speed: v, vf: v, vs: 0, streetWalk: true, stance: 0, act: null, actT: 0, onGround: true, vy: 0 }; }

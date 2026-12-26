@@ -1,0 +1,62 @@
+// What makes a break-in a job with a beginning and an end: big things you carry out in both arms and put in a car, a card at the end that says how it went, and a name you make by being quiet.
+// A clean job is one where nobody in the house knew, no alarm rang and nobody is looking for you. The rules are pure (tools/haul-test.mjs); no word here about how any of it is really done.
+import * as THREE from 'three';
+import { GOODS } from './goods.js';
+import { goodMesh } from './belongings.js';
+
+/* the pieces of furniture somebody could carry, what they are once they are yours, and how much they slow you down */
+export const BIG = { tv: ['tvset', .62], guitars: ['guitar', .9], bike: ['bicycle', .72], records: ['turntable', .82], sewing: ['sewing', .66], drums: ['drum', .7] };
+/* how each is held: height of its foot, half the distance between the hands, how far up it they are, and how far it leans over */
+const GRIP = { tvset: [.84, .44, .14, 0], guitar: [1.02, .24, .02, 1.15], bicycle: [.5, .3, .52, 0], turntable: [1, .21, .03, 0], sewing: [.94, .19, .05, 0], drum: [.86, .23, .12, 0] };
+export const RANK = ['Window shopper', 'Light fingers', 'Quiet feet', 'Night shift', 'Nobody saw a thing'], STEPS = [0, 3, 9, 20, 40];
+export const level = n => STEPS.reduce((l, s, i) => n >= s ? i : l, 0);
+/* boards creak less under somebody who has done this before, and the buyer pays better for a job nobody is talking about */
+export const quiet = n => 1 - level(n) * .11;
+export const bonus = (worth, clean, n) => clean && worth > 0 ? Math.max(20, Math.round(worth * (.08 + level(n) * .04) / 10) * 10) : 0;
+export const grade = ({ clean, worth, big, secs }) => !clean ? worth > 0 ? 'Out with something' : 'Out with nothing' : worth >= 6000 ? 'The big one' : big ? 'Heavy lifting' : secs < 75 && worth >= 300 ? 'In and out' : worth > 0 ? 'Clean job' : 'Just looking';
+
+export class Haul {
+  constructor(life) { this.l = life; this.w = life.w; this.on = null; this.lying = null; this.job = null; this.done = null; this.stats = { jobs: 0, big: 0 }; }
+  get me() { const m = this.l.data.me.haul; return m && typeof m === 'object' ? m : this.l.data.me.haul = { jobs: 0, clean: 0, best: 0, row: 0 }; }
+  get H() { return this.w.indoors?.H; }
+  pace() { return this.on ? BIG[this.on.from]?.[1] || .8 : 1; }
+  quiet() { return quiet(this.me.clean || 0); }
+  /* ---- the job ---- */
+  open(I) { this.done = null; this.job = I.kind === 'house' || I.kind === 'flats' ? { id: I.id, name: I.name, t: 0, cash: 0, worth: 0, n: 0, big: 0, known: false } : null; }
+  /* something went into your pocket */
+  took(c) { const J = this.job; if (!J) return; const v = c.goods.reduce((n, g) => n + (GOODS[g]?.[2] || 0), 0); if (!v && !c.cash) return; J.cash += c.cash || 0; J.worth += v + (c.cash || 0); J.n++; }
+  close(H) { const J = this.job; this.job = null; if (!J) return; if (H.known || H.siren > 0 && !H.stopped || this.w.police?.stars) J.known = true; if (J.n || this.on) this.done = { ...J, wait: this.on ? 60 : 1.6 }; }
+  tell() {
+    const J = this.done, w = this.w, m = this.me; this.done = null; if (!J || !J.n) return; const clean = !J.known && !w.police?.stars, add = bonus(J.worth, clean, m.clean || 0), was = level(m.clean || 0); m.jobs++; this.stats.jobs++; if (clean) { m.clean = (m.clean || 0) + 1; m.row = (m.row || 0) + 1; } else m.row = 0; const best = J.worth > (m.best || 0); if (best) m.best = J.worth;
+    const n = Math.round(J.worth), s = `R ${n.toLocaleString('en-ZA').replace(/[, ]/g, ' ')} in ${J.n} ${J.n === 1 ? 'find' : 'finds'}`; if (add) this.l.pay(add); w.shell.card(grade({ clean, worth: J.worth, big: J.big, secs: J.t }), s + (clean ? ` · nobody knew${add ? ' · R ' + add + ' extra from the buyer' : ''}` : ' · they know somebody was there') + (best && m.jobs > 1 ? ' · your best yet' : ''), true);
+    const up = level(m.clean || 0); if (up > was) setTimeout(() => w.shell.card(RANK[up], 'Floors creak less for you now, and buyers pay a little more', true), 4200); this.l.event = clean ? 'in:clean' : 'in:done'; this.l.save();
+  }
+  /* ---- carrying ---- */
+  /* pick up what stands at `from` in a room */
+  lift(from, def) { if (this.on) return false; const w = this.w; w.brawl.holster?.(); this.on = { from, def: def || BIG[from][0], hp: w.a.player.hp, t: 0 }; this.on.mesh = goodMesh(this.on.def); this.on.mesh.scale.setScalar(.92); this.l.group.add(this.on.mesh); w.a.hap?.(); w.a.fx?.play?.('thud', .35); w.say(`${GOODS[this.on.def][0]} · walk it out to a car`, 3200); return true; }
+  drop(hard) {
+    const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); o.mesh.traverse(q => q.geometry?.dispose()); const at = w.walker, x = at.x + Math.sin(at.yaw) * .7, z = at.z + Math.cos(at.yaw) * .7;
+    if (hard && /tvset|turntable/.test(o.def)) { w.say('It hits the floor. That was glass', 2600); w.a.fx?.play?.('crate', 1); w.indoors?.creak?.(1); return; }
+    if (this.lying) this.clear(); const y = w.home ? at.y : w.groundAt(x, z), mesh = goodMesh(o.def); this.l.group.add(mesh); this.lying = { ...o, mesh, x, y, z, home: w.home || null }; w.a.fx?.play?.('thud', .5); if (w.home) w.indoors?.creak?.(.35);
+  }
+  clear() { const q = this.lying; if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); this.lying = null; }
+  /* into the car: from now on it is one of your things, and Stoep Market will sell it */
+  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const it = this.l.daily.goods.add(o.def, { by: 'took', cond: 2, place: w.shell.place?.() }); if (!it) { this.on = o; this.l.group.add(o.mesh); w.say('Your bag and the car are full. Sell something first', 3000); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} loaded · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
+  /* E while your arms are full, or beside something you put down */
+  aim() {
+    const w = this.w, me = w.walker; if (w.driving) return null;
+    if (this.on) { const c = w.car, near = !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < 3.8; return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? 'Put it in the car' : 'Put it down' }; }
+    const q = this.lying; if (q && (q.home || null) === (w.home || null) && Math.hypot(q.x - me.x, q.z - me.z) < 1.7 && Math.abs(q.y - me.y) < 1.6) return { kind: 'haul', do: 'again', text: 'Pick up the ' + GOODS[q.def][0].toLowerCase() }; return null;
+  }
+  use(t) { if (t.do === 'load') return this.load(); if (t.do === 'drop') return this.drop(); const q = this.lying; if (q) { this.clear(); this.lift(q.from, q.def); } }
+  update(dt) {
+    const w = this.w, o = this.on, me = w.walker, P = w.a.player; if (this.job) { this.job.t += dt; if (this.H?.known) this.job.known = true; }
+    if (this.done && !w.home) { if (w.police?.stars) this.done.known = true; if ((this.done.wait -= dt) < 0) this.tell(); }
+    if (this.lying) { const q = this.lying; if (Math.hypot(q.x - me.x, q.z - me.z) > 160 || q.home && w.home !== q.home) this.clear(); else q.mesh.position.set(q.x - w.origin.x, q.y, q.z - w.origin.z); }
+    if (!o) return; o.t += dt; if (w.driving) { this.load(); if (this.on) this.drop(); return; } if (w.ko?.down || w.swimming || me.swimming || P.hp < o.hp - 1 || w.brawl.weapon !== 'fists') return this.drop(P.hp < o.hp - 1); o.hp = P.hp;
+    const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; m.position.set(c.position.x + X * .82, c.position.y - 1.14 + bob, c.position.z + Z * .82); m.rotation.y = Math.atan2(X, Z); } else { m.position.set(me.x - w.origin.x + Math.sin(me.yaw) * .48, me.y + (GRIP[o.def]?.[0] || .82) + bob, me.z - w.origin.z + Math.cos(me.yaw) * .48); m.rotation.set(0, me.yaw, GRIP[o.def]?.[3] || 0); }
+  }
+  /* where the hands go, in scene metres: under both sides of it */
+  hands() { const o = this.on; if (!o || this.w.home) return null; const [, half, up] = GRIP[o.def] || [0, .27, .16], m = o.mesh, c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), at = k => ({ x: m.position.x + c * k - s * .04, y: m.position.y + up, z: m.position.z - s * k - c * .04 }); return { w: 1, R: at(-half), L: at(half) }; }
+  page(row) { const m = this.me, L = level(m.clean || 0), next = STEPS[L + 1]; return m.jobs ? '<h4>Houses</h4>' + row(RANK[L], `${m.clean || 0} clean of ${m.jobs}${next ? `, ${next - (m.clean || 0)} more to move up` : ''}`, 'Best R ' + Math.round(m.best || 0)) : ''; }
+}
