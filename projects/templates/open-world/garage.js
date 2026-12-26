@@ -1,4 +1,5 @@
 // Mechanics: a real drive-in room beside the street. The roller door goes up as you come, you drive in, and the bench opens: repair first, then a respray (colour, finish, wrap, wheels, glass), or leave the car and take another. Every mechanic can fetch any car you keep.
+import { hallWalls } from './hallwall.js';
 import * as THREE from 'three';
 import { kit, sign } from './stalls.js';
 import { VEHICLE_CLASSES } from '../../../src/core/vehclasses.js';
@@ -19,6 +20,7 @@ let G = null; function parts() {
   low.box(-3.35, .92, -3.6, .8, .07, 2.6, 0x7b5a3a); for (const z of [-4.8, -2.4]) low.box(-3.35, .45, z, .7, .9, .08, dark); for (let i = 0; i < 9; i++) { const c = Object.values(COLOURS)[i * 2 + 1][1]; low.cyl(-3.5 + (i % 2) * .26, 1.07, -4.7 + i * .27, .09, .22, 0xb9bcbd, 0, 12); low.cyl(-3.5 + (i % 2) * .26, 1.185, -4.7 + i * .27, .083, .012, c, 0, 12); }
   low.box(3.45, .9, -4.4, .6, 1.8, 1.6, 0x9c2f22); for (let i = 0; i < 5; i++) { low.box(3.14, .35 + i * .3, -4.4, .02, .26, 1.5, 0xb03a2c); low.box(3.12, .35 + i * .3, -4.4, .02, .03, .5, steel); } low.box(2.1, 1.9, -5.38, 1.8, 1.1, .02, 0x6b5237); for (let i = 0; i < 6; i++) low.box(1.45 + i * .26, 1.9, -5.35, .035, .3 + (i % 3) * .12, .02, steel);
   for (let i = 0; i < 4; i++) low.cyl(-2.4, .13 + i * .24, -4.9, .33, .22, 0x1c1d1f, 0, 18);
+  hallWalls(low, W, D, 4, { wall, band: dado, trade: 1 });
   const top = kit(); for (const s of [-1, 1]) top.box(s * 3.15, 2, 5.5, 1.7, 4, .18, wall); top.box(0, 3.7, 5.5, 4.7, .62, .18, wall); top.box(0, 4.06, 0, W * 2 + .3, .14, D * 2 + .4, 0x6e7274); top.box(0, 4.18, 0, W * 2 - .4, .1, D * 2 - .3, 0x7d8183); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) top.box(s * 2.36, .28 + i * .55, 5.6, .1, .275, .02, i % 2 ? 0xe3b521 : dark); for (const x of [-1.9, 1.9]) { top.box(x, 3.93, -.4, .22, .07, 7, 0xf6f4ea); }
   const door = kit(); for (let i = 0; i < 14; i++) door.box(0, -.12 - i * .24, 0, 4.6, .232, .05 + (i % 2) * .012, i === 13 ? dark : i % 2 ? 0x9fa6a8 : 0x8f9698);
   return G = { low: low.done(), top: top.done(), door: door.done() };

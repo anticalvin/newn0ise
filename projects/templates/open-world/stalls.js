@@ -126,7 +126,7 @@ export class Stalls {
   /* no tree or bush grows through a shop or across its door. Run again whenever the square's plants were rebuilt. */
   weed(t, list) {
     const M = new THREE.Matrix4(), e = M.elements; let cut = 0; for (const root of [t.flora, t.props]) root?.traverse(m => { if (!m.isInstancedMesh || (root === t.props && !m.userData.species)) return; let hit = false;
-      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const x = e[12] + t.ox, z = e[14] + t.oz; for (const s of list) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 180 : 49)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 && b < 9.6 : a < 4.2 && b > -3 && b < 5.5) { e.fill(0, 0, 12); m.setMatrixAt(i, M); hit = true; cut++; break; } } } if (hit) m.instanceMatrix.needsUpdate = true; });
+      for (let i = 0; i < m.instanceMatrix.count; i++) { m.getMatrixAt(i, M); const x = e[12] + t.ox, z = e[14] + t.oz; for (const s of list) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 180 : 49)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q), b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 && b < 9.6 : a < 4.2 && b > -3 && b < 5.5) { e.fill(0, 0, 12); m.setMatrixAt(i, M); hit = true; cut++; break; } } } if (hit) m.instanceMatrix.needsUpdate = true; });
     if (cut) this.w.flora.at = null; return cut;
   }
   /* the guns on the wall are Core's models, hung only while you are near enough to see them */

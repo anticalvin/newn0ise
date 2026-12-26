@@ -86,6 +86,17 @@ function pave(g, n, data) {
   if (!data.country) { const fill = []; for (let j = 3; j < n - 3; j++) for (let i = 3; i < n - 3; i++) { const q = j * n + i, c = g[q]; if (c !== SURF.NONE && c !== SURF.GREEN && c !== SURF.BEACH) continue; for (const e of [1, n]) { let a = 0, b = 0; for (let k = 1; k < 4; k++) { const A = g[q + e * k], B = g[q - e * k]; if (!a && A >= SURF.PAVEMENT) a = A; if (!b && B >= SURF.PAVEMENT) b = B; } if (a === SURF.PAVEMENT && b === SURF.PATH || a === SURF.PATH && b === SURF.PAVEMENT) { fill.push(q); break; } } } for (const q of fill) g[q] = SURF.PLAZA; }
 }
 
+/* What a paved block is laid with: 1 tar, 2 concrete, 3 brick, 4 gravel, times 12 (under the 64 where the angle of a pavement starts). One finish from street to street, so a square never changes from tar to sand half way across.
+   A block that runs over the edge of the square is concrete, because its other half cannot be asked. The two cells round it carry the same code, for the ragged edge. */
+export const FINISH_STEP = 12;
+export function finishes(g, n, rural = false) {
+  const f = new Uint8Array(n * n), on = c => c === SURF.PLAZA || c === SURF.APRON, stack = new Int32Array(n * n);
+  for (let s = 0; s < n * n; s++) { if (f[s] || !on(g[s])) continue; let top = 0, size = 0, edge = false; const mine = []; stack[top++] = s; f[s] = 255;
+    while (top) { const q = stack[--top], i = q % n; mine.push(q); size++; if (i === 0 || i === n - 1 || q < n || q >= n * (n - 1)) edge = true; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) { const k = q + e; if (e && k >= 0 && k < n * n && !f[k] && on(g[k])) { f[k] = 255; stack[top++] = k; } } }
+    const h = Math.abs(Math.sin(s * 12.9898 + size * 78.233) * 43758.5453) % 1, kind = edge ? 2 : rural && h > .6 ? 4 : h < .36 ? 1 : h < .7 ? 2 : 3; for (const q of mine) f[q] = kind * FINISH_STEP; }
+  for (let r = 0; r < 2; r++) { const was = f.slice(); for (let q = n + 1; q < n * n - n - 1; q++) if (!was[q]) f[q] = was[q - 1] || was[q + 1] || was[q - n] || was[q + n]; }
+  return f;
+}
 export class SurfaceMap {
   constructor(tileSize = 1000) { this.T = tileSize; this.tiles = new Map(); this.version = 0; }
   addTile(tk, data, ox, oz) { const r = rasterizeTile(data, this.T); this.tiles.set(tk, { ...r, rural: !!data.country && !data.town, ox, oz, rev: ++this.version }); return r.counts; }
@@ -133,6 +144,7 @@ export class SurfaceMap {
     const on = q => { for (const e of [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1, 2, -2, 2 * n, -2 * n]) { const c = g[q + e]; if (c === SURF.PLAZA || c === SURF.APRON) return true; } return false; };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT && on(q)) d[q * 4] = 255; else if (c === SURF.ROAD && !t.rural) { d[q * 4] = 255; d[q * 4 + 2] = 64; } else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
       if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; if (c === SURF.PATH && (dir[q] || firm(g[q - 1]) || firm(g[q + 1]) || firm(g[q - n]) || firm(g[q + n]))) d[q * 4] = 255; if (c === SURF.PAVEMENT || dir[q] && (c === SURF.PLAZA || c === SURF.PATH)) d[q * 4 + 3] = dir[q] || 160; }
+    const f = finishes(g, n, t.rural); for (let q = 0; q < n * n; q++) if (f[q] && !d[q * 4 + 3]) d[q * 4 + 3] = f[q];
     return { n, data: d };
   }
   stats() { const out = {}; for (const [k, t] of this.tiles) out[k] = Object.fromEntries([...t.counts].map((c, i) => [SURF_NAME[i], c]).filter(x => x[1])); return out; }
