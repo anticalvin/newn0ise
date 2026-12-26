@@ -1,0 +1,52 @@
+[
+  {
+    "id": "01-ornamental-palmate-1",
+    "archive": "01-ornamental-palmate-1.zip",
+    "glb": "01-ornamental-palmate-1.glb",
+    "sha256": "324caab254add47f7cd69f82924f1451ba6435bed28d7090f00597fdb4982f56",
+    "triangles": 5080,
+    "degenerate": 0,
+    "source_checks": "pass",
+    "status": "static-art-only"
+  },
+  {
+    "id": "02-ornamental-palmate-2",
+    "archive": "02-ornamental-palmate-2.zip",
+    "glb": "02-ornamental-palmate-2.glb",
+    "sha256": "346a80e65002d31406489cccb5c0dfaf5d55d7d3d5c557cfd4a62081316ddde7",
+    "triangles": 7804,
+    "degenerate": 0,
+    "source_checks": "pass",
+    "status": "static-art-only"
+  },
+  {
+    "id": "14-hero-violet-palmate-stage-v2-1",
+    "archive": "14-hero-violet-palmate-stage-v2-1.zip",
+    "glb": "14-hero-violet-palmate-stage-v2-1.glb",
+    "sha256": "23a00538c83fa24e07812853923111b87dbc93e766ea66e19080746e33a9ad27",
+    "triangles": 77256,
+    "degenerate": 0,
+    "source_checks": "pass",
+    "status": "static-art-only"
+  },
+  {
+    "id": "15-hero-violet-palmate-stage-v2-2",
+    "archive": "15-hero-violet-palmate-stage-v2-2.zip",
+    "glb": "15-hero-violet-palmate-stage-v2-2.glb",
+    "sha256": "6e55304524cfcd54a4a072415d2e7169addb14b2a1120f539f8357d40eb76bce",
+    "triangles": 90140,
+    "degenerate": 0,
+    "source_checks": "pass",
+    "status": "static-art-only"
+  },
+  {
+    "id": "16-hero-violet-palmate-stage-v2-3",
+    "archive": "16-hero-violet-palmate-stage-v2-3.zip",
+    "glb": "16-hero-violet-palmate-stage-v2-3.glb",
+    "sha256": "20703fa8cefabc6aaba04345468bdc643c5cbdfbae927d2e939a2310354db509",
+    "triangles": 103024,
+    "degenerate": 0,
+    "source_checks": "pass",
+    "status": "static-art-only"
+  }
+]
