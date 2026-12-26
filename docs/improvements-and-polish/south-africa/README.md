@@ -4,6 +4,10 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Precinct V2:** [one game-hour or skip, revised visual door and holding scene](2026-12-26-precinct-holding-v2.md) — builds on the [precinct destination handoff](2026-12-26-precinct-destination.md); one custody outcome, no clock double count.
+
+**Online and RP-inspired original life systems:** [20 feature families and four living-city loops](2026-12-26-online-rp-life-systems.md) — primary-source design research, current source seams, phased local-first implementation and creator activities.
+
 **Occupied fictional venues:** [Country-scale authored activity and exploration](2026-12-26-occupied-fictional-venues.md) — reuse existing story art, scale meaningful game encounters and persistent items.
 
 **Perception & recovery clearances:** [Fictional NPC perception continuity](2026-12-26-perception-continuity.md) and [ambulance/carrier clearance](2026-12-26-rescue-clearance.md) — preserve the praised pickup and hospital flow, prevent impossible visibility and collision/teleport inconsistencies.
