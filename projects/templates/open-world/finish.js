@@ -47,11 +47,16 @@ export const groundFinish = `
       }
     }
     diffuseColor.rgb *= 1.0 + (vRoad.y>0. ? wear*.38 : grit*.5+wear*.46);
-    if (vRoad.z>3.5) {   // road paint: worn off the tops of the stones, thinner where the traffic is
+    if (vRoad.z>5.5) {   // the kerb: stones a metre long, each cast on another day, their joints filled with dirt
+      float at = vRoad.x/.95, e = (.5-abs(fract(at)-.5))*.95, w = fwidth(vRoad.x)*.7, nearK = 1.-smoothstep(24.,80.,away); diffuseColor.rgb *= (.86+.2*gh(vec2(floor(at),3.))*nearK)*(1.-.5*nearK*(1.-smoothstep(.007,.014+w,e)))*(1.-.3*smoothstep(.55,.8,gn(rp*1.3)));
+    } else if (vRoad.z>3.5) {   // road paint: worn off the tops of the stones, thinner where the traffic is
       float thin = texture2D(uGrain, rp*.031).r*.6 + texture2D(uGrain, rp*.21).r*.4, bare = smoothstep(.50,.72,thin + (stoneL-1.)*.16)*(1.-smoothstep(60.,160.,away));
       diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
     } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
       diffuseColor.rgb = flags(vec2(vRoad.x, -vRoad.y), rp, away);
+      float outer = -vRoad.y-1.4; if (outer>0.) {   // its far side ends in a row of bricks on edge, so whatever lies behind starts at a line and not in the middle of a slab
+        float nearE = 1.-smoothstep(12.,46.,away), b = vRoad.x/.115, w = fwidth(vRoad.x)*.7, j = 1.-smoothstep(.005,.01+w,min((.5-abs(fract(b)-.5))*.115, min(outer,.22-outer))); vec3 row = mix(vec3(.15,.128,.112),vec3(.176,.15,.13),gn(rp*.3))*(.86+.3*gh(vec2(floor(b),9.))*nearE); diffuseColor.rgb = row*(1.-.5*j*nearE);
+      }
     }
     if (vRoad.y>0.0) {
       float edge = abs(vRoad.x);

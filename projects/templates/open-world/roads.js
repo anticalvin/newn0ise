@@ -291,8 +291,8 @@ export function* layRoads(tile, height, closed, decks) {
           const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
             return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
-            finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H));
-            ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xb4b1a6),.118+up,H);
+            finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
+            finish(a,FINISH.kerb,()=>ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xa5a297),.118+up,H));
             /* where a side street cuts it off, the kerb goes round the end */
             if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; ribbon(a, [at(off - .84), at(off + .8)], [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); }
           }
@@ -447,7 +447,7 @@ function roadEnds(tile, height, out, decks) {
 }
 export const acc = () => ({ p: [], c: [], i: [] });
 /* What a stretch of ribbon is made of, for the road shader (finish.js): the third number of aRoad. */
-export const FINISH = { tar: 0, cobble: 1, paver: 2, gravel: 3, paint: 4 };
+export const FINISH = { tar: 0, cobble: 1, paver: 2, gravel: 3, paint: 4, kerb: 6 };
 /* everything `draw` adds to `a` gets this finish; bare tar has no lanes and so no wheel tracks */
 export function finish(a, kind, draw) { const s = a.p.length; draw(); if (a.p.length > s) (a.bands ||= []).push([s, a.p.length, kind === FINISH.tar ? .01 : 0, kind, 0]); }
 const paint = (a, draw) => finish(a, FINISH.paint, draw);
@@ -561,13 +561,13 @@ export function toGeometry(a) {
   if (!a.i.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(a.c, 3)); g.setIndex(a.i);
   const bands = new Float32Array(a.p.length);
-  for (const [start,end,lanes,cobble,strips] of a.bands || []) {
+  for (const [start,end,lanes,cobble,strips,shared] of a.bands || []) {
     for (let i=start;i<end;i+=3) {
-      if(strips) bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
+      if(strips>0) bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
       bands[i+1]=lanes; bands[i+2]=cobble;
     }
     /* a pavement strip carries metres along it and, below zero, metres across, so its joints follow the street */
-    if (cobble === FINISH.paver) for (let i = start, s = 0; i + 5 < end; i += 6) { if (i > start) s += Math.hypot((a.p[i] + a.p[i + 3] - a.p[i - 6] - a.p[i - 3]) / 2, (a.p[i + 2] + a.p[i + 5] - a.p[i - 4] - a.p[i - 1]) / 2); const w = Math.hypot(a.p[i + 3] - a.p[i], a.p[i + 5] - a.p[i + 2]); bands[i] = bands[i + 3] = s; bands[i + 1] = -.02; bands[i + 4] = -.02 - w; }
+    if (cobble === FINISH.paver || cobble === FINISH.kerb) for (let i = start, s = 0; i + 5 < end; i += 6) { if (i > start) s += Math.hypot((a.p[i] + a.p[i + 3] - a.p[i - 6] - a.p[i - 3]) / 2, (a.p[i + 2] + a.p[i + 5] - a.p[i - 4] - a.p[i - 1]) / 2); const w = Math.hypot(a.p[i + 3] - a.p[i], a.p[i + 5] - a.p[i + 2]) * (shared?.[(i - start) / 6] ? .84 : 1); bands[i] = bands[i + 3] = s; bands[i + 1] = strips < 0 ? -.02 - w : -.02; bands[i + 4] = strips < 0 ? -.02 : -.02 - w; }
   }
   g.setAttribute('aRoad',new THREE.BufferAttribute(bands,3));
   const n = new Float32Array(a.p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g;

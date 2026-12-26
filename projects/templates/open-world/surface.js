@@ -25,7 +25,8 @@ function fillPoly(g, n, p, v) {   // p: flat metres [x,z,...] tile-local
 }
 /* paint cells whose centre is between `d0` and `d1` of the polyline (a band), never lowering a class already painted that beats `v` */
 /* the way a street runs, as 160 to 254 over a quarter turn: paving joints look the same every ninety degrees */
-export const heading = (dx, dz) => 160 + Math.round((((Math.atan2(dz, dx) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2)) / (Math.PI / 2) * 94);
+/* in steps of three degrees: pieces of one street share a step, so its slabs do not start again at every bend in the survey */
+export const heading = (dx, dz) => 160 + Math.round((Math.round((((Math.atan2(dz, dx) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2)) / (Math.PI / 2) * 30) % 30) / 30 * 94);
 function paintBand(g, n, pts, d0, d1, v, over, dir = null) {
   for (let s = 0; s + 1 < pts.length; s++) {
     const [ax, az] = pts[s], [bx, bz] = pts[s + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, way = dir && heading(dx, dz);
@@ -81,6 +82,8 @@ function pave(g, n, data) {
   }
   // the leftover strip between a pavement and the wall behind it is paved too, wherever the building stands right at the street
   for (let j = 3; j < n - 3; j++) for (let i = 3; i < n - 3; i++) { const q = j * n + i; if (g[q] !== SURF.NONE) continue; for (const e of [1, n]) { let a = 0, b = 0; for (let k = 1; k < 4; k++) { a = a || (g[q + e * k] || 0); b = b || (g[q - e * k] || 0); } const by = c => c === SURF.PAVEMENT || c === SURF.ROAD; if ((a === SURF.PAVEMENT && b === SURF.BUILDING) || (b === SURF.PAVEMENT && a === SURF.BUILDING) || !data.country && by(a) && by(b) && (a === SURF.PAVEMENT || b === SURF.PAVEMENT)) {   /* and so is a wedge between two streets */ g[q] = SURF.PLAZA; break; } } }
+  // a sliver of grass or sand between a pavement and the footpath beside it is no lawn: both are one pavement
+  if (!data.country) { const fill = []; for (let j = 3; j < n - 3; j++) for (let i = 3; i < n - 3; i++) { const q = j * n + i, c = g[q]; if (c !== SURF.NONE && c !== SURF.GREEN && c !== SURF.BEACH) continue; for (const e of [1, n]) { let a = 0, b = 0; for (let k = 1; k < 4; k++) { const A = g[q + e * k], B = g[q - e * k]; if (!a && A >= SURF.PAVEMENT) a = A; if (!b && B >= SURF.PAVEMENT) b = B; } if (a === SURF.PAVEMENT && b === SURF.PATH || a === SURF.PATH && b === SURF.PAVEMENT) { fill.push(q); break; } } } for (const q of fill) g[q] = SURF.PLAZA; }
 }
 
 export class SurfaceMap {
@@ -123,10 +126,12 @@ export class SurfaceMap {
   }
   /* the ground of every yard at once: f(x, z) gives its class or 0. Roads, pavements, paths, buildings and water stay as they are */
   paint(tk, f) { const t = this.tiles.get(tk); if (!t) return false; let hit = false; for (let j = 0; j < t.n; j++) for (let i = 0; i < t.n; i++) { const q = j * t.n + i, g = t.g[q]; if (g !== SURF.NONE && g !== SURF.PLAZA && g !== SURF.GREEN) continue; const c = f((i + .5) * CELL, (j + .5) * CELL); if (c && c !== g) { t.g[q] = c; hit = true; } } return hit; }
-  /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls), blue under forecourts, alpha where it is a pavement */
+  /* the same raster for the ground shader: red where the ground is hard, green where feet and tyres keep the grass worn (beside roads, paths and walls), blue under forecourts and a quarter of it under roads, alpha where it is a pavement */
   groundPixels(tk) {
     const t = this.tiles.get(tk); if (!t) return null; const { n, g } = t, dir = t.dir || new Uint8Array(n * n), d = new Uint8Array(n * n * 4), firm = c => c === SURF.PLAZA || c === SURF.PAVEMENT;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT || c === SURF.ROAD && !t.rural) d[q * 4] = 255; else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
+    /* the strip along the kerb is a mesh of its own with a straight edge. The land under it is hard only where more paving goes on behind it: beside a lawn, 2 m squares would show past that edge as blobs */
+    const on = q => { for (const e of [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1, 2, -2, 2 * n, -2 * n]) { const c = g[q + e]; if (c === SURF.PLAZA || c === SURF.APRON) return true; } return false; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT && on(q)) d[q * 4] = 255; else if (c === SURF.ROAD && !t.rural) { d[q * 4] = 255; d[q * 4 + 2] = 64; } else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
       if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; if (c === SURF.PATH && (dir[q] || firm(g[q - 1]) || firm(g[q + 1]) || firm(g[q - n]) || firm(g[q + n]))) d[q * 4] = 255; if (c === SURF.PAVEMENT || dir[q] && (c === SURF.PLAZA || c === SURF.PATH)) d[q * 4 + 3] = dir[q] || 160; }
     return { n, data: d };
   }
