@@ -50,7 +50,7 @@ function ensureStyles() {
 function mountDialog() {
   if(dialog) return;
   ensureStyles();
-  dialog=document.createElement('dialog'); dialog.className='n0-account-dialog'; dialog.setAttribute('aria-labelledby','n0-account-title');
+  dialog=document.createElement('dialog'); dialog.id='n-account-dialog'; dialog.className='n0-account-dialog'; dialog.setAttribute('aria-labelledby','n0-account-title');
   dialog.innerHTML='<div class="n0-account-top"><span>n0ise / account</span><button type="button" data-close aria-label="Close account dialog">×</button></div><h2 id="n0-account-title">Make it yours.</h2><p class="n0-account-intro">One account for the Mzanzi Online preview. Your creative tools and offline play are always available as a guest.</p><div class="n0-account-modes" role="group" aria-label="Account action"><button data-mode="signup" type="button">Create account</button><button data-mode="signin" type="button">Sign in</button></div><form><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Password<input name="password" type="password" required minlength="8" maxlength="128"></label><p class="n0-account-status" role="status" aria-live="polite"></p><button type="submit" class="n0-account-primary"></button></form><div class="n0-account-profile" hidden><p data-email></p><p class="n0-account-profile-status" role="status"></p><button type="button" data-signout>Sign out</button></div><button class="n0-account-guest" type="button" data-guest>Continue as guest</button>';
   document.body.append(dialog);
   const form = dialog.querySelector('form'), status = dialog.querySelector('.n0-account-status');
