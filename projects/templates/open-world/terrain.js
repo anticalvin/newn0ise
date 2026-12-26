@@ -30,6 +30,7 @@ export class HeightField {
   seen(x, z) {
     const D = this.drawn; if (!D) return this.at(x, z);
     const n = D.m + 1, fx = Math.min(D.m - 1e-4, Math.max(0, x / D.step)), fz = Math.min(D.m - 1e-4, Math.max(0, z / D.step)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, h = D.h, b = h[j * n + i + 1], c = h[(j + 1) * n + i];
+    if (D.flip?.[j * D.m + i]) { const a = h[j * n + i], d = h[(j + 1) * n + i + 1]; return u >= v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v; }
     if (u + v <= 1) { const a = h[j * n + i]; return a + (b - a) * u + (c - a) * v; } const d = h[(j + 1) * n + i + 1]; return d + (c - d) * (1 - u) + (b - d) * (1 - v);
   }
   /* turn on detail synthesis for a tile that has high ground (set ox, oz = the tile origin in region metres). Returns whether it applies. */
@@ -111,6 +112,24 @@ export function landMask(tile) {
   return mask;
 }
 
+/* The ground as drawn never stands through a road, a ramp or the end of a bridge: wherever a road triangle runs under it, the corners of that bit of ground go down until it does not.
+   roads: [{ p, i }], positions and triangles in tile metres. What lies deeper than a metre is meant to (an underpass, a cutting); the edge of a tile is shared with the next one and stays. */
+export function press(...a) { const g = pressing(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+/* the same, a few thousand triangles at a time, for the loader */
+export function* pressing(geo, hf, roads, gap = .02) {
+  const D = hf.drawn; if (!D) return 0; const { m, step, h, flip } = D, n = m + 1, T = m * step; let hit = 0; const low = new Float32Array(h.length);
+  const spot = (x, y, z) => {
+    if (x <= 0 || z <= 0 || x >= T || z >= T) return; const fx = x / step, fz = z / step, i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, a = j * n + i, b = a + 1, c = a + n, d = c + 1; let p, q, r, wp, wq, wr;
+    if (flip[j * m + i]) { p = a; r = d; if (u >= v) { q = b; wp = 1 - u; wq = u - v; wr = v; } else { q = c; wp = 1 - v; wq = v - u; wr = u; } } else if (u + v <= 1) { p = a; q = b; r = c; wp = 1 - u - v; wq = u; wr = v; } else { p = d; q = b; r = c; wp = u + v - 1; wq = 1 - v; wr = 1 - u; }
+    const o = h[p] * wp + h[q] * wq + h[r] * wr - y + gap; if (o <= 0 || o > 1) return; let sum = 0; const free = k => { const e = k % n; return e > 0 && e < m && k >= n && k < m * n && low[k] < 1.2; };
+    const fp = free(p), fq = free(q), fr = free(r); if (fp) sum += wp * wp; if (fq) sum += wq * wq; if (fr) sum += wr * wr; if (sum < .02) return; const k = o / sum; hit++; if (fp) { h[p] -= k * wp; low[p] += k * wp; } if (fq) { h[q] -= k * wq; low[q] += k * wq; } if (fr) { h[r] -= k * wr; low[r] += k * wr; }
+  };
+  for (let pass = 0; pass < 2; pass++) { const was = hit; for (const { p: P, i: I } of roads) for (let k = 0; k < I.length; k += 3) { if (k % 24000 === 23997) yield; const a = I[k] * 3, b = I[k + 1] * 3, c = I[k + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], up = uz * vx - ux * vz; if (up <= .4 * Math.hypot(uy * vz - uz * vy, up, ux * vy - uy * vx)) continue;   /* tops only: not the sides and the underside of a bridge */ const L = Math.max(Math.hypot(P[b] - P[a], P[b + 2] - P[a + 2]), Math.hypot(P[c] - P[a], P[c + 2] - P[a + 2])), N = Math.max(1, Math.min(4, Math.ceil(L / 2.2)));
+    for (let s = 0; s <= N; s++) for (let t = 0; t <= N - s; t++) { const u = s / N, v = t / N, w = 1 - u - v; spot(P[a] * w + P[b] * u + P[c] * v, P[a + 1] * w + P[b + 1] * u + P[c + 1] * v, P[a + 2] * w + P[b + 2] * u + P[c + 2] * v); } } if (hit === was) break; }
+  if (hit && geo) { const q = geo.attributes.position, N = geo.attributes.normal, was = N.array.slice(); for (let k = 0; k < h.length; k++) if (low[k]) q.setY(k, h[k]); q.needsUpdate = true; geo.computeVertexNormals(); N.array.set(was.subarray(h.length * 3), h.length * 3); for (let e = 0; e < n; e++) for (const k of [e, m * n + e, e * n, e * n + m]) for (let a = 0; a < 3; a++) N.array[k * 3 + a] = was[k * 3 + a]; N.needsUpdate = true; }   // the edge keeps the shading it shares with the next tile
+  return hit;
+}
+
 const RING = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-1, 2], [-2, -1], [1, -2]], clampi = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
 /* stride 1 = full grid, 2 and 4 = coarser. Skirts hang 40 m below the edge so tiles of different LOD never show a crack. */
 export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
@@ -127,10 +146,11 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
     if (paved) { const f = paved(x, z, stride * step * 0.5); if (f > 0) { tmp.lerp(ROAD_GROUND, Math.min(0.95, f * 1.8)); if(stride===1&&!border)h-=Math.min(.17,f*.42); } }   // ground under and beside roads, pavements and buildings is never green: if it shows through, it shows grey
     pos.push(x, h, z); col.push(tmp.r, tmp.g, tmp.b);
   }
-  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  /* four corners are rarely flat, and a square can be cut in two ways: the cut that dips runs under the smooth surface the roads are laid on, the other one stands up through the tar */
+  const Y = k => pos[k * 3 + 1], flip = new Uint8Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; if (stride === 1 && Y(b) + Y(c) > Y(a) + Y(d)) { flip[j * m + i] = 1; idx.push(a, c, d, a, d, b); } else idx.push(a, c, b, b, c, d); }
   const face = idx.length, edge = [];   // skirt: duplicate border vertices lower down
   const add = (i, j) => { const k = j * (m + 1) + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 40, pos[k * 3 + 2]); col.push(col[k * 3], col[k * 3 + 1], col[k * 3 + 2]); edge.push(k); return grid + edge.length - 1; };
-  if (stride === 1) { const l = new Float32Array(grid); for (let k = 0; k < grid; k++) l[k] = pos[k * 3 + 1]; hf.drawn = { h: l, m, step }; }
+  if (stride === 1) { const l = new Float32Array(grid); for (let k = 0; k < grid; k++) l[k] = pos[k * 3 + 1]; hf.drawn = { h: l, m, step, flip }; }
   const top = [], bottom = [], left = [], right = [];
   for (let i = 0; i <= m; i++) { top.push(add(i, 0)); bottom.push(add(i, m)); }
   for (let j = 0; j <= m; j++) { left.push(add(0, j)); right.push(add(m, j)); }

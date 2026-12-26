@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 import { GOODS } from './goods.js';
 import { goodMesh } from './belongings.js';
+import { h1 } from './stalls.js';
 
 /* the pieces of furniture somebody could carry, what they are once they are yours, and how much they slow you down */
-export const BIG = { tv: ['tvset', .62], guitars: ['guitar', .9], bike: ['bicycle', .72], records: ['turntable', .82], sewing: ['sewing', .66], drums: ['drum', .7] };
+export const BIG = { tv: ['tvset', .62], guitars: ['guitar', .9], bike: ['bicycle', .72], records: ['turntable', .82], sewing: ['sewing', .66], drums: ['drum', .7], desk: ['laptop', .96] };
+/* the desks that have a laptop standing open on them: the first two of the five in the home kit (tools/world/bake_home.py). Gives 0, 1 or -1 */
+export const DESKS = 5, laptopOn = T => { if (T.k !== 'desk' || T.worn || T.bare || T.gone) return -1; const n = Math.floor(h1(Math.round(T.tone * 9973), 3, 853) * DESKS); return n < 2 ? n : -1; };
 /* how each is held: height of its foot, half the distance between the hands, how far up it they are, and how far it leans over */
-const GRIP = { tvset: [.84, .44, .14, 0], guitar: [1.02, .24, .02, 1.15], bicycle: [.5, .3, .52, 0], turntable: [1, .21, .03, 0], sewing: [.94, .19, .05, 0], drum: [.86, .23, .12, 0] };
+const GRIP = { tvset: [.84, .44, .14, 0], guitar: [1.02, .24, .02, 1.15], bicycle: [.5, .3, .52, 0], turntable: [1, .21, .03, 0], sewing: [.94, .19, .05, 0], drum: [.86, .23, .12, 0], laptop: [1.02, .15, .01, 0] };
 export const RANK = ['Window shopper', 'Light fingers', 'Quiet feet', 'Night shift', 'Nobody saw a thing'], STEPS = [0, 3, 9, 20, 40];
 export const level = n => STEPS.reduce((l, s, i) => n >= s ? i : l, 0);
 /* boards creak less under somebody who has done this before, and the buyer pays better for a job nobody is talking about */
@@ -33,19 +36,19 @@ export class Haul {
   }
   /* ---- carrying ---- */
   /* pick up what stands at `from` in a room */
-  lift(from, def) { if (this.on) return false; const w = this.w; w.brawl.holster?.(); this.on = { from, def: def || BIG[from][0], hp: w.a.player.hp, t: 0 }; this.on.mesh = goodMesh(this.on.def); this.on.mesh.scale.setScalar(.92); this.l.group.add(this.on.mesh); w.a.hap?.(); w.a.fx?.play?.('thud', .35); w.say(`${GOODS[this.on.def][0]} · walk it out to a car`, 3200); return true; }
+  lift(from, def) { if (this.on) return false; const w = this.w; w.brawl.holster?.(); this.on = { from, def: def || BIG[from][0], hp: w.a.player.hp, t: 0 }; this.on.mesh = goodMesh(this.on.def); this.on.mesh.scale.setScalar(.92); this.l.group.add(this.on.mesh); w.a.hap?.(); w.a.fx?.play?.('thud', .35); w.say(this.on.def === 'laptop' ? 'You shut the lid. ' + 'E puts it in your bag' : `${GOODS[this.on.def][0]} · walk it out to a car`, 3200); return true; }
   drop(hard) {
     const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); o.mesh.traverse(q => q.geometry?.dispose()); const at = w.walker, x = at.x + Math.sin(at.yaw) * .7, z = at.z + Math.cos(at.yaw) * .7;
-    if (hard && /tvset|turntable/.test(o.def)) { w.say('It hits the floor. That was glass', 2600); w.a.fx?.play?.('crate', 1); w.indoors?.creak?.(1); return; }
+    if (hard && /tvset|turntable|laptop/.test(o.def)) { w.say('It hits the floor. That was glass', 2600); w.a.fx?.play?.('crate', 1); w.indoors?.creak?.(1); return; }
     if (this.lying) this.clear(); const y = w.home ? at.y : w.groundAt(x, z), mesh = goodMesh(o.def); this.l.group.add(mesh); this.lying = { ...o, mesh, x, y, z, home: w.home || null }; w.a.fx?.play?.('thud', .5); if (w.home) w.indoors?.creak?.(.35);
   }
   clear() { const q = this.lying; if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); this.lying = null; }
   /* into the car: from now on it is one of your things, and Stoep Market will sell it */
-  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const it = this.l.daily.goods.add(o.def, { by: 'took', cond: 2, place: w.shell.place?.() }); if (!it) { this.on = o; this.l.group.add(o.mesh); w.say('Your bag and the car are full. Sell something first', 3000); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} loaded · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
+  load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const it = this.l.daily.goods.add(o.def, { by: 'took', cond: 2, place: w.shell.place?.() }); if (!it) { this.on = o; this.l.group.add(o.mesh); w.say('Your bag and the car are full. Sell something first', 3000); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${o.def === 'laptop' ? 'in your bag' : 'loaded'} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
   /* E while your arms are full, or beside something you put down */
   aim() {
     const w = this.w, me = w.walker; if (w.driving) return null;
-    if (this.on) { const c = w.car, near = !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < 3.8; return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? 'Put it in the car' : 'Put it down' }; }
+    if (this.on) { const c = w.car, near = !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < 3.8; return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? 'Put it in the car' : 'Put it down' , ...(this.on.def === 'laptop' && !near ? { do: 'load', text: 'Put it in your bag' } : {}) }; }
     const q = this.lying; if (q && (q.home || null) === (w.home || null) && Math.hypot(q.x - me.x, q.z - me.z) < 1.7 && Math.abs(q.y - me.y) < 1.6) return { kind: 'haul', do: 'again', text: 'Pick up the ' + GOODS[q.def][0].toLowerCase() }; return null;
   }
   use(t) { if (t.do === 'load') return this.load(); if (t.do === 'drop') return this.drop(); const q = this.lying; if (q) { this.clear(); this.lift(q.from, q.def); } }
@@ -54,7 +57,7 @@ export class Haul {
     if (this.done && !w.home) { if (w.police?.stars) this.done.known = true; if ((this.done.wait -= dt) < 0) this.tell(); }
     if (this.lying) { const q = this.lying; if (Math.hypot(q.x - me.x, q.z - me.z) > 160 || q.home && w.home !== q.home) this.clear(); else q.mesh.position.set(q.x - w.origin.x, q.y, q.z - w.origin.z); }
     if (!o) return; o.t += dt; if (w.driving) { this.load(); if (this.on) this.drop(); return; } if (w.ko?.down || w.swimming || me.swimming || P.hp < o.hp - 1 || w.brawl.weapon !== 'fists') return this.drop(P.hp < o.hp - 1); o.hp = P.hp;
-    const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; m.position.set(c.position.x + X * .82, c.position.y - 1.14 + bob, c.position.z + Z * .82); m.rotation.y = Math.atan2(X, Z); } else { m.position.set(me.x - w.origin.x + Math.sin(me.yaw) * .48, me.y + (GRIP[o.def]?.[0] || .82) + bob, me.z - w.origin.z + Math.cos(me.yaw) * .48); m.rotation.set(0, me.yaw, GRIP[o.def]?.[3] || 0); }
+    const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; const lap = o.def === 'laptop', far = lap ? .56 : .82; m.position.set(c.position.x + X * far, c.position.y - (lap ? .4 : 1.14) + bob, c.position.z + Z * far); m.rotation.y = Math.atan2(X, Z); } else { m.position.set(me.x - w.origin.x + Math.sin(me.yaw) * .48, me.y + (GRIP[o.def]?.[0] || .82) + bob, me.z - w.origin.z + Math.cos(me.yaw) * .48); m.rotation.set(0, me.yaw, GRIP[o.def]?.[3] || 0); }
   }
   /* where the hands go, in scene metres: under both sides of it */
   hands() { const o = this.on; if (!o || this.w.home) return null; const [, half, up] = GRIP[o.def] || [0, .27, .16], m = o.mesh, c = Math.cos(m.rotation.y), s = Math.sin(m.rotation.y), at = k => ({ x: m.position.x + c * k - s * .04, y: m.position.y + up, z: m.position.z - s * k - c * .04 }); return { w: 1, R: at(-half), L: at(half) }; }
