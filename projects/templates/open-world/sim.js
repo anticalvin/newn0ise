@@ -418,8 +418,10 @@ export class Sim {
   /* a car on a hill leans with it. The hill under it is looked at again once it has moved on, and it leans over smoothly */
   lean(a, x, z, height, q) {
     const g = a.hill ||= { x: 1e9, z: 0, gx: 0, gz: 0, tx: 0, tz: 0, n: 0 }; if (Math.abs(g.x - x) + Math.abs(g.z - z) > .8) { const far = Math.abs(g.x - x) + Math.abs(g.z - z) > 12, p = lie((X, Z) => height(X, Z, a), x, z, a.yaw), s = Math.sin(a.yaw), c = Math.cos(a.yaw); g.x = x; g.z = z; g.tx = s * p.f + c * p.r; g.tz = c * p.f - s * p.r; if (far) { g.gx = g.tx; g.gz = g.tz; } }
-    g.gx += (g.tx - g.gx) * .16; g.gz += (g.tz - g.gz) * .16; const s = Math.sin(a.yaw), c = Math.cos(a.yaw); q.fromArray(turn(a.yaw, g.gx * s + g.gz * c, g.gx * c - g.gz * s));
+    g.gx += (g.tx - g.gx) * .16; g.gz += (g.tz - g.gz) * .16; this.lies(a, q);
   }
+  /* the way a car lies on its road right now: for what is fixed to it (lamps, a livery) */
+  lies(a, q) { const g = a.hill, s = Math.sin(a.yaw), c = Math.cos(a.yaw); return q.fromArray(turn(a.yaw, g ? g.gx * s + g.gz * c : 0, g ? g.gx * c - g.gz * s : 0)); }
   render(ox, oz, height, camera = null) {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);

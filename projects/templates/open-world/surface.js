@@ -62,7 +62,7 @@ export function rasterizeTile(data, size) {
   for (const { r, cls, pts, info } of roads) { if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
   for (let e = 0, E = data.ends || []; e < E.length; e += 7) if (E[e + 6] === 0) { const c = [[E[e] / 10, E[e + 1] / 10], [E[e] / 10 + 0.01, E[e + 1] / 10]], R = E[e + 5] / 10; paintBand(g, n, c, 0, R + 0.6, SURF.ROAD, () => true); paintBand(g, n, c, R, R + 2.4, SURF.PAVEMENT, stronger); }   // turning circles
   for (const b of data.hard?.bands || []) paintBand(g, n, b.p, 0, b.w, SURF.PATH, stronger); for (const p of data.hard?.polys || []) fillPoly(g, n, p, SURF.APRON);   // runways, circuits and aprons (venues.js)
-  pave(g, n, data);
+  pave(g, n, data); lawns(g, n);
   for (let i = 0; i < g.length; i++) counts[g[i]]++;
   /* the paving runs on from the kerb to the wall behind it, six metres at most, over any footway mapped on it */
   for (let k = 0, on = dir; k < 3; k++) { const was = on.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (on[q] || g[q] !== SURF.PLAZA && g[q] !== SURF.PATH) continue; on[q] = was[q - 1] || was[q + 1] || was[q - n] || was[q + n]; } }
@@ -80,6 +80,12 @@ export function corners(g, n, dir) {
   }
 }
 
+/* A park is mapped to its own fence, a metre or two short of the pavement. What is left between them belongs to the lawn: paved, it is a row of scallops along the straight edge of the pavement. */
+export function lawns(g, n) {
+  const back = []; for (let j = 4; j < n - 4; j++) for (let i = 4; i < n - 4; i++) { const q = j * n + i; if (g[q] !== SURF.PLAZA) continue;
+    for (const e of [1, n, n + 1, n - 1]) { let a = -1, b = -1, w = 1; for (let k = 1; k < 4 && a < 0; k++) { const c = g[q + e * k]; if (c === SURF.PLAZA) w++; else a = c; } for (let k = 1; k < 4 && b < 0; k++) { const c = g[q - e * k]; if (c === SURF.PLAZA) w++; else b = c; } const street = c => c === SURF.PAVEMENT || c === SURF.PATH; if (w < 4 && (a === SURF.GREEN && (b === SURF.GREEN || street(b)) || b === SURF.GREEN && street(a))) { back.push(q); break; } } }
+  for (const q of back) g[q] = SURF.GREEN; return back.length;
+}
 /* Where buildings stand shoulder to shoulder, or the map says shops and industry, nothing grows between them: that ground is paved. Judged on 20 m blocks over a 100 m neighbourhood. */
 function pave(g, n, data) {
   const B = 10, m = Math.ceil(n / B), built = new Float32Array(m * m), trade = new Uint8Array(n * n), sum = new Float64Array((m + 1) * (m + 1));
