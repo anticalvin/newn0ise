@@ -727,10 +727,10 @@ export class GeoWorld {
   }
   *tileJobs(t) {
     const d = t.data, T = this.T, H = (x, z) => t.hf.at(clamp(x, 0, T), clamp(z, 0, T));
-    { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = x; } }
+    { const G = this.surfaceOn && this.surface.groundPixels(t.key); if (G) { const x = t.groundTex = new THREE.DataTexture(G.data, G.n, G.n); x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.needsUpdate = true; t.mTerrain.userData.u.uGround.value = t.mRoad.userData.u.uGround.value = x; } }
     yield;
     if (t.data?.pois) this.sim.draw(t.key, t.data.pois.filter(p => /^(shop|tourism|amenity:(cafe|restaurant|bar|pub|fast_food|taxi|bus_station|marketplace|bank|theatre|cinema|nightclub|post_office)|railway:station)/.test(p.k)).map(p => [t.ox + p.x / 10, t.oz + p.z / 10])); yield* this.sim.filling(t.key, this.profile ? this.profile.population.density : this.sim.scheduled?9:this.regionKey?8:3.8, this.profile ? null : this.walker); yield;
-    const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks());   // the hiking trail draws its own tread
+    const roads = yield* layRoads(this.summit.active ? { ...d, roads: d.roads.filter(r => !this.summit.ownsWay(r.id)) } : d, H, this.graph.closed,t.decks=new Decks(),this.surfaceOn?(x,z)=>this.surface.pavedRound(t.key,x,z):null);   // the hiking trail draws its own tread
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;

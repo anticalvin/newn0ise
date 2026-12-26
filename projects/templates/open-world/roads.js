@@ -235,7 +235,7 @@ export function roadIndex(tile, height) {
 const DIRT = 0x9c7e59;
 export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g.next(); while (!r.done); return r.value; }
 /* the same a few roads at a time, for the loader */
-export function* layRoads(tile, height, closed, decks) {
+export function* layRoads(tile, height, closed, decks, paved = null) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
   yield; const mitre = endMitres(tile), joins = new Map(); let turn = 0; yield;
   for (const r of tile.roads) {
@@ -266,7 +266,7 @@ export function* layRoads(tile, height, closed, decks) {
         for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height)); }
         continue;
       }
-      const beside = /^(footway|cycleway)$/.test(r.c) && !tile.country, ok = sub.map(q => !ix.cover(q[0], q[1], Math.max(.3, width / 2 - .2), null) && !(beside && ix.kerbside(q[0], q[1], 3.2)));   // a footway mapped along a street is that street's pavement, which is already there
+      const beside = /^(footway|cycleway)$/.test(r.c) && !tile.country, ok = sub.map(q => !ix.cover(q[0], q[1], Math.max(.3, width / 2 - .2), null) && !(beside && (ix.kerbside(q[0], q[1], 3.2) || paved && !bridge && !deck && paved(q[0], q[1]))));   // a footway mapped along a street is that street's pavement, which is already there
       for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; ribbon(a, cut(sub, i, j), ys.slice(i, j + 1), width, 0, col, H ? 0.015 : 0.06, H, floor); i = j + 1;   /* a path is worn into the ground, not laid on top of it */ }
       continue;
     }
@@ -297,7 +297,7 @@ export function* layRoads(tile, height, closed, decks) {
           const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
             return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
-            finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
+            finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H,null,.065)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
             finish(a,FINISH.kerb,()=>ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xa5a297),.118+up,H));
             finish(a,FINISH.kerb,()=>upstand(a,run,levels,(off-.85)*side,(off-.94)*side,.118+up,H));
             /* where a side street cuts it off, the kerb goes round the end */
@@ -489,12 +489,13 @@ export function resample(pts, maxLen) {
   for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen)); for (let k = 1; k <= n; k++) out.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
   return out;
 }
-export function ribbon(a, pts, ys, w, offset, col, lift, H, floor) {
+/* fall: how much lower the side furthest from the middle of the street lies, so that a pavement runs out level with the ground behind it and does not end in a step */
+export function ribbon(a, pts, ys, w, offset, col, lift, H, floor, fall = 0) {
   const base = a.p.length / 3;
   for (let i = 0; i < pts.length; i++) {
     const [dx, dz] = tangent(pts, i);
     const nx = -dz, nz = dx, y = ys[i] + lift;
-    for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
+    for (const s of [-1, 1]) { const x = pts[i][0] + nx * (offset + s * w / 2), z = pts[i][1] + nz * (offset + s * w / 2); a.p.push(x, H ? H(x, z) + 0.03 + lift - (s * offset > 0 ? fall : 0) : floor ? Math.max(y, floor(x, z)) : y, z); a.c.push(col.r, col.g, col.b); }
   }
   for (let i = 0; i < pts.length - 1; i++) { const q = base + i * 2; a.i.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
 }

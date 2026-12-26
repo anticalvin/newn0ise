@@ -28,6 +28,8 @@ export const GOODS = {
 const SHELF = [[/clothes|boutique|fashion|shoes|tailor/, ['jacketblue', 'linen', 'greentrack', 'ochre', 'charcoal', 'denim', 'mustard', 'oxblood', 'forest', 'chalk', 'plum', 'skyset', 'blackout', 'rust']], [/books|stationery|newsagent/, ['novel', 'atlas', 'photo']], [/music|video/, ['kwaito', 'jazz', 'radio', 'guitar']], [/florist|garden_centre/, ['proteas', 'fynbos', 'basket']], [/second_hand|charity|antiques|pawn|variety/, ['glasses', 'radio', 'clock', 'kettle', 'plate', 'phone', 'camera', 'novel']], [/gift|art|craft|souvenir|marketplace/, ['wirecar', 'beads', 'basket', 'mask', 'pot', 'windpump']], [/sports|outdoor|bicycle/, ['ball', 'bat', 'board', 'vuvuzela']], [/furniture|interior|houseware|hardware|doityourself|electrical|department/, ['lamp', 'clock', 'kettle', 'cat', 'torch']], [/electronics|mobile_phone|computer|hifi/, ['speaker', 'phone', 'camera', 'torch']], [/jewelry|watches/, ['watch', 'ring', 'chain']]];
 export const stock = kind => { const s = /^(shop|amenity):/.test(kind) && SHELF.find(([r]) => r.test(kind)); return s ? s[1] : null; };
 export const COND = ['Worn', 'Fair', 'Good', 'Mint'], WORTH = [.55, .8, 1, 1.25];
+/* more bags: each one you carry holds 16 more. What the next costs, in the order you buy them */
+export const MORE = 16, BAGS = [['Gym bag', 900], ['Hiking pack', 2200], ['Travel duffel', 4500]];
 export const BAG = 24, SHELVES = 8, LISTINGS = 8;
 /* the boot of the car you drive: how much goes in it, and what takes more room than a shoebox */
 export const BULK = { tvset: 4, bicycle: 5, drum: 4, sewing: 2, guitar: 2, turntable: 2, painting: 2 }, bulk = def => BULK[def] || 1;
@@ -46,7 +48,9 @@ export class Goods {
   get items() { return this.d.items; }
   get(id) { return this.d.items.find(i => i.id === +id) || null; }
   in(at) { return this.d.items.filter(i => i.at === at); }
-  get room() { return BAG - this.in('bag').length; }
+  get bags() { return Math.max(0, Math.min(BAGS.length, Math.floor(this.d.bags) || 0)); }
+  get size() { return BAG + MORE * this.bags; }
+  get room() { return this.size - this.in('bag').length; }
   /* what is in the boot, and whether one more thing goes in. cap: the car you have now (haul.js keeps it). It all moves with you to the next car, and what is too much for a small one stays until you take it out */
   get load() { return this.in('car').reduce((n, i) => n + bulk(i.def), 0); }
   fits(def) { return this.load + bulk(def) <= (this.cap ?? bootOf()); }

@@ -54,7 +54,12 @@ export const groundFinish = `
       diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
     } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
       diffuseColor.rgb = flags(vec2(vRoad.x, -vRoad.y), rp, away);
-      float outer = -vRoad.y-1.4; if (outer>0.) {   // its far side ends in a row of bricks on edge, so whatever lies behind starts at a line and not in the middle of a slab
+      float outer = -vRoad.y-1.4;
+      if (outer>0.) {   // but where the same paving runs on behind the strip it is one pavement, and no line is drawn across it
+        vec2 px = dFdx(vLocal.xz), pz = dFdy(vLocal.xz), run = vec2(dFdx(-vRoad.y), dFdy(-vRoad.y)); float dt = px.x*pz.y-px.y*pz.x; vec2 away2 = dt == 0. ? vec2(0.) : vec2(run.x*pz.y-run.y*px.y, run.y*px.x-run.x*pz.x)/dt;
+        if (texture2D(uGround, (vLocal.xz+normalize(away2+1e-6)*1.9)/1000.).a>.45) outer = -1.;
+      }
+      if (outer>0.) {   // its far side ends in a row of bricks on edge, so whatever lies behind starts at a line and not in the middle of a slab
         float nearE = 1.-smoothstep(12.,46.,away), b = vRoad.x/.115, w = fwidth(vRoad.x)*.7, j = 1.-smoothstep(.005,.01+w,min((.5-abs(fract(b)-.5))*.115, min(outer,.22-outer))); vec3 row = mix(vec3(.15,.128,.112),vec3(.176,.15,.13),gn(rp*.3))*(.86+.3*gh(vec2(floor(b),9.))*nearE); diffuseColor.rgb = row*(1.-.5*j*nearE);
       }
     }

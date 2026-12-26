@@ -171,8 +171,8 @@ vec3 mountainLights(vec3 P, vec3 N, float night){
 export const BUMP = 'normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.)).xyz * .85);\n';
 /** loose stone and boulders: the same rock as the cliffs, laid in world space, so a boulder and the face it fell from match */
 export function rockMaterial(far = false) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); m.customProgramCacheKey = () => 'geo-rock-1' + (far ? '-far' : '');
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, far && { uCut: far });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); m.customProgramCacheKey = () => 'geo-rock-2' + (far ? '-far' : '');
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, GROUND, HOLE, far && { uCut: far });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vRP, vRN; ${far ? 'uniform vec3 uCut;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
       ${far ? '{ vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; if (distance(rootAt, uCut.xy) < uCut.z) transformed *= 0.; }' : ''}   // the full boulder stands there (flora.js near)
       mat4 rm = modelMatrix;
@@ -180,7 +180,8 @@ export function rockMaterial(far = false) {
         rm = modelMatrix * instanceMatrix;
       #endif
       vRP = (rm * vec4(position, 1.)).xyz; vRN = normalize(mat3(rm) * normal);`);
-    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrg; varying vec3 vRP, vRN;\n' + FIELD_GLSL + SURFACE_GLSL).replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = gateSun(sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uOrg; uniform vec4 uHole; uniform float uHoleYaw; uniform vec2 uHoleY; varying vec3 vRP, vRN;\n' + FIELD_GLSL + SURFACE_GLSL).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (uHole.z > 0.) { vec2 hd = vRP.xz - uHole.xy; float hc = cos(uHoleYaw), hs = sin(uHoleYaw); if (vRP.y > uHoleY.x && vRP.y < uHoleY.y && abs(hd.x * hc - hd.y * hs) < uHole.z && abs(hd.x * hs + hd.y * hc) < uHole.w) discard; }   // no boulder in the room you are in`).replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 P = vec3(vRP.x + uOrg.x, vRP.y, vRP.z + uOrg.y), N = normalize(vRN), n = pow(abs(N), vec3(4.)); n /= n.x + n.y + n.z; gX = dFdx(vRP); gY = dFdy(vRP); float s = 7.; vec3 c = vec3(0.), T = vec3(0., 0., 1.);
         c += n.x * wallAt(vec2(P.z, P.y), s, T, n.x, bumpW); T = vec3(1., 0., 0.); c += n.z * wallAt(vec2(P.x, P.y), s, T, n.z, bumpW);
         vec3 bt = vec3(0.), t = over(4., P.xz, 4., .07, 1., bt); c += n.y * vec3(.25, .215, .165) * clamp(lum(t) / .07, .4, 1.6); bumpW += bt * n.y * .7;

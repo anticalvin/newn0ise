@@ -48,6 +48,7 @@ export class Brawl {
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
       if (this.weapon === 'spray' && W_(this).key(k)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if ((k === '[' || k === ']') && this.gunOut) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.next(k === ']' ? 1 : -1); return; }
       const hit = k === '1' || k === '7' || k === '8' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
       if (k === 'j') { this.held = true; if (!e.repeat) this.trigger(); return; } if (e.repeat) return;
       if (k === '1') this.equip('fists'); else if (k === '7') this.equip(this.weapon === 'spray' ? 'fists' : 'spray'); else if (k === '8') this.equip(this.weapon === 'ball' ? 'fists' : 'ball'); else if (GUN_KEYS[k]) this.equipGun(GUN_KEYS[k]); else if (k === 'b') this.spawnGun(); else this.arsenal.reload();
@@ -65,6 +66,8 @@ export class Brawl {
   def(id) { const k = this.w.life?.smith?.kit(id); return fit(numbers(base(id), id, k?.model), k); }
   /* the next kind of the gun in your hand (or in the slot you point at) */
   cycle(d = 1, id = this.weapon) { const n = this.w.life?.smith?.cycle(id, d); if (n) { this.w.a.fx?.play?.('click', .7); this.w.a.hap?.(); } return n; }
+  /* the next gun you carry, kinds of the same gun included: [ and ], or right on the d-pad */
+  next(d = 1) { const n = this.w.life?.smith?.next(d, this.weapon); if (!n) { this.w.say('That is the only gun you carry', 1400); return false; } this.w.a.fx?.play?.('click', .7); this.w.a.hap?.(); if (n[0] !== this.weapon) this.equip(n[0]); this.w.say(n[1] + ' · [ ] for the next gun', 1600); return n; }
   dress(id) { return rig => this.w.life?.smith?.dress(rig, id); }
   /* the gun in the hand was changed at the bench: hold it again */
   refit(id) { const ch = this.w.a?.character; if (!ch || this.weapon !== id) return; ch.setGun(null); hold(ch, id, this.dress(id)); }
@@ -76,7 +79,7 @@ export class Brawl {
     const d = id === 'fists' ? null : this.def(id);
     this.w.say(d ? `${d.name} · click or J to fire${d.auto ? ' (hold J)' : ''} · hold right mouse to aim · R reload · 1 fists · B spawn a gun` : 'Fists · click or J to punch, hold right mouse to block, Space with a direction to roll · B spawns a gun in front of you', 3200);
   }
-  equipGun(id) { if (!this.arsenal.has(id)) { this.w.say('No ' + this.def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
+  equipGun(id) { if (id === this.weapon) { const n = this.cycle(1, id); if (n) this.w.say(n, 1400); return; }   /* the same key again: the other one you have of it */ if (!this.arsenal.has(id)) { this.w.say('No ' + this.def(id).name + ' yet · press B to spawn one in front of you', 2200); return; } this.equip(id); }
   /* a gun lying at x, z, turning slowly over a ring; `ammo` limits what is in it (one dropped by somebody is never full) */
   lay(id, x, z, yaw = 0, ammo = null, kind = 'std') {
     const g = new THREE.Group(), model = loose(id, r => shape(r, id, kind)); model.rotation.z = .5; g.add(model);

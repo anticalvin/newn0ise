@@ -6,6 +6,8 @@ import { Water } from '../../../src/core/water.js';
 
 const N = 384, S = 4000, W = N + 1, REBUILD = 720, ROWS = 48;   // 10.4 m texels over a 4 km window; rebuilt after 720 m of travel, 48 rows per frame
 
+/* low ground with a street or a building on it: the waves stop short of it. A pier or a bridge stands over water that is deeper than this, and keeps its sea */
+const dry = (g, x, z) => { if (!g.surfaceOn || !g.surface) return false; const c = g.surface.classAt(x, z); return c === 4 || c === 6 || c === 7 || c === 8 || c === 9; };
 export class GeoOcean {
   constructor(geo) {
     this.geo = geo; this.cx = 0; this.cz = 0; this.job = null; this.ready = false; this.gen = -1; this.genT = 0;
@@ -27,7 +29,7 @@ export class GeoOcean {
   start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / (S/N)) * (S/N), cz: Math.round(wz / (S/N)) * (S/N), row: 0, h: new Float32Array(W * W) }; }
   step() {
     const j = this.job, g = this.geo, cell = S / N, x0 = j.cx - S / 2, z0 = j.cz - S / 2, end = Math.min(W, j.row + ROWS);
-    for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) j.h[r * W + c] = g.heightAt(x0 + c * cell, z0 + r * cell);
+    for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) { const x = x0 + c * cell, z = z0 + r * cell, h = g.heightAt(x, z); j.h[r * W + c] = h > -.4 && h < 2.4 && dry(g, x, z) ? 2.4 : h; }
     j.row = end;
     if (end >= W) { this.h.set(j.h); this.tex.needsUpdate = true; this.cx = j.cx; this.cz = j.cz; this.gen = j.gen; this.job = null; this.ready = true; this.stats.rebuilds++; }
   }

@@ -70,7 +70,7 @@ export function rasterizeTile(data, size) {
 }
 
 /* What is left over behind that, when it is small: a court, an entry, the gap between two houses. The street's slabs run on into it, instead of a second paving a few metres wide. */
-export const CORNER = 70;   // cells of 2 m by 2 m
+export const CORNER = 400;   // cells of 2 m by 2 m
 export function corners(g, n, dir) {
   const seen = new Uint8Array(n * n), on = q => g[q] === SURF.PLAZA && !dir[q];
   for (let s = 0; s < n * n; s++) {
@@ -127,6 +127,8 @@ export class SurfaceMap {
     const i = Math.floor((x - t.ox) / CELL), j = Math.floor((z - t.oz) / CELL); if (i < 0 || j < 0 || i >= t.n || j >= t.n) return SURF.NONE;
     return t.g[j * t.n + i];
   }
+  /* a mapped footway that runs over paving is part of that paving: no second strip is laid on top of it. Tile metres */
+  pavedRound(tk, x, z) { const t = this.tiles.get(tk); if (!t) return false; let k = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) { const i = Math.floor((x + a) / CELL), j = Math.floor((z + b) / CELL), c = i < 0 || j < 0 || i >= t.n || j >= t.n ? 0 : t.g[j * t.n + i]; if (c === SURF.PAVEMENT || c === SURF.PLAZA || c === SURF.BUILDING || c === SURF.ROAD) k++; } return k >= 5; }
   nameAt(x, z) { return SURF_NAME[this.classAt(x, z)]; }
   /* Is a plant of this radius allowed here? Roads, pavements, paths, buildings, water and beach exclude it, with a margin of `r` all round. `allow` lists classes a deliberate planting may use
      (street trees in tree pits: ['PAVEMENT']). Accidental growth (scatter) passes nothing. */

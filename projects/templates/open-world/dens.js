@@ -121,7 +121,7 @@ export class Dens {
     w.a.fx?.play?.('pickup', .9); if (!c.cash && !c.goods.length) w.say('Empty. Somebody was here first', 2400); else w.indoors.gain(c); if (O) { O.took++; O.sum += c.cash; O.of = w.indoors.H.plans.reduce((n, P) => n + (P.cases || 0), 0); if (full && O.took < O.of && D.kind === 'crew') w.say(O.took + ' of ' + O.of + ' cases', 2200); if (full && O.took >= O.of) this.done(O); } w.indoors.again();
   }
   done(O) {
-    if (O.done) return; O.done = true; const w = this.w, D = O.D; O.full = true; if (D.kind !== 'crew') return; const extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); O.won = true; this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) { this.stats.clean++; this.me.clean = (this.me.clean || 0) + 1; } this.l.event = O.seen ? 'den:won' : 'den:clean';
+    if (O.done) return; O.done = true; const w = this.w, D = O.D; O.full = true; if (D.kind !== 'crew') return; const extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); O.won = true; this.l.incidents.cross(CREWS[this.crew(D)][0]); this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) { this.stats.clean++; this.me.clean = (this.me.clean || 0) + 1; } this.l.event = O.seen ? 'den:won' : 'den:clean';
     w.shell.card(O.seen ? 'House cleared' : 'Nobody saw a thing', 'R ' + (O.sum + extra) + (extra ? ' · R ' + extra + ' of it for being quiet' : '') + ' · they fill it again in a few minutes', true); this.l.save();
   }
   /* you left. What you emptied stays empty until they fill it again; those who were after you may follow you out */

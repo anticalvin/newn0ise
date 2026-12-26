@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
 import { Prowl, late } from './prowl.js';
+import { Press, odds } from './press.js';
 
 /* seconds until the next one: sooner after dark */
-export const pause = (r, hour) => (hour >= 19 || hour < 5 ? 110 : 170) + r * 140;
+export const pause = (r, hour) => (hour >= 19 || hour < 5 ? 65 : 100) + r * 95;
 /* what is in the bag, and what you are given for bringing it back */
 export const prize = r => { const n = 180 + Math.round(r * r * 62) * 20; return { n, thanks: Math.max(100, Math.round(n * (.3 + r * .2) / 10) * 10) }; };
 const CRY = ['Hey! My bag! Somebody stop them!', 'Stop them! That is my rent in there!', 'No, no, no. My bag! Catch them!'], THANKS = ['You ran. Nobody ever runs. Here, take this.', 'Everything is in it. Even the sandwich. Thank you.', 'You did not have to do that. Please, take something for your trouble.'], OFF = ['This is not your corner. Keep walking.', 'We are having a conversation. Walk.', 'You did not see this.'], SAVED = ['I thought that was it for me. Take this. Please.', 'They wanted my phone. It does not even work. Thank you.', 'I owe you. This is what I have on me.'];
@@ -17,7 +18,7 @@ export class Incidents {
   get calm() { const w = this.w; return !w.driving && !w.home && !w.tour.mode && !w.god && !w.inStore() && !w.profile && !w.walker.swimming && !w.police?.stars && !this.l.quest && !this.l.turf.on && !this.l.gyms.holds() && !w.knocked && !w.play.panel; }
   update(dt) {
     const w = this.w; if (this.on) return this[this.on.kind](dt); if (!this.calm || !w.graph) return; if ((this.next -= dt) > 0) return; const r = Math.random(); this.next = 8;
-    const dark = late(w.a.env.p.time) && this.shady(), k = Math.random(); if (dark && k < .38 ? this.follow() : dark && k < .62 ? this.meet() : r < .62 ? this.snatch() : this.rob()) this.next = pause(Math.random(), w.a.env.p.time);
+    const night = late(w.a.env.p.time), dark = night && this.shady(), k = Math.random(); if (Math.random() < odds(night, this.shady(), !!this.grudged()) && this.press()) { this.next = pause(Math.random(), w.a.env.p.time); return; } if (dark && k < .38 ? this.follow() : dark && k < .62 ? this.meet() : r < .62 ? this.snatch() : this.rob()) this.next = pause(Math.random(), w.a.env.p.time);
   }
   mark(x, y, z) { if (!this.dot) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#ffb020'; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.fill(); g.fillStyle = '#17130a'; g.fillRect(28, 15, 8, 21); g.fillRect(28, 41, 8, 8); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; this.dot = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true, toneMapped: false, fog: false })); this.l.group.add(this.dot); } const me = this.w.walker; this.dot.scale.setScalar(Math.max(.34, Math.min(1.5, Math.hypot(x - me.x, z - me.z) * .03))); this.dot.visible = true; this.dot.position.set(x - this.w.origin.x, y, z - this.w.origin.z); }
   /* ---- a bag goes ---- */
@@ -63,6 +64,6 @@ export class Incidents {
     const O = this.on, w = this.w; if (!O) return; this.on = null; if (this.dot) this.dot.visible = false; if (O.bag) { O.bag.removeFromParent(); O.bag.material.dispose(); } if (O.v) w.a.combat.remove(O.v); for (const f of O.men || []) { const i = this.l.foes.indexOf(f); if (i >= 0 && !f.out) { w.a.combat.remove(f.ac); this.l.foes.splice(i, 1); } }
   }
   clear() { this.end(); }
-  marks(at, c) { const O = this.on; if (!O) return; if (O.kind === 'tail' && !O.told || O.kind === 'clash' && O.state === 'wait') return; const w = this.w, f = O.men?.[0]?.ac.pos; const p = O.kind === 'tail' ? f && [f.x + w.origin.x, f.z + w.origin.z] : O.kind === 'clash' ? O.bag.visible ? [O.x, O.z] : null : O.kind === 'rough' ? O.state === 'done' ? null : [O.x, O.z] : O.state === 'run' ? [O.thief.x, O.thief.z] : O.state === 'drop' ? [O.x, O.z] : [O.vx, O.vz]; if (p) at(...p, () => { c.fillStyle = '#ffb020'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); }); }
+  marks(at, c) { const O = this.on; if (!O) return; if ((O.kind === 'tail' || O.kind === 'gang') && !O.told || O.kind === 'clash' && O.state === 'wait') return; const w = this.w, f = O.men?.[0]?.ac.pos; const p = O.kind === 'tail' || O.kind === 'gang' ? f && [f.x + w.origin.x, f.z + w.origin.z] : O.kind === 'clash' ? O.bag.visible ? [O.x, O.z] : null : O.kind === 'rough' ? O.state === 'done' ? null : [O.x, O.z] : O.state === 'run' ? [O.thief.x, O.thief.z] : O.state === 'drop' ? [O.x, O.z] : [O.vx, O.vz]; if (p) at(...p, () => { c.fillStyle = '#ffb020'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); }); }
 }
-Object.assign(Incidents.prototype, Prowl);
+Object.assign(Incidents.prototype, Prowl, Press);
