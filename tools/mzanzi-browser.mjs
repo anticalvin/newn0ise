@@ -86,6 +86,7 @@ try{
   await layout(390);
   mkdirSync("tools/out/mzanzi",{recursive:true});
   await b.shot("tools/out/mzanzi/launcher-portrait.png");
+  assert.equal(await b.eval("document.querySelector('#play').getBoundingClientRect().bottom<=innerHeight+1"),true,"Primary action should fit on 390×844 by default");
   assert.deepEqual(await formData(),{mode:'story',kind:'sienna',name:'Sienna',city:'cape-town'});
   assert.equal(await visible('#resume'),true);
   assert.equal(await visible('#builder'),false);
@@ -148,6 +149,7 @@ try{
   await b.send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   await layout(1280);
   await b.shot("tools/out/mzanzi/launcher-desktop.png");
+  assert.equal(await b.eval("document.querySelector('#play').getBoundingClientRect().bottom<=innerHeight+1"),true,"Primary action should fit on desktop by default");
   assert.equal(await visible('#play'),true);
   await select('city','cape-town');
   await wait('document.querySelector(".mz").dataset.city==="cape-town"');
