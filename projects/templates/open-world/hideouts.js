@@ -84,7 +84,7 @@ export class Hideouts {
     if (a === 'sorry' && this.l.daily.spend(this.debt(m))) { delete m.robbed; delete m.owe; O.state = 'nod'; w.say(s.boss + ' counts it twice. “We are square.”', 3200); this.l.save(); }
   }
   done() {
-    const O = this.on, w = this.w, s = O.s, m = this.of(s), extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); m.t = this.now(); m.round++; this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) this.stats.clean++; this.l.event = O.seen ? 'den:won' : 'den:clean';
+    const O = this.on, w = this.w, s = O.s, m = this.of(s), extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); this.l.incidents.cross(CREWS[s.crew][0]); m.t = this.now(); m.round++; this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) this.stats.clean++; this.l.event = O.seen ? 'den:won' : 'den:clean';
     const old = Object.keys(this.me).filter(k => this.me[k]?.t); if (old.length > 80) for (const k of old.sort((a, b) => this.me[a].t - this.me[b].t).slice(0, 30)) delete this.me[k]; w.shell.card(O.seen ? s.name + ' is empty' : 'Nobody saw a thing', 'R ' + (O.sum + extra) + (extra ? ' · R ' + extra + ' of it for being quiet' : '') + ' · ' + s.boss + ' will know your face', true);
   }
   end() { const O = this.on; if (!O) return; this.on = null; for (const f of O.men) { const i = this.l.foes.indexOf(f); if (i >= 0) { this.w.a.combat.remove(f.ac); this.l.foes.splice(i, 1); } } }

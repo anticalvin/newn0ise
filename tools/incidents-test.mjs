@@ -1,6 +1,6 @@
 // node tools/incidents-test.mjs : the small things that happen in the street (projects/templates/open-world/incidents.js)
 import test from 'node:test'; import assert from 'node:assert/strict'; import { pause, prize, Incidents } from '../projects/templates/open-world/incidents.js';
-test('minutes apart, and sooner after dark', () => { for (let r = 0; r < 1; r += .1) { assert.ok(pause(r, 12) >= 170 && pause(r, 12) <= 310); assert.ok(pause(r, 22) < pause(r, 12)); } });
+test('minutes apart, and sooner after dark', () => { for (let r = 0; r < 1; r += .1) { assert.ok(pause(r, 12) >= 95 && pause(r, 12) <= 200); assert.ok(pause(r, 22) < pause(r, 12)); } });
 test('what you are given for honesty is less than what is in the bag', () => { for (let r = 0; r < 1; r += .05) { const q = prize(r); assert.ok(q.thanks < q.n && q.thanks >= 100 && q.n <= 1500); } });
 test('a snatched bag: run, catch, pick up, give back', () => {
   let cash = 0, said = [], T = 0; const peds = new Map(), P = (id, x, z) => { const a = { id, kind: 'ped', tier: 'near', x, z, yaw: 0, speed: 1.2 }; peds.set(id, a); return a; }, a = P('a', 0, 20), b = P('b', 3, 22), me = { x: 0, z: 0, yaw: 0 };

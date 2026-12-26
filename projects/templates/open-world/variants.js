@@ -37,6 +37,8 @@ export const of = (gun, id) => VARIANTS[gun]?.find(v => v.id === id) || VARIANTS
 /* what you have of a gun, in the order the wheel shows them: always the first one */
 export const rows = (gun, kit) => (VARIANTS[gun] || []).map(v => ({ ...v, own: v.id === 'std' || !!kit?.models?.includes(v.id), on: (kit?.model || 'std') === v.id }));
 /* the one after (or before) the one in use, among those you own */
+/* every gun you carry, one entry for each kind of it: two pistols are two entries */
+export const armoury = (guns, kits) => guns.flatMap(g => rows(g, kits[g]).filter(v => v.own).map(v => [g, v.id]));
 export function after(gun, kit, d = 1) { const l = rows(gun, kit).filter(v => v.own); if (!l.length) return null; const i = Math.max(0, l.findIndex(v => v.on)); return l[((i + d) % l.length + l.length) % l.length].id; }
 /* a saved list may be old: only what exists */
 export const tidy = (gun, k) => { const models = [...new Set(Array.isArray(k?.models) ? k.models : [])].filter(id => id !== 'std' && VARIANTS[gun]?.some(v => v.id === id)); return { models, model: models.includes(k?.model) ? k.model : 'std' }; };
