@@ -58734,9 +58734,804 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "288-cape-central-precinct",
+      "file": "packs/288-cape-central-precinct.zip",
+      "source": "288-cape-central-precinct.zip",
+      "description": "Fictional Cape civic precinct campus, public forecourt and architectural modules",
+      "validation": "11 original exact native GLBs, 134480 triangle refs, 48 reported passage probes; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2058326,
+      "sha256": "b534fb50d522f496bf6c5ad50c8d5463e2d8467c34544f8761e53ed5859266b8",
+      "files": 66,
+      "glbCount": 11,
+      "glbs": [
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/01-cape-central-precinct-exterior.glb",
+          "sha256": "6930f4ec1a0e07903e89628117134336d03c8b73fe72e0d421b0ddb0a55394d5",
+          "bytes": 1299456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/02-cape-public-visitor-forecourt.glb",
+          "sha256": "493191edeecfa82bc4c0c7f5c795c716e81465700d18f1caa48021cf67969f50",
+          "bytes": 673688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/03-cape-central-precinct-campus.glb",
+          "sha256": "c1b2332964b666cd9773d8e848b05f4c7f628ef1ffe609fb73473e4631080ba1",
+          "bytes": 1973924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/04-civic-window-sash.glb",
+          "sha256": "6965e0c5e441721076e2815b5e42bf60333571add4ba5ece5e76712843c915d0",
+          "bytes": 47588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/05-sandstone-civic-pilaster.glb",
+          "sha256": "3a9faec4fa776934890dbe18983c584044a4507ada58525031bed341173780e5",
+          "bytes": 9024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/06-open-sandstone-entry.glb",
+          "sha256": "26a3237845c2621d5d5eb837c58e2d212d8da0c6f661e4e3d5472e6b8baae500",
+          "bytes": 16160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/07-public-entrance-canopy.glb",
+          "sha256": "358aded79413dcbe777f1553c9ae48f7000caa42b6890ad31926f84dd9423a95",
+          "bytes": 83112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/08-cape-central-sign.glb",
+          "sha256": "149a1de82404aed802f1ac3ac1aa83827dfa34856c5856813a600926be8f11ba",
+          "bytes": 233804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/09-fynbos-stone-box.glb",
+          "sha256": "4ab88a8cb5cd8dc7faf2e86191e097e82c42836706cdffcfb3a4b08c6d332f63",
+          "bytes": 54416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/10-timber-stone-public-bench.glb",
+          "sha256": "c74fbe34ebc524e4f81d591302dbb6fd84a615912424e4082c9c0dd7a228ec53",
+          "bytes": 84388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-CAPE-CENTRAL-PRECINCT/models/11-civic-forecourt-lamp.glb",
+          "sha256": "fb1444e23cbefd762eb187d00707c28d6e43b6407a9d86dedde4992f91a12e2a",
+          "bytes": 77036,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "289-jozi-civic-precinct",
+      "file": "packs/289-jozi-civic-precinct.zip",
+      "source": "289-jozi-civic-precinct.zip",
+      "description": "Johannesburg fictional civic precinct campus, public forecourt, exterior and details",
+      "validation": "12 exact native models, 181040 triangle refs, 55 reported public clearance probes; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2519866,
+      "sha256": "b84719b2d0d9e11e6e16d17d75ec9f65eb080ce2ca96fc1dd4755b82f1506ea2",
+      "files": 68,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/01-jozi-civic-precinct-hero.glb",
+          "sha256": "b6d5cd3fc1434708984025796511c330334a68b30bb1abb0bd89d2566b1357c6",
+          "bytes": 4306136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-jozi-precinct-exterior-shell.glb",
+          "sha256": "76a36938b2355d41fe85e0017a081d2c5cdf53c49cdb25177ceadc854377123b",
+          "bytes": 3361416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-jozi-public-forecourt.glb",
+          "sha256": "13e056e16500d7f9ed07a82bf0d4727f2e1921e810375f113a835564a9b90609",
+          "bytes": 944136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-facebrick-glazed-bay.glb",
+          "sha256": "f4d90cdbcbb1481b4f68427ed150e1ed807374d6dc8deee797950f4ba1ec9021",
+          "bytes": 122128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-recessed-window.glb",
+          "sha256": "a5c030656509f52c7893e2a799744b495ab5bfe347454da1be01ef4d5b2f7a4d",
+          "bytes": 13408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-public-portal-and-canopy.glb",
+          "sha256": "b3a582afbbe1bf61695cb33239ee661f0d628f265fa348d0c118c3d4236c9036",
+          "bytes": 142648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-civic-precinct-sign.glb",
+          "sha256": "dbd242051aff9f7c882f2ed8c17a7c8d938cb9f60c9cd1c2be1dd6a1a5094e05",
+          "bytes": 266892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-bench.glb",
+          "sha256": "e2c02ea1ec8a1dd32a6a430667b5069e97cc9c0220992e9bc5dd4106c1eac2e7",
+          "bytes": 255332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-planter.glb",
+          "sha256": "b23c5fd812cda9daeaa5a96c3c74f0c22b0ac7f4326e77c2211c392eaa4317a3",
+          "bytes": 117096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-public-light.glb",
+          "sha256": "521501b762181c9c54a401c5f5fa29b2e41c21eaff46eb7370b7a69681f5c919",
+          "bytes": 78140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-public-parking-surface.glb",
+          "sha256": "9453edde332b44d97a233184e37aa2b4475006177e01268385003a3f7c0f5084",
+          "bytes": 7556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-masonry-detail-panel.glb",
+          "sha256": "552905d6e3650cf38f36b45e2713f12ec9bbb90ac367e20646b70edb773cdb89",
+          "bytes": 148364,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "290-durban-baylight-precinct-part01",
+      "file": "packs/290-durban-baylight-precinct-part01.zip",
+      "source": "290-durban-baylight-precinct-part01.zip",
+      "description": "Durban Baylight civic precinct original shell, shaded frontage and visitor forecourt",
+      "validation": "12 across all parts; 334290 triangle refs; exact native reexport; 225 approach probes; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3061441,
+      "sha256": "b27ab0f17287e7bd8eae6b46555ec707144d81ba0299b35ff13dc5eb3fffda3a",
+      "files": 21,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-PRECINCT/models/01-baylight-campus.glb",
+          "sha256": "dba4e480c00abb5b66c742428c5dfdcac3f11a3b92194c780b11faa74cf4f167",
+          "bytes": 4356852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/02-baylight-building-shell.glb",
+          "sha256": "f4da22ddd5564348dbf8b63f5b757916425b01c66dd3bb6d93676b60f6ee85b8",
+          "bytes": 2609640,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "290-durban-baylight-precinct-part02",
+      "file": "packs/290-durban-baylight-precinct-part02.zip",
+      "source": "290-durban-baylight-precinct-part02.zip",
+      "description": "Durban Baylight civic precinct original shell, shaded frontage and visitor forecourt",
+      "validation": "12 across all parts; 334290 triangle refs; exact native reexport; 225 approach probes; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1543306,
+      "sha256": "9953bf0c312a9573591bd64fa550b6f8891dc8197f7cb6954e1be9b313229d29",
+      "files": 50,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "SA-DURBAN-PRECINCT/models/03-baylight-public-forecourt.glb",
+          "sha256": "d7df4f787c790fcf99002930799a10af2ca49cc3f33f4b87f8f75cbca0cb4c64",
+          "bytes": 1746224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/04-open-public-entry.glb",
+          "sha256": "e291534bbb18af622bd5fc5406bf263f6f4f932e10fdf2571fc8e3a50a5ee5f6",
+          "bytes": 16376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/05-streamline-shaded-canopy.glb",
+          "sha256": "2f0baba40aa0e225737a682f61ad76bbca10d978765c363013c939fa0e0ccc66",
+          "bytes": 520224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/06-deco-window-module.glb",
+          "sha256": "55ebf1a38a3d4c4b9099f5e5c28c7a5b827456dd4c2b506bc3bcbfe83fd7335f",
+          "bytes": 26252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/07-coastal-louvre-module.glb",
+          "sha256": "7240539f1fbd58f8c0752276b042ed60e27aefdf9ea1790fbc71c8a1341d79b9",
+          "bytes": 20116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/08-deco-stucco-column.glb",
+          "sha256": "3a9e6970ab774486a1bbf2daf88040de24fdfe099ce6a47add00d71350f2d2f3",
+          "bytes": 114580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/09-fictional-precinct-sign.glb",
+          "sha256": "7559b383489ef5e76cae294a0f1d9f40019bc206ded2eda8e7e5904671f63ac6",
+          "bytes": 399944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/10-stucco-planter.glb",
+          "sha256": "f6ee136c7604ae6821a3951429a232c0d58ee75bde73b14e451dd05dda15c404",
+          "bytes": 195012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/11-public-waiting-bench.glb",
+          "sha256": "cbbc1083979f180989881309703356fd5ec0092fae31f96d9dd6ebc37094a5f4",
+          "bytes": 359248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DURBAN-PRECINCT/models/12-approach-ramp-art.glb",
+          "sha256": "9e280c1c75918480ac4c19265228c95cf43a32a69fe9585fc704b954c0b884d5",
+          "bytes": 4724,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "291-holding-room-scenery",
+      "file": "packs/291-holding-room-scenery.zip",
+      "source": "291-holding-room-scenery.zip",
+      "description": "Original fictional holding-room vignette art; three open-sided studies and decorative furniture",
+      "validation": "14 exact native GLBs, 206160 finite nondegenerate triangle refs; nonfunctional art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2580907,
+      "sha256": "9c2b043b09c04bb2bfc36656d1de11297d7e5728e219e0c79d76460d05132422",
+      "files": 77,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/01-painted-wall-sage.glb",
+          "sha256": "50c064624e52ac7c7b078ced1e6ff3599540624ddc11421a09e2c88d2dfe58fe",
+          "bytes": 62836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-painted-wall-warm.glb",
+          "sha256": "7b6f5bfa2e40b76c4f3ed6a0c5120c54096f3d1b694bda20f892111f0b3009e4",
+          "bytes": 62844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-floor-weathered-tile.glb",
+          "sha256": "6fd095992217eaa0e955705fa49d14dbc4713650867ede1cfd818e65fe94c762",
+          "bytes": 79724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-concrete-daybed.glb",
+          "sha256": "6feba04c60eb0e16f18ad4b3e0eeb3ded43e4eea0c58e3a591de859156e7354b",
+          "bytes": 260560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-painted-concrete-bench.glb",
+          "sha256": "b4c2c27fd3cb9c619676ff1ec1e1a911f4ce1743fec50725fa5ea89329ef10fe",
+          "bytes": 108792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-wash-ledge-scenery.glb",
+          "sha256": "c0c081d0f7825e326e24e67c762d66012516745296fc9f5e2734f02bc0d241fb",
+          "bytes": 349792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-ceiling-diffuser-prop.glb",
+          "sha256": "deb5785d151a690ed09c0cc7d9b67083214b6770bdb3fb99217b475a028d45ab",
+          "bytes": 143048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-incomplete-barred-visual-panel.glb",
+          "sha256": "c606d5779399bba93d92762be49ed3f26cc4880770c6a3a27e96440d9eba6e98",
+          "bytes": 320952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-folded-blanket.glb",
+          "sha256": "013f343af66a77c6d530df539a7a63131ffce600a43cc96ca628d48abd88eacb",
+          "bytes": 110480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-worn-bedding.glb",
+          "sha256": "38ac2fd8c2f6b56debafe97933bdc45763c252fdb38fd78ae7e32fd253e0f0d5",
+          "bytes": 187488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-water-cup.glb",
+          "sha256": "87752804fa2d5e2cd4c4df69246ff6ece44da742782063e0a6401faa91025386",
+          "bytes": 48572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-sage-vignette.glb",
+          "sha256": "9c5ab4186da42c1126a943adbdbbb957d4655abbb0ba7cad7900308a1f82ddb8",
+          "bytes": 1330724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-warm-vignette.glb",
+          "sha256": "d2d03814a0505a3856f9fc6fc12898cfecaabbae66246e0528251a6f9167ea9d",
+          "bytes": 1330564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-blue-vignette.glb",
+          "sha256": "777677990e001270d84ed49802c1f1611bed62e4ea59cba16bf3e956259fef66",
+          "bytes": 1330732,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "292-precinct-public-reception-part01",
+      "file": "packs/292-precinct-public-reception-part01.zip",
+      "source": "292-precinct-public-reception-part01.zip",
+      "description": "Three original region-matched furnished public reception stages and modular furniture",
+      "validation": "14 across all parts, 607376 triangle refs, exact native reexports; 240 public approach probes; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2073085,
+      "sha256": "e2e4169d1038e82166ba24e476e7f59d9f5f186321d246fa00d2414b2b95788b",
+      "files": 30,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/06-durban-coastal-reception.glb",
+          "sha256": "a551bc3266212b4af0a6edd2c1648a51c6e8186a46cfeba088be815ab5202ef2",
+          "bytes": 293668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-planter.glb",
+          "sha256": "d2b93c0806fce900e56ecb01d505c83c1e8b9d4bbdd63174ee158b8b5b8efea5",
+          "bytes": 328220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-brochure-table.glb",
+          "sha256": "ff5684753cc5868a3e04ad0878afbb541175bd05fb20658532516196786f18d4",
+          "bytes": 77752,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "292-precinct-public-reception-part02",
+      "file": "packs/292-precinct-public-reception-part02.zip",
+      "source": "292-precinct-public-reception-part02.zip",
+      "description": "Three original region-matched furnished public reception stages and modular furniture",
+      "validation": "14 across all parts, 607376 triangle refs, exact native reexports; 240 public approach probes; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2108620,
+      "sha256": "51bc5cc4dfd6b707010dbac93b4c41fb2209563825aa3fd619dc3e5e8a7f393a",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-cape-public-lobby.glb",
+          "sha256": "295e484b6aac21b46f2ca5ebfbc6af45b0f4b9eadc60672eb7bf10ae411490af",
+          "bytes": 6504772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-cape-timber-reception.glb",
+          "sha256": "b2e285e85ae12713e4ffa1a4119f268bd5023fe5672aaecf6b60377ecd13ba30",
+          "bytes": 293668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-visitor-directory.glb",
+          "sha256": "7a3b954b0aeec54cf93ae202f4ed6b8a0ab1016dbf8322ac21ab807ae2ee975a",
+          "bytes": 380692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-ceiling-light.glb",
+          "sha256": "c9780d62d8933c5254aeaeb04526189db869c5a520f7ce4a591eeb2022d4a8a3",
+          "bytes": 71736,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "292-precinct-public-reception-part03",
+      "file": "packs/292-precinct-public-reception-part03.zip",
+      "source": "292-precinct-public-reception-part03.zip",
+      "description": "Three original region-matched furnished public reception stages and modular furniture",
+      "validation": "14 across all parts, 607376 triangle refs, exact native reexports; 240 public approach probes; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2082123,
+      "sha256": "20ea5893869bc9991b81c83d8f4ef8ca8e1cbf4f522885434c2ae538e677ecf2",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-durban-public-lobby.glb",
+          "sha256": "5ed1d041538fa3f211f7738e5ffbdb020ebdf7fc947ab6c116b32dff4735055f",
+          "bytes": 6468216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-waiting-bench.glb",
+          "sha256": "fad72ecfbf65d2c96a1f60f360185dbf6f345a63f1f5edc33493920ab70c8c18",
+          "bytes": 252388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-wall-clock.glb",
+          "sha256": "e7b21a687682ee46fa965732e0b5ace7644eca86d29e51778aa5345ab503cc4f",
+          "bytes": 91096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-floor-stripe.glb",
+          "sha256": "2b5ef591dea351e4f02cecff3acf9d1ddf8692a53d8d1ad3d16649f7ed40ba9a",
+          "bytes": 8884,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "292-precinct-public-reception-part04",
+      "file": "packs/292-precinct-public-reception-part04.zip",
+      "source": "292-precinct-public-reception-part04.zip",
+      "description": "Three original region-matched furnished public reception stages and modular furniture",
+      "validation": "14 across all parts, 607376 triangle refs, exact native reexports; 240 public approach probes; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2070589,
+      "sha256": "f56b4edbb6c7eecca0355d0d32c3f7a6dcdedde295f48a2ffe54db09d6aad011",
+      "files": 15,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/01-jozi-public-lobby.glb",
+          "sha256": "8e404729180c599b3b4ee505235dc7068d6f17418db2b2fc63155adbd094d33c",
+          "bytes": 6442564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-jozi-concrete-reception.glb",
+          "sha256": "a904044bbbe2d47f79dc9520e86474feffe2d326ce054f33712ce5471edd280e",
+          "bytes": 293668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-civic-info-board.glb",
+          "sha256": "ac084155310d4011c0b7351fa1f8e36dcd3e505f09eb9bb37a6a353d32b96d0d",
+          "bytes": 283492,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "293-precinct-public-details-part01",
+      "file": "packs/293-precinct-public-details-part01.zip",
+      "source": "293-precinct-public-details-part01.zip",
+      "description": "Fictional precinct visitor furniture and ordinary civic props",
+      "validation": "20 across all parts, 318868 triangle refs, exact native reexports; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3334959,
+      "sha256": "822e3614057c427bfac44967c8c8b94efabc3a647d01d2aeb9d6915642b7a5b0",
+      "files": 83,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/01-public-entry-sign.glb",
+          "sha256": "c9d8ae23763a179bba6a04468357b5e26904a70730907635559f831474b71d8e",
+          "bytes": 595932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-public-notice-board.glb",
+          "sha256": "465634d6ec2f1623d54e77efcc480f89e9ed3adce782933778a443f5d8c874bf",
+          "bytes": 344308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-three-seat-waiting-bench.glb",
+          "sha256": "86d83711e1465f610d0b9d8f72759d62b8ce0099595bf53df1296845fca3ea82",
+          "bytes": 1211600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-timber-visitor-bench.glb",
+          "sha256": "339c3f094106430e0e4307694c7210b4b09935d8d5be3cb4b96c0d36a991c0a8",
+          "bytes": 463092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-single-visitor-chair.glb",
+          "sha256": "397a52fb4af83a59b8ff3f1bbe0b007681b28f2b39b64d7e4a9c3c8384fe763b",
+          "bytes": 285160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-service-desk.glb",
+          "sha256": "eb30e13b7d337ad097bf96bf7ffdc6ca0a3978a2d80afd12f64c908969df833f",
+          "bytes": 392356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-fictional-visitor-information-kiosk.glb",
+          "sha256": "d5468b068700b32c7e0288a3a5087ad2914f1c5e7e857da367e68699fc8958ed",
+          "bytes": 411816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-three-tier-paper-tray.glb",
+          "sha256": "2ae1090850d4e127cb003d67295022ed648425e960e9e1a6cbe451106b5cbc70",
+          "bytes": 519704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-notebooks-and-pencil.glb",
+          "sha256": "a93054b0ab4a85c2e9361d2e1057db951f1a85bb6164d738b37c9306e72d3c3d",
+          "bytes": 332460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-fictional-paperwork-stack.glb",
+          "sha256": "30d91d9a7d9aaf74535a6c04b730ec4285230c86d8e622ff0b377be9dc2e0ec4",
+          "bytes": 232680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-office-storage-cabinet.glb",
+          "sha256": "95c76b8363e1daffe577f6deaa09a392066e3e04e4ac889a7058e5e531f91c7f",
+          "bytes": 712444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-slat-litter-bin.glb",
+          "sha256": "f27ab89d8e1610d76bbe0f0ff424acff59ff5926d4430049b19447fc27158ca6",
+          "bytes": 870504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-public-visitor-shade-pergola.glb",
+          "sha256": "349ee4fe690f885d0d36f1982c9a3629fd4c64e68f42c3eb224fe7c45848151d",
+          "bytes": 925044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-wall-light-decor.glb",
+          "sha256": "60504ded45cd88eedf050860375cab3817328d83ece4aa7ef9d340f358a3f5d7",
+          "bytes": 249912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-public-directory-standing.glb",
+          "sha256": "da347252c334465003600b6632453d4f87a52c0a210003b70bd6125b9f77fb7d",
+          "bytes": 841480,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "293-precinct-public-details-part02",
+      "file": "packs/293-precinct-public-details-part02.zip",
+      "source": "293-precinct-public-details-part02.zip",
+      "description": "Fictional precinct visitor furniture and ordinary civic props",
+      "validation": "20 across all parts, 318868 triangle refs, exact native reexports; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 291772,
+      "sha256": "2a94bc7e70cb576f56ac57efcc36bb551ccf706cbb81aee45f7857163e04985f",
+      "files": 25,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "models/08-water-dispenser.glb",
+          "sha256": "29406d0ab4d8c4e6c5a0381b3a5b85670183d61c670341b2ae8106ae6dc6d2c2",
+          "bytes": 208356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-articulated-desk-lamp.glb",
+          "sha256": "cb676c4932aee23341d69efbfda14773e3a77fb23aecc2060158121a877b0798",
+          "bytes": 37984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-public-walkway-bollard.glb",
+          "sha256": "0affb0ed484aede7815bd3a8e80221f6e6920850d1f3cd820263a3bda63cddd6",
+          "bytes": 17216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-public-planter.glb",
+          "sha256": "7af654335e34c3b7428760ab34bacd8b3fe11de2308ccc15510b084544d2d883",
+          "bytes": 121756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-public-parking-wheel-stop.glb",
+          "sha256": "271470f9c0b0b9ac04db63dec980d848cc8b4b5a0abc2f6cca925787625de40d",
+          "bytes": 108816,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "294-dorp-precinct",
+      "file": "packs/294-dorp-precinct.zip",
+      "source": "294-dorp-precinct.zip",
+      "description": "Small-town fictional single-storey civic precinct, forecourt and modular details",
+      "validation": "8 exact native GLBs, 60516 triangle refs, 40 public clearance probes, static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1191174,
+      "sha256": "8ddee84f7ccd7228419ecf442caa22c236a50e78efeee53dd94c767979fdabb4",
+      "files": 50,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "SA-DORP-PRECINCT/models/01-dorp-police-exterior.glb",
+          "sha256": "4b8bd545d76402db217360b1b43de87909683ce7c0f1cf2cc00b0f872aa4c5f8",
+          "bytes": 943088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/02-dorp-public-forecourt.glb",
+          "sha256": "a49aa0150fb6b54d3204d25915a12d7db6c1abd3053e7bc370042b380f5e6eff",
+          "bytes": 278472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/03-dorp-precinct-campus.glb",
+          "sha256": "e52e6018dbf63b5406fe4eb84a7845b46e8a24550820a7062a37505679454fe2",
+          "bytes": 1222136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/04-facebrick-stoep-pier.glb",
+          "sha256": "e3d1f84e86d60a28f10224cae6bf476ada4282f14645c5e673496ef0116a1042",
+          "bytes": 17624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/05-sandstone-window.glb",
+          "sha256": "ca62ef7b0e1df38a73de3eabdeee494880e72f316d553e0efbace703965cfcc0",
+          "bytes": 46340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/06-dorp-police-sign.glb",
+          "sha256": "48119ea5e08b438313f0a5a9ee78e02606e092ed1fb4dc29300524ad4edb77dc",
+          "bytes": 158944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/07-terracotta-aloe.glb",
+          "sha256": "9ec08a8fc5a9589c19d134d071255652bdabfc2d363d5af5aa11240e4d520f7f",
+          "bytes": 20976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-DORP-PRECINCT/models/08-sandstone-seat.glb",
+          "sha256": "b8b35f66e969163f1d6092333a0c8b8e7a8a84ecc1f2df52bb40c8d0ffcbca66",
+          "bytes": 78456,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "295-holding-room-variations",
+      "file": "packs/295-holding-room-variations.zip",
+      "source": "295-holding-room-variations.zip",
+      "description": "Four distinct isolated holding-room set pieces and nonfunctional visual furnishing props",
+      "validation": "9 exact native models, 174672 triangle refs, no nonfinite or degenerates, static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2129179,
+      "sha256": "350b977ac275a86df9f07267d31bc71098d7e139568d2914c9ac3520526c183d",
+      "files": 51,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/01-mottled-plaster-scene-wall.glb",
+          "sha256": "9fde6878edf9f4d26a9c17e14133cd46b27024b7821b9e884085826e01e93152",
+          "bytes": 118696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-old-daybed.glb",
+          "sha256": "16bfefd30e7766831cf2a2d9201f031091c971666ff8b9542f623f88493a4351",
+          "bytes": 288748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-long-waiting-bench.glb",
+          "sha256": "af25e2db76febce9050eed80e26192cbd6a9d6adb46c530d6985e6a25dedaa1a",
+          "bytes": 148612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-glazed-tile-inset.glb",
+          "sha256": "fffcf01d895625cd387a1a4021b214c1f3e793ca70780bffd1f165a1c0bbbe5d",
+          "bytes": 93176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-diffuse-corner-lamp.glb",
+          "sha256": "9a46edcb93e98137f37a10043b12221ed245c652d0df7cce021df029a4014732",
+          "bytes": 107480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-narrow-rest-study.glb",
+          "sha256": "5b8a781129130ec3e440806508810b01ad38d7876ab45ca1ac84d3c1a8783628",
+          "bytes": 1029932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-wide-waiting-study.glb",
+          "sha256": "74fd3804e09ec252949f57ec9f13b9ef00fc358b29c1333ee14d022a5dc76c11",
+          "bytes": 1050892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-wash-and-patina-study.glb",
+          "sha256": "e201c681513fe2be3d3968ac41aa6e0f893308b9b33d1647e03ab78446a45ca9",
+          "bytes": 864204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-shared-rest-study.glb",
+          "sha256": "9be1d89f84eac76a7679a2753db383016304829882ffc069f064acf9a54edcdb",
+          "bytes": 1451372,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 8940,
+  "glbTotal": 9040,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
