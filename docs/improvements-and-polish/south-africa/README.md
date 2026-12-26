@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**New follow-up:** [Consequences, working items & tangible goods](2026-12-26-world-depth-followup.md) — source-audited controller and item issues, persistent reputation outcomes, fictional story encounters and expanded everyday goods. Read alongside the previous Boxing Day regression brief.
+
 **Latest playtest priority:** [Boxing Day — encounters, continuity & tangible streets](2026-12-26-encounters-continuity.md): police vehicle/wall collisions, persistent NPCs and knockouts, umbrella flicker and silhouette-preserving LOD, proper hospital arrival, active stalls, real storefronts, physical props, fence/room clearance and faster vehicles countrywide. Start here for the current reported issues; reconcile older notes against current code.
 
 1. [Christmas playtest V2: Backyards, Alleys & Encounters](2026-12-25-christmas-playtest.md) — 18 reported defects/requirements; prioritize recurring knockout, occlusion, input lock, parcel quality and interior tactility.
