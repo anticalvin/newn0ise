@@ -40,7 +40,7 @@ export function lampMap(lamps, size = 1000, shops = []) {
 }
 
 /* Fires and standing lamps, put into the light map of a tile afterwards. list: [x, z, reach, power] in tile metres */
-export const HEARTHS = { firedrum: [6.5, .75, .95], 'NIGHT19-caged-floor-lantern-large': [8, .85, 1.35] };
+export const HEARTHS = { firedrum: [6.5, .75, .95], 'NIGHT19-caged-floor-lantern-large': [8, .85, 1.35], '13-pleated-floor-lamp': [6.5, .8, 1.3], 'EV02-blockday-outdoor-street-stage': [11, 1, 2.6] };
 export function hearths(tex, list, size = 1000) {
   const { data: d, width: n } = tex.image, k = n / size; for (const [x, z, R, v] of list) for (let j = Math.max(0, Math.floor((z - R) * k)); j <= Math.min(n - 1, Math.ceil((z + R) * k)); j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= Math.min(n - 1, Math.ceil((x + R) * k)); i++) { const q = (((i + .5) / k - x) ** 2 + ((j + .5) / k - z) ** 2) / (R * R); if (q >= 1) continue; const p = (j * n + i) * 4; d[p] = 255 - (255 - d[p]) * (1 - v * (1 - q) ** 2); } tex.needsUpdate = true; return tex;
 }

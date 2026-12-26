@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { h1, kit } from './stalls.js';
 import { GOODS, COND } from './goods.js';
 
-export const LABEL = { sit: 'Sit for a while', wait: 'Ask for a taxi', tip: 'Tip the busker', search: 'Search it', crack: 'Force the container', burgle: 'Go through the rooms', scrap: 'Talk scrap', domino: 'Play dominoes', dance: 'Dance', wash: 'Car wash', drink: 'Buy a cold drink', braai: 'Buy off the braai', football: 'Take penalties', hoops: 'Shoot hoops', guard: 'Tip the car guard', camp: 'Stop and talk', haircut: 'Get a haircut' };
+export const LABEL = { sit: 'Sit for a while', wait: 'Ask for a taxi', tip: 'Tip the busker', search: 'Search it', crack: 'Force the container', burgle: 'Go through the rooms', scrap: 'Talk scrap', domino: 'Play dominoes', dance: 'Dance', wash: 'Car wash', drink: 'Buy a cold drink', braai: 'Buy off the braai', football: 'Take penalties', hoops: 'Shoot hoops', guard: 'Tip the car guard', camp: 'Stop and talk', haircut: 'Get a haircut', targets: 'Throw at the targets', verse: 'Say something at the microphone', care: 'Talk to the care team' };
 /* rounds, speed of the ring, how full counts, pay for each hit, pay for a clean sheet */
-export const GAME = { hoops: [5, .95, .8, 0, 60], football: [5, 1.05, .8, 0, 60], dance: [8, 1.35, .72, 5, 40], crack: [3, 1.2, .84, 0, 0], wash: [4, .8, .74, 18, 20] };
+export const GAME = { hoops: [5, .95, .8, 0, 60], football: [5, 1.05, .8, 0, 60], dance: [8, 1.35, .72, 5, 40], crack: [3, 1.2, .84, 0, 0], wash: [4, .8, .74, 18, 20], targets: [6, 1.15, .78, 5, 45], verse: [6, .9, .72, 6, 40] };
 const DAY = { search: 1, crack: 1, burgle: 1 }, FIND = ['bottle', 'plate', 'marble', 'novel', 'kettle', 'radio', 'phone', 'clock'], CARGO = ['camera', 'speaker', 'lamp', 'jacketblue', 'radio', 'watch'];
 /* the ring: up and down, 0 to 1 and back */
 export const ring = (t, v) => { const u = (t * v) % 2; return u < 1 ? u : 2 - u; };
@@ -21,6 +21,7 @@ export const patience = (secs, seed) => secs < 22 ? 0 : secs < 45 ? 1 : secs < 7
 const CAMP = ['We watch out for each other here. That is the whole security system.', 'I drove trucks for nineteen years. Durban, Musina, all of it. Then the knees went.', 'The shelter closes its doors at six. Work finishes at seven. You see the problem.', 'My sister is in Worcester. I phone her on Sundays, if somebody lends me a phone.', 'Rain is fine. It is the wind that takes everything you own.', 'You want to know the city? Sit still in it for one day.'];
 const MOVE = ['You all right there? This is where I sleep, you know.', 'My friend, you are standing in my bedroom. Please.'];
 const BUSK = ['This one is for the 5 o’clock train, may it one day arrive.', 'You have good taste. Or no taste. Either way, thank you.', 'Sharp, my friend. The next one is louder.'];
+const LINES = ['“This wind knows every street by name”', '“My mother’s kettle, the whole house awake”', '“We were late for everything except each other”', '“The mountain is not listening. Tell it anyway”', '“I left the light on. Somebody might come”', '“Small town, big sky, no signal, all heart”'];
 const GUARD = ['Your car is safe with me, boss. I know all the cars.', 'Shap. Nobody touches it.', 'God bless. Mind the pole when you reverse.'];
 
 /* what is in the wallet of person `seed`: most carry little */
@@ -47,6 +48,7 @@ export class Errands {
   use(t) {
     const w = this.w, s = t.s, k = s.q.do, sh = w.shell, seed = s.s.seed; if (this.job) return this.press(); w.a.hap?.();
     if (k === 'hoops') return this.hoops(s); if (k === 'football') return this.start(s, k, 'Kick'); if (k === 'dance') return this.start(s, k, 'On the beat');
+    if (k === 'targets') { if (this.d.spend(10)) this.start(s, k, 'Throw'); return; } if (k === 'verse') return this.start(s, k, 'Next line');
     if (k === 'crack') return sh.talk('Shipping container', 'Padlocked', 'Somebody will hear this. Somebody may also be paid to hear this.', [['life:spot:crack', 'Force it'], ['close', 'Leave it']]) || (this.at = s);
     this.at = s;
     if (k === 'burgle') { const h = haul(seed, this.log.day, k), t = w.a.env.p.time, late = t < 6 || t >= 21, home = h1(seed, this.log.day, 527) < (late ? .5 : .16); this.log.done[this.key(s)] = 1; this.gain(h, 'took'); this.l.event = 'loot'; w.brawl.report('theft', s.x, s.z, late ? .8 : .45, 30, 14); if (home) { this.l.foesAt({ x: s.x + Math.sin(s.yaw) * 5, z: s.z + Math.cos(s.yaw) * 5 }, 1, 'The owner', 'guard', true); w.say('A key turns in the gate. They live here', 3200); } this.l.save(); return; }
@@ -55,6 +57,7 @@ export class Errands {
     if (k === 'sit') return sh.fade(() => { const P = w.a.player, e = w.a.env; e.set({ time: (e.p.time + .5) % 24 }); this.l.gyms.rested(.5); P.hp = Math.min(P.maxHp || 120, P.hp + 25); w.say('Half an hour, well spent', 2600); });
     if (k === 'wait') return this.l.rides.ask(null);
     if (k === 'tip' || k === 'guard') { if (!this.d.spend(k === 'tip' ? 10 : 5)) return; const l = k === 'tip' ? BUSK : GUARD; return w.say('“' + l[Math.floor(h1(seed, this.stats.played++, 511) * l.length)] + '”', 4200); }
+    if (k === 'care') { const P = w.a.player, hurt = P.hp < (P.maxHp || 120) - 4, did = this.log.done['care']; return sh.talk('Neighbour care', 'Free, for everybody', hurt ? 'Sit down before you fall down. Water, a plaster, and you tell us nothing you do not want to.' : 'You look fine, which makes one of us. We could use hands with these boxes, if you have half an hour.', [...(hurt ? [['life:spot:heal', 'Get patched up', 'Free']] : []), ...(did ? [] : [['life:spot:help', 'Help for an hour', 'People remember it']]), ['close', 'Go well']]); }
     if (k === 'drink') return this.sell('Cold drink', 14); if (k === 'braai') return this.sell(h1(seed, this.log.day, 513) > .5 ? 'Boerewors roll' : 'Pap and wors', 35);
     if (k === 'scrap') { const l = this.loot(), sum = l.reduce((a, i) => a + scrapPrice(i), 0); return sh.talk('Scrap dealer', 'No questions', l.length ? `I can see ${l.length === 1 ? 'one thing' : l.length + ' things'} I would take. Cash, now, and we never met.` : 'Nothing for me? Come back when there is. I buy what people find.', [...(l.length ? [['life:spot:sell', 'Sell the lot', 'R ' + sum]] : []), ['close', 'Not today']]); }
     if (k === 'domino') return sh.talk('Domino table', 'Lunch break', 'Four of us and one box. Winner gets a cold drink, loser buys nothing, we are not animals. Which end?', [['life:spot:domino:0', 'Play the six'], ['life:spot:domino:1', 'Play the blank'], ['life:spot:domino:2', 'Knock'], ['close', 'Just watching']]);
@@ -75,6 +78,8 @@ export class Errands {
     else if (k === 'domino') { const r = h1(s.s.seed, this.stats.played++, 519 + +v); if (r > .5) { this.d.goods.add('Cold drink', { by: 'found' }); w.say('“Hau! Beginner.” They hand you a cold drink', 3600); } else w.say('“Eish. Go and practise on your granny.”', 3600); this.l.save(); }
     else if (k === 'give') { if (this.d.spend(20)) { this.calm(s); w.say('“Thank you. I mean it. Go well.”', 3600); } }
     else if (k === 'food') { const f = this.d.goods.food()[0]; if (f) { this.d.goods.use(f.id); this.calm(s); this.l.save(); w.say('“You have no idea. Sit, if you like.”', 3600); } }
+    else if (k === 'heal') w.shell.fade(() => { const P = w.a.player; P.hp = P.maxHp || 120; w.a.env.set({ time: (w.a.env.p.time + .25) % 24 }); w.say('“Good as new. Drink more water.”', 3200); });
+    else if (k === 'help') { if (this.log.done.care) return; this.log.done.care = 1; w.shell.fade(() => { w.a.env.set({ time: (w.a.env.p.time + 1) % 24 }); this.l.mood?.shift(10, -12, 'An hour at the care tent'); this.l.event = 'care'; this.l.save(); w.say('“Same time tomorrow?” Word gets round that you helped', 3600); }); }
     else if (k === 'cut') this.cut(v);
   }
   cut(v) { const w = this.w; if (!this.d.hair) return; if (!this.d.spend(v === 'shave' ? 40 : 60)) return; w.shell.fade(() => { this.d.hair(v).then(ok => { if (ok) w.say('“There. Now you look like you pay rent.”', 3600); else { this.l.pay(v === 'shave' ? 40 : 60); w.say('The clippers are flat. He gives your money back', 3200); } }); }); }
@@ -82,9 +87,10 @@ export class Errands {
   press() {
     const j = this.job, G = GAME[j.k], w = this.w, hit = ring(j.t, j.v) >= G[2]; j.n++; if (hit) j.hits++; j.t = h1(j.n, j.hits, 521) * .4; j.v = G[1] * (1 + j.n * .09); w.a.hap?.();
     if (j.k === 'crack') { const me = w.walker; w.a.fx?.play?.('crate', .7, { x: me.x - w.origin.x, y: w.a.player.pos.y + 1, z: me.z - w.origin.z }); w.sim.events.emit('hazard', me.x, me.z, { strength: .5, radius: 40, ttl: 8, by: null }); }
-    if (j.n < G[0]) return w.say({ hoops: hit ? 'Swish' : 'Off the rim', football: hit ? 'Goal' : 'Over the bar', dance: hit ? 'Yoh!' : 'Two left feet', crack: hit ? 'It gives a little' : 'It slips', wash: hit ? 'Spotless' : 'Streaks' }[j.k] + ` · ${j.hits} of ${j.n}`, 1200);
+    if (j.n < G[0]) return w.say({ hoops: hit ? 'Swish' : 'Off the rim', football: hit ? 'Goal' : 'Over the bar', dance: hit ? 'Yoh!' : 'Two left feet', crack: hit ? 'It gives a little' : 'It slips', wash: hit ? 'Spotless' : 'Streaks', targets: hit ? 'Knocked it down' : 'Just past it', verse: hit ? LINES[(j.n + j.s.s.seed) % LINES.length] : 'You lose the line' }[j.k] + ` · ${j.hits} of ${j.n}`, 1200);
     this.job = null; const pay = j.hits * G[3] + (j.hits === G[0] ? G[4] : 0);
     if (j.k === 'crack') { if (j.hits < 2) return w.say('The bar bends before the lock does', 2800); this.log.done[this.key(j.s)] = 1; const me = w.walker; this.gain(haul(j.s.s.seed, this.log.day, 'crack'), 'took'); w.brawl.report('theft', me.x, me.z, .9, 45, 20); if (h1(j.s.s.seed, this.log.day, 523) > .5) this.l.foesAt({ x: j.s.x + Math.sin(j.s.yaw) * 9, z: j.s.z + Math.cos(j.s.yaw) * 9 }, 1, 'Guards', 'guard', true); this.l.save(); return; }
+    if (j.k === 'verse' && j.hits > 3) this.l.mood?.shift(5 + j.hits, 0, 'Said a verse in public');
     if (pay) { this.l.pay(pay); this.l.event = 'game'; } w.say(`${j.hits} of ${G[0]}` + (pay ? ` · R ${pay}` : j.hits > 2 ? ' · not bad' : ' · they have seen worse'), 3200); this.l.save();
   }
   /* people who live here mind being stood over; walking on is always enough */
