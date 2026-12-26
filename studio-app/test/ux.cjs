@@ -164,7 +164,7 @@ const tests = {
   },
   async 'inspector: header, scrub, link, remembered sections'(page) {
     await page.keyboard.press('r'); await drawShape(page,[.3,.3],[.5,.5]); await page.keyboard.press('v'); await sheet(page,'right'); await page.waitForTimeout(300);
-    assert.equal(await page.locator('#selectedName').textContent(),'Shape');
+    assert.equal(await page.locator('#selectedName').textContent(),'Rectangle');
     assert.equal(await page.locator('#sDocument').evaluate(e => e.classList.contains('open')),false,'Document is collapsed while a layer is selected');
     const x0 = await page.evaluate(() => window.n0iseMotion.doc.layers[0].x);
     await page.locator('.scrub[data-for="posX"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(100);

@@ -116,7 +116,7 @@
     toastTimer = setTimeout(() => $('toast').classList.add('hidden'),3700);
   }
 
-  function capture() { return {doc:copy(doc),selection:[...selection]}; }
+  function capture() { pro?.endTrial(); return {doc:copy(doc),selection:[...selection]}; }
   let hubTimer = 0;
   function hubAuto() {
     clearTimeout(hubTimer);
@@ -157,6 +157,7 @@
   }
   function traverse(direction) {
     if (gesture) return;
+    if (pro?.trial) { pro.endTrial(); return; }   /* undo while a preview is open puts the artwork back */
     if (retouch?.busy) { retouch.settle().then(() => traverse(direction)); return; }
     if (retouch?.distorting) { retouch.distortDone(false); setTool('select'); return; }
     const next = stack.step(direction,capture());
@@ -488,7 +489,7 @@
     editAnchors = false;
   }
   /* options for each tool, remembered between sessions (shown in the palette above the tool) */
-  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0,selShape:'rect',selMode:'replace',wandTol:24,wandContig:1,rtMode:'paint',rtSize:60,rtFlow:100,rtHard:60,rtRange:'mid',rtReverse:0};
+  const toolOpts = {pickSize:1,pickSource:'all',brushSize:12,smooth:58,taper:55,eraserSize:40,lineWidth:6,shapeStroke:0,penWidth:4,textFont:'sans-serif',textSize:0,gradKind:'linear',cropAspect:0,shapeAspect:0,selShape:'rect',selMode:'replace',wandDo:'select',wandTol:24,wandContig:1,rtMode:'paint',rtSize:60,rtFlow:100,rtHard:60,rtRange:'mid',rtReverse:0};
   try { Object.assign(toolOpts,JSON.parse(localStorage.getItem('n0ise.toolopts') || '{}')); } catch {}
   const saveOpts = () => { try { localStorage.setItem('n0ise.toolopts',JSON.stringify(toolOpts)); } catch {} };
   function build(type,props = {}) {
@@ -982,6 +983,7 @@
         },{choices:[['','Choose alignment…'],['left','Left edges'],['horizontal','Horizontal centers'],
           ['right','Right edges'],['top','Top edges'],['vertical','Vertical centers'],['bottom','Bottom edges']]}));
       }
+      if (!node && !edge && pro && view !== 'spatial') context.append(...pro.cards());
       return;
     }
     if (l.type === 'scene' && gpu?.isMesh(l.asset)) {
@@ -1077,6 +1079,7 @@
     if (!['crt','background','adjustment','group'].includes(l.type) && !l.locked) context.append(...fxControls(l));
     if (!['background','crt','adjustment','group'].includes(l.type)) { const g = action('Add grain',() => addGrain(l)); g.title = 'Adds a Grain layer above this one, clipped to it'; context.append(g); }
     for (const n of context.querySelectorAll(':scope > [data-look]')) n.dataset.sect = 'effects';
+    if (pro && !l.locked) context.append(...pro.cards());
   }
 
   /* ---- inspector structure: sticky header, collapsible sections remembered per section, scrubbable transform ---- */
@@ -1481,7 +1484,7 @@
     }
     l.width = Math.max(1,round(snap.width*kx)); l.height = Math.max(1,round(snap.height*ky));
     /* the centre moves toward the fixed edge; turn that local shift into artboard units */
-    const shift = R.transform(piv.x*(1-kx)*l.scale/100,piv.y*(1-ky)*l.scale/100,R.radians(l.rotation));
+    const shift = R.place(l,piv.x*(1-kx),piv.y*(1-ky));
     l.x = round(snap.x+shift.x); l.y = round(snap.y+shift.y);
   }
   const xy = p => `${p.x},${p.y}`;
@@ -1553,7 +1556,7 @@
   /* vector silhouette as SVG: class hover-fill (screen-blended lift) or sel-edge (accent line) */
   function silVector(l,w,h,cls) {
     const c = R.center(l,w,h);
-    const g = svg('g',{transform:`translate(${c.x} ${c.y}) rotate(${l.rotation}) scale(${l.scale/100})`});
+    const g = svg('g',{transform:`matrix(${[...StudioKit.matrix(l),c.x,c.y].join(' ')})`});
     const add = (tag,attrs,extra = '') => { const e = document.createElementNS('http://www.w3.org/2000/svg',tag); for (const [a,b] of Object.entries(attrs)) e.setAttribute(a,b); e.setAttribute('class',cls+extra); g.append(e); return e; };
     if (l.type === 'shape') {
       const W = l.width, H = l.height;
@@ -1617,7 +1620,7 @@
       if (editAnchors && layers[0]?.type === 'path' && (tool === 'select' || tool === 'direct')) {
         const l = layers[0], c = R.center(l,w,h);
         const world = (x,y) => {
-          const p = R.transform(x*l.scale/100,y*l.scale/100,R.radians(l.rotation));
+          const p = R.place(l,x,y);
           return {x:c.x+p.x,y:c.y+p.y};
         };
         l.points.forEach((pt,i) => {
@@ -1714,7 +1717,7 @@
   }
   /* ---- the phone's contextual bar: what you can do to the thing you just tapped, as labelled icons in one scrolling row.
      A number (opacity, size…) takes the row over as one long slider, then hands it back. ---- */
-  let hudMode = null, hudLive = false, retouch = null;
+  let hudMode = null, hudLive = false, retouch = null, pro = null;
   const hudIcons = {edit:'<path d="M5.500 7V5h10v2M10.500 5v14M8 19h5"/><path d="M18.500 11v9M17 11h3M17 20h3"/>',font:'<path d="M4 18 9 6l5 12M5.700 14h6.600"/><path d="M20 18v-6M20 15a2.500 2.500 0 1 0-5 0 2.500 2.500 0 0 0 5 0z"/>',
     size:'<path d="M4 9V6h10v3M9 6v12M14 14v-2h6v2M17 12v6"/>',opacity:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',fill:'<path d="M12 4s6 6.400 6 10.200A6 6 0 0 1 6 14.200C6 10.400 12 4 12 4z"/><path d="M6.300 14h11.400"/>',
     blend:'<circle cx="9.500" cy="12" r="5.500"/><circle cx="14.500" cy="12" r="5.500"/>',effects:'<path d="M12 4l1.700 5.300L19 11l-5.300 1.700L12 18l-1.700-5.300L5 11l5.300-1.700z"/><path d="M18.500 16v4M16.500 18h4"/>',adjust:'<path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
@@ -1761,6 +1764,13 @@
     const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const f = e.target.dataset.font; Promise.resolve(StudioFonts.load(f,400)).then(() => { e.target.style.fontFamily = StudioFonts.css(f); },() => {}); } },{root:hud,rootMargin:'0px 200px'});
     hud.querySelectorAll('.hfont').forEach(b => io.observe(b)); requestAnimationFrame(() => hud.querySelector('.hfont[aria-pressed=true]')?.scrollIntoView({inline:'center',block:'nearest'}));
   }
+  /* chips that open a Pro tools panel; only the ones that fit what is selected show up */
+  function proChip(kind,label) { if (!pro?.available().includes(kind)) return; const b = hudChip('',label,() => pro.open(kind)); b.querySelector('svg').innerHTML = pro.icon(kind); b.dataset.pro = kind; }
+  function quickRow() {
+    const find = hudChip('','Search',() => pro.finder()); find.querySelector('svg').innerHTML = pro.icon('find'); find.setAttribute('aria-label','Search every tool');
+    for (const c of pro.quick()) { const b = hudChip('',c.title.replace(/…$|\s*\(.*$/g,'').replace(/^(Import) .*/,'$1'),c.go); b.title = c.title; const s = b.querySelector('svg'); s.outerHTML = c.svg; }
+    const mine = hudChip('','Your space',() => pro.openSpace()); mine.querySelector('svg').innerHTML = pro.icon('space');
+  }
   const hudGo = mode => () => { hudMode = mode; hudKey = ''; syncHud(); };
   function phoneSelection(ls) {
     const l = ls[0], one = ls.length === 1, each = f => v => ls.forEach(x => f(x,v));
@@ -1777,7 +1787,7 @@
     hudMode = null;
     if (!one) {
       hudChip('group','Group',groupLayers); hudChip('merge','Merge',() => mergeLayers('selected'));
-      hudChip('align','Align',() => menu('Align to the canvas',[['Left',() => alignLayers(ls,'x',0)],['Centre',() => alignLayers(ls,'x',.5)],['Right',() => alignLayers(ls,'x',1)],['Top',() => alignLayers(ls,'y',0)],['Middle',() => alignLayers(ls,'y',.5)],['Bottom',() => alignLayers(ls,'y',1)]]));
+      proChip('combine','Combine'); proChip('arrange','Align');
     } else {
       if (l.type === 'text') { hudChip('edit','Edit',() => startTextEdit(l)); hudChip('font','Font',hudGo('font')); hudChip('size','Size',hudGo('size')); }
       if (l.type === 'image') { hudChip('retouch','Retouch',() => setTool('retouch')); hudChip('crop','Crop',() => setTool('crop')); const b = hudChip('','Distort',() => startDistort(l)); b.querySelector('svg').innerHTML = '<path d="M5 7 19 4v16L5 16z"/><path d="M12 5.500v12.500M5 11.500l14 .5"/>'; }
@@ -1785,12 +1795,15 @@
       if (/^#[0-9a-f]{6}$/i.test(l.fill || '') && ['shape','text','path','background'].includes(l.type)) hudColour('Colour',l.fill,v => { l.fill = v; });
       else if (/^#[0-9a-f]{6}$/i.test(l.stroke || '')) hudColour('Stroke',l.stroke,v => { l.stroke = v; });
     }
-    if (ls.every(canFade)) { hudChip('opacity','Opacity',hudGo('opacity')); hudChip('fill','Fill',hudGo('fill')); hudChip('blend','Blend',() => document.querySelector('.blendbtn')?.click()); }
+    if (one) { proChip('shape','Shape'); proChip('type','Style'); proChip('curve','Curve'); proChip('trace','Trace'); }
+    proChip('paint','Fill'); proChip('stroke','Stroke');
+    if (ls.every(canFade)) { hudChip('opacity','Opacity',hudGo('opacity')); hudChip('fill','Fill %',hudGo('fill')); hudChip('blend','Blend',() => document.querySelector('.blendbtn')?.click()); }
     if (one && compatible(l)) hudChip('effects','Effects',openEffects);
     if (one) hudChip('adjust','Adjust',() => setSheet('adjust'));
     if (one && StudioLayerFx.canMask(l)) hudChip('mask','Mask',() => maskMenu(l));
     if (one && l.type === 'text') { hudChip('spacing','Spacing',hudGo('spacing')); hudChip('line','Leading',hudGo('leading')); }
-    if (one && ['shape','text','path'].includes(l.type)) hudChip('outline','Outline',hudGo('outline'));
+    if (one && l.type === 'text') hudChip('outline','Outline',hudGo('outline'));
+    if (one) proChip('path','Path'); proChip('transform','Flip'); if (one) proChip('repeat','Repeat');
     hudChip('motion','Animate',() => window.n0iseMotionPanel?.show('in'));
     if (one && stretchable(ls)) hudChip('ratio',constrain ? 'Ratio' : 'Free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; hudKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
     hudChip('duplicate','Duplicate',duplicateLayers); hudChip('up','Forward',() => reorder(-1),{off:!canReorder(-1)}); hudChip('down','Back',() => reorder(1),{off:!canReorder(1)});
@@ -1847,7 +1860,8 @@
     const penning = tool === 'pen', sizing = tool === 'select' && !editAnchors && stretchable(visibleSelection());
     const sel = editing && anchorSel >= 0 ? l.points[anchorSel] : null;
     const drawing = DRAW_TOOLS.includes(tool);
-    const key = [mobile.matches,hudMode,toolOpts.rtMode,mobile.matches && [l?.opacity,l?.fillOpacity,l?.fontSize,l?.strokeWidth,!!l?.mask,canReorder(-1),canReorder(1)].join(),hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
+    pro?.sync();
+    const key = [mobile.matches,hudMode,mobile.matches && !l && localStorage.getItem('n0ise.quick'),!!pro,hasArtwork,toolOpts.rtMode,mobile.matches && [l?.opacity,l?.fillOpacity,l?.fontSize,l?.strokeWidth,!!l?.mask,canReorder(-1),canReorder(1)].join(),hudHidden,doc.artboardLocked,tool,shape,paintColor,selection.join(","),l?.locked,l?.type,l?.fill,l?.stroke,drawing && pickArmed,returnToSelect,editing,penning,sizing,constrain,pen.length,anchorSel,sel && StudioPath.isSmooth(sel),editing && l.closed].join('|');
     if (key === hudKey && hud.targetLayer === l) { hud.hidden = !hud.children.length || (sheet !== 'canvas' && mobile.matches); return; }
     const keepAt = hud.dataset.of === (l?.id || '')+tool ? hud.scrollLeft : 0; hud.dataset.of = (l?.id || '')+tool;
     if (hud.targetLayer?.id !== l?.id) hudMode = null;
@@ -1904,6 +1918,7 @@
       btn('Lower',() => reorder(1));
     }
     if (sizing && !mobile.matches) btn(constrain ? 'Ratio locked' : 'Ratio free',() => { constrain = !constrain; notice(constrain ? 'Corners keep the shape. Drag a side to stretch.' : 'Corners stretch freely.'); contextKey = ''; syncHud(); syncInspector(); },{pressed:constrain});
+    if (pro && !l && tool === 'select' && mobile.matches && !doc.artboardLocked && hasArtwork) quickRow();
     if (penning && pen.length) {
       btn('Undo point',() => { pen.pop(); drawOverlay(); });
       btn('Close path',() => penFinish(true),{off:pen.length < 3});
@@ -2232,7 +2247,7 @@
   /* anchors snap to guides and the grid too: local point -> artboard point -> snapped -> local again */
   function snapPoint(q,l) {
     if (!(gridCfg.snapGrid || (gridCfg.snapGuides && gridCfg.guides.length))) return q;
-    const [w,h] = dims(), c = R.center(l,w,h), t = R.transform(q.x*l.scale/100,q.y*l.scale/100,R.radians(l.rotation));
+    const [w,h] = dims(), c = R.center(l,w,h), t = R.place(l,q.x,q.y);
     const r = StudioGrid.snapPoint(gridCfg,{x:c.x+t.x,y:c.y+t.y},w,h,8/zoom);
     return r.on.length ? R.local(l,{x:r.x,y:r.y},w,h) : q;
   }
@@ -2376,13 +2391,19 @@
   }
   /* every vector can be edited point by point: shapes and text become paths (text as outlines; letters with holes become one compound path) */
   const isVector = l => ['path','shape','text'].includes(l.type);
+  /* a live shape (corners, sides and all) becomes the path it draws */
+  function outlineShape(l) {
+    const g = StudioKit.outline(l); Object.assign(l,{type:'path',closed:!!g.closed,points:g.points}); if (g.breaks?.length) l.breaks = g.breaks;
+    for (const k of ['shape','width','height','geo']) delete l[k];
+  }
   function shapeToPath(l) {
     change(() => {
-      Object.assign(l,{type:'path',closed:true,points:V.outline(l.shape,l.width,l.height)});
-      delete l.shape; delete l.width; delete l.height; contextKey = '';
+      outlineShape(l); contextKey = '';
     });
   }
-  function textToOutlines(l) {
+  function textToOutlines(l) { let ok = false; const before = capture(); ok = outlineText(l); if (ok) { contextKey = ''; finish(before); } return ok; }
+  /* text -> its letter shapes, on the layer given (no history of its own) */
+  function outlineText(l) {
     const obj = R.textObject(l); if (!obj) return false;
     const stroke = obj.stroke, sw = obj.strokeWidth; obj.set({stroke:null,strokeWidth:0});
     try {
@@ -2392,10 +2413,8 @@
       const px = g.getImageData(0,0,cw,ch).data, alpha = new Uint8Array(cw*ch); for (let i = 0; i < alpha.length; i++) alpha[i] = px[i*4+3];
       const r = StudioTrace.compound(StudioTrace.contours(alpha,cw,ch),{scale:1/k,ox:cw/2,oy:ch/2,minArea:3*k,eps:1.5});
       if (r.points.length < 3) return false;
-      change(() => {
-        Object.assign(l,{type:'path',closed:true,points:r.points,fill:l.fill || paintColor,strokeWidth:0});
-        if (r.breaks.length) l.breaks = r.breaks; delete l.text; delete l.font; delete l.fontSize; contextKey = '';
-      });
+      Object.assign(l,{type:'path',closed:true,points:r.points,fill:l.fill || paintColor,strokeWidth:0});
+      if (r.breaks.length) l.breaks = r.breaks; for (const k of ['text','font','fontSize','fontWeight','letterSpacing','lineHeight','align','warp','italic','underline','strike','case','boxWidth','flow']) delete l[k];
       return true;
     } finally { obj.set({stroke,strokeWidth:sw}); }
   }
@@ -2408,11 +2427,7 @@
   }
   function pathFromShape(l) {
     change(() => {
-      Object.assign(l,{type:'path',closed:true,points:V.outline(l.shape,l.width,l.height)});
-      delete l.shape;
-      delete l.width;
-      delete l.height;
-      contextKey = '';
+      outlineShape(l); contextKey = '';
     });
     if (!editAnchors) toggleAnchors();
   }
@@ -2434,12 +2449,13 @@
     if (shape === 'line') { draft = {line:true,x1:a.x,y1:a.y,x2:b.x,y2:b.y,paint:look.stroke,thick:toolOpts.lineWidth}; return; }
     if (r.width < 2 && r.height < 2) { draft = r; return; }
     const cx = r.x+r.width/2, cy = r.y+r.height/2;
-    const points = V.outline(shape,Math.max(2,r.width),Math.max(2,r.height)).map(([x,y,dx,dy]) => [x+cx,y+cy,dx,dy]);
-    draft = {path:R.pathData({points,closed:true}),paint:look.fill,edge:look.stroke,edgeWidth:look.strokeWidth};
+    const g = StudioKit.outline({...V.live(shape),width:Math.max(2,r.width),height:Math.max(2,r.height)}), points = g.points.map(([x,y,...rest]) => [x+cx,y+cy,...rest]);
+    draft = {path:R.pathData({points,closed:!!g.closed,breaks:g.breaks}),paint:g.closed ? look.fill : 'none',edge:look.stroke,edgeWidth:g.closed ? look.strokeWidth : toolOpts.lineWidth};
   }
   function placeShape(props = {}) {
-    const l = build('shape',props);
-    if (['rectangle','ellipse','triangle'].includes(shape)) {
+    const live = shape !== 'line' && V.live(shape), l = build('shape',{...props,...(live || {})});
+    if (live) {
+      l.name = V.shapes[shape]; if (StudioKit.SHAPES[l.shape].open) l.strokeWidth = toolOpts.lineWidth;
       change(() => insert([l]));
       return;
     }
@@ -2522,6 +2538,7 @@
     }
     if (g.kind === 'psel' && !cancelled) {
       const made = tool === 'wand' ? (g.moved && Math.hypot(g.now.x-g.p.x,g.now.y-g.p.y)*zoom > 8 ? null : pselWand(g)) : (g.moved ? pselShapeFrom(g) : null);
+      if (made && tool === 'wand' && toolOpts.wandDo === 'fill' && !PS.isEmpty(made)) { psel = made; pselFillLayer(); setPsel(null); return; }
       if (made) setPsel(PS.combine(psel,made,g.mode),PS.isEmpty(made) ? undefined : (g.mode === 'subtract' ? 'Removed from the selection.' : g.mode === 'add' ? 'Added to the selection.' : 'Selection made.'));
       else if (tool === 'marquee' && !g.moved && g.mode === 'replace') setPsel(null,'Selection cleared.');
       afterUse('psel');
@@ -2899,7 +2916,7 @@
     const c = R.center(l,w,h);
     g.crop = [x,y,endX-x,endY-y];
     draft = {points:[[x,y],[endX,y],[endX,endY],[x,endY]].map(([px,py]) => {
-      const q = R.transform((px-.5)*l.width*l.scale/100,(py-.5)*l.height*l.scale/100,R.radians(l.rotation));
+      const q = R.place(l,(px-.5)*l.width,(py-.5)*l.height);
       return xy({x:q.x+c.x,y:q.y+c.y});
     }).join(' ')};
   }
@@ -3028,6 +3045,10 @@
       update();
     } else if (g.kind === 'psel') {
       g.now = p;
+      if (tool === 'marquee' && toolOpts.selShape === 'free') {
+        g.trail ??= [g.p]; const last = g.trail.at(-1); if (Math.hypot(p.x-last.x,p.y-last.y)*zoom >= 2) g.trail.push(p);
+        draft = {path:'M '+g.trail.map(q => `${q.x} ${q.y}`).join(' L ')+' Z'}; drawOverlay(); return;
+      }
       if (tool === 'marquee') {
         const x0 = Math.min(g.p.x,p.x), x1 = Math.max(g.p.x,p.x), y0 = Math.min(g.p.y,p.y), y1 = Math.max(g.p.y,p.y);
         if (toolOpts.selShape === 'ellipse') { const cx = (x0+x1)/2, cy = (y0+y1)/2, rx = (x1-x0)/2, ry = (y1-y0)/2; draft = {path:'M '+Array.from({length:49},(_,i) => { const a = i/48*Math.PI*2; return `${cx+Math.cos(a)*rx} ${cy+Math.sin(a)*ry}`; }).join(' L ')+' Z'}; }
@@ -3159,6 +3180,7 @@
   }
   function pselShapeFrom(g) {
     const [pw,ph] = planeOf(), [w,h] = dims(), a = {x:g.p.x*pw/w,y:g.p.y*ph/h}, b = {x:g.now.x*pw/w,y:g.now.y*ph/h};
+    if (toolOpts.selShape === 'free') return PS.fromPolygon(pw,ph,(g.trail || [g.p]).map(q => [q.x*pw/w,q.y*ph/h]));
     return toolOpts.selShape === 'ellipse' ? PS.fromEllipse(pw,ph,a.x,a.y,b.x,b.y) : PS.fromRect(pw,ph,a.x,a.y,b.x,b.y);
   }
   const pselModeOf = e => e.shiftKey && e.altKey ? 'intersect' : e.shiftKey ? 'add' : e.altKey ? 'subtract' : toolOpts.selMode;
@@ -3309,15 +3331,16 @@
   }
 
   /* ---- Tools: search every registry command (studio-app/registry*.js) and run it from a small generated form. The same commands assistants call. ---- */
-  function openTools() {
+  function openTools(only) {
     const el = (t,props = {},...kids) => { const e = Object.assign(document.createElement(t),props); e.append(...kids); return e; };
     const reg = StudioRegistry.describe(), content = $('modalcontent');
     $('modaltitle').textContent = 'Tools'; $('modalcancel').textContent = 'Close';
     content.className = 'effect-palette'; content.replaceChildren();
     const search = el('input',{className:'field',type:'search',placeholder:'Search tools: align, mask, gradient, exposure…'}); search.setAttribute('aria-label','Search tools');
     const list = el('div',{className:'effect-results'}), say = el('p',{className:'muted compact',role:'status'});
-    const run = (tool,args) => {
+    const run = async (tool,args) => {
       try {
+        if (StudioRegistry.tools().find(t => t.name === tool)?.paper) await pro.paper();
         const r = StudioRegistry.run(JSON.parse(JSON.stringify(doc)),[{tool,args}],{validateDefinition:vector.validateDefinition});
         change(() => { for (const k of Object.keys(doc)) if (!(k in r.project)) delete doc[k]; Object.assign(doc,r.project); });
         const ids = r.changed.filter(id => doc.layers.some(l => l.id === id)); if (ids.length) select(ids.slice(0,1)); contextKey = '';
@@ -3406,7 +3429,7 @@
       if (!list.children.length) list.append(el('p',{className:'muted compact',textContent:'No tool matches. Try a shorter word.'}));
     };
     const open = () => { content.replaceChildren(search,list); $('modaltitle').textContent = 'Tools'; results(search.value); };
-    search.oninput = () => results(search.value); open(); $('modal').showModal(); search.focus();
+    search.oninput = () => results(search.value); open(); const one = typeof only === 'string' && reg.tools.find(t => t.name === only); if (one) form(one); $('modal').showModal(); if (!one) search.focus();
   }
   /* ---- Filter gallery: every n0ise Effects module (dither, halftone, CRT, glitch, print, toon…) on the selected layer, like Photoshop's
      Filter Gallery. Effects opens over Studio with the layer's pixels; Apply adds the result as a new layer above and hides the original. ---- */
@@ -3801,8 +3824,8 @@
     shape:[['choice','Ratio','shapeAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[3/2,'3:2'],[16/9,'16:9'],[3/4,'3:4'],[2/3,'2:3'],[9/16,'9:16']]],['range','Outline','shapeStroke',0,40]],
     text:[['choice','Font','textFont',[['sans-serif','Sans'],['serif','Serif'],['monospace','Mono']]],['range','Size (0 is auto)','textSize',0,600]],
     gradient:[['choice','Type','gradKind',[['linear','Linear'],['radial','Radial']]]],
-    marquee:[['choice','Shape','selShape',[['rect','Rectangle'],['ellipse','Ellipse']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
-    wand:[['range','Tolerance','wandTol',0,100],['choice','Spread','wandContig',[[1,'Touching'],[0,'Everywhere']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
+    marquee:[['choice','Shape','selShape',[['rect','Rectangle'],['ellipse','Ellipse'],['free','Freehand']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
+    wand:[['choice','A tap','wandDo',[['select','Selects'],['fill','Fills with colour']]],['range','Tolerance','wandTol',0,100],['choice','Spread','wandContig',[[1,'Touching'],[0,'Everywhere']]],['choice','Mode','selMode',[['replace','New'],['add','Add'],['subtract','Subtract'],['intersect','Intersect']]]],
     retouch:[['range','Hardness','rtHard',0,100],['choice','Lighten and darken affect','rtRange',[['mid','Midtones'],['shadows','Shadows'],['highlights','Highlights']]],['choice','Twirl direction','rtReverse',[[0,'Right'],[1,'Left']]]],
     crop:[['choice','Aspect','cropAspect',[[0,'Free'],[1,'1:1'],[4/3,'4:3'],[16/9,'16:9'],[9/16,'9:16']]]]
   };
@@ -3817,7 +3840,7 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'tool'+(id === shape ? ' on' : ''); b.setAttribute('role','menuitem');
         b.setAttribute('aria-label',label); b.title = label;
-        b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shapeIcons[id] || ''}</svg>`;
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${shapeIcons[id] || ''}</svg>`; if (!shapeIcons[id]) b.innerHTML = StudioPro.shapeSvg(id);
         b.onclick = () => { closeShapePalette(false); chooseShape(id); };
         icons.append(b);
       }
@@ -4054,6 +4077,7 @@
       ['Send to Effects',() => sendArtwork('effects')],
       ['Draw with it in Lab',() => sendArtwork('lab')],
       ['Download PNG',downloadPNG],
+      ['Choose size and format (JPG, WebP, PDF, 2×)…',() => pro.exporter()],
       ...(doc.artboards ? [['Download every artboard (ZIP)',downloadAllPNG]] : []),
       ['Export video',() => window.n0iseMotionUI?.exportVideo()],
       ['Download SVG',downloadSVG],
@@ -4665,6 +4689,8 @@
     ['Import image, PSD, AI or PDF…',() => $('imageFile').click()],
     ['Import video…',() => { $('imageFile').click(); }],
     ...(mobile.matches ? [['Full screen',() => $('fullscreen').click()],['Workspaces…',() => $('wsBtn').click()]] : []),
+    ['Search everything…',() => pro.finder()],
+    ['Your space…',() => pro.openSpace()],
     ['Tools: search all commands…',openTools],
     ['Motion and sound…',() => window.n0iseMotionPanel?.show()],
     ['Timeline',() => window.n0iseMotionUI?.toggle()],
@@ -4771,7 +4797,7 @@
     ['Tools',[['V','Select'],['A','Direct select (edit points of any vector)'],['L','Lasso'],['M','Pixel marquee (Shift adds, Alt subtracts)'],['W','Magic wand'],['J','Retouch: heal, clone, remove, liquify, paint'],['B','Freehand brush'],['E','Eraser'],['P','Pen'],['T','Text'],['R','Shape'],['C','Crop'],['G','Gradient'],['I','Eyedropper']]],
     ['Edit',[['Ctrl/Cmd Z','Undo'],['Ctrl/Cmd Shift Z or Y','Redo'],['Ctrl/Cmd J','Duplicate layers'],['Ctrl/Cmd A','Select all'],['Ctrl/Cmd Shift I','Invert selection'],['Ctrl/Cmd D','Deselect'],['Delete or Backspace','Delete selected layers, or the selected path point'],['Arrows','Nudge 1 px (Shift 10 px)'],['Esc','Cancel, close, or deselect']]],
     ['View',[['Space + drag','Pan temporarily'],['0 or Ctrl/Cmd 0','Fit to screen'],['F','Full screen canvas'],["'",'Show or hide the grid'],["Shift '",'Snap to grid on or off'],['Scroll or pinch','Zoom (frozen when the viewport is locked)'],['?','This list']]],
-    ['File',[['Ctrl/Cmd S','Save project'],['Ctrl/Cmd O','Open project']]],
+    ['File',[['/','Search every tool, command and shape'],['Ctrl/Cmd S','Save project'],['Ctrl/Cmd O','Open project']]],
     ['Modifiers',[['Shift','Add to selection, or constrain rotation to 15°'],['Alt','Bypass snapping, or break a path handle'],['Double-click path','Add a point'],['Double-click point','Smooth or corner']]]
   ];
   function openShortcuts() {
@@ -4947,6 +4973,11 @@
       ['More: import, shapes, 3D…',openAdd]
     ]);
   }
+  pro = StudioPro.mount({R,app:document.querySelector('.app'),mobile,shapes:V.shapes,doc:() => doc,dims,selected,selection:() => [...selection],revision:() => revision,select,notice,capture,finish,change,schedule,action,recent:recentColors,outlineText,setTool,chooseShape,download,
+    refresh() { contextKey = ''; hudKey = ''; syncInspector(); syncHud(); },validateDefinition:vector.validateDefinition,
+    editPoints(l) { setTool('direct'); enterEdit(l); },menus:() => commandMenus(),toolIcon:id => { try { return toolIcons[id]; } catch { return null; } },adjustments:() => StudioAdjust.kinds().filter(k => k !== 'lut').map(k => [StudioAdjust.def(k).label,() => kindAdjustment(k)]),openForm:openTools,
+    sheet(title) { $('modaltitle').textContent = title; $('modalcancel').textContent = 'Close'; const c = $('modalcontent'); c.className = 'prosheet'; c.replaceChildren(); $('modal').showModal(); return c; },closeSheet() { $('modal').close(); },
+    render(d,scale) { finishTextEdit(); const c = document.createElement('canvas'); R.setExact(true); try { R.draw(c,d,gpu,scale); } finally { R.setExact(false); schedule(); } return c; }});
   const mod = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
   /* Filter: the Effects library on the selected layer. Live effects stay editable in the layer's chain; the gallery bakes any Effects module. */
   function filterEntries() {
@@ -4979,6 +5010,7 @@
       ['Save artwork to Library',saveArtworkToLibrary],
       ['Save project colours as a Library palette',savePaletteToLibrary],
       ['Export…',exportOptions],
+      ['Export a picture: size and format…',() => pro.exporter()],
       ['Download PNG',downloadPNG],
       ['Download SVG',downloadSVG],
       ['Export for Photoshop (.psd)',downloadPSD],
@@ -4986,6 +5018,10 @@
       ['Tools: search all commands…',openTools]
     ],
     Edit:[
+      ['Search everything…  /',() => pro.finder()],
+      ['Recolour artwork…',() => pro.open('colours')],
+      ['Your space…',() => pro.openSpace()],
+      '-',
       [`Undo  ${mod}Z`,() => traverse('undo')],
       [`Redo  ${mod}Shift+Z`,() => traverse('redo')],
       ['Snapshots…',openSnapshots],
@@ -5005,6 +5041,10 @@
     Layer:[
       ['New empty layer',addEmptyLayer],
       ['New solid colour layer',addSolid],
+      ['Combine shapes…',() => pro.open('combine')],
+      ['Align and space…',() => pro.open('arrange')],
+      ['Repeat…',() => pro.open('repeat')],
+      ['Trace picture into shapes…',() => pro.open('trace')],
       ['New adjustment layer…',() => menu('New adjustment layer',adjustmentEntries())],
       ['New node graph…',() => menu('New node graph',[...Object.keys(StudioProc.templates).map(k => [k,() => addProcGraph(k)]),['Empty graph',() => addProcGraph(null)]])],
       ['Place from Library…',openLibrary],
@@ -5327,6 +5367,7 @@
     }
     if (modifier) return;
     if (e.key === '?') { e.preventDefault(); openShortcuts(); return; }
+    if (e.key === '/' && view !== 'graph') { e.preventDefault(); pro?.finder(); return; }
     if (e.key === "'") { e.preventDefault(); toggleGrid(); return; }
     if (e.key === '"') { e.preventDefault(); toggleGridSnap(); return; }
     if (e.code === 'Space' && !e.target.closest('button')) {
@@ -5618,6 +5659,8 @@
     retouch(layer,options) { return retouch.apply(layer,options); },
     async exec(commands,assets) { const r = StudioRegistry.run(JSON.parse(JSON.stringify(doc)),commands,{assets}); await this.open(r.project); return {results:r.results,changed:r.changed,layers:this.layers}; },
     async open(project) { const next = normalize(project); await R.prepare(next); await loadFonts(next); useDocument(next); await loadFonts(next); return true; },
+    /* any format, any size: await n0iseStudio.picture({type:'webp',scale:2,quality:85,what:'canvas'|'selection',back:true}) */
+    picture(options) { return pro.exportBlob({type:'png',scale:1,quality:90,what:'canvas',back:true,...options}); },
     async png() { await loadFonts(doc); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const blob = await exportPNG(); return await readData(blob); },
     project() { return JSON.parse(JSON.stringify(doc)); },
     /* layout checks for assistants: text that leaves the canvas, sits tight to an edge, or is mostly hidden by layers above it */
