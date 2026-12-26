@@ -29,6 +29,10 @@ const SHELF = [[/clothes|boutique|fashion|shoes|tailor/, ['jacketblue', 'linen',
 export const stock = kind => { const s = /^(shop|amenity):/.test(kind) && SHELF.find(([r]) => r.test(kind)); return s ? s[1] : null; };
 export const COND = ['Worn', 'Fair', 'Good', 'Mint'], WORTH = [.55, .8, 1, 1.25];
 export const BAG = 24, SHELVES = 8, LISTINGS = 8;
+/* the boot of the car you drive: how much goes in it, and what takes more room than a shoebox */
+export const BULK = { tvset: 4, bicycle: 5, drum: 4, sewing: 2, guitar: 2, turntable: 2, painting: 2 }, bulk = def => BULK[def] || 1;
+const BOOT = { sports: 5, karoogt: 5, kewer: 5, metro: 6, citi: 6, hatch: 7, sedan: 9, exec: 9, police: 7, ouma: 8, suv: 13, cross: 11, estate: 14, mpv: 14, dcab: 16, bakkie: 20, taxi: 16, policevan: 16, courier: 26, van: 28, cashvan: 20, truck: 40 };
+export const bootOf = cls => BOOT[cls] || 8;
 export const worth = it => Math.round(GOODS[it.def][2] * WORTH[it.cond ?? 2]);
 export const title = it => (GOODS[it.def] || [it.def])[0];
 const BUYERS = ['thabo_on_the_stoep', 'ouma.collects', 'JoziJunk', 'kaapse_kris', 'durbs4life', 'vintage_vusi', 'padstal_pete', 'lerato.finds', 'boksburg_barry', 'naledi_n', 'uncle_salie', 'karoo.koos'];
@@ -43,9 +47,12 @@ export class Goods {
   get(id) { return this.d.items.find(i => i.id === +id) || null; }
   in(at) { return this.d.items.filter(i => i.at === at); }
   get room() { return BAG - this.in('bag').length; }
+  /* what is in the boot, and whether one more thing goes in. cap: the car you have now (haul.js keeps it). It all moves with you to the next car, and what is too much for a small one stays until you take it out */
+  get load() { return this.in('car').reduce((n, i) => n + bulk(i.def), 0); }
+  fits(def) { return this.load + bulk(def) <= (this.cap ?? bootOf()); }
   /* a new thing. Food joins its stack. Null when the bag is full, and then nothing has changed. */
   add(def, o = {}) {
-    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1) return null;
+    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 || at === 'car' && !this.fits(def)) return null;
     const it = { id: this.d.n++, def, at, q: food ? o.q || 1 : 1, by: o.by || 'found', t: +this.d.clock.toFixed(2) }; if (!food) { it.cond = o.cond ?? 2; if (o.place) it.place = o.place; } this.d.items.push(it); return it;
   }
   /* one of a stack, or the thing itself, is used up */
@@ -55,7 +62,7 @@ export class Goods {
   why(it, what, v) {
     if (!it) return 'You no longer have it'; const food = !!FOOD[it.def]; if (it.at === 'market') return what === 'unlist' ? '' : 'It is listed on Stoep Market'; if (what === 'unlist') return 'It is not listed';
     if (what === 'sell') return food ? 'Stoep Market does not take food' : it.at === 'worn' ? 'You are wearing it' : this.active().length >= LISTINGS ? `${LISTINGS} things are listed already` : ''; if (what === 'show') return food ? 'Food goes in the fridge' : it.at === 'worn' ? 'You are wearing it' : this.freeShelf() < 0 ? 'The shelf is full' : '';
-    if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
+    if (what === 'wear') return GOODS[it.def]?.[6] ? '' : 'It is not clothing'; if (what === 'bag') return it.at === 'bag' ? 'It is in your bag' : this.room < 1 ? 'Your bag is full' : ''; if (what === 'car') return food ? 'Food stays with you' : it.at === 'car' ? 'It is in the car' : it.at === 'worn' ? 'You are wearing it' : !this.fits(it.def) ? 'It does not fit in the car' : ''; if (what === 'home') return it.at === 'home' ? 'It is at home' : it.at === 'worn' ? 'You are wearing it' : ''; if (what === 'drop') return it.at === 'worn' ? 'You are wearing it' : ''; return '';
   }
   freeShelf() { for (let i = 0; i < SHELVES; i++) if (!this.in('shelf:' + i).length) return i; return -1; }
   move(id, to) { const it = this.get(id); if (!it) return false; if (to === 'shelf') { if (this.why(it, 'show')) return false; it.at = 'shelf:' + this.freeShelf(); return true; } if (to === 'worn') { if (this.why(it, 'wear')) return false; const on = this.in('worn')[0]; if (on === it) return true; if (on) on.at = it.at === 'bag' ? 'bag' : 'home'; it.at = 'worn'; return true; } if (this.why(it, to)) return false; it.at = to; return true; }

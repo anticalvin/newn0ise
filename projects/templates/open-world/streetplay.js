@@ -25,6 +25,7 @@ const style=HUD_CSS+`
 #za-play .za-strip{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right));display:flex;align-items:center;gap:2px;text-shadow:0 1px 8px #000a}
 #za-play .za-strip button{background:none;border:0;padding:0 9px;min-height:44px;font-weight:600;opacity:.85}#za-play .za-strip button:hover{opacity:1}
 #za-play .za-strip,#za-play .za-goal small{transition:opacity .6s}#za-play.settled .za-strip:not(:hover):not(:focus-within),#za-play.settled .za-goal small{opacity:0}
+body:has(#hint.on) #za-play .za-strip:not(:hover):not(:focus-within){opacity:0;pointer-events:none}
 #za-play .za-strip button{display:flex;align-items:center;gap:8px}#za-play .za-strip em{order:2;display:grid;place-items:center;min-width:28px;height:28px;box-sizing:border-box;padding:0 8px;font-style:normal;font-weight:700;font-size:12px;border-radius:99px;background:rgba(12,13,14,.62);box-shadow:inset 0 0 0 1px #ffffff40;text-shadow:none}
 #za-play .za-goal{text-shadow:0 1px 8px #000a;font-variant-numeric:tabular-nums}
 #za-play .za-goal strong{font-size:16px;font-weight:650;display:block;margin-top:9px;line-height:1.2}#za-play .za-goal span{display:block;opacity:.8}#za-play .za-goal small{display:block;font-size:10px;opacity:.6;margin-top:3px}
