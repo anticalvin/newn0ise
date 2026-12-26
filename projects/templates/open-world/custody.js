@@ -3,7 +3,7 @@
 // Arrest takes time and money: you come out of the nearest real station later, your car waits in the yard until you pay, and a record makes the next fine bigger. All of it is money and time, never your things.
 // The rules are pure and tested in node; Custody puts them in the street.
 import { kneel } from './guards.js'; import { keyOf } from './wanted.js';
-export const FINE = [0, 300, 900, 2500, 6000, 12000], HOURS = [0, 2, 5, 9, 14, 20], YARD = 450;
+export const FINE = [0, 300, 900, 2500, 6000, 12000], HELD = 1, YARD = 450;
 /* the fine for this many stars, for someone with this many earlier fines and arrests */
 export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(5, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
 /* pay what you can now, owe the rest */
@@ -58,9 +58,9 @@ export class Custody {
     const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; const hot = this.hot; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.(); const ch = a.character, up = (c, t) => kneel(c, t ?? 1 / 60); ch.kneelT = 0; ch.poser = up;
     w.shell.fade(() => {
       if (ch.poser === up) ch.poser = null; if (this.out) { this.busy = false; return; }   /* shot while kneeling: the ambulance has you */ if (w.indoors.H) w.indoors.leave(); const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { if (!hot) m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
-      a.player.hp = Math.max(a.player.hp, 60); const hours = HOURS[Math.min(5, stars)], card = inside => w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : '') + (inside ? ' · the way out is past the desk' : ''), true);
-      this.busy = false; this.d.l.save(); w.save(); if (!s) { a.env.set({ time: (a.env.p.time + hours) % 24 }); w.nightfall?.(); return card(); }
-      /* settled: what follows is only shown (station.js) */ w.indoors.stations.begin({ s, hours, done: (shown, inside) => { if (!shown) this.release(s); w.save(); card(inside); } });
+      a.player.hp = Math.max(a.player.hp, 60); const card = inside => w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : '') + (inside ? ' · the way out is past the desk' : ''), true);
+      this.busy = false; this.d.l.save(); w.save(); if (!s) { a.env.set({ time: (a.env.p.time + HELD) % 24 }); w.nightfall?.(); return card(); }
+      /* settled: what follows is only shown (station.js) */ w.indoors.stations.begin({ s, done: (shown, inside) => { if (!shown) this.release(s); w.save(); card(inside); } });
     });
   }
   /* on foot outside any station: settle up, or fetch the car */
