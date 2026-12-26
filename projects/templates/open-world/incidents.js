@@ -44,7 +44,7 @@ export class Incidents {
   }
   /* ---- three people, one wall ---- */
   rob() {
-    const w = this.w, me = w.walker, yaw = w.a.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (!w.regionKey) return false;
+    const w = this.w, me = w.walker, yaw = w.a.cam.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (!w.inTown) return false;
     for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, d = 48 + Math.random() * 40, x = me.x + Math.cos(a) * d, z = me.z + Math.sin(a) * d, n = w.graph.nearest(x, z, 24, true); if (!n || !/residential|tertiary|unclassified|living|secondary/.test(n.edge.c) || n.edge.r.deck || n.edge.r.bridge) continue; const p = this.l.spot(n.edge, Math.max(.15, Math.min(.85, n.t)), i % 2 ? 1 : -1, 1.8), dx = p.x - me.x, dz = p.z - me.z, L = Math.hypot(dx, dz); if (L < 40 || w.bi.inside(p.x, p.z) || !w.graph.clearOfRoads(p.x, p.z, .4) || w.tilePending(p.x, p.z)) continue; if ((dx * fx + dz * fz) / L > .45 && !this.behind(me, p)) continue;
       const r = Math.random(), from = this.l.foes.length; this.l.foesAt(p, 2, 'Chancers', 'street'); const men = this.l.foes.slice(from); if (!men.length) return false; const v = w.a.combat.add('civilian', p.x - w.origin.x, p.z - w.origin.z, p.yaw || 0, { y: w.groundAt(p.x, p.z) }); v.brain = null; v.civilian = v.noRespawn = true; v.name = 'Somebody'; this.l.floor(v);
       men.forEach((f, k) => { f.calm = true; f.hp0 = f.ac.hp; if (f.ac.brain) f.ac.brain.aggro = false; const s = k ? 1 : -1; f.armed = f.ac.sentry; f.gun = null; f.ac.character.setGun?.(null); f.ac.sentry = () => { f.ac.intent.mx = f.ac.intent.mz = 0; f.ac.faceTarget = false; f.ac.yaw = Math.atan2(v.pos.x - f.ac.pos.x, v.pos.z - f.ac.pos.z) + s * .12; }; });

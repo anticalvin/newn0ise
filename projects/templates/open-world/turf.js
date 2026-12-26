@@ -31,7 +31,7 @@ export class Turf {
   now() { return Date.now(); }
   plan() {
     const w = this.w, f = w.focus(); this.list.length = 0;
-    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || !this.w.regionKey) continue; t.turf ||= corners(t.data.areas, w.graph.byTile.get(t.key) || [], t.tx, t.tz).map(s => ({ ...s, ...this.l.spot(s.e, .5, s.seed > .5 ? 1 : -1, 1.6) })).filter(s => !w.bi.inside(s.x, s.z)); for (const s of t.turf) { s.d = Math.hypot(s.x - f.x, s.z - f.z); if (s.d < 900) this.list.push(s); } }
+    for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || !w.regionKey && !t.data.town) continue; t.turf ||= corners(t.data.areas, w.graph.byTile.get(t.key) || [], t.tx, t.tz).map(s => ({ ...s, ...this.l.spot(s.e, .5, s.seed > .5 ? 1 : -1, 1.6) })).filter(s => !w.bi.inside(s.x, s.z)).map(s => { if (w.regionKey) return s; const q = w.frame.toLatLon(s.x, s.z); return { ...s, id: q.lat.toFixed(3) + ',' + q.lon.toFixed(3) }; })   /* out in the country a square has no fixed number, a place on the map does */; for (const s of t.turf) { s.d = Math.hypot(s.x - f.x, s.z - f.z); if (s.d < 900) this.list.push(s); } }
     this.list.sort((a, b) => a.d - b.d);
   }
   live(s) { return out(s.kind, this.w.a.env.p.time, s.seed) && !(this.now() - (this.me[s.id] || 0) < QUIET); }
