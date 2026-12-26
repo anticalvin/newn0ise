@@ -732,7 +732,7 @@ export class GeoWorld {
     t.floors=null;t.roadMeshes=[]; if (t.stations?.length) roads.apron = aprons(t.stations, H);
     for (const [name, a] of Object.entries(roads)) { const g = toGeometry(a); if (!g) continue; const m = new THREE.Mesh(g, t.mRoad); t.roadMeshes.push(m); m.receiveShadow = true; m.userData.kind = 'road-' + name; t.group.add(m); t.meshes.push(m); }
     this.stats.built++; yield;
-    for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
+    for (const m of [waters(d, H, (x, z) => this.wilds.riverY(x + t.ox, z + t.oz) - .45), ...rails(d, H), bridges(d, H, t.decks)]) if (m) { t.group.add(m); t.meshes.push(m); }
     if (d.quay || d.roads.some(r => r.mole)) { for (const m of yield* quays(t, t.decks, (x, z) => !this.bi.inside(x + t.ox, z + t.oz))) { t.group.add(m); t.meshes.push(m); } yield; }
     t.lots=frontages(d,this.regionKey==="capetown");
     t.glow=(t.stations || []).flatMap(s => Array(5).fill([[-.5, 0], [0, 0], [.5, 0]].map(([a, b]) => spot(s, a * s.hx, b * s.hz)))).flat(); const shops=t.shops=this.shops(d,t.hf,t), all=d.buildings, chunk = 220; t.bld = []; yield; d.stepsBack ||= stepsBack(all); yield;

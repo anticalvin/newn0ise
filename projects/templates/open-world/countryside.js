@@ -1,10 +1,10 @@
 // What the country tiles have that the cities do not: dams and rivers with water in them, railway lines, vineyard rows and orchards. Plain meshes built from the tile record (country.js).
 import * as THREE from 'three';
-import { acc, ribbon, toGeometry, resample } from './roads.js';
+import { resample } from './roads.js';
 import { levelAt } from './railbridges.js';
 
-const waterMat = new THREE.MeshStandardMaterial({ color: 0x2f5560, roughness: 0.09, metalness: 0.35, side: THREE.DoubleSide }), railMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), vineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
-waterMat.userData.shared = railMat.userData.shared = vineMat.userData.shared = true;
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x2f5560, roughness: 0.09, metalness: 0.35, side: THREE.DoubleSide }), vineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+waterMat.userData.shared = vineMat.userData.shared = true;
 const pairs = p => { const o = []; for (let i = 0; i < p.length; i += 2) o.push([p[i] / 10, p[i + 1] / 10]); return o; };
 
 /* dams lie flat at their own level; rivers follow their bed */
@@ -14,10 +14,33 @@ export function waters(d, H, river) {
   for (const r of d.rivers || []) { const pts = resample(pairs(r.p), 9), b = pos.length / 3; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / L * 10, nz = (c[0] - a[0]) / L * 10, y = river ? river(p[0], p[1]) : H(p[0], p[1]) + 0.75; pos.push(p[0] + nx, y, p[1] + nz, p[0] - nx, y, p[1] - nz); if (i) idx.push(b + i * 2 - 2, b + i * 2, b + i * 2 - 1, b + i * 2 - 1, b + i * 2, b + i * 2 + 1); }); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, waterMat); m.receiveShadow = true; m.userData.kind = 'water'; return m;
 }
+/* A track: a bank of ballast whose shoulders run down into the ground on both sides, sleepers in it, and two steel rails standing on them. Rail tops are .36 above the ground (trains.js).
+   profile(c, l, r): what the bank does over a slope, from the ground at its middle, its left and its right edge: [left foot, left top, right top, right foot] */
+export const BANK = 2.15, CROWN = 1.5, STEEL = .53, HIGH = .36;
+export function profile(c, l, r) { const top = c + .13, L = Math.max(top, c + (l - c) * CROWN / BANK + .05), R = Math.max(top, c + (r - c) * CROWN / BANK + .05); return [l - .12, L, R, r - .12]; }
+let _track; const trackMats = () => {
+  if (_track) return _track; const W = 384, V = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = V; const x = cv.getContext('2d'), R = (() => { let q = 71; return () => (q = q * 16807 % 2147483647) / 2147483647; })(), px = W / (BANK * 2);   // 2.8 m of track with four sleepers
+  x.fillStyle = '#6f685e'; x.fillRect(0, 0, W, V); const stones = (n, a, b, k) => { for (let i = 0; i < n; i++) { const v = 70 + R() * 95, r = 1.3 + R() * 2.2, X = a + R() * (b - a), Y = R() * V; for (const o of [0, -V, V]) { x.fillStyle = 'rgba(20,18,15,.5)'; x.beginPath(); x.ellipse(X + .8, Y + o + 1, r, r * .8, R() * 3, 0, 7); x.fill(); x.fillStyle = `rgb(${v * k + 8 | 0},${v * k | 0},${v * k * .9 | 0})`; x.beginPath(); x.ellipse(X, Y + o, r, r * .8, R() * 3, 0, 7); x.fill(); } } };
+  stones(5200, 0, W, 1); x.fillStyle = 'rgba(70,44,26,.2)'; for (const s of [-1, 1]) x.fillRect(W / 2 + s * STEEL * px - 11, 0, 22, V);   // rust off the rails
+  for (let i = 0; i < 4; i++) { const y = (i + .5) * V / 4, h = V * .23 / 2.8, w = 2.1 * px; x.fillStyle = 'rgba(14,12,10,.6)'; x.fillRect(W / 2 - w / 2 - 2, y - h / 2 - 2, w + 5, h + 6); x.fillStyle = ['#8d877c', '#857f74', '#918a7d', '#7f796f'][i]; x.fillRect(W / 2 - w / 2, y - h / 2, w, h); x.fillStyle = 'rgba(255,250,235,.16)'; x.fillRect(W / 2 - w / 2, y - h / 2, w, 2.5); x.fillStyle = 'rgba(40,34,28,.22)'; for (let k = 0; k < 26; k++) x.fillRect(W / 2 - w / 2 + R() * w, y - h / 2 + R() * h, 3 + R() * 12, 1); x.fillStyle = '#4a3d33'; for (const s of [-1, 1]) x.fillRect(W / 2 + s * STEEL * px - 8, y - h / 2 + 2, 16, h - 4); }
+  stones(500, 0, W, .92); const map = new THREE.CanvasTexture(cv); map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  _track = [new THREE.MeshStandardMaterial({ map, roughness: .96, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: 0x8b8581, roughness: .38, metalness: .75, side: THREE.DoubleSide })]; for (const m of _track) m.userData.shared = true; return _track;
+};
+/* the numbers of both, without a material: { bank: { p, u, i }, steel: { p, i } } */
+export function lay(d, H) {
+  const B = { p: [], u: [], i: [] }, S = { p: [], i: [] };
+  for (const r of d.rails || []) { const pts = resample(pairs(r.p), r.span ? 6 : 4); if (pts.length < 2) continue; let far = 0, was = false;
+    pts.forEach(([x, z], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; if (i) far += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+      const c = r.span ? levelAt(r.span, x, z) : H(x, z), Y = r.span ? [c - .02, c + .13, c + .13, c - .02] : profile(c, H(x - nx * BANK, z - nz * BANK), H(x + nx * BANK, z + nz * BANK)), k = B.p.length / 3, q = S.p.length / 3;
+      [-BANK, -CROWN, CROWN, BANK].forEach((o, e) => { B.p.push(x + nx * o, Y[e], z + nz * o); B.u.push(.5 + o / BANK / 2, far / 2.8); });
+      for (const s of [-STEEL, STEEL]) { const y = Math.max(c + HIGH, Y[1] + .1, Y[2] + .1); for (const [o, h] of [[-.045, -.17], [-.036, 0], [.036, 0], [.045, -.17]]) S.p.push(x + nx * (s + o), y + h, z + nz * (s + o)); }
+      if (was) { for (let e = 0; e < 3; e++) B.i.push(k - 4 + e, k + e, k - 3 + e, k - 3 + e, k + e, k + 1 + e); for (const v of [0, 4]) for (let e = 0; e < 3; e++) S.i.push(q - 8 + v + e, q + v + e, q - 7 + v + e, q - 7 + v + e, q + v + e, q + v + 1 + e); } was = true; }); }
+  return { bank: B, steel: S };
+}
 export function rails(d, H) {
-  if (!d.rails?.length) return null; const a = acc(), stone = new THREE.Color(0x7d756a), steel = new THREE.Color(0x9a938a), wood = new THREE.Color(0x4d453c);
-  for (const r of d.rails) { const pts = resample(pairs(r.p), 6), on = (x, z) => (r.span ? levelAt(r.span, x, z) : H(x, z)) + 0.12, ys = pts.map(p => on(p[0], p[1])); if (pts.length < 2) continue; if (r.span) ribbon(a, pts, ys, 4.4, 0, stone, 0.06); else ribbon(a, pts, ys, 3.6, 0, stone, 0.06, H); for (const s of [-0.53, 0.53]) ribbon(a, pts, ys, 0.09, s, steel, 0.24); const tie = resample(pts, 1.4); for (let i = 0; i + 1 < tie.length; i++) { const [x, z] = tie[i], [u, v] = tie[i + 1], L = Math.hypot(u - x, v - z) || 1, nx = -(v - z) / L, nz = (u - x) / L, y = on(x, z); ribbon(a, [[x - nx * 1.2, z - nz * 1.2], [x + nx * 1.2, z + nz * 1.2]], [y, y], 0.24, 0, wood, 0.16); } }
-  const g = toGeometry(a); if (!g) return null; const m = new THREE.Mesh(g, railMat); m.receiveShadow = true; m.userData.kind = 'rail'; return m;
+  if (!d.rails?.length) return []; const L = lay(d, H); if (!L.bank.i.length) return []; const M = trackMats(), out = [];
+  for (const [i, k] of [L.bank, L.steel].entries()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(k.p, 3)); if (k.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(k.u, 2)); g.setIndex(k.i); g.computeVertexNormals(); const m = new THREE.Mesh(g, M[i]); m.receiveShadow = true; m.name = i ? 'steel' : 'ballast'; m.userData.kind = 'rail'; out.push(m); }
+  return out;
 }
 /* vines on wires in straight rows, orchards as round trees on a grid; both run with the longest side of the mapped block */
 export function vines(d, H) {
