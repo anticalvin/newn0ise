@@ -12,6 +12,7 @@ import { guest, GUESTS, THINGS, kindOf, areaOf, front, fit, grow, passage, luck,
 import { GOODS } from './goods.js';
 import { palette } from './rig.js';
 import { same } from './faces.js';
+import { sight, sense, SEEN } from './rounds.js';
 import { h1 } from './stalls.js';
 import { BankJob } from './bankjob.js';
 import { Hotels, isHotel, hotelName } from './hotel.js';
@@ -259,11 +260,13 @@ export class Indoors {
   /* what somebody in here will not have forgotten when you come back the same day: that you woke them, and how badly you hurt them */
   recall(q) { const M = this.log(this.H.I.id).met?.[q.seed]; if (!M) return; q.sus = Math.max(q.sus || 0, .7); if (q.ac && M < 1) q.ac.hp = Math.max(1, (q.ac.maxHp || 100) * M); }
   unstaff() { const I = this.H?.I; if (I && !I.bank && !I.den) for (const q of this.people) if (q.lives && q.up && q.ac && q.ac.hp > 0) (this.log(I.id).met ||= {})[q.seed] = +Math.min(1, q.ac.hp / (q.ac.maxHp || 100)).toFixed(2); for (const q of this.people) { if (q.ac) this.w.a.combat.remove(q.ac); q.bed?.removeFromParent(); } this.people = []; }
-  creak(n) { for (const q of this.people) if (q.lives && q.l === this.L) q.sus += n * (q.asleep ? .5 : .8); }
+  creak(n) { for (const q of this.people) if (q.lives && q.l === this.L) q.sus = Math.max(q.sus, Math.min(.96, q.sus + n * (q.asleep ? .5 : .8))); }
+  /* out of bed, and standing next to it */
+  rise(q) { const w = this.w, y = this.H.base + q.l * RISE + .01, bed = q.bed; bed.removeFromParent(); bed.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); q.bed = null; q.asleep = false; const ac = q.ac = w.a.combat.add('civilian', q.x - w.origin.x, q.z - w.origin.z, 0, { y, palette: this.skin('in' + q.seed) }); this.one(ac, 'in' + q.seed); ac.brain = null; ac.noRespawn = ac.civilian = true; ac.name = 'Somebody'; ac.streetFloor = () => y; ac.groundFn = () => ac.streetFloor; }
   /* they have seen you */
   alert(q, mild) {
-    const w = this.w, H = this.H; if (!q || q.up) return; if (!mild) this.house.react(q); q.up = .001; w.life.event = 'in:seen'; if (q.asleep) { const y = H.base + q.l * RISE + .01, bed = q.bed; bed.removeFromParent(); bed.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); q.bed = null; q.ac = w.a.combat.add(q.brave ? 'brawler' : 'civilian', q.x - w.origin.x, q.z - w.origin.z, 0, { y, palette: this.skin('in' + q.seed) }); this.one(q.ac, 'in' + q.seed); q.ac.noRespawn = true; q.ac.name = 'Somebody'; q.ac.streetFloor = () => y; q.ac.groundFn = () => q.ac.streetFloor; if (!q.brave) { q.ac.brain = null; q.ac.civilian = true; } q.asleep = false; }
-    else if (q.brave && !mild) { const a = q.ac, y = a.streetFloor(); w.a.combat.remove(a); q.ac = w.a.combat.add('brawler', q.x - w.origin.x, q.z - w.origin.z, a.yaw, { y, palette: this.skin('in' + q.seed) }); this.one(q.ac, 'in' + q.seed); q.ac.noRespawn = true; q.ac.name = 'Somebody'; q.ac.streetFloor = () => y; q.ac.groundFn = () => q.ac.streetFloor; }
+    const w = this.w, H = this.H; if (!q || q.up) return; if (!mild) this.house.react(q); q.up = .001; w.life.event = 'in:seen'; q.mode = q.to = null; if (q.asleep) this.rise(q);
+    if (q.brave && !mild) { const a = q.ac, y = a.streetFloor(); w.a.combat.remove(a); q.ac = w.a.combat.add('brawler', q.x - w.origin.x, q.z - w.origin.z, a.yaw, { y, palette: this.skin('in' + q.seed) }); this.one(q.ac, 'in' + q.seed); q.ac.noRespawn = true; q.ac.name = 'Somebody'; q.ac.streetFloor = () => y; q.ac.groundFn = () => q.ac.streetFloor; }
     if (q.brave && q.ac.brain) { q.ac.brain.aggro = true; q.ac.target = w.a.player; q.fights = true; } w.a.camera.userData.shake = Math.max(w.a.camera.userData.shake || 0, .1); w.say('“' + pick(SHOUT, h1(q.seed, this.day, 661)) + '”', 3600); w.a.hap?.(); this.house.begun(q);
   }
   update(dt) {
@@ -273,11 +276,13 @@ export class Indoors {
     if ((this.t -= dt) < 0) { this.t = .2; tune(H.room.mat, H.lamps, H.panes, u, me.y - H.base + 1.5, v, w.a.env, F.yaw, H.plans[0]?.high); w.a.env.inner = fill(H.lamps, u, me.y - H.base + 1.5, v, H.torch); w.a.env.hemi.intensity = Math.max(w.a.env.hemi.intensity, w.a.env.inner); }
     if (H.siren > 0 && !H.stopped) { const was = Math.ceil(H.siren * 2); H.siren -= dt; if (Math.ceil(H.siren * 2) !== was) w.a.fx?.play?.('click', .5); if (H.siren <= 0) { w.say('The siren goes. Time to leave', 3200); w.law.theft.alarms.push({ c: { x: H.x, z: H.z, y: H.base }, t: 24, n: 0 }); this.crime(H.x, H.z, 1.4, true); } }
     if (H.I.bank) this.job.update(dt, u, v); this.house.update(dt, u, v); if (this.H !== H) return;
+    const beam = this.house.lit(), unlit = !beam && this.dark && !this.house.lamp(u, v);
     for (const q of this.people) {
       if (q.ac) { q.who ||= { kind: 'ped', tier: 'near', foe: true, seed: q.seed }; q.who.rig = q.ac; q.who.x = q.ac.pos.x + w.origin.x; q.who.z = q.ac.pos.z + w.origin.z; q.who.dead = q.ac.hp <= 0; if (q.hp0 !== undefined && q.ac.hp < q.hp0 && q.ac.hp > 0 && !q.up && !q.role) this.alert(q); q.hp0 = q.ac.hp; }
-      const same = q.l === this.L, dx = me.x - q.x, dz = me.z - q.z, d = Math.hypot(dx, dz); if (q.ac) { const X = q.ac.pos.x + w.origin.x, Z = q.ac.pos.z + w.origin.z, r = q.climb ? null : this.hold(X, Z, q.l); if (r) { q.ac.pos.x = r.x - w.origin.x; q.ac.pos.z = r.z - w.origin.z; } q.x = q.ac.pos.x + w.origin.x; q.z = q.ac.pos.z + w.origin.z; if (q.ac.hp <= 0) { if (!q.done) { q.done = true; if (q.role !== 'cop' && q.role !== 'crew') this.log(H.I.id).took['gone/' + q.seed] = 1; this.crime(q.x, q.z, 1.2, true); } continue; } }
+      const same = q.l === this.L, dx = me.x - q.x, dz = me.z - q.z, d = Math.hypot(dx, dz); if (q.ac) { if (same && !q.fights && q.role !== 'cop' && q.ac.hp > 0 && !q.ac.fall && d < .68 && d > .01) { const k = (.68 - d) / d * Math.min(1, dt * 12); q.ac.pos.x -= dx * k; q.ac.pos.z -= dz * k; }   /* nobody stands inside you */
+        const X = q.ac.pos.x + w.origin.x, Z = q.ac.pos.z + w.origin.z, r = q.climb ? null : this.hold(X, Z, q.l); if (r) { q.ac.pos.x = r.x - w.origin.x; q.ac.pos.z = r.z - w.origin.z; } q.x = q.ac.pos.x + w.origin.x; q.z = q.ac.pos.z + w.origin.z; if (q.ac.hp <= 0) { if (!q.done) { q.done = true; if (q.role !== 'cop' && q.role !== 'crew') this.log(H.I.id).took['gone/' + q.seed] = 1; this.crime(q.x, q.z, 1.2, true); } continue; } }
       if (q.up) { q.up += dt; if (q.ac && !q.fights && q.does !== 'freeze' && q.does !== 'flee') q.ac.yaw = Math.atan2(dx, dz); if (!q.told && q.fights && q.up > 14) { q.told = true; w.say('Somebody next door has phoned it in', 2800); this.house.told(); } continue; }
-      if (q.role || !q.lives && !(q.watch && H.forced)) continue; const wall = same && this.blocked(q, u, v), sp = me.duck ? Math.min(me.speed, 1.1) : me.speed, hear = same ? noise(sp, d, wall ? 1 : 0) : noise(sp, d + 4, 2); q.sus = Math.max(0, q.sus + (hear * (q.asleep ? .5 : 1.1) - .06) * dt); if (!q.asleep && same && !wall && d < 9) { const a = Math.atan2(dx, dz), off = Math.abs(Math.atan2(Math.sin(a - q.ac.yaw), Math.cos(a - q.ac.yaw))); if (off < 1.15 || d < (me.duck ? .8 : 1.4)) q.sus += dt * (d < 3 ? 2.4 : 1.1) * (me.duck ? .55 : 1); } if (q.ac && q.sus > .45 && !q.asleep) q.ac.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - q.ac.yaw), Math.cos(Math.atan2(dx, dz) - q.ac.yaw)) * Math.min(1, dt * 2); if (q.sus > 1) this.alert(q);
+      if (q.role || !q.lives && !(q.watch && H.forced)) continue; const wall = same && this.blocked(q, u, v), sp = me.duck ? Math.min(me.speed, 1.1) : me.speed, hear = same ? noise(sp, d, wall ? 1 : 0) : noise(sp, d + 4, 2), see = q.asleep || !same || wall ? 0 : sight({ d, off: Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - q.ac.yaw), Math.cos(Math.atan2(dx, dz) - q.ac.yaw))), duck: me.duck, dark: unlit, torch: beam }); q.sus = sense(q.sus, hear, see, dt, q.asleep); if (q.sus >= SEEN) this.alert(q); else this.house.rounds.update(q, dt, u, v);
     }
   }
   /* walls and closed doors stop a round and a look; furniture only does low down */

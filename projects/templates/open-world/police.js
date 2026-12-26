@@ -53,6 +53,8 @@ export class Police {
   async load() {
     if (this.loaded) return; this.loaded = true; try { const r = await fetch(new URL('data/world/za/police.json', document.baseURI)); const j = await r.json(); const reg = this.w.regionKey; this.stations = reg ? j.stations.filter(s => s.region === reg) : this.w.land.pois(this.w.focus().x, this.w.focus().z, 9000, p => p.k === 'amenity:police').map(p => ({ x: p.x, z: p.z, name: p.n || 'SAPS' })); } catch (e) { this.stations = []; }
   }
+  /* somebody phoned about a break-in: one star and a car, whatever they imagine. More only for what you then do */
+  called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
   crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(TOP, this.heat + h); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
