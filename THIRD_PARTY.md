@@ -14,6 +14,8 @@ Nothing here is vendored except the paper.js path core (Studio) and the Lab code
 | paper.js core (`paper`) | 0.12.18 | MIT | vendored unmodified as `studio-app/vendor/paper-core.min.js`, fetched when Studio is idle or a path tool is first used. Licence: `licenses/paper/LICENSE.txt`. Used for combining, offsetting and simplifying paths |
 | pdf.js (`pdfjs-dist`) | 4.10.38 | Apache-2.0 | jsDelivr, loaded on first PDF import only (Studio). Licence: https://github.com/mozilla/pdf.js/blob/master/LICENSE |
 
+| Supabase JavaScript browser SDK | 2.121.0 | MIT | Official pinned npm UMD, vendored unmodified as `ui/vendor/supabase-2.121.0.js`; licence `licenses/supabase-js-2.121.0.txt`. Loads on account entry/session lookup and communicates only with the configured Supabase project for authentication and online services. |
+
 ## Ported algorithm (not a dependency)
 | Component | Licence | Source | Use |
 |---|---|---|---|

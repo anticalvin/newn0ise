@@ -315,7 +315,7 @@ export class GeoWorld {
   // ---------- lifecycle ----------
   async open(o = {}) {
     if (this.loading) return { ok: false, msg: 'Already loading' };
-    this.loading = true; this.ready = false; this.profile = o.profile === 'leviathan' ? LEVIATHAN : null; this.say(this.profile ? 'Loading LEVIATHAN…' : 'Loading South Africa…');
+    this.loading = true; this.ready = false; this.profile = o.profile === 'leviathan' ? LEVIATHAN : null; this.say(this.profile ? 'Loading LEVIATHAN…' : 'Loading Mzanzi…');
     try {
       const a = this.a, saved = o.resume ? Storage.load() : null;
       const man = await this.provider.getManifest(); await this.provider.getNational(); await this.wilds.ensureRoads(); await this.land.open();
@@ -332,9 +332,9 @@ export class GeoWorld {
       if (saved && saved.actors && saved.actors[this.regionKey]) this.sim.load(saved.actors[this.regionKey]);
       this.drawEdits();
       if (saved && saved.time != null) a.env.set({ time: saved.time });
-      if (saved && saved.car && this.region) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
-      if (saved && saved.yaw != null) this.walker.yaw = saved.yaw;
-      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome); this.toKerb = atHome && !!saved; this.toBed = base ? 40 : 0;
+      if (saved && saved.car && this.region && !o.mzanziArrival) { Object.assign(this.car, { x: saved.car.x, z: saved.car.z, y: saved.car.y ?? this.heightAt(saved.car.x,saved.car.z), yaw: saved.car.yaw }); if (saved.car.cls) this.car.setClass(saved.car.cls); this.car.setHue(saved.car.hue ?? 0.58); if (Number.isFinite(saved.car.col)) this.car.bodyMat.color.setHex(saved.car.col); if (saved.car.style) applyStyle(this.car, saved.car.style); }
+      if (saved && saved.yaw != null && !o.mzanziArrival) this.walker.yaw = saved.yaw;
+      this.driving = !!(saved && saved.car && saved.car.driving && this.region && !atHome && !o.mzanziArrival); this.toKerb = atHome && !!saved; this.toBed = base ? 40 : 0;
       if (!saved && !this.profile) a.cam.yaw = this.walker.yaw + Math.PI + .19;
       materialsFor(a);   // the shops' painted materials, made now and not as you walk up to the first door
       this.ready = true; this.say(this.profile ? this.profile.hint : (this.region ? this.region.name : 'South Africa') + ' · Q gear · L dispatch · K bike · Y fly · F use · M map');
@@ -350,7 +350,7 @@ export class GeoWorld {
     if (a.bchars) { a.bchars.skins = ['young_african', 'young_african', 'middleage_african', 'young_african', 'young_caucasian', 'middleage_african', 'young_african', 'young_asian', 'middleage_african', 'middleage_caucasian']; a.bchars.cast = CAST; a.bchars.want = CAST.length; this.wardrobe = bodies(CAST, i => makeLook(i + 1, 11, a.bchars.skins, CAST[i])); a.bchars.colour = (ac, slot) => dye(this.wardrobe[ac.face], ac.faceId, slot); }   // roughly who lives here
     this.saved = { far: a.camera.far, near: a.camera.near, fog: a.scene.fog && a.scene.fog.density, fogColor:a.scene.fog?.color.clone(), shadow: a.env.sun.shadow.camera.right, time: a.env.p.time, mode: a.mode, post: a.post && { on: a.post.on, strength: a.post.strength, threshold: a.post.threshold, radius: a.post.radius, vignette: a.post.vignette, grain: a.post.grain, grade: a.post.grade, ao: a.post.ao } };
     if (this.look) this.applyGrade();
-    this.prevName = a.name; a.name = 'SOUTH AFRICA'; a.ui.brand();
+    this.prevName = a.name; a.name = 'MZANZI'; a.ui.brand();
     if (a.mode !== 'explore') a.setMode('explore');
     a.env.sky.material.uniforms.uCape.value=1; a.env.glow = 0.9;
     a.camera.far = 140000; a.camera.near = 0.4; a.camera.updateProjectionMatrix();

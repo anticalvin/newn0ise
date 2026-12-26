@@ -1,3 +1,4 @@
+import {MZANZI_PRESETS} from '../ui/mzanzi-presets.js';
 import {createPreview} from './hx/creator-preview.js';
 import {createLiveCloth,CLOTH_DEFAULT} from './hx/cloth-live.js';
 import {createMotion} from './hx/motion-live.js';
@@ -627,8 +628,7 @@ function randomState(seed){
   return S;
 }
 const PRESETS={
-  Sienna:{suit:{style:'none',color:'#ffffff'},base:'female',gender:0,stature:166,statureUser:true,age:.46,ident:'Defined',identK:.58,asym:.22,race:{african:.23,asian:.30,caucasian:.47},iris:1.11,tone:.56,hair:{style:'g:loosepony',color:'#301c15'},brows:{style:'eyebrow007',color:'#352219'},top:{style:'toigo_fisherman_sweater',color:'#ffffff'},bottom:{style:'toigo_wool_pants',color:'#ffffff'},shoes:{style:'toigo_ankle_boots_female',color:'#ffffff'},pose:'Normal'},
-  Jules:{base:'male',gender:1,stature:181,statureUser:true,age:.51,ident:'Lean',identK:.62,asym:.2,race:{african:.56,asian:.18,caucasian:.26},hair:{style:'short03',color:'#211816'},top:{style:'tee',color:'#eee0cc'},outer:{style:'bomber',color:'#38443b'},bottom:{style:'trousers',color:'#232429'},pose:'Normal'},
+  ...MZANZI_PRESETS,
   Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Flex'},
   Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Pockets'},
   Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Cheer'},
@@ -771,7 +771,13 @@ try{
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};window.__three={THREE,camera,renderer,scene,controls,key,rim,fill,floor};scene.add(H.root);preview=createPreview(H,scene,camera,key,rim,touchy);LC=createLiveCloth({THREE,H});MO=createMotion({THREE,H});window.__motion=MO;LC.setTier(TIER);window.__cloth=LC;GH=createGpuHair({THREE,H,scene,mobile:touchy});GH.setTier(TIER);window.__hair=GH;{const PP=createPoseProps({H,scene}),prev=H.hooks&&H.hooks.pose;window.__props=PP;if(H.hooks)H.hooks.pose=n=>{prev&&prev(n);MO.onPose();PP.sync(n);};PP.sync(H.S.pose);}if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   /* build hair and cloth, then let the graphics driver compile every shader side by side before the first frame, instead of one after the other inside it */
   clothTick(performance.now());size();try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))]);}catch(e){}painted=true;
-  loading.hidden=true;fstate('ready');window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
+  loading.hidden=true;fstate('ready');
+  if(new URLSearchParams(location.search).get('from')==='mzanzi'){
+    const b=document.createElement('button');b.type='button';b.className='b go';b.textContent='Use in Mzanzi';
+    b.onclick=()=>{const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(H.exportCharacter());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};
+    document.querySelector('#factOutput').prepend(b);
+  }
+  window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
   /* 3d.html "+ Character" with nothing made yet lands here with #send: build the person and hand it straight back, posable */
   if(location.hash==='#send'){history.replaceState(null,'',location.pathname+location.search);loading.hidden=false;loading.textContent='Sending your character to 3D…';setTimeout(()=>$('#f3d').click(),1200);}
 }catch(e){console.error(e);fstate('failed');loading.textContent='Couldn’t load the character data: '+(e.message||e)+'. Check your connection and try again.';const r=document.createElement('button');r.type='button';r.className='b glass';r.id='fretry';r.textContent='Retry';r.onclick=()=>location.reload();loading.append(r);r.focus();}
