@@ -6,11 +6,13 @@
 //     | mat("steel", "#9aa7b4", 1, 0.3)
 //
 // Values: numbers, "text", true/false, [lists], names, and calls name(arg, key=value). Arithmetic + - * / % works on numbers.
+// Comparisons < > <= >= == != and the words and, or, not give true or false; if(test, a, b) picks one.
+// fn name(a, b) on its own line opens a block: work through several lines, end with the answer, close with end.
 export class ScriptError extends Error {
   constructor(message, line, col, code = 'SCRIPT', hint = '') { super(message); this.line = line || 1; this.col = col || 1; this.code = code; this.hint = hint; }
 }
 
-const OPS = '()[],=|+-*/%';
+const OPS = '()[],=|+-*/%<>', OPS2 = ['<=', '>=', '==', '!='];
 export function tokenize(src) {
   const toks = []; let i = 0, line = 1, col = 1; const n = src.length;
   const err = (m, hint) => { throw new ScriptError(m, line, col, 'SYNTAX', hint); };
@@ -32,6 +34,7 @@ export function tokenize(src) {
       if (src[j] !== c) err('This text is missing its closing quote.', `Close it with ${c}.`);
       tok.t = 'str'; tok.v = s; adv(j - i + 1); toks.push(tok); continue;
     }
+    if (OPS2.includes(src.slice(i, i + 2))) { tok.t = src.slice(i, i + 2); adv(2); toks.push(tok); continue; }
     if (OPS.includes(c) || c === '.') { tok.t = c; adv(); toks.push(tok); continue; }
     err(`Unexpected "${c}".`, 'Scripts use names, numbers, "text", [lists], ( ) and | .');
   }
@@ -51,8 +54,14 @@ export function parse(src) {
   // does the next significant token (past newlines) continue this statement? i.e. it is a "|"
   const continues = () => { let q = p; while (toks[q].t === 'nl') q++; return toks[q].t === '|' ? q : -1; };
 
+  const word = w => at('id') && toks[p].v === w && toks[p + 1].t !== '=' && toks[p + 1].t !== '(' || (at('id') && toks[p].v === w && w !== 'not' && toks[p + 1].t === '(');   // and, or, not stay usable as names
+  function logic() { let l = both(); while (word('or')) { const op = toks[p++]; gap(); l = { t: 'or', l, r: both(), line: op.line, col: op.col }; } return l; }
+  function both() { let l = truth(); while (word('and')) { const op = toks[p++]; gap(); l = { t: 'and', l, r: truth(), line: op.line, col: op.col }; } return l; }
+  function truth() { if (at('id') && toks[p].v === 'not' && toks[p + 1].t !== '=' && toks[p + 1].t !== 'nl') { const tk = toks[p++]; return { t: 'not', v: truth(), line: tk.line, col: tk.col }; } return compare(); }
+  function compare() { const l = add(); if (['<', '>', '<=', '>=', '==', '!='].includes(toks[p].t)) { const op = toks[p++]; gap(); return { t: 'bin', op: op.t, l, r: add(), line: op.line, col: op.col }; } return l; }
+
   function pipe() {
-    const first = add(), stages = [];
+    const first = logic(), stages = [];
     for (;;) {
       if (depth === 0) { const q = continues(); if (q < 0) break; p = q; } else { skipNl(); if (!at('|')) break; }
       const bar = toks[p++]; skipNl(); const tk = peek();
@@ -110,6 +119,11 @@ export function parse(src) {
       if (inBody && at('id') && tk.v === 'end' && toks[p + 1].t !== '=' && toks[p + 1].t !== '(') return stmts;
       if (at('id') && tk.v === 'fn' && toks[p + 1].t === 'id' && toks[p + 2].t === '(') {   // fn name(a, b = 1) = expression
         p++; const name = toks[p++].v; const ps = params(name, 'fn');
+        if (at('nl')) {   // fn name(a, b) … end: several lines, and the last line is the answer
+          const lines = statements(true); if (!(at('id') && peek().v === 'end')) err(`The function ${name} is missing its "end".`, tk, 'Close it with a line that says end.'); p++;
+          if (!lines.length || lines.at(-1).t !== 'expr') err(`The last line of ${name} should be the shape or value it gives back.`, tk, 'End with the name of the finished shape on its own line, then end.');
+          stmts.push({ t: 'fn', name, params: ps, body: { t: 'block', stmts: lines, line: tk.line, col: tk.col }, line: tk.line, col: tk.col }); if (!at('nl') && !at('eof')) err('Start a new line after end.', peek()); skipNl(); continue;
+        }
         if (!at('=')) err(`Expected "=" after fn ${name}(…) but found ${describe(peek())}.`, peek(), 'Write fn name(a, b) = expression.'); p++;
         stmts.push({ t: 'fn', name, params: ps, body: pipe(), line: tk.line, col: tk.col });
       }

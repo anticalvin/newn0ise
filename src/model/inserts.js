@@ -48,6 +48,7 @@ export function svgPoints(d, size = 1) {
   const out = []; for (const p of pts) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > 1e-9) out.push(p);
   if (out.length > 1 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) < 1e-9) out.pop();
   if (out.length < 3) return null;
+  if (size === null) return out;   // the path's own numbers, untouched
   const xs = out.map(p => p[0]), ys = out.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = size / Math.max(x1 - x0, 1e-9);
   return out.map(p => [(p[0] - (x0 + x1) / 2) * k, -(p[1] - (y0 + y1) / 2) * k]);   // SVG Y points down
 }

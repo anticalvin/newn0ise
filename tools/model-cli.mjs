@@ -1,0 +1,161 @@
+/* n0 model <command>: the working loop for building detailed 3D from a terminal or an agent. No browser and no GPU. */
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { check, model, functions, toGLB, toSTL, toOBJ, photoSheet, VIEWS, review, LOOKS, PATTERNS } from '../src/model/agent.js';
+import { EXAMPLES } from '../src/model/examples.js';
+import { REGISTRY } from '../src/model/parts.js';
+import { buildBVH, closestDist } from '../src/model/bvh.js';
+import { insideMesh } from '../src/model/bvh.js';
+
+const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
+
+  the loop
+    new chair.pipe [--from dining_chair]     a starter script, or a copy of an example
+    build chair.pipe --out chair.glb         check, build and save (.glb .stl .obj; repeat --out for more)
+    view chair.pipe --out look.png           a lit picture. This is how you see what you made
+    review chair.pipe                        what still looks unfinished, and the line that fixes it
+    watch chair.pipe --out look.png          rebuild and redraw on every save
+
+  looking closer                             (options for view)
+    --view hero,front,right,top              ${Object.keys(VIEWS).join(' ')}
+    --az 40 --el 15 --zoom 2 --fov 28        any angle
+    --focus seat,leg_1   --only seat   --hide shade     frame, isolate or hide parts
+    --section x=0        x=0-                cut the model open and see inside (the minus keeps the other half)
+    --mode lit|clay|parts|normal|wire        --labels names every part      --transparent for a poster
+    --size 1200x900
+
+  finding things
+    fn [word]            every operation, or those matching a word:  fn round
+    looks [word]         ready materials: mat("brushed steel")       looks --out looks.png draws them
+    patterns             surfaces for pattern="…"
+    examples             whole models to copy from                   show <name> prints one
+    guide                the language and the method on one page      tools --json  everything, for a program
+
+  checking
+    measure chair.pipe [part] [part]         sizes; with two parts, the gap or overlap between them
+    diff old.pipe new.pipe                   what changed between two versions
+    build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
+
+  - reads the script from standard input. --json answers in JSON. Other n0ise tools: node tools/n0.mjs`;
+
+export const GUIDE = `BUILDING DETAILED MODELS WITH n0 model
+
+LANGUAGE  one statement per line; # comments; a line starting with | carries on the line above
+  units("mm")                                  m cm mm in ft. Y is up. Shapes start centred on the origin
+  w = 0.9                                      numbers, "text", true/false, [lists]
+  top = rbox(w, 0.04, 0.6, 0.012) | move(0, 0.74, 0) | mat("walnut")
+  fn leg(x, z) = cyl(0.02, 0.72) | move(x, 0.36, z)            one line
+  fn arm(a, b)                                                 or a block: the last line is the answer
+    elbow = sphere(0.05) | move(a, b, 0)
+    hull(elbow, sphere(0.03) | move(a + 0.4, b, 0))
+  end
+  legs = join(map([[-1,-1],[1,-1],[1,1],[-1,1]], corner))      repeat with map, range, grid, along, pattern_radial
+  if(w > 1, a, b)   < > <= >= == !=   and or not
+  Each named solid is a part. Names starting with _ are helpers and are not exported.
+
+METHOD
+  1  Write the real sizes first, as names. Everything else is computed from them.
+  2  Block out the large masses. view it. Compare the silhouette with what it should be before adding anything.
+  3  Cut openings, add thickness (shell, solidify), split it into the parts it is really made of.
+  4  Round what a hand would touch: rbox, bevel(…, sharp, 2), blend for cast or moulded joins.
+  5  Give every part a look. Vary roughness. Engrave or raise text with text3d.
+  6  Add the small things: screws, seams, buttons, vents, stitching, cables, labels, wear only if asked for.
+  7  view --view hero,front,right,top, then --focus on each area, then review. Fix the top note and repeat.
+
+CHOOSING A TOOL
+  hard surfaces     box rbox cyl tube extrude revolve + cut bevel inset extrude_face shell
+  organic           blob, blend_all(r, …), hull chains for limbs, superquad, then remesh, relax, displace
+  repeated detail   grid along scatter scatter_on pattern_linear pattern_radial knurl
+  formula shapes    surface(f) for sheets, terrain(f), implicit(f) for lattices, deform(f) to push points about
+  mechanical        thread knurl spring gear drill tube text3d(style="block")
+  from 2D           svg_solid("M…Z") takes a path from Studio, Illustrator or an icon, holes included
+  heavy result      simplify(0.4); blend and remesh get finer with a smaller detail=
+
+MATERIALS
+  mat("oak")                                   a ready look; n0 model looks lists ${Object.keys(LOOKS).length}
+  mat("seat", "#224466", look="leather")       that surface in your colour
+  mat("sign", "#d33", roughness=0.3, coat=1)   coat glass ior sheen iridescence emit opacity
+  mat("wall", "#ddd", pattern="brick", color2="#999", scale=0.9, bump=0.008)     sizes in scene units
+  paint(top, "steel")                          one side of a part
+  GLB files carry colour, roughness, metal and normal textures plus coat, glass, sheen and iridescence.
+
+WITH THE REST OF n0ise
+  view m.pipe --transparent --out m.png        then place m.png in a Studio poster, or: n0 fx m.png newsprint --out print.png
+  n0 3d m.pipe --look chrome --seconds 4 --out spin.mp4        a spinning film      (needs Chrome)
+  build m.pipe --out m.glb                     opens in 3D, Studio's 3D layer, Core, Blender, Unity, Unreal
+  text3d("NAME", 1, 0.2) | cut(…)              Studio lettering as real solids`;
+
+const STARTER = `# {NAME}. Real sizes first; everything below follows from them.
+w = 0.6
+d = 0.35
+h = 0.42
+
+# the big masses
+body = rbox(w, h, d, 0.02) | ground() | move(0, 0.05, 0) | mat("oak")
+_opening = rbox(w - 0.06, h - 0.1, d, 0.012) | move(0, h / 2 + 0.05, 0.03)
+body = body | cut(_opening)
+
+# parts it is really made of
+shelf = rbox(w - 0.06, 0.014, d - 0.06, 0.003) | move(0, h / 2 + 0.05, 0.028) | mat("walnut")
+fn foot(p) = cyl(0.014, 0.05, 32, 0.02) | move(get(p, 0) * (w / 2 - 0.06), 0.025, get(p, 1) * (d / 2 - 0.05))
+feet = join(map([[-1, -1], [1, -1], [1, 1], [-1, 1]], foot)) | mat("brass")
+
+# the small things
+label = text3d("N0", 0.018, 0.002) | move(0, h + 0.026, d / 2 + 0.001) | mat("brass")
+
+# say what is meant to touch, so the checks only report surprises
+joint("body", "shelf")
+joint("body", "feet")
+joint("body", "label")
+`;
+
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff'];
+class Stop extends Error {}
+const stop = m => { throw new Stop(m); };
+
+export async function modelMain(argv) {
+  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force'];
+  for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
+  const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
+  const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
+  const shoot = (r, out) => {
+    const ms = one('mode'), modes = ['lit', 'clay', 'parts', 'normal', 'wire']; if (ms && !modes.includes(ms)) stop(`--mode is one of ${modes.join(', ')}.`); const vs = many('view') || ['hero']; for (const v of vs) if (!VIEWS[v]) stop(`There is no view called ${v}. Views: ${Object.keys(VIEWS).join(', ')}`);
+    let section; if (one('section')) { const m = /^([xyz])\s*=?\s*(-?[\d.]+)([+-])?$/.exec(one('section')); if (!m) stop('--section is written x=0, y=0.4 or z=0-.'); section = [m[1], +m[2], m[3] || '+']; }
+    const s = one('size'), dim = s ? s.split('x').map(Number) : []; if (s && !dim.every(v => v >= 96 && v <= 2400)) stop('--size is a width, or 1200x900, up to 2400.');
+    const p = photoSheet(r, vs.map(view => ({ view })), { az: num('az'), el: num('el'), zoom: num('zoom'), fov: num('fov'), focus: many('focus'), only: many('only'), hide: many('hide'), section, mode: ms, labels: opt.labels, transparent: opt.transparent, floor: !opt['no-floor'], width: dim[0], height: dim[1], deflate }); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); fs.writeFileSync(out, p.png); return p;
+  };
+  const save = (r, out) => { const ext = path.extname(out).toLowerCase(), lods = many('lods')?.map(Number); fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true }); if (lods?.some(v => !(v > 0 && v < 1))) stop('--lods are shares below 1, like 0.5,0.2.'); if (ext === '.glb') { const t = num('textures'); fs.writeFileSync(out, toGLB(r, { deflate, lods, collision: opt.collision, textures: t !== 0, textureSize: t || undefined })); } else if (ext === '.stl') fs.writeFileSync(out, toSTL(r)); else if (ext === '.obj') { const o = toOBJ(r, path.basename(out, ext)); fs.writeFileSync(out, o.obj); fs.writeFileSync(out.replace(/\.obj$/i, '.mtl'), o.mtl); } else if (ext === '.png') shoot(r, out); else stop(`${out}: save as .glb, .stl, .obj or .png.`); return `${out} (${Math.max(1, Math.round(fs.statSync(out).size / 1024))} KB)`; };
+  const summary = m => { const n = m.meshes.reduce((s, x) => s + x.triangles, 0); return `${m.meshes.length} part${m.meshes.length === 1 ? '' : 's'}, ${n} triangles, ${m.ms} ms`; };
+  const buildOnce = file => { const src = read(file), c = check(src, { render: false, svg: false }); if (!c.ok) return fail(c); const m = model(src, { render: false, svg: false }), outs = (opt.out || []).map(o => save(m._result, o)), f = c.findings.filter(x => x.level === 'warn'), n = c.findings.length - f.length; say({ ok: true, summary: c.summary, wrote: opt.out || [], findings: c.findings, review: review(m._result) }, `${summary(m)}${outs.length ? '\nwrote ' + outs.join(', ') : ''}${f.map(x => `\ncheck ${x.part || ''}: ${x.message}${x.fix ? '\n  fix: ' + x.fix : ''}`).join('')}${n ? `\n${n} smaller note${n === 1 ? '' : 's'} (--json lists them)` : ''}`); return f.length && opt.strict ? 2 : 0; };
+
+  try {
+    if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
+    if (cmd === 'guide') { console.log(GUIDE); return 0; }
+    if (cmd === 'fn') { const w = pos.join(' ').toLowerCase(), all = functions(), exact = all.filter(f => f.name === w), hits = exact.length ? exact : all.filter(f => !w || (f.name + ' ' + f.doc + ' ' + f.group).toLowerCase().includes(w)); if (!hits.length) stop(`Nothing matches "${w}". Try a plain word: round, repeat, text, hole.`); if (opt.json) { console.log(JSON.stringify(hits)); return 0; } if (!w) { const g = {}; for (const f of hits) (g[f.group] ??= []).push(f.name); for (const [k, l] of Object.entries(g)) console.log(`${k.padEnd(14)}${l.join(' ')}`); console.log('\nfn <name> shows how to call one; fn <word> searches the descriptions.'); } else for (const f of hits) console.log(`${f.signature}\n    ${f.doc}`); return 0; }
+    if (cmd === 'patterns') { say(PATTERNS, Object.entries(PATTERNS).map(([k, v]) => `${k.padEnd(12)}${v}`).join('\n')); return 0; }
+    if (cmd === 'looks') {
+      const w = pos.join(' ').toLowerCase(), hits = Object.entries(LOOKS).filter(([n, l]) => !w || (n + ' ' + l[0] + ' ' + (l[4]?.pattern || '')).toLowerCase().includes(w)); if (!hits.length) stop(`No look matches "${w}".`);
+      if (one('out')) { const cols = Math.ceil(Math.sqrt(hits.length * 1.5)), src = hits.map(([n], i) => `s${i} = join(sphere(0.42, 48), rbox(0.9, 0.12, 0.9, 0.04) | move(0, -0.46, 0)) | move(${(i % cols) * 1.15}, 0, ${Math.floor(i / cols) * 1.25}) | mat("${n}")`).join('\n'), m = model(src, { lint: false }); if (!m.ok) return fail(m); const s = photoSheet(m._result, [{ view: 'high' }], { el: 58, az: 0, fov: 18, width: 1600, height: Math.round(1600 * Math.ceil(hits.length / cols) / cols * 0.98), aa: 1, deflate }); fs.writeFileSync(one('out'), s.png); console.log(`wrote ${one('out')}, left to right:`); for (let i = 0; i < hits.length; i += cols) console.log('  ' + hits.slice(i, i + cols).map(h => h[0]).join(' | ')); return 0; }
+      if (opt.json) { console.log(JSON.stringify(Object.fromEntries(hits.map(([n, l]) => [n, { group: l[0], color: l[1], metallic: l[2], roughness: l[3], ...l[4] }])))); return 0; } const g = {}; for (const [n, l] of hits) (g[l[0]] ??= []).push(n); for (const [k, l] of Object.entries(g)) console.log(`${k.padEnd(10)}${l.join(', ')}`); return 0;
+    }
+    if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
+    if (cmd === 'show') { console.log(read(pos[0])); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
+    if (cmd === 'build') return buildOnce(pos[0]);
+    if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png', p = shoot(m._result, out); say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
+    if (cmd === 'review') { const m = model(read(pos[0]), { render: false, svg: false }); if (!m.ok) return fail(m); const v = review(m._result); say(v, `${v.score}/100  ${v.stats.parts} parts, ${v.stats.materials} materials, ${v.stats.triangles} triangles, ${v.stats.size_m.join(' × ')} m\n${v.notes.map(n => `- ${n.message}\n    try: ${n.try}`).join('\n') || 'No quick fixes left. That is not a verdict on the design: look closer with view --focus <part> --zoom 2'}`); return 0; }
+    if (cmd === 'measure') {
+      const m = model(read(pos[0]), { render: false, svg: false, lint: false }); if (!m.ok) return fail(m); const P = m._result.parts, find = n => P.find(p => p.name === n) || stop(`There is no part called ${n}. Parts: ${P.map(p => p.name).join(', ')}`), fx = v => +v.toPrecision(5), row = p => ({ name: p.name, size: p.bbox.size.map(fx), min: p.bbox.min.map(fx), max: p.bbox.max.map(fx), triangles: p.mesh.idx.length / 3 });
+      if (pos.length < 3) { const L = (pos[1] ? [find(pos[1])] : P).map(row); say(L, L.map(p => `${p.name.padEnd(20)} ${p.size.join(' × ')}   y ${p.min[1]} to ${p.max[1]}   ${p.triangles} triangles`).join('\n')); return 0; }
+      const [a, b] = [find(pos[1]), find(pos[2])], gap = (p, q) => { const T = buildBVH(q.mesh), n = p.mesh.pos.length / 3, st = Math.max(1, Math.floor(n / 4000)); let g = Infinity, deep = 0; for (let i = 0; i < n; i += st) { const v = [p.mesh.pos[i * 3], p.mesh.pos[i * 3 + 1], p.mesh.pos[i * 3 + 2]], d = closestDist(T, v); if (insideMesh(T, v)) deep = Math.max(deep, d); g = Math.min(g, d); } return [g, deep]; }, A = gap(a, b), B = gap(b, a), deep = Math.max(A[1], B[1]), g = deep > 0 ? 0 : Math.min(A[0], B[0]), ca = a.bbox.min.map((v, i) => (v + a.bbox.max[i]) / 2), cb = b.bbox.min.map((v, i) => (v + b.bbox.max[i]) / 2);
+      say({ gap: fx(g), overlap: fx(deep), centre_to_centre: cb.map((v, i) => fx(v - ca[i])) }, `${deep > 1e-6 ? `${a.name} and ${b.name} overlap, up to ${fx(deep)} deep` : g < 1e-6 ? `${a.name} and ${b.name} touch` : `the gap between ${a.name} and ${b.name} is about ${fx(g)}`}\nfrom centre to centre: ${cb.map((v, i) => fx(v - ca[i])).join(', ')}`); return 0;
+    }
+    if (cmd === 'diff') { const [A, B] = [0, 1].map(i => model(read(pos[i]), { render: false, svg: false, lint: false })); for (const m of [A, B]) if (!m.ok) return fail(m); const a = new Map(A.meshes.map(m => [m.name, m])), b = new Map(B.meshes.map(m => [m.name, m])), L = [], s = m => m.bbox.max.map((v, i) => +(v - m.bbox.min[i]).toPrecision(4)).join(' × '); for (const [n, m] of b) if (!a.has(n)) L.push(`+ ${n}  ${s(m)}`); for (const [n, m] of a) if (!b.has(n)) L.push(`- ${n}  ${s(m)}`); for (const [n, m] of b) if (a.has(n)) { const o = a.get(n), mv = m.bbox.min.map((v, i) => +((v + m.bbox.max[i] - o.bbox.min[i] - o.bbox.max[i]) / 2).toPrecision(3)), bits = []; if (s(o) !== s(m)) bits.push(`${s(o)} → ${s(m)}`); if (mv.some(v => Math.abs(v) > 1e-6)) bits.push(`moved ${mv.join(', ')}`); if (o.triangles !== m.triangles) bits.push(`${o.triangles} → ${m.triangles} triangles`); if (bits.length) L.push(`~ ${n}  ${bits.join(';  ')}`); } say(L, L.join('\n') || 'No difference in parts, sizes or places.'); return 0; }
+    if (cmd === 'watch') { const f = pos[0]; if (!f || !fs.existsSync(f)) stop('watch needs a script file.'); let busy = 0, last = ''; const go = () => { let s; try { s = fs.readFileSync(f, 'utf8'); } catch (e) { return; } if (s === last) return; last = s; console.log(`\n${new Date().toTimeString().slice(0, 8)}`); try { buildOnce(f); } catch (e) { console.error(e.message); } }; go(); if (one('once')) return 0; fs.watch(path.dirname(path.resolve(f)), (e, n) => { if (n && n !== path.basename(f)) return; clearTimeout(busy); busy = setTimeout(go, 80); }); console.log('watching for changes; Ctrl+C stops'); return await new Promise(() => {}); }
+  } catch (e) { if (opt.json) console.log(JSON.stringify({ ok: false, error: e.message })); else console.error(e instanceof Stop || /^No part matches/.test(e.message) ? e.message : e.stack); return 1; }
+  console.error(HELP); return 1;
+}

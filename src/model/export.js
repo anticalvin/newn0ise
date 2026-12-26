@@ -2,9 +2,12 @@
 //   renderGeometry()  smooth-shaded vertex data (positions, normals, indices per material) that three.js or a GLB file can take as is
 //   toGLB()           binary glTF 2.0 with named parts and PBR materials
 //   toSTL() toOBJ()   plain geometry for printing and other tools
-import { triCount, vtx, sub, cross, norm, dot, len } from './geom.js';
+import { triCount, vtx, sub, cross, norm, dot, len, bbox } from './geom.js';
+import { hasPattern, bake, faceAxis, longAxis, uvAt } from './surfaces.js';
+import { encodePNG } from './png.js';
+import { decimate, hull, pointsOf } from './solids.js';
 
-const UNIT_M = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
+export const UNIT_M = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254, ft: 0.3048 };
 
 // Per-corner smooth normals: for every triangle corner, the area-weighted average of the neighbouring faces that bend away by less than `crease` degrees.
 // Returns {face: Float64Array(nt*3) unit face normals, corner: Float64Array(nt*9)}. renderGeometry, the sheet renderer and the 3D page all shade from this.
@@ -20,23 +23,25 @@ export function cornerNormals(mesh, crease = 38) {
 }
 
 // Smooth where the surface bends gently, crisp where it creases (angle in degrees).
-export function renderGeometry(mesh, crease = 38) {
+// Give it {materials, unit} and corners on a patterned material also get texture coordinates, one repeat per unit.
+export function renderGeometry(mesh, crease = 38, tex = null) {
   const nt = triCount(mesh), nv = mesh.pos.length / 3, cs = Math.cos(crease * Math.PI / 180), N = new Float64Array(nt * 3), A = new Float64Array(nt);
   for (let t = 0; t < nt; t++) { const c = cross(sub(vtx(mesh, mesh.idx[t * 3 + 1]), vtx(mesh, mesh.idx[t * 3])), sub(vtx(mesh, mesh.idx[t * 3 + 2]), vtx(mesh, mesh.idx[t * 3]))), l = len(c); A[t] = l; if (l > 0) { N[t * 3] = c[0] / l; N[t * 3 + 1] = c[1] / l; N[t * 3 + 2] = c[2] / l; } }
   const around = Array.from({ length: nv }, () => []); for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) around[mesh.idx[t * 3 + k]].push(t);
   const groups = new Map(), pos = [], nor = [], idxByMat = new Map(); let count = 0;
+  const pats = tex ? tex.materials.map(m => hasPattern(m) ? m.pattern : null) : [], textured = tex && mesh.mat.some(i => pats[i]), uv = [], unit = tex ? UNIT_M[tex.unit] || 1 : 1, long = textured ? longAxis(bbox(mesh).size) : 1, G3 = { x: 0, y: 1, z: 2 };
   for (let t = 0; t < nt; t++) {
-    const tri = []; const mt = mesh.mat[t];
+    const tri = []; const mt = mesh.mat[t], pt = pats[mt], ax = pt ? faceAxis([N[t * 3], N[t * 3 + 1], N[t * 3 + 2]]) : 0;
     for (let k = 0; k < 3; k++) {
       const v = mesh.idx[t * 3 + k]; let sx = 0, sy = 0, sz = 0;
       for (const u of around[v]) { if (N[u * 3] * N[t * 3] + N[u * 3 + 1] * N[t * 3 + 1] + N[u * 3 + 2] * N[t * 3 + 2] >= cs) { sx += N[u * 3] * A[u]; sy += N[u * 3 + 1] * A[u]; sz += N[u * 3 + 2] * A[u]; } }
-      const l = Math.hypot(sx, sy, sz) || 1, nx = sx / l, ny = sy / l, nz = sz / l, key = v + ':' + Math.round(nx * 500) + ',' + Math.round(ny * 500) + ',' + Math.round(nz * 500);
-      let id = groups.get(key); if (id == null) { id = count++; groups.set(key, id); pos.push(mesh.pos[v * 3], mesh.pos[v * 3 + 1], mesh.pos[v * 3 + 2]); nor.push(nx, ny, nz); }
+      const l = Math.hypot(sx, sy, sz) || 1, nx = sx / l, ny = sy / l, nz = sz / l, key = v + ':' + Math.round(nx * 500) + ',' + Math.round(ny * 500) + ',' + Math.round(nz * 500) + (pt ? ':' + mt + ':' + ax : '');
+      let id = groups.get(key); if (id == null) { id = count++; groups.set(key, id); pos.push(mesh.pos[v * 3], mesh.pos[v * 3 + 1], mesh.pos[v * 3 + 2]); nor.push(nx, ny, nz); if (textured) { if (pt) { const q = uvAt([mesh.pos[v * 3] * unit, mesh.pos[v * 3 + 1] * unit, mesh.pos[v * 3 + 2] * unit], ax, pt.grain in G3 ? G3[pt.grain] : long); uv.push(q[0] / pt.scale, q[1] / pt.scale); } else uv.push(0, 0); } }
       tri.push(id);
     }
     if (!idxByMat.has(mt)) idxByMat.set(mt, []); idxByMat.get(mt).push(...tri);
   }
-  return { positions: Float32Array.from(pos), normals: Float32Array.from(nor), groups: [...idxByMat].map(([material, idx]) => ({ material, indices: Uint32Array.from(idx) })) };
+  return { positions: Float32Array.from(pos), normals: Float32Array.from(nor), uvs: textured ? Float32Array.from(uv) : null, groups: [...idxByMat].map(([material, idx]) => ({ material, indices: Uint32Array.from(idx) })) };
 }
 
 const pad4 = (n) => (n + 3) & ~3;
@@ -46,16 +51,24 @@ export function toGLB(result, opts = {}) {
   const used = new Map();   // material index -> glTF material index
   const gm = [];
   const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);   // material colours are sRGB; glTF wants linear
-  const matOf = (i) => { if (used.has(i)) return used.get(i); const m = mats[i] || mats[0]; const o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }; if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(lin); if (m.opacity < 1) o.alphaMode = 'BLEND'; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1; };
+  const images = [], textures = [], ext = new Set(), texSize = opts.textures === false ? 0 : Math.max(64, Math.min(2048, opts.textureSize || 512));
+  const tex = (rgb, n, name) => { images.push({ name, mimeType: 'image/png', bufferView: addView(encodePNG(rgb, n, n, opts.deflate)) }); textures.push({ source: images.length - 1, sampler: 0, name }); return { index: textures.length - 1 }; };
+  const matOf = (i) => {
+    if (used.has(i)) return used.get(i); const m = mats[i] || mats[0], o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(lin), m.opacity], metallicFactor: m.metallic, roughnessFactor: m.roughness } }, E = {}, use = (k, v) => { E['KHR_materials_' + k] = v; ext.add('KHR_materials_' + k); };
+    if (m.emissive && m.emissive.some(v => v > 0)) o.emissiveFactor = m.emissive.map(v => lin(Math.min(1, v))); if (m.opacity < 1) o.alphaMode = 'BLEND';
+    if (texSize && hasPattern(m)) { const b = bake(m, texSize), p = o.pbrMetallicRoughness; p.baseColorFactor = [1, 1, 1, m.opacity]; p.baseColorTexture = tex(b.color, texSize, m.name + ' colour'); p.metallicFactor = 1; p.roughnessFactor = 1; p.metallicRoughnessTexture = tex(b.orm, texSize, m.name + ' roughness metal'); if (b.normal) o.normalTexture = tex(b.normal, texSize, m.name + ' normal'); }
+    if (m.coat) use('clearcoat', { clearcoatFactor: m.coat, clearcoatRoughnessFactor: m.coatRoughness || 0 }); if (m.glass) { use('transmission', { transmissionFactor: m.glass }); use('ior', { ior: m.ior || 1.5 }); use('volume', { thicknessFactor: 0.01 }); } if (m.sheen) use('sheen', { sheenColorFactor: m.color.map(v => lin(v) * m.sheen), sheenRoughnessFactor: 0.5 }); if (m.iridescence) use('iridescence', { iridescenceFactor: m.iridescence, iridescenceIor: 1.4, iridescenceThicknessMaximum: 400 });
+    if (Object.keys(E).length) o.extensions = E; gm.push(o); used.set(i, gm.length - 1); return gm.length - 1;
+  };
   const meshOf = new Map();   // mesh object -> glTF mesh index: instances of one definition share their geometry
   const addMesh = (mesh, name) => {
     if (meshOf.has(mesh)) return meshOf.get(mesh);
-    const g = renderGeometry(mesh), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
+    const g = renderGeometry(mesh, 38, texSize ? { materials: mats, unit: result.unit } : null), pos = new Float32Array(g.positions.length); for (let i = 0; i < pos.length; i++) pos[i] = g.positions[i] * scale;
     let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], pos[i + k]); mx[k] = Math.max(mx[k], pos[i + k]); }
     const pv = addView(pos, 34962), nv2 = addView(g.normals, 34962);
     accessors.push({ bufferView: pv, componentType: 5126, count: pos.length / 3, type: 'VEC3', min: mn, max: mx }); const pa = accessors.length - 1;
-    accessors.push({ bufferView: nv2, componentType: 5126, count: g.normals.length / 3, type: 'VEC3' }); const na = accessors.length - 1;
-    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
+    accessors.push({ bufferView: nv2, componentType: 5126, count: g.normals.length / 3, type: 'VEC3' }); const na = accessors.length - 1; let ta = -1; if (g.uvs) { const fl = Float32Array.from(g.uvs, (v, i) => i % 2 ? 1 - v : v); accessors.push({ bufferView: addView(fl, 34962), componentType: 5126, count: fl.length / 2, type: 'VEC2' }); ta = accessors.length - 1; }
+    const prims = g.groups.map(gr => { const iv = addView(gr.indices, 34963); accessors.push({ bufferView: iv, componentType: 5125, count: gr.indices.length, type: 'SCALAR' }); return { attributes: { POSITION: pa, NORMAL: na, ...(ta >= 0 ? { TEXCOORD_0: ta } : {}) }, indices: accessors.length - 1, material: matOf(gr.material), mode: 4 }; });
     meshes.push({ name, primitives: prims }); meshOf.set(mesh, meshes.length - 1); return meshes.length - 1;
   };
   const rnd = x => Math.round(x * 1e9) / 1e9 + 0;
@@ -71,7 +84,9 @@ export function toGLB(result, opts = {}) {
   } else {
     for (const part of result.parts) { nodes.push({ name: part.name, mesh: addMesh(part.mesh, part.name) }); roots.push(nodes.length - 1); }
   }
-  const json = { asset: { version: '2.0', generator: 'n0ise model kit' }, scene: 0, scenes: [{ name: 'model', nodes: roots }], nodes, meshes, materials: gm, accessors, bufferViews: views, buffers: [{ byteLength: bins.reduce((s, b) => s + pad4(b.length), 0) }], extras: { unit: 'm', sourceUnit: result.unit } };
+  // extra nodes for game engines: _LOD1, _LOD2 (fewer triangles) and UCX_ (convex collision), hidden from nothing, named the way Unreal and Unity importers expect
+  for (const part of opts.lods || opts.collision ? result.parts : []) { const n = part.name.replace(/\W+/g, '_'); (opts.lods || []).forEach((k, i) => { nodes.push({ name: `${n}_LOD${i + 1}`, mesh: addMesh(decimate(part.mesh, Math.max(8, Math.round(triCount(part.mesh) * k))), `${n}_LOD${i + 1}`) }); roots.push(nodes.length - 1); }); if (opts.collision) { let h; try { h = hull(pointsOf(part.mesh), part.mesh.mat[0] || 0); } catch (e) { continue; } nodes.push({ name: 'UCX_' + n, mesh: addMesh(decimate(h, 64), 'UCX_' + n) }); roots.push(nodes.length - 1); } }
+  const json = { asset: { version: '2.0', generator: 'n0ise model kit' }, scene: 0, scenes: [{ name: 'model', nodes: roots }], nodes, meshes, materials: gm, ...(images.length ? { images, textures, samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }] } : {}), ...(ext.size ? { extensionsUsed: [...ext] } : {}), accessors, bufferViews: views, buffers: [{ byteLength: bins.reduce((s, b) => s + pad4(b.length), 0) }], extras: { unit: 'm', sourceUnit: result.unit } };
   const jb = new TextEncoder().encode(JSON.stringify(json)), jl = pad4(jb.length), bl = json.buffers[0].byteLength, total = 12 + 8 + jl + 8 + bl, out = new Uint8Array(total), dv = new DataView(out.buffer);
   dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true); dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); out.set(jb, 20); out.fill(0x20, 20 + jb.length, 20 + jl);
   const bo = 20 + jl; dv.setUint32(bo, bl, true); dv.setUint32(bo + 4, 0x004e4942, true); let o = bo + 8; for (const b of bins) { out.set(b, o); o += pad4(b.length); }

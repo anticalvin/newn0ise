@@ -6,6 +6,9 @@ import { evaluate, functionTable } from './eval.js';
 import { formatReport } from './lint.js';
 import { renderSheet, blueprintSVG } from './render.js';
 import { toGLB, toSTL, toOBJ } from './export.js';
+export { photo, photoSheet, VIEWS } from './photo.js';
+export { review } from './review.js';
+export { LOOKS, PATTERNS } from './surfaces.js';
 
 let TABLE = null;
 const table = () => TABLE || (TABLE = new Map(functionTable().map(f => [f.name, f])));

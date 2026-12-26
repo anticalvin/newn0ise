@@ -74,6 +74,15 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `torus(R, r, segs=32, tsegs=16)`: A ring lying flat: R is the ring radius, r the tube radius.
 - `plane(w, d)`: A flat open surface facing up. Give it thickness with solidify().
 - `mesh(name)`: A mesh made elsewhere, such as a p5 sketch that called publishMesh("name", geometry), as a solid you can cut, bevel, move and paint. Its units are metres.
+- `rbox(w, h, d, r, segs=5)`: A box with truly round edges and corners. Quicker and smoother than bevel() for cushions, phones, keys and cases.
+- `capsule(r, h, segs=32)`: A rod with round ends, h tall in all.
+- `superquad(w, h, d, round_v=0.4, round_h=0.4, segs=40)`: Between a box and an ellipsoid. 0.1 is nearly a box, 1 is a sphere, 2 is a diamond: soaps, pebbles, helmets, product bodies.
+- `tube(r, h, wall, segs=48)`: A hollow pipe standing on Y.
+- `wedge(w, h, d)`: A ramp: full height at the back, nothing at the front.
+- `text3d(text, size=1, depth=0.2, weight=0.16, style="round", align="center", tracking=0, leading=1)`: Raised lettering facing the front, centred. size is the capital height, weight the stroke width as a share of it (0.06 fine, 0.16 regular, 0.26 heavy), style round or block. Union it on, or cut it out to engrave. Use \n in the text for a new line.
+- `svg_solid(path, size=1, depth=0.2)`: Give any SVG path depth, holes included: svg_solid("M0 0H10V10H0Z M3 3V7H7V3Z", 1, 0.2). size is the longest side. Take the path from Studio, Illustrator or an icon to turn a logo into a solid.
+- `blob(balls, blend=0.1, detail=none)`: Metaballs: a soft body from [x, y, z, radius] balls that flow into each other. Creatures, clouds, clay, muscles.
+- `implicit(f, w, h, d, detail=none)`: A solid from a formula: inside is where f(x, y, z) is below 0. fn g(x, y, z) = abs(sin(x*360)*cos(y*360) + sin(y*360)*cos(z*360) + sin(z*360)*cos(x*360)) - 0.4 makes a gyroid lattice.
 
 ### Profiles
 
@@ -95,6 +104,12 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `revolve(points, segs=32, angle=360, ring=false, smooth=0)`: Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.
 - `path(bend=0, …points)`: A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.
 - `profile | sweep(path, twist=0)` (pipe): Drag a 2D profile along a path to make a pipe, rail or handle.
+- `hull(…things)`: The tightest skin around shapes or [x, y, z] points, like cling film: hull(sphere(0.2), sphere(0.1) | move(1)) is a smooth arm. Great for limbs, handles, hulls and housings.
+- `surface(f, nu=48, nv=24, wrap_u=false, wrap_v=false)`: A sheet from a function of u and v (0 to 1) that gives [x, y, z]. Wrap both ways for a closed solid; otherwise finish it with solidify(). Shells, petals, springs, horns, roofs.
+- `terrain(f, w, d, nx=60, nz=60, base=0.2)`: Ground from a height function: fn hills(x, z) = noise(x*0.5, z*0.5)*2. A closed block with a flat underside, base thick at its lowest.
+- `thread(r, length, pitch, depth=none, segs=40, left=false)`: A screw thread, outside radius r. Union it to a head for a bolt; cut a slightly larger one for a nut. depth defaults to 0.6 of the pitch.
+- `knurl(r, h, count=32, depth=0.02)`: A cylinder with a diamond grip: dials, knobs, tool handles.
+- `spring(r, wire, height, turns=5, segs=24)`: A coil spring with closed ends.
 
 ### Combine
 
@@ -103,6 +118,9 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `solid | intersect(other)` (pipe): Keep only the part where both solids overlap.
 - `join(…solids)`: Put solids together in one part without merging them (they can overlap). Cheap, and keeps each material.
 - `solid | drill(r, at=none, depth=none, segs=24)` (pipe): Straight holes along Y. Without depth they go all the way through. at=[[x,z], …] picks where (default the centre).
+- `solid | blend(other, radius, detail=none)` (pipe): Merge two shapes with a smooth fillet between them, as if melted together: body | blend(neck, 0.1). radius is the size of the fillet. detail is the grid size: smaller is finer and slower.
+- `solid | blend_cut(tool, radius, detail=none)` (pipe): Cut with a rounded lip instead of a sharp edge: a worn hole, a thumb groove, an eye socket.
+- `blend_all(radius, …solids)`: Blend many shapes into one soft body: blend_all(0.08, torso, head, arm_l, arm_r).
 
 ### Finish
 
@@ -125,8 +143,8 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 
 ### Material
 
-- `solid | mat(name, color=none, metallic=0, roughness=0.6, emit=0, opacity=1)` (pipe): Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A name alone reuses a material made earlier, or pass one made with material().
-- `material(name, color=none, metallic=0, roughness=0.6, emit=0, opacity=1)`: Define a material once, then reuse it: paint(top, wood).
+- `solid | mat(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none)` (pipe): Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. A name used before reuses that material, or pass one made with material().
+- `material(name, color=none, metallic=none, roughness=none, emit=none, opacity=none, look=none, pattern=none, color2=none, scale=none, bump=none, grain=none, coat=none, coat_rough=none, glass=none, ior=none, sheen=none, iridescence=none)`: Define a material once, then reuse it: paint(top, wood). Takes the same options as mat().
 - `solid | paint(faces, material)` (pipe): Colour some faces: paint(top, "wood"). faces: top, bottom, sides, up, down, front, back, left, right, joined with + .
 
 ### Misc
@@ -162,11 +180,15 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `rand(i=0, seed=0)`: A repeatable random number from 0 to 1. Same i and seed always give the same value; use the loop index as i.
 - `noise(x, y=0, z=0, seed=0)`: Smooth value noise from 0 to 1.
 - `linspace(a, b, n)`: n evenly spaced numbers from a to b, inclusive.
+- `get(list, i)`: One item of a list, counting from 0; -1 is the last. get(points, 2).
+- `atan2(y, x)`: The angle in degrees of the direction (x, y).
+- `mod(a, b)`: Remainder that is never negative.
+- `smoothstep(a, b, x)`: 0 below a, 1 above b, and a smooth ramp between.
 
 ### Detail
 
 - `solid | subdivide(levels=1)` (pipe): Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.
-- `solid | refine(edge)` (pipe): Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move.
+- `solid | refine(edge, even=true)` (pipe): Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move. even=false splits only the long edges, which keeps round shapes light.
 - `solid | displace(amount, freq=1, seed=0)` (pipe): Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.
 - `solid | twist(degrees, axis="y")` (pipe): Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.
 - `solid | taper(top, bottom=1, axis="y")` (pipe): Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.
@@ -177,6 +199,13 @@ Each part: size, volume, area, watertight, pieces, holes (genus), wall thickness
 - `solid | grid(nx, nz, dx, dz)` (pipe): A grid of joined copies centred on the origin: windows, tiles, rivets, pillars.
 - `solid | along(n, path, upright=true)` (pipe): n joined copies spaced evenly along a path, turned to follow it: balusters, studs, lamps along a rail.
 - `spline(points, per=8, closed=false)`: A smooth curve through points (every point is kept). Feed it to revolve() for a vase that is round instead of faceted, or to poly() for a smooth outline.
+- `solid | offset(distance, detail=none)` (pipe): Grow the skin outwards evenly, or shrink it with a negative number. Rounds outside corners. Good for cases, gaskets and clearances.
+- `solid | remesh(detail)` (pipe): Rebuild the skin from even triangles about this size, merging overlaps into one closed solid. Do it before displace(), deform() or sculpting.
+- `solid | relax(rounds=3)` (pipe): Smooth bumps out without shrinking the shape.
+- `solid | simplify(keep=0.5)` (pipe): Fewer triangles, same silhouette. keep is the share to leave (0.25) or, above 1, a triangle count (2000).
+- `solid | deform(f)` (pipe): Move every point with your own function: fn wave(x, y, z) = [x, y + sin(x*180)*0.1, z]. refine() or remesh() first so there are points to move.
+- `solid | wire(r=0.02, all=false)` (pipe): Turn the edges of a shape into rods with ball joints: cages, frames, lampshades, trusses. all=true uses every triangle edge.
+- `solid | scatter_on(base, n, seed=0, scale=none, align=true, spin=true, up=none, sink=0)` (pipe): Spread copies evenly over the surface of another shape: rivets, scales, grass, spikes, barnacles. up=0.7 keeps to faces that look up; sink pushes them in; scale=[min, max] varies the size. Build the piece with its base at y = 0.
 
 ### Assemblies
 
