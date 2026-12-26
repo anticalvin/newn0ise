@@ -450,6 +450,7 @@ ${Ns(e.name)} = ${r}${e.color?` | mat("cloth", ${Zi(e.color)})`:""}
 .ms-grid button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .ms-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#15161a}
 .ms-grid span{display:block;padding:4px 6px 6px;font:600 10px var(--lab,monospace);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(pointer:coarse){#panes .ms-q{font-size:16px}}
 .ms-q{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--raise);color:inherit;font:inherit;box-sizing:border-box}
 .ms-col{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:10px;font:600 11px var(--lab,monospace);color:var(--mute)}
 .ms-col input{width:56px;height:36px;border:1px solid var(--line);background:none;border-radius:8px;padding:0}
