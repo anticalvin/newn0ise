@@ -21,9 +21,15 @@ export class Contact {
       if (this.met.has(a.id)) { this.met.set(a.id, T + .8); continue; } this.met.set(a.id, T + .8); if (q.force < .5) continue;
       this.knock(q.nx, q.nz, clamp(q.force * .3, .3, 1.7)); w.a.fx?.play?.('thud', clamp(q.force / 14, .08, .5)); a.gawk = T + 1.6 + (a.seed % 10) * .12; a.face = Math.atan2(dx, dz); const f = q.force;
       if (sit) continue; a.vx = (a.vx || 0) - q.nx * f * .7; a.vz = (a.vz || 0) - q.nz * f * .7; if (a.rig) { const y = a.rig.yaw || 0, c = a.rig.character; c?.push?.(-q.nx * Math.cos(y) + q.nz * Math.sin(y), -q.nx * Math.sin(y) - q.nz * Math.cos(y), clamp(f * .45, .4, 2.6)); }
-      if (f > 4.7) { w.brawl.hurt(a, { dmg: 2, push: f * .8, fell: .55, soft: true, yaw: Math.atan2(-q.nx, -q.nz) }); a.panic = Math.min(a.panic || 0, T + 2.5); }
+      if (f > 4.7) { w.brawl.hurt(a, { dmg: 2, push: f * .8, fell: .55, soft: true, by: 'bump', yaw: Math.atan2(-q.nx, -q.nz) }); a.panic = Math.min(a.panic || 0, T + 2.5); }
     }
   }
   /* palms against the wall you met, coming away as you turn */
   hands() { const h = this.wall; if (!h) return null; const k = h.t / h.dur, at = s => ({ x: h.x + h.sx * s, y: h.y, z: h.z + h.sz * s }); return { w: Math.min(1, k * 7) * (1 - k * k), R: at(.2), L: at(-.2) }; }
+}
+/* how much of the camera's arm is free of people, 0..1: somebody standing in it would fill the screen, so the view comes in past them. Never closer than `least` metres; the arm over their heads is fine */
+export function past(ex, ey, ez, cx, cy, cz, people, least = 1.7) {
+  const dx = cx - ex, dz = cz - ez, L = Math.hypot(dx, dz), D = Math.hypot(L, cy - ey); let g = 1; if (L < .6) return 1;
+  for (const p of people) { const x = p.x - ex, z = p.z - ez, f = (x * dx + z * dz) / (L * L); if (f * L < .7 || f * L > L + .5) continue; if (Math.abs(x * dz - z * dx) / L > .46 || ey + (cy - ey) * Math.min(1, f) > p.y + 1.95) continue; g = Math.min(g, f - .62 / L); }
+  return g >= 1 ? 1 : Math.max(Math.min(1, least / D), g);
 }

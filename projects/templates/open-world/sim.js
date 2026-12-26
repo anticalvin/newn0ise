@@ -278,7 +278,7 @@ export class Sim {
         if(p.hitT>T || p.down>T || p.gone)continue;
         const sp=impact(c,p,this.origin);
         if(sp<2.5 || (this.actorFloor && Math.abs(this.actorFloor(c)-this.actorFloor(p))>1.65))continue;
-        respond(p,sp,c.yaw,T,brawl);c.stopT=T+1.2;c.v=0;
+        respond(p,sp,c.yaw,T,brawl,'traffic');c.stopT=T+1.2;c.v=0;
         this.events.emit('crash', p.x, p.z, { strength: Math.min(1, 0.4 + sp / 20), radius: 45, ttl: 30, by: 'traffic' });break;
       }
     }
