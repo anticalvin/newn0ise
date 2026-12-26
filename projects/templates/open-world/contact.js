@@ -33,3 +33,10 @@ export function past(ex, ey, ez, cx, cy, cz, people, least = 1.7) {
   for (const p of people) { const x = p.x - ex, z = p.z - ez, f = (x * dx + z * dz) / (L * L); if (f * L < .7 || f * L > L + .5) continue; if (Math.abs(x * dz - z * dx) / L > .46 || ey + (cy - ey) * Math.min(1, f) > p.y + 1.95) continue; g = Math.min(g, f - .62 / L); }
   return g >= 1 ? 1 : Math.max(Math.min(1, least / D), g);
 }
+
+/* No room behind you: how much further up the camera goes, so that it looks over your head and down the alley and not at the plaster. free(pitch): how long the boom can be at that pitch; was: how much it is raised now */
+export const raised = (dist, up) => dist + (Math.min(dist, 1.8) - dist) * Math.min(1, up);
+export function overhead(free, pitch, dist, was = 0) {
+  if (pitch < -.12 || free(pitch) >= Math.min(dist, 1.9 + (was > .05 ? .5 : 0))) return 0; let best = .5, up = 0;
+  for (const a of [.35, .6, .85, 1.1]) { const p = Math.min(1.25, Math.max(.1, pitch) + a), k = free(p) / raised(dist, p - pitch); if (k > .93) return p - pitch; if (k > best) { best = k; up = p - pitch; } } return up;
+}

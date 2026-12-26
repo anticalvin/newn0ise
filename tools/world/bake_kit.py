@@ -97,6 +97,18 @@ USE = {
   '266': ['06_cream_timber_shop', '07_russet_book_shop', '08_navy_memento_shop', '09_iron_public_bench', '10_shaded_visitor_stand', '11_glazed_display_case', '14_public_story_board', '16_street_lantern', '20_cafe_table_group'],
   '267': ['01-shade-cloth-shelter', '02-shade-rib-market-bay', '03-shade-timber-pergola', '04-market-stock-table', '07-orange-produce-crate', '08-tomato-produce-crate', '09-green-produce-crate', '10-onion-produce-crate', '11-public-cooking-display', '12-streetwear-display-rack', '13-pavement-sign-stand', '16-concrete-stoop-bench', '21-public-refuse-bin', '24-formal-trade-kiosk', '25-commercial-glazed-frontage', '26-bricky-service-frontage'],
   '268': ['01_thatched_visitor_pavilion', '02_booking_counter', '03_interpretation_panel', '04_public_timber_bench', '13_terracotta_cycad_planter', '15_open_visitor_service_kiosk', '16_shaded_service_awning', '17_tea_garden_table_set', '18_public_slatted_bin', '22_trail_wayfinding_post', '24_raised_fern_bed', '25_clivia_border_planter', '29_garden_path_lantern'],
+  # street trade, taxi ranks, signs and six regions of their own (waves 35 and 36)
+  '275': ['28-produce-trestle-table', '29-stacked-market-sacks', '27-butcher-chilled-display', '20-red-two-wheel-hand-trolley', '30-painted-fresh-produce-a-frame', '10-stacked-produce-cartons', '23-black-plastic-stool', '24-green-plastic-stool', '33-market-lane-corner-halal-produce-shop', '34-bayway-packed-snack-kiosk'],
+  '276': ['02-draped-vendor-table', '06-blue-treat-tub', '07-biscuit-display-tray', '12-blue-vendor-stool', '14-vented-produce-crate', '15-violet-teal-parasol', '16-hand-lettered-menu-stand', '17-open-a-board', '19-insulated-vendor-cooler', '28-stocked-small-counter', '29-compact-roadside-container-shop', '32-hero-quick-stop-container', '33-hero-blue-cash-store'],
+  '278': ['01-taxi-bay-gabled-roof', '03-taxi-bay-terminal-roof', '05-numbered-bay-city', '06-numbered-bay-north', '07-numbered-bay-east', '13-city-centre-direction-sign', '14-clinic-direction-sign', '21-closed-luggage-trailer', '22-weathered-utility-trailer', '23-rank-queue-bench', '24-yellow-banded-bollard', '26-public-litter-bin', '28-queue-here-post', '30-departures-information-board'],
+  '280': ['17-cardboard-open-box', '18-collapsed-carton', '22-tied-black-refuse-sack', '23-tied-grey-refuse-sack', '29-litter-pair-sack-and-box', '30-small-street-litter-cluster', '31-mixed-roadside-refuse-pile', '38-worn-broken-wood-crate'],
+  '281': ['06-folding-repair-shop-a-frame', '08-heavy-footed-photo-copy-board', '09-pavement-lunch-sign'],
+  '282': ['01-forest-slat-bench', '02-open-picnic-table', '04-slat-planter-with-leaf-sculpture', '06-pitched-forest-pavilion', '07-craft-market-kiosk', '08-nursery-hatch-kiosk', '13-market-canopy-display', '15-botanical-interpretation-board', '16-timber-slatted-litter-bin', '18-stocked-craft-shelf', '23-nursery-seedling-trio', '24-nature-wayfinding-post', '26-folding-market-chalkboard'],
+  '283': ['07_feather_studio_shop', '08_eggshell_gift_shop', '09_local_deli_shop', '10_festival_craft_stall', '12_egg_display_rack', '18_sandstone_timber_bench', '19_terracotta_aloe', '21_art_event_a_frame', '24_craft_table_merchandise'],
+  '284': ['15_mohair_market_table', '16_wool_basket', '17_street_bench', '18_agave_pot', '20_heritage_lantern'],
+  '285': ['06-cafe-kiosk', '07-key-service-kiosk', '08-flowers-kiosk', '09-brick-and-timber-bench', '12-outdoor-chess-table', '13-game-seat', '16-community-book-rack', '20-local-produce-table', '23-split-refuse-station', '24-lantern-post', '26-shrub-planter'],
+  '286': ['01-student-print-copy-shop', '02-secondhand-book-stoop', '03-campus-coffee-counter', '04-town-mending-service', '08-rolling-book-stall', '10-campus-event-noticeboard', '12-highveld-timber-stone-bench', '14-public-three-loop-cycle-rack', '19-study-cafe-patio-set', '22-timber-study-pergola'],
+  '287': ['03_slatted_sun_shelter', '05_masonry_bench', '06_family_picnic_table', '08_river_walk_sign', '09_fresh_grape_crate', '10_stocked_produce_counter', '12_river_pantry_shop', '14_recreational_canoe', '15_canoe_display_rack', '18_artisan_pottery_stall', '19_vine_overhead_pergola', '23_street_slat_bin', '24_cooled_walkway_lamp', '26_ceramic_display_pair'],
 }
 # fronts that came as a flat face: [front, name of the shop, half width, height, back of the face, depth, walls]
 FRONTS = [('01_brick_stoep_grocer', 'stoep.grocer', 2.12, 3.42, -.18, 4.6, (.3, .1, .06)), ('02_brick_stoep_tailor', 'stoep.tailor', 2.12, 3.42, -.18, 4.6, (.3, .1, .06)), ('03_brick_stoep_cafe', 'stoep.cafe', 2.12, 3.42, -.18, 4.6, (.3, .1, .06)), ('04_brick_stoep_books', 'stoep.books', 2.12, 3.42, -.18, 4.6, (.3, .1, .06)),
@@ -113,7 +125,8 @@ OPEN |= WHOLE
 SETS = {'WH21-fictional-brick-industrial-loft-complete-exterior', '15_terrace_cutaway_hero', 'jozi-office-hero-cutaway', 'salt_and_silt_hero', '14_full_derelict_motel', '13-hero-faded-cinema-streetfront'}   # broken places you walk about in
 OPEN |= SETS
 HOUSE = set()   # whole buildings: walls worked out from their shape, and a finer look from far off
-LEAN = {'246', '251', '252', '253', '254', '255', '256', '257', '263', '264', '265', '266', '267', '268', '228', '229', '230', '232', '234', '235', '237', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
+SHOPS = {'33-market-lane-corner-halal-produce-shop', '34-bayway-packed-snack-kiosk', '29-compact-roadside-container-shop', '31-hero-sidewalk-sweets', '32-hero-quick-stop-container', '33-hero-blue-cash-store', '07_feather_studio_shop', '08_eggshell_gift_shop', '09_local_deli_shop', '12_river_pantry_shop', '01-student-print-copy-shop', '02-secondhand-book-stoop', '03-campus-coffee-counter', '04-town-mending-service'}   # small stocked shops: kept finer than a bench
+LEAN = {'275', '276', '278', '280', '281', '282', '283', '284', '285', '286', '287', '246', '251', '252', '253', '254', '255', '256', '257', '263', '264', '265', '266', '267', '268', '228', '229', '230', '232', '234', '235', '237', '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '48', '49', '50', '56', '57', '58', '59', '60', '61', '62', '63', '64', '66', '68', '69', '70', '71', '72', '73', '74', '78'}
 KIND = {5120: ('b', 1), 5121: ('B', 1), 5122: ('h', 2), 5123: ('H', 2), 5125: ('I', 4), 5126: ('f', 4)}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 
@@ -232,10 +245,10 @@ def main():
                 if yard and m not in YARD: continue
                 if not n.endswith('.glb') or m in SKIP or m in models or (want and m not in want): continue
                 g = weld(*flat(*glb(Z.read(n)))); size = float((g[0].max(0) - g[0].min(0)).max())
-                for d in (260, 180, 130, 90):   # a shop front with thousands of small goods on its shelves: keep the look, lose the hidden parts
-                    if len(g[3]) <= 21000 or yard and no in GROWN: break
+                for d in (520, 430, 360, 300, 260, 220) if m in SHOPS else (260, 180, 130, 90):   # a shop front with thousands of small goods on its shelves: keep the look, lose the hidden parts
+                    if len(g[3]) <= (36000 if m in SHOPS else 21000) or yard and no in GROWN: break
                     g = simple(*g, size / d) or g
-                if no in LEAN and m not in OPEN:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
+                if no in LEAN and m not in OPEN and m not in SHOPS:   # small street furniture drawn hundreds of times: a rope coil does not need seven thousand triangles
                     most = 2600 if size > 4 else 1300 if size > 1.6 else 800; full = g
                     for d in (110, 80, 60, 46, 34, 26):
                         if len(g[3]) <= most * 3: break
@@ -256,7 +269,7 @@ def main():
                     for d in (320, 260, 210, 170, 140):   # brick courses and shelves of books nobody sees from the street
                         if len(g[3]) <= 21000: break
                         g = simple(*full, size / d) or g
-                if no in ('79', '80') and size > 7 or m in OPEN or no in CIVIC: HOUSE.add(m)
+                if no in ('79', '80') and size > 7 or m in OPEN or m in SHOPS or no in CIVIC: HOUSE.add(m)
                 models[m] = g
     gone = YARD - set(models)
     if gone: raise SystemExit('not in the packs: ' + ' '.join(sorted(gone)))
