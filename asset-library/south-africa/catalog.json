@@ -44388,9 +44388,1275 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "210-false-bay-resort",
+      "file": "packs/210-false-bay-resort.zip",
+      "source": "210-false-bay-resort.zip",
+      "description": "False Bay terraced resort and family coastal picnic art",
+      "validation": "32 exact native, 108/108 actual probes; 27 strict and 5 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 862315,
+      "sha256": "e220ab6838b14ac52d127d4c6788dd2fd076c22fe7964b53d73bc63c00e1116b",
+      "files": 146,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW01-low-limestone-coastal-cliff-skirt-module.glb",
+          "sha256": "21d3513502976fd482f680b6b5d0a1f1d036bcceb9ff959ee21c6fd90826cb9e",
+          "bytes": 25116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW02-limestone-terraced-lawn-retaining-edge.glb",
+          "sha256": "0f0a47c6ed5f17d2a7e78c368a0f2a88c4159ea7e32626b4606128c08360d1e7",
+          "bytes": 20536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW03-return-corner-coastal-lawn-retaining-wall.glb",
+          "sha256": "61e74cbe276270083d0203d57127c1e829d8003947df2721bc4ba5a0a720833e",
+          "bytes": 28456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW04-wide-resort-terrace-lawn-stair.glb",
+          "sha256": "0343a99a9334601c6f68324ac702a09b058060fcbe894ec88fb816b8767694f1",
+          "bytes": 5376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW05-long-low-coastal-path-ramp-visual.glb",
+          "sha256": "1b24e1e5dee91b12cdb7f359f333fc9ab6bdf99cf146215c14631435f33b0ba7",
+          "bytes": 15576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW06-paved-path-with-sand-edge-join-module.glb",
+          "sha256": "8c43fe1387ec287b1279df5ca91b876392b7ca693f08dd52f5e0f35e97151408",
+          "bytes": 4656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW07-flush-decorative-resort-path-drainage-grate.glb",
+          "sha256": "23b72626a12b02c9264fcbc48cc78866fce67896455556019b7603b1dfc6257f",
+          "bytes": 11524,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW08-low-limestone-seat-integrated-terrace-edge.glb",
+          "sha256": "e99d36d7ff4f910ae3b79f8a2b5cbb0970690c406022a64cba6cb80b9d5eed39",
+          "bytes": 8660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW09-coastal-windbreak-masonry-heavy-return.glb",
+          "sha256": "a712ae63e24acbfa41e0836baa8966c06b9114edf6bdc49aec6c8bfca79170a5",
+          "bytes": 34220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW10-low-strandveld-style-coastal-shrub-strip.glb",
+          "sha256": "64586ba91d91fbdcea729f7744fdb17d5b0aeaa1c5287e8c832b5fc58510589d",
+          "bytes": 255980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW11-weathered-small-limestone-pebble-garden.glb",
+          "sha256": "6dcb82b2223fe1dc0394bdafdcea2c96eab99fbfbf0091896b8a373589a9fa2b",
+          "bytes": 60140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW12-lawn-edge-salt-tolerant-groundcover-island.glb",
+          "sha256": "3a5f50280506fa8c990df8eefd8720ea051bc6d48a387d78da76cd5c7b69c645",
+          "bytes": 162032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW13-low-roof-family-limestone-picnic-shelter.glb",
+          "sha256": "03e70f3a6b8e1d6810bce835964a4ac0c392c7ee935f4c98cd2b48ece3fe248c",
+          "bytes": 11912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW14-wind-sheltered-double-picnic-pavilion-bay.glb",
+          "sha256": "542e6fb84eeb4dec16cfd7dc2260bf53c854f1adc95e4a7e79e516995274d3cd",
+          "bytes": 13352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW15-cast-stone-and-timber-public-picnic-table.glb",
+          "sha256": "861dfe66dbfecfdfbda92fb4f0ce28048f6ac300c48ce0235be1d13e5b3d0488",
+          "bytes": 10092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW16-end-clear-public-picnic-table-visual.glb",
+          "sha256": "6a851e7d4012b72cd52511cee9837b8eedf5901437d9bd6b61372dd3e112f955",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW17-limestone-public-braai-static-prop.glb",
+          "sha256": "24f586815372a98a85a2e053a367801a0cb3015b494cbb2fd2c730ab352acf57",
+          "bytes": 9392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW18-shared-public-braai-counter-and-seating-bay.glb",
+          "sha256": "e6ab4a155981759b95846f060d956f33f95b91346eaa4083c8fcfd3095b4ffbb",
+          "bytes": 14064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW19-backed-windward-timber-seat-limestone-supports.glb",
+          "sha256": "9ea28c95941f6413e74e00b842522c84c8a95caf6d00d1e0c541c749c65bdce0",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW20-low-family-lawn-pause-seats-paired.glb",
+          "sha256": "f41d06b4c8ea23e5cce670d5fefc66cf4667dccb7a4f895ea2c0748f6d35578d",
+          "bytes": 5372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW21-public-pavilion-open-towel-airing-rail.glb",
+          "sha256": "2e0691f2194e25129ea311a0bf59933f623843d63058dfe11bb58a78d6b41fae",
+          "bytes": 6852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW22-resort-kiosk-open-public-service-counter.glb",
+          "sha256": "f53e3f3415f293d3c314c694775f6a30d9564366fbe8324a244b917efdd209f4",
+          "bytes": 6496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW23-shaded-bathing-pavilion-open-entry-frame.glb",
+          "sha256": "a2b34db607e5293c9b0ed414eb1fa4f1e1cf9fe4eba9e27a54cee8c772145feb",
+          "bytes": 4688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW24-coastal-resort-fictional-pictogram-notice-stand.glb",
+          "sha256": "81fd6fe6ec6d90cdd2e88ffe49fdb9d4d2093a84f659c525dab2c5da728c0088",
+          "bytes": 7936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW25-twin-weatherproof-public-sorting-receptacles.glb",
+          "sha256": "26fdd73ea1e41e5d9ec536d33811b831f83718fafbfe0ead6762cc0c36683b3e",
+          "bytes": 5776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW26-naturalistic-tidal-rocky-coping-section.glb",
+          "sha256": "94664c055e35e7554222689c8560f0362ccdeceeb5101f8e1daab8e13a876b44",
+          "bytes": 25676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW27-shallow-tidal-rock-basin-static-study-module.glb",
+          "sha256": "162944d7ecdcb14bc0eed76a8ca41b79e456d7d7ea61dbfee677ef848809c57e",
+          "bytes": 5432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW28-sand-worn-boardwalk-path-section.glb",
+          "sha256": "f21146ba2b1ace065a6cfe9eb0bd1fc126fe6110c4fb618398f62fd4ce0e9556",
+          "bytes": 5724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW29-coastal-rinse-side-waiting-pedestal-visual.glb",
+          "sha256": "2772938a4490ec0da6c3e542dba4455795e674a89f94e59189205f55087733e5",
+          "bytes": 5788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW30-low-public-dune-edge-visual-route-posts.glb",
+          "sha256": "3565dd79522597c439492bee2503df4c4b2329618aaa9c80cafe1c92f7fc80bd",
+          "bytes": 9720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW31-false-bay-terraced-lawns-family-picnic-study.glb",
+          "sha256": "4d167aad43b2b90e75a17727da4dced2445d3f2821ada9b90bf8a888dbc387df",
+          "bytes": 272992,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-monwabisi-resort/models/MW32-false-bay-fictional-tidal-frontage-and-dry-promenade-study.glb",
+          "sha256": "faa1eb1fca9726a5ab33b7697849f610daab22fafbe336780db97d0a6ef1c40c",
+          "bytes": 166120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "211-cape-discovery-learning",
+      "file": "packs/211-cape-discovery-learning.zip",
+      "source": "211-cape-discovery-learning.zip",
+      "description": "Cape public learning and original visual exhibits",
+      "validation": "33 exact native, 114/114 actual probes; 24 strict and 9 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1254504,
+      "sha256": "fdb377ecaac025b3f648ba2c126f2ce7a1dd94c8c294ad960c4efa343bb37881",
+      "files": 152,
+      "glbCount": 33,
+      "glbs": [
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD01-discovery-hall.glb",
+          "sha256": "18d672ca0177db69e13632cc3518e167d115864479e435bfdd7d9d512368e2c9",
+          "bytes": 714084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD02-land-learning-room.glb",
+          "sha256": "25b7ae64577a705400f8c618cc9e98cd02be7e11e6fff04982aa4734b0cf45e1",
+          "bytes": 403444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD03-motion.glb",
+          "sha256": "abaf88b023b5f76de22ae3ed7c5dc55fa4f8f0e68de6615f9383779bf5bc30c4",
+          "bytes": 96812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD04-balance.glb",
+          "sha256": "90d2eff3ade92e36fc8df1aaf856ad600b21e4a2ead3f4cdb7ebbca99f54b4c7",
+          "bytes": 66832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD05-pendulum.glb",
+          "sha256": "12f5f122f3eddf2a0c198d04d6e1e3f2ca80eb99e37949ff41b2edd7a1fa09db",
+          "bytes": 81592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD06-colour.glb",
+          "sha256": "0e92206264ae1f20493cd35fcc1b053e0a990f1dfe6ff0fae9e8ed4493d36663",
+          "bytes": 66836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD07-wave.glb",
+          "sha256": "dfa82332e3e72b1f4ec56c868a3c19d5dcbf48edc3411af09d849877b8a18b34",
+          "bytes": 109220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD08-rings.glb",
+          "sha256": "7921f5860fb75b152702abd6ffce6e96f037166dceabd87d5bd6bd30c6f34e22",
+          "bytes": 133060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD09-patterns.glb",
+          "sha256": "5d06bb7fa95e57e794deecf8038dd73da4621976c9c17212e846f4871cfe5dc5",
+          "bytes": 73196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD10-land.glb",
+          "sha256": "6e6be5d003aac1b634132b1eacc849c142714a806af656e63b09319054dc3dfd",
+          "bytes": 44716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD11-water.glb",
+          "sha256": "bf9078beaacdf6a640868d5b8c86c3b0063dec89ddb19549781625190284b38a",
+          "bytes": 65564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD12-rock-layers.glb",
+          "sha256": "53cf43c4f3857d65e7bd5b1bb3afb3d3ed14c624360a04e5907b1a93fb9055e2",
+          "bytes": 52280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD13-touch.glb",
+          "sha256": "56ac6f709208320b3cb95761630341f90f9445d27c133b05aa1c24799329144d",
+          "bytes": 60948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD14-block-table.glb",
+          "sha256": "15803de19c59dbf5c2473dfb71ef20bd86a56cb91f53ce79d6e592f4d078b67f",
+          "bytes": 12668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD15-volunteer-desk.glb",
+          "sha256": "bbdf0decff9e1b325e9bd357fb9a0613e61d9658d9640d8a8090fb45810526ed",
+          "bytes": 33204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD16-visitor-info.glb",
+          "sha256": "ec4d3a7266f1e37f05d7154150162b85956db912c3517234fd35256ae186b1a4",
+          "bytes": 45808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD17-learning-bench.glb",
+          "sha256": "1800f0addd690b2e3f38c4e3848bd1e3a5680bb4476677e87780acaa4981809b",
+          "bytes": 4320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD18-round-stool.glb",
+          "sha256": "4b12c871b37d0ab4fa1379474f128f2d1179bbae1059882ac2056ad7ba1f3b23",
+          "bytes": 9368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD19-shape-tray.glb",
+          "sha256": "a14cbc0b4fd6f45146e848a24469b3e0741674af7b44c39eb4eeeb3a8e5f7784",
+          "bytes": 5072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD20-stack-disc.glb",
+          "sha256": "c92662aeb5007a55571e5a25b72a8872c829cad8ec57c292070b0b8954aec9e6",
+          "bytes": 7940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD21-triangle-forms.glb",
+          "sha256": "da9badee53b92ea5c41c32292663928e39671d55fca12d28b6cc1f7c7b945e9d",
+          "bytes": 5396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD22-ring-samples.glb",
+          "sha256": "4f1b39367acc340c0317af7858baf568d014c10784474d78825766316a06d3a8",
+          "bytes": 65140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD23-mosaic-grid.glb",
+          "sha256": "ae05d0bad1eb51644c28ece1810c29b0de84fd0fa428594f905dac08027930d4",
+          "bytes": 37868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD24-stone-samples.glb",
+          "sha256": "1fd06227c2204895e13bf893a58185a7aa5b29fd1fae34d98f4780cfeec3137a",
+          "bytes": 11660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD25-leaf-model-tray.glb",
+          "sha256": "c07d629ab5ae485b3670375b5d1971e39fa5d775575f82c4e62f12ce72bf4cd3",
+          "bytes": 17544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD26-spiral-model.glb",
+          "sha256": "a5ffef69313695c3e1e906d07bde4f88068bc8df94db0f14b58533678ebf6ddf",
+          "bytes": 31192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD27-nature-placard.glb",
+          "sha256": "72854ce5798907bde0d1880d9f935bc64a48e748eadb453b26abde8afd9b88cf",
+          "bytes": 54744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD28-visit-placard.glb",
+          "sha256": "a4d000636c8d267c1a966f9684e35ec2d928c6eed504188a8f42f0751a1534d9",
+          "bytes": 27016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD29-volunteer-notes.glb",
+          "sha256": "913f0a4c435aeba7b62dfddf575b8e6058fa7fd35def7dda51fe97bcafeaf3c8",
+          "bytes": 8176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD30-kid-worktable.glb",
+          "sha256": "e2f5ecea59fcb3bb278392110cbd0aa8f14b3e9599ad32f9de32b01d56db3e2b",
+          "bytes": 10136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD31-materials-rack.glb",
+          "sha256": "c48c9eca25eb685ac8ec595b31fab90289fed9d11912130a3ee7830eb49e8a1d",
+          "bytes": 9072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD32-colour-swatches.glb",
+          "sha256": "69cc9e32d0ae81b3d4ec1a2adc836e830545d06b21b4ee7243a1b6376217a677",
+          "bytes": 9436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-cape-discovery-culture/models/CD33-abstract-world.glb",
+          "sha256": "9cfa1943b6e7a24a95063bf8832f62126cb2d5a20d437b37aa0ca4edf0ab01bc",
+          "bytes": 21032,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "212-jozi-learning-opportunity",
+      "file": "packs/212-jozi-learning-opportunity.zip",
+      "source": "212-jozi-learning-opportunity.zip",
+      "description": "Jozi public study, digital learning and opportunity centre art",
+      "validation": "32 exact native, 136/136 actual probes; 22 strict and 10 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1165379,
+      "sha256": "9c85ccf59d67efefae1cbd5b411ee645090d0b0b0f8b0cb4217eea61f5586c26",
+      "files": 146,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO01-returns-book-stack.glb",
+          "sha256": "82770ee2b68af32494dfb2e24d9d6be569d3f8d8bb82d8b6fc20663629562c93",
+          "bytes": 16248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO02-study-volume-row-open-gap.glb",
+          "sha256": "15ee5eba27bfb60e3c146b12340f6bf549fd8c5847e3d319967adc7c338cb817",
+          "bytes": 33160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO03-study-volume-row-full.glb",
+          "sha256": "627a96f9a13f04e9eb1ce2d794e209a5d886cfbf3cb2f03afedccb411ebd53d4",
+          "bytes": 42912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO04-mixed-reference-shelf-blue.glb",
+          "sha256": "5bab9264f9b603ac9d2b60a6b43d1103c9e4a3d94010b57749462feb34b49d21",
+          "bytes": 126880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO05-mixed-reference-shelf-gap.glb",
+          "sha256": "fac7f5b95ce6938ea2ce7c6ca1545b52552d04c538bbefe86a62ab60eadefa1f",
+          "bytes": 118236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO06-low-reading-pick-bay.glb",
+          "sha256": "8fb40626a17e49e39fcacc96eede6c00a11025c670df304b122c30dfcf78b93c",
+          "bytes": 118960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO07-public-seat-blue.glb",
+          "sha256": "0ef37756c24dcf53691c4b35c4920468f5bc9cd1f35eeadfa5b4412aeeb2432b",
+          "bytes": 7200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO08-public-seat-gold.glb",
+          "sha256": "3ebe40a608995e58a92375ac09d9bd06f6debc5faae33edac1c668818969276a",
+          "bytes": 10084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO09-public-task-chair-turquoise.glb",
+          "sha256": "960799570f81c88ae1ef9a838b15ccc8c9fdbf93dba953ced7f857c71f86a94d",
+          "bytes": 36144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO10-public-waiting-seat.glb",
+          "sha256": "dee991b869ca5a53b980d68dd941f20ac1ddf20818479102b214ff99cdad532d",
+          "bytes": 7172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO11-paired-study-worktop.glb",
+          "sha256": "0c0c61a44712aae4ac02324785e76669d45fcc561387938a8790c9cb49bb2dc1",
+          "bytes": 8656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO12-study-bay-occupied-layout.glb",
+          "sha256": "017daea63090d70630782a4ae1927aeed4c358686956115ab4aaf5a23c9c51f0",
+          "bytes": 18404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO13-public-digital-study-bay.glb",
+          "sha256": "290b1fcd29a0a3fa5820c1d39aa290efaf3cb345a8c4a9f9a161e22fe514f9c1",
+          "bytes": 52900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO14-public-career-lookup-bay.glb",
+          "sha256": "7ea3353a39d57b5f65b32643247f10acb41a7ae8f6624ef3fe883a23239c3d2e",
+          "bytes": 53248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO15-paired-computer-opportunity-desk.glb",
+          "sha256": "fb3b0ee5f2527df32f4ac6da95e65dc19ba3515bf574e4518db21793712de669",
+          "bytes": 102108,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO16-walk-in-information-desk.glb",
+          "sha256": "0e1018cc7db0dd4d62b530da4f3bab62d432fe60316bced3cc3a94b64a01bd52",
+          "bytes": 38944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO17-open-consultation-table.glb",
+          "sha256": "67ca09ae5ff7d16211abc2f66312c31c697cfd8953cd6651cb2d90ac79d38b45",
+          "bytes": 26324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO18-signup-workshop-wallboard.glb",
+          "sha256": "242e71ff6533fd63b95f894549d2a7e18c37d07ee18f1e74a9b56c45f05ff0e1",
+          "bytes": 90788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO19-learning-notice-wallboard.glb",
+          "sha256": "d42495c8b8764d6f932de88994c85bec9b66e442b8decdbb5b9669c5274d836b",
+          "bytes": 60900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO20-job-notice-wallboard.glb",
+          "sha256": "5e6d1b1243bd48d131b010529a251624fb15798656686a3a30b49d0037889d66",
+          "bytes": 61272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO21-meeting-schedule-wallboard.glb",
+          "sha256": "9261d5f80f5fe0b7eb481eb4b42c49c0a2c8d85248afb21aa7afe6f24bf0feae",
+          "bytes": 49752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO22-study-zone-stand.glb",
+          "sha256": "5c6d728bf2d6d08d11dcdd6841e1986d72febb04f93ada5b7f48a284842f5231",
+          "bytes": 39624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO23-returns-zone-stand.glb",
+          "sha256": "ae00e93add1a4af2cbcf526055ac79a844fb389ca8add77566f95b6ee473eac1",
+          "bytes": 51860,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO24-workshop-zone-stand.glb",
+          "sha256": "059f7aa332c61ac86581e0334f943f9c63c8c29b7b9b0245ab33ec02d8275f11",
+          "bytes": 42508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO25-open-return-sorting-cart.glb",
+          "sha256": "7381a5e451cde1330686e9397549859e8e8ec81a46931c4aab08f10816d46520",
+          "bytes": 43212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO26-return-counter-slot-visual.glb",
+          "sha256": "540397f3e50a7682e00aa12abe2add5c6b102ba17044ce01678f065ab4a13049",
+          "bytes": 52960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO27-public-bag-day-shelf.glb",
+          "sha256": "62770bc7663e00d59ae68c7dcdf71d5290bda29e0a059ee7b8dd478c89f20ac5",
+          "bytes": 11892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO28-water-refill-visual.glb",
+          "sha256": "d33d6eb3abf38742c3c7b1e1961095b63009745fffda34c309055ec9ac649b08",
+          "bytes": 7824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO29-wide-entrance-ramp.glb",
+          "sha256": "bb5b36fbdc99a88daaab49251459d3287f018b3d3abfe29ab408d2d502979e38",
+          "bytes": 3588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO30-public-learning-portal.glb",
+          "sha256": "011d158767a0a2a1cb787c57be989dd738344264bf47a97722b8525377c889b4",
+          "bytes": 3200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO31-jozi-library-study-room.glb",
+          "sha256": "00999c5f527e552d73f2b2bc5ccf0889757f0129d058f6a2352574204acfddc8",
+          "bytes": 832768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-library-opportunity/models/LO32-jozi-community-opportunity-room.glb",
+          "sha256": "81fffcc64d9f46aedb8d83cae882688a67f2c02b4fae034f70cc22328f0efa6c",
+          "bytes": 501060,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "213-jozi-maker-rooftop",
+      "file": "packs/213-jozi-maker-rooftop.zip",
+      "source": "213-jozi-maker-rooftop.zip",
+      "description": "Jozi lawful maker fair and rooftop social garden models",
+      "validation": "34 exact native, 348/348 actual probes; 26 strict and 8 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2478651,
+      "sha256": "83ba90400f5301070744e5f03a15fdab234b97773c7e9c4de44464f2e42657f9",
+      "files": 167,
+      "glbCount": 34,
+      "glbs": [
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR01-maker-fair-folding-table-canvas-skirting.glb",
+          "sha256": "94bbe958460d62ce0f70efd6e9d46c8f3f55eaf59aac5cc4348b4ddc4e50da56",
+          "bytes": 11272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR02-pop-up-maker-booth-weighted-frame-and-canopy.glb",
+          "sha256": "efd1448efe67ac3991912fa9ee7d08e318deb7a8aef265728d250053877287a5",
+          "bytes": 12152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR03-open-reversible-shade-two-tone-maker-frame.glb",
+          "sha256": "fd786814ebb3464314d3d2fdf5a87142b5dbe4cf56bf1f3b2097ff755f717256",
+          "bytes": 12872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR04-portable-woven-accessories-rail-and-shelf.glb",
+          "sha256": "ee41b391059d12ce669c56eb59b85d12da1c5a40d98582a9f9fcd663779df13c",
+          "bytes": 48284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR05-countertop-maker-price-and-craft-story-boards.glb",
+          "sha256": "eb289ad191dd7d60fcefeabddae186be829605e00230d65386a1aee79b6177a8",
+          "bytes": 11544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR06-crafter-portrait-frame-rack-tabletop.glb",
+          "sha256": "95762da9683d71783f070c1c180ad1676588a4140977bed3eaea486959961120",
+          "bytes": 11544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR07-ceramic-cups-and-small-bowls-tiered-table.glb",
+          "sha256": "34dd08b870c36520f65f54aa666e658cda59d8e859c26b487ba66aa70c5db162",
+          "bytes": 198280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR08-handmade-textile-and-folded-fabric-fair-table.glb",
+          "sha256": "fa372f5cf7271f86f2a9a0e537a25a7bbcb1899ba91c5f554565608a9cdfffd9",
+          "bytes": 24612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR09-artisan-ceramic-bowl-trio-original-glazes.glb",
+          "sha256": "771cae5cdf676b261b3907e8f177cc8afce630096418d4736fc41846be30adad",
+          "bytes": 115232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR10-small-ceramic-bud-vase-group.glb",
+          "sha256": "06b4a1a83b61300a9e3a9c5353d37ea9adce8ef98769108d827db18c33df2195",
+          "bytes": 73384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR11-wood-turned-shallow-serving-tray-assortment.glb",
+          "sha256": "de31ee690ba2d2b3c51e24b96fcaccb0013040e59c80bb1255aad767963722b7",
+          "bytes": 114864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR12-folded-market-textiles-patterned-stack.glb",
+          "sha256": "6919cbce905dbae76684778ce3d86c39cc05ed5cf358d7e0175b664b78a21ea7",
+          "bytes": 22704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR13-beaded-decor-accessory-shop-tray.glb",
+          "sha256": "d63247d7aee7897651f4973942a627669d8d3eca422d7946fb1c27d02bad64c9",
+          "bytes": 162548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR14-folded-shopper-tote-artisan-display.glb",
+          "sha256": "515fad2569e96e2c33d9d77154eda312a08ac2efbf09fa2c23b39e3d6c09ca8c",
+          "bytes": 30896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR15-three-original-abstract-art-print-card-piles.glb",
+          "sha256": "e015d2587c117dbcd9c99fb5e389cc5fc7bdc4211d398e1ebd57b12811ae80b0",
+          "bytes": 9012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR16-simple-crafted-lantern-ornaments-unlit.glb",
+          "sha256": "c49fa312caed9c57c7686a4ea7527ba5d54801f5e041efceb1dd7c04bc3221b5",
+          "bytes": 51948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR17-creative-craft-demo-mat-with-clay-forms.glb",
+          "sha256": "9d6d76d85b585098c0e4a1f4a6a1967f4cbf6fe4ca95b960de5bbf245b53eb1b",
+          "bytes": 79352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR18-low-timber-rooftop-leafy-raised-bed.glb",
+          "sha256": "6f42b06e5cafc8622971522a7ce0c9dd9e2ca3ce09c90ee378d043c4d355b81e",
+          "bytes": 150800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR19-wide-steel-framed-culinary-herb-bed.glb",
+          "sha256": "ccf8da7cd8ef36e363984713ac15d0943e5fa7bafe68a6c768e154fc5b0488e6",
+          "bytes": 147628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR20-deep-pale-concrete-communal-leafy-planter.glb",
+          "sha256": "56188f67b5801bf4758c75f335988a1cca7cb6168edd371d4784b56178bacdef",
+          "bytes": 150796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR21-potted-mixed-herbs-rooftop-cluster.glb",
+          "sha256": "00acb6fd00e5cacd9627c4954c20f39c8ab87f2eb4c339bdab134aa562f329ae",
+          "bytes": 175016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR22-long-vertical-plant-trellis-with-leafy-pots.glb",
+          "sha256": "5a490651877c051785d1fa1d351da80be87281217abbb01238933a0e355b6d89",
+          "bytes": 234148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR23-raised-herb-corner-with-low-seat-cap.glb",
+          "sha256": "a05f1443dd5ae250326717f1e3f1267271280effd19fa85087de78c34bcede3f",
+          "bytes": 148348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR24-terracotta-decorative-roof-pot-trio.glb",
+          "sha256": "234d9dc47a48cd7993663bb20d6f8c5c5f20736d55ca3b00121d00b4e73a67a6",
+          "bytes": 188756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR25-roof-garden-paver-with-permeable-edge-visual.glb",
+          "sha256": "c64560c1c719d01f62d75338f54ebd9c4a8513cb8d996879ff69dd274723619a",
+          "bytes": 17648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR26-roof-edge-visual-parapet-and-railing-section.glb",
+          "sha256": "3c4977169bba4699aaf4e9550fbabc7e418b28fd6e75683f7e03c398e3f4e1c3",
+          "bytes": 11532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR27-rooftop-open-timber-shade-pergola.glb",
+          "sha256": "3e3475af59a4ba80c038f29ec9ac13af3741d7b5f2510d528b4a56d8d08fff61",
+          "bytes": 10796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR28-roof-garden-bench-and-side-herb-box.glb",
+          "sha256": "0f40c9eb51210600a2970baf9e0ef488a09f242079bd2273c477ac3bbec080c3",
+          "bytes": 63148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR29-roof-terrace-courtyard-picnic-table.glb",
+          "sha256": "3536886a982522a396a4d4180f79f7c86493bfdd7a78fe87f18a7eec0a8fd733",
+          "bytes": 22784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR30-rooftop-shade-sail-visual-on-four-posts.glb",
+          "sha256": "b792e4de538f4a25606f6569fba2e3a6cc6f9f763aa2fcb1b8be33682b209396",
+          "bytes": 12872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR31-roof-terrace-visitor-map-and-local-market-board.glb",
+          "sha256": "0dee933c21fe1eddf10b324626165dcd406067b17f93a1a96b2a908d3f352eb6",
+          "bytes": 7576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR32-rooftop-crate-bench-and-garden-cushion-pair.glb",
+          "sha256": "c13bcc7508013379c6990434a7d86e3998fbe17c26c23be37d35e09f3676d867",
+          "bytes": 5044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR33-rosebank-inspired-rooftop-maker-fair-public-walk.glb",
+          "sha256": "6dd9850147f958b2b952f56648d6bce0bcf4d8612f909ac2c52958c3196ffcf0",
+          "bytes": 1594184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-jozi-maker-rooftop/models/JR34-jozi-rooftop-edible-garden-and-community-social-terrace.glb",
+          "sha256": "7099faff3460b8110e5ad4668a5945ffa82435cca6617548779bbc35487e1970",
+          "bytes": 1519480,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "214-durban-heritage-rail-makers",
+      "file": "packs/214-durban-heritage-rail-makers.zip",
+      "source": "214-durban-heritage-rail-makers.zip",
+      "description": "Durban heritage rail public visitor and maker fair visual art",
+      "validation": "33 exact native, 182/182 actual probes; 29 strict and 4 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 929841,
+      "sha256": "058692b9f82c88a6b2d17e5ad64919534736e147fbb5d3e5707a423d76276470",
+      "files": 150,
+      "glbCount": 33,
+      "glbs": [
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR01-heritage-visitor-verandah-four-post-shelter.glb",
+          "sha256": "b3da44d720570ba549d35e1c7e5ea57e70c2512e2fa771ed1170379b56fbbc7d",
+          "bytes": 46508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR02-compact-heritage-waiting-porch-fascia.glb",
+          "sha256": "8780e4a127920d1e8a4884c731d0f88179700338b7d4f34be741cada841d5688",
+          "bytes": 40748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR03-heritage-stepped-stone-public-threshold-with-rails.glb",
+          "sha256": "6f93662972d938cfcbf2373f55881a865b4837b2fdfed556ca7193528dfb5bc5",
+          "bytes": 9008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR04-pitched-visitor-entrance-bridge-visual.glb",
+          "sha256": "97fa02a8c639d4211780449940f2001b73bdb81d93d7043b8db9791872a996a6",
+          "bytes": 7568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR05-fictional-heritage-visitor-welcome-arch-graphic.glb",
+          "sha256": "0f4eda04aaf1db3f1bf584f9c07ae63a285c7d79f948c10099d3931f65f46ace",
+          "bytes": 12292,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR06-covered-fictional-preservation-day-notice-board.glb",
+          "sha256": "b6fc047e3f62a55c5940f40692e48966edb53fd2920d2d2e4cbc955ea65c8b28",
+          "bytes": 14472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR07-heritage-self-guided-paper-programme-stand.glb",
+          "sha256": "5db9834d0a7e36216da34f9e322405b40bc7d6b38b5ef89f20f51c41a13cd479",
+          "bytes": 9036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR08-volunteer-visitor-desk-with-blank-programme-decor.glb",
+          "sha256": "c2926d93fa9c131476e79a1be172e68ad73f1281e47a0eeb4720ea3af9dbc775",
+          "bytes": 7232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR09-historic-style-luggage-artefacts-open-display.glb",
+          "sha256": "acfd584cd1e1d5c7a5f75efa010c5fdc221e7f36864be189d063147a929786be",
+          "bytes": 30544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR10-fictional-heritage-keepsake-medallion-display.glb",
+          "sha256": "88acbaf1561e4c71a169f7a7520176048ad7e4c0c2453170159e3bcd1a00a82e",
+          "bytes": 9728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR11-original-abstract-railway-memory-illustrations-panel.glb",
+          "sha256": "9a3e8d77aa7a4abd45b99a28663a2b335c4e077ef2199be4d27bccae1a72ab00",
+          "bytes": 13376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR12-historic-style-fabric-travel-cap-stand.glb",
+          "sha256": "f1951aa34472bd9e4eb2dc415e1f44f54a92649fabeefbc6e9df754df566b60b",
+          "bytes": 9040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR13-curved-end-timber-heritage-waiting-seat.glb",
+          "sha256": "c25cb3f956cbe7eba25dedc4bae715b11bacbb426c036117c5a947da1be28ce3",
+          "bytes": 12612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR14-picnic-waiting-backless-seat-folded-textile.glb",
+          "sha256": "a98e7d0acad1a23bd812dfb6da07d9047435bad597d68c5998fcdf7436a4a547",
+          "bytes": 11152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR15-open-end-picnic-table-clear-approach.glb",
+          "sha256": "8547cc9b157776c31b7fbe060b4e1d300b9bc3d2ad71b63582be31d9cedb6dae",
+          "bytes": 6476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR16-paired-picnic-meal-seating-group.glb",
+          "sha256": "2ae4f907750a924866dea63244ab5308cabb3e21442fa422d075e5b6980d8e73",
+          "bytes": 21252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR17-small-picnic-table-with-harmless-lunch-decor.glb",
+          "sha256": "36dedbaddaef73cdce25365ea447a5cc8fa5ef4574af30baeb96ca61b3cf9b7d",
+          "bytes": 12144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR18-timber-fabric-strip-picnic-shade-module.glb",
+          "sha256": "06b34d6494a29cd70216c6f388fb2f71722155ce8436a8a60375cba73f7c8aef",
+          "bytes": 12616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR19-maker-fabric-sampler-counter-grouped-swatches.glb",
+          "sha256": "792a86579a1c00adf8d19aa1f72210b5a0890de74ea334e8e28e150bd4bd9495",
+          "bytes": 15864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR20-maker-hanging-textile-rack-over-counter.glb",
+          "sha256": "80a9f0344de1f2eb16a07e4a99fe70fbd0b3870689616fbefe5ffcf7e2881ae5",
+          "bytes": 18780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR21-small-locally-made-gift-display-risers.glb",
+          "sha256": "eb6ab7f61c8ef859428ac7e06c10fb6f9d74b46880096adc8008549b386a9080",
+          "bytes": 12608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR22-maker-wrapped-boxed-gift-counter.glb",
+          "sha256": "eb3576e2065417bb29d0bf5fba0a5d69b7d09c92be0a1b46bf212580441dcb14",
+          "bytes": 9388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR23-original-hand-carved-decorative-wooden-bird.glb",
+          "sha256": "9e96b080647d78fc2c0c106a554138d39112a2422e643d3b9ef1c4f53d5047b0",
+          "bytes": 23312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR24-patchwork-sewn-tabletop-textile-square.glb",
+          "sha256": "c2d9c4d2feebf6a816dd38b019607c991c65075374070e475106d019487d3eae",
+          "bytes": 19480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR25-original-patchwork-zip-fabric-pouch.glb",
+          "sha256": "1bd2d723239df7eb571e1ef12025f415471f2eb4e65a66c0689a641a6d663086",
+          "bytes": 9652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR26-handmade-geometric-wooden-tabletop-puzzle.glb",
+          "sha256": "68e3d9ccd0ef6b641e9a7ce287775d839973c8e256202b15b9101b653279f318",
+          "bytes": 14792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR27-handmade-striped-keepsake-stationery-block.glb",
+          "sha256": "78c20843a9b2bde7dc912df978c7d780805d65b07753cd3ec6fffed3c0b7faca",
+          "bytes": 8672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR28-hand-sewn-fictional-rabbit-soft-toy-display.glb",
+          "sha256": "db69fcae8096e752e85b79a4e5f40412f828cd34e0587632d1ae77641d7d5c15",
+          "bytes": 48120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR29-original-woven-decorative-wall-hanging.glb",
+          "sha256": "11ef4bf5b12383d76d0914125cea3638fd35c9da63f4529bf0cd893af3ca439b",
+          "bytes": 13716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR30-original-coloured-bead-necklace-on-display-tile.glb",
+          "sha256": "fb6865efcc713ac601448601a4e98e1c1e95bddcb4fde66c17c668089ad1fcfb",
+          "bytes": 121700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR31-hand-painted-geometric-keepsake-tin.glb",
+          "sha256": "0a4bfd090010f1c0f0794ec15b15c86f96502f145953587e88d8c7bc4c1eca64",
+          "bytes": 7956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR32-heritage-public-arrival-information-and-picnic-court.glb",
+          "sha256": "f99b7d520cb6c8f19fd7496c600899a7d48c0674e5e6d650e688635c41f2ea55",
+          "bytes": 218368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-durban-heritage-rail-makers/models/HR33-heritage-craft-market-arrival-and-family-waiting-court.glb",
+          "sha256": "589e3085bc0152ce791b4100016301adf4d2087826f4ed69a93a2d5d1002668a",
+          "bytes": 277116,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "215-kzn-outer-west-activity",
+      "file": "packs/215-kzn-outer-west-activity.zip",
+      "source": "215-kzn-outer-west-activity.zip",
+      "description": "KZN Outer West public recreation and hill gateways",
+      "validation": "32 exact native, 124/124 actual probes; 22 strict and 10 cosmetic THIN_WALL. No errors/degen.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1607122,
+      "sha256": "49ce6597ebe53cde6183ff7cb38660334437ac10a14c9d64ee297145bb0a4f3a",
+      "files": 154,
+      "glbCount": 32,
+      "glbs": [
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW01-green-valley-family-day-board.glb",
+          "sha256": "d21f791fd3be2d3d56bf72be52a61b3ada5debe4f10e357f4a585fd7ace3fed8",
+          "bytes": 91864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW02-rest-event-marker.glb",
+          "sha256": "bd0ad491771408ba2ded698e2d2f5471f07641a3ce56c55b477d26540a73dfaf",
+          "bytes": 29920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW03-valley-arrival-timber-portal.glb",
+          "sha256": "d389a15d8e3e424bac9ab3e354e93e1674b46a58fbf0c301940a9b7c28c88101",
+          "bytes": 82832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW04-picnic-event-chalkboard.glb",
+          "sha256": "4bfe7583604f1c99b4f68c01fe686735ae04ee3a94fda5ccdde9a4932b9186b0",
+          "bytes": 46460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW05-foldaway-community-event-table.glb",
+          "sha256": "d0eb6eee9bcfbcf32620f8089fba59f1fa44a6f27b43ed14dbbef5c0dedfd5a9",
+          "bytes": 10120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW06-sandstone-terrace-tread-set.glb",
+          "sha256": "8d757a2dd4519d1efbeb709cdf766ca2315fa4129d70d4a0ff55a8d1ef97ee19",
+          "bytes": 5760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW07-green-valley-retaining-wall.glb",
+          "sha256": "3ed0ba442abf33708b1c9cf0a27b7eb453e4d5d24c79a21d14d9a3ccec12da28",
+          "bytes": 64904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW08-rain-worn-trail-threshold.glb",
+          "sha256": "305d985a9e0f9c225b75a7120d321ee5e35d8ef5dd5c88e36057b88cf0c4d40d",
+          "bytes": 6124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW09-rock-edge-trail-widening.glb",
+          "sha256": "9a2838c443d01e1e0c04bb646198d3ed1ebadcbed4dea594f0c17693b01b7ed4",
+          "bytes": 16156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW10-ground-level-log-crossing-panel.glb",
+          "sha256": "3fd8085effa7d22d96d4c837dfda1550b5ec269de5e5c4555226bb022cf4a1bd",
+          "bytes": 12964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW11-shade-and-terrace-picnic-table.glb",
+          "sha256": "c38ac9fab10197ade93a9a286673d5058d6541fa461b5d40eceeaea8fc52eda7",
+          "bytes": 18380,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW12-hillside-green-gable-pavilion.glb",
+          "sha256": "08b4f56ccfec81ea1d8eb2e49baf71f08bb0221e767479658f93c51c522edfea",
+          "bytes": 19464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW13-stone-backed-resting-seat.glb",
+          "sha256": "30d05494e4344a4128f45b238e475f54f89a8ce3ade2cbf7080c93a1f8256f98",
+          "bytes": 51868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW14-family-picnic-mat-and-cushions.glb",
+          "sha256": "9783e19b44fe5ff841ba6047e9f4d83c09a44c4013ed044f0f04ebf86786533b",
+          "bytes": 10768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW15-woven-picnic-carry-box.glb",
+          "sha256": "8b226ae0f02dc3e26f62d5b7e646c4599fa3c4c5df2b7e6bcc556f5a17739717",
+          "bytes": 11384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW16-thermos-and-cup-picnic-tray.glb",
+          "sha256": "44ae0544c4d5af54840e8eae72a6ea9838a48035927ca023ae952eebf70b9a09",
+          "bytes": 12544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW17-trail-daypack-rest-perch.glb",
+          "sha256": "91cf725cadcaa70c5bfeb35865b138f79da55680cfb8ce80c6d11bdfdc0d1ef8",
+          "bytes": 5740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW18-timber-cycle-parking-trough.glb",
+          "sha256": "7d8e19262604be48038548bba34b76eebe6d84f28890ce26afc9c74ae263d171",
+          "bytes": 6484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW19-compact-cycle-sheltered-holder.glb",
+          "sha256": "e4762befb4922cba6f36b48a5ca08a356aa09e6e09fa77dfd43514fb5527e6d2",
+          "bytes": 7944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW20-closed-trail-utility-pouch.glb",
+          "sha256": "ae0892ad1f682a62e7e722fcc7e05116013c6e7147b59b817b68eba355835e67",
+          "bytes": 8160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW21-utility-trolley-closed-park-storage.glb",
+          "sha256": "64d4a00c1c02cfe33bef6e31d8f52a0206095dc54eb91129473b9c69a73d5351",
+          "bytes": 18696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW22-trail-bottle-grid-display.glb",
+          "sha256": "9f66abc19ffd825ccc0a40aee0f8030c71f215d6d648fe3271fdf5cc5c5c0ecc",
+          "bytes": 48164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW23-mud-boot-rinse-mat-visual.glb",
+          "sha256": "511a21163e13fe4c0ae19d8d0233bb6f1f3f674e5b513d3f01842dc9d9f7c0a8",
+          "bytes": 10800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW24-trail-gear-rest-shelf.glb",
+          "sha256": "b3c8e4db6b509b747e0a5c59278325ba526eda233ab3d98ecfa3b14ef8d5f02c",
+          "bytes": 9760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW25-broad-fern-clump.glb",
+          "sha256": "fedb9ea7ef5f7b6f0669d397d809d83f1f34fe2b577e556eb5abe908db663013",
+          "bytes": 94804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW26-forest-understory-cluster.glb",
+          "sha256": "f0a868d0d922af9081f5a89ac81f86581c620a249e34e8c0aa54211b6f5716b4",
+          "bytes": 344412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW27-tall-reed-like-greenery.glb",
+          "sha256": "7de340cf29382029b3c225a0aff1b6a0f08f4a1e0a0155232358af4ed8ed0572",
+          "bytes": 52000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW28-rounded-shady-broadleaf-shrub.glb",
+          "sha256": "d4a898514c9a521fda206f1284e2098e68a68624dab164f003416cb9a28b698d",
+          "bytes": 23088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW29-wide-valley-shade-tree.glb",
+          "sha256": "ef9456e93371a6c3524b41657c8a7e0f804455c53866e5aefd57618fc95de1ca",
+          "bytes": 63160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW30-planted-rocky-hillside-edge.glb",
+          "sha256": "092b94fe50e3ac375ecace670d8f3f0afc86302e02a540f40e2b723a529466e9",
+          "bytes": 262184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW31-outer-west-green-valley-activity-gateway.glb",
+          "sha256": "6000162cf435aef5994713a30bad30fa452cefabd79ed6f62d81f597f3824cc8",
+          "bytes": 495188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "sa-wave27-kzn-outer-west-activity/models/OW32-green-valley-terraced-picnic-gateway.glb",
+          "sha256": "00871acf1779f2bf8bc4c68f37df95dfcd78934220aab088d6776879acaa3c18",
+          "bytes": 644960,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 6804,
+  "glbTotal": 7000,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
