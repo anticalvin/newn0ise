@@ -2,7 +2,7 @@
 // Pure rules are exported and tested in node; Law is the thin layer that owns the angry drivers and the wanted-stars readout.
 //   - a crime counts in full only when someone could see it (a person or driver within WITNESS_R of the spot, or an officer); an unseen one still counts a little
 //   - stealing a car pulls the driver out; they chase you on foot, shouting, for CHASE_S seconds or until you are CHASE_LOSE metres ahead, then give up and walk off
-//   - punching people, shooting, running people down, killing and stealing cars raise heat (police.js turns heat into stars and units)
+//   - punching people, shooting, running people down and killing raise heat (police.js turns heat into stars and units); a stolen car is a matter of who saw it and phoned (wanted.js)
 import * as THREE from 'three';
 import { board } from './boarding.js';
 import { Theft } from './theft.js';
@@ -41,8 +41,9 @@ export class Law {
     c.setClass(id); if (tint && tint.color) c.bodyMat.color.setHSL(...tint.color); else c.setHue(a.hue || 0.1);
     c.x = x; c.z = z; c.yaw = yaw; c.speed = 0; c.steer = 0; c.y = w.groundAt(x, z); c.root.visible = true; w.stuck = 0;
     w.nearK = null; board(w, true); w.driving = true; w.brawl.holster(); w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4));
+    if (String(a.id).startsWith('job#')) { this.stats.given = (this.stats.given || 0) + 1; return { ok: true, msg: 'The keys are in it' }; }   /* the car that comes with a job is yours to take */
     this.spawnDriver(x - Math.cos(yaw) * 2.0, z + Math.sin(yaw) * 2.0, yaw, a);
-    const seen = this.seen(x, z); w.sim.events.emit('theft', x, z, { strength: seen ? 1 : UNSEEN, radius: 45, ttl: 20, by: 'player' });
+    w.sim.events.emit('theft', x, z, { strength: this.seen(x, z) ? 1 : UNSEEN, radius: 45, ttl: 20, by: 'player', car: true }); w.police?.bulletin.theft(x, z, this.drivers.at(-1)?.ac);
     w.sim.events.emit('fight', x, z, { strength: 0.6, radius: 40, ttl: 12, by: null });   // bystanders panic, the player is not charged for it twice
     this.stats.jacked++; try { navigator.vibrate && navigator.vibrate([25, 30, 25]); } catch {}
     return { ok: true, msg: 'You took the car · the driver is coming after you' };

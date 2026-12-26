@@ -1,6 +1,6 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { starsOf, unitsFor, nearestStation, cool, follow, STARS, hunt, LOST, ahead, starsOf as sOf } from '../projects/templates/open-world/police.js';
-test('stars rise with heat and units follow stars', () => { assert.equal(starsOf(0), 0); assert.equal(starsOf(STARS[0]), 1); assert.equal(starsOf(2), 2); assert.equal(starsOf(99), 5); assert.equal(unitsFor(3), 3); });
+test('stars rise with heat and units follow stars', () => { assert.equal(starsOf(0), 0); assert.equal(starsOf(STARS[0]), 1); assert.equal(starsOf(2), 2); assert.equal(starsOf(99), 5); assert.equal(unitsFor(3), 2); assert.equal(unitsFor(5), 4); });
 test('the nearest station is chosen, and none is chosen beyond the range', () => {
   const l = [{ name: 'a', x: 0, z: 0 }, { name: 'b', x: 500, z: 0 }]; assert.equal(nearestStation(l, 400, 0).station.name, 'b'); assert.equal(nearestStation(l, 9000, 0), null);
 });

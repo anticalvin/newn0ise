@@ -75,7 +75,7 @@ export class Walker {
     nx = r.x; nz = r.z;
     const g0 = w.groundAt(this.x, this.z, this.y), g1 = w.groundAt(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
     if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
-    else if (this.cliffs && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* a mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
+    else if (this.cliffs && w.near && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* outdoors only: the side of a staircase is no ledge. A mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
     this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
     const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;

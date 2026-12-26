@@ -3,8 +3,9 @@
 //   kinds: crash (a collision), shot, fight, hazard (a disabled vehicle). `radius` is where it matters, `ttl` is how long it lasts; strength eases out over the last half.
 export class WorldEvents {
   constructor() { this.list = []; this.t = 0; this.listeners = new Set(); this.id = 0; this.stats = { emitted: 0, expired: 0 }; }
-  emit(kind, x, z, { strength = 1, radius = 40, ttl = 40, by = null } = {}) {
-    const e = { id: ++this.id, kind, x, z, strength, radius, ttl, t0: this.t, by }; this.list.push(e); this.stats.emitted++;
+  emit(kind, x, z, { strength = 1, radius = 40, ttl = 40, by = null, car = false } = {}) {
+    const e = { id: ++this.id, kind, x, z, strength, radius, ttl, t0: this.t, by }; if (car) e.car = true;   /* a car was taken: who saw it is wanted.js's business */
+    this.list.push(e); this.stats.emitted++;
     for (const f of this.listeners) f(e); return e;
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }

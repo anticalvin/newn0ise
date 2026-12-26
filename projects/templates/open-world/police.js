@@ -11,13 +11,16 @@ import { chase, LONG, WIDE, corners, drive, exits, finish, touch } from './patro
 import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
+import { Bulletin, HOLD } from './wanted.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
 
 export const STARS = [0.5, 1.6, 3.2, 5.5, 8.5];          // heat needed for 1 to 5 stars
 /* what each star brings. One: a stop, or a hand on your shoulder if you walk off. From two they draw. Three: more of them, with vests. Four: rifles and a road block. Five: the helicopter as well. */
-export const RANK = [null, { units: 1, men: 2, v: 19, says: 'They want a word' }, { units: 2, men: 3, v: 24, gun: 'pistol', says: 'They have drawn their guns' }, { units: 3, men: 5, v: 27, gun: 'pistol', hp: 110, says: 'They are shooting to stop you' }, { units: 4, men: 6, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 5, men: 8, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
+export const RANK = [null, { units: 1, men: 2, v: 19, says: 'They want a word' }, { units: 2, men: 3, v: 24, gun: 'pistol', says: 'They have drawn their guns' }, { units: 2, men: 4, v: 27, gun: 'pistol', hp: 110, says: 'They are shooting to stop you' }, { units: 3, men: 6, v: 30, gun: 'rifle', hp: 150, block: true, says: 'Rifles and road blocks' }, { units: 4, men: 7, v: 32, gun: 'rifle', hp: 180, block: true, air: true, says: 'The helicopter is up' }];
 export const TOP = 12;
+/* seconds from the first star to the first car, and then between one car and the next: they have to come from somewhere */
+export const FIRST = 9, NEXT = [0, 20, 17, 14, 12, 10];
 export const CRIME = { crash: 0.9, fight: 0.9, hazard: 0.4, shot: 0.35, kill: 1.2, theft: 1.1 };
 export const starsOf = h => STARS.reduce((n, t) => n + (h >= t ? 1 : 0), 0);
 export const unitsFor = stars => RANK[Math.max(0, Math.min(5, stars))]?.units || 0;
@@ -45,7 +48,7 @@ export function sightline(w, ax, az, bx, bz) {
 }
 
 export class Police {
-  constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 };
+  constructor(world) { this.trail = new Trail(); this.w = world; this.heat = 0; this.stars = 0; this.units = []; this.stations = []; this.loaded = false; this.g = new THREE.Group(); this.g.name = 'police'; world.group.add(this.g); this.t = 0; this.flash = 0; this.msgT = 0; this.officers = []; this.stats = { dispatched: 0, officers: 0, maxStars: 0 }; this.bulletin = new Bulletin(this);
     this.mat = { body: new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.5 }), band: new THREE.MeshStandardMaterial({ color: 0x14284b, roughness: 0.6 }), red: new THREE.MeshBasicMaterial({ color: 0x551111 }), blue: new THREE.MeshBasicMaterial({ color: 0x111155 }), glass: new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.2 }) };
     this.geo = { body: new THREE.BoxGeometry(1.9, 0.75, 4.7), cab: new THREE.BoxGeometry(1.7, 0.6, 2.2), band: new THREE.BoxGeometry(1.92, 0.3, 4.72), bar: new THREE.BoxGeometry(0.5, 0.14, 0.3) };
     this.off = world.sim.events.on(e => this.crime(e));
@@ -55,7 +58,9 @@ export class Police {
   }
   /* somebody phoned about a break-in: one star and a car, whatever they imagine. More only for what you then do */
   called() { if (this.heat < 1) this.heat = Math.max(this.heat, 1); }
-  crime(e) { if (e.by !== 'player') return; const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = e.kind === 'theft' || !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
+  /* can somebody in uniform see this spot right now? */
+  eye(x, z) { const w = this.w; return this.officers.some(o => o.alive && !o.in && Math.hypot(o.who.x - x, o.who.z - z) < 55 && sightline(w, o.who.x, o.who.z, x, z)) || this.units.some(u => u.state !== 'leave' && Math.hypot(u.x - x, u.z - z) < 60 && sightline(w, u.x, u.z, x, z)); }
+  crime(e) { if (e.by !== 'player' || e.car || this.duty && this.w.life?.work?.allowed(e)) return;   /* a stolen car is a matter of who saw it: wanted.js */ const k = CRIME[e.kind]; if (!k) return; const law = this.w.law, seen = !law || law.seen(e.x, e.z); this.add(k * Math.max(0.5, e.strength || 1) * (seen ? 1 : 0.25)); }   // a crime nobody could see barely counts
   add(h) { this.heat = Math.min(TOP, this.heat + h); }
   /* a marked car from the same lofted bodies as the traffic, with two lamps that flash: mostly the double-cab with the canopy, sometimes the saloon */
   mesh(kind = 'policevan') {
@@ -80,27 +85,29 @@ export class Police {
   go(u, dt, vmax) { const w = this.w; if ((u.lookT = (u.lookT || 0) - dt) < 0) { u.lookT = .12; u.all = this.bodies(u, this.shown(u, w.driving ? w.car : w.walker)); } drive(u, u.path, dt, vmax, { bodies: u.all, wall: (x, z) => !!w.bi.inside(x, z) }); const y = w.groundAt(u.x, u.z, (u.y ?? w.heightAt(u.x, u.z)) + .6); u.y = y; const b = u.box ||= { c: [0, 0, 0], h: [WIDE, .85, LONG], q: [0, 0, 0, 1], of: ['police car'] }; b.c[0] = u.x; b.c[1] = y + .85; b.c[2] = u.z; b.q[1] = Math.sin(u.yaw / 2); b.q[3] = Math.cos(u.yaw / 2); }
   update(dt) {
     const w = this.w; this.t += dt; this.flash += dt; if (!this.loaded) this.load();
-    const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z);
+    const me = w.driving ? { x: w.car.x, z: w.car.z } : { x: w.walker.x, z: w.walker.z }, near = nearestStation(this.stations, me.x, me.z), ring = this.bulletin.update(dt, me) === 'ring'; if (ring) this.heat = Math.max(this.heat, HOLD); this.quiet = ring && this.heat < 1;   /* a star because of the car: nobody is sent, they keep their eyes open */
+    this.beat(dt, me);
     this.markers(me); const prev = this.stars; this.stars = starsOf(this.heat); this.hudStars(); this.stats.maxStars = Math.max(this.stats.maxStars, this.stars);
-    if (this.stars > prev) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near || this.stars > 1 ? RANK[this.stars].says : 'no police station near here, nobody comes'), 4200); this.since = this.t; }
-    if (this.stars === 0 && prev > 0) w.say('Police have lost you', 2600);
+    if (this.quiet || this.stars && !prev) this.since = this.t; if (this.stars > prev && !this.quiet) { w.say(this.stars + (this.stars === 1 ? ' star' : ' stars') + ' · ' + (near || this.stars > 1 ? RANK[this.stars].says : 'no police station near here, nobody comes'), 4200); }
+    if (this.stars === 0 && prev > 0 && this.met0) w.say('Police have lost you', 2600);
     // dispatch up to the star count from the nearest station
     for (const o of this.officers) { o.who.x = o.ac.pos.x + w.origin.x; o.who.z = o.ac.pos.z + w.origin.z; o.who.dead = o.ac.hp <= 0 || o.ac.state === 'dead'; if (o.who.dead) { o.alive = false; o.deadT = (o.deadT || 0) + dt; if (o.deadT > 40) { this.dismiss(o); break; } } }
     this.look(dt, me);
-    const R = RANK[this.stars]; if (R && this.units.filter(u => u.state !== 'leave' && !this.spent(u)).length < R.units && (this.t - (this.lastDispatch || -9)) > (this.stars > 2 ? 3.5 : 5)) { const st = near && near.d < 1200 && near.station || ((near || this.stars > 1) && this.t - (this.since || 0) > 9 ? this.patrol(me) : null); if (st) { this.dispatch(st); this.lastDispatch = this.t; } }
+    this.met0 = this.stars ? this.met0 || !this.quiet : false; const R = RANK[this.stars], on = this.units.filter(u => u.state === 'respond' && !this.spent(u)).length; if (R && !this.quiet && on < R.units && this.join(me)) this.lastDispatch = this.t; else if (R && !this.quiet && on < R.units && this.t - this.since > FIRST && this.t - (this.lastDispatch ?? -99) > NEXT[this.stars]) { const st = near && near.d < 1200 && near.station || ((near || this.stars > 1) && this.t - (this.since || 0) > FIRST ? this.patrol(me) : null); if (st) { this.dispatch(st); this.lastDispatch = this.t; } }
     let closest = 1e9;
     for (const u of [...this.units]) {
       const d = Math.hypot(u.x - me.x, u.z - me.z); closest = Math.min(closest, d);
-      if (this.stars === 0 && u.state !== 'leave' && !(u.wait > this.t)) { u.state = 'leave'; u.path = []; }
+      if (u.state === 'beat') this.round(u, dt, me);
+      if (this.stars === 0 && u.state === 'respond' && !(u.wait > this.t)) { u.state = 'leave'; u.path = []; }
       if (u.state === 'respond') {
         if (this.t - u.plan > 2.5 || !u.path.length) this.plan(u);
-        const fast = w.driving && Math.abs(w.car.speed) > 6, left = u.path.length === 1 ? Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) : 1e9, queue = u.hold && (u.hold.arrived || u.hold === undefined) && d < 60, there = !(fast && this.stars > 1) && (d < 16 || left < 5 && d < 170 || queue);
+        const fast = w.driving && Math.abs(w.car.speed) > 6, left = u.path.length === 1 ? Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) : 1e9, queue = u.hold && (u.hold.arrived || u.hold === undefined) && d < 60, there = !(fast && this.stars > 1) && (d < 16 + 9 * this.units.filter(o => o !== u && o.arrived && Math.hypot(o.x - me.x, o.z - me.z) < 60).length || left < 5 && d < 170 || queue);
         if (u.arrived && (d > Math.max(70, u.off + 40) || fast && d > 26)) this.recall(u);
         this.go(u, dt, there || u.arrived ? 0 : chase(this.stars, fast ? w.car.speed : 0, d, R?.v || 21)); if (there && u.v < .6 && !u.arrived) { u.arrived = this.t; u.off = d; w.sim.events.emit('hazard', u.x, u.z, { strength: .4, radius: 26, ttl: 25, by: null }); this.spawnOfficers(u); }
         else if (!there && !u.arrived && u.jam > 8 && d < 90) { u.arrived = this.t; u.off = d; this.spawnOfficers(u); }   // it cannot get any closer: on foot from here
         else if (!u.arrived && u.jam > 3 && !this.shown(u, me)) this.hop(u);
       } else if (u.state === 'leave') { if (!u.path.length || this.t - u.plan > 4) { const to = { x: u.st.x, z: u.st.z }, r = w.graph.route({ x: u.x, z: u.z }, to, { maxNodes: 4000 }); u.path = ahead(u, r ? r.map(p => ({ x: p.x, z: p.z })) : [to]); u.plan = this.t; u.from = null; } this.go(u, dt, u.wait > this.t ? 0 : 14); if (Math.hypot(u.x - u.st.x, u.z - u.st.z) < 25 || d > 260 || u.jam > 9 && !this.shown(u, me)) this.remove(u); }
-      if (!this.units.includes(u)) continue; if (u.y === undefined) u.y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, u.y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
+      if (!this.units.includes(u)) continue; if (u.y === undefined) u.y = w.heightAt(u.x, u.z); u.m.position.set(u.x - w.origin.x, u.y, u.z - w.origin.z); u.m.rotation.y = u.yaw; const on = Math.floor(this.flash * 6) % 2 === 0; if (u.state === 'beat') { u.m.userData.r.material.color.setHex(0x551111); u.m.userData.bl.material.color.setHex(0x111155); continue; } u.m.userData.r.material.color.setHex(on ? 0xff2a2a : 0x551111); u.m.userData.bl.material.color.setHex(on ? 0x111155 : 0x3a6bff);
     }
     if (this.stars && !w.driving && !w.home) this.trail.drop(me.x, me.z, this.t); else if (!this.stars || w.driving) this.trail.clear(); this.officers.filter(o => o.alive).forEach((o, i) => { if (o.gun) o.gun.slot = i; }); this.arm(R); this.block(dt, R, me); this.air(dt, R, me);
     // heat cools faster once no unit is near, and officers stand down
@@ -118,6 +125,20 @@ export class Police {
   }
   /* the way round for an officer with something in between: along the path you took; null when they can come straight at you */
   way(o) { const w = this.w, T = this.t; if (w.home || w.driving) return null; if (T > (o.wayT || 0)) { o.wayT = T + .35; const x = o.who.x, z = o.who.z, open = (X, Z) => sightline(w, x, z, X, Z) && !w.cover?.between({ x, y: w.groundAt(x, z) + .7, z }, { x: X, y: w.groundAt(X, Z) + .7, z: Z }); o.way = open(w.walker.x, w.walker.z) ? null : this.trail.next(x, z, open); } return o.way && Math.hypot(o.way.x - o.who.x, o.way.z - o.who.z) > .4 ? o.way : null; }
+  /* the car that is always somewhere about: one, on its rounds, lamps off. It comes from out of sight and goes on past; when something happens near it, it is the first one there */
+  beat(dt, me) {
+    const w = this.w; if ((this.beatT = (this.beatT ?? 14) - dt) > 0) return; this.beatT = 4; if (!w.region || w.home || this.quietDay || this.units.length || this.stars && !this.quiet || !this.stations.length) return;
+    for (let i = 0; i < 6; i++) { const a = this.t * 2.3 + i * 1.05, n = w.graph.nearest(me.x + Math.cos(a) * 270, me.z + Math.sin(a) * 270, 90, true); if (!n || !n.edge.cls?.car || n.edge.len < 14) continue; const E = n.edge, q = { x: n.x, z: n.z, yaw: Math.atan2(E.b.x - E.a.x, E.b.z - E.a.z) }, d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 170 || this.shown(q, me) || corners(q.x, q.z, q.yaw).some(k => w.bi.inside(k[0], k[1])) || this.bodies(q).some(o => touch(q, o, 1))) continue;
+      const u = this.dispatch({ x: q.x, z: q.z, name: 'Patrol' }); Object.assign(u, q, { state: 'beat', legs: 0, near: true }); this.stats.beats = (this.stats.beats || 0) + 1; this.beatT = 30; return; }
+  }
+  /* its rounds: past where you are, not to you, then on to somewhere else; once it is far behind it is gone */
+  round(u, dt, me) {
+    const w = this.w, d = Math.hypot(u.x - me.x, u.z - me.z); if (d > 460 || u.jam > 14 && !this.shown(u, me)) return this.remove(u);
+    if (!u.path.length || u.path.length === 1 && Math.hypot(u.path[0].x - u.x, u.path[0].z - u.z) < 8) { if (this.t - (u.plan || -9) < 1.2) return this.go(u, dt, 0); u.plan = this.t; const a = u.id * 2.4 + u.legs++ * 2.2, r = 60 + (u.legs * 67) % 170, n = w.graph.nearest(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r, 120, true), way = n && w.graph.route({ x: u.x, z: u.z }, { x: n.x, z: n.z }, { maxNodes: 3000 }); if (way?.length > 1) { u.path = way.map(p => ({ x: p.x, z: p.z })); u.from = null; ahead(u, u.path); } }
+    this.go(u, dt, this.quiet ? 9 : 11);
+  }
+  /* whoever is on their rounds close by takes the call */
+  join(me) { const u = this.units.find(u => u.state === 'beat' && Math.hypot(u.x - me.x, u.z - me.z) < 420); if (!u) return false; u.state = 'respond'; u.near = true; u.plan = -9; return true; }
   /* a car whose officers are all down brings nobody: another one is sent */
   spent(u) { if (!u.met || !u.arrived) return false; const mine = this.officers.filter(o => o.u === u); if (mine.some(o => o.alive)) u.live = true; return !!u.live && !mine.some(o => o.alive); }
   /** a blue lamp, a sign and two parked patrol cars at every real station near the player */

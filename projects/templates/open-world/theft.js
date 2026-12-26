@@ -45,12 +45,12 @@ export class Theft {
     if (J.o) { if (r === 'miss') J.o.slip?.(); if (r === 'open' || r === 'alarm') { this.stop(); (r === 'open' ? J.o.win : J.o.lose)?.(); if (r === 'open') this.stats.opened++; } return; }
     if (r === 'alarm') this.alarm(J.c); if (r === 'open' || r === 'alarm') { const c = J.c; if (r === 'open') { this.stats.opened++; this.stop(); this.enter(c); } else this.stop(); }
   }
-  alarm(c) { const w = this.w; this.stats.alarms++; this.alarms.push({ c, t: 14, n: 0 }); w.say('The alarm is going. Get away, or be quick', 3200); w.sim.events.emit('hazard', c.x, c.z, { strength: .8, radius: 50, ttl: 14 }); if (this.law.seen(c.x, c.z)) w.sim.events.emit('theft', c.x, c.z, { strength: .5, radius: 45, ttl: 12, by: 'player' }); }
+  alarm(c) { const w = this.w; this.stats.alarms++; this.alarms.push({ c, t: 14, n: 0 }); w.say('The alarm is going. Get away, or be quick', 3200); w.sim.events.emit('hazard', c.x, c.z, { strength: .8, radius: 50, ttl: 14 }); }
   /* you get in; the car you came in stays where it stands, as a parked one */
   enter(c) {
     const w = this.w, car = w.car; if (car.root.visible && Math.hypot(car.x - c.x, car.z - c.z) < 260 && car.mesh.userData.model) { const K = w.crash, b = K.free({ vc: car.clsId, x: car.x, z: car.z, yaw: car.yaw, ...K.sizeOf(car.clsId), vx: 0, vz: 0, w: 0 }, car.bodyMat.color.getHex()); b.colour = car.bodyMat.color.getHex(); b.open = !car.off; }
     if (c.q) w.clutter.clearAt(c.x, c.z, .3); else w.crash.settle(c.b); const id = VEHICLE_CLASSES[c.vc] ? c.vc : pickClass(.1); car.setClass(id); car.taken = true; car.bodyMat.color.setHex(c.colour ?? 0x8a8f92); Object.assign(car, { x: c.x, z: c.z, yaw: c.yaw, speed: 0, lat: 0, spin: 0, steer: 0, air: false, y: w.groundAt(c.x, c.z, c.y), off: !c.b?.open }); car.root.visible = true; w.stuck = 0; w.nearK = null;
-    board(w, true); w.driving = true; w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4)); if (!c.mine && this.law.seen(c.x, c.z)) w.sim.events.emit('theft', c.x, c.z, { strength: .6, radius: 45, ttl: 15, by: 'player' });
+    board(w, true); w.driving = true; w.a.cam.dist = Math.min(8, Math.max(w.a.cam.dist, 6.4)); if (!c.mine) { if (this.law.seen(c.x, c.z)) w.sim.events.emit('theft', c.x, c.z, { strength: .6, radius: 45, ttl: 15, by: 'player', car: true }); w.police?.bulletin.theft(c.x, c.z); }
   }
   stop() { this.job = null; this.held = false; this.el?.remove(); this.el = null; }
   pane() {

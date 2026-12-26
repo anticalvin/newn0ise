@@ -7,7 +7,16 @@ export const WORK = {
   bag: { name: 'Heavy bag', does: 'Punching power', reps: 12, cost: 14, muscle: 1.6, wind: .8, fat: .5 },
   bar: { name: 'Pull-ups', does: 'Muscle', reps: 10, cost: 18, muscle: 2.8, wind: .2, fat: .4 },
   mill: { name: 'Treadmill', does: 'Stamina, and it burns fat', reps: 20, cost: 16, muscle: .1, wind: 2.6, fat: 1.8 },
+  pads: { name: 'Hold the pads', does: 'Paid work', reps: 20, cost: 8, muscle: .3, wind: .7, fat: .4 },
 };
+/* training somebody: the pads game. Each punch comes from one side; the right pad, in time, is worth a point */
+export const CAUGHT = .42;
+export const beat = (n, lvl = 0) => Math.max(.72, 1.3 - n * .018 - lvl * .05);
+/* side: the key you pressed, want: where it comes from, left: seconds until it lands */
+export const catchPad = (side, want, left) => side !== want || left > CAUGHT || left < -.12 ? 0 : left < .2 ? 1 : .7;
+export const padPay = (score, lvl = 0) => Math.round((60 + score * 160 + lvl * 25) / 5) * 5;
+/* the fighter you train has a match after every fourth good set: likelier to win the better you trained them, and you get a cut */
+export const card4 = (sets, avg, r, lvl) => sets % 4 ? null : { won: r < .3 + avg * .5, cut: 250 + lvl * 110 };
 /* a finished set. score 0 to 1 is how well it was done. The stronger you are, the slower it goes. Returns what changed, or null when you are too tired. */
 export function train(b, kind, score) {
   const w = WORK[kind]; if (!w || b.energy < w.cost) return null; const s = clamp(score, 0, 1), was = { ...b }; b.energy -= w.cost; b.muscle = clamp(b.muscle + w.muscle * s * (1.15 - b.muscle / 110), 0, 100); b.wind = clamp(b.wind + w.wind * s * (1.15 - b.wind / 110), 0, 100); b.fat = clamp(b.fat - w.fat * s, 4, 100);
