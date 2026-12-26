@@ -286,8 +286,35 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [249-fictional-coastal-conversion](packs/249-fictional-coastal-conversion.zip) | Durban-inspired fictional multi-storey service conversion | 20 |
 | [250-violet-room-art](packs/250-violet-room-art.zip) | Generic violet ornamental foliage and light-shell visual art | 30 |
 | [251-story-set-dressing](packs/251-story-set-dressing.zip) | Neutral abstract story objects and weathered visual set dressing | 30 |
+| [252-cape-weathered-terrace](packs/252-cape-weathered-terrace.zip) | Original weathered Cape terrace cutaway and street-front studies plus 14 detail modules | 16 |
+| [253-jozi-weathered-office](packs/253-jozi-weathered-office.zip) | Fictional two-level weathered commercial interior with independent floors and neutral props | 15 |
+| [254-durban-salt-and-silt](packs/254-durban-salt-and-silt.zip) | Coastal industrial room study and 15 reusable weathered modules | 16 |
+| [255-derelict-scenic-details](packs/255-derelict-scenic-details.zip) | 26 reusable chipped surfaces, damaged frames, ruined furnishings and debris props | 26 |
+| [256-forgotten-stoep-motel](packs/256-forgotten-stoep-motel.zip) | Roofed fictional weathered roadside lodging exterior, reception cutaway and reusable components | 14 |
+| [257-derelict-cinema](packs/257-derelict-cinema.zip) | Original full derelict Deco cinema exterior, furnished auditorium cutaway and 12 modular elements | 14 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8051 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+**Derelict story art:** [placement and integration guide](references/SA-DERELICT-STORY-ART.md) · [model index](references/SA-DERELICT-STORY-MODEL-INDEX.csv).
+| [258-fable-notes-carryalls-part01](packs/258-fable-notes-carryalls-part01.zip) | Original fictional note bundles, carryalls and staged table details (multipart; extract both) | 8 |
+| [258-fable-notes-carryalls-part02](packs/258-fable-notes-carryalls-part02.zip) | Original fictional note bundles, carryalls and staged table details (multipart; extract both) | 16 |
+| [259-violet-botanical-stage-part01](packs/259-violet-botanical-stage-part01.zip) | Ornamental artificial foliage and violet theatrical room studies (multipart; extract both) | 2 |
+| [259-violet-botanical-stage-part02](packs/259-violet-botanical-stage-part02.zip) | Ornamental artificial foliage and violet theatrical room studies (multipart; extract both) | 14 |
+| [260-neon-arcade-part01](packs/260-neon-arcade-part01.zip) | Optional bright fictional arcade toy sculptures and display artwork (multipart; not a gritty story prop) | 13 |
+| [260-neon-arcade-part02](packs/260-neon-arcade-part02.zip) | Optional bright fictional arcade toy sculptures and display artwork (multipart; not a gritty story prop) | 1 |
+| [261-ash-and-bronze](packs/261-ash-and-bronze.zip) | Muted fictional solid theatrical sculptures, decorative visual props only | 8 |
+| [262-night-cast-icons](packs/262-night-cast-icons.zip) | Four simple fictional sidearm and long-prop solid game icon silhouettes; visual placeholders | 4 |
+
+**Fictional cinematic dressing:** [agent use guide](references/SA-FICTIONAL-CINEMATIC-DRESSING.md) · [model index](references/SA-CINEMATIC-DRESSING-MODEL-INDEX.csv).
+| [263-gqeberha-hill-and-bay-part01](packs/263-gqeberha-hill-and-bay-part01.zip) | Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both) | 10 |
+| [263-gqeberha-hill-and-bay-part02](packs/263-gqeberha-hill-and-bay-part02.zip) | Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both) | 18 |
+| [264-buffalo-shore-civic-street](packs/264-buffalo-shore-civic-street.zip) | Buffalo City coastal everyday amenities and civic commercial streets | 28 |
+| [265-mangaung-highveld-stoep](packs/265-mangaung-highveld-stoep.zip) | Mangaung Highveld urban stoep shops and shared public waiting streets | 25 |
+| [266-kimberley-heritage-street](packs/266-kimberley-heritage-street.zip) | Kimberley original heritage-style visitor street and public courtyard modules | 24 |
+| [267-polokwane-market-shade](packs/267-polokwane-market-shade.zip) | Polokwane shaded market and service-street modules and two compositions | 28 |
+| [268-lowveld-verges](packs/268-lowveld-verges.zip) | Mbombela Lowveld gateway and service courtyard, architectural and subtropical landscape pieces | 31 |
+
+**Wave 33:** [Regional public life](references/SA-REGIONAL-PUBLIC-LIFE.md) · [model index](references/SA-REGIONAL-WAVE33-MODEL-INDEX.csv).
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8382 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
