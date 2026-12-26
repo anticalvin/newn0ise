@@ -53727,9 +53727,1098 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "263-gqeberha-hill-and-bay-part01",
+      "file": "packs/263-gqeberha-hill-and-bay-part01.zip",
+      "source": "263-gqeberha-hill-and-bay-part01.zip",
+      "description": "Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both)",
+      "validation": "28 whole-set exact native reexports, 191,712 indexed triangle refs, zero degenerate/nonfinite; generic scenic joins disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3407529,
+      "sha256": "e8266827431379a25a4f103e92e3a310e5916201ce1825f1d6bd3eba7e2a0add",
+      "files": 57,
+      "glbCount": 10,
+      "glbs": [
+        {
+          "member": "models/13_teal_bay_shopfront.glb",
+          "sha256": "0aa10d04d031dab4f949779b7480c3ab3bf7585d8766ae0c39cba2ead5784f6c",
+          "bytes": 59900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_russet_bay_shopfront.glb",
+          "sha256": "12dac1b081077d29c382c94d9d989b1a1b504323672077607448ebf21d7175af",
+          "bytes": 57080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_coastal_two_storey_terrace.glb",
+          "sha256": "832f6061181aaf657d0430d59be323d47894a1ea0d322f58a65eae741c639574",
+          "bytes": 356132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_ivory_two_storey_terrace.glb",
+          "sha256": "c7009223bef1ac83a8957f1be2bda39507f024d9b6133c29eb109ff23f790098",
+          "bytes": 356128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_florist_corner_bay.glb",
+          "sha256": "50ccc267d07cb9353f3f3b416bc3a7edd1822377675c862c9120c1d5196cf4a5",
+          "bytes": 713972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_street_cafe_pair.glb",
+          "sha256": "a20725bd8152f34201de357169b5001b73c97516b453f5a43037f07a2f3614a0",
+          "bytes": 309960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_coastal_hardy_planter.glb",
+          "sha256": "96e90fdef8ca2dfce67f59951004f396e68c29c29e3bf920abeb01f106d4e05d",
+          "bytes": 286712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_terracotta_planter.glb",
+          "sha256": "d39b7ac3a6df4269a050d1983cd525e087269f02e1f516bc7b83a33227688e1a",
+          "bytes": 286716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27_central_heritage_terrace_street.glb",
+          "sha256": "68f0196b5d6ee45fcb6bae2ce9056fe89c0a0c928a612defb4f2c74eaabd3a19",
+          "bytes": 2012220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28_richmond_hill_retail_study.glb",
+          "sha256": "906a53bd4c46b06611ecd0f46c30b68ae7de78474c306ad7d65394510af9e000",
+          "bytes": 2404072,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "263-gqeberha-hill-and-bay-part02",
+      "file": "packs/263-gqeberha-hill-and-bay-part02.zip",
+      "source": "263-gqeberha-hill-and-bay-part02.zip",
+      "description": "Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both)",
+      "validation": "28 whole-set exact native reexports, 191,712 indexed triangle refs, zero degenerate/nonfinite; generic scenic joins disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 803094,
+      "sha256": "f85c0117c7bcf1eddd5bfe3692eccc3c7f3fed576ea56c4ea6e1728cf0ed29fe",
+      "files": 90,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01_coastal_sash_window.glb",
+          "sha256": "a9ffc00ca40e49de751b4133e96facbdeeec629346e58debea3bd08e93f689a3",
+          "bytes": 12156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_heritage_panel_door.glb",
+          "sha256": "44a74333831cb7bff5668ddd6d03ca2e219f28001f277152c83095efe2e1705d",
+          "bytes": 15024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_green_louvre_pair.glb",
+          "sha256": "ebbe682845b1537b84fcb3ffc87821d08b7ffd2ca7df012fbc41644075085307",
+          "bytes": 39676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_cast_veranda_column.glb",
+          "sha256": "da13f1d3fd4997e5fe4e35b46f3cf339457f933616406ce2ee961919b39de45c",
+          "bytes": 8460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_iron_balcony_panel.glb",
+          "sha256": "a62c9de2c83d95dc68a04cffc4fda8870c0e3e9af64d1ba19e9965f842fcf0cd",
+          "bytes": 32752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_dentilled_cornice.glb",
+          "sha256": "32171650da357d3728a8731e47212f7f3065a8db5265549159e8c78fbda0865c",
+          "bytes": 24160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_fluted_shop_pilaster.glb",
+          "sha256": "494e5cf15c7e0812ff9c00c2f7d705aedf9b5d5d7acff37951509eae29b4013b",
+          "bytes": 11788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_sea_green_striped_awning.glb",
+          "sha256": "737c31b364014bc0ad9ac7dbe78d4c456e1398c4eeb7b54ad67387f620cf55fb",
+          "bytes": 17528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_bakery_rust_awning.glb",
+          "sha256": "24745f8d8212d6f3eeb3c6ccb07af732d3f784bfcb7a256dcc6193522e841ab0",
+          "bytes": 17532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_coastal_checker_stoep.glb",
+          "sha256": "7dc382e98a245eae5cb91f381c65588d4afbee75d84ced3bd67139424639ca63",
+          "bytes": 138600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_art_walk_mosaic.glb",
+          "sha256": "84461f6d5172c9686ccd6bb0410d8ddc3270ee625a7cc8a9cc2c8de3a319b7ef",
+          "bytes": 43128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_heritage_arcade_arch.glb",
+          "sha256": "d2eefca16458f02f672fd99cca7e575686db8016d38e57de0a43714ef9a89388",
+          "bytes": 42704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_tall_stucco_upper.glb",
+          "sha256": "c6fa961fa4ab2857e5b323d302fb0ff6925c4671cba681e87359642078ee04ba",
+          "bytes": 62516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_street_bakery_bay.glb",
+          "sha256": "1872fe229387fe9a5ac2c2d6b8f90a1663ec811dd9e125092db289193c5cc085",
+          "bytes": 200056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_market_produce_table.glb",
+          "sha256": "5f64b2f7d0a7792823f97cb41b2ba91d1d15ecad516af0c93f6f1a9b526c6547",
+          "bytes": 61576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_sidewalk_chalkboard.glb",
+          "sha256": "b3345f0d6b0cd088df02a07da476ea6ea7675dae8f677e887fd73c2965b9158c",
+          "bytes": 13336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25_coastal_lantern_post.glb",
+          "sha256": "3e711546e6b485a4be8db865036f9684dddef04b83ca003554c26726baec92cf",
+          "bytes": 44072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26_heritage_seat.glb",
+          "sha256": "3672cfb97838eb97ec7fe190c31db4e62d892e02e35305cb9d4db60c75b6caca",
+          "bytes": 17532,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "264-buffalo-shore-civic-street",
+      "file": "packs/264-buffalo-shore-civic-street.zip",
+      "source": "264-buffalo-shore-civic-street.zip",
+      "description": "Buffalo City coastal everyday amenities and civic commercial streets",
+      "validation": "28 exact native roundtrips, 13,848 triangle refs, no degenerate or nonfinite; decorative layering warnings recorded.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1490316,
+      "sha256": "8e52388b6d9010a67c45121a9689b275004ff1dd2110573e868cd2bd2be75b90",
+      "files": 146,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "pack/models/01-recycled-boardwalk.glb",
+          "sha256": "fcf72fe705f92b2ff134be09e041ba68c70bdd1a39f107184dca9f5dc63b244c",
+          "bytes": 29676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/02-coastal-rail-section.glb",
+          "sha256": "781a004b217bb989b92331565b2addbd915afab19b3ebca1b028e82f2782b990",
+          "bytes": 15812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/03-sea-view-bench.glb",
+          "sha256": "d34fa65ffdd69cb713f50ac8e3d424371049218e4ec4ff39b1f37848fbae02e8",
+          "bytes": 16184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/04-slat-recycling-bin.glb",
+          "sha256": "98dc4e10e132e084b4e494f5ad992ee79b9164cba1acad58533ddd825747c5dc",
+          "bytes": 16272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/05-route-wayfinding.glb",
+          "sha256": "af9311ed9319bcfcc0bb87df3e6a64dc4d91765ebda34bc23fc4192dae8ab74a",
+          "bytes": 14840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/06-surfboard-art.glb",
+          "sha256": "dc478372180659541784a04857f36c6daeb4aae04f9812d738794e840d544c40",
+          "bytes": 13048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/07-surf-hire-display-rack.glb",
+          "sha256": "21e7e23076164faced437a5638d6deaebdde370fba8714787c517d85c1618178",
+          "bytes": 16012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/08-coastal-planter.glb",
+          "sha256": "0d7680f4a069757ea57f3c85cee789aa87e10c64d6d9d7786544c48b99892f27",
+          "bytes": 21848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/09-heritage-planter.glb",
+          "sha256": "2a965afef04120675bb6ce2e442b663d11a489cb3ff46d869e0819232bfe5c16",
+          "bytes": 21824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/10-promenade-pavers.glb",
+          "sha256": "a9db61bf9b4b602a4559b47de2e32118f616caa9403371127cfcdcbac5cf9d70",
+          "bytes": 55332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/11-street-lamp.glb",
+          "sha256": "fe5cf8160715417def38f5911ae4b16911558e332d6043bd80b41f8efc8e0c11",
+          "bytes": 7972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/12-shade-canopy.glb",
+          "sha256": "da70d9876ba927a3edfd192af80df3a977d5b97cd49c5cb1a8eaf65cb1b7f3b3",
+          "bytes": 19952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/13-snack-kiosk.glb",
+          "sha256": "f874135aaf22f9a1a8fef9dd27c5263becc3c4f2e8f8ad3aa4d77296cecb3e6d",
+          "bytes": 47480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/14-civic-window-frontage.glb",
+          "sha256": "036c3638df4fa055a3824f8c18ac69d539b6d6788f2664a5594f9e49f0f7fbbe",
+          "bytes": 55472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/15-deco-commercial-frontage.glb",
+          "sha256": "3adf4435cfde4359179eb8b2c88b0d351354539b507f48a86d75519bc1d7df0f",
+          "bytes": 69840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/16-stone-steps.glb",
+          "sha256": "5317f6ccf5e3bd637b6c4e72f9070ba358b7d535d71474141f833cfb5845ff57",
+          "bytes": 7228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/17-cycle-stand.glb",
+          "sha256": "ab2c8498a497c2eb077a6e84a36163451a73d9b81da3a453b8c3118c73545002",
+          "bytes": 18688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/18-public-rinse-shower.glb",
+          "sha256": "f789c7e14ec139a639552f1f9d225a55343855af490c20b0fd50e5145afe8802",
+          "bytes": 6388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/19-public-picnic-table.glb",
+          "sha256": "affd91706fe717c997381ef0340afd1337e2f1a1e468a487035d71852be0dfdf",
+          "bytes": 26988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/20-retaining-edge.glb",
+          "sha256": "252fad9933f05f2f5fe922e07da35dcd8352060638047ae2121d60b0020f0586",
+          "bytes": 19876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/21-interpretive-lectern.glb",
+          "sha256": "783a9d5673a637fc8d001790a8ebcb2772684f1779f3d0b4f900b085e2220b97",
+          "bytes": 10592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/22-cycle-posts.glb",
+          "sha256": "3a3db6637ec5f328d53c59ce4b77689eada2b3902a4478ed49a337fe88a8ad8b",
+          "bytes": 8804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/23-bus-shelter.glb",
+          "sha256": "6fbcdcb3adf538dc9f4cd3ed8f624ff7fe0e6f10a043d977ff6d628c6a0a0ecd",
+          "bytes": 44516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/24-public-drinking-fountain.glb",
+          "sha256": "38b98d61a0aff7536f6ee52afac53a6e4d9e31c43b36d6d72e1b819cad9d168a",
+          "bytes": 8000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/25-community-noticeboard.glb",
+          "sha256": "82c134354af8ddcd89a11bf528629347eff1e819519ee4b2b7ac4961acd98f94",
+          "bytes": 31436,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/26-promenade-bollards.glb",
+          "sha256": "9925b75da6ec1586524a6e2ea673d26086a92be27d6c938f1df846a731aa1746",
+          "bytes": 11440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/27-hero-nahoon-coastal-leisure.glb",
+          "sha256": "86bbf3955f5ae3f029d236004fd09552512822e4d9b16883e7fd4c7d178e3854",
+          "bytes": 319932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/28-hero-buffalo-civic-street.glb",
+          "sha256": "616ffa563a7446ec05659e97171416ec72867830980c4911a673bdf80e1208c6",
+          "bytes": 713720,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "265-mangaung-highveld-stoep",
+      "file": "packs/265-mangaung-highveld-stoep.zip",
+      "source": "265-mangaung-highveld-stoep.zip",
+      "description": "Mangaung Highveld urban stoep shops and shared public waiting streets",
+      "validation": "25 exact rebuilds, 35,440 triangle refs, zero degenerate and nonfinite; scenic overlap/gap warnings disclosed.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1692974,
+      "sha256": "d248ec4d677f2574c176acaa7e165a4ca9694426a7f48a95ca92c2844c001821",
+      "files": 130,
+      "glbCount": 25,
+      "glbs": [
+        {
+          "member": "models/01_brick_stoep_grocer.glb",
+          "sha256": "99d3bc6878f015a1f22ce8ffca50d075ef56929f954f41ca695484fd5e4674e9",
+          "bytes": 189748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_brick_stoep_tailor.glb",
+          "sha256": "9ba4c348dce71f4c977ae454ae641186cd5949dc6fda570d76d360939ecbe73c",
+          "bytes": 189748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_brick_stoep_cafe.glb",
+          "sha256": "b80d455c8005373a233fc4ef39e9d4c306fcc4142e3111642ea39851d30c4e03",
+          "bytes": 189748,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_brick_stoep_books.glb",
+          "sha256": "809a6093f9924bd32a49d9171166ac1dec7e3b9eb55a6ab89fa276fc7f10cfe7",
+          "bytes": 189584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_shade_teal.glb",
+          "sha256": "0466a68d5a84b0c5b894f0134ab7c8cb195d5bc21bd85cc004ce4a31340664c7",
+          "bytes": 21088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_shade_ochre.glb",
+          "sha256": "d914b25de85415cc1e5e8cbcd5add0f32553a0f42e1acf4db2c5a39a51b7bd9c",
+          "bytes": 21252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_shade_iron.glb",
+          "sha256": "b703139027a1959bf6da2f29f88122f251ff0f1540312f25426d0aa738797c56",
+          "bytes": 20920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_bench_wood.glb",
+          "sha256": "300411bea5c7957409419afba78a27a695b80975ee723966e4aed53754cfdc63",
+          "bytes": 19760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_bench_teal.glb",
+          "sha256": "bb143b87ebbba486bba3306b161bea2022bbbe02f29f0d90ecce9fc256189d76",
+          "bytes": 19760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_produce_oranges.glb",
+          "sha256": "91aec045a562499c5ab9600febd222062b9eeee74d610228f01abdd7660dc021",
+          "bytes": 134336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_produce_apples.glb",
+          "sha256": "7f5370af553380ec4dd5e445ca13a20b9dc9f3af646fe0e3698af10343134a03",
+          "bytes": 134336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_produce_empty.glb",
+          "sha256": "59d7313921038437f951517ce9ec94cef822153d235ac82f9b9320c4fc3a0042",
+          "bytes": 23800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_vendor_table.glb",
+          "sha256": "278be23c81d599efaa7c835a1aa2a14d499f8d88dda8df8af0c393ed06e55222",
+          "bytes": 14408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_rose_planter_sandstone.glb",
+          "sha256": "4d64cc0d90ea565255e660e046db420f77ba600429ed3b0c18e2f49b926e1d19",
+          "bytes": 82260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_rose_planter_terra.glb",
+          "sha256": "d5977de1da03eb96f5c36c6df6a9ee6f17c6fe4bdf62d9fa604aa9c8a9dbc59b",
+          "bytes": 82424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_mature_street_tree.glb",
+          "sha256": "8585d708ae6fffa699df43721d32a73b6391ea8fc16b25b493b889403bfc12a5",
+          "bytes": 34448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_segmented_kerb.glb",
+          "sha256": "bb4b937df8b01beadb922dd9d81ef4543579fed2df731175e7943da2f1fadb02",
+          "bytes": 9912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_stone_paving_panel.glb",
+          "sha256": "49fc6894d9729c6a20e56c12ce01a1ce160699756f5286f34763805ba87f405d",
+          "bytes": 22520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_lamp_column.glb",
+          "sha256": "d8ee77c1344ddc78ee767d8b8625868d1e9bf65ea42d647e5d9688153063e2c2",
+          "bytes": 9304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_slatted_refuse_bin.glb",
+          "sha256": "cfa1434c85cb0f22f302c3cfd423d0834a0d243b483e76fc2bac1351e69f5b55",
+          "bytes": 22852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_sidewalk_notice_board.glb",
+          "sha256": "112fa5ae399696282fa50e76139c2394b3d953d8156a32346d544774f8b2d236",
+          "bytes": 13076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_bollard_row.glb",
+          "sha256": "a24ec7f747b51782af699ca2f629026fbaa826f005fc7ea945289dac56ec1a42",
+          "bytes": 26892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_sunshade_waiting_shelter.glb",
+          "sha256": "a90bd170d7ec1330b556d362df3e26fedf1498da1c780d8ab7860ea9ddc9c696",
+          "bytes": 14752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_hero_mangaung_shaded_shop_row.glb",
+          "sha256": "d042e5fbf36d680f1e909639b76f1f7efd8174e0f430f09718b86a535af0194c",
+          "bytes": 1065248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25_hero_mangaung_everyday_public_waiting.glb",
+          "sha256": "d57d17756af8281e47711082ef8164798de52b11bfa4aecb22bb802626abe18d",
+          "bytes": 713776,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "266-kimberley-heritage-street",
+      "file": "packs/266-kimberley-heritage-street.zip",
+      "source": "266-kimberley-heritage-street.zip",
+      "description": "Kimberley original heritage-style visitor street and public courtyard modules",
+      "validation": "24 exact native reexports, 51,136 indexed triangles, zero degenerate/nonfinite; aesthetic and mounted glazing notes.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2444287,
+      "sha256": "fc1886f9387455b866e819dcc9531779641d5d38b07a653d95b0a5fbcab629ec",
+      "files": 128,
+      "glbCount": 24,
+      "glbs": [
+        {
+          "member": "models/01_stoep_paving.glb",
+          "sha256": "63ee0409d89e5feb3708fc23de3b843593c077aa6b70d235f60055bfd55757ce",
+          "bytes": 69224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02_weathered_brick_wall.glb",
+          "sha256": "aa961b61aeebde16fbc6600b36cf795bfad429eeb10e8e327e24011fb4764136",
+          "bytes": 215220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03_shopfront_glazing.glb",
+          "sha256": "ffd75b282be7dc5311dbe8a2fb6dc8a37984c48eb655b6d6f8317334c28d3a6b",
+          "bytes": 11820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04_panelled_door.glb",
+          "sha256": "0e19543b07b2151ebc8dc081a74489c7d0a20ef03a5d76fe33853f843cb7e973",
+          "bytes": 14468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05_verandah_frame.glb",
+          "sha256": "de48e83789dd3724f07ec61d52eca20769bdf16bf1b50a966dcae7d3c862f6a5",
+          "bytes": 45288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06_cream_timber_shop.glb",
+          "sha256": "070f7d1ebb0ae968446755e3794ba8893d176b0cb86b2f1744c910ba13e753ce",
+          "bytes": 634552,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07_russet_book_shop.glb",
+          "sha256": "38199b690ca283f398e7799bbb6e4278ea50303f73b977cc796fddaeb6758c92",
+          "bytes": 665396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08_navy_memento_shop.glb",
+          "sha256": "b499e1093ff70c1eb9e476aa49b7ee86dd5c34b2709dd5b324465ea306709d56",
+          "bytes": 582464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09_iron_public_bench.glb",
+          "sha256": "83f4ecd15c4ac6fbe87fcf0b051549735072fdde91225280fd3098ac51746974",
+          "bytes": 10252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10_shaded_visitor_stand.glb",
+          "sha256": "eed2bdb89ee64937919111d78c5b6ad2eca85ce2643c0afd673eca66a83b616b",
+          "bytes": 25968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11_glazed_display_case.glb",
+          "sha256": "7ac0b9b541d2a3e258bebb3da6330291e397d949fd8543a201b907c30d40ddd8",
+          "bytes": 11632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12_heritage_exhibit_plinth.glb",
+          "sha256": "f92b595b90738ae895c570af35977f8ff5f3e2ba18800b4827fbaef8896f400c",
+          "bytes": 4708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13_visitor_wayfinding_board.glb",
+          "sha256": "59d9e886128b248549ebadc550cc3465103b8588cf373b3862a7a9a971bd245e",
+          "bytes": 10392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14_public_story_board.glb",
+          "sha256": "6045fa4269c486b3c3b05dcda5c3de80a4867842551e0c79171248ac6cf716e9",
+          "bytes": 10392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15_fictional_souvenir_cart.glb",
+          "sha256": "ec20f3c6eacafe1414c0be5dfb18175f543babe385adc8c3618c930e8a82320d",
+          "bytes": 15216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16_street_lantern.glb",
+          "sha256": "1b163df6cbdc98742cf1310f67e7578a7254e6756df14044d5c696f192f6cc57",
+          "bytes": 8596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17_dry_climate_planter.glb",
+          "sha256": "c88bdb15e0f2909dcb43dafac5b0248bd3bd8934bd83ae5329d81cbb855f2bbe",
+          "bytes": 13204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18_shade_tree.glb",
+          "sha256": "ba4e2d85bc16b75d33327d6d2923173fabf9336368ecc1624d20592081ba044d",
+          "bytes": 30516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19_geology_sample_display.glb",
+          "sha256": "0ac6b24dccfb9c31151bf6364c7a96986dccb0927d193b0ae84202eeec68e0f5",
+          "bytes": 11072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20_cafe_table_group.glb",
+          "sha256": "6fb560a91bf4e7c45440fe61780c776fabe9b0800d5595b49c31ba2213afe2ec",
+          "bytes": 16964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21_striped_sunshade.glb",
+          "sha256": "e9100bdfd4b3e3327dfd714b5e5a24a6a1510cf6fc9832893ac1f9a302c63cbd",
+          "bytes": 23472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22_low_public_garden_rail.glb",
+          "sha256": "b68c2dd3d197d3a5623298e8cd3c1d0f17ad7dfa48aa052c6ec57565feba7588",
+          "bytes": 25368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23_kimberley_heritage_street.glb",
+          "sha256": "aad4f3b5ab638a6fb1ca4e0b375d5f599593685be55428b11e0ff0ababa97767",
+          "bytes": 2260680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24_kimberley_visitor_courtyard.glb",
+          "sha256": "a0aaf75fccbe1c162e38685b74e2808aa7f6a5daf0f49229e55ee16f8213d1d8",
+          "bytes": 1039272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "267-polokwane-market-shade",
+      "file": "packs/267-polokwane-market-shade.zip",
+      "source": "267-polokwane-market-shade.zip",
+      "description": "Polokwane shaded market and service-street modules and two compositions",
+      "validation": "28 exact native roundtrips, 52,200 triangle refs, zero degenerate/nonfinite, no CLI build errors; layered scenic joins, full lint unavailable.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1666336,
+      "sha256": "b22fb71036ee95a04cc2e8e036ab20b535679a6cfc41e5da31540e9b1fc22797",
+      "files": 118,
+      "glbCount": 28,
+      "glbs": [
+        {
+          "member": "models/01-shade-cloth-shelter.glb",
+          "sha256": "1e2de4dbf24471da90a76787b3036bdae4273162f4a560661dd8718bb331231c",
+          "bytes": 25460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-shade-rib-market-bay.glb",
+          "sha256": "afa41bcad390ded9d3c5e3217d23ffd752de3843f7aac4015b0f8ccd4d9f995e",
+          "bytes": 31120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-shade-timber-pergola.glb",
+          "sha256": "8cbb325ec960c7250ff1aeb135a530a7621fc3dd2d48293d4af478499c75c3bd",
+          "bytes": 24168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-market-stock-table.glb",
+          "sha256": "7698478b03b5a3e1f058cd1bed70eddf7136f0333cbe65e2a9466abc2c823f94",
+          "bytes": 12932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-low-display-counter.glb",
+          "sha256": "09a75056fe193a7d6057544ec011ad362656747ce9d55458f1330e252423aafe",
+          "bytes": 12932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-produce-crate-empty.glb",
+          "sha256": "61ed533059ac74da795cf4ab19bbbb312d91c5b248b7aef87b87d52c8873cf9a",
+          "bytes": 24064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-orange-produce-crate.glb",
+          "sha256": "d8d8a37c8ecdfff991862526dcdc17387480c78b4f2d70a0fee3761ba4850d2f",
+          "bytes": 117324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-tomato-produce-crate.glb",
+          "sha256": "2b48b5d2df3ac3109097a35f23804a75da68054f91be76d5f7f67396c376f9c8",
+          "bytes": 117328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-green-produce-crate.glb",
+          "sha256": "f707ca9189fc9490d05d6885f4c0bea65662e05352cabe1a4722d525a85b78de",
+          "bytes": 117328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-onion-produce-crate.glb",
+          "sha256": "2060c727e29adf4ce939964ef50b95196105ccd2c4660d56311ee7d8a58eaf8e",
+          "bytes": 117320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-public-cooking-display.glb",
+          "sha256": "6fa275e519e875bd49751919a4e270814e2281fe7108d0a964fa2a3cc17bfddd",
+          "bytes": 31984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-streetwear-display-rack.glb",
+          "sha256": "6c1dcd50a7b4830ac7ad8c23d216767cb8ced3c0e773addf8360ba668aa49f96",
+          "bytes": 33264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-pavement-sign-stand.glb",
+          "sha256": "f8aff08d125f7470d561cd70ce712d0032bb4c7e2d652294fafcf8c4eea7617f",
+          "bytes": 10392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-brick-planter-dwarf-tree.glb",
+          "sha256": "4f702c4b10ac523ea96bec61bfc4fdff24419a61e83cb74a38d48af08d10b33c",
+          "bytes": 86972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-public-bench-with-back.glb",
+          "sha256": "1ceb6abaf25b358f6dc144befa5198716a4de0c1b77f2f70c266142c97d1c449",
+          "bytes": 14536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-concrete-stoop-bench.glb",
+          "sha256": "9aa151588cea7e77b54798f6e5ba979076faf6228dcd2dad903e5b5a32788cfc",
+          "bytes": 8528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-mixed-pavers-sidewalk.glb",
+          "sha256": "8ada7835b50c35df01ca6081daa6510ece5e3924275ce5a9de37e86909e200db",
+          "bytes": 113720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-kerb-and-asphalt-edge.glb",
+          "sha256": "ee3a400121bc959e3c52f2078a889dd0e569dc82ef5b6c603f27e4843f86c4b0",
+          "bytes": 11768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-shade-street-bollard.glb",
+          "sha256": "064a3cc229b3df5b05a07cb3d44d645df300621a5dcad809b479c60f57275fff",
+          "bytes": 9500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-pedestrian-light-post.glb",
+          "sha256": "5f1cdb22506362f121036d4fc598535b179dd9567f47346bd15d688b8815554e",
+          "bytes": 10724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-public-refuse-bin.glb",
+          "sha256": "f2f557fe99cfd14f36313e18ed30b390fd4dfb87f13b32e54e01c202b042d889",
+          "bytes": 77580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-trader-platform-trolley.glb",
+          "sha256": "b8b79ca45bfdf28835b1ef7375b89f0c0c3ea18d3cf2be3d5ddad6fe33576277",
+          "bytes": 15068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-civic-drinking-fountain.glb",
+          "sha256": "767d8550c2f0608f070b7a925e5abd2dd07ab646239dd959fb47864b79aa9dc4",
+          "bytes": 41832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-formal-trade-kiosk.glb",
+          "sha256": "043c0e686bfe0836c80c47ecb54f795e271a0763249bd1ec996bf620946b600b",
+          "bytes": 19004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-commercial-glazed-frontage.glb",
+          "sha256": "277eee6b90fe370254efff03106a9d8be51bfd2456dc494122e0e8a2f5d0c794",
+          "bytes": 45392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-bricky-service-frontage.glb",
+          "sha256": "fc40e74053d4b3ecb754f0726cd899de16cafcbe661d493f40adc0cd44e51268",
+          "bytes": 45396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-market-pedestrian-shade-study.glb",
+          "sha256": "0388306e8a70d75b796b834d1dd8afb70772eab4e0860d8c61dbc0d61c2f4b63",
+          "bytes": 1366768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/28-service-street-commercial-study.glb",
+          "sha256": "8e3280fdc849ebc5b9814d2b33ec2137828bd9e1c7649bb8a22600e245415f05",
+          "bytes": 365636,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "268-lowveld-verges",
+      "file": "packs/268-lowveld-verges.zip",
+      "source": "268-lowveld-verges.zip",
+      "description": "Mbombela Lowveld gateway and service courtyard, architectural and subtropical landscape pieces",
+      "validation": "31 exact recipe rebuilds, 32,140 triangle refs, zero degenerate/nonfinite/invalid indices; 791 scenic advisory findings documented.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2304393,
+      "sha256": "9a34781da162ac6d6a204fbb1725c113945babb1c16012d0c3c6f6c99b3decd4",
+      "files": 159,
+      "glbCount": 31,
+      "glbs": [
+        {
+          "member": "pack/models/01_thatched_visitor_pavilion.glb",
+          "sha256": "7edad4476f023e6a2beb8c5829cf24adc20e278ecdb0dc0cf45f29ec90457b34",
+          "bytes": 81508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/02_booking_counter.glb",
+          "sha256": "d794e7a16c50c8393ab7fa21e16b4129b1647ad2e92c4c67e0edf7c30d8be749",
+          "bytes": 14612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/03_interpretation_panel.glb",
+          "sha256": "20a2001cd2398446deefade8e8a65df69a7397c125851de6b89e53c519018cf2",
+          "bytes": 14772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/04_public_timber_bench.glb",
+          "sha256": "ef8ca00cb95e220c162712559957a310d8d0f53bf1a0de8ed443832b3788ee5c",
+          "bytes": 15796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/05_boardwalk_guardrail.glb",
+          "sha256": "808a9cb51842f6fb3c5b7a3b89cded92a5e4a216a63d8816178fb5fab46c5fad",
+          "bytes": 10008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/06_short_viewing_deck.glb",
+          "sha256": "4c2f8ee344f381a0309fdb004df42474cc4712c6b076140bd6e0b29eb770e63e",
+          "bytes": 46432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/07_sandstone_retaining_edge.glb",
+          "sha256": "f5b77ed7f7fa095c571bbb3303840c3aba87377870615e44fe04b76f3f22673a",
+          "bytes": 37300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/08_clivia_flowering_clump.glb",
+          "sha256": "cdc7515b45282507ac241f0d92c4c7164e7d65cffbe87d39344a5c6af6a8386c",
+          "bytes": 43144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/09_lowveld_cycad.glb",
+          "sha256": "98e00d4500d9254f2f9fd3f2ffd90887ac53881299e82a5e84ecaf099752d314",
+          "bytes": 108696,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/10_fig_canopy_tree.glb",
+          "sha256": "9b3b75db985e6b01fab8be9e14a8f5cde5ee6a63d3d2eaef9290cf4bcae8a7e1",
+          "bytes": 30028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/11_fern_understory.glb",
+          "sha256": "f8b60767aa4498a892ccc7d3d66a1fa529fc6b1f25f92d058175a5635b274b2c",
+          "bytes": 82840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/12_aloe_flowering.glb",
+          "sha256": "08b0c5e54dc38c314a929e04e6cb43275538a416cf488bb8843ea747441acdb2",
+          "bytes": 42136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/13_terracotta_cycad_planter.glb",
+          "sha256": "66d39bad1160b078d2764bad2df40db9d1eb8b9cd9db8eaecb14d0d67239e27f",
+          "bytes": 116112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/14_terracotta_clivia_planter.glb",
+          "sha256": "fd5af625d5c203013f7f29c6350e14cc5a73e813f1e9c473eaf2c818ba1c3b16",
+          "bytes": 50752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/15_open_visitor_service_kiosk.glb",
+          "sha256": "ae14b3d3d8e10f4cf037d699b8589665271e9f03c1549b8ea53570ff11fcd524",
+          "bytes": 39776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/16_shaded_service_awning.glb",
+          "sha256": "326afcbb7b69344cf928379c250a528d3c25598ddc020da51687ad3525584bca",
+          "bytes": 21484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/17_tea_garden_table_set.glb",
+          "sha256": "bf0e4d3408112efbb6fc8fe27bb0b4d551674efdb2d6b02b8aa8c2fea9bcd95b",
+          "bytes": 34932,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/18_public_slatted_bin.glb",
+          "sha256": "a57b09cf0929f8eb97e31c1b655c4a4109047f7878ebcada9e8fb557a86910c2",
+          "bytes": 22016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/19_public_drinking_fountain.glb",
+          "sha256": "ec980bbd64f2c68579e2befe178f64cbdb77563f7a4932be01f569ae36bcf403",
+          "bytes": 5692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/20_bollard_triplet.glb",
+          "sha256": "badb7b59ebceb8f763c47a00083787ca59dbefd579dc54a030423362eb580835",
+          "bytes": 14664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/21_courtyard_paver_patch.glb",
+          "sha256": "7cddade642b42b28490b306098112076190be7f1aa9818d3609402061dd363fa",
+          "bytes": 33504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/22_trail_wayfinding_post.glb",
+          "sha256": "29b80c93ea3e9bd179f82c4ba889c4d3f3a71605e9595c3bc55e3f12320bbaa1",
+          "bytes": 10464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/23_glazed_service_facade.glb",
+          "sha256": "001c60c936566a0cd6ce21df7a2b0958af9967ed860d7bbcaa55aa816ff6ea08",
+          "bytes": 13544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/24_raised_fern_bed.glb",
+          "sha256": "319f4798dc9c02c58eca26060ca0d7f892917a9a70efcad0d3970f6cefd8de81",
+          "bytes": 250424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/25_clivia_border_planter.glb",
+          "sha256": "fbb408abc83236fab33e293b549bfbc0411601bd6770116ebb5d703597319c6a",
+          "bytes": 131376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/26_sandstone_steps.glb",
+          "sha256": "b41b976b8cc13bca2241300801a69d7ef38454ca14bcfb2cedd00efefdbda21a",
+          "bytes": 11560,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/27_brochure_rack.glb",
+          "sha256": "83fdb715b4a57ded2af3ec80fc6f72e3b9254b2fde2b25bef6fbe2c0740ce36c",
+          "bytes": 20500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/28_mosaic_service_counter.glb",
+          "sha256": "2963154d19745461ae519af6a00760624e2ea154c17b9814e1366ff66a6991f9",
+          "bytes": 48176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/29_garden_path_lantern.glb",
+          "sha256": "4c54ec4dd7f45e12a21de68d08379e8e092d84a55e52529e38f86760c2511d12",
+          "bytes": 6236,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/30_visitor_gateway_scene.glb",
+          "sha256": "d52333ec0a1cec529e5402968a3fd80f01569cc6cb3a9ca29f28985d703453a2",
+          "bytes": 601028,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "pack/models/31_service_courtyard_scene.glb",
+          "sha256": "308c428d430d26a455c3e45f0ee1e3d254e4eeca115a6000bcc2acfbbe42244d",
+          "bytes": 344928,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 8218,
+  "glbTotal": 8382,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

@@ -304,8 +304,17 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [262-night-cast-icons](packs/262-night-cast-icons.zip) | Four simple fictional sidearm and long-prop solid game icon silhouettes; visual placeholders | 4 |
 
 **Fictional cinematic dressing:** [agent use guide](references/SA-FICTIONAL-CINEMATIC-DRESSING.md) · [model index](references/SA-CINEMATIC-DRESSING-MODEL-INDEX.csv).
+| [263-gqeberha-hill-and-bay-part01](packs/263-gqeberha-hill-and-bay-part01.zip) | Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both) | 10 |
+| [263-gqeberha-hill-and-bay-part02](packs/263-gqeberha-hill-and-bay-part02.zip) | Gqeberha Hill and Bay original heritage terraces and retail street studies (multipart; extract both) | 18 |
+| [264-buffalo-shore-civic-street](packs/264-buffalo-shore-civic-street.zip) | Buffalo City coastal everyday amenities and civic commercial streets | 28 |
+| [265-mangaung-highveld-stoep](packs/265-mangaung-highveld-stoep.zip) | Mangaung Highveld urban stoep shops and shared public waiting streets | 25 |
+| [266-kimberley-heritage-street](packs/266-kimberley-heritage-street.zip) | Kimberley original heritage-style visitor street and public courtyard modules | 24 |
+| [267-polokwane-market-shade](packs/267-polokwane-market-shade.zip) | Polokwane shaded market and service-street modules and two compositions | 28 |
+| [268-lowveld-verges](packs/268-lowveld-verges.zip) | Mbombela Lowveld gateway and service courtyard, architectural and subtropical landscape pieces | 31 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8218 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+**Wave 33:** [Regional public life](references/SA-REGIONAL-PUBLIC-LIFE.md) · [model index](references/SA-REGIONAL-WAVE33-MODEL-INDEX.csv).
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 8382 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
