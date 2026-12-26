@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Final live-playtest follow-up:** [Helen Suzman road-ground mesh, Saint Bede’s visibility example, and injury/custody state](2026-12-26-road-recovery-followup.md) — reproduced source failures, fictional encounter animation and recovery tests, preserve smooth gameplay.
+
 **Cash Confusers physical venues:** [Existing brand art, runtime registration and map discovery](2026-12-26-cash-confusers-runtime.md) — five Wave21 original packs, ordinary game resale/capacity contract, map waypoint and multi-city pilot.
 
 **Latest doorway and laptop feedback:** [Portal integrity & tangible laptops](2026-12-26-interior-door-laptop-followup.md) — Church Street reproduction, world-wide open-portal clearance and reuse of the existing physical carry system.

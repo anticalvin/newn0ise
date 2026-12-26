@@ -1,0 +1,52 @@
+# Helen Suzman road-surface clearance and mutually exclusive recovery/custody
+
+Read-only current-main follow-up to the road/building and NPC audits. No gameplay edits. Both defects have reproducible source-level fixtures; a browser drive and in-game recovery sequence are still required. All encounter rules are fictional gameplay only.
+
+## P0 — Ground protruding through Helen Suzman Boulevard
+
+This is **terrain intersecting road**, distinct from the Nelson Mandela Boulevard building-overlap bug. Do not remove buildings or flatten Cape Town to fix it.
+
+**Executed actual geometry probe:** read the four shipped Cape Town tiles containing 57 named Helen Suzman Boulevard fragments. For each tile, used the real baked HeightField plus `meetDecks/carveRoads`, `SurfaceMap`, and near `terrainGeometry`; generated each named road's actual geometry in isolation and sampled triangle interiors of its main carriageway band against the triangle-accurate terrain height (`hf.seen`), not raw DEM. Of 51,696 interior samples, 48 samples on six road fragments had terrain over pavement by >5 cm. The two worst findings:
+
+| Tile | Road ID | Tile-local x,z (m) | Terrain above asphalt |
+|---|---:|---|---:|
+| -3_3 | 38728210 | 787.46, 3.05 | 39.1 cm |
+| -3_2 | 422317088 | 746.96, 971.86 | 35.7 cm |
+| -3_3 | 23900719 | 997.35, 232.56 | 27.5 cm |
+
+Three additional fragments (422317091 in -3_3, 23900719 in -2_3, 38728210 in -3_2) have 7.7–9.4 cm penetration. Near-edge clustering is significant. Probe uses isolated road ribbons, not the complete streamed scene; inspect the reported left-side view in the browser. It establishes the material mismatch, not the exact player camera position.
+
+**Source:** `projects/templates/open-world/manager.js:695–700` chooses baked-field joint adjustment or runtime terrain carving, then roads are emitted at 731 and terrain generated separately at 769. `terrain.js:21–33` uses bilinear height-at sampling versus triangle interpolation for the actual near mesh; `terrainGeometry:116–133` lowers near paved interior vertices at most 0.17 m, never border vertices; coarse detail also differs. `roads.js:137–155` preserves border heights and excludes near-border deck joins; `layRoads:244–258,273–276` generates asphalt strips from a different sampling grid and longitudinal profile. `ribbon:491–499` evaluates support height at ribbon *vertices*, but its triangle interiors can cross above/below other triangulations. Mask colour and polygon offset cannot cure actual 39 cm intersection.
+
+**Fix contract:** implement a unified ground/road envelope during terrain and road generation, retaining valid regional slope, grade separation and crossfall. Use actual full-width road triangle clearance rather than just centreline heights or texture class. Harmonize shared boundary samples and road profile at coincident edges, with deterministic halo ownership across tiles and LOD. Where conflicting, locally trim/shape the terrain underneath road mesh, preserving smooth roadside terrain, banks, kerbs and retaining surfaces. Validate actual paved and drivable geometry; avoid raising a whole road, flattening hills, hiding with a texture or making a single coordinate exception. Keep collider, vehicle tyre support, pedestrians and road meshes aligned. Integrate existing bake/road-quality and terrain-seam checks, not a competing generator.
+
+**Acceptance:** repeat named fragments, assert no terrain intersects drivable triangles above small tolerance (suggest 1 cm numerical tolerance) and scan all three cities and generated country roads. Include boundary joins, mixed LOD and near/far streaming order, crossfall, junctions, curved ramps, legitimate bridges/underpasses and national fallback. Browser drive left/right lanes and both directions; screenshot and inspect road contact and terrain, not only a green mesh count. Preserve the hill profile and existing handling.
+
+## P0 — Incapacitation must own the outcome, not a station prompt
+
+**Executed fixture:** actual `Custody.update()` with `ko.down=true`, player dead/hp=0, and a nearby fictional officer on one star emitted the stop callback once. At two stars, `Custody.aim()` also returned surrender while down. These are direct violations of the intended game rule.
+
+**Source cause:** `custody.js:2` explicitly says incapacitation is never an arrest. But `update:23–28` checks stars, nearby officer, panel and custody busy, not KO, rescue or player consciousness for the stop branch. `stop:30–31` opens a modal separate from the KO key prompt. `aim:34` is also missing those guards, and `act:36` / `arrest:52–58` accept stale station actions without validating current player state. Arrest modifies time, money, actor pose and position asynchronously (fade callback), with no cancellation/ownership check if incapacity occurs before completion.
+
+`rig.js:167` calls KO on dead/empty health. `ko.js:26–34` begins a recovery incident; `rescue.js:14,39–51` chooses the shot versus other KO path and tracks one purse. `manager.js:956,969` runs police/life (and therefore custody via `daily.js:169`) before KO updates. KO already overrides the small input key in `shell.js:268`, but not a separately created modal, stale actions or actor controller. `rescue.js:43–47` clears wanted state and finishes the single in-game money settlement; existing ambulance pickup and hospital flow at 89–105 should be retained.
+
+**Fix contract:** one gameplay outcome owner per incident. Conscious eligible encounter → voluntary surrender or game-defined catch → custody; incapacitated/shot player → recovery only. On incapacitation, invalidate pending stop/surrender menus, targets, custody callbacks and officer encounter intent from the old phase. Gate custody creation, update, prompt rendering, action acceptance **and async completion**, not just HUD visibility. Prevent new dispatch or competing actor/money/teleport changes while the recovery incident owns the scene. If incapacity occurs during an uncommitted custody transition, recovery wins and the stale callback cannot debit or move the player. Reuse existing rescue/KO states and idempotent purse, preserve pickup animation and real hospital/clinic arrival, zero-cash completion, explicit recovery exit and player control. Never create station scene directly as a consequence of incapacitation. After recovery completes, no prior encounter can respawn or resume invisibly.
+
+**Acceptance:**
+1. At first star, create an encounter while unconscious; no stop/station modal, no custody debit/teleport, only the recovery interaction. Repeat on 2+ stars and indoors.
+2. Open a conscious station modal then incapacitate, including during its transition fade; old buttons and delayed callback cannot act. Recovery owns movement/pose, screen and money.
+3. Conscious surrender/caught still resolves custody once; player incapacitation after unrelated events follows existing recovery. At zero cash, both paths terminate with restored control; no double settlement.
+4. Shot recovery shows existing pickup, ambulance and verified hospital destination where available; non-shot incapacitation follows the existing appropriate recovery logic. Timeout/fallback still returns control without wall clipping. No further attack, duplicate actors, station prompt or repeated knockout loop from resolved incident.
+5. Test controller/keyboard, rapid repeated input, same-frame state changes, save/reload, streaming and menu cancellation; assert mutually exclusive incident owner and one terminal result.
+
+Source blobs: roads.js 092fc6e107933da35d5fd3e5f474f0efcbd8c2a1; terrain.js 353f6df41cda0f8856f2810208f2809887fdbc7f; custody.js 480d87f6c195a779c8f33f7b73b61d0f3a323e53; ko.js 4861a6dd87e3faa51c15edcc75a843cd7782bb11; rescue.js 6a45fea246babf365f965a48886230f7b8abae2d.
+
+## Additional reported geometry regression — Main Road / Saint Bede's Road, Cape Town
+
+Player reports a transparent/invisible building near this junction. The exact building and root cause have **not** been identified; don't change an unrelated mapped footprint. Add a browser location fixture to the wider geometry lifecycle audit (including the graffiti-visibility lifecycle audit). Capture the building ID, active render LOD, mesh presence/material opacity/visibility, shader cutout state, tile rebuild/fade state, and collider presence before and after approach, entering/leaving nearby interiors, and tile unload/reload. Investigate accidental persistence of interior cutout uniforms or LOD/fade state, but do not treat either as confirmed cause. A visible building and its collision must agree in every lifecycle state, with no invisible walls, missing shell, or permanently transparent façade. Check the newest main and the active implementation branch first, including regional shop changes in PR #505, to avoid regressing newly merged work.
+
+## Final user clarification — believable fictional police combat
+
+Prioritize encounter continuity and fair game feedback after fixing the shared collision and state ownership. User wants visible reload presentations and pauses between fictional attacks, plus believable responses to the game's existing cover system rather than endless firing or standing still. Preserve the existing weapon animation/collision pipeline and avoid any real-world tactics, targeting or tactical procedure. Use the same abstract game attack/interrupt state for all actors, visible animation cues, coherent occlusion and shared cover eligibility based on authored game affordances. Ensure reload, cover and recovery are mutually consistent state transitions with no instant teleports, wall phasing, duplicate actors or impossible animation. Test scripted fictional encounter with deterministic state transition and collision, repeated reload animations with bounded ammo record, cover pose, legitimate disengagement and resolution without input lock. The user withdrew the final extra double-wall observation; no new work specifically for that last observation. Existing continuous boundary work remains the separate earlier approved scope.
+
+Integrate the [crime-drama expansion matrix](2026-12-26-crime-drama-scale.md) and existing original fictional multi-storey location art after the encounters are stable; do not simply multiply hostility or spawn density. The user re-emphasized a greater variety of compelling fictional crew and story venues, not real criminal premises. NPC/police collision should remain the headline.
