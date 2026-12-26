@@ -23,5 +23,5 @@ jobs:
       - run: node --test tools/account-test.mjs tools/mzanzi-launcher-test.mjs tools/mzanzi-online-test.mjs tools/mzanzi-presence-test.mjs
       - run: node tools/mzanzi-browser.mjs
       - uses: actions/upload-artifact@v4.6.2
-        if: failure()
-        with: { name: mzanzi-ui-failure, path: tools/out/mzanzi }
+        if: always()
+        with: { name: mzanzi-ui-evidence, path: tools/out/mzanzi }
