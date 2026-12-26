@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { bar, barSeconds, CUES, VOLUME } from '../projects/templates/open-world/score.js';
-import { ICON, rideCard, turnCard, hush } from '../projects/templates/open-world/hud.js';
+import { ICON, rideCard, turnCard, hush, alarmState } from '../projects/templates/open-world/hud.js';
 import { plateText } from '../src/core/plates.js';
 import { typeOf } from '../projects/templates/open-world/map.js';
 test('the pause music is the same score every time, stays in range and never runs dry', () => {
@@ -21,4 +21,8 @@ test('every mapped place falls under one filter', () => {
 });
 test('the ear tells you what the people in the house can hear', () => {
   assert.deepEqual(hush(0, false), { loud: 0, stir: false, word: 'Silent' }); assert.equal(hush(1.8, false).word, 'Quiet'); assert.equal(hush(5, false).word, 'Loud'); assert.ok(hush(3, true).loud < hush(1.8, false).loud, 'staying low is quieter than walking'); assert.equal(hush(0, true, .6).word, 'Heard'); assert.ok(ICON.ear);
+});
+
+test('an alarm says whether it counts, is off or sounds, and says nothing where there is none', () => {
+  assert.equal(alarmState(undefined, 1, false), null); assert.deepEqual(alarmState(13, 26, false), { k: 'count', v: .5, word: 'Alarm 13 s' }); assert.equal(alarmState(-.1, 26, false).k, 'loud'); assert.equal(alarmState(9, 26, true, 1).k, 'off'); assert.equal(alarmState(9, 26, true, 5), null); assert.ok(ICON.bell);
 });

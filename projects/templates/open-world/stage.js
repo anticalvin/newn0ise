@@ -17,7 +17,7 @@ import { furnish, groundOf, paths } from './yardkit.js';
 import { on } from './garden.js';
 import { SCENES, LOTS, DEEP, YARDS, HOMES, SAND, BUSY, FILL, pick, zones, elsewhere } from './scenes.js';
 import { provinceOf } from './daily-rules.js';
-import { MORE, make, coarse, boards } from './kitmore.js';
+import { MORE, make, coarse, boards, BRICK, PLASTERED } from './kitmore.js';
 import { SURF } from './surface.js';
 
 export const CELL = 100, NEAR = 62, FAR = 330, YARD_CELL = 50;   // yards are behind walls: their small things are drawn from close by only
@@ -149,6 +149,12 @@ const PI = Math.PI;
 /* Paths, drives and porch floors: ribbons that lie on the ground and bend with it, instead of slabs standing on top of it. list: { p: [[x, z], ...], w: half width, tone } */
 const TONE = [0xb9b1a2, 0xa99d8b, 0xc3b9a6, 0x9f9a92, 0x8f8c86, 0xb39a83, 0xada79a, 0x9a5b44, 0x8a6648, 0x4b3828, 0xa7a39a, 0xaca698];
 /* what a strip is laid with (garden.js LAY), in metres along and across it: slabs, bricks, boards, cast concrete, dug soil, stepping stones */
+/* bricks with their joints, and plaster that has seen some winters, on whatever kitmore.js marked by the length of its normals. In metres along the wall and up it, so a run of bays reads as one wall; joints fade before they shimmer. */
+const masonry = m => { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vMark; varying vec3 vAt, vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark = length(normal); vAt = position; vFace = normal;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying float vMark; varying vec3 vAt, vFace; float mh(vec2 p){ return fract(sin(dot(p,vec2(41.3,17.7)))*4375.85); } float mn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mh(i),mh(i+vec2(1,0)),f.x),mix(mh(i+vec2(0,1)),mh(i+1.),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
+if (vMark < .85) { vec3 n = normalize(vFace); bool up = abs(n.y) > .7; vec2 st = up ? vAt.xz : vec2(dot(vAt.xz, vec2(n.z, -n.x)), vAt.y); float px = max(fwidth(st.x), fwidth(st.y)), blot = mn(st*vec2(1.7,.5)+7.), run = mn(st*vec2(5.,.35)+3.);
+  if (vMark < ${((BRICK + PLASTERED) / 2).toFixed(2)}) { vec2 b = st*vec2(4.4,12.5); if (up) b = st*vec2(9.,9.); b.x += .5*mod(floor(b.y),2.); vec2 q = abs(fract(b)-.5); float joint = smoothstep(.41,.47,max(q.x*.94,q.y)), tone = mh(floor(b)), near = 1.-smoothstep(.012,.05,px); diffuseColor.rgb *= mix(1.,.74+.46*tone,near); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.35,.29), joint*near*.6 + (1.-near)*.10); diffuseColor.rgb *= .90+.18*blot; }
+  else { float fine = 1.-smoothstep(.01,.06,px); diffuseColor.rgb *= 1.-.15*smoothstep(.55,.95,run)-.10*blot+.07*(mn(st*31.)-.5)*fine; } }`); }; m.customProgramCacheKey = () => 'masonry-1'; return m; };
 const layed = m => { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 lay; varying vec3 vLay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLay = lay;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vLay;
 float lh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -199,7 +205,7 @@ const slab = b => { const g = new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], Ma
 const mean = g => { const s = [0, 0, 0], n = g.c.length / 3; for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) s[a] += g.c[i * 3 + a] / n; return s; };
 /* many things as one geometry. list: [model, x, y, z, yaw, tint]; notes where each begins, so one can be taken away. */
 export function weld(kit, list, far, cx, cz) {
-  let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7] && !/palisade|railing|fence|slats/.test(q[0])) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; return { ...s, c: k }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
+  let nv = 0, ni = 0; const G = list.map(q => { const m = kit.get(q[0]); if (!m) return null; let g = far ? m.far : m.full; if (far && q[7] && !/palisade|railing|fence|slats/.test(q[0])) g = m.slab ||= (() => { const s = slab(m.b), c = mean(m.full), k = new Uint16Array(s.p.length); for (let i = 0; i < k.length; i++) k[i] = c[i % 3]; const w = q[0] === 'facebrick' ? BRICK : /^(plaster|spiked|vibracrete)$/.test(q[0]) ? PLASTERED : 1; return { ...s, c: k, n: w < 1 ? s.n.map(v => v * w) : s.n }; })(); nv += g.p.length / 3; ni += g.i.length; return g; });
   const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Uint16Array(nv * 3), ix = new Uint32Array(ni), from = []; let v = 0, i = 0; const col = new THREE.Color();
   list.forEach((q, k) => { const g = G[k]; from.push(v); if (!g) return; const s = Math.sin(q[4]), o = Math.cos(q[4]), X = q[1] - cx, Y = q[2], Z = q[3] - cz, N = g.p.length / 3, tint = q[5] !== 0xffffff; if (tint) col.setHex(q[5]);
     for (let j = 0; j < N; j++) { const a = j * 3, d = (v + j) * 3, x = g.p[a] * (q[8] || 1), z = g.p[a + 2], u = g.n[a], w = g.n[a + 2]; p[d] = X + x * o + z * s; p[d + 1] = Y + g.p[a + 1]; p[d + 2] = Z - x * s + z * o; n[d] = u * o + w * s; n[d + 1] = g.n[a + 1]; n[d + 2] = w * o - u * s; c[d] = tint ? g.c[a] * col.r : g.c[a]; c[d + 1] = tint ? g.c[a + 1] * col.g : g.c[a + 1]; c[d + 2] = tint ? g.c[a + 2] * col.b : g.c[a + 2]; }
@@ -213,7 +219,7 @@ const PAVED = /^(loft|cinema|salthall|motel|oldoffice|oldterrace|skateplaza|shad
 /* is there something solid within a trunk's reach of this spot? */
 function inThings(stage, x, z, y, r = .4) { for (const o of stage.boxes(x, z, 9)) { if (o.c[1] - o.h[1] > y + 6) continue; const a = 2 * Math.atan2(o.q[1], o.q[3]), dx = x - o.c[0], dz = z - o.c[2]; if (Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < o.h[0] + r && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < o.h[2] + r) return true; } return false; }
 export class Stage {
-  constructor(world, base) { this.w = world; this.kit = new Kit(base); this.resale = new Kit(base, 'resale'); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = pierce(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide })); }
+  constructor(world, base) { this.w = world; this.kit = new Kit(base); this.resale = new Kit(base, 'resale'); this.sets = new Map(); this.t = 0; this.stats = { scenes: 0, things: 0, walls: 0, people: 0, cells: 0 }; this.mat = pierce(masonry(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: THREE.DoubleSide }))); }
   /* plan one tile; clutter.js asks taken() before it puts anything down */
   *plan(t, H) {
     const w = this.w, G = t.props; if (!w.surfaceOn) return; const ox = t.ox, oz = t.oz, doors = (t.doors || []).map(d => [d.x - ox, d.z - oz]), lamps = t.lampPoints || [], strip = w.venues.open(ox, oz, w.T);
