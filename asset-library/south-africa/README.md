@@ -231,8 +231,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [195-jozi-reuse-work](packs/195-jozi-reuse-work.zip) | Johannesburg civic reuse, repair and local work | 36 |
 | [196-durban-coastal-activity](packs/196-durban-coastal-activity.zip) | Durban coast and family leisure props and scenes | 36 |
 | [197-durban-culture-estuary](packs/197-durban-culture-estuary.zip) | Durban culture, estuary and heritage welcome assets | 36 |
+| [198-cape-split-level](packs/198-cape-split-level.zip) | Cape split-level homes and landscaped step-down gardens | 24 |
+| [199-jozi-frontages](packs/199-jozi-frontages.zip) | Johannesburg deep mixed-use frontages, service courts and thresholds | 22 |
+| [200-durban-verandahs](packs/200-durban-verandahs.zip) | Durban steep/coastal verandah houses and shop parcels | 22 |
+| [201-soweto-khayelitsha-home-business](packs/201-soweto-khayelitsha-home-business.zip) | Home business and separate courtyard/annex parcel art | 24 |
+| [202-ec-kzn-roadside](packs/202-ec-kzn-roadside.zip) | Eastern Cape and KZN public roadside threshold and waiting art | 22 |
+| [203-karoo-dorp](packs/203-karoo-dorp.zip) | Free State Karoo and Northern Cape dorp frontages | 22 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6530 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 6666 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -323,3 +329,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [Everyday Goods Expansion Wave 25F](references/SA-EVERYDAY-GOODS-EXPANSION.md), [model index](references/SA-WAVE25F-MODEL-INDEX.csv) add 122 original editable GLBs in three packs: groceries and takeaways, household/personal care and street-market goods. Exact native re-exports and 246 geometry probes; item candidate maps are design-time only, including existing FOOD key aliases and proposed IDs. Reuse current Goods/FOOD, shop stock, carrying, shelf and wardrobe; no new live gameplay.
 
 [Three Cities Everyday Activity Assets Wave 25G](references/SA-THREE-CITY-ACTIVITY-ASSETS.md) ([model index](references/SA-WAVE25G-MODEL-INDEX.csv)): 218 original editable GLBs, 747 actual geometry checks and exact native reexports; Cape produce/flowers, Jozi sports/reuse, Durban coastal/culture/estuary, with distinct sample clusters. 192 and 193 each split into two exact-member archives; extract both parts to one parent. Use existing region/site/actor identity and gameplay systems, no wholesale import, collision and actual gameplay validation still needed.
+
+[Regional Architecture & Parcel Edges Wave 26](references/SA-REGIONAL-ARCHITECTURE-PARCELS.md) ([model index](references/SA-WAVE26-MODEL-INDEX.csv)): 136 original editable GLBs, 1,445 geometry probes, exact native reexports. Cape split-level terraces, Jozi frontages, Durban verandahs, Soweto/Khayelitsha home businesses, EC/KZN roadside and provincial dorp architecture. Single boundaries and floor/door support, site-adapted grade, no flat floating pads, design-time models only.
