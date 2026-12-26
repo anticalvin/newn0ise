@@ -4,7 +4,7 @@
 // Species are low-poly stand-ins chosen for the region: umbrella stone pines and gums in plantations, oaks and planes in gardens, palms on the coast and in
 // suburbs, fynbos shrubs, restios and proteas on the slopes, sandstone and granite boulders, dune grass and beach rocks. One InstancedMesh per species per tile.
 import * as THREE from 'three';
-import { rockMaterial, pierce } from './ground.js';
+import { rockMaterial } from './ground.js';
 import { plants, foliageMaterial, PLANTING, choose, veld, windU, LOW_NEAR } from './foliage.js';
 
 /* how far from its middle a stone of size 1 reaches: measured from the models, checked in the test */
@@ -35,7 +35,7 @@ export function landRaster(data, size) {
 export const share = (d, grass) => d < 90 ? 1 : grass ? d < 190 ? .5 : d < 330 ? .2 : 0 : d < 190 ? .7 : d < 340 ? .4 : d < 620 ? .2 : d < 1100 ? .09 : .04;
 
 export class Flora {
-  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.stone = pierce(rockMaterial()); this.farStone = rockMaterial(windU.uCut); this.farMat = foliageMaterial({ far: true }); this.farLow = foliageMaterial({ far: true, low: true }); this.trees = new Set(); this.low = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
+  constructor() { this.S = plants(); this.mat = foliageMaterial(); this.stone = rockMaterial(); this.farStone = rockMaterial(windU.uCut); this.farMat = foliageMaterial({ far: true }); this.farLow = foliageMaterial({ far: true, low: true }); this.trees = new Set(); this.low = new Set(); this.near = new THREE.Group(); this.near.name = 'near trees'; this.at = null; this.nearN = {}; this.style = 'cape'; this.stats = { tiles: 0, instances: 0 }; }
   /* A mesh of trees is drawn in the light version; the ones close to you are drawn again in full by `near`, and only those throw shadows. */
   light(m, sp) { const S = this.S[sp]; if (!S?.lite) return m; m.geometry = S.lite; m.material = sp === 'granite' ? this.farStone : S.small ? this.farLow : this.farMat; m.castShadow = false; m.userData.species = sp; m.userData.shared = true; m.computeBoundingSphere(); this.trees.add(m); this.at = null; return m; }
   /* x, z: where you are in the render space of `origin`. Refilled every 16 m, or when trees arrive or leave. */
