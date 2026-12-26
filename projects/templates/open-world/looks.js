@@ -39,6 +39,8 @@ export const CAST = [
   { sex: 'male', also: 'crew', top: ['toigo_fisherman_sweater', '#39556b'], bottom: ['mindfront_male_trousers_2', '#4a4234'], shoes: ['mindfront_shoes_biker_boots_male', '#2a2420'], head: ['elvs_slouchy_beanie1', '#8e2f28'] },
   { sex: 'female', tag: 'law', years: .46, top: ['toigo_basic_tucked_t-shirt', '#4d6a96'], bottom: ['elvs_emt_uniform_pants_female', '#1c2738'], shoes: ['mindfront_shoes_biker_boots_female', '#15171a'], head: ['mindfront_patrol_cap', '#1c2738'], hair: ['short03', '#17130f'], dyes: ['#4d6a96'] },
   { sex: 'female', years: .78, top: ['mindfront_knitted_sweater_02', '#8a5f78'], bottom: ['toigo_long_full_skirt', '#4c4438'], shoes: ['elvs_flatshoe_plain1', '#2f2a26'], hair: ['short03', '#a29d94'] },
+  { sex: 'male', tag: 'medic', years: .5, top: ['namuhekam_male_polo_shirt', '#2f7d5c'], bottom: ['elvs_emt_uniform_pants_male', '#1d4a3c'], shoes: ['punkduck_comfortable_sneakers', '#22262a'], hair: ['short01', '#17130f'], dyes: ['#2f7d5c'] },
+  { sex: 'female', tag: 'medic', years: .5, top: ['toigo_basic_tucked_t-shirt', '#2f7d5c'], bottom: ['elvs_emt_uniform_pants_female', '#1d4a3c'], shoes: ['punkduck_comfortable_sneakers', '#22262a'], hair: ['ponytail01', '#1d1712'], dyes: ['#2f7d5c'] },
   { sex: 'male', suit: ['male_casualsuit04', '#39556b'], shoes: ['punkduck_comfortable_sneakers', '#dcdad2'], hair: ['afro01', '#120f0c'] },
 ];
 /* which of them somebody may be */
@@ -60,6 +62,7 @@ function part(k) {
     for (const s of [-1, 1]) band(b, [[.09, .22, -.15], [.092, .305, -.1], [.095, .33, -.02], [.1, .322, .05], [.108, .26, .13], [.118, .14, .178], [.14, .02, .165], [.175, -.07, .08], [.165, -.09, -.03], [.12, -.1, -.13]].map(([x, y, z]) => [x * s, y, z]), .048, D); }
   else if (k === 'sling') { b.add(soft(.1, .22, .3, .04).translate(.21, -.2, .03), W); b.add(soft(.03, .13, .29, .012).translate(.262, -.15, .03), D); band(b, [[.21, -.1, .12], [.15, .0, .175], [.05, .13, .185], [-.04, .24, .15], [-.09, .325, .04], [-.085, .32, -.05], [-.02, .22, -.125], [.08, .08, -.14], [.17, -.04, -.12], [.21, -.1, -.06]], .042, D); }
   else if (k === 'tote') { const g = soft(.09, .34, .32, .03), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (.17 - p.getY(i)) / .34; p.setX(i, p.getX(i) * (.45 + t * .85)); p.setZ(i, p.getZ(i) * (1 - t * .1)); } g.computeVertexNormals(); b.add(g.translate(0, -.33, .02), W); for (const x of [-.018, .018]) band(b, [[x, -.17, .1], [x * .5, -.06, .06], [0, -.015, .02], [x * .5, -.06, -.02], [x, -.17, -.06]], .022, D, true); }
+  else if (k === 'medic') { b.add(new THREE.CylinderGeometry(.205, .215, .4, 16, 1, true).scale(1, 1, .74).translate(0, .1, 0), 0xc9dc3a); for (const y of [.02, .14]) b.add(new THREE.CylinderGeometry(.212, .214, .045, 16, 1, true).scale(1, 1, .75).translate(0, y, 0), 0xe9ecee); b.add(new THREE.CylinderGeometry(.213, .215, .1, 16, 1, true).scale(1, 1, .752).translate(0, .22, 0), 0x1f6b5a); }
   else if (k === 'vest') { b.add(new THREE.CylinderGeometry(.205, .215, .4, 16, 1, true).scale(1, 1, .74).translate(0, .1, 0), 0xe8701c); b.add(new THREE.CylinderGeometry(.212, .214, .05, 16, 1, true).scale(1, 1, .75).translate(0, .05, 0), 0xe9ecd8); }
   else if (k === 'blanket') { b.add(new THREE.CylinderGeometry(.13, .3, .62, 18, 3, true, .35, Math.PI * 2 - .7).scale(1.12, 1, .86).translate(0, .04, -.02), W); b.add(new THREE.CylinderGeometry(.262, .272, .05, 18, 1, true, .35, Math.PI * 2 - .7).scale(1.12, 1, .87).translate(0, -.1, -.02), 0x8c8c8c); }
   return G[k] = b.done();
@@ -68,7 +71,7 @@ function part(k) {
 export function dress(ac, L) {
   const c = ac.character; if (!c?.headG || c.dressed) return; c.dressed = true; if (ac.root) { ac.root.scale.setScalar(L.tall); ac.scaleVis = L.tall; }
   const put = (to, k, col, keep) => { if (keep) { let g = to.children.find(n => n.name === 'carried'); if (!g) { g = new THREE.Group(); g.name = 'carried'; g.userData.equipment = true; to.add(g); } to = g; } const m = new THREE.Mesh(part(k), tinted(col)); m.castShadow = true; m.userData.shared = true; m.name = 'worn ' + k; to.add(m); return m; }, col = i => TINT[Math.floor(L.hue * 97 + i) % TINT.length];
-  if (L.hat) put(c.headG, L.hat, L.hatCol ? new THREE.Color(L.hatCol).getHex() : col(0)); if (L.vest) put(c.chest, 'vest', 0xffffff); if (L.blanket) put(c.chest, 'blanket', RUG[Math.floor(L.hue * 41) % RUG.length]); else if (L.bag === 'tote') put(c.armL.end, 'tote', col(3), true); else if (L.bag) put(c.chest, L.bag, col(3), true); void mat;
+  if (L.hat) put(c.headG, L.hat, L.hatCol ? new THREE.Color(L.hatCol).getHex() : col(0)); if (L.vest) put(c.chest, L.vest === 'medic' ? 'medic' : 'vest', 0xffffff); if (L.blanket) put(c.chest, 'blanket', RUG[Math.floor(L.hue * 41) % RUG.length]); else if (L.bag === 'tote') put(c.armL.end, 'tote', col(3), true); else if (L.bag) put(c.chest, L.bag, col(3), true); void mat;
 }
 
 /* where somebody has made a place to sleep: cardboard, a roll of bedding, a crate, sometimes a trolley. One mesh for all of it. */

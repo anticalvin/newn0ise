@@ -116,7 +116,7 @@ export class Stalls {
   /* the shops of a square, chosen the first time anybody asks: whatever else stands in its streets has to ask first */
   of(t) { let l = this.tiles.get(t); if (!l) this.tiles.set(t, l = this.plan(t)); return l; }
   /* the ground a shop and its door need, in region metres; the same strip weed() keeps free of plants */
-  door(x, z, pad = 0) { for (const s of this.all()) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 220 : 64)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q) - pad, b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 - pad && b < 9.6 + pad : a < 4.2 && b > -3 - pad && b < 5.5 + pad) return true; } return false; }
+  door(x, z, pad = 0) { if (this.w.hospitals?.claims(x, z, pad)) return true; for (const s of this.all()) { const dx = x - s.x, dz = z - s.z, G = big(s); if (dx * dx + dz * dz > (G ? 220 : 64)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = Math.abs(dx * c - dz * q) - pad, b = dx * q + dz * c; if (G ? a < G[0] + 1.6 && b > -G[1] - 1.6 - pad && b < 9.6 + pad : a < 4.2 && b > -3 - pad && b < 5.5 + pad) return true; } return false; }
   update(x, z) {
     const w = this.w;
     for (const t of w.tiles.values()) { if (t.state !== 'ready' || !t.data || this.tiles.has(t)) continue; if (Math.hypot(Math.max(t.ox - x, 0, x - t.ox - w.T), Math.max(t.oz - z, 0, z - t.oz - w.T)) > 420) continue; const l = this.of(t); if (l.some(s => Math.hypot(s.x - x, s.z - z) < 80)) for (const f of [w.grass, w.blades]) if (f) f.key = ''; break; }   // one tile per pass
