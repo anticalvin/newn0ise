@@ -61,8 +61,22 @@ try {
   assert.equal(await editor.eval('n0.workspace.dirty'),true);
   await click(editor,'#ws-more');await click(editor,'[data-file=export]');const sceneFile=await awaitFile('.n0scene');
   const doc=JSON.parse(await readFile(sceneFile,'utf8'));assert.deepEqual(doc.entities[0],rec);
-  await click(editor,'#ws-more');await click(editor,'[data-file=project]');await until(editor,'n0.xmb.isOpen','Projects launcher');
-  const cat=await editor.eval('[...document.querySelectorAll(".x-cat")].find(x=>x.textContent.trim()==="Projects").dataset.c');await click(editor,'.x-cat[data-c="'+cat+'"]');
+  await click(editor,'#ws-more');await click(editor,'[data-file=project]');
+  await until(editor,'n0.xmb.isOpen && n0.xmb.state.layer==="list" && document.getElementById("xmb").classList.contains("on")','Projects launcher settled');
+  const cat=await editor.eval('[...document.querySelectorAll(".x-cat")].find(x=>x.textContent.trim()==="Projects")?.dataset.c');assert(cat!==undefined);
+  // Same real keyboard route as core-lantern-relay-browser: the animated XMB
+  // rail can change pointer hit positions between slow software-rendered frames.
+  const frames=(b,n)=>b.eval('(async()=>{for(let i=0;i<'+n+';i++)await new Promise(requestAnimationFrame);return true})()');
+  for(let i=0;i<20;i++){
+    const selected=await editor.eval('n0.xmb.state.cat');
+    if(+selected===+cat)break;
+    const modifiers=+selected>+cat?8:0;
+    await editor.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});
+    try{await frames(editor,2);}
+    finally{await editor.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',modifiers,windowsVirtualKeyCode:9});}
+    await until(editor,`+n0.xmb.state.cat!==${+selected}`,'Projects rail moved');
+    await frames(editor,2);
+  }
   await until(editor,'document.querySelector(".x-col.cur")?.getAttribute("aria-label")==="Projects"','Projects selected');
   const item=await xmbItem(editor,'Save as / Download');await click(editor,item);
   const archive=await awaitFile('.n0project');console.log('saved:',archive);
