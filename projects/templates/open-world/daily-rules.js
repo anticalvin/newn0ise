@@ -15,16 +15,21 @@ export const FOOD = {
   'Boerewors roll': [35, 38, 'roll', 4, 0xd2a463], 'Pepper steak pie': [29, 30, 'pie', 3, 0xc98f45], 'Milk tart': [32, 22, 'tri', 3, 0xf0dfae], 'Koeksister': [12, 14, 'roll', 2, 0xb86f25], 'Vetkoek and mince': [34, 38, 'round', 3, 0xc08a45], 'Toasted cheese': [46, 32, 'block', 3, 0xe0b45f], 'Burger': [72, 48, 'round', 4, 0xb8773b], 'Peri-peri chicken': [89, 60, 'wrap', 4, 0xc1541f], 'Chips': [34, 25, 'wrap', 3, 0xe9c46a],
   'Biltong': [45, 30, 'stick', 4, 0x4d2018], 'Droëwors': [38, 26, 'stick', 4, 0x5a2a1c], 'Loaf of bread': [18, 20, 'roll', 4, 0xcf9d5b], 'Naartjie': [5, 8, 'round', 2, 0xf08a24], 'Apple': [7, 8, 'round', 3, 0xb5312a], 'Mango': [14, 14, 'round', 3, 0xe39b2d], 'Pineapple': [20, 18, 'can', 4, 0xd9a02f],
   'Braaied mealie': [12, 18, 'roll', 4, 0xe2b33c], 'Sosatie': [28, 32, 'stick', 4, 0x9a5a2c], 'Walkie talkies': [20, 24, 'bowl', 3, 0xc78a45], 'Pap and chakalaka': [30, 36, 'bowl', 4, 0xe08a35], 'Magwinya and polony': [16, 24, 'round', 3, 0xc4733a], 'Peanuts': [10, 12, 'wrap', 3, 0xb98a56], 'Guava': [6, 9, 'round', 2, 0xe3b77c], 'Grapes': [20, 14, 'round', 4, 0x6b3a5e], 'Litchis': [25, 15, 'round', 4, 0xb8434a], 'Avocado': [12, 14, 'round', 3, 0x4e5f2e], 'Tomato': [4, 6, 'round', 2, 0xc63a28], 'Sugar cane': [10, 10, 'stick', 4, 0xa9b26a], 'Mebos': [15, 10, 'stick', 3, 0xc9742e],
-  'Filter coffee': [24, 8, 'cup', 3, 0xf2efe8], 'Rooibos': [22, 8, 'cup', 3, 0xb4532a], 'Flat white': [36, 10, 'cup', 3, 0xf2efe8], 'Cold drink': [14, 10, 'can', 3, 0xb7322c], 'Ginger beer': [18, 12, 'can', 3, 0xd8b262], 'Water': [12, 8, 'can', 3, 0x9ec9dc], 'Maas': [22, 18, 'can', 3, 0xf4f1e6], 'Soft serve': [15, 10, 'cup', 3, 0xfaf4e4], 'First aid kit': [120, 200, 'kit', 1, 0xc9322c]
+  'Filter coffee': [24, 8, 'cup', 3, 0xf2efe8], 'Rooibos': [22, 8, 'cup', 3, 0xb4532a], 'Flat white': [36, 10, 'cup', 3, 0xf2efe8], 'Cold drink': [14, 10, 'can', 3, 0xb7322c], 'Ginger beer': [18, 12, 'can', 3, 0xd8b262], 'Water': [12, 8, 'can', 3, 0x9ec9dc], 'Maas': [22, 18, 'can', 3, 0xf4f1e6], 'Soft serve': [15, 10, 'cup', 3, 0xfaf4e4], 'First aid kit': [120, 200, 'kit', 1, 0xc9322c],
+  'Moonlight lager': [32, 0, 'can', 3, 0xc9a24a], 'Klipspringer': [58, 0, 'cup', 1, 0x7a3b1e], 'Corner smokes': [45, -6, 'stick', 2, 0xf3efe6], 'Slow Sunday': [90, 0, 'stick', 2, 0xb9a07a], 'Violet hour': [160, 0, 'can', 1, 0x7a4bb8]
 };
-export const DRINK = /coffee|Rooibos|white|drink|beer|Water|Maas/;
+/* how a thing is meant to be had: 'Smoke', 'Drink' or 'Eat' */
+export const verb = n => /smokes|Slow Sunday/.test(n) ? 'Smoke' : DRINK.test(n) ? 'Drink' : 'Eat';
+/* what it does for you, in two words */
+export const gist = (n, h) => h > 0 ? 'Health + ' + h : h < 0 ? 'Health \u2212 ' + -h : 'For the evening';
+export const DRINK = /coffee|Rooibos|white|drink|beer|Water|Maas|lager|Klipspringer|Violet hour/;
 const LOCAL = { WC: ['Gatsby', 'Koesister', 'Snoek and chips', 'Bobotie and rice'], EC: ['Umngqusho', 'Pineapple', 'Vetkoek and mince'], NC: ['Skilpadjies', 'Roosterkoek', 'Droëwors'], FS: ['Pap and wors', 'Roosterkoek', 'Vetkoek and mince'], KZN: ['Bunny chow', 'Samoosa', 'Mango'], GP: ['Kota', 'Magwinya', 'Mogodu and dumpling', 'Skop'], NW: ['Pap and wors', 'Skop', 'Magwinya'], MP: ['Mogodu and dumpling', 'Mango', 'Vetkoek and mince'], LP: ['Mopane worms', 'Mogodu and dumpling', 'Mango'] };
 export const localFood = p => LOCAL[p] || LOCAL.GP;
 const SELL = [
   [/fuel/, () => ['Pepper steak pie', 'Filter coffee', 'Droëwors', 'Cold drink', 'Water']], [/cafe|coffee/, () => ['Flat white', 'Rooibos', 'Toasted cheese', 'Milk tart']], [/ice_cream/, () => ['Soft serve']],
-  [/fast_food/, p => [...localFood(p).slice(0, 2), 'Burger', 'Chips', 'Cold drink']], [/restaurant/, p => [...localFood(p), 'Peri-peri chicken', 'Ginger beer']], [/pub|bar|nightclub/, () => ['Boerewors roll', 'Chips', 'Ginger beer', 'Cold drink']],
+  [/fast_food/, p => [...localFood(p).slice(0, 2), 'Burger', 'Chips', 'Cold drink']], [/restaurant/, p => [...localFood(p), 'Peri-peri chicken', 'Ginger beer']], [/pub|bar|nightclub/, () => ['Moonlight lager', 'Klipspringer', 'Slow Sunday', 'Violet hour', 'Boerewors roll', 'Chips', 'Ginger beer', 'Water']],
   [/bakery|pastry/, () => ['Koeksister', 'Milk tart', 'Pepper steak pie', 'Loaf of bread']], [/butcher/, () => ['Biltong', 'Droëwors', 'Boerewors roll']], [/greengrocer|farm/, () => ['Naartjie', 'Apple', 'Mango', 'Pineapple']], [/pharmacy|chemist/, () => ['First aid kit', 'Water']],
-  [/supermarket|convenience|general|kiosk|department|wholesale|marketplace/, () => ['Loaf of bread', 'Apple', 'Naartjie', 'Biltong', 'Maas', 'Cold drink', 'First aid kit']]
+  [/supermarket|convenience|general|kiosk|department|wholesale|marketplace/, () => ['Loaf of bread', 'Apple', 'Naartjie', 'Biltong', 'Maas', 'Cold drink', 'Corner smokes', 'First aid kit']]
 ];
 /* a table on the pavement is not a supermarket: each sells what is on it. Which three to five of them today is up to the table */
 const COASTAL = { KZN: ['Litchis', 'Sugar cane'], WC: ['Grapes', 'Mebos'], LP: ['Avocado', 'Mopane worms'], MP: ['Avocado', 'Litchis'], NC: ['Grapes', 'Peanuts'], EC: ['Pineapple', 'Peanuts'] };
@@ -36,7 +41,7 @@ export function table(name, prov) { const r = TABLES.find(([m]) => m.test(name))
 /* what a real shop of this kind sells: [name, price, health]. Null when it sells nothing you can carry off in your hand. `name`: of a stall */
 export function menu(kind, prov, name) { const T = name === undefined ? undefined : table(name, prov); if (T !== undefined) return T && T.map(n => [n, FOOD[n][0], FOOD[n][1]]); const s = SELL.find(([r]) => r.test(kind)); return s ? [...new Set(s[1](prov))].map(n => [n, FOOD[n][0], FOOD[n][1]]) : null; }
 /* what a spaza sells here */
-export const spaza = prov => [...new Set([...localFood(prov).slice(0, 2), 'Loaf of bread', 'Magwinya', 'Cold drink', 'Biltong', 'First aid kit'])].map(n => [n, FOOD[n][0], FOOD[n][1]]);
+export const spaza = prov => [...new Set([...localFood(prov).slice(0, 2), 'Loaf of bread', 'Magwinya', 'Cold drink', 'Biltong', 'Corner smokes', 'First aid kit'])].map(n => [n, FOOD[n][0], FOOD[n][1]]);
 
 /* ---- petrol ---- */
 export const TANK = { sedan: 45, coupe: 45, hatch: 40, citi: 38, cross: 50, estate: 60, mpv: 58, exec: 72, dcab: 80, courier: 80, metro: 50, suv: 62, bakkie: 75, taxi: 70, van: 70, cashvan: 90, bus: 220, truck: 200 }, PETROL = 21.6, KM_PER_TANK = 60;

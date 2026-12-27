@@ -6,7 +6,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export class AirPass extends Pass {
   constructor() {
-    super(); this.air = null; this.camera = null; this.rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType });
+    super(); this.air = null; this.depth = null; this.camera = null; this.rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, type: THREE.HalfFloatType });
     this.rays = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tDepth: { value: null }, tDiffuse: { value: null }, at: { value: new THREE.Vector2() }, aspect: { value: 1 } }, vertexShader: VERT, fragmentShader: DEPTH_GLSL + `varying vec2 vUv; uniform sampler2D tDepth, tDiffuse; uniform vec2 at; uniform float aspect;
       void main(){
         vec2 d = (at - vUv) * min(1., .55 / max(.001, length((at - vUv) * vec2(aspect, 1.)))); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), s = 0., w = 0.;
@@ -31,9 +31,9 @@ export class AirPass extends Pass {
     const c = this.camera, A = this.air, U = this.lay.uniforms, t = Math.tan(c.fov * Math.PI / 360) / c.zoom; let shafts = 0;
     if (A.shafts > 0) {   // where the sun is on the picture; nothing to do when it is behind you or far off the edge
       this.v.copy(A.sun).multiplyScalar(1000).add(c.getWorldPosition(new THREE.Vector3())); this.v.applyMatrix4(c.matrixWorldInverse); const front = -this.v.z;
-      if (front > 50) { const x = this.v.x / front / (t * c.aspect), y = this.v.y / front / t, off = Math.max(Math.abs(x), Math.abs(y)); shafts = A.shafts * Math.max(0, Math.min(1, (1.9 - off) / .8)); if (shafts > .01) { const R = this.rays.uniforms; R.tDepth.value = read.depthTexture; R.tDiffuse.value = read.texture; R.at.value.set(x * .5 + .5, y * .5 + .5); R.aspect.value = c.aspect; this.quad.material = this.rays; renderer.setRenderTarget(this.rt); this.quad.render(renderer); } else shafts = 0; }
+      if (front > 50) { const x = this.v.x / front / (t * c.aspect), y = this.v.y / front / t, off = Math.max(Math.abs(x), Math.abs(y)); shafts = A.shafts * Math.max(0, Math.min(1, (1.9 - off) / .8)); if (shafts > .01) { const R = this.rays.uniforms; R.tDepth.value = this.depth || read.depthTexture; R.tDiffuse.value = read.texture; R.at.value.set(x * .5 + .5, y * .5 + .5); R.aspect.value = c.aspect; this.quad.material = this.rays; renderer.setRenderTarget(this.rt); this.quad.render(renderer); } else shafts = 0; }
     }
-    U.tDepth.value = read.depthTexture; U.tDiffuse.value = read.texture; U.near.value = c.near; U.far.value = c.far; U.view.value.set(t * c.aspect, t); U.turn.value.setFromMatrix4(c.matrixWorld); U.eye.value = c.matrixWorld.elements[13] - A.floor; U.sun.value.copy(A.sun); U.light.value.fromArray(A.light); U.haze.value.fromArray(A.haze); U.density.value = A.density; U.height.value = A.height; U.shafts.value = shafts;
+    U.tDepth.value = this.depth || read.depthTexture; U.tDiffuse.value = read.texture; U.near.value = c.near; U.far.value = c.far; U.view.value.set(t * c.aspect, t); U.turn.value.setFromMatrix4(c.matrixWorld); U.eye.value = c.matrixWorld.elements[13] - A.floor; U.sun.value.copy(A.sun); U.light.value.fromArray(A.light); U.haze.value.fromArray(A.haze); U.density.value = A.density; U.height.value = A.height; U.shafts.value = shafts;
     this.quad.material = this.lay; renderer.setRenderTarget(this.renderToScreen ? null : write); this.quad.render(renderer);
   }
   dispose() { this.rt.dispose(); this.rays.dispose(); this.lay.dispose(); this.quad.dispose(); }

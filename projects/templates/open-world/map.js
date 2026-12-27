@@ -1,6 +1,6 @@
 // The map of South Africa, full screen: relief and coast from the national data, and from about a district down every real street, river, dam, park, farm and place in the country, drawn
 // from the same packed cells the world is built from. Click to pick a place, then set a route on real roads or go there now. Drag to pan, wheel or buttons to zoom, M or Esc to close.
-import { invent } from './invented.js';
+import { dub } from './invented.js';
 import { decode } from './country.js';
 import { Router, nextTurn, far, clock } from './router.js';
 import { menu, SIGHT, kindName, sightNote, provinceOf, PROVINCE } from './daily-rules.js';
@@ -11,7 +11,7 @@ import { RegionFrame } from './georef.js';
 
 export const SAFE = '#2f8f63';   // your own places, on every map
 const Q = 65535, COS = Math.cos(-28.6 * Math.PI / 180), DEG = 111000, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const FILTERS = [['home', 'Homes'], ['work', 'Work'], ['fix', 'Mechanics'], ['fuel', 'Petrol'], ['food', 'Food'], ['shop', 'Shops'], ['gun', 'Gun shops'], ['gym', 'Gyms'], ['money', 'Banks'], ['health', 'Health'], ['bed', 'Beds'], ['sight', 'Sights'], ['air', 'Airports'], ['boat', 'Harbours'], ['track', 'Race tracks']], SAVE = 'n0ise.za.map.v1';
+const FILTERS = [['home', 'Homes'], ['work', 'Work'], ['fix', 'Mechanics'], ['fuel', 'Petrol'], ['food', 'Food'], ['shop', 'Shops'], ['gun', 'Gun shops'], ['gym', 'Gyms'], ['money', 'EishBank and banks'], ['health', 'Health'], ['bed', 'Beds'], ['sight', 'Sights'], ['air', 'Airports'], ['boat', 'Harbours'], ['track', 'Race tracks']], SAVE = 'n0ise.za.map.v1';
 /* what a mapped place counts as in the filters */
 export const typeOf = k => k === 'amenity:fuel' ? 'fuel' : /^(shop:(car_repair|tyres|car_parts)|craft:car_repair)$/.test(k) ? 'fix' : /^amenity:(bank|atm|bureau_de_change)$/.test(k) ? 'money' : /^(amenity:(pharmacy|hospital|clinic|doctors|dentist)|shop:chemist)$/.test(k) ? 'health' : /^leisure:(fitness_centre|sports_centre)$/.test(k) ? 'gym' : SIGHT.test(k) ? 'sight' : /tourism:(hotel|guest_house|motel|hostel|chalet|camp_site|caravan_site)/.test(k) ? 'bed' : menu(k, 'GP') ? 'food' : /^shop:/.test(k) ? 'shop' : 'other';
 const TYPE = p => typeOf(p.k), STALL = { garage: 'fix', gym: 'gym', guns: 'gun', spaza: 'food', jeweller: 'shop', resale: 'shop' }, SAYS = { garage: 'Mechanic: repair, respray, keep cars', gym: 'Fight gym', guns: 'Gun shop', spaza: 'Spaza shop', jeweller: 'Jeweller', resale: 'Second-hand shop: buys and sells' };
@@ -47,7 +47,7 @@ class Sheet {
     for (let i = 0, o = 0; i < L.n; i++) { const n = L.count[i], c = L.cls[i], p = c === 15 ? r.river : c === 16 ? r.rail : c >= 12 ? r.major : c < 2 || c > 6 ? r.mid : c === 6 ? r.track : r.minor; p.moveTo(L.x[o] * sx, L.y[o] * sy); let len = 0, m = 0, best = 0; for (let k = 1; k < n; k++) { const x = L.x[o + k] * sx, y = L.y[o + k] * sy; p.lineTo(x, y); const d = Math.hypot(x - L.x[o + k - 1] * sx, y - L.y[o + k - 1] * sy); len += d; if (d > best) { best = d; m = k; } } const nm = raw.names[L.name[i]]; if (nm && c < 16 && c !== 5 && best * DEG > 45) { const a = o + m - 1, b = o + m; this.labels.push([(L.x[a] + L.x[b]) / 2 * sx, (L.y[a] + L.y[b]) / 2 * sy, Math.atan2((L.y[b] - L.y[a]) * sy, (L.x[b] - L.x[a]) * sx), nm, c, best]); } o += n; }
     this.labels.sort((a, b) => (b[4] >= 12) - (a[4] >= 12) || b[5] - a[5]);
     const a = this.areas = { water: P(), green: P(), farm: P(), built: P(), sand: P() }; for (let i = 0, o = 0; i < A.n; i++) { const n = A.count[i], k = A.kind[i], p = k < 2 ? a.water : k < 7 || k === 15 ? a.green : k < 10 ? a.farm : k < 13 ? a.built : a.sand; p.moveTo(A.x[o] * sx, A.y[o] * sy); for (let q = 1; q < n; q++) p.lineTo(A.x[o + q] * sx, A.y[o + q] * sy); p.closePath(); o += n; }
-    this.b = raw.blds; this.sx = sx; this.sy = sy; this.pois = raw.pois.map((p, i) => ({ id: ((row + 200) * 1000 + col) * 1e7 + 9e6 + i, k: p[0], n: invent(p[0], p[1] || ''), lon: col / 4 + p[2] / Q / 4, lat: row / 4 + p[3] / Q / 4, t: '' })); for (const p of this.pois) p.t = TYPE(p);
+    this.b = raw.blds; this.sx = sx; this.sy = sy; this.pois = raw.pois.map((p, i) => ({ id: ((row + 200) * 1000 + col) * 1e7 + 9e6 + i, ...dub(p[0], p[1] || ''), lon: col / 4 + p[2] / Q / 4, lat: row / 4 + p[3] / Q / 4, t: '' })); for (const p of this.pois) p.t = TYPE(p);
   }
   /* footprints, built once when you zoom right in */
   get houses() { if (this.h) return this.h; const p = this.h = new Path2D(), b = this.b, m = 1 / DEG; for (let i = 0; i < b.n; i++) { const w = b.w[i] / 4 * m, d = b.d[i] / 4 * m, a = b.a[i] / 256 * Math.PI, c = Math.cos(a), s = Math.sin(a), x = b.x[i] * this.sx, y = b.y[i] * this.sy; p.moveTo(x + w * c - d * s, y - w * s - d * c); p.lineTo(x + w * c + d * s, y - w * s + d * c); p.lineTo(x - w * c + d * s, y + w * s + d * c); p.lineTo(x - w * c - d * s, y + w * s - d * c); p.closePath(); } return p; }
@@ -88,7 +88,7 @@ export class OverviewMap {
   /* your three places, wherever you are */
   homes() { return this.own ||= Object.entries(HOMES).flatMap(([k, h]) => { const r = this.man?.regions[k]; if (!r) return []; const l = new RegionFrame(r.zone, r.e0, r.n0, r.south).toLatLon(h.x, h.z); return [{ lat: l.lat, lon: l.lon, n: h.name, t: 'home', say: 'Your place in ' + h.city }]; }); }
   /* the shops this game puts beside the streets round you: mechanics, gyms, guns, spazas */
-  stalls() { const g = this.a.geo; if (!g.active || !g.frame || !g.life) return []; return [...g.life.stalls.all()].map(q => ({ ...g.frame.toLatLon(q.x, q.z), n: q.name, t: STALL[q.kind], say: SAYS[q.kind] })); }
+  stalls() { const g = this.a.geo; if (!g.active || !g.frame || !g.life) return []; return [...[...g.life.stalls.all()].map(q => ({ ...g.frame.toLatLon(q.x, q.z), n: q.name, t: STALL[q.kind], say: SAYS[q.kind] })), ...[...g.life.bank.all()].map(q => ({ ...g.frame.toLatLon(q.x, q.z), n: 'EishBank at ' + q.n, t: 'money', say: 'Cash machine: pay in, draw cash' }))]; }
   /* the closest one of each kind you are showing */
   nearby() {
     const g = this.a.geo; if (!g.active || !g.frame || performance.now() < (this.nearT || 0)) return; this.nearT = performance.now() + 2500; const me = g.latLon(), cs = Math.cos(me.lat * Math.PI / 180) * 111320, best = {}, see = p => { if (!p.n || p.t === 'other' || !this.on.has(p.t)) return; const d = Math.hypot((p.lon - me.lon) * cs, (p.lat - me.lat) * 110570); if (d < (best[p.t]?.d ?? 25000)) best[p.t] = { ...p, d }; };

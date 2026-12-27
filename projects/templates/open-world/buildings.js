@@ -386,6 +386,8 @@ export function tileMaterial({ windows = false, side = THREE.FrontSide, rough = 
     // rain: buildings only darken; ground and roads carry water (grass and bare earth soak most of it up)
     const hard = windows ? '0.' : road ? '1.' : 'mix(.22, 1., smoothstep(.42, .58, texture2D(uGround, vLocal.xz / 1000.).r))';
     sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + wetSurface.replaceAll('WETHARD', hard)).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (org ? rockNormal + BUMP : road ? 'bumpW *= 1. - wetPool;\n' + BUMP : '') + (windows ? '' : wetNormal)).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (windows ? '' : wetLamps) + (org ? '\ntotalEmissiveRadiance += (diffuseColor.rgb * 2.2 + .05) * mountainLights(vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y), normalize(vWN), uNight);' : ''));
+    // what mirrors says so in the alpha of the picture: puddles most, wet tar well, and tar at night a little, as if the street had been hosed down for a film (src/core/mirrorpass.js)
+    if (road || org) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n{ float hardM = ' + hard + '; gl_FragColor.a = 1. - clamp(max(max(wetPool * .96, wetFilm * .62), .34 * uNight * max(0., hardM * 1.282 - .282) * smoothstep(.72, .97, vWN.y)), 0., 1.); }');
     sh.fragmentShader = gateSun(sh.fragmentShader, 'vec3(vWP.x + uOrg.x, vWP.y, vWP.z + uOrg.y)');
   };
   return m;

@@ -665,3 +665,17 @@ General systems rather than fixes at one address. Pure rules have node tests; wh
 | Highway barriers | `roads.js` | A barrier stops where another carriageway begins, checked every 1.6 m | Road tests pass |
 
 Checked with a scan of rendered ground against walked ground in central Cape Town: 204 of 204 bridge points agree. On the streets almost all agree; what is left is small props, squares not loaded in detail yet, and a few places at the edge of a square. The report of legs cut off by a flat band on Nelson Mandela Boulevard was not reproduced. No frame-rate gain is claimed.
+
+## A country of consequences (27 December 2026, evening)
+
+| System | File | What it does |
+|---|---|---|
+| EishBank | `bank.js`, `tools/world/bake_atm.py` | Cash machines by mapped banks, petrol stations, supermarkets and one corner shop in four. A machine needs a street wall or a clear piece of pavement; where there is neither, none is placed. Pay in and draw whole rand. Money in the account is never taken when you are robbed or shot. Machines are on the map under EishBank and banks |
+| Cash Confusers | `invented.js` `dub()`, `resale.js` | Every pawnshop and second-hand shop on the map, and one in five electronics, phone, variety, furniture and houseware shops, is a branch: same name on the map, over the door and at the counter |
+| Stories | `tales.js` (data), `cases.js` | Five invented chapters with people you meet, answers that branch, car chases, and an ending that is kept. Endings change what Cash Confusers pays, taxi fares, and a daily sum into EishBank. A chapter left halfway starts again from its beginning |
+| Conversation camera | `talkcam.js` | Talking to somebody in the street is framed like a film: over the shoulder, close, and from the side |
+| After midnight | `night.js` | Invented drinks and smokes change the picture for a while and nothing else. Too much and you wake up in another street with everything you had. You · Night effects: Full, Calm, Off. Reduced motion never sways |
+| Mirrored streets | `src/core/mirrorpass.js` | Puddles, wet tar and, at night, dry tar reflect what is in the picture. Only what is on screen can be reflected |
+| Air | `src/core/airpass.js` | The haze pass now reads the depth the world was drawn into |
+| Money and menus | `shell.js` | Nothing that opens covers your money or your stars |
+

@@ -139,6 +139,8 @@ export function tick(step, s, c, dt) {
     case 'on': return p && d > r ? 'far' : c.event === step.event && (s.n = (s.n || 0) + 1) >= (step.n || 1) ? 'done' : 'todo';
     case 'mode': return c.mode === step.mode ? 'done' : 'todo';
     case 'stay': if (c.mode === step.mode) s.h = (s.h || 0) + dt; return (s.h || 0) >= step.secs ? 'done' : 'todo';
+    case 'meet': return s.met ? 'done' : d > r ? 'far' : 'todo';
+    case 'chase': return s.met ? 'done' : s.lost ? 'fail' : 'far';
     case 'loot': return c.event === 'loot' ? 'done' : 'far';
   }
   return 'fail';
