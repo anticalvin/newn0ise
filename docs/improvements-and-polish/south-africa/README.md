@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**EishBank ATMs (27 Dec):** [Physical fictional bank, separate cash and account balance, HUD clearance](2026-12-27-eishbank-atms.md) — current ledger, placement and menu source seams; acceptance tests and forthcoming modular art.
+
 **Action first (27 Dec):** [Cinematic encounters, pursuit, consequences, traversal and responsive controls](2026-12-27-action-first-gameplay.md) — latest creator direction; preserve the current encounter improvements and implement alongside the morning playtest.
 
 **27 Dec newest playtest:** [Accessible doors, vehicle cargo, bicycles and persistent NPC drops](2026-12-27-playtest-doors-cargo-bicycles-drops.md) — four source-method diagnostics, current source limitations, independent implementation and end-to-end acceptance. Includes a [food checkout and working streets follow-up](2026-12-27-food-checkout-and-working-streets.md).
