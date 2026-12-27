@@ -27,3 +27,17 @@ node tools/core-smoke.mjs --gpu 'world: guns are real' 'police: at four stars' '
 ```
 
 61 Node tests passed. The 20, 60 and 120 Hz cases exercise simulated time steps. They do not measure device frame rates.
+
+## Playtest results
+
+All three scenarios passed in headless Chrome with GPU rendering across two runs. The first crew run timed out while Chrome treated the page as hidden. Focus emulation let the frame loop advance. The rerun verified weapon models, reload pose, crew return fire, stopping on defeat and dropped ammunition. Both the patrol collision check and the four-star cover, reload and suppression encounter passed.
+
+The viewport was reduced to 480 × 300 during testing. Frame pacing varied substantially during streaming, including single-digit FPS samples. No performance gain or physical phone result is claimed. The browser encounters took place in Cape Town.
+
+Another 72 tests passed across traffic, wanted levels, vehicles, patrols, combat hits and city life. Project index and import cycle checks also passed.
+
+```sh
+node --test tools/{car-ride,car-tilt,car-walls,dens,gunkit,leviathan-traffic,patrolcar,street-placement,traffic-flow,traffic,wanted,cape-life,leviathan-hits}-test.mjs
+npm run check:cycles
+npm run check:projects
+```
