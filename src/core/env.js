@@ -6,14 +6,14 @@ import { SunShadow } from './sunshadow.js';
 
 function skyMaterial(shared, disc) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uGloom: shared.uGloom ||= { value: 0 }, uTown: shared.uTown ||= { value: 0 }, uCape: { value: 0 }, uDisc: { value: disc } },
+    uniforms: { ...shared, uGloom: shared.uGloom ||= { value: 0 }, uTown: shared.uTown ||= { value: 0 }, uCape: { value: 0 }, uVol: { value: 0 }, uDisc: { value: disc } },
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww;
 #ifdef USE_REVERSED_DEPTH_BUFFER
  gl_Position.z = 0.;
 #endif
 }`,
-    fragmentShader: NOISE_GLSL + SKY_GLSL + NIGHT_GLSL + `varying vec3 vDir; uniform float uDisc, uCape, uGloom;
+    fragmentShader: NOISE_GLSL + SKY_GLSL + NIGHT_GLSL + `varying vec3 vDir; uniform float uDisc, uCape, uGloom, uVol;
       // cumulus: a slab of air marched in ten steps. The base is flat and the threshold climbs with height, so clouds dome; one tap towards the sun gives them a lit side and a dark belly.
       mat2 n0rot=mat2(.80,.60,-.60,.80); float n0cum(vec2 p, float h){ float b=n0fbm(p*.40+3.); vec2 q=n0rot*p; float puff=n0noise(q*1.55+11.)*.5+n0noise(n0rot*q*3.4)*.28+n0noise(q*7.7)*.14+n0noise(n0rot*q*16.)*.08; float d=b*.62+.38*puff; float cut=.665-.30*uCloud+.17*h*h+.05*(1.-smoothstep(0.,.08,h)); return smoothstep(cut,cut+.075,d); }
       vec4 n0cumulus(vec3 d){
@@ -29,7 +29,8 @@ function skyMaterial(shared, disc) {
         float mu=max(dot(d,normalize(uSun)),0.); vec3 col=n0Cape(d,gl_FragColor.rgb);
         if(uDisc>.5) col+=vec3(1.,.86,.66)*smoothstep(.99955,.99985,mu)*34.*smoothstep(-.06,.02,uSun.y);
         float nk=1.-smoothstep(-.17,.0,uSun.y); if(nk>.001){ vec3 n=uDisc>.5?n0Night(d,-uSun):uTown*vec3(.115,.062,.030)*exp(-max(0.,d.y)*6.5); col+=n*nk*smoothstep(-.06,.0,d.y); }
-        vec4 c=n0cumulus(d); col=col*(1.-c.a)+c.rgb; float ov=smoothstep(.62,1.,uCloud); gl_FragColor.rgb=mix(mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.92,1.,1.08),ov*.6),col*vec3(.34,.40,.47),ov*.72)*mix(vec3(1.),vec3(.50,.52,.50),uGloom);
+        vec4 c=uVol>.5?vec4(0.):n0cumulus(d);   // clouds with volume are drawn over the sky by cloudpass.js; what is left up here is the ice, ten kilometres high
+        if(uVol>.5&&d.y>.02){ vec2 q=d.xz/(d.y+.12)+uCloudOff*.5; vec2 w=n0rot*q; float veil=n0fbm(vec2(w.x*.55,w.y*2.6)+n0fbm(w*.8)*1.6), comb=n0noise(vec2(w.x*2.1,w.y*17.)+veil*5.); float a=smoothstep(.46,.82,veil*(.78+.32*comb))*smoothstep(.02,.22,d.y)*.42*smoothstep(-.12,.10,uSun.y); vec3 ice=mix(vec3(.92,.95,1.),vec3(1.25,.62,.36),exp(-pow(uSun.y/.20,2.)))*(.9+.9*pow(mu,14.)); c=vec4(ice*a,a); } col=col*(1.-c.a)+c.rgb; float ov=smoothstep(.62,1.,uCloud); gl_FragColor.rgb=mix(mix(col,vec3(dot(col,vec3(.3,.5,.2)))*vec3(.92,1.,1.08),ov*.6),col*vec3(.34,.40,.47),ov*.72)*mix(vec3(1.),vec3(.50,.52,.50),uGloom);
       }
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -72,10 +73,10 @@ export class Environment {
     if (this.sky.material.uniforms.uCape.value) {
       // the streamed world is lit like a photograph: one strong sun, little fill, so shade is shade. The fill is the sky's blue by day and goes cool as the sun warms.
       const golden = Math.exp(-((e / .34) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
-      this.hemi.intensity = lerp(.62, .80 + .5 * golden + .42 * over, Math.max(day, .6 * golden)); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .6 * day); this.hemi.groundColor.setRGB(.74, .62, .48);
-      this.scene.environmentIntensity = lerp(.34, .46 + .14 * golden + .1 * over, day);
+      this.hemi.intensity = lerp(.46, 1.4 + .45 * golden + .42 * over, Math.max(day, .6 * golden)); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .75 * day); this.hemi.groundColor.setRGB(1.02, .82, .60);   // sunlit ground throws warm light back up
+      this.scene.environmentIntensity = lerp(.27, .56 + .16 * golden + .1 * over, day);
       if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over); }
-      else { this.sun.color.setRGB(1, lerp(.93, .56, golden), lerp(.80, .25, golden)); this.sun.intensity = lerp(5.4, 5.0, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
+      else { this.sun.color.setRGB(1, lerp(.93, .58, golden), lerp(.80, .27, golden)); this.sun.intensity = lerp(5.6, 6.2, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
     }
     { const g = this.gloom || 0; this.shared.uGloom.value = g; if (g) { const k = 1 - .45 * g * this.day; this.hemi.intensity *= k; this.scene.environmentIntensity *= k; } }   // a thunderstorm overhead: the weather sets it (0..1), it is not part of a saved sky
     if (!this.fogHeld) this.scene.fog.density = 0.0009 + 0.0007 * p.cloud + 0.0009 * Math.max(0, p.sea - 0.9);   // the streamed world keeps its own, far thinner haze: this one, for a single frame twice a second, was the strobing over the city

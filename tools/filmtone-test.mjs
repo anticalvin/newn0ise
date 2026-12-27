@@ -1,0 +1,5 @@
+// node --test tools/filmtone-test.mjs : the film curve and the portrait lens (src/core/filmtone.js, lenspass.js)
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { curve, installFilm } from '../src/core/filmtone.js'; import { soft } from '../src/core/lenspass.js';
+test('light only ever gets brighter, never past white, and mid grey stays put', () => { let last = -1; for (let x = 0; x < 40; x += .01) { const y = curve(x); assert.ok(y >= last - 1e-6 && y <= 1, x + ' ' + y); last = y; } assert.ok(Math.abs(curve(.18) - .18) < .03); assert.ok(curve(8) > .99); });
+test('the curve goes in once, where three.js leaves room for it', () => { const c = { tonemapping_pars_fragment: THREE.ShaderChunk.tonemapping_pars_fragment }; assert.ok(installFilm(c)); const once = c.tonemapping_pars_fragment; assert.ok(once.includes('n0film') && installFilm(c)); assert.equal(c.tonemapping_pars_fragment, once); });
+test('a head is sharp and the street behind it is soft', () => { assert.equal(soft(2, 2), 0); assert.equal(soft(2.15, 2), 0); assert.ok(soft(30, 2) > .9); assert.ok(soft(1, 2) > .9); });

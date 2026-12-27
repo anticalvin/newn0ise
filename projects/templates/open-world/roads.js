@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { crossings, zones, layCrossings } from './junctions.js';
 
 export const CLASSES = {
-  motorway: { w: 14, speed: 30, col: 0x38393b, car: 1 }, trunk: { w: 12, speed: 24, col: 0x3a3b3d, car: 1 }, primary: { w: 11, speed: 19, col: 0x3c3d3f, car: 1 },
-  secondary: { w: 9, speed: 16, col: 0x3e3f41, car: 1 }, tertiary: { w: 8, speed: 14, col: 0x404143, car: 1 }, unclassified: { w: 6.5, speed: 12, col: 0x444547, car: 1 },
-  residential: { w: 6, speed: 10, col: 0x464749, car: 1 }, living_street: { w: 5, speed: 6, col: 0x4a4b4c, car: 1 }, service: { w: 4, speed: 6, col: 0x4c4d4e, car: 1 },
-  motorway_link: { w: 6, speed: 18, col: 0x38393b, car: 1 }, trunk_link: { w: 6, speed: 16, col: 0x3a3b3d, car: 1 }, primary_link: { w: 6, speed: 14, col: 0x3c3d3f, car: 1 }, secondary_link: { w: 6, speed: 12, col: 0x3e3f41, car: 1 }, tertiary_link: { w: 6, speed: 12, col: 0x404143, car: 1 },
+  motorway: { w: 14, speed: 30, col: 0x605d58, car: 1 }, trunk: { w: 12, speed: 24, col: 0x63605b, car: 1 }, primary: { w: 11, speed: 19, col: 0x66635d, car: 1 },
+  secondary: { w: 9, speed: 16, col: 0x686560, car: 1 }, tertiary: { w: 8, speed: 14, col: 0x6b6760, car: 1 }, unclassified: { w: 6.5, speed: 12, col: 0x6e6a62, car: 1 },
+  residential: { w: 6, speed: 10, col: 0x706b63, car: 1 }, living_street: { w: 5, speed: 6, col: 0x726e66, car: 1 }, service: { w: 4, speed: 6, col: 0x746f66, car: 1 },
+  motorway_link: { w: 6, speed: 18, col: 0x605d58, car: 1 }, trunk_link: { w: 6, speed: 16, col: 0x63605b, car: 1 }, primary_link: { w: 6, speed: 14, col: 0x66635d, car: 1 }, secondary_link: { w: 6, speed: 12, col: 0x686560, car: 1 }, tertiary_link: { w: 6, speed: 12, col: 0x6b6760, car: 1 },
   pedestrian: { w: 4, speed: 1.5, col: 0x8d887d, car: 0 }, footway: { w: 2, speed: 1.5, col: 0x8d887d, car: 0 }, path: { w: 1.6, speed: 1.5, col: 0x7d7566, car: 0 }, cycleway: { w: 2.4, speed: 4, col: 0x7a6f66, car: 0 }, steps: { w: 2, speed: 1, col: 0x8d887d, car: 0 }, track: { w: 3, speed: 5, col: 0x7d7152, car: 1 }
 };
 export const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link']);
@@ -434,7 +434,7 @@ function retaining(a, sub, ys, half, height, decks) {
 }
 // Where a road ends for good (tools/world/bake_decks.mjs `ends`): a turning circle with a kerb, a yard gate, or a closed road. Never just a cut edge.
 function roadEnds(tile, height, out, decks) {
-  const E = tile.ends || [], a = out.minor, kerb = [0.8, 0.79, 0.75], tar = new THREE.Color(0x464749);
+  const E = tile.ends || [], a = out.minor, kerb = [0.8, 0.79, 0.75], tar = new THREE.Color(0x706b63);
   for (let i = 0; i < E.length; i += 7) { const x = E[i] / 10, z = E[i + 1] / 10, dx = E[i + 2] / 100, dz = E[i + 3] / 100, hw = E[i + 4] / 10, R = E[i + 5] / 10, kind = E[i + 6], nx = -dz, nz = dx, Y = (u, v) => height(u, v);
     if (kind === 0) {
       if (R > hw + 0.6) { const push = R * 0.35, cx = x + dx * push * 0, cz = z + dz * push * 0, base = a.p.length / 3, n = 24; a.p.push(cx, Y(cx, cz) + 0.075, cz); a.c.push(tar.r, tar.g, tar.b);

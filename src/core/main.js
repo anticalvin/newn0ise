@@ -1,5 +1,6 @@
 import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
+import { installFilm } from './filmtone.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
@@ -117,7 +118,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true }); }
 catch (error) { startup?.fail('graphics'); throw error; }
 renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+installFilm(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 6000);
@@ -496,10 +497,16 @@ let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = Q
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 // contact shading, a soft glow around bright things and a clean film finish for every level that has no look of its own. Computers on High and Ultra, while there is frame time to spare
-const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
-app.fine = FINE(); app.look = LOOK;
+const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, lens: null, sun: null, bounce: 0, crisp: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
+app.graphicsFine = FINE; app.fine = FINE(); app.look = LOOK;
 /* a world that draws itself (the streamed one) gets the same finishing passes as a level. A machine that falls behind keeps the colour, haze and glow and loses the two dear ones: soft contact shade and mirrored streets */
-const LEAN = { ao: 0, mirror: 0 }, drawWorld = () => { if (!app.post.on || !FINE()) renderer.render(scene, camera); else if (app.fine) app.post.render(); else app.post.renderWith(LEAN); };
+const LEAN = { ao: 0, mirror: 0, lens: null, sun:null, bounce:0, crisp: 0, clouds: null }, drawWorld = () => {
+  const post = app.post.on && FINE(), vol = app.env.sky.material.uniforms.uVol;
+  // A raw render still needs the original painted sky clouds. The quality
+  // selector can change between world update and draw, so check actual path.
+  if(vol)vol.value = post && app.fine && app.post.clouds ? 1 : 0;
+  if(!post)renderer.render(scene,camera);else if(app.fine)app.post.render();else app.post.renderWith(LEAN);
+};
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
