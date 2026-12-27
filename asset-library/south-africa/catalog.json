@@ -66138,9 +66138,717 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "347-kiln-kind",
+      "file": "packs/347-kiln-kind.zip",
+      "source": "347-kiln-kind.zip",
+      "description": "Cape Woodstock and Salt River mixed-use heritage shop-house and studio",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4388911,
+      "sha256": "5f917716243c47112b2f81a6e587c473698e5dcb9d2f034b96274159a53b32af",
+      "files": 103,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-kiln-kind-shop-house.glb",
+          "sha256": "3919d6a0a3e10389103e6f259b86cbb0213c6ffb8fedb35325a4234aa68af768",
+          "bytes": 2006004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-kiln-kind-studio-cutaway.glb",
+          "sha256": "4388027d489e344998f1cdb1c8818cb9c32865096eb309fded2cd1a43a30b46e",
+          "bytes": 3272820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-steel-window-brick-bay.glb",
+          "sha256": "632a7aad277af3a7fc8319a13d58d5fdb3390ad57531228230d1679e368aa2f0",
+          "bytes": 140212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-retail-portal.glb",
+          "sha256": "9bc2704c44efe484021814915b4ea32980688b1c1718aa742f2bcca82edd3eda",
+          "bytes": 163504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-upper-balcony.glb",
+          "sha256": "c54d5ae7707717735f989bd1c7d52c7f06d942ed5bad7417a3f03b6ada3a08ed",
+          "bytes": 141080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-terracotta-balcony-planter.glb",
+          "sha256": "5970f68d564c6db82612b7fe76f499e3c820e4d94c488cdebcbe6b0c77282275",
+          "bytes": 100152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-enamel-store-sign.glb",
+          "sha256": "2de053cb7f7554996b547c1403568f767b857b0e79877dd31f22b7a5231d26f0",
+          "bytes": 164636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-maker-checkout-counter.glb",
+          "sha256": "e94349505ec2a53bfb9b7abf5f30d5735b33d4e7f8cf2d49770c6cefbe460007",
+          "bytes": 127688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stoneware-showroom-shelf.glb",
+          "sha256": "bbaa47729550da9e1a738c6a813c0e9e210d6018104324ca61754597ca768796",
+          "bytes": 858968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-maker-worktable.glb",
+          "sha256": "0db223b26a89199d84e4a05a58875d488833c97f8e71b7545f727446fc4aaf69",
+          "bytes": 60012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-steel-maker-stool.glb",
+          "sha256": "8101bb3cdf056b7560893541512c219dfdd1d76cf8b678060c8098905c5254f0",
+          "bytes": 10188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-textile-sample-cabinet.glb",
+          "sha256": "cc9ecb206528abb62c89e094889a535a56b35590c0d87da6e30e1a4fe9808d61",
+          "bytes": 1716792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-original-geometric-printwall.glb",
+          "sha256": "246314a128417fd1cc881800666cfb4a62b32bfc5494d660343ae60300cc33ba",
+          "bytes": 53612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-studio-pendant.glb",
+          "sha256": "2d4a99cd1624ced2ea08658b2493592f5e5b01aecf6afd73d9c28fd915a1d797",
+          "bytes": 9580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-weathered-street-paving.glb",
+          "sha256": "606b1ec9194ee3ee8a81ebe9290c985788c984906309125844224816d9ba3a84",
+          "bytes": 38124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-rooftop-utility-terrace.glb",
+          "sha256": "638f0ae93d277dbfe5b668657169acae4e24a51c739e9bc67d164e8fcf9bf55f",
+          "bytes": 420024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-open-sidewalk-a-board.glb",
+          "sha256": "eeaaf1315a9033eae6987a905138c574dbbcb1dc39bc135b4e5d3a28116da6a3",
+          "bytes": 69768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-maker-lounge-sofa.glb",
+          "sha256": "2c991c7a38c96358c57cf65cb4d8929be1db97d712f2c6b5a971f7a5565be19e",
+          "bytes": 249656,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "348-cornerline-court",
+      "file": "packs/348-cornerline-court.zip",
+      "source": "348-cornerline-court.zip",
+      "description": "Johannesburg vertical corner block with public retail interior",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5566850,
+      "sha256": "8925b11896260841768d7f5efa7607d3385198ddab5139a452c3a1ce92a4f6c6",
+      "files": 113,
+      "glbCount": 20,
+      "glbs": [
+        {
+          "member": "models/01-cornerline-brick-balcony-bay.glb",
+          "sha256": "9cff613a2bd866db227142e81092cc8246338e588f6e7efc5c4940c31fbf84e0",
+          "bytes": 78200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-cornerline-side-window-bay.glb",
+          "sha256": "9df1a5b1f1a5e29a1fd63a6b54727a678d617f538bbf8c4f0fe98d66b5c81268",
+          "bytes": 10688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-cornerline-stepped-fin-corner.glb",
+          "sha256": "76251a891a463f3a58fd27c28ce4e7e0397f68fe0fe8e173d8230a802e43645f",
+          "bytes": 15960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-open-shop-entry.glb",
+          "sha256": "e8d9633d57e5c756c3ec9523faf449262a7785052dff600a0cd9eca6011db373",
+          "bytes": 7528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-glazed-deep-display.glb",
+          "sha256": "dfe105c39dbfe10559b78bbb5579abfd5b764267432fef2995f5ef9d08061447",
+          "bytes": 10644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-shelf-control-awning.glb",
+          "sha256": "898625bae0a51fd33a759a37e6e8d9ca477b0ef8df172f755c3f723a46b4b360",
+          "bytes": 142672,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-shelf-control-sign.glb",
+          "sha256": "38f105f1dabfbc358b1ac4ce5675d838bb4a340f172dd168c6dd2545190d8be2",
+          "bytes": 373628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-terrace-paver-and-planter-kit.glb",
+          "sha256": "f23411ac591e40fce636caba3cb0b5a596cb524fbdd063813c79a2ac54285255",
+          "bytes": 671352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-paired-street-bins.glb",
+          "sha256": "5d4951d6f6fd503b7331fb5a8876ca036c688c3a5056fb72d6a0fdb3a29a121d",
+          "bytes": 245404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-street-lamp.glb",
+          "sha256": "44b894af46e5e17695c2df95f036afec2808c68b163185c29ec86bb0a34ccd1c",
+          "bytes": 44796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-fresh-produce-island.glb",
+          "sha256": "6d680e11c5a31b24a117a102ae91819ad1c3a84b590bd2ce5c40477d60f16bc4",
+          "bytes": 193852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-stocked-grocery-rack.glb",
+          "sha256": "4cc4a532736c2098b89d50d08c35c72e1f211e18665372ad2c5909f5745cd6f7",
+          "bytes": 91256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-fridge-case.glb",
+          "sha256": "ee07fcb72be4a15abc1967d7ab6c1a1c053bb2a036b9e073dd39f42f378d01ba",
+          "bytes": 170980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-checkout-counter.glb",
+          "sha256": "67356e512bdafd4125bea61f64a2da3d7ce06c91a42fe600ddb51769d9081399",
+          "bytes": 134840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-coffee-service.glb",
+          "sha256": "6f3d9c2613f76b047db6a9aee804fa805da64a1c1c947f08c6fc1d4480f1e51c",
+          "bytes": 301064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-sidewalk-cafe-setting.glb",
+          "sha256": "a85e15daacd05c50e6d431259cc402ac7519c7508fd0ba2b2593ff95e99b98b4",
+          "bytes": 165352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-shelf-control-furnished-ground-cutaway.glb",
+          "sha256": "0b943aa7ff9da5f4d8ca3bb38abc2456215d607fef59ad4e97dd1224c6ce4cbc",
+          "bytes": 2581852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-cornerline-court-complete-street-block.glb",
+          "sha256": "4cb2fc17c7f23e29f11d1cb0fb8e389e4902aab3005c5ed19c41e5bfe2dea779",
+          "bytes": 5854540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-pastry-and-bread-display.glb",
+          "sha256": "cc7e51965cb8d269399fc48fba1329e7accae3e87b643f0b059561d13c1ffe1e",
+          "bytes": 664620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-stacked-shopping-baskets.glb",
+          "sha256": "605796f56da7f27f95efaaacca3cde691b8df50715f4bfdb44b493d70b26c9cd",
+          "bytes": 148992,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "349-mallow-court",
+      "file": "packs/349-mallow-court.zip",
+      "source": "349-mallow-court.zip",
+      "description": "Durban shaded art deco mixed-use apartment retail frontage",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8293407,
+      "sha256": "e74d587f1a0a46aad4a76de4f9bf196e37e540111db7839a0e3928950aed7634",
+      "files": 77,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-mallow-court-corner.glb",
+          "sha256": "8fd7ffaa5983f5377e99f11608555fa2312884e81f918265a8e7e4611ea50f05",
+          "bytes": 11323248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-leaf-before-odd-cup-cutaway.glb",
+          "sha256": "79b4908a8ba3c0d1ab7e74d68c5401cb76f91d5fb4ce1be75eade08ecd55393d",
+          "bytes": 3894716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-mallow-apartment-study.glb",
+          "sha256": "56000960e8049100934335b7cccf7db4e8911b98d05985c16b1362f97fceb11d",
+          "bytes": 637364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-leaf-before-storefront.glb",
+          "sha256": "0ac03cc94ebaa14ad074ed5909fad43df317adb8620d8a790ac065c753a627f1",
+          "bytes": 232228,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-odd-cup-storefront.glb",
+          "sha256": "aec1fe9e3cf2600fc9c81a1939bb1fb7562cdfe900c2b77edf1d5ef0eeb69012",
+          "bytes": 344700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-deco-window-bay.glb",
+          "sha256": "e5d7f62985db298ff7cb294bf10d9620b463aeaf19094cebd89dceb077acad37",
+          "bytes": 411820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-deco-balcony.glb",
+          "sha256": "22bcd2ef5f2ff18aa492e83220acfecdd8c4229415705409e81425d47e7e4c9d",
+          "bytes": 279232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-mallow-sunburst.glb",
+          "sha256": "cf7b73736e6fcddc3e742a75932d8cf4bbf9bc63c7aaed2e20ebae1bb0c36ce5",
+          "bytes": 13244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-roof-utility-pavilion.glb",
+          "sha256": "a86cb500114835ed71829e1c20c588b0104791c983870fe50c1c44b377093ca1",
+          "bytes": 4900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-stocked-tea-tin-wall.glb",
+          "sha256": "8481ec340e90a5b592d056edd24e767e064082911c9fa54a84358e48fbe2adb9",
+          "bytes": 278056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-spice-counter-jars.glb",
+          "sha256": "6de5345ded74c519ef5c045fe422faff3b979cb69271d81905c7f133dd28c1df",
+          "bytes": 62444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-odd-cup-gift-wall.glb",
+          "sha256": "1fab0689bdba5b1eb554b60e33af21892b4ab82f57a212c5baff97871cc8ad12",
+          "bytes": 545600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-reeded-checkout.glb",
+          "sha256": "66349f43227ff09c73321e8ebbcc0764361cf8824795ae818657a8fc3781c621",
+          "bytes": 605680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-tea-box-display.glb",
+          "sha256": "3769c9955a8139f6f5f2507a942327f47a61e21341ee02fc5eaacf43e38f7f66",
+          "bytes": 334068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-tea-tasting-table.glb",
+          "sha256": "2e734ab126e39fb7deafbc280fc4052d0ef52da90fd346c642e8fd69aacc76c6",
+          "bytes": 176400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-deco-street-planter.glb",
+          "sha256": "74c7535c936a07cacb87c8b12b691707266ae9defa18c4733f28e76952c5dde5",
+          "bytes": 81108,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "350-hem-street",
+      "file": "packs/350-hem-street.zip",
+      "source": "350-hem-street.zip",
+      "description": "Soweto neighborhood mixed-use homes, backyard rooms and local storefront",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5876016,
+      "sha256": "e3192375572b84b904f1cca980e0913f67d1d82783475ab27d97ca552781a548",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-hem-street-tailor-storefront.glb",
+          "sha256": "7c0441765ab897336e06eebcfb7089b5031a16e6cb1f5aaaddfeab639023671f",
+          "bytes": 739540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-adjoining-brick-home.glb",
+          "sha256": "e8f1bd2ee1bf56de8d0682b4ab31ff00e6a5ffcba18ffc0f0b3051eb1e8015a6",
+          "bytes": 459080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-backyard-textile-workroom.glb",
+          "sha256": "e7b280804dfdf47e8b0ecf9f34e16cb893178122e65106d1d32cebb5ae4ff0d9",
+          "bytes": 145360,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-hem-street-brand-fascia.glb",
+          "sha256": "7b5b375e1a168d00725396ba0cfc588a5f8e54ee9edeec32a59e620df2702cd8",
+          "bytes": 262536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-stocked-fabric-shelves.glb",
+          "sha256": "da517f9f289f18b2d8709e1492506489cbd1941d631562898611f11e4d40d9fa",
+          "bytes": 744460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-alterations-sewing-workstation.glb",
+          "sha256": "e2d7907714b2747b114f2fd9280c2364e656d15a66a7de036ec20042486c48df",
+          "bytes": 236164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-fabric-cutting-pattern-table.glb",
+          "sha256": "75bb95505b79de1a2b984bed139ae23b22a7f6e974287e0a1708649b684cd158",
+          "bytes": 93348,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-garment-display-rail.glb",
+          "sha256": "e18fb7d40db6055518c27cb8f4e9f0886c2f9132981ac62ecf6760aee48ab5db",
+          "bytes": 452200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-order-pickup-counter.glb",
+          "sha256": "13f0ccf5b2cf9778573c4f6f8577d693e1502a36ece30700b7113fa3f6147d94",
+          "bytes": 110644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-curtained-fitting-cubicle.glb",
+          "sha256": "f2c196d6eca5faf61cc31cfe009fd14abb8bb11591c691817cfa4ff74c770284",
+          "bytes": 400712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-shared-lane-plant-box.glb",
+          "sha256": "061d895e76647b9a4521ca7deaab6f1f39f5666ca7816f427be9c0f4c99e2971",
+          "bytes": 77960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-backyard-textile-drying-line.glb",
+          "sha256": "53b45f1bd980349b467b7bf079e472589f2804c20ba504f8a62dd675e4ace82c",
+          "bytes": 17824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-street-block-exterior.glb",
+          "sha256": "e7b656bb05d9327841a77e6251bf30b7d836d54f2f9db2b701313e5dbf00ad91",
+          "bytes": 1919116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-tailor-shop-furnished-cutaway.glb",
+          "sha256": "e355d1ce8616433523bd1a4a999865dafcf4c522581be0cdb176834b23032d78",
+          "bytes": 2941176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-rear-workroom-furnished-cutaway.glb",
+          "sha256": "063d23d1887bb51ed62ce15ff1da52dfc6414fdd812531a85222c0c600a9dc85",
+          "bytes": 990660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-shared-lane-shop-home-study.glb",
+          "sha256": "00e136dbea1def64f65b881b9c627ef6c2a9daf1508a0e410ff569d95be8ffad",
+          "bytes": 4525340,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "351-jacaranda-arcade",
+      "file": "packs/351-jacaranda-arcade.zip",
+      "source": "351-jacaranda-arcade.zip",
+      "description": "Provincial main-street veranda and multi-tenant storefront architecture",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5161820,
+      "sha256": "c53f3d17634ce92cc25d611cb21f42cddac49b0d101dceb35012dc853025ca5c",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-jacaranda-arcade-street-hero.glb",
+          "sha256": "54739e9c3bc58ee22e210a0a96c5312428974253b9d43b4f4f6359a6fc9961df",
+          "bytes": 4428624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-jacaranda-arcade-shop-cutaway.glb",
+          "sha256": "0eef8ed8d6d270bbee56da4485a2ee92da737681889e13290ce40ef4c3d66330",
+          "bytes": 2691760,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-verandah-cast-column-bay.glb",
+          "sha256": "fea478381f4746316fe22dc28f9e383f1801fe234ff1b7971f41dd3d03168eb3",
+          "bytes": 136892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-upper-masonry-window-bay.glb",
+          "sha256": "299812bb8ad14b7716131cbeb4918db65becd382e88ba8483681985ccd355b09",
+          "bytes": 364736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-iron-balcony-and-reveals.glb",
+          "sha256": "9bcea59055428758ed9bd3495ff2fdf410e2734ef47ba7a79b469cf36d8134df",
+          "bytes": 51060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-cornice-parapet-rooftop.glb",
+          "sha256": "602aa093e7414fb7040d5be34d82cffbe955f08347abf81419bdf0fb4cdc253a",
+          "bytes": 31512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-paper-trail-open-storefront.glb",
+          "sha256": "43b04dd85f84785d578bd0aafd070b716e60f944d5a781239d25f55d3f4cebd4",
+          "bytes": 320764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-mend-again-open-storefront.glb",
+          "sha256": "900f52faa85fb6b3200691c4fe3426a4771fd86b2608cbf211cd33967343ad6f",
+          "bytes": 316492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-paper-trail-book-rack.glb",
+          "sha256": "bc8ef02d257082c88422a0fb6f91160242649fdfc25a78e0fbf5f02b64089567",
+          "bytes": 110328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-mend-again-textile-rack.glb",
+          "sha256": "17e192c361405607981483f018069ed57fcaf996dfae763e4fe0d18e4a79325c",
+          "bytes": 198424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-stationery-island.glb",
+          "sha256": "77526f27cea6017b0b7e5bc03b055fd6d8e15674bfd98d3fae85ad74d2047055",
+          "bytes": 428256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-folded-fabric-island.glb",
+          "sha256": "7942938884c341cdc7d786462f3d50aafd51b158eaa9d4c51633142f254144a0",
+          "bytes": 606428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-stationery-point-of-sale.glb",
+          "sha256": "6fd1e6f418a61d2e973b580cd1247d2b42a1b3e443869d238e6b4b4bfb263556",
+          "bytes": 115000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-arcade-slatted-bench.glb",
+          "sha256": "08e87f3a7fd03be26df54fd0dd286c0fd8d5907348afcbe9bc9ec6c7b1866432",
+          "bytes": 326320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-jacaranda-planter.glb",
+          "sha256": "91c579b7f3230616136c11e55ce9e19dba2ecc98c54ca231dd1c19db1ef96350",
+          "bytes": 113416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-read-local-board.glb",
+          "sha256": "12eec01be498c99680ab396b81ab2cdceb299d171ed70d7aa369c7476fd12c63",
+          "bytes": 171920,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "352-algoa-terrace",
+      "file": "packs/352-algoa-terrace.zip",
+      "source": "352-algoa-terrace.zip",
+      "description": "Eastern Cape coastal-city commercial street and covered public entrance",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7487488,
+      "sha256": "021165cb9817c3d6f10ce74093389a80f617ab9a121d7fd654222daf5cb16ca7",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-used-book-cart.glb",
+          "sha256": "5e47fe797f5e8ea3a00b0efb036f8c141d583180177f72c102c35075d14c66a3",
+          "bytes": 689076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-clay-display-table.glb",
+          "sha256": "fb932b56ac19730dbf7ab14e64683dda50b8b759a22ef939c4440470802b23ae",
+          "bytes": 137620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-terrace-veranda.glb",
+          "sha256": "7d1b96ae5638dd0903856128fff33353bc359fef35c1255b389a416c3ee01af2",
+          "bytes": 797692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-heritage-open-shopfront.glb",
+          "sha256": "cdb2b8fc26c881ee392275ce08a64567cb840a1d0d809c80d1bbcba36cccbf1f",
+          "bytes": 10420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-roof-chimney-module.glb",
+          "sha256": "2e9fdf8bf2c2e67cf44c13ab05cdbd858b0c59849b6e9e1da3b5a4d2262a45f7",
+          "bytes": 118432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-coffee-service-counter.glb",
+          "sha256": "ff2dcf309ffc3a60bea0766f8d51cf15117e730253a0e32ab93df33f64b1f4bd",
+          "bytes": 230652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-cafe-table-two-seat.glb",
+          "sha256": "08ea427ab74da5834534d92a5646b12113d56e949db2265da6b843daaf2e057a",
+          "bytes": 168636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-stocked-bookshelf.glb",
+          "sha256": "0d4cf74a0c3bc48141b13c99cfc1393f2d162f362d49975d27cabd7f6c9e6a3d",
+          "bytes": 1292072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-ceramic-shelf-stock.glb",
+          "sha256": "7e5d2f889bce66fd86e7c392f3f2f75bf303e1cfca9064b50ea694933ac1fb8e",
+          "bytes": 201996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-retail-register.glb",
+          "sha256": "107484694714207e301c436330067d37905eb26e46c7c56d1c7524c1ae7977b8",
+          "bytes": 144660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-postcard-display.glb",
+          "sha256": "abe3c001706d50ad532575e5f5fb74040f07b2c2e783bd4b058762719c9b34b0",
+          "bytes": 217408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-coastal-pendant-light.glb",
+          "sha256": "b650a392b3122619c516086b63f53e9a7096b87a86937fb257bec22fd11fc96a",
+          "bytes": 18528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-succulent-planter.glb",
+          "sha256": "65c26f47b095b47a7d677545111932e7de1e074f4e8d3d8cfe0836b58328470a",
+          "bytes": 328448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-chalkboard-menu.glb",
+          "sha256": "c75e7100f880550a7237e6184533f0982085844ada2f07ebfb1836d4b878c5de",
+          "bytes": 56980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-capped-roof-vent.glb",
+          "sha256": "107886cf972aaf0fccc01c4e18bdefbeae52303071443b9f38dd7b3ea1adfc87",
+          "bytes": 60324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-algoa-terrace-streetscape.glb",
+          "sha256": "f33f814392b5f2cb92b3a8ae4d583e9fa7d9353e8ef5082f22a24eae3bcb6373",
+          "bytes": 8586764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-three-shop-furnished-cutaway.glb",
+          "sha256": "896f254e0bab65c2f1851d7f56dc31c3700bdfea607852e2a9bdd606a8129c2e",
+          "bytes": 4186036,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9914,
+  "glbTotal": 10017,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",

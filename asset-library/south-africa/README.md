@@ -461,8 +461,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [344-vital-stop-fitness](packs/344-vital-stop-fitness.zip) | Modern community fitness centre and furnished recreation hall art | 17 |
 | [345-sideways-park](packs/345-sideways-park.zip) | Cape urban skate and BMX park, public arrival and terrain-aware scenic obstacles | 16 |
 | [346-tideline-club](packs/346-tideline-club.zip) | Indian Ocean coastal outdoor recreation and public social venue art | 16 |
+| [347-kiln-kind](packs/347-kiln-kind.zip) | Cape Woodstock and Salt River mixed-use heritage shop-house and studio | 18 |
+| [348-cornerline-court](packs/348-cornerline-court.zip) | Johannesburg vertical corner block with public retail interior | 20 |
+| [349-mallow-court](packs/349-mallow-court.zip) | Durban shaded art deco mixed-use apartment retail frontage | 16 |
+| [350-hem-street](packs/350-hem-street.zip) | Soweto neighborhood mixed-use homes, backyard rooms and local storefront | 16 |
+| [351-jacaranda-arcade](packs/351-jacaranda-arcade.zip) | Provincial main-street veranda and multi-tenant storefront architecture | 16 |
+| [352-algoa-terrace](packs/352-algoa-terrace.zip) | Eastern Cape coastal-city commercial street and covered public entrance | 17 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9914 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10017 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -591,3 +597,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Daily Places Wave 44](references/SA-MZANZI-DAILY-PLACES-WAVE44.md) ([model index](references/SA-WAVE44-PLACES-INDEX.csv)): 108 unique original editable static candidates for shopping, market streets, housing, branding, street detail and public recreation. Art only; runtime integration untested.
 
 [MZANZI Active Cities Wave 45](references/SA-MZANZI-ACTIVE-CITIES-WAVE45.md) ([model index](references/SA-WAVE45-SPORT-INDEX.csv)): 97 unique original editable static candidates for football, cricket, community courts, fitness, skating and coastal recreation. Art only; runtime integration untested.
+
+[MZANZI Mixed-Use Streets Wave 46](references/SA-MZANZI-MIXED-USE-WAVE46.md) ([model index](references/SA-WAVE46-MIXED-USE-INDEX.csv)): 103 unique original editable static candidates for detailed mixed-use street architecture, shop interiors and regional building density. Art only; runtime integration untested.
