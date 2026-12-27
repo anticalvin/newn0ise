@@ -1,5 +1,6 @@
 // What you see while you play South Africa: the minimap, money, stars, the job in hand, the one thing E does right now, title cards, conversations, shops and the pause screen.
 // Black, white and glass. It draws state that life.js, police.js and streetplay.js own and never decides anything itself.
+import { pursuit } from './action.js';
 import { CSS as GUN_CSS } from './gunsmith.js';
 import { CSS as GYM_CSS } from './gym.js';
 import { CSS as LOCK_CSS } from './theft.js';
@@ -263,12 +264,47 @@ export class Shell {
   update(dt) {
     const w = this.w, $ = this.$; if (!this.el) return; this.liveRadio(true); const live = w.mode === 'play' && !w.god && !w.profile; this.el.style.visibility = live || this.paused ? '' : 'hidden';
     this.cardT -= dt; if (w.a.phone?.open && $.card.classList.contains('on')) this.cardT = 0; if (this.cardT <= 0) { if ($.card.classList.contains('on')) { $.card.classList.remove('on'); this.cardT = 0.5; } else if (this.cards.length && !this.paused && !w.play.panel && !w.a.phone?.open) { const [a, b, t] = this.cards.shift(); $.card.querySelector('b').textContent = a; $.card.querySelector('span').textContent = b; $.card.classList.add('on'); this.cardT = t; } }
-    const L=w.a.input.geoLabels(); const t = w.life.target; let key = t && (w.play.panel ? null : [L.use, t.text, t.hold]); if (!key && !w.play.panel && !w.driving && !w.home && !w.tour.mode && live && w.region && w.brawl.weapon === 'fists') { const c = this.ride; if (c) key = [L.secondary, c]; } if (w.a.phone?.open) key = null; const K = $.key; K.hidden = !key; if (w.ko.down) { key = w.ko.asking ? [L.use, w.ko.text] : null; K.hidden = !key; } else if (w.indoors.stations.on) { key = w.indoors.stations.asking ? [L.use, w.indoors.stations.text] : null; K.hidden = !key; } if (key) { const b = K.firstElementChild; b.dataset.k = key[0]; b.style.setProperty('--p', key[2] === undefined ? 1 : key[2]); if (K.lastElementChild.textContent !== key[1]) K.lastElementChild.textContent = key[1]; }
+    const L=w.a.input.geoLabels(); const t = w.life.target; let key = t && (w.play.panel ? null : [L.use, t.text, t.hold]); if (!key && !w.play.panel && !w.driving && !w.home && !w.tour.mode && live && w.region && w.brawl.weapon === 'fists') { const c = this.ride; if (c) key = [L.secondary, c]; } if (w.a.phone?.open) key = null; if (w.life.daily.law.struggle) key = null;
+    else if (key && w.life.haul.on) key[1] += ' · ← / Backspace to drop';
+    const K = $.key; K.hidden = !key; if (w.ko.down) { key = w.ko.asking ? [L.use, w.ko.text] : null; K.hidden = !key; } else if (w.indoors.stations.on) { key = w.indoors.stations.asking ? [L.use, w.indoors.stations.text] : null; K.hidden = !key; } if (key) { const b = K.firstElementChild; b.dataset.k = key[0]; b.style.setProperty('--p', key[2] === undefined ? 1 : key[2]); if (K.lastElementChild.textContent !== key[1]) K.lastElementChild.textContent = key[1]; }
     this.gainT = (this.gainT || 0) - dt; if (this.gainT <= 0) $.gain.classList.remove('on'); if ((this.slow -= dt) > 0) return; this.slow = 0.12;
     const me = w.walker, car = !w.driving && (Math.hypot(w.car.x - me.x, w.car.z - me.z) < 3.8 && w.car.root.visible ? w.car : nearestCar(w.sim.actors.values(), me.x, me.z, 3.4)), craft = !w.driving && !w.tour.mode && !w.launch.root.visible && !(car === w.car && Math.hypot(w.car.x - me.x, w.car.z - me.z) < 2.6) && w.venues.reach(me.x, me.z); this.ride = craft ? w.venues.verb(craft) : car ? (car === w.car ? 'Drive' : car.vc === 'cashvan' ? 'Take the van' : 'Take the car') : w.law?.theft.job ? null : (q => q ? q.b?.open ? 'Drive' : 'Break in' : null)(!w.driving && w.region && w.law?.theft.find());
     const c = w.play.record?.credits ?? 0; if (c !== this.cash) { if (this.cash != null) { $.gain.textContent = (c > this.cash ? '+ R ' : '\u2212 R ') + num(Math.abs(c - this.cash)); $.gain.classList.add('on'); this.gainT = 2.6; this.score.cue(c > this.cash ? 'cash' : 'spend'); } this.cash = c; $.cash.textContent = 'R ' + num(c); }
-    const s = w.police?.stars || 0, sees = s > 0 && !!w.police?.seen, sk = s + '/' + sees; if (this.stars0 !== s) { if (this.stars0 !== undefined) this.score.cue(s > this.stars0 ? 'star' : s ? 'off' : 'clear'); this.stars0 = s; } if (sk !== this.sk) { this.sk = sk; $.stars.hidden = !s; $.stars.classList.toggle('hot', s > 0); $.stars.innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i < s ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.400 5.100 5.600.700-4.100 3.800 1.100 5.500L12 16.400 7 19.100l1.100-5.500L4 9.800l5.600-.700z"/></svg></i>`).join('') + `<em></em><b>${icon(sees ? 'eye' : 'hidden')}${sees ? 'Seen' : 'Out of sight'}</b>`; $.stars.setAttribute('aria-label', 'Wanted level ' + s); }
+    const s = w.police?.stars || 0, sees = s > 0 && !!w.police?.seen, sk = s + '/' + sees; if (this.stars0 !== s) { if (this.stars0 !== undefined) this.score.cue(s > this.stars0 ? 'star' : s ? 'off' : 'clear'); this.stars0 = s; } if (sk !== this.sk) { this.sk = sk; $.stars.hidden = !s; $.stars.classList.toggle('hot', s > 0); $.stars.innerHTML = [0, 1, 2, 3, 4].map(i => `<i class="${i < s ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l2.400 5.100 5.600.700-4.100 3.800 1.100 5.500L12 16.400 7 19.100l1.100-5.500L4 9.800l5.600-.700z"/></svg></i>`).join('') + `<em></em><b>${icon(sees ? 'eye' : 'hidden')}<span></span></b>`; $.stars.setAttribute('aria-label', 'Wanted level ' + s); }
+    if (s && (sk !== this.trackKey || (this.trackTime -= dt) <= 0)) {
+      this.trackTime = .25; this.trackKey = sk;
+      const label = $.stars.querySelector('b span');
+      if (label) label.textContent = pursuit(w);
+    }
+    if (!s) this.trackKey = null;
     { const ck = w.a.drivefx?.hud?.clock, h = w.a.env.p.time, t = String(Math.floor(h) % 24).padStart(2, '0') + ':' + String(Math.floor(h % 1 * 60)).padStart(2, '0'); if (ck && ck.textContent !== t) ck.textContent = t; }
+    if (live && w.ko.down && !w.ko.run && w.ko.t < 3 && !w.ko.rescue.skipping) {
+      if (!this.defeat || this.defeat.parentNode !== this.el) {
+        this.defeat = document.createElement('div');
+        this.defeat.style.cssText = 'pointer-events:none;position:absolute;inset:0;display:grid;place-content:center;text-align:center;text-shadow:0 3px 18px #000;font:900 clamp(33px,8vw,90px)/1 system-ui;letter-spacing:.07em';
+        this.el.append(this.defeat);
+      }
+      const critical = w.ko.rescue.how === 'shot';
+      const title = critical ? 'DOWN BAD' : 'OUT COLD';
+      if (this.defeat.textContent !== title) {
+        this.defeat.textContent = title;
+        this.defeat.style.color = critical ? '#ff785e' : '#e0ecff';
+        this.defeat.style.background = critical ? 'radial-gradient(transparent,#560c08ae)' : 'linear-gradient(#081222b0,transparent,#081222b0)';
+      }
+      this.defeat.style.opacity = Math.max(0,Math.min(1,w.ko.t*4,(3-w.ko.t)*2));
+    } else if (this.defeat) { this.defeat.remove(); this.defeat = null; }
+    const shot = w.brawl.incoming;
+    if (shot && shot.until > w.sim.time && live && !w.ko.down && !w.play.panel) {
+      if (!this.arc || this.arc.parentNode !== this.el) {
+        this.arc = document.createElement('div');
+        this.arc.style.cssText = 'position:absolute;top:50%;left:50%;width:92px;height:92px;margin:-46px;pointer-events:none;border:3px solid transparent;border-radius:50%;box-sizing:border-box';
+        this.el.append(this.arc);
+      }
+      this.arc.hidden = false;
+      this.arc.style.borderTopColor = shot.hit ? '#ef563b' : '#ffcb78';
+      this.arc.style.opacity = Math.min(1,(shot.until-w.sim.time)*3);
+      this.arc.style.transform = 'rotate(' + (Math.PI + w.a.cam.yaw - Math.atan2(shot.x,shot.z)) + 'rad)';
+    } else if (this.arc) this.arc.hidden = true;
     const b = w.life.brief(); $.job.hidden = !b; if (b) { const [n, x, m] = $.job.children; n.textContent = b.name; x.textContent = b.text; m.textContent = [b.d != null && b.d > 6 ? (b.d > 950 ? (b.d / 1000).toFixed(1) + ' km' : Math.round(b.d / 5) * 5 + ' m') : '', b.left != null ? Math.floor(b.left / 60) + ':' + String(b.left % 60).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
     const boat = w.launch.root.visible, air = w.tour.air, ride = w.tour.mode ? w.tour : boat ? w.launch : null, lap = w.venues.lap; $.speed.hidden = !w.driving && !ride; if (ride) { $.speed.firstElementChild.textContent = Math.round(Math.abs(ride.speed) * (boat ? 1.944 : 3.6)); $.speed.children[1].textContent = (boat ? 'knots · ' + w.launch.c.name : air ? 'km/h · ' + Math.max(0, Math.round(me.y - Math.max(0, w.heightAt(me.x, me.z)))) + ' m up' + (w.tour.item.c.kind === 'heli' ? '' : ' · power ' + Math.round(air.throttle * 100) + '%') : 'km/h · ' + (w.tour.item?.c.name || (w.tour.mode === 'bike' ? 'Trail bike' : 'Floatplane'))) + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
     { const r = $.speed.lastElementChild; if (r.textContent) r.textContent = ''; }

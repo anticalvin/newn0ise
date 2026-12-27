@@ -412,7 +412,7 @@ export class GeoWorld {
     this.hud.querySelector('#ghome').textContent='Street';
     this.say('16 on Bree · ' + this.a.input.geoLabels().secondary + ' or Street to take the lift down',3500);
   }
-  leave() { this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
+  leave() { this.life.daily.law.endGrip(); this.aim.give(); if (this.fov0) { this.a.camera.fov = this.fov0; this.a.camera.updateProjectionMatrix(); } this.ko.clear(); this.indoors.stations.clear(); finishDoor(this); this.radio.dispose(); this.life.leave(); this.shell.leave(); this.play.leave(); if (this.reticle) this.reticle.hidden = true; this.tour.stop(); if (this.police) { this.police.dispose(); this.police = null; } if (this.law) { this.law.dispose(); this.law = null; } if (this.kickBtn) { this.kickBtn.remove(); this.kickBtn = null; } this.rig.leave(); this.brawl.holster(); if (this.audio) this.audio.stop(); if (this.lev) { this.lev.dispose(); this.lev = null; }
     const a = this.a; a.shaderWarm?.stop(); this.save(); this.street(); this.homes.leave(); this.exitGod(true); this.climate?.leave(); this.climate = null; this.umbrellas?.leave(); this.umbrellas = null; this.unloadAll(); this.wilds.reset(); if (this.prompting) this.closePrompt(); if (this.prevName) a.name = this.prevName; this.group.visible = false; a.session && a.session.leave('geo'); this.ready = false;
     for (const [c, v] of this.hidden) c.visible = v; this.hidden = []; for (const [o, v] of this.entHidden || []) o.visible = v; this.entHidden = [];
     if (a.post) a.post.air = null;
@@ -942,7 +942,11 @@ export class GeoWorld {
       if(key&&!this.panelKey)this.panel();
       this.panelKey=key;
       const swimming=w.swimming; this.afloat.dive(dtc,inp);
-      if (this.god) this.flyGod(dt, inp, mvx, mvz);
+      if (this.life.daily.law.struggle) {
+        w.vx = w.vz = w.speed = 0;
+        if (this.driving) this.car.speed = 0;
+        inp.jump = false;
+      } else if (this.god) this.flyGod(dt, inp, mvx, mvz);
       else if (this.tour.mode) {
         if (!this.ui_blocked && !a.map?.el?.classList.contains('on')) this.tour.step(dtc,inp);
         inp.jump = false;
@@ -1069,6 +1073,7 @@ export class GeoWorld {
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
     this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
     if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); this.ball.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); (this.panes ||= new Glass(this)).update(dt); }
+    this.brawl.closeView(cam);
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);
     this.shell.update(dt);
     this.t.hud += dt; if (this.t.hud > 0.3) { this.t.hud = 0; this.updateHud(); }

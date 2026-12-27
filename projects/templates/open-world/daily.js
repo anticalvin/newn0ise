@@ -185,7 +185,7 @@ export class Daily {
   /* attendants at the pumps, as people for life.js to stand there */
   *staff() { for (const p of this.pumps()) yield { id: 'pump' + p.id, x: p.sx, z: p.sz, yaw: p.yaw, where: 'pump', name: p.attendant, p }; }
   update(dt) {
-    const w = this.w; this.law.update(); this.errands.update(dt); this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
+    const w = this.w; this.law.update(dt); this.errands.update(dt); this.own.update(dt); this.stepFood(dt); this.stepFuel(dt); if (!w.home && this.beat) this.music(false); if ((this.slow -= dt) > 0) return; this.slow = 0.4; if (!w.land?.on || w.home) { this.near = null; return; }
     const me = w.focus(); this.near = null; let bd = w.driving ? 0 : 26; for (const p of w.land.pois(me.x, me.z, 26, q => q.n && SIGHT.test(q.k))) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; this.near = p; } }
     if (this.me.hair && !this.trimmed && w.a.bchars?.userT && !w.a.bchars.building && !w.a.bchars.busy) { this.trimmed = true; this.hair(this.me.hair); }
     if (this.me.outfit >= 0 && !this.dressed && !this.goods.in('worn').length && w.a.bchars?.userT && !w.a.bchars.building) { this.dressed = true; this.wear(this.me.outfit, true); }

@@ -8,7 +8,7 @@ export function padLabels(pad) {
 }
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
-  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch. With a gun out: the next gun you carry']]],
+  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch'],[L.left+' / '+L.right,'Gun variants [ ] · Left puts cargo down (Backspace)'],[L.use,'Caught: tap repeatedly, hold, or press once on gold']]],
     ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Change live radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
@@ -19,6 +19,7 @@ export function geoModeAllowed(w, exported=false) {
   return !!w?.active && !!w.ready && !exported && !w.profile && !w.prompting && !w.play?.panel && !w.shell?.paused && !w.shell?.radioPicker && !w.shell?.computer?.opened && !w.shell?.tv?.seated && !w.life?.gyms?.job && !w.law?.theft?.job && !w.a?.map?.el?.classList.contains('on') && !w.a?.phone?.open && !w.a?.ui?.modalOpen?.();
 }
 export function clearGeoPad(w,pad) {
+  w?.life?.daily?.law?.struggle?.input('pad',false);
   if(pad){pad.turn=0;pad.downAt={};if(pad.wheelHeld){pad.wheelHeld=false;if(w?.play?.panel==='wheel')w.play.close();}}
   if (!pad?.geoHeld) return;
   pad.geoHeld=false;
@@ -49,6 +50,11 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   const dt=pad.dt||0, dead=v=>Math.abs(v||0)>.18?v:0, side=(sx=0)=>dead(sx)||(cur[15]?1:0)-(cur[14]?1:0);
   const stick=stickStep(pad,dt), menu=i=>edge(i)||i===stick;
   const back=edge(1), confirm=edge(0), use=edge(2), secondary=edge(3);
+  if (l?.daily?.law?.struggle && !sh?.paused && !w.play?.panel && !a.phone?.open && !a.map?.el?.classList.contains('on')) {
+    l.daily.law.struggle.input('pad',!!cur[2],use);
+    l.holding = false;
+    return {blocked:true};
+  }
   if (w.prompting){if(confirm)w.answerPrompt(true); else if(back)w.answerPrompt(false);return {blocked:true};}
   /* the pause page and a conversation count as open sheets for the rest of Core, but here the pad works them itself */
   if(!sh?.paused&&w.play?.panel!=='talk'&&!sh?.computer?.opened&&!sh?.radioPicker&&a.ui.modalOpen?.()) {if(back)a.ui.closeAll();return {blocked:true};}
@@ -109,6 +115,12 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     if(edge(14))w.cycleClass?.();
     if(long(1,550))w.recoverCar?.();
   } else if(foot){
+    if (l?.haul?.on && edge(14)) { l.haul.putDown(); return {blocked:true}; }
+    if (!can && !swim && w.brawl?.gunOut && w.brawl.variant && (edge(14)||edge(15))) {
+      at[14] = null;
+      w.brawl.variant(edge(15)?1:-1);
+      return {blocked:true};
+    }
     if(can){if(edge(5))w.brawl.sprayKey('r');if(edge(14))w.brawl.sprayKey('[');if(edge(15))w.brawl.sprayKey(']');if(back)w.brawl.sprayKey('backspace');}
     else{
       if(edge(5)&&!w.hug?.toggle()&&w.brawl&&w.brawl.weapon!=='fists')w.brawl.arsenal?.reload();   /* beside a wall it takes cover, anywhere else it reloads */

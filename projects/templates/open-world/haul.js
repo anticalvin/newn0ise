@@ -37,12 +37,25 @@ export class Haul {
   /* ---- carrying ---- */
   /* pick up what stands at `from` in a room */
   lift(from, def) { if (this.on) return false; const w = this.w; w.brawl.holster?.(); this.on = { from, def: def || BIG[from][0], hp: w.a.player.hp, t: 0 }; this.on.mesh = goodMesh(this.on.def); this.on.mesh.scale.setScalar(.92); this.l.group.add(this.on.mesh); w.a.hap?.(); w.a.fx?.play?.('thud', .35); w.say(this.on.def === 'laptop' ? 'You shut the lid. ' + 'E puts it in your bag' : `${GOODS[this.on.def][0]} · walk it out to a car`, 3200); return true; }
-  drop(hard) {
-    const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); o.mesh.traverse(q => q.geometry?.dispose()); const at = w.walker, x = at.x + Math.sin(at.yaw) * .7, z = at.z + Math.cos(at.yaw) * .7;
-    if (hard && /tvset|turntable|laptop/.test(o.def)) { w.say('It hits the floor. That was glass', 2600); w.a.fx?.play?.('crate', 1); w.indoors?.creak?.(1); return; }
-    if (this.lying) this.clear(); const y = w.home ? at.y : w.groundAt(x, z), mesh = goodMesh(o.def); this.l.group.add(mesh); this.lying = { ...o, mesh, x, y, z, home: w.home || null }; w.a.fx?.play?.('thud', .5); if (w.home) w.indoors?.creak?.(.35);
+  putDown() {
+    if (!this.on || this.w.driving) return;
+    if (this.w.ko?.down || this.w.walker.c || this.w.walker.m) return;
+    this.drop(false);
+    this.w.say('Put down · E / □ to pick up', 1500);
   }
-  clear() { const q = this.lying; if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); this.lying = null; }
+  drop(hard) {
+    const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); o.mesh.traverse(q => q.geometry?.dispose()); const at = w.walker;
+    let x = at.x + Math.sin(at.yaw) * .7, z = at.z + Math.cos(at.yaw) * .7;
+    if (w.home || w.solidAt?.(x,z) || Math.abs(w.groundAt(x,z) - at.y) > .55) { x = at.x; z = at.z; }
+    if (hard && /tvset|turntable|laptop/.test(o.def)) { w.say('It hits the floor. That was glass', 2600); w.a.fx?.play?.('crate', 1); w.indoors?.creak?.(1); return; }
+    if (this.lying) (this.otherDrops ||= []).push(this.lying); const y = w.home || x === at.x && z === at.z ? at.y : w.groundAt(x, z), mesh = goodMesh(o.def); this.l.group.add(mesh); this.lying = { ...o, mesh, x, y, z, home: w.home || null }; w.a.fx?.play?.('thud', .5); if (w.home) w.indoors?.creak?.(.35);
+  }
+  clear(all = true) {
+    if (all) while (this.otherDrops?.length) this.removeDrop(this.otherDrops.pop());
+    this.removeDrop(this.lying);
+    this.lying = this.otherDrops?.pop() || null;
+  }
+  removeDrop(q) { if (!q) return; q.mesh.removeFromParent(); q.mesh.traverse(o => o.geometry?.dispose()); }
   /* into the car: from now on it is one of your things, and Stoep Market will sell it */
   load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const G = this.l.daily.goods, boot = this.nearCar(), to = { by: 'took', cond: 2, place: w.shell.place?.() }, it = boot && G.add(o.def, { ...to, at: 'car' }) || (o.def === 'laptop' || !boot) && G.add(o.def, to) || null; if (!it) { this.on = o; this.l.group.add(o.mesh); w.say(boot ? `The boot is full: ${G.load} of ${G.cap}. Sell something, or come back with a bigger car` : 'Your bag is full. Put something in the car first', 3400); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${it.at === 'bag' ? 'in your bag' : `in the boot, ${G.load} of ${G.cap}`} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
   /* is the car you drive right here, or are you in it? */
@@ -53,11 +66,26 @@ export class Haul {
     if (this.on) { const near = this.nearCar(), fits = near && this.l.daily.goods.fits(this.on.def); return { kind: 'haul', do: near ? 'load' : 'drop', text: near ? fits ? 'Put it in the car' : 'The boot is full' : 'Put it down' , ...(this.on.def === 'laptop' && !near ? { do: 'load', text: 'Put it in your bag' } : {}) }; }
     const q = this.lying; if (q && (q.home || null) === (w.home || null) && Math.hypot(q.x - me.x, q.z - me.z) < 1.7 && Math.abs(q.y - me.y) < 1.6) return { kind: 'haul', do: 'again', text: 'Pick up the ' + GOODS[q.def][0].toLowerCase() }; return null;
   }
-  use(t) { if (t.do === 'load') return this.load(); if (t.do === 'drop') return this.drop(); const q = this.lying; if (q) { this.clear(); this.lift(q.from, q.def); } }
+  use(t) { if (t.do === 'load') return this.load(); if (t.do === 'drop') return this.drop(); const q = this.lying; if (q) { this.clear(false); this.lift(q.from, q.def); } }
   update(dt) {
     const w = this.w, o = this.on, me = w.walker, P = w.a.player; if (this.job) { this.job.t += dt; if (this.H?.known) this.job.known = true; }
     if (this.done && !w.home) { if (w.police?.stars) this.done.known = true; if ((this.done.wait -= dt) < 0) this.tell(); }
-    if (this.lying) { const q = this.lying; if (Math.hypot(q.x - me.x, q.z - me.z) > 160 || q.home && w.home !== q.home) this.clear(); else q.mesh.position.set(q.x - w.origin.x, q.y, q.z - w.origin.z); }
+    if (this.lying) {
+      const list = this.otherDrops ||= [];
+      list.push(this.lying);
+      let nearest = Infinity, index = -1;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const q = list[i], d = Math.hypot(q.x - me.x, q.z - me.z);
+        if (d > 160 || q.home && w.home !== q.home) { this.removeDrop(q); list.splice(i,1); continue; }
+        q.mesh.visible = q.home === (w.home || null);
+        q.mesh.position.set(q.x - w.origin.x, q.y, q.z - w.origin.z);
+      }
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i], d = Math.hypot(q.x-me.x,q.z-me.z);
+        if (q.mesh.visible && Math.abs(q.y-me.y)<1.6 && d < nearest) { nearest=d; index=i; }
+      }
+      this.lying = index < 0 ? list.pop() : list.splice(index,1)[0];
+    }
     if (!o) return; o.t += dt; if (w.driving) { this.load(); if (this.on) this.drop(); return; } if (w.ko?.down || w.swimming || me.swimming || P.hp < o.hp - 1 || w.brawl.weapon !== 'fists') return this.drop(P.hp < o.hp - 1); o.hp = P.hp;
     const m = o.mesh, bob = Math.sin(o.t * 9) * Math.min(1, me.speed / 2) * .012; if (w.home) { const c = w.a.camera, f = this.v ||= new THREE.Vector3(); c.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1, X = f.x / l, Z = f.z / l; const lap = o.def === 'laptop', far = lap ? .56 : .82; m.position.set(c.position.x + X * far, c.position.y - (lap ? .4 : 1.14) + bob, c.position.z + Z * far); m.rotation.y = Math.atan2(X, Z); } else { m.position.set(me.x - w.origin.x + Math.sin(me.yaw) * .48, me.y + (GRIP[o.def]?.[0] || .82) + bob, me.z - w.origin.z + Math.cos(me.yaw) * .48); m.rotation.set(0, me.yaw, GRIP[o.def]?.[3] || 0); }
   }

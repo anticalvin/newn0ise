@@ -19,12 +19,13 @@ export class Knockout {
   }
   /* the prompt shows (shell.js draws it, like every other thing you can do) */
   get asking() { return this.down && !this.run && canWake(this.t) && (!this.scene || this.rescue.stage !== 'out' && !this.rescue.skipping); }
-  get text() { return this.scene ? 'Skip to the hospital' : 'Let the hours pass and get up'; }
+  get text() { return this.scene ? 'DOWN BAD · Skip to hospital' : 'OUT COLD · Wake up later'; }
   /* the ambulance has you: the world moves you, not the controls */
   get scene() { return this.down && !!this.rescue.stage; }
   /* called when the player's health runs out */
   fell() {
-    const w = this.w, P = w.a.player; if (this.down) return; this.down = true; this.t = this.run = 0; const hit = w.brawl.lastHit; w.life?.floored?.(); w.brawl.holster?.(); this.rescue.begin(endingOf(hit && { kind: hit.kind, ago: w.sim.time - hit.t }));
+    const w = this.w, P = w.a.player; if (this.down) return; this.down = true; this.t = this.run = 0; const hit = w.brawl.lastHit; w.life?.floored?.(); w.brawl.holster?.(); w.life?.daily?.law?.endGrip?.(); this.rescue.begin(endingOf(hit && { kind: hit.kind, ago: w.sim.time - hit.t }));
+    w.say?.(this.scene ? 'DOWN BAD · Ambulance dispatched' : 'OUT COLD · Knocked unconscious', 3200);
     if (P.state !== 'dead') { if (P.fall) { P.fall.dead = true; P.state = 'dead'; } else P.startDown({ x: Math.sin(P.yaw), z: Math.cos(P.yaw) }, 2, true); }
     P.hp = 0;
   }
