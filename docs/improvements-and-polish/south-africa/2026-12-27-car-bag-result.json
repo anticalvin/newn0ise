@@ -1,0 +1,16 @@
+{
+  "ref": "cb7fd998bc4843b03e6f2edd10a61bb48024b921",
+  "temporaryCarNear": true,
+  "staleReason": "It does not fit in the car",
+  "staleCapBeforeRefresh": 5,
+  "actualVanCap": 28,
+  "oldCarLoadFollowsVan": 5,
+  "returnedSportsOverCapacity": {
+    "load": 6,
+    "cap": 5
+  },
+  "defaultBag": {
+    "size": 24,
+    "room": 0
+  }
+}

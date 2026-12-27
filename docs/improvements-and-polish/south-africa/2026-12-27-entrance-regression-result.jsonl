@@ -1,0 +1,2 @@
+{"candidate":"house","door":"visible-but-no-valid-fit","positiveFacadeBay":5,"interiorFit":null}
+{"immediateWallRejected":true,"fartherCorridorWallAccepted":["wall",0,-0.04,-3,0,0,-1,1,1,1],"fixture":"no road under either wall, flat terrain, one existing synthetic doorway, public approach beyond z=-3"}

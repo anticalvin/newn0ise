@@ -1,0 +1,2 @@
+source pocket called twice on same record -> paid 100 for R50 + removed unrelated R70 record
+source Sim serialization -> same actor ID, but purse/dead/hp not retained

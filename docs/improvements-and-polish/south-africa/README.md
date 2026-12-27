@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**27 Dec newest playtest:** [Accessible doors, vehicle cargo, bicycles and persistent NPC drops](2026-12-27-playtest-doors-cargo-bicycles-drops.md) — four source-method diagnostics, current source limitations, independent implementation and end-to-end acceptance. Includes a [food checkout and working streets follow-up](2026-12-27-food-checkout-and-working-streets.md).
+
 **Mzanzi online alpha:** [shared-city implementation gates](2026-12-26-mzanzi-shared-city.md) and [Supabase lobby backend](../../../supabase/README.md) — optional accounts, private host/join, and a safe isolated online-world roadmap. Do not overwrite the existing local Story/Roam save.
 
 **City action director:** [10× action through taxi careers, fictional crew stories, police and private security](2026-12-26-city-action-director.md) — a shared event ledger, stable actors, 12 scene families and staged acceptance.
