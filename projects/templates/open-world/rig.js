@@ -3,6 +3,7 @@
 // follows that point while it is on its feet, and while it is down (punched, shot, run over) the sim follows the Actor, so nobody teleports and nobody disappears.
 // It also gives the shared Core systems the ground they expect: Core's island is a few hundred metres across, so while LEVIATHAN is open `terrain.hAt` answers with the street's height and the
 // physics world gets a sampled floor that follows the player. Everything the + menu spawns (guns, cars, fighters, crates) then lands on the street next to you.
+import { skirt } from './skirt.js';
 import { boxPush } from './solid.js';
 import { poseOf } from './habits.js';
 import * as THREE from 'three';
@@ -28,12 +29,12 @@ export class WorldRig {
   constructor(world, { max = 20, near = 46, far = 64 } = {}) { this.w = world; this.max = max; this.near = near; this.far = far; this.on = false; this.map = new Map(); this.floor = null; this.fc = null; this.stats = { promoted: 0, demoted: 0, downs: 0, rigs: 0 }; }
   /* make Core's ground answer with the street */
   enter() {
-    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
+    if (this.on) return; const a = this.w.a, T = a.terrain, w = this.w; this.on = true; if (a.combat) { a.combat.turns = 1; a.combat.calm = 1.55; a.combat.path = (ac, dt) => skirt(w, ac, dt); }   /* one blow at a time, with room to answer it */ this.hadOwn = Object.prototype.hasOwnProperty.call(T, 'hAt'); this.origH = T.hAt;
     T.hAt = (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z);
     if (a.phys) { a.phys.noHf = true; if (a.phys.ready) { try { a.phys.buildHeightfield(); } catch (e) { void e; } } }
   }
   leave() {
-    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; this.solids?.clear(); if (a.combat) { a.combat.turns = 2; a.combat.calm = 1; } this.clear();
+    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; this.solids?.clear(); if (a.combat) { a.combat.turns = 2; a.combat.calm = 1; a.combat.path = null; } this.clear();
     if (this.hadOwn) T.hAt = this.origH; else delete T.hAt;
     const P = a.phys; if (P) { if (this.floor && P.world) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } } this.floor = null; P.noHf = false; if (P.ready) { try { P.buildHeightfield(); P.refreshQueries(); } catch (e) { void e; } } }
   }

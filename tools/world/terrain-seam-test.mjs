@@ -18,17 +18,15 @@ test('orthogonal shared edges agree at corner and rural interior stays unmodifie
 });
 
 import { HeightField,terrainGeometry } from '../../projects/templates/open-world/terrain.js';
-test('visible terrain border uses the same canonical heights at all LODs and near pavement',()=>{
- const n=9,size=80,heights=Float32Array.from({length:n*n},(_,i)=>10+i%n+Math.floor(i/n)*.6);
- const hf=new HeightField({size,grid:n-1,heights});
- for(const stride of [1,2,4]){
-  const g=terrainGeometry(hf,new Array(n*n).fill(''),stride,()=>1);
-  const pos=g.attributes.position.array,m=(n-1)/stride;
-  for(let j=0;j<=m;j++)for(let i=0;i<=m;i++){
-   if(i&&j&&i!==m&&j!==m)continue;
-   const k=(j*(m+1)+i)*3;assert.ok(Math.abs(pos[k+1]-hf.at(pos[k],pos[k+2]))<.001);
-  }
-  g.dispose();
+test('two squares agree about the edge they share at every LOD, close ground is exact, and far ground never stands above it',()=>{
+ // bumpy land over two squares side by side (and one above the other): the shared line is the last row of one and the first of the next
+ const n=13,size=120,H=(x,z)=>10+Math.sin(x*.09)*3+Math.cos(z*.13)*2+Math.sin((x+z)*.21),tile=(ox,oz)=>new HeightField({size,grid:n-1,heights:Float32Array.from({length:n*n},(_,i)=>H(ox+i%n*10,oz+Math.floor(i/n)*10))});
+ const near=(a,b,m)=>assert.ok(Math.abs(a-b)<.001,m);
+ for(const stride of [1,2,3,4]){
+  const m=(n-1)/stride,row=t=>{const g=terrainGeometry(t,new Array(n*n).fill(''),stride,()=>1),p=g.attributes.position.array;g.dispose();return(i,j)=>p[(j*(m+1)+i)*3+1];};
+  const A=tile(0,0),a=row(A),right=row(tile(size,0)),below=row(tile(0,size));
+  for(let k=0;k<=m;k++){near(a(m,k),right(0,k),`side edge ${k} at ${stride}`);near(a(k,m),below(k,0),`lower edge ${k} at ${stride}`);}
+  for(let j=0;j<=m;j++)for(let i=0;i<=m;i++){const edge=!i||!j||i===m||j===m,corner=(!i||i===m)&&(!j||j===m),y=A.at(i*stride*10,j*stride*10);if(!edge)continue;if(stride===1||corner)near(a(i,j),y,'exact');else assert.ok(a(i,j)<=y+.001,'above the land');}
  }
 });
 

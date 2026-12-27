@@ -15,6 +15,8 @@ export { Walker } from './walker.js';
 /* a small lump tips the car slowly, a hill or a ramp at once */
 const tilt = (now, to, dt) => 1 - Math.exp(-(5 + 9 * Math.min(1, Math.abs(to - now) / .07)) * dt);
 export const TOP = 52;
+/* a stick pushed a little is a small correction, not a swerve; keys are always all the way over and do not come through here */
+export const stickSteer = v => Math.sign(v) * (.35 * Math.abs(v) + .65 * Math.abs(v) ** 2.2);
 export class Car {
   constructor({physicsOnly = false} = {}) {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.speed = 0; this.lat = 0; this.aLong = 0; this.slip = 0; this.cls = VEHICLE_CLASSES.sedan; this.clsId = 'sedan'; this.steer = 0; this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.hue = 0.58; this.onRoad = true;
@@ -69,6 +71,7 @@ export class Car {
     const driven = C.drive === 'rwd' ? [1, circ] : C.drive === 'fwd' ? [circ, 1] : [(1 + circ) / 2, (1 + circ) / 2], braking = this.aLong < -2 ? 0.9 : 1;
     const frontCap = muG * driven[0] * braking, rearCap = muG * driven[1] * braking * (brake ? 0.2 : 1);
     // same rule as the level car: full lock asks for what the front tyres can hold at this speed, and keys are ramped so a tap is not a swerve
+    if (steerIn && Math.abs(steerIn) < .98) steerIn = stickSteer(steerIn);
     const back = steerIn === 0 || steerIn * (this.strIn || 0) < 0, rate = 2.3 * (back ? 2.7 : brake || this.sliding > .3 ? 2.2 : 1) / (1 + Math.abs(this.speed) * 0.034); this.strIn = (this.strIn || 0) + clamp(steerIn - (this.strIn || 0), -rate * dt, rate * dt);
     const maxSteer = Math.min(0.46, Math.atan(C.wb * frontCap * 0.82 / Math.max(9, this.speed * this.speed)) + 0.02 + (brake ? 0.1 : 0)) * hv.steering, k = 1 - Math.exp(-(back ? 13 : 7) * dt); this.steer += (this.strIn * maxSteer - this.steer) * k;
     /* held sideways on the throttle the car stays there: the back tyres spin and stop pulling it straight. Lift off, or straighten up, and it grips again. */
