@@ -45,7 +45,7 @@ function makeSDF(P,N,ids,lo,hi,h){
 const perOf=(sp,L)=>Math.max(sp.per||4,L*100/((sp.wave==='wavy')?5:9));
 const VERT=`
 attribute vec4 aG;attribute vec4 aO;attribute vec4 aR;attribute vec4 aF;attribute vec4 aS;attribute vec2 aT;
-uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uClip,uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;
+uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uFar,uClip,uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;
 float hh(float n){return fract(sin(n*91.3458)*47453.5453);}
 vec4 gN(float g,float i){return texelFetch(uGuides,ivec2(int(clamp(i,0.,${K-1}.)),int(g)),0);}
@@ -78,7 +78,7 @@ const VMAIN=`
 const VPROJ=`
  vec4 mvPosition=modelViewMatrix*vec4(hP,1.);gl_Position=projectionMatrix*mvPosition;
  {vec4 c2=projectionMatrix*modelViewMatrix*vec4(hP+hT*.002,1.);vec2 sd=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uRes;sd=length(sd)<1e-5?vec2(0.,1.):normalize(sd);
-  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu)))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
+  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);vCov=max(vCov,uFar);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu)))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
 `;
 const FRAG=`
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;uniform float uShine,uWet,uSky;
@@ -314,11 +314,13 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
     const turns=spec.wave&&spec.wave!=='straight'?g.Lmax*100/perOf(spec,g.Lmax):0;
     const seg=g.sp==='cornrows'||g.sp==='box'||g.sp==='plait'||g.sp==='locs'?(mobile?26:44):Math.max(3,Math.min(mobile?(turns?30:12):(turns>2.5?56:turns?36:22),Math.round(3+g.Lmax*(mobile?26:60)+turns*(mobile?5:6.5))));
     const geo=new THREE.InstancedBufferGeometry(),pos=new Float32Array((seg+1)*6),idx=[];for(let i=0;i<=seg;i++){pos.set([i/seg,-1,0,i/seg,1,0],i*6);if(i<seg)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);}
+    /* the same strand again in long steps, for a head that is small on screen: only the index changes */
+    const fine=idx.length,step=Math.max(1,Math.round(seg/10));if(game&&step>1)for(let i=0;i<seg;i+=step){const j=Math.min(seg,i+step);idx.push(i*2,i*2+1,j*2,i*2+1,j*2+1,j*2);}
     geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(pos.length).fill(1),3));geo.setIndex(idx);for(const [k,s] of [['G',4],['O',4],['R',4],['F',4],['S',4],['T',2]])geo.setAttribute('a'+k,new THREE.InstancedBufferAttribute(g.A[k].subarray(0,g.n*s),s));geo.instanceCount=g.n;
     /* triangle budget: long, finely cut strands trade number for a little width */
     {const cap=Math.round((mobile?3.2e5:tier==='Cinematic'?1.15e6:8.5e5)/seg);g.thick=g.n>cap?Math.min(1.35,Math.sqrt(g.n/cap)):1;g.n=Math.min(g.n,cap);geo.instanceCount=g.n;}
     const data=new Float32Array(g.nG*K*4),tex=new THREE.DataTexture(data,K,g.nG,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;
-    const U={uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uClip:{value:0},uShine:{value:1},uSky:{value:game?1:0},
+    const U={uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uClip:{value:0},uShine:{value:1},uSky:{value:game?1:0},uFar:{value:0},
       uRoot:{value:hex('#1a120d')},uMid:{value:hex('#3b2417')},uTip:{value:hex('#3b2417')},uHl:{value:hex('#d9b27a')},uKeyDir:{value:new V(0,1,0)}};
     const mat=new THREE.MeshStandardMaterial({roughness:.5,metalness:0,side:THREE.DoubleSide,envMapIntensity:1,alphaToCoverage:true});
     mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -328,13 +330,13 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
  {float sl=gN(aG.x,17.).w*aT.y,st=(1.-smoothstep(.004,.022,sl))*uClip;hC=mix(hC,vec3(dot(hC,vec3(.3,.59,.11)))*vec3(.95,.97,1.04),st*.65);} hC*=.78+.44*hh(hr*13.);hC*=mix(1.,.7+.55*hh(aG.x+21.),step(.01,uFx.z)*.8);hC*=mix(1.,.55,uWet);vHC=hC;float lay=dot(uHead*aR.xyz,hOut);vH=vec4(mix(.58,1.,smoothstep(0.,.16,hu))*clamp(.78+.34*min(lay,1.),.3,1.1),hu,hr,0.);`);
       sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+FRAG).replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;','float faceDirection=1.;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.a=vCov;');};
-    mat.customProgramCacheKey=()=>'n0gpuhair-9';
+    mat.customProgramCacheKey=()=>'n0gpuhair-10';
     const dep=new THREE.MeshDepthMaterial({side:THREE.DoubleSide}),DU={...U,uRes:{value:new THREE.Vector2(1024,1024)},uMinPx:{value:.62}};dep.onBeforeCompile=sh=>{Object.assign(sh.uniforms,DU);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+VERT).replace('#include <begin_vertex>',VMAIN+'\nvec3 transformed=hP;').replace('#include <project_vertex>',VPROJ);};dep.customProgramCacheKey=()=>'n0gpuhair-d6';
     const m=new THREE.Mesh(geo,mat);m.name=name;m.frustumCulled=false;m.castShadow=!game;m.receiveShadow=true;m.customDepthMaterial=dep;m.userData.noExport=true;
     const sizeV=new THREE.Vector2(),at0=new V();
     m.onBeforeRender=(re,sc,cam)=>{re.getDrawingBufferSize(sizeV);const rt=re.getRenderTarget();if(rt)sizeV.set(rt.width,rt.height);U.uRes.value.copy(sizeV);
       /* fewer strands when the head is small on screen: each one is already at its minimum width there */
-      const px=sizeV.y*.24/Math.max(.2,2*Math.tan(cam.fov*.00872665)*(game?at0.setFromMatrixPosition(cam.matrixWorld).distanceTo(U.uHC.value.clone().add(m.position)):cam.position.distanceTo(U.uHC.value))),k=Math.min(1,Math.max(game?.07:.16,px/(mobile?620:760)))*lod;geo.instanceCount=Math.max(1,Math.round(g.n*k));/* fewer strands, each a little wider: the head keeps its cover */U.uThick.value=Math.min(game?2.6:1.9,1/Math.sqrt(Math.max(.2,k)));};
+      const px=sizeV.y*.24/Math.max(.2,2*Math.tan(cam.fov*.00872665)*(game?at0.setFromMatrixPosition(cam.matrixWorld).distanceTo(U.uHC.value.clone().add(m.position)):cam.position.distanceTo(U.uHC.value))),k=Math.min(1,Math.max(game?.07:.16,px/(mobile?620:760)))*lod;geo.instanceCount=Math.max(1,Math.round(g.n*k));if(game&&idx.length>fine){U.uFar.value=px<150?1:0;if(px<150)geo.setDrawRange(fine,idx.length-fine);else geo.setDrawRange(0,fine);}/* fewer strands, each a little wider: the head keeps its cover */U.uThick.value=Math.min(game?2.6:1.9,1/Math.sqrt(Math.max(.2,k)));};
     m.onBeforeShadow=()=>{const s=lights&&lights.key&&lights.key.shadow.mapSize;if(s)DU.uRes.value.set(s.x,s.y);geo.instanceCount=Math.round(g.n*(mobile?.22:.3)*lod);};
     scene.add(m);
     const bands=[];if(g.ties.length&&['pony','plait','pigtails','knot','buns'].includes(g.sp))for(const t of g.ties){const b=new THREE.Mesh(new THREE.TorusGeometry(.0105,.0042,10,28),new THREE.MeshStandardMaterial({color:0x151313,roughness:.85}));b.matrixAutoUpdate=false;b.castShadow=true;b.userData.local=new THREE.Matrix4().compose(t.p,new THREE.Quaternion().setFromUnitVectors(new V(0,0,1),t.n),new V(1,1,1));scene.add(b);bands.push(b);}
