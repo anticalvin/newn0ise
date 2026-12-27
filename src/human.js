@@ -10,9 +10,11 @@ import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
 import {migrateWardrobe,defaultOutfit,WARDROBE_V} from './hx/wardrobe-migrate.js';
 import {applyHand} from './hx/hands.js';
-import {createHairGen,isGroom,isBeard} from './hairgen.js';
+import {createHairGen,isGroom,isBeard,specFor,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
+import {lineOf} from './hx/hairline.js';
 import {createSkinLayers} from './skinlayers.js';
-import {skinDetailTex,skinZones,patchSkinShader,patchEyeShader,paintEye,IRIS_R,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
+import {patchCloth,clothUniforms,uvMillimetres,CLOTH_PATTERNS} from './clothshade.js';
+import {skinDetailTex,skinZones,skinUniforms,patchSkinShader,patchEyeShader,paintEye,IRIS_R,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:true,hairLive:{on:true,intensity:1,stiffness:.46,wind:.12},base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
   iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
@@ -178,8 +180,13 @@ export async function createHuman(c){
   const skin=new THREE.MeshPhysicalMaterial({color:S.skin,roughness:.55,sheen:.6,sheenRoughness:.5,sheenColor:new THREE.Color('#ffd9c4'),clearcoat:.06,clearcoatRoughness:.5});
   /* portrait look: scale-aware procedural skin detail + a restrained subsurface wrap. Off = the previous plain look, kept for side-by-side comparison. */
   /* Quality tiers: Low = the previous plain look; High = pores (512 px tile), scattering, parallax eyes; Cinematic = 1024 px tile (the editor adds HDRI and area lights). */
-  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uLine:{value:new THREE.Vector4(0,.35,.5,1)},uPart:{value:new THREE.Vector2()},uFade:{value:new THREE.Vector3(0,1,1)},uLine2:{value:new THREE.Vector2(.15,-.28)},uCav:{value:1},uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00026},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')}},
+  const PL={on:true,tier:'High',scalpK:.45,tex:{},uniforms:{uLine:{value:new THREE.Vector4(0,.35,.5,1)},uPart:{value:new THREE.Vector2()},uFade:{value:new THREE.Vector3(0,1,1)},uLine2:{value:new THREE.Vector2(.15,-.28)},uCav:{value:1},uSss:{value:1},uDetail:{value:1},uTile:{value:1/TILE_M},uDepth:{value:.00042},uTexN:{value:512},uSp:{value:512/(TILE_M*1000/PORE_SPACING_MM)},uDet:{value:null},uScalp:{value:0},uScalpCol:{value:new THREE.Color('#1a120d')},...skinUniforms(THREE)},
     eye:{uEye:{value:new THREE.Vector3(48,17,1)},uPar:{value:1},uSz:{value:new THREE.Vector2(512,256)}}};patchSkinShader(THREE,skin,PL.uniforms);
+  /* canonical face coordinates (skinshade.js): where each vertex sits on the base head, whatever the morphs do to it later */
+  const FB=new Float32Array(man.n*3),beardMask=new THREE.BufferAttribute(new Float32Array(man.n),1);beardMask.setUsage(THREE.DynamicDrawUsage);
+  {const mid=n=>{const h=man.bones.find(b=>b.n===n).h,o=[0,0,0];for(const i of h)for(let c=0;c<3;c++)o[c]+=baseP[i*3+c]/h.length;return o;},a=mid('eye.L'),b=mid('eye.R'),ip=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    for(let i=0;i<man.n;i++)for(let c=0;c<3;c++)FB[i*3+c]=(baseP[vmap[i]*3+c]-(a[c]+b[c])/2)/ip;}
+  geo.setAttribute('faceBase',new THREE.BufferAttribute(FB,3));geo.setAttribute('beardMask',beardMask);
   const body=new THREE.SkinnedMesh(geo,skin);body.name='Body';body.frustumCulled=false;body.castShadow=true;body.receiveShadow=true;
   const root=new THREE.Group();root.name='Character';root.add(body,rig);body.bind(skeleton,new THREE.Matrix4());
   const BN=new Float32Array(man.nv*3);
@@ -236,10 +243,13 @@ export async function createHuman(c){
   let JW=null; /* piercings, jewellery and teeth (jewel.js), re-seated after every shape change */
   let cavNb=null,cavOff=null;const cavA=new Float32Array(man.nv),cavB=new Float32Array(man.nv),Ps=new Float32Array(man.nv*3),Pt=new Float32Array(man.nv*3);
   const cavAttr=new THREE.BufferAttribute(new Float32Array(man.n),1);cavAttr.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skCav',cavAttr);
+  const tuck=new THREE.BufferAttribute(new Float32Array(man.n),1);tuck.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skTuck',tuck);
+  function neighbours(){const nb=man.nvBody;if(!cavNb){const sets=Array.from({length:nb},()=>new Set());for(let t=0;t<man.nIdx;t+=3){const a=vmap[idx[t]],b=vmap[idx[t+1]],c=vmap[idx[t+2]];if(a>=nb||b>=nb||c>=nb)continue;sets[a].add(b).add(c);sets[b].add(a).add(c);sets[c].add(a).add(b);}
+      cavOff=new Uint32Array(nb+1);let tot=0;for(let i=0;i<nb;i++){cavOff[i]=tot;tot+=sets[i].size;}cavOff[nb]=tot;cavNb=new Uint32Array(tot);let k=0;for(let i=0;i<nb;i++)for(const j of sets[i])cavNb[k++]=j;}
+  }
   function computeCavity(){
     const nb=man.nvBody;
-    if(!cavNb){const sets=Array.from({length:nb},()=>new Set());for(let t=0;t<man.nIdx;t+=3){const a=vmap[idx[t]],b=vmap[idx[t+1]],c=vmap[idx[t+2]];if(a>=nb||b>=nb||c>=nb)continue;sets[a].add(b).add(c);sets[b].add(a).add(c);sets[c].add(a).add(b);}
-      cavOff=new Uint32Array(nb+1);let tot=0;for(let i=0;i<nb;i++){cavOff[i]=tot;tot+=sets[i].size;}cavOff[nb]=tot;cavNb=new Uint32Array(tot);let k=0;for(let i=0;i<nb;i++)for(const j of sets[i])cavNb[k++]=j;}
+    neighbours();
     const curv=(Q,out,scale)=>{for(let i=0;i<nb;i++){const a=cavOff[i],b=cavOff[i+1],n=b-a;if(!n){out[i]=0;continue;}let mx=0,my=0,mz=0;for(let k=a;k<b;k++){const j=cavNb[k]*3;mx+=Q[j];my+=Q[j+1];mz+=Q[j+2];}
       mx=mx/n-Q[i*3];my=my/n-Q[i*3+1];mz=mz/n-Q[i*3+2];out[i]=(mx*BN[i*3]+my*BN[i*3+1]+mz*BN[i*3+2])*scale;}};
     /* fine scale on the true surface, coarse scale on a smoothed copy (finds the big folds and creases rather than pores) */
@@ -416,7 +426,7 @@ export async function createHuman(c){
     g.setAttribute('uv',new THREE.BufferAttribute(A.uv.slice(),2));
     g.setAttribute('skinIndex',new THREE.BufferAttribute(d.gi.slice(),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(d.gw.slice(),4));g.setIndex(new THREE.BufferAttribute(A.idx.slice(),1));
     const hairy=pm.kind==='hair'||pm.kind==='eyebrows'||pm.kind==='eyelashes';
-    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?(pm.kind==='eyebrows'?.14:.4):0,alphaToCoverage:!!pm.transparent,transparent:false});
+    const mat=new THREE.MeshStandardMaterial({roughness:hairy?.55:.85,metalness:0,side:pm.cull&&!hairy?THREE.FrontSide:THREE.DoubleSide,alphaTest:pm.transparent?(pm.kind==='eyebrows'?.14:pm.kind==='hair'?.30:.4):0,alphaToCoverage:!!pm.transparent,transparent:false});
     // Fine lashes and brow tips need continuous alpha even without MSAA.
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes'){
       mat.transparent=true;mat.alphaTest=.025;mat.alphaToCoverage=false;
@@ -440,6 +450,7 @@ export async function createHuman(c){
           sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=fabricFreedom*fabricOffset;');
       };
     }
+    if(pm.kind==='clothes'){mat.cloth=clothUniforms();patchCloth(mat,mat.cloth);}
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
@@ -551,12 +562,13 @@ export async function createHuman(c){
   const hiddenUnder=skip=>{const dl=new Set();for(const [slot,p] of active)if(p&&p.pm.kind==='clothes'&&p.m.visible&&!skip.includes(slot))for(const v of p.del)dl.add(v);return dl;};
   function bodyHide(){
     const dl=hiddenUnder([]);
-    // Keep a skin overlap inside collars and cuffs instead of cutting to the rim.
-    for(const name of ['wrist.L','wrist.R','neck01']){
-      const h=Hd[boneIdx.get(name)];if(!h)continue;
-      const radius=name==='neck01'?.115:.072;
-      for(const v of dl)if(Math.hypot(P[v*3]*.1-h.x,(P[v*3+1]+yOff)*.1-h.y,P[v*3+2]*.1-h.z)<radius)dl.delete(v);
-    }
+    /* Garments list the skin they cover right up to their rim, so anybody looking into a neckline or a cuff looked through the person. Three rings of skin inside every opening stay,
+       tucked a little deeper under the cloth ring by ring. */
+    const tk=tuck.array;tk.fill(0);
+    if(dl.size){neighbours();const ring=new Uint8Array(man.nvBody);let front=[];for(let v=0;v<man.nvBody;v++)if(!dl.has(v))front.push(v);
+      for(let r=1;r<=3;r++){const next=[];for(const v of front)for(let k=cavOff[v];k<cavOff[v+1];k++){const j=cavNb[k];if(dl.has(j)&&!ring[j]){ring[j]=r;next.push(j);}}for(const j of next)dl.delete(j);front=next;}
+      for(let i=0;i<man.n;i++){const v=vmap[i];if(v<man.nvBody&&ring[v])tk[i]=.0022*ring[v];}}
+    tuck.needsUpdate=true;
     if(!dl.size){geo.setIndex(new THREE.BufferAttribute(fullIdx,1));return;}
     const out=[];for(let t=0;t<fullIdx.length;t+=3){if(dl.has(vmap[fullIdx[t]])&&dl.has(vmap[fullIdx[t+1]])&&dl.has(vmap[fullIdx[t+2]]))continue;out.push(fullIdx[t],fullIdx[t+1],fullIdx[t+2]);}
     geo.setIndex(new THREE.BufferAttribute(new Uint16Array(out),1));
@@ -649,7 +661,7 @@ export async function createHuman(c){
     for(const slot of Object.keys(req))setSlot(slot,ds[slot]||null,col[slot]);
     for(const k of ['top','bottom','outer'])clearG(k);
     buildGlasses();
-    bodyHide();rebuild();expr();applyMaterials();groomSoon(true);hooks.outfit&&hooks.outfit();return true;
+    bodyHide();rebuild();expr();applyMaterials();portraitSkin();groomSoon(true);hooks.outfit&&hooks.outfit();return true;
   }
   /* ---- eyes ---- */
   const eyes=[],eyeShells=[],hooks={}; /* optional callbacks: outfit, body, pose (used by the cloth tee in wear.js) */
@@ -742,7 +754,9 @@ export async function createHuman(c){
       const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:slot==='gloves'?(S.gloves||{}).color:S.head.color;
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
       const textile=!f&&['top','outer','bottom','suit'].includes(slot);
-      const nm=f?fabricNormal(f.pat):textile?fabricNormal(/jean|trouser/.test(m.name)?'twill':'weave',true):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
+      const pat=f?(f.pat==='weave'&&cfg.fabric==='jersey'?'knit':f.pat):textile?(/jean|trouser/.test(m.name)?'twill':/tee|shirt|jumper|sweat|hood/i.test(m.name)?'knit':'weave'):null,drawn=mat.cloth&&PL.on&&CLOTH_PATTERNS[pat]; /* thread the shader can draw needs no bump picture */
+      if(mat.cloth){const U=mat.cloth;U.clPat.value=drawn||0;U.clSize.value=(f?({denim:1.5,knit:3,rib:1.3,wool:1.8,canvas:1.5,cord:1.6,silk:.6}[cfg.fabric]||1):1)/(cfg.uv||1);U.clMM.value=mat.clothMM||(mat.clothMM=uvMillimetres(m.geometry));U.clFold.value=({leather:.4,denim:.8,canvas:.6,silk:1.5}[cfg.fabric]||1);U.clFuzz.value=({silk:.3,nylon:.2,knit:1.6,wool:1.8}[cfg.fabric]??1);}
+      const nm=drawn?null:f?fabricNormal(f.pat):textile?fabricNormal(/jean|trouser/.test(m.name)?'twill':'weave',true):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
       if(nm&&textile){mat.normalScale.set(.085,.085);}else if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
       const p=active.get(slot),base=p&&p.baseMap?p.baseMap:null;
       const dc=S.decal&&S.decal.slot===slot&&S.decal.img?S.decal:null;
@@ -872,12 +886,34 @@ export async function createHuman(c){
   }
   function portraitSkin(){
     const N=PL.tier==='Cinematic'?1024:512;if(PL.on&&!PL.tex[N])PL.tex[N]=skinDetailTex(THREE,N);
-    const U=PL.uniforms;
-    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.54;skin.sheen=.12;skin.clearcoat=.035;
-      const L=boneByName('eye.L'),R=boneByName('eye.R');if(L&&R)skinZones(THREE,geo,Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')],vmap);
-      /* the skin under hair is tinted with the hair colour so gaps in the cards show a dark scalp, not bare skin */
-      U.uScalp.value=S.hair&&S.hair.style&&S.hair.style!=='none'?1:0;const hc=new THREE.Color(S.hair&&S.hair.color&&S.hair.color!=='#ffffff'?S.hair.color:'#3b2417');hc.multiplyScalar(PL.scalpK);U.uScalpCol.value.copy(hc);}
-    else{U.uDetail.value=0;U.uSss.value=0;U.uScalp.value=0;skin.roughness=.55;skin.sheen=.6;skin.clearcoat=.06;}
+    const U=PL.uniforms,hair=S.hair||{},hasHair=!S.liveHair&&!!specFor(hair.style),pos=geo.attributes.position;
+    // Roots are part of the hairstyle on Low as well. Compute ear coordinates only when the actual shape changes.
+    if((PL.on||hasHair)&&(PL.zonePos!==pos||PL.zoneVersion!==pos.version)){
+      const L=boneByName('eye.L'),R=boneByName('eye.R');if(L&&R){skinZones(THREE,geo,Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')],vmap,FB);PL.zonePos=pos;PL.zoneVersion=pos.version;PL.beardKey='';}
+    }
+    U.uScalp.value=hasHair?1:0;
+    if(hasHair){const s=specFor(hair.style),fx=hair.fx||{},ln=lineOf(fx.line||'Natural',S.base),row=['cornrows','box','knots'].includes(s?.special),fade=s?.fade;
+      U.uLine.value.set(ln[0]+(fx.lineH||0)*.18,ln[1],ln[2],ln[3]);U.uLine2.value.set(ln[4],-.28-.5*Math.max(s?.sb||0,fx.sideburn||0));
+      const cardPart=isGroom(hair.style)&&(PL.tier==='Low'||hair.render==='cards')?(S.seed%2?1:-1):(s?.partSide||1);
+      U.uPart.value.set(cardPart*(fx.part??(s?.part>=.9?.55:s?.part>=.3?.18:0)),s?.special==='mohawk'?-1:s?.flow==='side'&&!s?.special&&s.top>4?1:0);
+      if(fade&&fade[0]<2.5&&!row){const f=clamp((fade[0]-.1)/1.7,0,1);U.uFade.value.set(fade[1]-.6-(s.lift>5?.1:0),fade[1]+(s.lift>5?.1:.6),.5*f*f*(3-2*f));}else U.uFade.value.set(0,1,1);
+      U.uScalp.value=row?.30:1;U.uScalpCol.value.set(hair.root||(hair.color&&hair.color!=='#ffffff'?hair.color:'#3b2417')).multiplyScalar(PL.scalpK);
+    }
+    if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.56;skin.sheen=.14;skin.clearcoat=.1;skin.clearcoatRoughness=.36;skinPaint();
+    }
+    else{U.uDetail.value=0;U.uSss.value=0;skin.roughness=.55;skin.sheen=.6;skin.clearcoat=.06;}
+  }
+  /* makeup, freckles, moles and beard shadow go to the shader as numbers, so a slider answers in the same frame and nothing is limited by the size of a texture */
+  function skinPaint(){
+    if(!PL.on)return;const U=PL.uniforms,X=S.skinx||{},mu=X.makeup||{},hex=(u,v,d)=>{try{u.value.set(v||d);}catch(e){u.value.set(d);}};
+    hex(U.uLipCol,mu.lip,'#b2605f');U.uLip.value.set(X.lips??.5,mu.lip?mu.lipAmt||0:0,mu.lipGloss||0,0);
+    hex(U.uFreckCol,X.freckleColor,'#8a4a2a');U.uFreck.value=clamp(X.freckles||0,0,1);
+    const mk=(S.seed||1)+'/'+(X.moles||0);if(PL.moleKey!==mk){PL.moleKey=mk;let s=((S.seed||1)*2654435761+77)>>>0,n=0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},want=Math.min(10,Math.round((X.moles||0)*10));
+      for(let k=0;k<4000&&n<want;k++){const i=Math.floor(r()*man.n)*3,x=FB[i],y=FB[i+1],z=FB[i+2],ax=Math.abs(x);if(y<-3||y>1||z<-.7||ax>1.25||Math.hypot(ax-.5,y)<.32||(ax<.55&&y<-.85&&y>-1.35)||y<-1.9&&r()<.7)continue;U.uMole.value[n++].set(x,y,z,.7+1.5*r()*r());}U.uMoleN.value=n;}
+    const bd=S.beard||{},spec=isBeard(bd.style)?BEARD_BY_ID[bd.style.slice(2)]:null,bk=(spec?spec.id:'')+'/'+PL.zoneVersion;
+    if(PL.beardKey!==bk){PL.beardKey=bk;const o=beardMask.array,f=geo.attributes.faceCoord,z=geo.attributes.skinZone;if(spec&&f&&z)for(let i=0;i<man.n;i++){const y=FB[i*3+1];o[i]=y<.2&&y>-2.6?faceDensityAt(spec,FB[i*3],y,FB[i*3+2],z.getW(i)):0;}else o.fill(0);beardMask.needsUpdate=true;}
+    hex(U.uBeardCol,bd.root||bd.color,'#3b2417');U.uBeardCol.value.multiplyScalar(.42);
+    if(spec){const L=spec.len;U.uBeardK.value.set(L<.25?.2:L<.6?.34:.8,L<.6?.85:.5);}else U.uBeardK.value.set(0,0);
   }
   function setTier(t){PL.tier=['Low','High','Cinematic'].includes(t)?t:'High';PL.on=PL.tier!=='Low';portraitSkin();skin.needsUpdate=true;eyes.draw&&eyes.draw();for(const m of eyeShells)m.visible=PL.on;PL.eye.uPar.value=PL.on?1:0;}
   /* skin under hair is tinted with the hair colour times k (the strand hair module asks for a darker .3 so the scalp never shows grey between strands) */
@@ -940,7 +976,7 @@ export async function createHuman(c){
   await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
   const API={slotMesh,bodyHide,underFitted:skip=>{const d=hiddenUnder(skip);return i=>d.has(vmap[i]);},applySpec,applyPoseQ,hands,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
-  SK=createSkinLayers({THREE,H:API,onStart:()=>{bakingKey=skinKey();},onChange:b=>{if(b&&b.map){bakedKey=bakingKey;if(bakedKey!==skinKey()&&baseTexObj&&baseTexObj.image&&baseTexObj.image.width){SK.schedule(60);return;}/* baked for someone who has already been replaced */skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});API.skinLayers=SK;
+  SK=createSkinLayers({THREE,H:API,onStart:()=>{bakingKey=skinKey();},onChange:b=>{if(b&&b.map){bakedKey=bakingKey;if(bakedKey!==skinKey()&&baseTexObj&&baseTexObj.image&&baseTexObj.image.width){SK.schedule(60);return;}/* baked for someone who has already been replaced */skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});{const later=SK.schedule;SK.schedule=ms=>{skinPaint();try{c.onTex&&c.onTex();}catch(e){}later(ms);};}API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});groomSoon(true); /* the first dressing ran before there was a hair builder to ask */
   return API;
 }

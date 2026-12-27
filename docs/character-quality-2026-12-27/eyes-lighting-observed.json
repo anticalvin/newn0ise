@@ -1,0 +1,647 @@
+{
+  "three": "187",
+  "files": {
+    "src/portrait.js": "1c6cf7a91aff5ed3cb13cb2b42317695a2f5fc86",
+    "src/human.js": "3fb7fb251eb1d11b897ac3297f4de4fa2338f5ef",
+    "src/figure.js": "0be79f69f80e34e4bdd01a6c018831b7b099ca14",
+    "src/core/builderchars.js": "2929890eb37c39a37969817b469a4e9072aeb67b",
+    "src/core/main.js": "a136e9f97e01b218077d6796978a8f07c7c5368d",
+    "src/core/env.js": "062b11daf374ee4395c678bdef975b13c52abd43",
+    "src/skinlayers.js": "7659e6b52fe21f1d64d915b5e83d3408ad9051af"
+  },
+  "eye": {
+    "roughness": 0.2,
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.05,
+    "specularIntensity": 1,
+    "ior": 1.5,
+    "envMapIntensity": 1,
+    "transparent": false,
+    "blending": 1,
+    "depthWrite": true
+  },
+  "cornea": {
+    "roughness": 0.1,
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "specularIntensity": 0.17,
+    "ior": 1.376,
+    "envMapIntensity": 0.4,
+    "transparent": true,
+    "blending": 2,
+    "depthWrite": false
+  },
+  "tearMap": {
+    "fills": [
+      {
+        "style": "rgb(40,40,40)",
+        "rect": [
+          0,
+          0,
+          512,
+          256
+        ]
+      },
+      {
+        "style": "rgb(0,0,0)",
+        "rect": [
+          64,
+          160,
+          128,
+          8
+        ]
+      }
+    ],
+    "colorSpace": "",
+    "ordinaryRaw": 0.01568627450980392,
+    "tearRaw": 0,
+    "ordinaryBeforeGeometryFloor": 0.045,
+    "tearBeforeGeometryFloor": 0.045
+  },
+  "originalHooks": {
+    "eye": true,
+    "skin": true
+  },
+  "clonedHooks": {
+    "eye": false,
+    "skin": false,
+    "eyeMaterialRetained": true,
+    "skinMaterialRetained": true
+  },
+  "reflectOrder": {
+    "reflectedLight.directSpecular*=eyOcc": 4674,
+    "clearcoatSpecularDirect + clearcoatSpecularIndirect": 5357,
+    "vec3 eyeReflection=": 5451
+  },
+  "tierResults": [
+    {
+      "input": "Low",
+      "actual": "Low",
+      "detail": false,
+      "shell": false,
+      "parallax": 0
+    },
+    {
+      "input": "low",
+      "actual": "High",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    },
+    {
+      "input": "High",
+      "actual": "High",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    },
+    {
+      "input": "Cinematic",
+      "actual": "Cinematic",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    }
+  ],
+  "gameTierArg": "low",
+  "lightRows": [
+    {
+      "name": "Studio",
+      "tone": "ACES",
+      "exposure": 1,
+      "env": 0.55,
+      "hdrEnv": 0.55,
+      "key": 2.6,
+      "rim": 1.6,
+      "fill": 0.5,
+      "soft": 0,
+      "cinematicStrip": 0
+    },
+    {
+      "name": "Softbox",
+      "tone": "ACES",
+      "exposure": 1,
+      "env": 1.15,
+      "hdrEnv": 1.15,
+      "key": 0.9,
+      "rim": 0.5,
+      "fill": 0.4,
+      "soft": 0,
+      "cinematicStrip": 0
+    },
+    {
+      "name": "Outdoor",
+      "tone": "ACES",
+      "exposure": 1,
+      "env": 1,
+      "hdrEnv": 1,
+      "key": 2.2,
+      "rim": 0.4,
+      "fill": 0.2,
+      "soft": 0,
+      "cinematicStrip": 0
+    },
+    {
+      "name": "Portrait",
+      "tone": "Neutral",
+      "exposure": 1.04,
+      "env": 0.5,
+      "hdrEnv": 0.75,
+      "key": 1.7,
+      "rim": 2.4,
+      "fill": 0.35,
+      "soft": 11,
+      "cinematicStrip": 3
+    },
+    {
+      "name": "Dusk",
+      "tone": "Neutral",
+      "exposure": 1.02,
+      "env": 0.19,
+      "hdrEnv": 0.19,
+      "key": 1.7,
+      "rim": 1.4,
+      "fill": 0.18,
+      "soft": 3.8,
+      "cinematicStrip": 3
+    },
+    {
+      "name": "Showroom",
+      "tone": "Neutral",
+      "exposure": 1.18,
+      "env": 0.72,
+      "hdrEnv": 1.08,
+      "key": 2.3,
+      "rim": 2,
+      "fill": 0.55,
+      "soft": 10,
+      "cinematicStrip": 3
+    },
+    {
+      "name": "Grazing",
+      "tone": "Neutral",
+      "exposure": 1.3,
+      "env": 0.14,
+      "hdrEnv": 0.21000000000000002,
+      "key": 3.2,
+      "rim": 0,
+      "fill": 0.05,
+      "soft": 0,
+      "cinematicStrip": 0
+    }
+  ],
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "scope": "Isolated exact synthetic camera catchlight + production Three tone mapping, RGB display bytes. No full eye geometry/lighting/browser.",
+  "displayRGB": {
+    "Studio": {
+      "blackout": {
+        "noCard": [
+          0,
+          0,
+          0
+        ],
+        "alignedCard": [
+          238,
+          236,
+          234
+        ],
+        "offCard": [
+          0,
+          0,
+          0
+        ],
+        "shade20PercentCard": [
+          169,
+          162,
+          154
+        ]
+      },
+      "darkBrownProbe": {
+        "noCard": [
+          33,
+          14,
+          6
+        ],
+        "alignedCard": [
+          238,
+          236,
+          234
+        ],
+        "offCard": [
+          33,
+          14,
+          6
+        ],
+        "shade20PercentCard": [
+          175,
+          166,
+          157
+        ]
+      },
+      "blueProbe": {
+        "noCard": [
+          8,
+          45,
+          82
+        ],
+        "alignedCard": [
+          238,
+          237,
+          235
+        ],
+        "offCard": [
+          8,
+          45,
+          82
+        ],
+        "shade20PercentCard": [
+          172,
+          172,
+          176
+        ]
+      },
+      "offWhiteProbe": {
+        "noCard": [
+          180,
+          175,
+          168
+        ],
+        "alignedCard": [
+          242,
+          240,
+          238
+        ],
+        "offCard": [
+          180,
+          175,
+          168
+        ],
+        "shade20PercentCard": [
+          213,
+          209,
+          204
+        ]
+      }
+    },
+    "Portrait": {
+      "blackout": {
+        "noCard": [
+          0,
+          0,
+          0
+        ],
+        "alignedCard": [
+          249,
+          239,
+          227
+        ],
+        "offCard": [
+          0,
+          0,
+          0
+        ],
+        "shade20PercentCard": [
+          147,
+          140,
+          131
+        ]
+      },
+      "darkBrownProbe": {
+        "noCard": [
+          48,
+          21,
+          1
+        ],
+        "alignedCard": [
+          249,
+          238,
+          226
+        ],
+        "offCard": [
+          48,
+          21,
+          1
+        ],
+        "shade20PercentCard": [
+          155,
+          143,
+          133
+        ]
+      },
+      "blueProbe": {
+        "noCard": [
+          5,
+          51,
+          85
+        ],
+        "alignedCard": [
+          249,
+          241,
+          234
+        ],
+        "offCard": [
+          5,
+          51,
+          85
+        ],
+        "shade20PercentCard": [
+          151,
+          151,
+          156
+        ]
+      },
+      "offWhiteProbe": {
+        "noCard": [
+          161,
+          154,
+          145
+        ],
+        "alignedCard": [
+          251,
+          242,
+          230
+        ],
+        "offCard": [
+          161,
+          154,
+          145
+        ],
+        "shade20PercentCard": [
+          216,
+          207,
+          195
+        ]
+      }
+    },
+    "Dusk": {
+      "blackout": {
+        "noCard": [
+          0,
+          0,
+          0
+        ],
+        "alignedCard": [
+          249,
+          239,
+          227
+        ],
+        "offCard": [
+          0,
+          0,
+          0
+        ],
+        "shade20PercentCard": [
+          146,
+          138,
+          129
+        ]
+      },
+      "darkBrownProbe": {
+        "noCard": [
+          47,
+          21,
+          1
+        ],
+        "alignedCard": [
+          249,
+          238,
+          226
+        ],
+        "offCard": [
+          47,
+          21,
+          1
+        ],
+        "shade20PercentCard": [
+          154,
+          142,
+          131
+        ]
+      },
+      "blueProbe": {
+        "noCard": [
+          5,
+          50,
+          84
+        ],
+        "alignedCard": [
+          249,
+          241,
+          233
+        ],
+        "offCard": [
+          5,
+          50,
+          84
+        ],
+        "shade20PercentCard": [
+          149,
+          149,
+          154
+        ]
+      },
+      "offWhiteProbe": {
+        "noCard": [
+          159,
+          153,
+          143
+        ],
+        "alignedCard": [
+          251,
+          241,
+          230
+        ],
+        "offCard": [
+          159,
+          153,
+          143
+        ],
+        "shade20PercentCard": [
+          214,
+          205,
+          194
+        ]
+      }
+    },
+    "Showroom": {
+      "blackout": {
+        "noCard": [
+          0,
+          0,
+          0
+        ],
+        "alignedCard": [
+          250,
+          241,
+          229
+        ],
+        "offCard": [
+          0,
+          0,
+          0
+        ],
+        "shade20PercentCard": [
+          157,
+          149,
+          140
+        ]
+      },
+      "darkBrownProbe": {
+        "noCard": [
+          51,
+          23,
+          1
+        ],
+        "alignedCard": [
+          250,
+          240,
+          228
+        ],
+        "offCard": [
+          51,
+          23,
+          1
+        ],
+        "shade20PercentCard": [
+          166,
+          153,
+          142
+        ]
+      },
+      "blueProbe": {
+        "noCard": [
+          6,
+          54,
+          90
+        ],
+        "alignedCard": [
+          250,
+          243,
+          235
+        ],
+        "offCard": [
+          6,
+          54,
+          90
+        ],
+        "shade20PercentCard": [
+          161,
+          161,
+          166
+        ]
+      },
+      "offWhiteProbe": {
+        "noCard": [
+          171,
+          164,
+          155
+        ],
+        "alignedCard": [
+          251,
+          243,
+          232
+        ],
+        "offCard": [
+          171,
+          164,
+          155
+        ],
+        "shade20PercentCard": [
+          229,
+          220,
+          207
+        ]
+      }
+    },
+    "Grazing": {
+      "blackout": {
+        "noCard": [
+          0,
+          0,
+          0
+        ],
+        "alignedCard": [
+          251,
+          241,
+          230
+        ],
+        "offCard": [
+          0,
+          0,
+          0
+        ],
+        "shade20PercentCard": [
+          165,
+          157,
+          147
+        ]
+      },
+      "darkBrownProbe": {
+        "noCard": [
+          54,
+          25,
+          2
+        ],
+        "alignedCard": [
+          251,
+          240,
+          229
+        ],
+        "offCard": [
+          54,
+          25,
+          2
+        ],
+        "shade20PercentCard": [
+          174,
+          161,
+          149
+        ]
+      },
+      "blueProbe": {
+        "noCard": [
+          8,
+          57,
+          94
+        ],
+        "alignedCard": [
+          251,
+          243,
+          236
+        ],
+        "offCard": [
+          8,
+          57,
+          94
+        ],
+        "shade20PercentCard": [
+          169,
+          169,
+          174
+        ]
+      },
+      "offWhiteProbe": {
+        "noCard": [
+          180,
+          172,
+          162
+        ],
+        "alignedCard": [
+          252,
+          243,
+          233
+        ],
+        "offCard": [
+          180,
+          172,
+          162
+        ],
+        "shade20PercentCard": [
+          236,
+          226,
+          214
+        ]
+      }
+    }
+  }
+}

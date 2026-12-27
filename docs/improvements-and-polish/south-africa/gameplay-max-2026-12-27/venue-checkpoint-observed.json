@@ -1,0 +1,43 @@
+{
+  "mapped": {
+    "scheduled": 3,
+    "availableAfterReturn": 2,
+    "uniqueClaimed": 3,
+    "visitCount": 2,
+    "targetCount": 3,
+    "promptsAtEnd": 0,
+    "roundCompleted": false,
+    "roundAfterExit": 0
+  },
+  "staged": {
+    "caseId": 0,
+    "offeredJustAfterClaim": null,
+    "offeredAfterReturn": 0,
+    "crewMemoryPresent": true,
+    "round": 0,
+    "sameXZPromptAtPlayerHeight": {
+      "0": 0,
+      "3.1": 0,
+      "6.2": 0
+    }
+  },
+  "stackedSupport": {
+    "onlyLower": 0,
+    "withBothLandingsAtSameXZ": 3.1,
+    "supports": [
+      0,
+      3.1
+    ]
+  },
+  "regionIdentity": {
+    "first": {
+      "name": "Last Tram Loft",
+      "id": "0_0:80_80"
+    },
+    "second": {
+      "name": "Heavy Sky",
+      "id": "0_0:80_80"
+    },
+    "sameSavedRecord": true
+  }
+}

@@ -1,0 +1,301 @@
+--- a/src/portrait.js
++++ b/src/portrait.js
+@@ -3,6 +3,7 @@
+    Everything can be switched off (H.setPortraitLook(false)) so the old look is one click away for side-by-side comparison. See docs/FACE_SCULPT.md. */
+ 
+ import {HAIRLINE_GLSL,earSet} from './hx/hairline.js';
++import {lipMask,LIP_MASK_GLSL} from './hx/lip-mask.js';
+ const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ 
+ /* ---- Skin detail, phase 1 -------------------------------------------------------------------------------------------------------------------------------
+@@ -55,7 +56,7 @@
+ const box=(lo,hi,x,e=.18)=>sstep(lo-e,lo+e,x)*(1-sstep(hi-e,hi+e,x));
+ export function skinZones(THREE,geo,eyeL,eyeR,vmap){
+   const ears=vmap?earSet(vmap):[];
+-  const P=geo.attributes.position.array,n=P.length/3;let Z=geo.attributes.skinZone;
++  const P=geo.attributes.position.array,n=P.length/3,UV=geo.attributes.uv?.array;let Z=geo.attributes.skinZone;
+   if(!Z||Z.count!==n){Z=new THREE.BufferAttribute(new Float32Array(n*4),4);Z.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skinZone',Z);}
+   let face=geo.attributes.faceCoord;
+   if(!face||face.count!==n){
+@@ -69,15 +70,15 @@
+     let str=.5,sc=1,red=0,near=9;
+     if(y>-3.7&&y<2.6){
+       str=1;
+-      const lips=box(-2.2,-1.45,y,.34)*(1-sstep(.5,1.3,x))*sstep(-.4,.2,z); /* wide soft edges: no hard pore band against the lips */
++      const lips=UV?lipMask(UV[i*2],UV[i*2+1]):0; // actual lip island, not the chin
+       const lid=box(-.4,.46,y,.1)*(1-sstep(.38,.62,Math.abs(x-.5)))*sstep(-.5,.1,z);
+       const fore=sstep(.5,.85,y)*(1-sstep(1.6,2.0,y));
+       const nose=box(-1.35,-.45,y,.15)*(1-sstep(.28,.45,x))*sstep(.0,.5,z);
+       const cheek=sstep(.3,.55,x)*(1-sstep(1.4,1.7,x))*box(-1.75,-.35,y,.2)*sstep(-.6,.2,z);
+       const neck=1-sstep(-3.0,-2.6,y);
+-      str*=(1-lips)*(1-.99*lid)*(1+.06*(nose+cheek))*(1-.3*neck);
++      str*=(1-.35*lips)*(1-.99*lid)*(1+.06*(nose+cheek))*(1-.3*neck);
+       sc=1-.1*Math.min(1,nose+cheek)+.12*fore+.05*neck;
+-      red=Math.max(.42*lips,.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
++      red=Math.max(.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
+       /* w: distance to the ear's own surface, for the hairline round it */
+       if(x>.75&&y>-1.6&&y<1.1){const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];for(const e of ears){const dx=P[e*3]-px,dy=P[e*3+1]-py,dz=P[e*3+2]-pz,d=dx*dx+dy*dy+dz*dz;if(d<near)near=d;}near=near<9?Math.sqrt(near)/ip:9;}
+     }
+@@ -92,10 +93,11 @@
+ export function patchSkinShader(THREE,mat,U){
+   mat.onBeforeCompile=sh=>{
+     Object.assign(sh.uniforms,U);
+-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*clothUnder;vUnder=clothUnder;');
++    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;varying vec2 vLipUV;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLipUV=uv;vFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*clothUnder;vUnder=clothUnder;');
+     const pars=`#include <common>
+-uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec2 uPart;uniform vec3 uFade;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
++uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec2 uPart;uniform vec3 uFade;uniform vec3 uScalpCol;uniform sampler2D uDet;varying vec2 vLipUV;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+ ${HAIRLINE_GLSL}
++${LIP_MASK_GLSL}
+ float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
+@@ -120,9 +122,15 @@
+  // Warm perfusion and fine tonal variation across face and body in bind space.
+  float flush=(skNoise(vSP*31.)-.5)*.65+(skNoise(vSP*87.)-.5)*.35;
+  diffuseColor.rgb*=1.+vec3(.03,-.03,-.034)*flush;
+- float lip=exp(-pow(abs(f.y+1.12)*11.,2.)-pow(abs(f.x)*3.1,4.))*front;
+- skinOil=max(skinOil,.7*lip);{float lw=exp(-pow(abs(f.y+1.14)*5.6,4.)-pow(abs(f.x)*2.5,4.))*front;skStr*=1.-.95*lw;skCav*=1.-lw;/* lips have fine vertical creases, not pores */diffuseColor.rgb*=1.-.2*lip*smoothstep(.45,.8,skNoise(vec3(vSP.x*1500.,vSP.y*170.,3.)))*(1.-smoothstep(.0003,.0011,length(fwidth(vSP))));}
+- diffuseColor.rgb*=1.+vec3(.065,-.115,-.085)*lip;
++ // Follow the original UV contours through all face shapes and expressions.
++ // Fine lip ridges are separate from facial pores. Fade them before aliasing.
++ vec2 lipW=skLipWeights(vLipUV);float lip=max(lipW.x,lipW.y);
++ skinOil=mix(skinOil,.32,lip);skStr*=1.-.96*lip;skCav*=1.-lip;
++ float lipDetail=lip*smoothstep(.52,.83,skNoise(vec3(vLipUV.y*1000.,vLipUV.x*210.,3.)))*(1.-smoothstep(.0003,.0011,length(fwidth(vSP))));
++ diffuseColor.rgb*=1.-.075*lipDetail;
++ // Subtle relative upper/lower tone, not a fixed pink painted stripe.
++ diffuseColor.rgb*=1.+vec3(.012,-.024,-.014)*lip;
++ diffuseColor.rgb*=1.-.035*lipW.x;
+  float pigment=skNoise(vSP*107.)-.5;
+  float pores=skNoise(vSP*640.);
+  float detailFade=1.-smoothstep(.00045,.0015,length(fwidth(vSP)));
+@@ -157,7 +165,7 @@
+ 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-skCav*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-skCav*skStr*.55)*mix(.4,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
+   };
+-  mat.customProgramCacheKey=()=>'n0skin-p21';
++  mat.customProgramCacheKey=()=>'n0skin-lip22';
+ }
+ 
+ /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
+--- a/src/skinlayers.js
++++ b/src/skinlayers.js
+@@ -16,6 +16,7 @@
+ function n3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz);
+   const a=lerp(lerp(h3(ix,iy,iz),h3(ix+1,iy,iz),u),lerp(h3(ix,iy+1,iz),h3(ix+1,iy+1,iz),u),v),b=lerp(lerp(h3(ix,iy,iz+1),h3(ix+1,iy,iz+1),u),lerp(h3(ix,iy+1,iz+1),h3(ix+1,iy+1,iz+1),u),v);return lerp(a,b,w);}
+ import {hairlineAt,STYLE_BY_ID,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
++import {lipWeights,lipMask} from './hx/lip-mask.js';
+ 
+ /* separable box blur on an RGBA byte image (RGB only), running sums, edge clamped; r in texels, a few passes approximate a gaussian */
+ function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32Array(N*N*3);for(let i=0,j=0;i<N*N;i++,j+=3){a[j]=src[i*4];a[j+1]=src[i*4+1];a[j+2]=src[i*4+2];}
+@@ -144,12 +145,12 @@
+         o.phi0=(t.dx||0)*Math.PI+(P.mode==='cyl'?(P.b.endsWith('.R')?Math.PI/2:-Math.PI/2)*0:0);o.c=a.clone().addScaledVector(ax,len*o.t0);o.rad=Math.max(size*1.6,.05)+(P.full?len*.55:0);}
+       else{o.c=null;}
+       return o;}).filter(Boolean);
+-    const FM=Fm;
++    const FM=Fm,photo=!!H.baseSkinImage?.()?.width;
+     const hs=S.hair||{},hid=hs.style&&hs.style.startsWith('g:')?STYLE_BY_ID[hs.style.slice(2)]:null;
+     let scalp=null;if(hid&&(!H.portrait.on||hs.render==='cards')){/* the shader draws roots under strand hair at pixel resolution */const L=Math.max(hid.top,hid.side||0);const c=hexRGB(hs.color||'#3b2417');scalp={spec:hid,k:L<2?.78:.9,c:[c[0]*.28,c[1]*.28,c[2]*.28]};}
+     const bs=S.beard||{},bid=bs.style&&bs.style.startsWith('b:')?BEARD_BY_ID[bs.style.slice(2)]:null;
+     let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.08:.11,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
+-    return function shade(px,py,pz,nx,ny,nz,out){
++    return function shade(px,py,pz,nx,ny,nz,out,u,v){
+       const q0=(px-FM.em.x)/FM.ip,q1=(py-FM.em.y)/FM.ip,q2=(pz-FM.em.z)/FM.ip,ax=Math.abs(q0);
+       let r=out[0],g=out[1],b=out[2],rough=1;
+       /* head zone mask in eye distance units: face 1 inside, falls off to the neck and scalp */
+@@ -161,9 +162,18 @@
+       const redZone=Math.max(ss(1.3,1.5,ax)*(1-ss(.4,.7,Math.abs(q1+.2)))*(q2<-.8?1:0),(1-ss(.3,.55,ax))*(1-ss(.0,.28,Math.abs(q1+.75)))*ss(.1,.4,q2)*.8);
+       if(redZone>0){r*=1+.05*redZone;g*=1-.06*redZone;b*=1-.05*redZone;}
+       /* lips: colour, gloss */
+-      const lipM=(1-ss(.36,.5,ax))*(1-ss(.08,.2,Math.abs(q1+1.06)))*ss(.0,.25,q2);
+-      if(lipM>0){const lc=hexRGB(mu.lip||'#b2605f'),ka=lipAmt*.55+(mu.lipAmt||0)*.85;const kk=lipM*clamp(ka,0,1);
+-        r=lerp(r,lc[0]*.78+r*.22,kk);g=lerp(g,lc[1]*.72+g*.2,kk);b=lerp(b,lc[2]*.78+b*.2,kk);rough=lerp(rough,.62,lipM*(.2+(mu.lipGloss||0)*.5));}
++      const [upLip,lowLip]=lipWeights(u,v),lipM=Math.max(upLip,lowLip);
++      if(lipM>0){
++        // Preserve a photographed person's own lip colouring. On flat/custom
++        // skins derive the natural pigment from the selected skin, not #pink.
++        const k=clamp(lipAmt,0,1)*lipM*(photo?.35:1),upper=upLip*.045;
++        r*=1+.055*k-upper;g*=1-.24*k-upper;b*=1-.10*k-upper;
++        if(mu.lip){
++          const lc=hexRGB(mu.lip),mk=lipM*clamp(mu.lipAmt??.65,0,1)*.85;
++          r=lerp(r,lc[0]*.78+r*.22,mk);g=lerp(g,lc[1]*.78+g*.22,mk);b=lerp(b,lc[2]*.78+b*.22,mk);
++        }
++        rough=lerp(rough,.62,lipM*(.25+(mu.lipGloss||0)*.55));
++      }
+       /* eye sockets, nasal folds, brow shadow: soft darkening that gives the face structure */
+       if(face>0){const socket=(1-ss(.25,.75,Math.hypot(ax-.5,(q1-.02)*1.5)))*.22+(1-ss(.2,.6,Math.hypot(ax-.55,(q1+.38)*1.6)))*.1*(1+wrk);
+         r*=1-socket*.55;g*=1-socket*.7;b*=1-socket*.55;
+@@ -176,7 +186,7 @@
+       if(mu.liner){const lw=mu.linerW??1,lid=(1-ss(.03*lw,.07*lw,Math.abs(q1-(.06+Math.max(0,ax-.8)*(mu.wing?.7:0)))))*(1-ss(.27,.35,Math.max(Math.abs(ax-.52),mu.wing?Math.min(Math.abs(ax-.52),ax<.9?9:.0):9)))*ss(-.2,.2,q2)*(mu.linerAmt??.9);const lc=hexRGB(mu.linerColor||'#101012');r=lerp(r,lc[0],lid);g=lerp(g,lc[1],lid);b=lerp(b,lc[2],lid);}
+       /* scalp and stubble: the skin under hair is dark with root colour, matte; stubble and fades read as a shadow of hair on the skin */
+       if(scalp&&q2>-3.3){const d=hairlineAt(q0,q1,q2,scalp.spec);if(d>0){const k=d*scalp.k;r=lerp(r,scalp.c[0],k);g=lerp(g,scalp.c[1],k);b=lerp(b,scalp.c[2],k);rough=Math.min(1,Math.max(rough,lerp(rough,1,d)));}}
+-      if(stub){const d=faceDensityAt(stub.spec,q0,q1,q2);if(d>0){const k=d*d*stub.k; /* the actual follicles give the texture; a low-resolution mottled paint field was masquerading as stubble */r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
++      if(stub){const d=faceDensityAt(stub.spec,q0,q1,q2);if(d>0){const k=d*d*stub.k*(1-lipM); /* the actual follicles give the texture; a low-resolution mottled paint field was masquerading as stubble */r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
+       /* freckles: clusters over cheeks and nose bridge, spreading to shoulders and arms at high settings */
+       if(fk>0){const reg=face*ss(-.2,.5,q2)*(1-ss(1.1,1.4,ax))*ss(-1.0,-.7,q1)*(1-ss(.1,.4,q1))+(fk>.5?(1-ss(0,.4,head))*.45*ss(.0,1.2,py-.2)*(1-ss(1.4,1.6,py))*(fk-.5)*2*ss(.8,.2,Math.abs(ny)*0):0);
+         const cell=n3(px*140,py*140,pz*140);const dots=ss(.62,.8,cell)*(.6+.4*n3(px*30,py*30,pz*30));const k=dots*reg*clamp(fk*1.3,0,1);if(k>0){r=lerp(r,fcol[0],k*.7);g=lerp(g,fcol[1],k*.7);b=lerp(b,fcol[2],k*.7);}}
+@@ -250,9 +260,9 @@
+     /* fine blur of an atlas whose empty border has been filled, for the detail layer */
+     const E=new Uint8ClampedArray(D),f=new Uint8Array(N*N);for(let i=0;i<N*N;i++)f[i]=texTri[i]>=0?1:0;for(let it=0;it<5;it++){const s=f.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(s[i])continue;const k=s[i-1]?i-1:s[i+1]?i+1:s[i-N]?i-N:s[i+N]?i+N:-1;if(k>=0){E[i*4]=E[k*4];E[i*4+1]=E[k*4+1];E[i*4+2]=E[k*4+2];f[i]=1;}}}
+     const fine=boxBlur(E,N,Math.max(1,Math.round(N/340)),1),o=[0,0,0];
+-    return (i4,wx,wy,wz)=>{if(red(i4))return;const fx=clamp(wx/cs+X/2,0,X-1.001),fy=clamp(wy/cs+Y/2,0,Y-1.001),fz=clamp(wz/cs+Z/2,0,Z-1.001),ix=fx|0,iy=fy|0,iz=fz|0,u=fx-ix,v=fy-iy,w=fz-iz;let n=0;o[0]=o[1]=o[2]=0;
++    return (i4,wx,wy,wz,keep=1)=>{if(red(i4)||keep<=0)return;const fx=clamp(wx/cs+X/2,0,X-1.001),fy=clamp(wy/cs+Y/2,0,Y-1.001),fz=clamp(wz/cs+Z/2,0,Z-1.001),ix=fx|0,iy=fy|0,iz=fz|0,u=fx-ix,v=fy-iy,w=fz-iz;let n=0;o[0]=o[1]=o[2]=0;
+       for(let c=0;c<8;c++){const k=(((iz+(c>>2))*Y+iy+((c>>1)&1))*X+ix+(c&1))*4,W=(c&1?u:1-u)*((c>>1)&1?v:1-v)*(c>>2?w:1-w);if(!g[k+3])continue;const q=W*g[k+3];n+=q;o[0]+=g[k]*W;o[1]+=g[k+1]*W;o[2]+=g[k+2]*W;}
+-      const h=ss(neck-.05,neck+.05,wy),flat=lerp(.72,1,h*Math.max(ss(em.z-.03,em.z-.075,wz),ss(em.y+.05,em.y+.085,wy))),j=i4/4*3;for(let q=0;q<3;q++){const M=lerp(mean[0][q],mean[1][q],h*.8),lo=n?lerp(o[q]/n,M,flat):M,d=clamp(E[i4+q]-fine[j+q],-26,26);D[i4+q]=clamp(lerp(D[i4+q],lo+d,amount),0,255);}};
++      const h=ss(neck-.05,neck+.05,wy),flat=lerp(.72,1,h*Math.max(ss(em.z-.03,em.z-.075,wz),ss(em.y+.05,em.y+.085,wy))),j=i4/4*3;for(let q=0;q<3;q++){const M=lerp(mean[0][q],mean[1][q],h*.8),lo=n?lerp(o[q]/n,M,flat):M,d=clamp(E[i4+q]-fine[j+q],-26,26);D[i4+q]=clamp(lerp(D[i4+q],lo+d,amount*keep),0,255);}};
+   }
+   let tips=[];
+   function computeTips(){tips=[];for(const b of H.skeleton.bones){if(!/^(finger\d-3|toe\d-2)\./.test(b.name)&&!/^metatarsal/.test(b.name)){}
+@@ -286,7 +296,7 @@
+         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
+         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
+         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+-        const i4=(y*N+x)*4;if(soften)soften(i4,wx,wy,wz);const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
++        const i4=(y*N+x)*4,u=(x+.5)/N,v=1-(y+.5)/N;if(soften)soften(i4,wx,wy,wz,1-.93*lipMask(u,v));const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out,u,v);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+       if((y&31)===31)await new Promise(r=>setTimeout(r,0));
+     }
+     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
+--- /dev/null
++++ b/src/hx/lip-mask.js
+@@ -0,0 +1,39 @@
++/* MakeHuman packed body's existing UV island, measured against the outer lip
++   vertices (455/454/456/409/410/411 and 496/490/484/478/440 plus mirrored side).
++   U runs from the upper rim across the closed-mouth seam to the lower rim;
++   V runs across the mouth. These UVs stay on the actual skin through every
++   supported face morph and expression. Separate upper/lower bands preserve
++   Cupid's bow and mouth separation; the soft outer edge does not paint skin
++   under the moustache or chin. No texture asset or new geometry. */
++const CENTRE=.48316;
++const UPPER=[
++  [0,.89607,.9041], [.00145,.89597,.9041], [.0035,.89512,.9040],
++  [.0055,.89483,.9043], [.00775,.89510,.90455], [.0106,.8961,.9050],
++  [.0136,.89731,.90565], [.0164,.89933,.9065], [.01945,.9021,.9080],
++  [.021,.907,.9093],
++];
++const LOWER=[
++  [0,.91372,.92144], [.0035,.91385,.92150], [.00885,.9141,.92071],
++  [.01355,.9140,.91850], [.0174,.9127,.91564], [.0197,.9123,.91327],
++  [.021,.9103,.9110],
++];
++const ZERO=Object.freeze([0,0]);
++const ss=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
++const curve=(rows,d,j)=>{for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(d<=b[0])return a[j]+(b[j]-a[j])*Math.max(0,Math.min(1,(d-a[0])/(b[0]-a[0])));}return rows.at(-1)[j];};
++export function lipWeights(u,v){
++  const d=Math.abs(v-CENTRE);
++  if(d>=.021||u<=.892||u>=.924)return ZERO;
++  const taper=1-ss(.0175,.021,d),outer=curve(UPPER,d,1),inner=curve(UPPER,d,2),
++    lowIn=curve(LOWER,d,1),lowOut=curve(LOWER,d,2);
++  const up=ss(outer-.00065,outer+.0013,u)*(1-ss(inner-.0006,inner+.0010,u))*taper;
++  const low=ss(lowIn-.0008,lowIn+.00085,u)*(1-ss(lowOut-.00105,lowOut+.00075,u))*taper;
++  return [up,low];
++}
++export const lipMask=(u,v)=>Math.max(...lipWeights(u,v));
++// Generate GLSL from the very same measured curves, not an unrelated eye-space ellipse.
++const gl=v=>v.toFixed(7);
++const fn=(name,rows,j)=>'float '+name+'(float d){'+rows.slice(1).map((b,i)=>{const a=rows[i];return 'if(d<='+gl(b[0])+')return mix('+gl(a[j])+','+gl(b[j])+',clamp((d-'+gl(a[0])+')/'+gl(b[0]-a[0])+',0.,1.));';}).join('')+'return '+gl(rows.at(-1)[j])+';}';
++export const LIP_MASK_GLSL=[
++  fn('lipUpperOuter',UPPER,1),fn('lipUpperInner',UPPER,2),fn('lipLowerInner',LOWER,1),fn('lipLowerOuter',LOWER,2),
++  'vec2 skLipWeights(vec2 uv){float d=abs(uv.y-'+gl(CENTRE)+'),u=uv.x;if(d>=.021||u<=.892||u>=.924)return vec2(0.);float t=1.-smoothstep(.0175,.021,d);float o=lipUpperOuter(d),i=lipUpperInner(d),l=lipLowerInner(d),r=lipLowerOuter(d);return vec2(smoothstep(o-.00065,o+.0013,u)*(1.-smoothstep(i-.0006,i+.0010,u)),smoothstep(l-.0008,l+.00085,u)*(1.-smoothstep(r-.00105,r+.00075,u)))*t;}'
++].join('\n');
+--- /dev/null
++++ b/tools/lip-material-regress.mjs
+@@ -0,0 +1,99 @@
++// Real packed mesh and morph targets, real UV skin-atlas baker and Three shader hook.
++// A lightweight canvas adapter stands in for DOM/WebGL; visual acceptance is separate.
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import * as THREE from 'three';
++import {lipWeights,lipMask,LIP_MASK_GLSL} from '../src/hx/lip-mask.js';
++import {skinZones,patchSkinShader} from '../src/portrait.js';
++import {createSkinLayers} from '../src/skinlayers.js';
++const root=process.env.HUMAN_ASSETS||'assets/human';
++const man=JSON.parse(fs.readFileSync(path.join(root,'human.json'))),bin=fs.readFileSync(path.join(root,'human.bin')),ab=bin.buffer.slice(bin.byteOffset,bin.byteOffset+bin.byteLength);
++const raw=new Float32Array(ab,man.base,man.nv*3),vm=new Uint16Array(ab,man.vmap,man.n),I=new Uint16Array(ab,man.idx,man.nIdx),uv=new Float32Array(ab,man.uv,man.n*2);
++const idx=v=>vm.findIndex(a=>a===v);
++const maskAt=v=>{const i=idx(v);return lipWeights(uv[i*2],uv[i*2+1]);};
++const U=[466,467,509,468,474,7212,7254],L=[493,494,513,495,7244,7238],outside=[5342,5072,492,5337,491,724,733,317],rim=[455,7215,496,7245];
++const readTarget=(s)=>{const k=man.targets[s]?.k;assert.ok(k,'missing target '+s);const b=fs.readFileSync(path.join(root,'t',s.replaceAll('/','~')+'.bin')),a=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);return [new Uint16Array(a,0,k),new Int16Array(a,(k+(k%2))*2,k*3)];};
++function apply(a,name,weight=1){const [ii,dd]=readTarget(name);for(let j=0;j<ii.length;j++)for(let c=0;c<3;c++)a[ii[j]*3+c]+=dd[j*3+c]*man.sc*weight;}
++function fixture(names=[]){
++ const P=raw.slice();for(const [n,w] of names)apply(P,n,w);
++ let ymin=Infinity;for(let i=0;i<man.nvBody;i++)ymin=Math.min(ymin,P[i*3+1]);
++ const xyz=v=>new THREE.Vector3(P[v*3]*.1,(P[v*3+1]-ymin)*.1,P[v*3+2]*.1),points=new Float32Array(man.n*3);
++ for(let i=0;i<man.n;i++)xyz(vm[i]).toArray(points,i*3);
++ const bones=man.bones.map(b=>{const a=new THREE.Bone();a.name=b.n;for(const v of b.h)a.position.add(xyz(v));a.position.multiplyScalar(1/b.h.length);a.updateMatrixWorld(true);return a;});
++ for(let i=bones.length-1;i>=0;i--){const parent=man.bones[i].p;if(parent>=0){bones[parent].add(bones[i]);bones[i].position.sub(bones[parent].position);}}bones[0].updateMatrixWorld(true);
++ const skeleton=new THREE.Skeleton(bones),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(points,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(I,1));geo.computeVertexNormals();const eyeL=bones.find(b=>b.name==='eye.L').getWorldPosition(new THREE.Vector3()),eyeR=bones.find(b=>b.name==='eye.R').getWorldPosition(new THREE.Vector3());
++ return {bones,skeleton,geo,eyeL,eyeR};
++}
++const testNames=[]; const t=async(name,f)=>{await f();testNames.push(name);console.log('PASS',name);};
++await t('measured upper/lower lip vertices and outside chin / philtrum / nose use separate bands',()=>{
++ for(const v of U){const [u,l]=maskAt(v);assert.ok(u>.6,'upper '+v+' '+u);assert.equal(l,0);}
++ for(const v of L){const [u,l]=maskAt(v);assert.ok(l>.6,'lower '+v+' '+l);assert.equal(u,0);}
++ for(const v of outside)assert.deepEqual(maskAt(v),[0,0],String(v));
++ for(const v of rim){const [u,l]=maskAt(v);assert.ok(Math.max(u,l)>.05&&Math.max(u,l)<.96);}
++ const inside=UV=>lipMask(UV[0],UV[1]);assert.equal(inside([.84,.025]),0); // interior mouth UV island
++});
++await t('the old lip pore mask is on chin and misses real upper lip; new mask restores intended relationship',()=>{
++ const f=fixture();skinZones(THREE,f.geo,f.eyeL,f.eyeR,vm);
++ const old=(v)=>{const i=idx(v),q=[0,1,2].map(c=>f.geo.attributes.faceCoord.array[i*3+c]),ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};return ss(-2.54,-1.86,q[1])*(1-ss(-1.79,-1.11,q[1]))*(1-ss(.5,1.3,Math.abs(q[0])))*ss(-.4,.2,q[2]);};
++ const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
++ const get=v=>f.geo.attributes.skinZone.getX(idx(v));
++ console.log('PORES legacy lip mask upper, chin',mean(U.map(old)),old(733));console.log('PORES corrected zone core, chin',mean([...U,...L].map(get)),get(733));
++ assert.ok(mean(U.map(old))<.01);assert.ok(old(733)>.2);assert.ok(mean([...U,...L].map(get))<get(733)*.85);
++});
++await t('real adult identity, lip-width/volume/height and smile/frown/open mouth targets keep lip mask attached',()=>{
++ const macros=Object.keys(man.targets).filter(k=>/^macrodetails\/(african|asian|caucasian)-(male|female)-young$/.test(k));
++ const mouth=Object.keys(man.targets).filter(k=>k.startsWith('mouth/'));
++ const exprs=['mouth-corner-puller','mouth-depression','mouth-open'].map(k=>'expression/units/caucasian/'+k);
++ const samples=[...macros,...mouth,...exprs];
++ let moved=0;const ref=fixture();const r0=ref.geo.attributes.position.array;
++ for(const name of samples){
++   const f=fixture([[name,1]]);skinZones(THREE,f.geo,f.eyeL,f.eyeR,vm);
++   for(const id of [...U,...L]){const i=idx(id),q=maskAt(id);assert.ok(Math.max(...q)>.6);assert.ok(f.geo.attributes.position.array.slice(i*3,i*3+3).every(Number.isFinite));assert.ok(f.geo.attributes.skinZone.getX(i)<.9);if(Math.hypot(...[0,1,2].map(c=>f.geo.attributes.position.array[i*3+c]-r0[i*3+c]))>.001)moved++;}
++   for(const id of outside){assert.deepEqual(maskAt(id),[0,0]);}
++ }
++ assert.ok(moved>100,'actual moved lip vertices '+moved);console.log('MORPH',samples.length,'moved sampled lip positions',moved);
++});
++await t('real material hook injects shared UV shader and removes independent lip-ellipse logic',()=>{
++ const mat=new THREE.MeshStandardMaterial(),U0={};patchSkinShader(THREE,mat,U0);
++ const sh={uniforms:{},vertexShader:THREE.ShaderLib.physical.vertexShader,fragmentShader:THREE.ShaderLib.physical.fragmentShader};
++ mat.onBeforeCompile(sh);
++ assert.ok(sh.vertexShader.includes('vLipUV=uv;'));assert.ok(sh.fragmentShader.includes(LIP_MASK_GLSL));assert.ok(sh.fragmentShader.includes('skLipWeights(vLipUV)'));assert.ok(!sh.fragmentShader.includes('f.y+1.12'));assert.ok(!sh.fragmentShader.includes('f.y+1.14'));assert.ok(sh.fragmentShader.includes('rootCover'));
++});
++// The canvas adapter retains the actual UV atlas resulting from the production baker.
++const S={seed:8,base:'male',gender:1,skin:'#c98f6b',skinx:{pigment:0,lips:.5},hair:{style:'none'},beard:{style:'none'},brows:{style:'none'},skinFit:0,tattoos:[]};
++let photo=null;
++const canvas=()=>{const c={width:1,height:1,data:null};c.getContext=()=>({fillRect(){c.data=new Uint8ClampedArray(c.width*c.height*4);const idx=parseInt(S.skin.slice(1),16);for(let i=0;i<c.data.length;i+=4)c.data.set([idx>>16&255,idx>>8&255,idx&255,255],i);},getImageData(){return {data:c.data||new Uint8ClampedArray(c.width*c.height*4)};},putImageData(img){c.data=img.data;},drawImage(img){c.data=new Uint8ClampedArray(img.data);},clearRect(){}});return c;};
++globalThis.document={createElement:canvas};globalThis.ImageData=class{constructor(data,width,height){Object.assign(this,{data,width,height});}};
++const f=fixture(),H={S,bones:f.bones,skeleton:f.skeleton,root:new THREE.Group(),body:new THREE.SkinnedMesh(f.geo),portrait:{tier:'High',on:true},measure:{version:1},meta:{ageYears:()=>25},fullIndex:()=>I,baseSkinImage:()=>photo};
++const skin=createSkinLayers({THREE,H});
++const pixel=(data,u,v)=>{const N=1024,i=(Math.floor((1-v)*N)*N+Math.floor(u*N))*4;return Array.from(data.slice(i,i+3));};
++const lipU=[.8994,.48316],lipL=[.9181,.48316],chin=[.934,.48316],phil=[.8898,.48316];
++const atlas=async()=>{await skin.bake();assert.equal(skin.stats().nan,0);return {data:skin.baked.map.image.data,rough:skin.baked.rough.image.data};};
++await t('actual baked natural pigment is proportional to skin tone, not a fixed pink band, and gloss follows both lips',async()=>{
++ let previous=1e9;
++ for(const [base,gender,tone] of [['male',1,'#e4bc9f'],['female',0,'#a76d49'],['male',1,'#4a271c']]){
++   Object.assign(S,{base,gender,skin:tone,skinx:{pigment:0,lips:.5}});
++   const A=await atlas(),u=pixel(A.data,...lipU),l=pixel(A.data,...lipL),c=pixel(A.data,...chin),p=pixel(A.data,...phil),rc=pixel(A.rough,...chin)[1],ru=pixel(A.rough,...lipU)[1],rl=pixel(A.rough,...lipL)[1];console.log('ATLAS',base,tone,{u,l,c,p,rc,ru,rl});
++   assert.ok(u[0]<previous);previous=u[0];assert.ok(u[1]<p[1]);assert.ok(l[1]<c[1]);assert.ok(ru<rc&&rl<rc);assert.ok(u[0]<Math.min(255,parseInt(tone.slice(1,3),16)*1.08+1));
++ }
++});
++await t('optional makeup changes the actual lip surfaces but not adjacent chin or philtrum',async()=>{
++ Object.assign(S,{base:'female',gender:0,skin:'#a76d49',skinx:{pigment:0,lips:.5}});
++ const A=await atlas();S.skinx.makeup={lip:'#693047',lipAmt:.85,lipGloss:.6};const B=await atlas();
++ for(const q of [lipU,lipL])assert.notDeepEqual(pixel(A.data,...q),pixel(B.data,...q));
++ for(const q of [chin,phil])assert.deepEqual(pixel(A.data,...q),pixel(B.data,...q));
++ assert.ok(pixel(B.rough,...lipU)[1]<pixel(A.rough,...lipU)[1]);
++});
++await t('photographic lip pigment survives the full-strength skin smoothing pass',async()=>{
++  const N=1024,rgba=new Uint8ClampedArray(N*N*4);
++  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=(y*N+x)*4,w=lipMask((x+.5)/N,1-(y+.5)/N);rgba.set([154-35*w,108-58*w,82-35*w,255],k);}
++  Object.assign(S,{base:'male',gender:1,skin:'#9a6c52',skinx:{pigment:0,lips:0,smooth:1}});
++  photo={width:N,height:N,data:rgba};
++  const A=await atlas();for(const q of [lipU,lipL]){
++    const a=pixel(rgba,...q),b=pixel(A.data,...q);
++    assert.ok(Math.max(...a.map((v,i)=>Math.abs(v-b[i])))<=10,'photo pigment flattened '+a+' vs '+b);
++  }
++  photo=null;
++});
++console.log('lip tests',testNames.length);

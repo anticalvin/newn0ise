@@ -96,9 +96,11 @@ export class StreetPlay {
     this.refresh();
   }
   refresh(){}   // the shell reads the record
+  saveEntry(){
+    return this.record ? { key: SAVE, value: {...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo} } : null;
+  }
   save(){
-    if(!this.record)return false;
-    try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));return true;}catch{return false;}
+    try{const d=this.saveEntry();if(!d)return false;localStorage.setItem(d.key,JSON.stringify(d.value));return true;}catch{return false;}
   }
   leave(){this.route=null;this.save();this.close();this.cancel();this.el.hidden=true;}
   key(e){

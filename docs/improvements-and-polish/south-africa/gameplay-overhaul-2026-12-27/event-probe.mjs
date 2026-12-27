@@ -1,0 +1,26 @@
+import { execFileSync } from 'node:child_process';
+const repo=process.argv[2] || '.';
+const ref=process.argv[3] || '6cc0de9ec6edafbfec8a01fe89036070a7013085';
+const source=name=>execFileSync('git',['-C',repo,'show',ref+':projects/templates/open-world/'+name+'.js'],{encoding:'utf8'});
+import assert from 'node:assert/strict';
+const src=source('life');
+const pair=src.match(/  get event\(\) \{[^\n]+\}\n  set event\(v\) \{[^\n]+\}/)[0];
+const C=new Function('return class {\n'+pair+'\n}')();
+const l=new C(); const mood=[];
+l.mood={did:e=>mood.push(e)};
+l.event='street:helped'; l.event='buy';
+console.log('observed scalar',l.event,'mood observed',JSON.stringify(mood));
+assert.equal(l.event,'buy'); assert.deepEqual(mood,['street:helped','buy']);
+l.event=null;assert.equal(l.event,null);
+const methods=['incidents','happens'].map(name=>{
+ const t=source(name);
+ return t.match(/  get (?:calm|quiet)\(\) \{[^\n]+\}/)[0];
+});
+const [I,H]=methods.map(s=>new Function('return class {\n'+s+'\n}')());
+let w={inTown:true,lives:{},graph:{},tour:{mode:false},walker:{swimming:false},play:{panel:false,job:{kind:'courier'}},driving:false,inStore:()=>false}; 
+let i=new I(),h=new H(); let life={quest:null,turf:{on:false},gyms:{holds:()=>false},incidents:i,happens:h};Object.assign(i,{w,l:life,on:{kind:'run'}});Object.assign(h,{w,l:life,on:null});
+console.log('happens permitted despite live incident and foreground dispatch?',!h.quiet);
+assert.equal(h.quiet,false);
+i.on=null;h.on={kind:'hurt'};
+console.log('incident permitted despite live happens and foreground dispatch?',i.calm);
+assert.equal(i.calm,true);
