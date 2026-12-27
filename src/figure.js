@@ -499,7 +499,7 @@ const TABS=[
     for(const cat of [...new Set(GROOMS.map(g=>g.cat))])groomTiles(p,cat,GROOMS.filter(g=>g.cat===cat));
     hairColour(p,'Natural colours');sw(p,'Bright colours',HAIRC.slice(6),()=>H.S.hair.color,c=>{H.S.hair.color=c;H.S.brows.color=c;refit();});
     if(TIER!=='Low'&&H.S.hair.render!=='cards')hairlinePanel(p);
-    head(p,'Facial hair');tiles(p,'Beard',[none,...BEARDS.map(b=>({id:'b:'+b.id,label:b.name,thumb:HT('b_'+b.id)}))],()=>(H.S.beard||{}).style||'none',id=>{H.S.beard={...(H.S.beard||{}),style:id,color:(H.S.beard&&H.S.beard.color)||H.S.hair.color};H.groom().update(true).then(()=>{save();bump();});});
+    head(p,'Facial hair');tiles(p,'Beard',[none,...BEARDS.map(b=>({id:'b:'+b.id,label:b.name,thumb:HT('b_'+b.id)}))],()=>(H.S.beard||{}).style||'none',id=>{H.S.beard={...(H.S.beard||{}),style:id,color:(H.S.beard&&H.S.beard.color)||H.S.hair.color};H.skinLayers.schedule(0);H.groom().update(true).then(()=>{save();bump();});});
     sw(p,'Beard colour',HAIRC,()=>(H.S.beard||{}).color,c=>{touch();H.S.beard={...(H.S.beard||{style:'none'}),color:c};H.groom().update(true);H.skinLayers.schedule(100);save();});
     browPanel(p);hairPanel(p);
     {const old=el('details','personal'),choose=n=>{delete H.S.liveHair;H.S.hair.style=n;refit().then(()=>show(2,true));};old.append(el('summary','','Library hairstyles'));

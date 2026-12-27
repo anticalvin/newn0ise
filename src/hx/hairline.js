@@ -23,12 +23,13 @@ export function hairlineSD(x,y,z,ear,ln,sb,out){
   const fore=1.16+hi+.05*ss(0,.45,ax)+re*(.03+.22*ss(.3,.82,ax))-wp*.13*(1-ss(0,.2,ax))+.5*ss(.86,1.1,ax);
   const top=(y-fore)*1.15+wob;
   /* the side: temple corner, peak, sideburn */
-  const zf=mix(mix(-.79,-.68,ss(-.3,.2,y)),mix(-.36+.17*pk,-.3-.2*re,ss(.6,1.3,y)),ss(.0,.8,y));
+  const temple=.075*ss(.8,1.15,ax)*ss(-1.19,-.65,z)*(1-ss(.85,1.4,y));
+  const zf=temple+mix(mix(-.79,-.68,ss(-.3,.2,y)),mix(-.36+.17*pk,-.3-.2*re,ss(.6,1.3,y)),ss(.0,.8,y));
   const nape=-1.62+.2*ax+.6*ss(.55,1,ax)+wob,low=mix(sb+wobS*.6,nape,ss(-1.15,-1.45,z));
   const back=mix(-1.47,-1.72,ss(-.35,-1.3,y))-z+3*ss(-1.3,-1.12,z)+3*ss(-.25,.05,y)+wobS;
   const side=Math.min(zf-z+wobS,y-low,back);
   let d=Math.max(top,side);
-  if(ax>.8)d=Math.min(d,(ear-.055)*1.5);
+  if(ax>.8)d=Math.min(d,(ear-.028)*2.35);
   if(out)out.soft=ln[3]*mix(mix(.12,mix(.09,.24,ss(.15,.6,y)),ss(.6,1,ax)),.19,ss(-1.3,-1.7,z)*ss(.1,-.5,y));
   return y<-2.4?-1:d;
 }
@@ -37,6 +38,8 @@ export function hairlineAt(x,y,z,s,ear){
   if(ear==null)ear=Math.max(0,(Math.hypot((z+1.2)/.36,(y+.22)/.56)-1)*.4);
   const d=hairlineSD(x,y,z,ear,s&&s.ln||HAIRLINES.Natural,-.28-.5*(s&&s.sb||0),tmp);
   let k=ss(-tmp.soft*.55,tmp.soft*1.25,d);
+  // Protect the ear surface itself. The short transition is outside the helix, not a skin-coloured halo.
+  if(Math.abs(x)>.8)k*=ss(.012,.065,ear);
   if(s&&s.special==='mohawk')k*=1-ss(.32,.5,Math.abs(x));
   return k;
 }
@@ -46,10 +49,11 @@ uniform vec4 uLine;uniform vec2 uLine2;
 float skHair(vec3 f,float ear){float ax=abs(f.x),x=f.x,y=f.y,z=f.z,hi=uLine.x,re=uLine.y,pk=uLine.z,w=min(1.,uLine.w);
  float wob=(.018*sin(x*5.1+1.1)+.01*sin(x*13.7+z*5.+.4)+.006*sin(x*37.+y*21.+2.3))*w,wobS=(.016*sin(y*5.3+x*2.+.7)+.007*sin(y*17.+z*11.))*w;
  float fore=1.16+hi+.05*smoothstep(0.,.45,ax)+re*(.03+.22*smoothstep(.3,.82,ax))-uLine2.x*.13*(1.-smoothstep(0.,.2,ax))+.5*smoothstep(.86,1.1,ax),top=(y-fore)*1.15+wob;
- float zf=mix(mix(-.79,-.68,smoothstep(-.3,.2,y)),mix(-.36+.17*pk,-.3-.2*re,smoothstep(.6,1.3,y)),smoothstep(.0,.8,y));
+ float temple=.075*smoothstep(.8,1.15,ax)*smoothstep(-1.19,-.65,z)*(1.-smoothstep(.85,1.4,y));
+ float zf=temple+mix(mix(-.79,-.68,smoothstep(-.3,.2,y)),mix(-.36+.17*pk,-.3-.2*re,smoothstep(.6,1.3,y)),smoothstep(.0,.8,y));
  float rear=1.-smoothstep(-1.45,-1.15,z),nape=-1.62+.2*ax+.6*smoothstep(.55,1.,ax)+wob,low=mix(uLine2.y+wobS*.6,nape,rear);
  float back=mix(-1.72,-1.47,smoothstep(-1.3,-.35,y))-z+3.*smoothstep(-1.3,-1.12,z)+3.*smoothstep(-.25,.05,y)+wobS;
- float d=max(top,min(min(zf-z+wobS,y-low),back));if(ax>.8)d=min(d,(ear-.055)*1.5);
+ float d=max(top,min(min(zf-z+wobS,y-low),back));if(ax>.8)d=min(d,(ear-.028)*2.35);
  float soft=uLine.w*mix(mix(.12,mix(.09,.24,smoothstep(.15,.6,y)),smoothstep(.6,1.,ax)),.19,(1.-smoothstep(-1.7,-1.3,z))*(1.-smoothstep(-.5,.1,y)));
- return smoothstep(-soft*.55,soft*1.25,d)*step(-2.4,y);}
+ return smoothstep(-soft*.55,soft*1.25,d)*step(-2.4,y)*(ax>.8?smoothstep(.012,.065,ear):1.);}
 `;
