@@ -1,0 +1,101 @@
+--- a/src/skinlayers.js
++++ b/src/skinlayers.js
+@@ -99,7 +99,13 @@
+ function loadImg(id,url){const o={img:new Image(),ready:false};o.img.onload=()=>{o.ready=true;designCache.delete('img:'+id);onImg&&onImg();};o.img.src=url;imgCache.set(id,o);return o;}
+ 
+ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
+-  let texTri=null,texN=0,baked={map:null,rough:null},timer=0,busy=false,pend=false,shapeV=-1,stats={ms:0,texels:0,n:0};
++  let texTri=null,texN=0,baked={map:null,rough:null},timer=0,busy=false,pend=false,revision=0,due=0,prepared=null;
++  let stats={ms:0,texels:0,n:0},started=0,completed=0,aborted=0,cacheHits=0;const waiters=[];
++  // Only the fields the skin bake reads; don't serialize large imported image bytes on every edit.
++  const paintKey=S=>{const {imgs,...x}=S.skinx||{},h=S.hair||{};return JSON.stringify([S.skin,S.skinFit,S.gender,S.age,S.seed,x,S.tattoos,S.beard,[h.style,h.color,h.render],Object.keys(imgs||{}),H.portrait.on]);};
++  const baseStamp=b=>b?[b.currentSrc||b.src||'',b.width,b.height].join('|'):'';
++  const resolution=()=>H.portrait.tier==='Cinematic'?2048:1024;
++  const nextTick=()=>new Promise(r=>setTimeout(r,0));
+   const boneIdx=new Map(H.skeleton.bones.map((b,i)=>[b.name,i]));
+   const bonePos=n=>{const i=boneIdx.get(n);if(i==null)return null;const v=new THREE.Vector3().setFromMatrixPosition(H.skeleton.boneInverses[i].clone().invert());return v;};
+   onImg=()=>schedule(60);
+@@ -262,23 +268,33 @@
+     /* nails cover the back of the hand side: in A-pose the palms face forward, the nail faces outward/backward; accept any normal for fingertips */
+     for(const [,p] of tips){p.nx=0;p.ny=0;p.nz=0;}}
+   function needBake(S){const X=S.skinx||{};const b=H.baseSkinImage&&H.baseSkinImage();return !!(Object.keys(X).length||S.skinFit||(S.tattoos&&S.tattoos.length)||b&&b.width); /* a photographic base always gets its patches evened out */}
+-  async function bake(){
+-    const S=H.S,N=H.portrait.tier==='Cinematic'?2048:1024,t0=performance.now(),beardKey=JSON.stringify(S.beard||{});
+-    if(!needBake(S)){if(baked.map){baked.map.dispose();baked.map=null;baked.rough=null;}onChange(null);return;}
+-    onStart&&onStart();const base=H.baseSkinImage&&H.baseSkinImage();
++  async function render(id){
++    started++;const S=H.S,N=resolution(),t0=performance.now(),key=paintKey(S),base=H.baseSkinImage&&H.baseSkinImage(),stamp=baseStamp(base),imgs=S.skinx?.imgs;
++    const geo=H.body.geometry,position=geo.attributes.position,version=position.version,measured=H.measure?.version,I=fullIdx(),UV=geo.attributes.uv.array;
++    const outdated=()=>id!==revision||resolution()!==N||H.body.geometry!==geo||position!==geo.attributes.position||position.version!==version||H.measure?.version!==measured||(H.baseSkinImage&&H.baseSkinImage())!==base||baseStamp(base)!==stamp;
++    const abandon=()=>{aborted++;if(id===revision)schedule(0);return false;};
++    if(!needBake(S)){prepared=null;baked.map?.dispose();baked.rough?.dispose();baked={map:null,rough:null};completed++;onChange(null);return true;}
++    onStart&&onStart();
+     raster(N);computeTips();
+     const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});
+-    if(base&&base.width)g.drawImage(base,0,0,N,N);else{g.fillStyle=S.skin;g.fillRect(0,0,N,N);}
+-    const img=g.getImageData(0,0,N,N),D=img.data;
++    const smooth=S.skinx?.smooth??.85,baseColour=(!base||S.skinFit)?S.skin:null;
++    // Keep exactly one immutable photograph/flat-tone atlas AFTER the original tone and
++    // body-space smoothing stage and BEFORE cosmetic shading/seam dilation. It is only
++    // reusable for the same image, geometry revision, source indices, UVs and resolution.
++    const hit=prepared&&prepared.N===N&&prepared.base===base&&prepared.stamp===stamp&&prepared.position===position&&prepared.version===version&&prepared.measured===measured&&prepared.I===I&&prepared.UV===UV&&prepared.smooth===smooth&&prepared.fit===!!S.skinFit&&prepared.colour===baseColour;
++    if(hit)cacheHits++;
++    if(!hit){prepared=null;if(base&&base.width)g.drawImage(base,0,0,N,N);else{g.fillStyle=S.skin;g.fillRect(0,0,N,N);}}
++    const img=hit?new ImageData(new Uint8ClampedArray(prepared.pixels),N,N):g.getImageData(0,0,N,N),D=img.data;
+     /* tone fit: scale the base texture so its mean colour reaches the chosen skin colour (so every tone works from one photographic base) */
+-    if(S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
++    if(!hit&&S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
+       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
+     const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
+-    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(); /* snapshot: the shape can change while a chunked bake is running */
++    const P=position.array.slice(),Nn=geo.attributes.normal.array.slice(); /* the shape can change during the chunked bake */
+     const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
+-    const soften=base&&base.width?evenTone(D,N,P,I,geo.attributes.uv.array,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.85):null;
++    const soften=!hit&&base&&base.width?evenTone(D,N,P,I,UV,smooth):null;
++    const saved=hit?null:new Uint8ClampedArray(D);
+     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
+-    const out=[0,0,0,1],UV=geo.attributes.uv.array;let cnt=0,nanTex=0;
++    const out=[0,0,0,1];let cnt=0,nanTex=0,sliceStart=performance.now(),maxChunk=0;
+     const filled=new Uint8Array(N*N);
+     for(let y=0;y<N;y++){
+       for(let x=0;x<N;x++){const t=texTri[y*N+x];if(t<0)continue;const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
+@@ -286,21 +302,29 @@
+         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
+         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
+         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+-        const i4=(y*N+x)*4;if(soften)soften(i4,wx,wy,wz);const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+-      if((y&31)===31)await new Promise(r=>setTimeout(r,0));
++        const i4=(y*N+x)*4;if(soften){soften(i4,wx,wy,wz);saved[i4]=D[i4];saved[i4+1]=D[i4+1];saved[i4+2]=D[i4+2];}const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
++      if((y&7)===7&&performance.now()-sliceStart>=12){maxChunk=Math.max(maxChunk,performance.now()-sliceStart);await nextTick();if(outdated())return abandon();sliceStart=performance.now();}
+     }
+     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
+     for(let it=0;it<3;it++){const snap=filled.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(snap[i])continue;let k=-1;if(snap[i-1])k=i-1;else if(snap[i+1])k=i+1;else if(snap[i-N])k=i-N;else if(snap[i+N])k=i+N;if(k>=0){D[i*4]=D[k*4];D[i*4+1]=D[k*4+1];D[i*4+2]=D[k*4+2];rough[i*4+1]=rough[k*4+1];filled[i]=1;}}}
+-    // Never publish the old coloured beard after a rapid switch to None or
+-    // another style during this chunked bake. The scheduled pass will retry.
+-    if(beardKey!==JSON.stringify(H.S.beard||{})){pend=true;return;}
++    // Revisions are invalidated as soon as a makeup/tattoo/appearance edit is requested,
++    // not only when its debounce timer starts. Never publish stale work.
++    if(outdated()||key!==paintKey(H.S)||imgs!==H.S.skinx?.imgs||Math.abs(sum(position.array)-sum0)>1e-6)return abandon();
++    if(saved)prepared={N,base,stamp,position,version,measured,I,UV,smooth,fit:!!S.skinFit,colour:baseColour,pixels:saved};
+     g.putImageData(img,0,0);
+     const old=baked;const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;
+     const rc=document.createElement('canvas');rc.width=rc.height=N;rc.getContext('2d').putImageData(new ImageData(rough,N,N),0,0);const rt=new THREE.CanvasTexture(rc);rt.colorSpace=THREE.NoColorSpace;rt.anisotropy=4;rt.generateMipmaps=true;rt.minFilter=THREE.LinearMipmapLinearFilter;
+     baked={map,rough:rt};if(old.map)old.map.dispose();if(old.rough)old.rough.dispose();
+-    if(Math.abs(sum(geo.attributes.position.array)-sum0)>1e-6)pend=true; /* the body moved during the bake: bake again from the new shape */
+-    stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N,nan:nanTex};if(nanTex)console.warn('skin bake: '+nanTex+' texels had no valid colour and kept the base albedo');onChange(baked);
+-  }
+-  function schedule(ms=450){clearTimeout(timer);timer=setTimeout(async()=>{if(busy){pend=true;return;}busy=true;try{do{pend=false;await bake();}while(pend);}catch(e){console.warn('skin bake failed',e);}finally{busy=false;}},ms);}
+-  return {schedule,bake,get baked(){return baked;},stats:()=>({...stats}),invalidate(){texTri=null;},placements:PLACEMENTS,designs:DESIGNS,needBake};
++    completed++;stats={ms:Math.round(performance.now()-t0),texels:cnt,n:N,nan:nanTex,cacheHit:!!hit,maxChunkMs:Math.round(maxChunk)};if(nanTex)console.warn('skin bake: '+nanTex+' texels had no valid colour and kept the base albedo');onChange(baked);return true;
++  }
++  function arm(){clearTimeout(timer);timer=setTimeout(pump,Math.max(0,due-performance.now()));}
++  function schedule(ms=450){revision++;pend=true;due=performance.now()+Math.max(0,ms);arm();return revision;}
++  function settle(id,error=null){for(let i=waiters.length-1;i>=0;i--){const w=waiters[i];if(w.id>id)continue;waiters.splice(i,1);if(error)w.reject(error);else w.resolve(baked);}}
++  async function pump(){
++    if(busy||!pend)return;if(performance.now()<due){arm();return;}busy=true;pend=false;const id=revision;
++    try{if(await render(id)&&id===revision)settle(id);}catch(e){if(id===revision)settle(id,e);console.warn('skin bake failed',e);}finally{busy=false;if(pend)arm();}
++  }
++  // Direct callers await the newest successful bake, never a competing concurrent bake.
++  const bake=()=>new Promise((resolve,reject)=>waiters.push({id:schedule(0),resolve,reject}));
++  return {schedule,bake,get baked(){return baked;},stats:()=>({...stats,started,completed,aborted,cacheHits,busy,pending:pend}),invalidate(){texTri=null;prepared=null;schedule(0);},placements:PLACEMENTS,designs:DESIGNS,needBake};
+ }
