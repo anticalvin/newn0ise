@@ -8,16 +8,18 @@ if(typeof window!=='undefined')window.__ANAT=ANAT; /* dev handle: the pose sheet
 import {applyShapers} from './shapers.js';
 import {identityBase} from './identity.js';
 import {createJewel} from './jewel.js';
+import {createChains} from './chain.js';
+import {printTexture,PRINTS} from './prints.js';
 import {migrateWardrobe,defaultOutfit,WARDROBE_V} from './hx/wardrobe-migrate.js';
 import {applyHand} from './hx/hands.js';
 import {createHairGen,isGroom,isBeard,specFor,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
 import {lineOf} from './hx/hairline.js';
 import {createSkinLayers} from './skinlayers.js';
-import {patchCloth,clothUniforms,uvMillimetres,CLOTH_PATTERNS} from './clothshade.js';
+import {patchCloth,clothUniforms,uvMillimetres,uvUpright,CLOTH_PATTERNS} from './clothshade.js';
 import {skinDetailTex,skinZones,skinUniforms,patchSkinShader,patchEyeShader,paintEye,IRIS_R,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:true,hairLive:{on:true,intensity:1,stiffness:.46,wind:.12},base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
-  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
+  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],chains:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'Normal',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
@@ -240,6 +242,7 @@ export async function createHuman(c){
   const avg=(l)=>{let x=0,y=0,z=0;for(const i of l){x+=P[i*3];y+=P[i*3+1];z+=P[i*3+2];}const n=l.length;return [x/n,y/n,z/n];};
   /* Cavity (a cheap ambient-occlusion stand-in): concavity of the skin at two scales, from the mesh itself. Armpits, groin, neck base, finger webs, eye sockets, nostrils and mouth corners
      take a soft, warm shadow whatever the light; ridges stay clean. Recomputed on every shape change (13k vertices, a few passes). */
+  let CH=null; /* neck chains (chain.js) */
   let JW=null; /* piercings, jewellery and teeth (jewel.js), re-seated after every shape change */
   let cavNb=null,cavOff=null;const cavA=new Float32Array(man.nv),cavB=new Float32Array(man.nv),Ps=new Float32Array(man.nv*3),Pt=new Float32Array(man.nv*3);
   const cavAttr=new THREE.BufferAttribute(new Float32Array(man.n),1);cavAttr.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skCav',cavAttr);
@@ -283,7 +286,7 @@ export async function createHuman(c){
     /* the inverse binds must be taken with the root at its neutral placement: ground() leaves root.position.y at the previous pose's floor offset, and inverses taken with that offset skewed the skinning (mangled fingers after switching looks) */
     {const ry=root.position.y,rs=root.scale.x;root.position.y=0;root.updateMatrixWorld(true);skeleton.calculateInverses();root.position.y=ry;void rs;}
     applyPoseQ();rig.updateMatrixWorld(true);alignAttachments();
-    garmentsUpdate();proxiesUpdate();eyesUpdate();JW&&JW.update();
+    garmentsUpdate();proxiesUpdate();eyesUpdate();JW&&JW.update();CH&&CH.set(S.chains,true);
   }
   /* ---- regions (computed once on the base shape) ---- */
   const dom=new Array(man.n);for(let i=0;i<man.n;i++){let b=0,w=-1;for(let k=0;k<4;k++)if(skinW[i*4+k]>w){w=skinW[i*4+k];b=skinI[i*4+k];}dom[i]=man.bones[b].n;}
@@ -338,6 +341,7 @@ export async function createHuman(c){
   const clearG=k=>{const e=gm.get(k);if(e){root.remove(e.m);e.m.geometry.dispose();e.m.material.dispose();gm.delete(k);}};
   const boneIdx=new Map(man.bones.map((b,i)=>[b.n,i]));
   JW=createJewel({THREE,root,skeleton,body,pos,nrm,cav:cavAttr.array,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]]});
+  CH=createChains({THREE,parent:root,skeleton,bind:new THREE.Matrix4(),pos,index:()=>fullIdx,skinI,skinW,eyes:()=>[Hd[boneIdx.get('eye.L')],Hd[boneIdx.get('eye.R')]],cover:()=>['top','suit'].map(k=>slotMesh(k)).filter(m=>m&&m.isSkinnedMesh&&m.geometry.index).map(m=>m.geometry)});
   const boneByName=n=>bones[boneIdx.get(n)];
   /* ---- accessories: one group owned by the head bone, so glasses follow the skull (never the rotating eyeballs) and are always disposed ---- */
   const acc=new THREE.Group();acc.name='Accessories';boneByName('head').add(acc);
@@ -450,7 +454,7 @@ export async function createHuman(c){
           sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=fabricFreedom*fabricOffset;');
       };
     }
-    if(pm.kind==='clothes'){mat.cloth=clothUniforms();patchCloth(mat,mat.cloth);}
+    if(pm.kind==='clothes'){mat.cloth=clothUniforms(THREE);patchCloth(mat,mat.cloth);}
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
@@ -708,13 +712,15 @@ export async function createHuman(c){
     const set=m=>{const inf=m.morphTargetInfluences;if(!inf)return;inf.fill(0);for(const [k,v] of Object.entries(S.expr)){const i=m.morphTargetDictionary&&m.morphTargetDictionary[k];if(i!=null)inf[i]=clamp(v,0,1);}};
     set(body);for(const p of active.values())if(p&&(p.pm.kind==='eyebrows'||p.pm.kind==='eyelashes'))set(p.m);
     JW&&JW.expression();
+    /* a face that moves folds: raised brows line the forehead, a frown pinches between them, a smile creases the cheek and the corner of the eye */
+    {const e=S.expr,v=k=>clamp(+e[k]||0,0,1),m=(a,b)=>(v(a)+v(b))/2;PL.uniforms.uMove.value.set(m('eyebrows-left-up','eyebrows-right-up')*.9+m('eyebrows-left-inner-up','eyebrows-right-inner-up')*.5,m('eyebrows-left-down','eyebrows-right-down'),Math.max(v('mouth-corner-puller'),v('mouth-elevation')*.6),0);}
   }
   /* ---- materials and decals ----
      Every garment has its own material slot (top, bottom, suit, shoes, hat). A fabric preset sets roughness and a procedural normal map whose repeat is the UV scale.
      A decal is a local PNG, JPEG or WebP placed on the garment's chest UV panel; it is composited into the garment's colour texture (tint baked in, sRGB), so the preview
      and the exported GLB carry the same pixels. The original texture and UVs are never modified. */
   const FABRICS={cotton:{rough:.9,ns:.35,rep:26,pat:'weave'},denim:{rough:.82,ns:.7,rep:34,pat:'twill'},knit:{rough:.95,ns:.8,rep:18,pat:'knit'},leather:{rough:.48,ns:.5,rep:10,pat:'grain'},satin:{rough:.28,ns:0,rep:1,pat:null},
-    jersey:{rough:.88,ns:.3,rep:30,pat:'weave'},linen:{rough:.93,ns:.6,rep:20,pat:'linen'},rib:{rough:.94,ns:.85,rep:22,pat:'rib'},silk:{rough:.3,ns:.12,rep:8,pat:'weave'},fleece:{rough:.98,ns:.55,rep:14,pat:'terry'},
+    jersey:{rough:.88,ns:.3,rep:30,pat:'weave'},linen:{rough:.93,ns:.6,rep:20,pat:'linen'},cable:{rough:.95,ns:.8,rep:12,pat:'cable'},rib:{rough:.94,ns:.85,rep:22,pat:'rib'},silk:{rough:.3,ns:.12,rep:8,pat:'weave'},fleece:{rough:.98,ns:.55,rep:14,pat:'terry'},
     mesh:{rough:.7,ns:.8,rep:20,pat:'mesh'},wool:{rough:.96,ns:.55,rep:16,pat:'twill'},cord:{rough:.9,ns:.85,rep:14,pat:'rib'},canvas:{rough:.9,ns:.6,rep:22,pat:'linen'},nylon:{rough:.45,ns:.2,rep:28,pat:'weave'},
     tweed:{rough:.97,ns:.75,rep:12,pat:'tweed'},suede:{rough:.85,ns:.35,rep:14,pat:'terry'},patent:{rough:.18,ns:0,rep:1,pat:null}};
   const normCache=new Map();
@@ -749,13 +755,14 @@ export async function createHuman(c){
     return n>8?{u0,u1,v0,v1}:null;
   }
   function applyMaterials(){
+    CH&&CH.set(S.chains);
     const sl=['top','bottom','outer','suit','shoes','hat','gloves'];
     for(const slot of sl){const m=slotMesh(slot);if(!m)continue;const mat=m.material,cfg=(S.mat&&S.mat[slot])||{},f=FABRICS[cfg.fabric]||null;
       const col=slot==='outer'?S.outer.color:slot==='top'?S.top.color:slot==='bottom'?S.bottom.color:slot==='suit'?S.suit.color:slot==='shoes'?S.shoes.color:slot==='gloves'?(S.gloves||{}).color:S.head.color;
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
       const textile=!f&&['top','outer','bottom','suit'].includes(slot);
-      const pat=f?(f.pat==='weave'&&cfg.fabric==='jersey'?'knit':f.pat):textile?(/jean|trouser/.test(m.name)?'twill':/tee|shirt|jumper|sweat|hood/i.test(m.name)?'knit':'weave'):null,drawn=mat.cloth&&PL.on&&CLOTH_PATTERNS[pat]; /* thread the shader can draw needs no bump picture */
-      if(mat.cloth){const U=mat.cloth;U.clPat.value=drawn||0;U.clSize.value=(f?({denim:1.5,knit:3,rib:1.3,wool:1.8,canvas:1.5,cord:1.6,silk:.6}[cfg.fabric]||1):1)/(cfg.uv||1);U.clMM.value=mat.clothMM||(mat.clothMM=uvMillimetres(m.geometry));U.clFold.value=({leather:.4,denim:.8,canvas:.6,silk:1.5}[cfg.fabric]||1);U.clFuzz.value=({silk:.3,nylon:.2,knit:1.6,wool:1.8}[cfg.fabric]??1);}
+      const pat=f?(f.pat==='weave'&&cfg.fabric==='jersey'?'knit':f.pat):textile?(/jean|trouser/.test(m.name)?'twill':/tee|shirt|jumper|sweat|hood/i.test(m.name)?'knit':'weave'):null,drawn=mat.cloth&&(PL.on||pat==='cable')&&CLOTH_PATTERNS[pat]; /* thread the shader can draw needs no bump picture */
+      if(mat.cloth){const U=mat.cloth;U.clPat.value=drawn||0;U.clSize.value=(f?({denim:1.5,knit:3,rib:1.3,wool:1.8,canvas:1.5,cord:1.6,silk:.6}[cfg.fabric]||1):1)/(cfg.uv||1);U.clMM.value=mat.clothMM||(mat.clothMM=uvMillimetres(m.geometry));if(!mat.clothUp)U.clUp.value.set(...(mat.clothUp=uvUpright(m.geometry)));{const pt=cfg.print?printTexture(THREE,cfg.print,col):null;U.clPrintT.value=pt;U.clPrint.value=pt?PRINTS[cfg.print].tile*(cfg.printSize||1):0;}U.clFold.value=({leather:.4,denim:.8,canvas:.6,silk:1.5}[cfg.fabric]||1);U.clFuzz.value=({silk:.3,nylon:.2,knit:1.6,wool:1.8}[cfg.fabric]??1);}
       const nm=drawn?null:f?fabricNormal(f.pat):textile?fabricNormal(/jean|trouser/.test(m.name)?'twill':'weave',true):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
       if(nm&&textile){mat.normalScale.set(.085,.085);}else if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
       const p=active.get(slot),base=p&&p.baseMap?p.baseMap:null;
@@ -881,7 +888,7 @@ export async function createHuman(c){
     if(SK&&SK.baked.map&&bakedKey!==skinKey()&&bi&&bi.width){ /* the finished skin takes a second or two to bake: until then the plain photograph, tinted, already shows the right person */
       skin.map=baseTexObj;skin.roughnessMap=null;if(S.skinFit){const m=meanOf(bi),t=new THREE.Color(S.skin),b=new THREE.Color().setRGB(m[0]/255,m[1]/255,m[2]/255,THREE.SRGBColorSpace);skin.color.setRGB(S.tone*t.r/Math.max(.01,b.r),S.tone*t.g/Math.max(.01,b.g),S.tone*t.b/Math.max(.01,b.b));}
     }else if(SK&&SK.baked.map&&SK.needBake(S)){skin.map=SK.baked.map;skin.roughnessMap=SK.baked.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else skin.roughnessMap=null;
-    JW&&JW.set(S,{skinI,skinW});
+    JW&&JW.set(S,{skinI,skinW});CH&&CH.set(S.chains);
     portraitSkin();skin.needsUpdate=true;SK&&SK.schedule(e&&baseTexObj&&!(baseTexObj.image&&baseTexObj.image.width)?900:350);
   }
   function portraitSkin(){
@@ -908,6 +915,8 @@ export async function createHuman(c){
     if(!PL.on)return;const U=PL.uniforms,X=S.skinx||{},mu=X.makeup||{},hex=(u,v,d)=>{try{u.value.set(v||d);}catch(e){u.value.set(d);}};
     hex(U.uLipCol,mu.lip,'#b2605f');U.uLip.value.set(X.lips??.5,mu.lip?mu.lipAmt||0:0,mu.lipGloss||0,0);
     hex(U.uFreckCol,X.freckleColor,'#8a4a2a');U.uFreck.value=clamp(X.freckles||0,0,1);
+    /* age 25 = .5 on the age slider, 90 = 1; lines start in the thirties unless the wrinkle slider says otherwise */
+    {const y=S.age<=.5?1+S.age*48:25+(S.age-.5)*130,t=clamp((y-34)/38,0,1);U.uLife.value.set(X.wrinkles==null||X.wrinkles==='auto'?t*t*(3-2*t):clamp(+X.wrinkles||0,0,1),clamp(X.sun||0,0,1),clamp(X.sweat||0,0,1),0);}
     const mk=(S.seed||1)+'/'+(X.moles||0);if(PL.moleKey!==mk){PL.moleKey=mk;let s=((S.seed||1)*2654435761+77)>>>0,n=0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},want=Math.min(10,Math.round((X.moles||0)*10));
       for(let k=0;k<4000&&n<want;k++){const i=Math.floor(r()*man.n)*3,x=FB[i],y=FB[i+1],z=FB[i+2],ax=Math.abs(x);if(y<-3||y>1||z<-.7||ax>1.25||Math.hypot(ax-.5,y)<.32||(ax<.55&&y<-.85&&y>-1.35)||y<-1.9&&r()<.7)continue;U.uMole.value[n++].set(x,y,z,.7+1.5*r()*r());}U.uMoleN.value=n;}
     const bd=S.beard||{},spec=isBeard(bd.style)?BEARD_BY_ID[bd.style.slice(2)]:null,bk=(spec?spec.id:'')+'/'+PL.zoneVersion;
@@ -975,7 +984,7 @@ export async function createHuman(c){
   makeEyes();await makeMorphs();if(c.initial)try{load2(c.initial);}catch(e){console.warn('saved character',e);} /* build the character once, as it will be shown */
   await apply();await outfit();pose(S.pose);
   const landmark=(name,tail)=>{const i=boneIdx.get(name);if(i==null)return null;const l=tail?man.bones[i].t:man.bones[i].h;return l&&l.length?avg(l).map(v=>+v.toFixed(3)):null;};
-  const API={slotMesh,bodyHide,underFitted:skip=>{const d=hiddenUnder(skip);return i=>d.has(vmap[i]);},applySpec,applyPoseQ,hands,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
+  const API={skinLife:()=>PL.uniforms.uLife.value.toArray(),slotMesh,bodyHide,underFitted:skip=>{const d=hiddenUnder(skip);return i=>d.has(vmap[i]);},applySpec,applyPoseQ,hands,fullIndex:()=>fullIdx,poseData:()=>(S.pose==='Custom'?S.customPose:ANAT[S.pose])||null,jewel:JW,baseSkinImage:()=>baseTexObj&&baseTexObj.image&&baseTexObj.image.width?baseTexObj.image:null,S,root,body,landmark,prefetch,validate,hooks,isNude,setPortraitLook,scalpDark,setTier,setPupilScale,portrait:PL,eyeShells,exportCharacter,importCharacter,validateCharacter,setBoneEuler,applyMaterials,loadDecalFile,setDecal,FABRICS,setBase,setStature,measure,frames:()=>({Rr,Lr,Yax,info:frameInfo}),skeleton,bones,apply,outfit,pose,expr,setSkin,setTone,applySkin,setEye,set,load:load2,man,lib,stats:()=>({helperXfer,proxies:[...active.values()].map(p=>({id:p.id,...p.data.stats}))}),meta:{ageYears:()=>ageYears(S.age)},weights,groom:()=>HG};
   SK=createSkinLayers({THREE,H:API,onStart:()=>{bakingKey=skinKey();},onChange:b=>{if(b&&b.map){bakedKey=bakingKey;if(bakedKey!==skinKey()&&baseTexObj&&baseTexObj.image&&baseTexObj.image.width){SK.schedule(60);return;}/* baked for someone who has already been replaced */skin.map=b.map;skin.roughnessMap=b.rough;skin.color.setRGB(S.tone,S.tone,S.tone);}else{skin.roughnessMap=null;if(baseTexObj)skin.map=baseTexObj;}skin.needsUpdate=true;try{c.onTex&&c.onTex();}catch(e){}}});{const later=SK.schedule;SK.schedule=ms=>{skinPaint();try{c.onTex&&c.onTex();}catch(e){}later(ms);};}API.skinLayers=SK;
   HG=createHairGen({THREE,H:API,bump:()=>{try{c.onTex&&c.onTex();}catch(e){}}});groomSoon(true); /* the first dressing ran before there was a hair builder to ask */
   return API;
