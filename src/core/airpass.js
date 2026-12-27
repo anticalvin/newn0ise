@@ -19,7 +19,7 @@ export class AirPass extends Pass {
         vec4 c = texture2D(tDiffuse, vUv); float z = texture2D(tDepth, vUv).x; bool sky = n0sky(z); float dist = n0metres(z, near, far);
         vec3 r = vec3((vUv * 2. - 1.) * view, -1.); float len = length(r); vec3 dir = turn * (r / len); float t = sky ? 9000. : min(dist * len, 9000.);
         float rise = dir.y * t / height, sum = density * t * exp(-clamp(eye / height, -3., 20.)) * (abs(rise) < .001 ? 1. : (1. - exp(-clamp(rise, -12., 40.))) / rise);   // the haze along the ray, exactly
-        float a = (1. - exp(-min(sum, 8.))) * (sky ? .32 : 1.), mu = dot(dir, sun), g = .72, glow = (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5) * .16 + .22 * max(0., mu);
+        float a = (1. - exp(-min(sum, 8.))) * (sky ? .32 : 1.), mu = dot(dir, sun), g = .62, glow = (1. - g * g) / pow(1. + g * g - 2. * g * mu, 1.5) * .11 + .2 * max(0., mu);
         float shaft = 0.; if (shafts > 0.) { shaft = (texture2D(tRays, vUv + vec2(px.x, px.y)).r + texture2D(tRays, vUv + vec2(-px.x, px.y)).r + texture2D(tRays, vUv + vec2(px.x, -px.y)).r + texture2D(tRays, vUv - px).r) * .25; }
         vec3 air = haze + light * glow * mix(1., .35 + shaft * 1.3, min(1., shafts * 1.6));
         c.rgb = mix(c.rgb, air, a); c.rgb += light * shaft * shafts * pow(max(0., mu), 5.) * (sky ? .05 : .26 * (1. - exp(-t / 140.))); gl_FragColor = c;
