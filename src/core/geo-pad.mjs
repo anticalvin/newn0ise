@@ -10,7 +10,7 @@ export function padLabels(pad) {
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
   return [['People',[[L.use,'Say hello to whoever you look at, and goodbye'],[L.left,'Ask them something'],['D-pad ↑','Be nice'],[L.right,'Wind them up'],['Hold '+L.use,'Take their money, once their hands are up']]],['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch. With a gun out: look down the sights'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch'],['Move furniture at your own front door',L.jump+' picks up and puts down, '+L.use+' turns, '+L.secondary+' puts away, '+L.right+' buys, '+L.cancel+' is done'],[L.left+' / '+L.right,'Gun variants [ ] · Left puts cargo down (Backspace)'],[L.use,'Caught: tap repeatedly, hold, or press once on gold']]],
-    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point with a stick, let go'],[L.left+' '+L.right,'In the wheel: the next one of that kind you carry'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
+    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point with a stick, let go'],[L.left+' '+L.right,'In the wheel: the next one of that kind you carry'],['D-pad ↑ ↓','In the wheel: the next slot, without the stick'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Change live radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
     ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
@@ -36,13 +36,30 @@ export function stickStep(pad,dt) {
 }
 function focusMenu(el,edge) {
   if (!el) return;
-  const buttons=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden && b.getClientRects().length);
+  const buttons=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden && b.getClientRects().length), on=document.activeElement, tag=on&&el.contains?.(on)?on.tagName:'';
+  /* a slider or a list: left and right change it, up and down leave it */
+  if((tag==='INPUT'&&on.type==='range'||tag==='SELECT')&&(edge(14)||edge(15))){const d=edge(15)?1:-1;if(tag==='SELECT')on.selectedIndex=Math.max(0,Math.min(on.options.length-1,on.selectedIndex+d));else if(d>0)on.stepUp();else on.stepDown();for(const t of ['input','change'])on.dispatchEvent(new Event(t,{bubbles:true}));return;}
   const i=buttons.indexOf(document.activeElement), way=[12,13,14,15].find(k=>edge(k));
   if (way!==undefined&&buttons.length)move(el,DPAD[way]);
-  else if(edge(0)||edge(2)) (buttons[i]||buttons[0])?.click();
-  else if(i<0&&buttons.length)buttons[0].focus({preventScroll:true,focusVisible:true});   /* something is always picked, so you can see what a press will do */
+  else if(edge(0)||edge(2)){if(i>=0)buttons[i].click();else if(tag==='A'||tag==='INPUT'&&on.type!=='range')on.click();else if(!tag||tag==='BUTTON')buttons[0]?.click();}   /* what is picked, never the first button instead */
+  else if(!tag&&i<0&&buttons.length)buttons[0].focus({preventScroll:true,focusVisible:true});   /* something is always picked, so you can see what a press will do */
 }
+/* who has the controller now: a menu, a struggle, a lock, or you in the street */
+export function owner(w) {
+  const a=w.a, sh=w.shell, l=w.life; if(!w.ready||w.profile)return 'away'; if(w.prompting)return 'prompt'; if(sh?.computer?.opened)return 'computer'; if(sh?.radioPicker)return 'radio'; if(sh?.paused)return 'pause'; if(w.play?.panel)return 'panel:'+w.play.panel; if(a?.map?.el?.classList.contains('on'))return 'map'; if(a?.phone?.open)return 'phone'; if(l?.daily?.law?.struggle)return 'struggle';
+  if(w.ko?.down)return 'ko'; if(w.law?.theft?.job)return 'lock'; if(l?.gyms?.job)return 'gym'; if(sh?.tv?.seated)return 'tv'; return 'street';
+}
+/* A button belongs to whoever had the controller when it went down. When that changes, everything held is let go for the old one, and the new one hears of a button only once it has been let go and pressed again. */
 export function geoPad(w,pad,cur,edge,exported=false) {
+  const who=owner(w), stale=pad.stale||={}; for(const k in stale)if(!cur[k])delete stale[k];
+  if(pad.owner!==undefined&&pad.owner!==who){
+    const wheel=who==='panel:wheel'||pad.owner==='panel:wheel'; for(const k in cur)if(cur[k]&&!edge(+k)&&!(wheel&&(+k===4||+k===6||+k===10)))stale[k]=true;
+    if(!w.a?.input?.keys?.has('e')&&w.life)w.life.holding=false; if(w.law?.theft)w.law.theft.held=false; if(w.play?.contracts)w.play.contracts.held=false; if(w.brawl){w.brawl.held=false;w.brawl.guard=false;if(!wheel)w.brawl.aiming=false;}
+  }
+  pad.owner=who; if(!Object.keys(stale).length)return route(w,pad,cur,edge,exported);
+  const mine={...cur}; for(const k in stale)mine[k]=false; return route(w,pad,mine,i=>!stale[i]&&edge(i),exported);
+}
+function route(w,pad,cur,edge,exported) {
   const a=w.a, sh=w.shell, l=w.life, theft=w.law?.theft, gy=l?.gyms;
   if(!w.ready||w.profile){clearGeoPad(w,pad);return {blocked:true};}
   const pressed=Object.values(cur).some(Boolean); if(pressed)pad.geoHeld=true;
@@ -71,7 +88,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     // R1/RB cycles pages once per fresh press; keep Triangle/Y as the existing shortcut.
     if(edge(5)||secondary)r?.flip?.();else if(edge(4)&&!pad.wheelHeld)r?.kind?.(-1);
     if(confirm){pad.wheelHeld=false;r?.take();}
-    else if(edge(15))r?.kind?.(1); else if(edge(14))r?.kind?.(-1); else if(edge(12)||edge(13))r?.flip?.();   /* the stick picks the gun, left and right on the d-pad pick which one of its kind */
+    else if(edge(15))r?.kind?.(1); else if(edge(14))r?.kind?.(-1); else if(edge(12)||edge(13))r?.step?.(edge(13)?1:-1);   /* the stick or up and down pick the slot, left and right pick which one of its kind */
     else if(pad.wheelHeld&&!cur[4]){pad.wheelHeld=false;r?.release();}
     return {blocked:true};
   }

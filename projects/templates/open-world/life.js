@@ -61,7 +61,7 @@ export class Life {
   load() { this.data = { done: {}, towns: {}, cities: {}, me: {}, cases: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
   /* everything that happens is said here once, in a word or two: jobs, the phone and how you feel all listen to it */
   get event() { return this.said ?? null; }
-  set event(v) { this.said = v; if (v) this.mood?.did(v); }
+  set event(v) { this.said = v; if (!v) { this.heard = []; return; } const h = this.heard ||= []; h.push(v); if (h.length > 24) h.shift(); this.mood?.did(v); }   // a job hears every one, also when two things happen in the same moment
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
   enter() {
     if (this.bound) return; this.bound = true;
@@ -215,7 +215,7 @@ export class Life {
   drop() { if (this.work.on) return this.work.stop(); if (this.quest) this.end(); }
   end() { for (const f of [...this.foes]) if (f.owner === 'quest') { this.w.a.combat.remove(f.ac); this.foes.splice(this.foes.indexOf(f), 1); } const p = this.quest?.s.parkedAs; if (p) this.w.sim.actors.delete(p); if (this.quest?.q.tale && this.w.sim) for (const k of [...this.w.sim.actors.keys()]) if (String(k).startsWith('tale#')) this.w.sim.actors.delete(k); this.quest = null; this.route = null; this.beacon.visible = false; }
   stepQuest(dt) {
-    const w = this.w, Q = this.quest; if (!Q) return; const st = Q.step, s = Q.s, me = w.driving ? w.car : w.walker, p = s.at; if (w.knocked && w.a.player.hp <= 1) return this.fail('You went down');
+    const w = this.w, Q = this.quest; if (!Q) { this.heard = []; return; } const st = Q.step, s = Q.s, me = w.driving ? w.car : w.walker, p = s.at; if (w.knocked && w.a.player.hp <= 1) return this.fail('You went down');
     if (p && !p.snapped && Math.hypot(p.x - me.x, p.z - me.z) < 420 && w.tileAt(p.x, p.z) && !w.tilePending(p.x, p.z)) { const n = w.graph.nearest(p.x, p.z, 140, st.do !== 'hold' && st.do !== 'fight' && st.do !== 'meet'); if (n) { const q = st.do === 'hold' || st.do === 'fight' || st.do === 'meet' ? this.aside(n) : n; p.x = q.x; p.z = q.z; p.yaw = q.yaw; } p.snapped = true; }
     const d = p ? Math.hypot(p.x - me.x, p.z - me.z) : 0;
     if (st.do === 'fight' && !s.spawned && p.snapped && d < 95) { s.spawned = true; this.foesAt(p, st.n, st.crew, 'quest'); }
@@ -223,7 +223,7 @@ export class Life {
     if (s.parkedAs) { const a = w.sim.actors.get(s.parkedAs); if (a && a.x) { s.at.x = a.x; s.at.z = a.z; } if (!a || a.gone) s.parkedAs = null; }
     if (st.van && this.van?.x) s.at = this.van; else if (st.do === 'loot' && this.van?.x) s.at = this.van; else if (st.do === 'rob') s.at = this.stalls.near(me.x, me.z, 1500, st.kind) || null; else if (st.do === 'buy') { const o = this.stalls.near(me.x, me.z, 900, 'spaza'); s.at = o ? this.stalls.front(o) : null; }
     if (st.do === 'in' && p && !p.id && p.snapped) this.building(st, p); if (st.find && (s.lookT = (s.lookT || 0) - dt) < 0) { s.lookT = 2; const o = this.stalls.near(me.x, me.z, REACH, st.find); s.at = o ? this.stalls.front(o) : null; }
-    const I = w.indoors, r = tick(st, s, { inside: !!I.H, here: I.H?.I.id ?? I.for?.I.id, mode: w.launch.root.visible ? 'boat' : w.driving ? 'car' : w.tour.mode === 'plane' ? 'air' : w.tour.mode || (w.walker.swimming ? 'swim' : 'foot'), x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out && !f.fled).length, event: this.event }, dt); this.event = null; s.word = r;
+    const I = w.indoors, seen = { inside: !!I.H, here: I.H?.I.id ?? I.for?.I.id, mode: w.launch.root.visible ? 'boat' : w.driving ? 'car' : w.tour.mode === 'plane' ? 'air' : w.tour.mode || (w.walker.swimming ? 'swim' : 'foot'), x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out && !f.fled).length }, heard = this.heard?.length ? this.heard : [null]; let r; for (let i = 0; i < heard.length && r !== 'done' && r !== 'fail'; i++) r = tick(st, s, { ...seen, event: heard[i] }, i ? 0 : dt); this.event = null; s.word = r;
     if (r === 'fail') return this.fail(s.why || 'Out of time'); if (r === 'done') { if (st.crime) w.brawl.report('theft', me.x, me.z, st.crime, 80, 25); s.parkedAs = null; w.a.hap?.(); this.next(); }
   }
   /* which building a job means: the nearest of its kind to the spot, that you can go into and that suits the job. Wider and wider, and in the end any house will do. */
