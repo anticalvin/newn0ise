@@ -20,7 +20,7 @@ function marks(x,y,z,cell,r0,r1,dens){const qx=x/cell,qy=y/cell,qz=z/cell,bx=Mat
   for(let i=0;i<8;i++){const gx=bx+(i&1),gy=by+((i>>1)&1),gz=bz+(i>>2);if(h3(gx,gy,gz)>dens)continue;const a=h3(gx+91,gy,gz),b=h3(gx,gy+57,gz),c=h3(gx,gy,gz+33),j=h3(gx+7,gy+7,gz+7),r=r0+(r1-r0)*j*j,d=Math.hypot(qx-gx-.22-.56*a,qy-gy-.22-.56*b,qz-gz-.22-.56*c)*cell;k=Math.max(k,(1-ss(r*.55,r*1.3,d))*(.35+.65*b));}
   return k;}
 import {hairlineAt,STYLE_BY_ID,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
-import {lipMask,lipSD,freckleDensity,FACE_MM,MOUTH_Y} from './skinshade.js';
+import {lipMask,lipSD,freckleDensity,creaseShade,FACE_MM,MOUTH_Y} from './skinshade.js';
 
 /* separable box blur on an RGBA byte image (RGB only), running sums, edge clamped; r in texels, a few passes approximate a gaussian */
 function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32Array(N*N*3);for(let i=0,j=0;i<N*N;i++,j+=3){a[j]=src[i*4];a[j+1]=src[i*4+1];a[j+2]=src[i*4+2];}
@@ -131,7 +131,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     const on=(k)=>X[k]!=null&&X[k]!==0&&X[k]!==false;
     const fk=X.freckles||0,fcol=hexRGB(X.freckleColor||'#8a4a2a'),mk=X.moles||0,rd=X.redness||0,bl=X.blemish||0,vn=X.veins??.3,pg=X.pigment??.5,hairAmt=X.bodyHair||0,lipAmt=X.lips??.5,wr=X.wrinkles==null?'auto':X.wrinkles;
     const wrk=wr==='auto'?ss(32,72,ageY):wr;
-    const mu=X.makeup||{};
+    const mu=X.makeup||{};const life=H.skinLife?H.skinLife():[0,0];
     const bones={};const need=['spine03','spine04','upperarm01.L','upperarm02.L','lowerarm01.L','wrist.L','upperarm01.R','upperarm02.R','lowerarm01.R','wrist.R','upperleg01.L','lowerleg01.L','foot.L','upperleg01.R','lowerleg01.R','foot.R','neck01','neck03','spine05'];
     for(const n of need)bones[n]=bonePos(n);
     void mk;void R;const PU=H.portrait.uniforms,moleList=PU?PU.uMole.value.slice(0,PU.uMoleN.value):[];
@@ -200,6 +200,8 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
         const f=Math.abs(n3(px*70,py*70,pz*70)-.5),ridge=1-ss(.0,.045,f),fine=1-ss(0,.03,Math.abs(n3(px*130+9,py*130,pz*130)-.5));
         const k=(zone*.9+temple)*Math.max(ridge,fine*.6)*vn*(1-lum(r,g,b)/330*.0);
         if(k>0){r=lerp(r,r*.72,k*.5);g=lerp(g,g*.82+10,k*.5);b=lerp(b,b*.9+14,k*.5);}}
+      if(!live){const [age,sun]=life;if(age>.01){const k=creaseShade(c0,c1,c2,age,n3);r*=1-.40*k;g*=1-.55*k;b*=1-.58*k;}
+        if(sun>.01){const a2=Math.abs(c0),fr=ss(-.6,0,c2)*(c1>-2.4?1:0),e=(u,v)=>Math.exp(-u*u-v*v),m=n3(px*62,py*62,pz*62);let u=Math.max(e(a2/.3,(c1+.74)/.22)*fr,.9*e((a2-.74)/.38,(c1+.58)/.34)*fr,.95*e(a2/.8,(c1-.85)/.35)*fr,.5*fr)+.9*Math.exp(-((a2/.9)**2))*ss(-6.6,-4.6,c1)*(1-ss(-2.6,-1.9,c1));u=(c1<-6?.35*(.5+.8*m):Math.min(1,u)*(.55+.75*m))*sun*.55;r*=1-.02*u;g*=1-.32*u;b*=1-.38*u;}}
       /* wrinkles: forehead lines, crow's feet, nasolabial folds, neck rings, with age */
       if(wrk>.02){const fh=ss(.65,.85,q1)*(1-ss(1.2,1.4,q1))*(1-ss(.95,1.2,ax))*face;const lines=1-ss(0,.12,Math.abs(((q1*4.2+n3(px*30,py*30,pz*30)*.5)%1+1)%1-.5)*2-.0);
         const fk2=fh*lines*wrk*.14,crow=(1-ss(.08,.2,Math.abs(ax-1.45)))*ss(-.2,.3,q1)*(1-ss(.3,.5,q1))*.0;void crow;

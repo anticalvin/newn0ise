@@ -1,4 +1,5 @@
 import {PRINTS} from './prints.js';
+import {bakeCloth} from './clothbake.js';
 import {CHAINS,LENGTHS,PENDANTS} from './chain.js';
 import {createCinema,createSets} from './cinema.js';
 import {draftStore,editable} from './character-draft.js';
@@ -708,7 +709,7 @@ addEventListener('keydown',e=>{if(motion||replacingLook)return;if((e.ctrlKey||e.
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
 async function glb(neutral=true){await lookQueue;await H.groom().settled();save();exporting=true;preview.release();preview.clear();hairLiveOff();if(H.portrait.on){H.bakeFull=true;try{await H.skinLayers.bake();}finally{H.bakeFull=false;}}/* a file has no shader of ours: lips, freckles and beard shadow go into its picture */const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
-  try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
+  let undoCloth=()=>{};try{undoCloth=bakeCloth(THREE,['top','bottom','outer','suit'].map(k=>{const c=(H.S.mat||{})[k]||{};return {mesh:H.slotMesh(k),print:c.print,size:c.printSize,knit:c.fabric==='cable',color:(H.S[k]||{}).color};}));const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{undoCloth();exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
 let motion=null;
