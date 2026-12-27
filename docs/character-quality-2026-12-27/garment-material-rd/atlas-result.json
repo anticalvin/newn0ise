@@ -1,0 +1,626 @@
+{
+  "scope": "UV-covered alpha >= 0.5 native atlas samples at 512x512, texture RGB linear tint multiplication, no lighting or in-game render claim",
+  "results": {
+    "toigo_fisherman_sweater": {
+      "texture": "toigo_fisherman_sweater_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 168113,
+      "transparent_meta": false,
+      "median_rgb": [
+        146,
+        48,
+        48
+      ],
+      "p95_rgb": [
+        157,
+        55,
+        56
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            146,
+            48,
+            48
+          ],
+          "median_linear_luma": 0.085,
+          "p05_95_linear_luma": [
+            0.053,
+            0.101
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            136,
+            43,
+            40
+          ],
+          "median_linear_luma": 0.072,
+          "p05_95_linear_luma": [
+            0.045,
+            0.085
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            25,
+            13,
+            42
+          ],
+          "median_linear_luma": 0.007,
+          "p05_95_linear_luma": [
+            0.004,
+            0.008
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            75,
+            30,
+            21
+          ],
+          "median_linear_luma": 0.025,
+          "p05_95_linear_luma": [
+            0.015,
+            0.029
+          ]
+        }
+      }
+    },
+    "elvs_male_shirt_untucked_bd1": {
+      "texture": "elvs_male_shirt_untucked_bd1_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 100146,
+      "transparent_meta": false,
+      "median_rgb": [
+        31,
+        31,
+        31
+      ],
+      "p95_rgb": [
+        31,
+        31,
+        31
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            31,
+            31,
+            31
+          ],
+          "median_linear_luma": 0.014,
+          "p05_95_linear_luma": [
+            0.014,
+            0.014
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            28,
+            27,
+            25
+          ],
+          "median_linear_luma": 0.011,
+          "p05_95_linear_luma": [
+            0.011,
+            0.011
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            2,
+            6,
+            27
+          ],
+          "median_linear_luma": 0.002,
+          "p05_95_linear_luma": [
+            0.002,
+            0.002
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            11,
+            18,
+            11
+          ],
+          "median_linear_luma": 0.005,
+          "p05_95_linear_luma": [
+            0.005,
+            0.005
+          ]
+        }
+      }
+    },
+    "namuhekam_male_polo_shirt": {
+      "texture": "namuhekam_male_polo_shirt_d.jpg",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 159645,
+      "transparent_meta": false,
+      "median_rgb": [
+        146,
+        146,
+        146
+      ],
+      "p95_rgb": [
+        147,
+        147,
+        147
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            146,
+            146,
+            146
+          ],
+          "median_linear_luma": 0.287,
+          "p05_95_linear_luma": [
+            0.283,
+            0.292
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            136,
+            133,
+            126
+          ],
+          "median_linear_luma": 0.235,
+          "p05_95_linear_luma": [
+            0.231,
+            0.238
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            25,
+            56,
+            131
+          ],
+          "median_linear_luma": 0.047,
+          "p05_95_linear_luma": [
+            0.046,
+            0.048
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            75,
+            98,
+            76
+          ],
+          "median_linear_luma": 0.108,
+          "p05_95_linear_luma": [
+            0.107,
+            0.11
+          ]
+        }
+      }
+    },
+    "elvs_hooded_sweat_jacket1": {
+      "texture": "elvs_hooded_sweat_jacket1_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 130238,
+      "transparent_meta": false,
+      "median_rgb": [
+        1,
+        0,
+        16
+      ],
+      "p95_rgb": [
+        2,
+        2,
+        33
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            1,
+            0,
+            16
+          ],
+          "median_linear_luma": 0.001,
+          "p05_95_linear_luma": [
+            0.0,
+            0.001
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            1,
+            0,
+            12
+          ],
+          "median_linear_luma": 0.0,
+          "p05_95_linear_luma": [
+            0.0,
+            0.001
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            0,
+            0,
+            13
+          ],
+          "median_linear_luma": 0.0,
+          "p05_95_linear_luma": [
+            0.0,
+            0.001
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            0,
+            0,
+            4
+          ],
+          "median_linear_luma": 0.0,
+          "p05_95_linear_luma": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "toigo_long_full_skirt": {
+      "texture": "toigo_long_full_skirt_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 186703,
+      "transparent_meta": false,
+      "median_rgb": [
+        64,
+        75,
+        74
+      ],
+      "p95_rgb": [
+        138,
+        144,
+        143
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            64,
+            75,
+            74
+          ],
+          "median_linear_luma": 0.066,
+          "p05_95_linear_luma": [
+            0.01,
+            0.27
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            59,
+            68,
+            63
+          ],
+          "median_linear_luma": 0.054,
+          "p05_95_linear_luma": [
+            0.008,
+            0.22
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            6,
+            25,
+            65
+          ],
+          "median_linear_luma": 0.011,
+          "p05_95_linear_luma": [
+            0.002,
+            0.045
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            29,
+            49,
+            36
+          ],
+          "median_linear_luma": 0.025,
+          "p05_95_linear_luma": [
+            0.004,
+            0.103
+          ]
+        }
+      }
+    },
+    "toigo_tiered_skirt": {
+      "texture": "toigo_tiered_skirt_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 167047,
+      "transparent_meta": false,
+      "median_rgb": [
+        209,
+        114,
+        200
+      ],
+      "p95_rgb": [
+        249,
+        235,
+        247
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            209,
+            114,
+            200
+          ],
+          "median_linear_luma": 0.298,
+          "p05_95_linear_luma": [
+            0.028,
+            0.86
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            195,
+            104,
+            173
+          ],
+          "median_linear_luma": 0.244,
+          "p05_95_linear_luma": [
+            0.023,
+            0.703
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            41,
+            42,
+            179
+          ],
+          "median_linear_luma": 0.054,
+          "p05_95_linear_luma": [
+            0.005,
+            0.141
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            110,
+            76,
+            107
+          ],
+          "median_linear_luma": 0.095,
+          "p05_95_linear_luma": [
+            0.008,
+            0.32
+          ]
+        }
+      }
+    },
+    "elvs_jeans_straight_leg": {
+      "texture": "elvs_jeans_straight_leg_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 144512,
+      "transparent_meta": false,
+      "median_rgb": [
+        36,
+        36,
+        49
+      ],
+      "p95_rgb": [
+        41,
+        41,
+        55
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            36,
+            36,
+            49
+          ],
+          "median_linear_luma": 0.019,
+          "p05_95_linear_luma": [
+            0.014,
+            0.023
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            33,
+            32,
+            41
+          ],
+          "median_linear_luma": 0.015,
+          "p05_95_linear_luma": [
+            0.011,
+            0.019
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            2,
+            8,
+            43
+          ],
+          "median_linear_luma": 0.004,
+          "p05_95_linear_luma": [
+            0.003,
+            0.004
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            14,
+            21,
+            22
+          ],
+          "median_linear_luma": 0.007,
+          "p05_95_linear_luma": [
+            0.005,
+            0.009
+          ]
+        }
+      }
+    },
+    "toigo_female_double-breasted_suit": {
+      "texture": "toigo_female_double-breasted_suit_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 152129,
+      "transparent_meta": false,
+      "median_rgb": [
+        71,
+        67,
+        72
+      ],
+      "p95_rgb": [
+        82,
+        72,
+        78
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            71,
+            67,
+            72
+          ],
+          "median_linear_luma": 0.058,
+          "p05_95_linear_luma": [
+            0.051,
+            0.067
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            66,
+            60,
+            61
+          ],
+          "median_linear_luma": 0.047,
+          "p05_95_linear_luma": [
+            0.042,
+            0.055
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            7,
+            22,
+            64
+          ],
+          "median_linear_luma": 0.01,
+          "p05_95_linear_luma": [
+            0.009,
+            0.011
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            33,
+            43,
+            35
+          ],
+          "median_linear_luma": 0.022,
+          "p05_95_linear_luma": [
+            0.019,
+            0.025
+          ]
+        }
+      }
+    },
+    "elvs_male_logo_tshirt1": {
+      "texture": "elvs_male_logo_tshirt1_d.webp",
+      "original_size": [
+        1024,
+        1024
+      ],
+      "UV_covered_opaque_texels_n": 152122,
+      "transparent_meta": false,
+      "median_rgb": [
+        22,
+        21,
+        19
+      ],
+      "p95_rgb": [
+        30,
+        28,
+        27
+      ],
+      "tint_results": {
+        "white": {
+          "median_rgb": [
+            22,
+            21,
+            19
+          ],
+          "median_linear_luma": 0.008,
+          "p05_95_linear_luma": [
+            0.001,
+            0.012
+          ]
+        },
+        "cream": {
+          "median_rgb": [
+            20,
+            18,
+            15
+          ],
+          "median_linear_luma": 0.006,
+          "p05_95_linear_luma": [
+            0.0,
+            0.01
+          ]
+        },
+        "royal_blue": {
+          "median_rgb": [
+            1,
+            3,
+            16
+          ],
+          "median_linear_luma": 0.001,
+          "p05_95_linear_luma": [
+            0.0,
+            0.002
+          ]
+        },
+        "sage": {
+          "median_rgb": [
+            6,
+            11,
+            5
+          ],
+          "median_linear_luma": 0.003,
+          "p05_95_linear_luma": [
+            0.0,
+            0.005
+          ]
+        }
+      }
+    }
+  }
+}
