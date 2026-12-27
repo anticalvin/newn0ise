@@ -685,7 +685,7 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 
 | System | File | What it does |
 |---|---|---|
-| Crossings | `crossings.js`, `roads.js` | Every meeting of streets is one surface: tar, round corners, pavement and kerb come from one outline, instead of patches laid over the ends of strips. `tools/world/crossing_audit.mjs` measures it from the drawn triangles: over 4,589 crossings in 12 squares each of Cape Town, Johannesburg and Durban, 6 still have a small hole (all Cape Town) and none has kerb lying on the tar |
+| Crossings | `junctions.js`, `roads.js` | Every meeting of streets is one surface: tar, round corners, pavement and kerb come from one outline, instead of patches laid over the ends of strips. `tools/world/crossing_audit.mjs` measures it from the drawn triangles: over 4,589 crossings in 12 squares each of Cape Town, Johannesburg and Durban, 6 still have a small hole (all Cape Town) and none has kerb lying on the tar |
 | Roads at the edge of a square | `terrain.js` | Ground a few hundred metres off stood over the road along the side of each square. `tools/world/road_cover.mjs`: from 7 to 10% of those metres buried to under 0.3% |
 | Streets on a bend | `roads.js` | A street keeps its width through a bend instead of narrowing |
 | Talking | `folk.js` | E (□) greets anybody in the street. Then 1, 2, 3 (D-pad left, up, right): ask, be nice, wind them up. What they say depends on who they are, the hour, the rain and what people think of you. Some know where something is and mark it on the map. Some hit back. With a gun up, hold E to take their money |
@@ -693,7 +693,9 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 | Aiming on a controller | `aim.js` `pad()`, `snapTo()` | Raising the gun turns to whoever is nearly under it. The stick is finer in the middle and slower over somebody |
 | Behind the wheel | `drivecam.js`, `vehicle.js` | The view moves with the car, takes bumps out and leaves hills in, looks into a bend and along a slide, and waits after you look round. The stick steers gently in the middle |
 | One owner for a button | `src/core/geo-pad.mjs` `owner()` | What you hold when a menu opens is let go, and does nothing afterwards until pressed again. Confirm presses what is picked. Sliders and lists move with left and right. In the wheel, up and down on the D-pad reach every slot |
+| Round, not into | `skirt.js` | Police, crews and guards on foot go round a car, a bench or a stall in their way. Before, an officer could stand pushing against a parked car and never reach you |
+| Lights | `stops.js`, `src/core/city/signals.js` | At every set of lights people get a painted way across each arm, and cars wait behind the line instead of on it |
 | Nothing lost | `life.js` | A job hears every event of a moment, not only the last |
 | One scene at a time | `happens.js`, `incidents.js` | Trouble does not start on top of a street scene close to you, or the other way round |
 
-Rules are covered by node tests (`crossings-test`, `folk-test`, `threat-test`, `drivecam-test`, `geo-pad-test`). A real controller has not been used.
+Rules are covered by node tests (`junctions-test`, `folk-test`, `threat-test`, `drivecam-test`, `geo-pad-test`). A real controller has not been used.

@@ -139,6 +139,7 @@ export class Combat {
           a.brain.update(thinkDt, P);
           a.social?.update(thinkDt, P);
           }
+          this.path?.(a, thinkDt);   // the world can bend a direction round what stands in it
         }
       } else if (a.brain && !controlled) {
         a.intent.mx = a.intent.mz = 0;

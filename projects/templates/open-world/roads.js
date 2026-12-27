@@ -1,7 +1,7 @@
 // Road graph + procedural road meshes from OSM centrelines. The graph is vertex level: every OSM vertex is a node, keyed by its exact decimetre position,
 // so tile pieces cut at a tile edge share their end node and the network is continuous across tiles. Lane layouts are inferred unless OSM maps them.
 import * as THREE from 'three';
-import { crossings, zones, layCrossings } from './crossings.js';
+import { crossings, zones, layCrossings } from './junctions.js';
 
 export const CLASSES = {
   motorway: { w: 14, speed: 30, col: 0x38393b, car: 1 }, trunk: { w: 12, speed: 24, col: 0x3a3b3d, car: 1 }, primary: { w: 11, speed: 19, col: 0x3c3d3f, car: 1 },
@@ -368,7 +368,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, r); } }
   return out;
 }
-/* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). What is laid there is in crossings.js. */
+/* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). What is laid there is in junctions.js. */
 export function junctionNodes(tile) {
   const m = new Map();
   for (const r of tile.roads) {

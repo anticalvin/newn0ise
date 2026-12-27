@@ -64,7 +64,7 @@ export function clipLine(p, o, n, x0, z0, s = S) {
   return runs.filter(r => r.length > 3);
 }
 
-/* the ends of roads just outside a square, so a crossing at its edge knows every street that meets there (crossings.js). lines: whole ways in frame metres; gives { id, c, p } in the square's own decimetres */
+/* the ends of roads just outside a square, so a crossing at its edge knows every street that meets there (junctions.js). lines: whole ways in frame metres; gives { id, c, p } in the square's own decimetres */
 export function beyond(lines, ox, oz, m = 45) {
   const out = []; for (const w of lines) { if (!w.car || w.tunnel) continue; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; for (const q of clipLine(w.p, 0, w.p.length / 2, ox + a * S, oz + b * S)) { const p = [...q].map((v, i) => v + (i % 2 ? b : a) * S * 10); let near = false; for (let i = 0; i < p.length && !near; i += 2) near = p[i] > -m * 10 && p[i] < (S + m) * 10 && p[i + 1] > -m * 10 && p[i + 1] < (S + m) * 10; if (!near) continue; const r = { id: w.id, c: w.c, p }; if (w.one) r.oneway = 'yes'; if (w.lanes) r.lanes = String(w.lanes); if (w.bridge) r.bridge = 'yes'; if (w.dirt) { r.dirt = true; r.sidewalk = 'no'; } out.push(r); } } } return out;
 }
