@@ -65466,9 +65466,681 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "341-vuka-community-league",
+      "file": "packs/341-vuka-community-league.zip",
+      "source": "341-vuka-community-league.zip",
+      "description": "Gauteng community football clubhouse, league field and spectator edge art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3486501,
+      "sha256": "b5748d24e409d97a044b8fb9f17df0a48fbd1fdf07b26bd81173ffb6041dfd0f",
+      "files": 88,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/01-striped-community-pitch.glb",
+          "sha256": "12d4a8c713eec8e39e5c4dcd133c533a9932eb53b3a3a21376f9a8887fd312ad",
+          "bytes": 87984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-goal-and-net-visual.glb",
+          "sha256": "0bd0127820ced96ab8f67d755777fd019eaeb18f1ae47ea8d9c24358ec3a31bb",
+          "bytes": 113424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-three-tier-shade-stand.glb",
+          "sha256": "5ad7bd69cc6de0577854fc62e01a8260a7655f5325581ea5835e83d075f1e2fe",
+          "bytes": 1183508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-team-shelter.glb",
+          "sha256": "7a9ef5db010c69abb859ba4f345e2c25a14875e25cbb900dace65bf5d413ef3b",
+          "bytes": 14716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-folded-kit-and-ball-shelf.glb",
+          "sha256": "52f862df7a204f7428bb99024301de457ed71b03c6dc3cf176742b944e889aca",
+          "bytes": 259928,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-boot-pairs-visual.glb",
+          "sha256": "d8da1fcef1bb49c79a47ce613b4edf3e6524bb40a720ce326773c143fedaa5e7",
+          "bytes": 905356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-registration-table.glb",
+          "sha256": "f55addb6691200ff544fa1d76824123b7f91b74fa55a0f8bfacf5c9eae2da8bd",
+          "bytes": 46056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-club-chair.glb",
+          "sha256": "d6884904254da67f4575bc1aadf35250d639c60ddf60371e6c3220328f328f8b",
+          "bytes": 77200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-reception-counter.glb",
+          "sha256": "387df3ab1296c4787fa2b824202cdd1fa5857976994194a421b87c80d9bf7319",
+          "bytes": 44848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-trophy-shelf.glb",
+          "sha256": "c05c5b8a4e192dd0c5dd5430bd4f0aeef08343ac959664c46bcb55136e403b3c",
+          "bytes": 85616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-vuka-fc-sign.glb",
+          "sha256": "703ff7db9fba32569b7dfdd95232529594ff07ae9e4b45272e14d02aca03a23b",
+          "bytes": 93596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-marker-cone-cluster.glb",
+          "sha256": "8156ff6e3c804ae2e53cf01c021281cdf0a282bf5f2409b37559b801002b0129",
+          "bytes": 66852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-vuka-clubhouse-exterior.glb",
+          "sha256": "1b3a6a9b69838154dbaaf6dd7a077b2489ef59272b015650345d321dea4e9cf8",
+          "bytes": 167772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-vuka-furnished-clubhouse.glb",
+          "sha256": "4c29d6f744f43a4f73a11eccf4f693229dcd426e87fb0e437e2f42c9e7eec864",
+          "bytes": 1590612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-vuka-matchday-ground.glb",
+          "sha256": "9b9dccecd29b0e17b953046588e20b105959746a7d91fbb4686aa468f695b06c",
+          "bytes": 1868708,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "342-willow-end-cricket",
+      "file": "packs/342-willow-end-cricket.zip",
+      "source": "342-willow-end-cricket.zip",
+      "description": "Regional cricket club pavilion, field edge and public viewing art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4321893,
+      "sha256": "dabb34f217d83db3a85785720723ba8c1b222ca41274ffe28a744186135c8037",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-willow-end-pavilion.glb",
+          "sha256": "8ee96bef8ba254574656d38a6f16b6d57a15b8f83f73fb587b6f4a871f682c76",
+          "bytes": 775776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-willow-end-clubhouse-cutaway.glb",
+          "sha256": "99393cab91e1e5774e1a4e069d19c53020afad263382bf49553a4c4ecfb83584",
+          "bytes": 1408824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-willow-end-public-field-edge.glb",
+          "sha256": "7281544af6e1725150dbe215f8b56e1a81a7b9e7a917d19f2b6fb0e507584e38",
+          "bytes": 2372296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-match-day-tea-room-cutaway.glb",
+          "sha256": "cd1906db1f1122edbaeeaf7a152b2da83170171fd308ca9dc8a000de21d2c16f",
+          "bytes": 685556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-covered-terrace-seating.glb",
+          "sha256": "22221aeb907b7f81b6d56a44157a6c9da79b60808297613ca6ff5cb3c48e4daa",
+          "bytes": 881548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-terrace-seating.glb",
+          "sha256": "6f3a27debde02e11ab2e1dcf275a11dbde112c1dd87532170f34a01722ccba24",
+          "bytes": 858784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-club-tea-counter.glb",
+          "sha256": "59aae47202cfd773a07a7cb638220a86b4b3952b5033b6cad382f503d6efe3e6",
+          "bytes": 64280,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-club-trophy-cabinet.glb",
+          "sha256": "e84e1b70274095e0bc5aedaa22b701d6f8fcdcab2e3ca7cbe31a30be2c8b2555",
+          "bytes": 149224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-picnic-table.glb",
+          "sha256": "47c3896092ce1c911e62c16b57dc85fb852b86d1fffcbd3dcf007d965ae0833a",
+          "bytes": 189444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-club-bench.glb",
+          "sha256": "eef943039a6e200874a8629946075de3fa196683ac147edfeb2e417f4cf91164",
+          "bytes": 152784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-cafe-table-seats.glb",
+          "sha256": "f190ed92429308516217101b70252441d6a5d61b5025826aeaae3c50ce23410c",
+          "bytes": 165432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-cricket-scoreboard.glb",
+          "sha256": "d97f0b1c8c5595b2d1a7dc81563a1e09eaf3ae0c111e27f664699f558db15a70",
+          "bytes": 197468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-brick-garden-planter.glb",
+          "sha256": "a3fb64975fac389a7d1c6791e5198d625734b450aa9dce7f20f1ead4616e28e3",
+          "bytes": 75252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-club-kit-rack.glb",
+          "sha256": "60851ece25e9154ab914e98afea2988c7fa428de7861508ced7f0414f671b767",
+          "bytes": 375720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-fixtures-notice-board.glb",
+          "sha256": "7f36d425f01fac58b319b6df7e2f901edf14f6dc52a39aec1a10ae46568d6997",
+          "bytes": 26308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-decorative-pitch-strip.glb",
+          "sha256": "23c4a3900a94cb65ca7509e654867665d6199e0467b7c8cc4f48b1ffba143ee0",
+          "bytes": 25248,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "343-open-court-commons",
+      "file": "packs/343-open-court-commons.zip",
+      "source": "343-open-court-commons.zip",
+      "description": "Cape outdoor multi-court park, street approaches and recreation modules",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3120571,
+      "sha256": "9a4ade1b699e7fa302a76386a69f6246ae66ee27e4afa67cd346175e633b3ce9",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-open-court-basketball-surface.glb",
+          "sha256": "a1001938909cf569cf6b6fa40b19e4620216a0c76680ac95fe7b1e397f123149",
+          "bytes": 309376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-open-court-netball-surface.glb",
+          "sha256": "5186848421aab38bfb95dc8c9c7e8104db1bed93eeb5d0b58a576cb1d9729f73",
+          "bytes": 201336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-open-court-halfcourt-surface.glb",
+          "sha256": "d47f9c6ace119fca81ec68f5ed840765ca75c13ef6858c1db7179af320fcf406",
+          "bytes": 112408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-outdoor-basketball-fixture.glb",
+          "sha256": "db84523737f97052072efde9f8f1f79588f52defc19099baec4e4b559c6e6036",
+          "bytes": 192068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-outdoor-netball-fixture.glb",
+          "sha256": "7816ac8849ed6f509a47a1c1076b40417baf95a86974c2be9cb6cbd161d9cebc",
+          "bytes": 59092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-louvred-shade-pavilion.glb",
+          "sha256": "f274643dc89cad92d9380243e51c0255f00e58ca6cc2aa7fc2855ea31cdf647f",
+          "bytes": 331616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-public-slatted-bench.glb",
+          "sha256": "013a65d45eca83eca61d647c3d837c8c2357282d33e2a77aa32b46531e9f2382",
+          "bytes": 290804,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-round-community-picnic.glb",
+          "sha256": "84e4f8312b8ddcd7fdafc9be83bded66a07e3ac853893b924b0e13406b9ad784",
+          "bytes": 16404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-treed-planter-edge.glb",
+          "sha256": "4561c681500cd30c6aceb1ee00f622a4fb8b744833c8de2bdb833a2a26c0ae76",
+          "bytes": 72160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-drinking-fountain-scenic.glb",
+          "sha256": "119bbc8c4efa1fd938520d6e1838694db4a041dfeb43a7d9812e1471fbb4f11f",
+          "bytes": 74848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-cycle-rack-visual.glb",
+          "sha256": "06a913ebee5b4c97d6c42b759d5509d80bce438b85385c9cb820ddf4bc186d8b",
+          "bytes": 77664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-permeable-court-boundary.glb",
+          "sha256": "59f69d21bca420e199985a9e8c6ef0143691eef6caf5dedc17edd35525fcb114",
+          "bytes": 50648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-cylindrical-park-waste-bin.glb",
+          "sha256": "31448015fee7e8b2aa4792170fd1be8ab0dd8fd6659583ec4107172ea1114d57",
+          "bytes": 26088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-community-notice-board.glb",
+          "sha256": "0ad92f62d3571ed471929d37607c49683de9f99990859633a078686dd5b86d0a",
+          "bytes": 47660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-dual-court-light.glb",
+          "sha256": "bb690477d0c8e53b6536f0675d77bd948f367563ae5463b90534b866b58b473c",
+          "bytes": 81884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-twin-court-community-park.glb",
+          "sha256": "933772b1d9e0324ec479b0188d7dcb21af9785fc29d547a194e964b2db8a3149",
+          "bytes": 3646180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-neighbourhood-halfcourt-square.glb",
+          "sha256": "6db5b932aab6966e3c8b5eae03c8c44ac2f8883e133020a58fa48dbc01920964",
+          "bytes": 1380576,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "344-vital-stop-fitness",
+      "file": "packs/344-vital-stop-fitness.zip",
+      "source": "344-vital-stop-fitness.zip",
+      "description": "Modern community fitness centre and furnished recreation hall art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3188052,
+      "sha256": "4daede6e4cdd2888d0d5f35e8fbacf353e8f55155bbb066fc1378be2aa39d01c",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-treadmill-scenic.glb",
+          "sha256": "7aa3e08bd5761fe75078b22ef6a04c3c2e4bd89ce554efe8daa4a6c0582bb84f",
+          "bytes": 185972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-exercise-cycle-scenic.glb",
+          "sha256": "c4368b6a88adf90e8b5c88cbafc0d9658462bfcd7c8b60522b6444936afcb9b9",
+          "bytes": 154344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-rower-scenic.glb",
+          "sha256": "cd259934f43c236a7bd9d1f099fe8a7328f8d6c308b21ae78c73c344c518dc9c",
+          "bytes": 118036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-dumbbell-display-rack.glb",
+          "sha256": "f8e1c3c6ebcce19f1c6d6b6ba92181ec7ec4ff32a8897001d23da1c948d83e6f",
+          "bytes": 83168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-padded-fitness-bench.glb",
+          "sha256": "0d86c7cc736d2694528e9b0b6b08748d414c0f9d461f2268835f9ea1c4b0978d",
+          "bytes": 43204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-exercise-floor-mat.glb",
+          "sha256": "70cf5b7491fc976b57a23a7c947afc39466a853958fb17e6398c18639abed883",
+          "bytes": 38944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-soft-ball-storage.glb",
+          "sha256": "c71daac07abeac3b97cf5227ddeb549fdc7ad90683b37a5167a1d37bd405c0e3",
+          "bytes": 45356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-locker-bank.glb",
+          "sha256": "3d00b3c277990846e5b3a48d3040aee925c7aea3fdf43e4684dff9200f271447",
+          "bytes": 365864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-reception-counter.glb",
+          "sha256": "063627de218b4922c9ec98162ceb498d4cc025e818f3acdd8c5068f6194e377e",
+          "bytes": 125788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-hydration-corner.glb",
+          "sha256": "539a74a9456565910552cd6f6faa5818a7ccd3141970a7d2d4a762a2e1f04ffc",
+          "bytes": 139368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-waiting-sofa.glb",
+          "sha256": "ee8b2cc4871b82327d49dec6feff5d067695e100862e6085b849b614ce919283",
+          "bytes": 178384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-community-notice-board.glb",
+          "sha256": "2d2bd1c6a27edf20c96bb0c5b0ed881a7121855136ea4c98805a6443db20f37d",
+          "bytes": 53400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-potted-leaf.glb",
+          "sha256": "c25c74ed3e77264eacb287c990014e03c7e14fc0cf2801895442bf60a588d244",
+          "bytes": 17144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-vital-stop-exterior.glb",
+          "sha256": "8fa0bba99b406e285346981c57a135a80f9b3e1baa561544737b532dcfcfdd55",
+          "bytes": 230472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-mixed-fitness-hall-cutaway.glb",
+          "sha256": "742266930354696b230364904c798f8227968ba6706fe09b8c09be250f1e7b80",
+          "bytes": 1479128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-front-reception-cutaway.glb",
+          "sha256": "daabce5d297254b51b78e54c171f71819f6be648f24a8723bec9185fb7433ead",
+          "bytes": 481004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-cubby-change-room-cutaway.glb",
+          "sha256": "36a276f39b5d0c0965d1414045b5632f81d7d80056efdb39cc69a5a131edd0df",
+          "bytes": 836868,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "345-sideways-park",
+      "file": "packs/345-sideways-park.zip",
+      "source": "345-sideways-park.zip",
+      "description": "Cape urban skate and BMX park, public arrival and terrain-aware scenic obstacles",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2794410,
+      "sha256": "c2a8dd63a056f02c48c0c19c1fd7a98e438f0725c7fc92cac2014bc71b29c7e4",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-arched-quarter-transition.glb",
+          "sha256": "bca28f86e541e8769025c18924b1fa1083f390ac459e8b85784b62afcdf137ae",
+          "bytes": 7456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-long-sine-wave.glb",
+          "sha256": "8569596fc0b25215a43c419fce581e1f26843a431a12195d672a3a2e56806760",
+          "bytes": 7424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-banked-platform.glb",
+          "sha256": "98c8c4b3530160c2790fca907956669196f06e883ac9653f0af7ed20047abfe4",
+          "bytes": 7432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-tabletop-profile.glb",
+          "sha256": "5d78aa00685088275d9b7223e5f5fd28a6121cc2f260ded7dfed13fd6081c360",
+          "bytes": 7408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-coloured-concrete-ledge.glb",
+          "sha256": "53e24389b783b7cd33872776ffda53df67a6748a781857a0c68cb5bfe71d27ba",
+          "bytes": 71740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-static-round-rail.glb",
+          "sha256": "c3aac23fe90b18a0973d267144f19ff8371b1c69f31f06c1463a602fadc4a418",
+          "bytes": 12116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-cast-wood-public-seat.glb",
+          "sha256": "f8c4466ca6cec41a0207c6648269252938ab9c98c55dfdc98da912cf886813e0",
+          "bytes": 249620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-slatted-shade-rest-shelter.glb",
+          "sha256": "8e5679348f430c5cef86f27a61356fa02636d3a58db6474e295d750695ffbbc0",
+          "bytes": 277776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-fynbos-planter.glb",
+          "sha256": "6b56e9a8eb46bfdbc16a8016292d6c15fdf461c51e3e8088c2eeaa3c2ab0be56",
+          "bytes": 131132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-park-entrance-sign.glb",
+          "sha256": "8d69857e53d837244a6cedf823807d913ca09116ce044b078e4a120b8437c6aa",
+          "bytes": 212880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-fluted-street-bin.glb",
+          "sha256": "1f181dd2b8c62d574ab640898c025558f08d549e66737811b1bc57648263018a",
+          "bytes": 32836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-community-cycle-rack.glb",
+          "sha256": "2e5e829ebf06dee9b244cde5a75d59cb996dd60cce2b849a004dfa3fdc4ca690",
+          "bytes": 31096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-abstract-mosaic-wall.glb",
+          "sha256": "df6f54f783aab52dfd0355e6241d5707a020122265f4d5847b6310b88447ab6d",
+          "bytes": 20720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-brick-paver-approach.glb",
+          "sha256": "5d7479464975cd3ab226edeed62cda99bb524a666035e10fa8ed2e52aac6ac50",
+          "bytes": 91676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-sideways-urban-plaza.glb",
+          "sha256": "11f485aa1738dfdff35935021499843c8ff14ab6a4b437dd1be8354f25b87f31",
+          "bytes": 2288588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-sideways-wave-garden.glb",
+          "sha256": "5aba5f125929a7558689428e60ad4b62412be72431fe55435cd5acc2029df1fc",
+          "bytes": 2288652,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "346-tideline-club",
+      "file": "packs/346-tideline-club.zip",
+      "source": "346-tideline-club.zip",
+      "description": "Indian Ocean coastal outdoor recreation and public social venue art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7665726,
+      "sha256": "91400c73fba2478d7c41e5b10253924ed715ac28869749edc823dd8d46ada5cd",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-tideline-volleyball-court.glb",
+          "sha256": "fac9b85ccf1e9ba5e7b9ef90ab4868bcb4fec8eca32dfdf2519081d72675c912",
+          "bytes": 912472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-court-net-scenic.glb",
+          "sha256": "607d04ceba9eb6606dd23058155cd0ffec6ad9bb903fda02b784cdbee8acec4c",
+          "bytes": 87776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-salt-timber-bench.glb",
+          "sha256": "1a11c3f130d19ff1e03f68a451f1b8694b07b8a17ec56f8672baf529ee8e3508",
+          "bytes": 323824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-picnic-set.glb",
+          "sha256": "bd473921c75c3845d051e20a6aefa77ec33595b25554909b393dbed03c34e092",
+          "bytes": 361840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-dune-grass-planter.glb",
+          "sha256": "ad407bfc6169c46ea0677c76bcd9142b35f0c304189d754cc8301c4338b8ba53",
+          "bytes": 1034544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-palm-courtyard-planter.glb",
+          "sha256": "9b5ed0836ea341c95d26082b1087686726cf8b8d19bef9bc788dedaf3e5b6593",
+          "bytes": 371568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-veranda-louver.glb",
+          "sha256": "0f0c0f562b355e9515e223638fe6a2ac239f32e1e14bd161f2384d05a375e619",
+          "bytes": 27368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-rinse-station-scenic.glb",
+          "sha256": "87253e13d384042c44e3699b01307066e21775486be219ebab0e4104dab8b854",
+          "bytes": 53316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-striped-umbrella.glb",
+          "sha256": "e6cea290c867a011681acd9844864ed886b8d66e894963afbde1ec9531d1dc6d",
+          "bytes": 294468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-beach-towel-stock.glb",
+          "sha256": "d9537f04e7bb07046bc052cbcbb09b79d6299c0a8e6a645be3530d5f3e3bce2a",
+          "bytes": 542072,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-coastal-club-lockers.glb",
+          "sha256": "bc7391891c39408b8da430a88e7afddaf263dbc0ffa85de6a165fbb3338adb14",
+          "bytes": 941452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-refreshments-counter.glb",
+          "sha256": "efa8f2c567dee24d86c673ea4c02ed8f473da900eba53e1f7b83363a2d63bfc1",
+          "bytes": 167224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-court-wayfinding-binset.glb",
+          "sha256": "2285ce5a7708f0ec85a02274a34f4175d609087d1bda5f31ee8686a34a7b7519",
+          "bytes": 401812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-tideline-club-exterior.glb",
+          "sha256": "d9646cd172eef67fea8575f51340cbe3b0402e13586ee5a974dd0c6b5ac7d032",
+          "bytes": 523152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-tideline-club-cutaway.glb",
+          "sha256": "d3b85c130f7620cf5525b51dd07912edc5dad7da09e8952e94b5763a47a19f21",
+          "bytes": 2547828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-tideline-community-promenade.glb",
+          "sha256": "2f0ea16be75407cb399fae14335584befd21aa1101d9868139060ba7f0cf9d00",
+          "bytes": 7678920,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9817,
+  "glbTotal": 9914,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
