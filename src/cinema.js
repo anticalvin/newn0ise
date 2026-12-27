@@ -10,7 +10,7 @@ float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}
 /* one layer of lamps thrown out of focus: even discs with a slightly brighter edge. n lamps round the circle, so the ring closes */
 vec3 lamps(vec2 a,float n,float sz,float dens,float seed,float lo,float hi,vec3 c1,vec3 c2,vec3 c3){vec2 q=vec2(a.x*n/6.2831853,a.y*n/6.2831853),i=floor(q);vec3 s=vec3(0.);
  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=i+vec2(float(x),float(y)),w=vec2(mod(g.x,n),g.y)+seed;float r=h1(w);if(r>dens)continue;vec2 o=vec2(h1(w+3.1),h1(w+9.7));float yy=(g.y+o.y)*6.2831853/n;if(yy<lo||yy>hi)continue;
-  float R=sz*(.55+.6*h1(w+5.)),d=length(q-g-o);float k=(1.-smoothstep(R*.8,R,d))*(.75+.5*smoothstep(R*.4,R*.9,d)),c=h1(w+1.7);s+=k*(c<.45?c1:c<.8?c2:c3)*(.35+1.1*h1(w+8.));}
+  float R=sz*(.55+.6*h1(w+5.)),d=length(q-g-o);float k=(1.-smoothstep(R*.72,R,d))*(.75+.5*smoothstep(R*.4,R*.9,d)),c=h1(w+1.7);s+=k*(c<.45?c1:c<.8?c2:c3)*(.35+1.1*h1(w+8.));}
  return s;}
 void main(){vec3 d=normalize(vD);vec2 a=vec2(atan(d.x,-d.z)+3.14159265,asin(clamp(d.y,-1.,1.)));float y=a.y,sd=max(dot(d,normalize(uSun)),0.);vec3 c;
  vec2 n=vec2(cos(a.x),sin(a.x));
