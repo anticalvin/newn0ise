@@ -113,13 +113,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(cur()));}catch(e){}p
 /* the character you are editing is the one Core and FIRST LIGHT use, unless you turn that off. It is only published when it passes the rig check, so a broken look never reaches the game. */
 const AUTO='n0.core.autouse';let pubT=0;
 const autoOn=()=>localStorage.getItem(AUTO)!=='0';
-function publishCore(){if(!autoOn()||!H)return;clearTimeout(pubT);pubT=setTimeout(()=>{try{const v=H.validate();if(!v.ok)return;localStorage.setItem('n0.core.character',JSON.stringify(H.exportCharacter()));}catch(e){}},900);}
+function publishCore(){if(!autoOn()||!H)return;clearTimeout(pubT);pubT=setTimeout(()=>{try{if(replacingLook)return;const v=H.validate();if(!v.ok)return;localStorage.setItem('n0.core.character',JSON.stringify(H.exportCharacter()));}catch(e){}},900);}
 /* ---- undo / redo of the whole editable state ---- */
 const U={u:[],r:[],pend:false,hold:false};
 function touch(){if(U.pend)return;U.pend=true;U.u.push(JSON.stringify(cur()));if(U.u.length>60)U.u.shift();U.r.length=0;if(!U.hold)setTimeout(()=>U.pend=false,700);}
 /* a gesture (drag, key press, typed value) is exactly one undo step, however long it lasts */
 const edit={begin(){U.hold=true;U.pend=false;touch();},end(){U.hold=false;U.pend=false;}};
-async function restore(js){const wasOn=FS&&FS.on,sv=wasOn?FS.state.saved:null,o=JSON.parse(js);if(wasOn){sv.pose=o.pose;sv.expr=o.expr||{};o.pose='A-pose';o.expr={};}H.load(o);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();WR&&WR.refresh();show(tab,true);save();bump();}
+async function restore(js){const wasOn=FS&&FS.on,sv=wasOn?FS.state.saved:null,o=JSON.parse(js);if(wasOn){sv.pose=o.pose;sv.expr=o.expr||{};o.pose='A-pose';o.expr={};}await replaceLook(o);}
 async function undo(){if(!U.u.length){toast('Nothing to undo.');return;}U.r.push(JSON.stringify(cur()));await restore(U.u.pop());}
 async function redo(){if(!U.r.length){toast('Nothing to redo.');return;}U.u.push(JSON.stringify(cur()));await restore(U.r.pop());}
 
@@ -270,7 +270,7 @@ function outfitTools(p){
 const refit=()=>H.outfit().then(()=>{save();bump();});
 const SUITS=id=>/suit|culturalibre/.test(id);
 let preview,exporting=false;
-const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr']};
+const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr','customPose']};
 const locked=new Set();
 function action(p,label,fn){
   const b=el('button','chip',label);b.type='button';b.onclick=fn;p.appendChild(b);return b;
@@ -627,14 +627,31 @@ function randomState(seed){
   const bcol=/^#(c8c8c8|e0c27a|2563eb|d946ef|16a34a)$/.test(hc)?(hc==='#e0c27a'?'#9a7a3a':hc==='#c8c8c8'?'#9a9a9a':hc):hc;{const curly=dom===0,W=/^(bob|lob|beach|bangs|highpony|loosepony|curlypony|lowpony|spacebuns|pigtails|longlayer|long|pixie|wolf|shag|silvershag)$/,K=/^(afro|twistout|cornrows|twobraids|boxbraids|locs|shortlocs|bantu|hightop|curlypony|curlylong|curlytop|lowfade|midfade|highfade|buzz)$/,men=/^(buzz|crew|lowfade|midfade|highfade|skinfade|hightop|texcrop|french|caesar|ivy|slick|pomp|quiff|combover|curtains|texfringe|curlytop|fauxhawk|mohawk|undercutbun|manbun|mullet)$/;const ok=GROOMS.map(g=>g.id).filter(id=>(curly?K.test(id):!/^(cornrows|bantu|boxbraids|afro|twistout|hightop|locs|shortlocs|twobraids)$/.test(id))&&(S.base==='female'?!men.test(id):!W.test(id)));S.hair={style:'g:'+pick(ok),color:hc};if(S.base==='male'&&r()<.5)S.beard={style:'b:'+pick(BEARDS).id,color:hc};};S.brows={style:pick(H.lib.eyebrows.map(x=>x.id)),color:bcol};S.suit={style:r()<.6?pick(H.lib.clothes.map(x=>x.id).filter(SUITS)):'none',color:'#ffffff'};S.top={style:pick(STYLE.top.slice(1)),color:pick(PAL)};S.bottom={style:pick(STYLE.bottom.slice(1)),color:pick(PAL)};S.shoes={style:r()<.5?'sneaker':pick(H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x))),color:'#ffffff'};S.head={style:pick(['none','none','none','none','none','none','beanie','headband']),color:pick(['#1a1a1a','#ffffff',...PAL])};S.glasses={style:pick(['none','none','none','none','sunglasses','round']),color:'#111111'};S.pose='Normal';
   return S;
 }
+/* These are appearance choices, not Pose-tab actions. */
 const PRESETS={
   ...MZANZI_PRESETS,
-  Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Flex'},
-  Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Pockets'},
-  Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Cheer'},
-  Runner:{base:'female',gender:0,statureUser:false,stature:159,age:.45,muscle:.6,weight:.3,height:.7,prop:.85,hair:{style:'braid01',color:'#ffffff'},top:{style:'tank',color:'#c2410c'},bottom:{style:'shorts',color:'#111111'},pose:'Run'}
+  Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Normal'},
+  Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Normal'},
+  Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Normal'},
+  Runner:{base:'female',gender:0,statureUser:false,stature:159,age:.45,muscle:.6,weight:.3,height:.7,prop:.85,hair:{style:'braid01',color:'#ffffff'},top:{style:'tank',color:'#c2410c'},bottom:{style:'shorts',color:'#111111'},pose:'Normal'}
 };
-async function setState(S){touch();H.load(S);await H.apply();await H.outfit();H.pose(H.S.pose);H.expr();WR&&WR.refresh();show(tab,true);save();bump();}
+/* A whole look may repaint its body and inverse binds asynchronously. The preview must not write the previous person's local bone quaternions into the refitted rig. Serialize look replacements (including saved looks and Undo), and do not inherit the old performance. */
+let replacingLook=0,lookQueue=Promise.resolve();
+function replaceLook(S){
+  const state=structuredClone(S);
+  replacingLook++;
+  const run=async()=>{
+    preview?.release();stopAnim();
+    H.load(state);
+    await H.apply();await H.outfit();
+    H.pose(H.S.pose);H.expr();MO?.snap();
+    WR&&WR.refresh();show(tab,true);save();bump();
+  };
+  const task=lookQueue.then(run);
+  lookQueue=task.catch(()=>{}); // a failed load must not poison later selections
+  return task.finally(()=>{replacingLook--;bump();});
+}
+function setState(S){touch();return replaceLook(S);}
 $('#frand').addEventListener('click',()=>{
   const next=randomState(Math.floor(Math.random()*1e9));
   for(const group of locked)for(const k of LOCKS[group])next[k]=structuredClone(H.S[k]);
@@ -653,7 +670,7 @@ addEventListener('keydown',e=>{if(motion)return;if((e.ctrlKey||e.metaKey)&&e.key
 
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
-async function glb(neutral=true){await H.groom().settled();exporting=true;preview.release();preview.clear();hairLiveOff();const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
+async function glb(neutral=true){await lookQueue;await H.groom().settled();exporting=true;preview.release();preview.clear();hairLiveOff();const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
   try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim(was);MO.snap();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
@@ -739,7 +756,7 @@ let clothLast=0;
 function clothTick(now){if(!LC||!H||exporting)return;if(motion){LC.clear();GH.dispose();clothLast=0;return;}const dt=clothLast?Math.min(.1,Math.max(0,(now-clothLast)/1000)):1/60;clothLast=now;const m=LC.update(dt);if(GH.update(dt,{key})||m)bump();if(ST)ST.skipHair(GH.active);}
 function expTick(now){if(!EXP)return;const dt=Math.min(.05,(now-expLast)/1000||0);expLast=now;EXP.tick(dt);}
 $('#fdl').addEventListener('click',async()=>{try{const b=await glb(),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB)');}catch(e){toast('Couldn’t export: '+(e.message||e),4000);}});
-$('#fjson').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(H.S,null,1)],{type:'application/json'})),a=el('a');a.href=u;a.download='character.n0human.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved the editable character.');});
+$('#fjson').addEventListener('click',async()=>{await lookQueue;const u=URL.createObjectURL(new Blob([JSON.stringify(H.S,null,1)],{type:'application/json'})),a=el('a');a.href=u;a.download='character.n0human.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved the editable character.');});
 $('#f3d').addEventListener('click',async()=>{
   try{const b=await glb();await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(b,'glb');t.objectStore('f').put(H.exportCharacter(),'editable');t.oncomplete=ok;t.onerror=()=>no(t.error);};r.onerror=()=>no(r.error);});
     location.href='3d.html#figure';}catch(e){toast('Couldn’t send it to 3D: '+(e.message||e),4000);}});
@@ -767,14 +784,14 @@ try{
   try{const m=/^#look=([A-Za-z0-9_-]+)/.exec(location.hash);if(m){const o=unb64(m[1]);if(o&&typeof o==='object'){s0=o;history.replaceState(null,'',location.pathname+location.search);}}}catch(e){console.warn('share link',e);}
   if(!s0)s0={...structuredClone(DEFAULT),...structuredClone(PRESETS.Sienna)};
   H=await createHuman({THREE,onTex:bump,initial:s0});H.expr();
-  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
+  WR=createWear({THREE,H,bump,toast,onState:()=>{const n=document.getElementById('wearinfo');if(n)n.textContent=wearLine();}});BS=createBodySculpt({H,THREE,slider,head,chips,el,touch,save,bump,toast,rerender:()=>show(0,true)});window.__body=BS;ST=createStrands({THREE,H,bump});ST.setTier(TIER);GR=createGear({THREE,H,toast,bump,save});window.__gear=GR;H.hooks.gearExport=GR.exportState;H.hooks.gearImport=GR.importState;if(GR.preset!=='none')setTimeout(()=>GR.refresh(),0);H.hooks.outfit=()=>{WR.onOutfit();ST.onOutfit();};H.hooks.body=()=>{H.pose(H.S.pose);MO?.snap();WR.onBody();ST.onBody();GR.onBody();};H.hooks.pose=()=>WR.onPose();window.__wear=WR;window.__strands=ST;
   FS=createFaceSculpt({THREE,H,camera,controls,canvas,el,toast,bump,save,edit,frameTo,goCam,EXPRESSIONS,refresh:()=>show(1,true)});window.__fs=FS;window.__cam={snapCam,goCam,frameTo};window.__three={THREE,camera,renderer,scene,controls,key,rim,fill,floor};scene.add(H.root);preview=createPreview(H,scene,camera,key,rim,touchy);LC=createLiveCloth({THREE,H});MO=createMotion({THREE,H});window.__motion=MO;LC.setTier(TIER);window.__cloth=LC;GH=createGpuHair({THREE,H,scene,mobile:touchy});GH.setTier(TIER);window.__hair=GH;{const PP=createPoseProps({H,scene}),prev=H.hooks&&H.hooks.pose;window.__props=PP;if(H.hooks)H.hooks.pose=n=>{prev&&prev(n);MO.onPose();PP.sync(n);};PP.sync(H.S.pose);}if(H.S.wear&&H.S.wear.on)WR.refresh();bgName='Dark';H.setTier(TIER);if(TIER==='Cinematic')loadStudioHdri();setLight(lightName);EXP=createExperimental({THREE,H,scene,bump,camera});window.__exp=EXP;show(tab);size();frame('body');
   /* build hair and cloth, then let the graphics driver compile every shader side by side before the first frame, instead of one after the other inside it */
   clothTick(performance.now());size();try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))]);}catch(e){}painted=true;
   loading.hidden=true;fstate('ready');
   if(new URLSearchParams(location.search).get('from')==='mzanzi'){
     const b=document.createElement('button');b.type='button';b.className='b go';b.textContent='Use in Mzanzi';
-    b.onclick=()=>{const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(H.exportCharacter());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};
+    b.onclick=async()=>{await lookQueue;const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(H.exportCharacter());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};
     document.querySelector('#factOutput').prepend(b);
   }
   window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};
@@ -791,6 +808,6 @@ function pace(dt){if(!H||document.hidden||dt>.09)return;PACE.wait-=dt;PACE.ms+=(
 window.__pace=PACE;window.__setLight=setLight;let gustT=0;const gust=()=>{gustT=1.6;};
 (function loop(now=performance.now()){requestAnimationFrame(loop);const dt=loopLast?Math.min(.1,Math.max(0,(now-loopLast)/1000)):1/60;loopLast=now;pace(dt);if(gustT>0){gustT=Math.max(0,gustT-dt);const g=2.6*Math.sin(Math.PI*Math.min(1,gustT/1.6));LC.gust=g;GH.gust=g;}
   if(motion){if(preview){preview.release();preview.clear();}motion.update(now,+$('#motionRate').value);bump();}
-  else if(preview&&!exporting){const sculpt=(FS&&FS.on)||(BS&&BS.on),still=sculpt||H.S.pose==='A-pose'||H.S.pose==='T-pose'||H.S.pose==='Bind'||H.S.living===false;
+  else if(preview&&!exporting&&!replacingLook){const sculpt=(FS&&FS.on)||(BS&&BS.on),still=sculpt||H.S.pose==='A-pose'||H.S.pose==='T-pose'||H.S.pose==='Bind'||H.S.living===false;
     if(MO.active||MO.busy)bump();MO.begin(dt);const live=MO.quiet(()=>preview.tick(now,!still,TIER,!!MO.active));if(live)bump();MO.end(dt);}
   expTick(now);clothTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0&&painted){renderer.render(scene,camera);dirty--;}})();
