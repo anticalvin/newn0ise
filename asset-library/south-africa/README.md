@@ -494,8 +494,18 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [376-small-treasures-cape](packs/376-small-treasures-cape.zip) | Everyday personal possessions and lawful trade-in | 16 |
 | [377-civic-common-durban](packs/377-civic-common-durban.zip) | Public civic information and community service | 16 |
 | [378-skein-stoep-karoo](packs/378-skein-stoep-karoo.zip) | Small-town regional retail and social workspace | 16 |
+| [379-signal-steps](packs/379-signal-steps.zip) | Cape Signal Hill-inspired graded public pavement, stone/stoep boundaries and hillside passages | 17 |
+| [380-fold-court-jozi-retrofit-part01](packs/380-fold-court-jozi-retrofit-part01.zip) | Fold Court Johannesburg postwar retrofit facade details and street edges (extract both parts together; part 01) | 14 |
+| [380-fold-court-jozi-retrofit-part02](packs/380-fold-court-jozi-retrofit-part02.zip) | Fold Court Johannesburg postwar retrofit facade details and street edges (extract both parts together; part 02) | 2 |
+| [381-umoya-court-durban](packs/381-umoya-court-durban.zip) | Durban coastal public shade, original art and crafted street seating | 16 |
+| [382-winterberg-garden-exchange-part01](packs/382-winterberg-garden-exchange-part01.zip) | Winterberg Garden Exchange, Eastern Cape heritage streetscape art (extract both parts together; part 01) | 16 |
+| [382-winterberg-garden-exchange-part02](packs/382-winterberg-garden-exchange-part02.zip) | Winterberg Garden Exchange, Eastern Cape heritage streetscape art (extract both parts together; part 02) | 2 |
+| [383-koker-vista-northern-cape](packs/383-koker-vista-northern-cape.zip) | Koker Vista: Northern Cape dryland landscape edges, shade lookout and visual vegetation | 17 |
+| [384-sunday-table-soweto-part01](packs/384-sunday-table-soweto-part01.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 01) | 16 |
+| [384-sunday-table-soweto-part02](packs/384-sunday-table-soweto-part02.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 02) | 1 |
+| [384-sunday-table-soweto-part03](packs/384-sunday-table-soweto-part03.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 03) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10451 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10553 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
