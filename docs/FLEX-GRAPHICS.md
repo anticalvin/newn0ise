@@ -8,7 +8,7 @@ Five changes, one pull request each, stacked in this order. Merge from 1 to 5.
 | 2 | [#571](https://github.com/anticalvin/newn0ise/pull/571) | Cones of light under street lamps, headlights and tail lights on the traffic |
 | 3 | [#572](https://github.com/anticalvin/newn0ise/pull/572) | Interiors with planks, wood grain, plaster, polished floors and sun in the air |
 | 4 | [#573](https://github.com/anticalvin/newn0ise/pull/573) | Solar panels, geysers, dishes, chimneys, water tanks, washing lines, weathered flat roofs |
-| 5 | [#574](https://github.com/anticalvin/newn0ise/pull/574) | Skin, cloth and hair up close, and everybody gets wet in the rain |
+| 5 | [#574](https://github.com/anticalvin/newn0ise/pull/574) | Everybody gets wet in the rain, hair shines, and the sun comes through skin |
 
 ## 1. Sky
 ![The tablecloth at dusk](shots/flex/tablecloth-dusk.jpg)
