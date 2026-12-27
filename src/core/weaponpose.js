@@ -68,13 +68,17 @@ export function poseWeapon(character, dt, state) {
   { direction.normalize(); const lim = 1.25; if (Math.acos(THREE.MathUtils.clamp(direction.z, -1, 1)) > lim) { const c = Math.sin(lim) / Math.max(1e-4, Math.hypot(direction.x, direction.y)); direction.set(direction.x * c, direction.y * c, Math.cos(lim)); }
     const sm = character._aimDir || (character._aimDir = direction.clone()); if (blend < .05) sm.copy(direction); else sm.lerp(direction, 1 - Math.exp(-dt * (ak > .5 ? 26 : 14))).normalize(); direction.copy(sm); }
   character.trig = Math.max(0, (character.trig || 0) - dt * 7); if (recoil > .55) character.trig = 1;   // the trigger finger squeezes on a shot and lets go
-  direction.y = THREE.MathUtils.clamp(direction.y + recoil * (long ? .05 : .13) - obstruction * .54 + reload * .3, -.95, .92); direction.normalize();
+  direction.y = THREE.MathUtils.clamp(direction.y + recoil * (long ? .05 : .13) - obstruction * .54 + reload * .3 + (input?.move?.pitch || 0), -.95, .92); direction.normalize();
 
   // ---- where the grip is: the butt in the shoulder, or both arms out in front of the eyes ----
   const butt = rig?.butt ?? .27, breathe = Math.sin((character.t || 0) * 1.7) * .004;
   if (long) { main.fromArray(Q.pocket); main.x *= sign; main.addScaledVector(direction, butt - .045 - recoil * .035 - obstruction * .16 - reload * .05); }
   else { main.set(0, Q.out[1], 0).addScaledVector(direction, Q.out[2] - recoil * .06 - obstruction * .2 - reload * .16); main.x += sign * Q.out[0]; }
   main.y += breathe - reload * .07;
+  if (input?.move) {
+    main.addScaledVector(direction, input.move.reach);
+    main.y += input.move.lift;
+  }
   rest.fromArray(Q.ready); pt.fromArray(Q.run); rest.lerp(pt, rk); rest.x *= sign; rest.y += breathe + Math.sin((character.ph || 0) * 2) * .012 * Math.min(1, state.speed || 0); main.lerp(rest, 1 - ak);
 
   // ---- the other hand: under the fore-end, round the pistol hand, or wherever the reload sends it (weaponanim.js) ----
@@ -99,7 +103,7 @@ export function poseWeapon(character, dt, state) {
 
   armsAvoidTorso(character);   // before the gun is turned, so it still follows the aim after the arms are kept out of the trunk
   // The mount points down local -Y. Counter-rotate the posed hand so the barrel (-Y) follows the aim and the gun's up (-Z) stays up: it is never upside down.
-  { const yb = rollY.copy(direction).negate(), zb = rollZ.copy(up).negate(), roll = (sp ? reload * .5 : 0) * sign + (1 - ak) * (long ? .28 : 0) * sign; if (roll) zb.applyAxisAngle(direction, roll); rollX.crossVectors(yb, zb); orientation.setFromRotationMatrix(rollM.makeBasis(rollX, yb, zb)); }
+  { const yb = rollY.copy(direction).negate(), zb = rollZ.copy(up).negate(), roll = ((sp ? reload * .5 : 0) + (input?.move?.roll || 0)) * sign + (1 - ak) * (long ? .28 : 0) * sign; if (roll) zb.applyAxisAngle(direction, roll); rollX.crossVectors(yb, zb); orientation.setFromRotationMatrix(rollM.makeBasis(rollX, yb, zb)); }
   inverse.copy(primary.up.quaternion).multiply(primary.lo.quaternion).invert();
   gun.quaternion.identity().slerp(inverse.multiply(orientation), blend);
 

@@ -26,3 +26,14 @@ test('crouch is slow, running gets you up, and out of a run it is a slide that e
   for (let i = 0; i < 120; i++) w.update(dt, 0, 1, true, false, o); assert.ok(!w.duck && w.speed > 5); assert.equal(w.crouch(), 'slide'); const z = w.z; let t = 0; while (w.slide && t < 200) { w.update(dt, 0, 1, true, false, o); t++; } assert.ok(t > 40 && t < 100, 'frames ' + t); assert.ok(w.z - z > 3.5 && w.z - z < 8, 'metres ' + (w.z - z)); assert.ok(!w.duck, 'up and running again');
   w.vz = w.speed = 6; w.vx = 0; w.crouch(); for (let i = 0; i < 100; i++) w.update(dt, 0, 0, false, false, o); assert.ok(w.duck && !w.slide && w.speed < .1, 'let go: you stay down');
 });
+
+test('streamed walls require a projecting sill or a roof edge within reach',()=>{
+  const face=box(-10,10,0,9,10,20), w={sim:{time:1},say(){}};
+  const grip=s=>Roofs.prototype.grip.call({w,near:()=>[1],get:()=>s},0,0,9.3,0,1,1);
+  assert.equal(grip(make(face)), null);
+  const c=grip(make(face,box(-2,2,1.85,2,9.7,10)));
+  assert.ok(c?.anchored);
+  c.run(3);
+  for(let i=0;i<180;i++) c.step(dt,0,1,false,false,()=>0);
+  assert.ok(c.y<1,'holding forward cannot scale the rest of a blank facade');
+});

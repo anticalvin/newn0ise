@@ -1,5 +1,5 @@
 // Up the outside of a building. The wall you hold is the real drawn one: its triangles are read out of the city once, when you first touch it, so your hands follow cornices, balconies and corners, and the roof
-// at the top is a floor you can stand on, run across and jump from. The stick is up, down and along; jump leaps to the next hold, or, held back, pushes you off. In the air you catch whatever wall you fly into.
+// at the top is a floor you can stand on, run across and jump from. A streamed facade needs a reachable lip. Jump transfers to a new hold, or pushes away when held back.
 // Skin and Climb are plain maths (tools/climb-test.mjs); Roofs feeds them from the streamed city; `pose` puts the hands and feet on the wall.
 import { reachTo, stepTo } from '../../../src/core/soma/limbs.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -28,6 +28,19 @@ export class Skin {
   floor(x, z, y) { let from = Math.min(y, this.top + 1); for (let i = 0; i < 6; i++) { const h = this.ray(x, from, z, 0, -1, 0, 400); if (!h) return -Infinity; if (h.ny > .62) return h.y; from = h.y - .02; } return -Infinity; }
 }
 
+// A sill needs a real upward-facing surface at hand height. Probe just
+// outside the facade for trim and just inside for recessed windows or roofs.
+export function handhold(s, x, y, z, nx, nz, reach = .48) {
+  for (const d of [.09, -.09, .23]) {
+    const X = x + nx * d, Z = z + nz * d;
+    const h = s.ray(X, y + reach, Z, 0, -1, 0, 2 * reach);
+    if (!h || h.ny < .72) continue;
+    const clear = s.ray(X, h.y + .02, Z, 0, 1, 0, .19);
+    if (!clear && !s.ray(x + nx * .55, h.y + .09, z + nz * .55, -nx, 0, -nz, .54 - d)) return h;
+  }
+  return null;
+}
+
 /* you on a wall. skin: what is held; n: which way the wall faces (away from the building) */
 export class Climb {
   constructor(skin, hit, x, y, z) { this.s = skin; this.nx = hit.nx; this.nz = hit.nz; this.flat(); this.phase = 0; this.up = this.side = 0; this.leap = null; this.t = 0; this.x = x; this.y = y; this.z = z; this.px = hit.x + this.nx * GAP; this.pz = hit.z + this.nz * GAP; this.lift = 0; this.wait = false; this.sw = this.swV = this.was = 0; }
@@ -41,9 +54,25 @@ export class Climb {
   wall(x, y, z, from = 1.7, deep = 1.15) { const h = this.s.ray(x + this.nx * from, y, z + this.nz * from, -this.nx, 0, -this.nz, from + deep); return h && Math.hypot(h.nx, h.nz) > .55 ? h : null; }
   /* ix right, iy up, -1..1. Returns null while you hang on, or { top } | { off: [vx, vy, vz] } | { ground: true } */
   step(dt, ix, iy, run, jump, groundAt) {
+    if (this.anchored && !this.leap && this.t > .16) {
+      // Follow a continuous sill sideways. Transfer to a different one only on jump.
+      const [rx,rz] = this.right(), x = this.px - this.nx * GAP, z = this.pz - this.nz * GAP;
+      const transfer = jump && iy >= -.3;
+      if (transfer || Math.abs(ix) > .1) {
+        const length = Math.hypot(ix,iy);
+        const dx = transfer ? (length > .2 ? ix / length : 0) * LEAP.far : Math.sign(ix) * .24;
+        const dy = transfer ? (length > .2 ? iy / length : 1) * LEAP.far : 0;
+        if (!handhold(this.s, x + rx * dx, this.y + 1.65 + dy, z + rz * dx, this.nx, this.nz, transfer ? .55 : .42)) {
+          if (transfer) this.blocked?.();
+          jump = false; ix = 0;
+        }
+      }
+      if (iy < -.1 && !jump && !handhold(this.s,x,this.y+1.4,z,this.nx,this.nz,.45)) iy = 0;
+      if (iy > .1 && !jump && !this.ledge(this.px,this.y,this.pz)) iy = 0;
+    }
     this.t += dt; const [rx, rz] = this.right(), L = Math.hypot(ix, iy), m = L > 1 ? 1 / L : 1;
     if (this.wait) { if (L < .3 || this.t > .9) this.wait = false; else { ix = iy = 0; } }   /* over an edge backwards: the push that took you there is not a climb */
-    const out = run ? 5.6 : 4.5; if (jump && this.t > .16) { if (iy < -.3) return { off: [this.nx * out + rx * ix * 2.6, run ? 5.2 : 4.6, this.nz * out + rz * ix * 2.6] }; if (!this.leap) this.jump(ix, iy, L, 0); else if (this.leap.t > .4) this.next = true; }   /* pressed before the last one lands: they run into each other */
+    const out = run ? 5.6 : 4.5; if (jump && this.t > .16) { if (iy < -.3) return { off: [this.nx * out + rx * ix * 2.6, run ? 5.2 : 4.6, this.nz * out + rz * ix * 2.6] }; if (!this.leap) this.jump(ix, iy, L, 0); else if (!this.anchored && this.leap.t > .4) this.next = true; }   /* pressed before the last one lands: they run into each other */
     let vu, vs; if (this.leap) { const l = this.leap; l.t += dt / l.dur; const v = LEAP.far / LEAP.dur * 1.5 * (1 - (2 * Math.min(1, l.t) - 1) ** 2); vu = l.y * v; vs = l.x * v; if (l.t >= 1) { this.leap = null; if (this.next) { this.next = false; this.jump(ix, iy, L, Math.min(LEAP.chain, l.n + 1)); } } }
     else { const beat = .5 + .5 * Math.abs(Math.sin(this.phase * Math.PI)); vu = iy * m * (iy < 0 ? PACE.down * (run ? 2.1 : 1) : run ? PACE.fast : PACE.up) * beat * 1.2; vs = ix * m * PACE.side * (run ? 1.45 : 1) * beat * 1.2; }
     const k = 1 - Math.exp(-16 * dt); this.up += (vu - this.up) * (this.leap ? 1 : k); this.side += (vs - this.side) * (this.leap ? 1 : k); { const w = Math.min(dt, .04); this.swV += (-150 * (this.sw + this.side * .1) - 9 * this.swV) * w - (this.up < -1 && this.was >= -1 ? .8 : 0); this.sw = clamp(this.sw + this.swV * w, -.5, .5); this.was = this.up; }   /* the body hangs from the hands: it lags, swings through and settles */
@@ -83,7 +112,21 @@ export class Roofs {
   grip(x, y, z, dx, dz, reach) {
     let best = null; if (this.w.home || this.w.inStore?.(2, x, z)) return null;   /* the shop you can walk into has walls of its own */
     for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
-    if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; return new Climb(best.s, best.h, x, y, z);
+    if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; const c = new Climb(best.s, best.h, x, y, z);
+    const lip = handhold(best.s, best.h.x, y + 2.06, best.h.z, c.nx, c.nz, .92);
+    const blocked = () => {
+      if (this.w.sim.time < (this.hintUntil || 0)) return;
+      this.hintUntil = this.w.sim.time + 3;
+      this.w.say('No handhold · Aim for a sill or ledge', 1400);
+    };
+    if (!lip) { blocked(); return null; }
+    c.anchored = true;
+    c.blocked = blocked;
+    c.run = () => {
+      const rise = clamp(lip.y - y - 1.65, .08, 1.4);
+      c.leap = { t:0, x:0, y:rise / LEAP.far, dur:LEAP.dur, n:0, run:0 };
+    };
+    return c;
   }
   /* low at the edge of a roof, going over: turn round and hang from it. Null while there is roof ahead, or nothing much below */
   brink(x, y, z, dx, dz) {

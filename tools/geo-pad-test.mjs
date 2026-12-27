@@ -63,3 +63,18 @@ test('opening wheel without a stick does not create intent; quick controller aim
  aimed.frame(4);aimed.p.lx=.8;aimed.frame(4);aimed.p.lx=0;aimed.frame();assert.deepEqual(aimed.events,['show wheel','take default']);
  const cancelled=street();const c=cancelled.w.play.ring;c.take=()=>cancelled.events.push('take');c.flip=()=>cancelled.events.push('flip');cancelled.frame(4);cancelled.p.lx=.8;cancelled.frame(1,5,0);assert.deepEqual(cancelled.events,['show wheel','close']);assert.equal(cancelled.p.wheelHeld,false);
 });
+
+test('left and right cycle variants once and cargo takes priority',()=>{
+  const {w,events,frame}=street();
+  Object.assign(w.brawl,{gunOut:true,weapon:'pistol',variant:d=>events.push(d)});
+  frame(14);frame(14);frame();frame(15);frame();
+  w.life.haul={on:true,putDown:()=>events.push('drop')};
+  frame(14);frame();
+  assert.deepEqual(events,[-1,1,'drop']);
+});
+test('struggle owns Square without sending an extra punch or interaction',()=>{
+  const {w,events,frame}=street();
+  w.life.daily.law={struggle:{input:(src,down,edge)=>{if(edge)events.push(src);}}};
+  frame(2);frame(2);frame();
+  assert.deepEqual(events,['pad']);
+});

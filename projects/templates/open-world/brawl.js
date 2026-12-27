@@ -10,6 +10,7 @@ import { ALL_WEAPON_STATS } from '../../../src/core/weapondata.js';
 import { STRIKES, choose, vary, MAX_CHAIN } from '../../../src/core/moves.js';
 import { mulberry } from '../../../src/core/charmotion.js';
 import { SPECS } from '../../../src/core/gunmodels.js';
+import { motion, animateParts } from './action.js';
 import { sample as reloadSample } from '../../../src/core/weaponanim.js';
 import { pressed, hold, loose } from './armed.js';
 import { fit } from './gunkit.js';
@@ -27,7 +28,13 @@ export const carries = (kind, officer) => officer || !/^(fight|kill|hazard)$/.te
 export class Brawl {
   constructor(world) {
     this.w = world; this.down = new Takedown(this); this.weapon = 'fists'; this.act = null; this.actT = 0; this.combo = 0; this.comboT = 0; this.hitDone = false; this.aiming = false; this.recoil = 0; this.stance = 0;
-    this.arsenal = new Arsenal(id => this.def(id), (t, d) => this.w.a?.events?.emit?.(t, d)); this.pickups = []; this.spawnN = 0; this.held = false; this.mdown = null;
+    this.arsenal = new Arsenal(id => this.def(id), (t, d) => {
+      if (t === 'weapon.reload.start') {
+        this.take = ((this.take ?? -1) + 1) % 3;
+        this.reloadBeat = 0;
+      }
+      this.w.a?.events?.emit?.(t, d);
+    }); this.pickups = []; this.spawnN = 0; this.held = false; this.mdown = null;
     this.stats = { punches: 0, shots: 0, hits: 0, knockdowns: 0 };
     // effects: tracers and impact sparks in one pool each, flash as a short point light
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 8), 3)); this.tracerGeo = tg;
@@ -44,7 +51,7 @@ export class Brawl {
   attach(scene) { scene.add(this.fx); this.bindInput(); }
   canAttack() {
     const w = this.w;
-    return !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && !w.ko?.scene && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
+    return !w.life?.daily?.law?.struggle && !w.play?.panel && !w.play?.scenic && w.active && w.ready && !w.driving && !w.tour?.mode && !w.launch?.root.visible && !w.walker.swimming && !w.god && !w.ui_blocked && !w.knocked && !w.ko?.scene && w.mode !== 'edit' && !w.a.map?.el?.classList.contains('on');
   }
   bindInput() {
     if (this.bound) return; this.bound = true; let down = null;
@@ -52,7 +59,7 @@ export class Brawl {
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
       if (this.weapon === 'spray' && W_(this).key(k)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      if ((k === '[' || k === ']') && this.gunOut) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.next(k === ']' ? 1 : -1); return; }
+      if ((k === '[' || k === ']') && this.gunOut) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.variant(k === ']' ? 1 : -1); return; }
       const hit = k === '1' || k === '7' || k === '8' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
       if (k === 'j') { this.held = true; if (!e.repeat) this.trigger(); return; } if (e.repeat) return;
       if (k === '1') this.equip('fists'); else if (k === '7') this.equip(this.weapon === 'spray' ? 'fists' : 'spray'); else if (k === '8') this.equip(this.weapon === 'ball' ? 'fists' : 'ball'); else if (GUN_KEYS[k]) this.equipGun(GUN_KEYS[k]); else if (k === 'b') this.spawnGun(); else this.arsenal.reload();
@@ -71,6 +78,12 @@ export class Brawl {
   /* the next kind of the gun in your hand (or in the slot you point at) */
   cycle(d = 1, id = this.weapon) { const n = this.w.life?.smith?.cycle(id, d); if (n) { this.w.a.fx?.play?.('click', .7); this.w.a.hap?.(); } return n; }
   /* the next gun you carry, kinds of the same gun included: [ and ], or right on the d-pad */
+  variant(d) {
+    if (!this.gunOut || !this.canAttack() || this.arsenal.reloading || this.w.a.phone?.open || this.w.shell?.tv?.seated) return;
+    const name = this.cycle(d);
+    if (name) this.w.say(name + ' · [ ]', 1400);
+    else this.next(d);
+  }
   next(d = 1) { const n = this.w.life?.smith?.next(d, this.weapon); if (!n) { this.w.say('That is the only gun you carry', 1400); return false; } this.w.a.fx?.play?.('click', .7); this.w.a.hap?.(); if (n[0] !== this.weapon) this.equip(n[0]); this.w.say(n[1] + ' · [ ] for the next gun', 1600); return n; }
   dress(id) { return rig => this.w.life?.smith?.dress(rig, id); }
   /* the gun in the hand was changed at the bench: hold it again */
@@ -323,11 +336,50 @@ export class Brawl {
       weaponPose: this.weaponPose(w) };
   }
   /* a gun in the hand is always held: up along the sights while you aim or have just fired, low and ready across the body the rest of the time (src/core/weaponpose.js) */
+  // In tight quarters Core hides the whole character. Keep the equipped model,
+  // its attachments and moving parts in view without reparenting the hand rig.
+  closeView(camera) {
+    const w = this.w, ch = w.a.character, rig = ch.gunRig;
+    if (this.closeGun) this.closeGun.visible = false;
+    if (ch.root.visible || !rig || !this.gunOut || !this.canAttack() || w.ko.down || w.shell.tv.seated) return;
+    if (this.closeSource !== rig) {
+      this.closeGun?.removeFromParent();
+      this.closeSource = rig;
+      this.closeGun = rig.group.clone();
+      this.closeParts = [];
+      const originals = [];
+      rig.group.traverse(n => originals.push(n));
+      this.closeGun.traverse(n => {
+        n.castShadow = false;
+        this.closeParts.push([originals[this.closeParts.length], n]);
+      });
+      this.fx.add(this.closeGun);
+    }
+    for (const [src, dst] of this.closeParts) {
+      dst.position.copy(src.position);
+      dst.quaternion.copy(src.quaternion);
+      dst.visible = src.visible;
+    }
+    const g = this.closeGun, m = this.arsenal.reloading ? motion(this.take || 0, this.arsenal.reloadProgress) : null;
+    const aim = this.aiming && !m;
+    g.visible = true;
+    g.scale.setScalar(rig.len > .6 ? .72 : .86);
+    g.position.set(aim ? .025 : .13, (aim ? -.095 : -.155) + (m?.lift || 0),
+      -.36 - (m?.reach || 0) + .035 * this.recoil).applyQuaternion(camera.quaternion).add(camera.position);
+    g.rotation.set((m?.pitch || 0) + this.recoil * .09, .05, m ? -.46 * Math.sin(Math.PI * this.arsenal.reloadProgress) - m.roll : 0);
+    g.quaternion.premultiply(camera.quaternion);
+  }
   weaponPose(w) {
     if (TOOLS.has(this.weapon) || this.act || w.swimming) return null; const re = this.arsenal.reloading;
     const rs = re ? reloadSample(SPECS[this.weapon]?.style || 'mag', this.arsenal.reloadProgress, { need: Math.max(1, Math.min(this.def(this.weapon).mag - this.arsenal.state.mag, this.arsenal.state.reserve)) }) : null;
+    const move = re ? motion(this.take || 0, this.arsenal.reloadProgress) : null;
+    animateParts(this.w.a.character?.gunRig?.parts, rs, this.recoil);
+    if (re && this.arsenal.reloadProgress > [.15,.57,.85][this.reloadBeat]) {
+      this.w.a.fx?.play?.('click', this.reloadBeat === 1 ? .65 : .32);
+      this.reloadBeat++;
+    }
     if (!re && !this.aiming && !(this.stance > 0)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
-    return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, support: rs ? rs.anchor : null };
+    return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, move, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */
   facing() { const p = this.w.walker; if (this.roll) return Math.atan2(this.roll.x, this.roll.z); if (this.weapon === 'ball') return p.yaw; if (this.weapon !== 'fists' && this.aiming) { const n = this.weapon === 'spray' && this.w.graffiti.near; return n && n.far > .5 ? Math.atan2(n.x - p.x, n.z - p.z) : this.camYaw(); } const t = this.lock; if (this.weapon === 'fists' && this.stance > 0 && t && !t.dead && !t.gone && Math.hypot(t.x - p.x, t.z - p.z) < 5 && !p.running) return Math.atan2(t.x - p.x, t.z - p.z); return null; }

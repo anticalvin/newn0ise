@@ -82,6 +82,14 @@ export class Shooter {
   }
   // An interrupted burst must yield its turn and show a new aim cue.
   think(dt, P) {
+    if (this.law && this.w.life?.daily?.law?.struggle) {
+      this.ac.intent.mx = this.ac.intent.mz = 0;
+      this.ac.weaponPose = { mode: 'ready' };
+      this.tell = this.left = 0;
+      this.w.tempo?.done(this, this.w.sim.time);
+      this.t = Math.max(this.t, .9);
+      return;
+    }
     this.engaged = false;
     this.decide(dt, P);
     if (!this.engaged && (this.left || this.tell)) {
@@ -123,8 +131,13 @@ export class Shooter {
     this.engaged = true;
     this.dir.set(dx, P.pos.y + 1.2 - e.pos.y - 1.4, dz).normalize(); e.weaponPose = { mode: this.kick > .2 ? 'fire' : 'aim', direction: this.dir, recoil: this.kick, reload: 0 }; if ((this.t -= dt) > 0) return;
     if (this.left <= 0 && !P0.ask(this, T0, stars)) { this.t = .2 + Math.random() * .25; return; }   /* somebody else is firing: wait for a turn */
-    if (this.left <= 0 && !this.tell) { this.tell = 1; this.t = AIM; return; }   /* the gun comes up and settles before the first round, where you can see it */
-    if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0 ? .3 + Math.random() * .16 : 1.6 + Math.random() * 1.3; if (this.left <= 0) { this.tell = 0; P0.done(this, T0); }
+    if (this.left <= 0 && !this.tell) { this.tell = 1;
+      // Let the opening draw read, then vary recovery by weapon.
+      this.t = AIM + (this.shots ? 0 : .32);
+       return; }   /* the gun comes up and settles before the first round, where you can see it */
+    if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0
+      ? (this.kind === 'rifle' ? .23 : this.kind === 'shotgun' ? .86 : .35) + Math.random() * .12
+      : 1.75 + Math.random() * 1.25; if (this.left <= 0) { this.tell = 0; P0.done(this, T0); }
   }
   shoot(P, d, nx, nz) {
     const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill) * (p.duck ? .7 : p.slide ? .4 : 1); this.kick = 1;
@@ -132,6 +145,11 @@ export class Shooter {
     const ox = w.origin.x, oz = w.origin.z; if (!hit && w.cover && !w.home) { const A = { x: m.x + ox, y: m.y, z: m.z + oz }, D = { x: at.x + ox - A.x, y: at.y - A.y, z: at.z + oz - A.z }, L = Math.hypot(D.x, D.y, D.z) || 1; D.x /= L; D.y /= L; D.z /= L; const q = firstBox(w.cover.solids(A.x, A.z, at.x + ox, at.z + oz), A, D, L, .3); if (q) { at.set(A.x + D.x * q.t - ox, A.y + D.y * q.t, A.z + D.z * q.t - oz); w.cover.mark(at.x + ox, at.y, at.z + oz, q.n, madeOf(q.b.of?.[0]), false); } }   /* a miss goes into whatever is behind you or in front of you */
     if (!hit && w.cover && !w.home) { const X = at.x + ox, Z = at.z + oz, L = Math.hypot(X - p.x, Z - p.z) || 1; for (let i = 1; i < 26; i++) { const x = p.x + (X - p.x) / L * i * .5, z = p.z + (Z - p.z) / L * i * .5; if (!w.bi.inside(x, z)) continue; const y = at.y; w.cover.shell([x, y, z], { x: m.x + ox, y: m.y, z: m.z + oz }, { x: nx, y: 0, z: nz }); break; } }   /* the shop window behind you */
     w.a.fx?.play?.('pistol', clamp(1 - d / 60, .2, .8), e.pos); w.brawl.tracer(m, at);
+    // Only mark an actual hit or a tracer that reached the player's depth.
+    const travel = (at.x - e.pos.x) * nx + (at.z - e.pos.z) * nz;
+    if (!inCar && (hit || travel >= d) && d < 42) {
+      w.brawl.incoming = { x:-nx, z:-nz, hit, until:w.sim.time + (hit ? .58 : .32) };
+    }
     const flash = w.brawl.flash;
     if (flash && flash.intensity < 2) { flash.position.copy(m); flash.intensity = this.kind === 'rifle' ? 5 : 4; }
     w.brawl.spark(m.x, m.y, m.z, 0xffc070); w.brawl.report('shot', e.pos.x + w.origin.x, e.pos.z + w.origin.z, .7, 50, 8, 'rival'); this.shots = (this.shots || 0) + 1; this.mag--;
