@@ -56,6 +56,7 @@ import { CLASS_ORDER } from '../../../src/core/vehclasses.js';
 import { clearRoads } from './crossings.js';
 import { RoadGraph, carveRoads, meetDecks, roadGeometries, layRoads, toGeometry, laneInfo, carriageWidth, CLASSES } from './roads.js';
 import { Launch, NightDrive } from './coast.js';
+import { Beams } from './beams.js';
 import { SURF, SurfaceMap, roadWidth } from './surface.js';
 import { Flora, KIND, CELL as LAND_CELL } from './flora.js';
 import { GrassField, windU, PLANTING } from './foliage.js';
@@ -827,7 +828,7 @@ export class GeoWorld {
   /* every street lamp of a tile: the light map its materials read, and a glowing bulb you can see from across the city */
   lightTile(t, lamps) {
     if (t.lampTex || !lamps.length) return; t.lampTex = lampMap(lamps, this.T, t.glow); for (const m of t.mats) m.userData.u.uLamp.value = t.lampTex;
-    this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs);
+    this.bulbMat ||= bulbMaterial(); t.bulbs = bulbCloud(lamps, this.bulbMat); t.bulbs.visible = false; t.group.add(t.bulbs); t.beams = (this.beams ||= new Beams(this)).lamps(t, lamps);
   }
   dropProps(t) { if (!t.props) return; this.stage?.drop(t); this.clutter?.drop(t); this.graffiti?.drop(t); this.papers?.drop(t); this.fences?.drop(t); if (t.places) { this.places.drop(t.places); t.places = null; } t.lived = null; t.group.remove(t.props); t.props.traverse(o => { if (o.isInstancedMesh) { o.dispose(); if (!o.userData.shared) o.geometry.dispose(); } }); t.props = null; }
   unloadTile(k) {
@@ -836,7 +837,7 @@ export class GeoWorld {
     // Reclaim only dormant procedural actors. Edited actors and live travellers survive.
     for(const [id,a] of this.sim.actors)if(a.tile===k && a.tier==='far' && !id.startsWith('edit#'))this.sim.actors.delete(id);
     this.graph.removeTile(k); this.surface.removeTile(k); this.bi.removeTile(k); this.dropProps(t); this.art.drop(t); this.flora.drop(t.flora); t.flora = null;
-    t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose();
+    t.lampTex?.dispose(); t.groundTex?.dispose(); t.bulbs?.geometry.dispose(); t.beams?.geometry.dispose();
     if (t.group) { this.group.remove(t.group); for (const m of t.meshes) m.geometry && m.geometry.dispose(); Object.values(t.terr).forEach(g => g.dispose()); t.mats.forEach(m => m.dispose()); t.iconMats?.forEach(m=>m.dispose()); }
     this.stats.unloaded++;
   }
@@ -983,7 +984,7 @@ export class GeoWorld {
       }
       this.car.apply(this.origin.x, this.origin.z);
       this.trespass.update(dtc); this.ko.update(dtc); this.indoors.stations.update(dtc); this.homes.update(dtc); this.wakeAtHome(dtc); this.indoors.update(dtc); this.indoors.deeds.arrange.update(dtc); this.indoors.hotels.update(dtc); this.flow.update(dtc); this.nightDrive.update(this,dtc); this.venues.update(dtc); this.radio.update(dtc); this.streetlife.update(dtc); if(this.lift>0){ if(this.home)this.lift=0; else if((this.lift-=dtc)<=0){ this.lift=0; this.say('The lift is not working. Try again closer to Bree Street.',4000); } else if(suiteReady(this)) this.upstairs(); }
-      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } }
+      { const n = clamp((this.dark - .5) * 3, 0, 1); for (const t of this.tiles.values()) { if (t.bulbs) t.bulbs.visible = n > 0.02; } if (this.bulbMat) { this.bulbMat.uniforms.uNight.value = n; this.bulbMat.uniforms.uPx.value = a.renderer.domElement.height * 1.3; } if (this.beams) { this.beams.eye = a.camera.position; this.beams.update(a.renderer.domElement.height * 1.3); } }
       { const g = this.grass, on = !this.god && !this.home && this.tour.mode !== 'plane' && this.floraOn !== false; g.mesh.visible = on; if (on) { const f = this.focus(), T = this.T, r = 36; let key = this.regionKey || 'wild'; for (const [i, j] of [[-r, -r], [r, -r], [-r, r], [r, r]]) { const t = this.tileAt(f.x + i, f.z + j); key += t && t.land ? '|' + t.key : '|'; } void T; if (g.sig !== key && !(g.sig || '').startsWith(this.regionKey || 'wild')) g.key = ''; g.sig = key; g.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld ||= { height: (x, z) => this.heightAt(x, z), kind: (x, z) => this.clutter?.floorAt(x, z) != null ? 0 : Math.min(this.stage?.lawn(x, z) ?? 1, this.grassKind(x, z)) }, this.look.grass, key); const b = this.blades; b.mesh.visible = !this.driving || Math.abs(this.car.speed) < 14; if (b.mesh.visible) { if (!g.key || b.sig !== key) b.key = ''; b.sig = key; b.update(f.x, f.z, this.origin.x, this.origin.z, this.grassWorld, this.look.grass, key); } } else this.blades.mesh.visible = false; } this.play.update(dt);this.cape.update();(this.icons ||= new Icons(this)).update(dt);
 
     }
