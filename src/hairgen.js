@@ -15,6 +15,7 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 
 /* lengths in cm. top, side (above the ears), back, nape; front = fringe length (null: same as top). fade: [lowest length, y where it starts to grow, y where it reaches the side length] in eye-distance units above the eye line.
    lift: how far hair stands off the scalp (cm) on top. flow: crown | back | forward | side | up. grav: how strongly length bends down. wave: straight | wavy | curly | coily | afro. */
+import {lipSD} from './skinshade.js';
 import {hairlineAt,hairGeometryRootAt,lineOf} from './hx/hairline.js';
 const D={top:3,side:3,back:3,nape:2,front:null,lift:.6,flow:'crown',grav:.25,wave:'straight',amp:0,per:3,part:0,fade:null,w:.9,thick:.5,dens:1,tex:'strand',sb:0};
 const st=(id,name,cat,o)=>{const r={id,name,cat,...D,...o};if(r.tex==='strand'&&Math.max(r.top,r.front||0)<=3)r.tex='short';return r;};
@@ -141,7 +142,7 @@ export {hairlineAt};
 export function faceDensityAt(s,x,y,z,ear=9){
   const ax=Math.abs(x);if(z<-1.12||y>.12||y<-2.5)return 0;
   const wob=.045*Math.sin(x*11+y*3+.6)+.03*Math.sin(x*23-y*17+z*9),wob2=.03*Math.sin(x*31+y*27);
-  const lips=(1-ss(.36,.5,ax))*(1-ss(.1,.19,Math.abs(y+1.08+.05*ax)));
+  const lips=ax<.5&&z>-.4?ss(-.05,-.012,lipSD(x,y)):0; /* hair grows right up to the border of the red and never on it */
   const mousLow=-.96-.16*ss(.25,.5,ax),mousTop=-.76-.2*ss(.12,.55,ax);
   const mous=(1-ss(.46,.62,ax+wob2))*ss(mousLow-.06,mousLow+.03,y)*(1-ss(mousTop-.05,mousTop+.04,y+wob2))*(.55+.45*ss(.015,.07,ax))*ss(0,.25,z);
   const strap=ss(.36,.46,ax)*(1-ss(.56,.72,ax))*ss(-1.6,-1.4,y)*(1-ss(-1.02,-.92,y)); /* joins moustache and beard at the corners of the mouth */
@@ -157,7 +158,7 @@ export function faceDensityAt(s,x,y,z,ear=9){
   if(shapedBeard(s)){
     const backLine=lerp(-1.06,-.72,ss(-.65,-2.15,y));
     const rear=ss(backLine-.13,backLine+.19,z+wob2);
-    const bottom=-2.23+.37*ss(.38,1.05,ax)+.20*ss(-.34,-.95,z);
+    const bottom=-2.06+.30*ss(.38,1.05,ax)+.20*ss(-.34,-.95,z);
     const lower=ss(bottom-.10,bottom+.27,y+wob);
     const cheek=ss(.32,.58,ax)*lower*(1-ss(cheekTop-.23,cheekTop+.06,y+wob))*rear;
     const chin=(1-ss(.55,.81,ax))*lower*(1-ss(-1.29,-1.18,y+wob2))*ss(-.97,-.66,z);
@@ -185,7 +186,9 @@ export function beardLengthAt(s,q,d,jitter,scale=1){
   // chin is slightly shorter than its flanks so it cannot sharpen into a spike.
   const centre=1-.18*(1-ss(.10,.55,ax))*chin;
   const jaw=(.42+.62*chin)*lerp(.99,.73,side)*(1-.33*under)*centre;
-  return (lip?(s.id==='full'?(0.60+.55*ss(.06,.54,ax)):.62*s.len):s.len*jaw)*.01*scale*(.73+.54*jitter)*(.42+.58*d);
+  const L=(lip?(s.id==='full'?(0.60+.55*ss(.06,.54,ax)):.62*s.len):s.len*jaw)*.01*scale*(.73+.54*jitter)*(.42+.58*d);
+  /* a moustache is trimmed at the lip: a hair rooted low is short, or it would hang over the mouth */
+  return lip&&ax<.42?Math.min(L,(s.id==='full'?.0052:.0034)+Math.max(0,y+.93)*.075):L;
 }
 export function beardDirectionAt(s,q,n,t){
   const [x,y,z]=q,ax=Math.abs(x),sg=x>=0?1:-1,lip=beardLipRoot(q);
