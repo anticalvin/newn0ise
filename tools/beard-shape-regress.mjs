@@ -74,7 +74,9 @@ await t('rapid Classic full to None does not leave stale face cards',async()=>{
 await t('actual skin-atlas bake returns pristine None colours and does not publish stale in-flight beard',async()=>{
   const out=[];const skins=createSkinLayers({THREE,H,onChange:v=>out.push(v?.map?.image?.data?.slice())});
   set('none');await skins.bake();const clean=out.at(-1);assert.ok(clean?.length>0);
-  set('stubble');await skins.bake();assert.notDeepEqual(out.at(-1),clean);
+  /* on screen the shader draws the beard's shadow, so the map stays clean skin; an exported file has no shader and gets it painted in */
+  set('stubble');await skins.bake();assert.deepEqual(out.at(-1),clean);
+  H.bakeFull=true;await skins.bake();assert.notDeepEqual(out.at(-1),clean);H.bakeFull=false;
   set('none');await skins.bake();assert.deepEqual(out.at(-1),clean);
   set('full');const before=out.length,work=skins.bake();set('none');await work;assert.equal(out.length,before,'stale beard atlas published');
 });
