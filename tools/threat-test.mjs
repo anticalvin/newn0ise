@@ -6,3 +6,6 @@ test('somebody behind you taking aim shows; in front of you they do not; a hit a
 test('the count of a fight', () => { assert.equal(tally([{ out: false }]), ''); assert.equal(tally([{ out: false }, { out: true }, {}]), '●○●'); assert.equal(tally([{ out: true }, { out: true }]), ''); });
 test('the stick is finer in the middle and still reaches full speed', () => { near(curve(1), 1); near(curve(-1), -1); assert.ok(curve(.3) < .13 && curve(.3) > .05); for (let i = 1; i <= 10; i++) assert.ok(curve(i / 10) > curve(i / 10 - .1)); });
 test('raising the gun turns to the nearest in front, never to one behind', () => { const m = (x, z) => ({ x, z, y0: -.7, y1: 0 }), d = { x: 0, y: 0, z: 1 }, q = snapTo(d, [m(1, 8), m(6, 8), m(0, -5)]); near(q[0], Math.atan2(1, 8)); assert.ok(q[1] > 0 && q[1] < .1); assert.equal(snapTo(d, [m(0, -5), m(9, 3)]), null); });
+
+import { verdict } from '../projects/templates/open-world/squad.js';
+test('how a fight went is said in few words', () => { assert.deepEqual(verdict({ out: 3, ran: 1, lost: 0, secs: 41.4 }), ['Not a scratch', '3 down · 1 ran · 41 s']); assert.equal(verdict({ out: 1, ran: 0, lost: 90, secs: 5 })[0], 'Barely standing'); });

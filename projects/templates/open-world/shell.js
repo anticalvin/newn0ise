@@ -19,7 +19,7 @@ import { HomeTV } from './home-tv.js';
 import { icon } from './hud.js';
 import { Score, VOLUME } from './score.js';
 import { FOLK_CSS } from './folk.js';
-import { Threat, THREAT_CSS } from './threat.js';
+import { THREAT_CSS } from './threat.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
@@ -306,7 +306,7 @@ export class Shell {
       }
       this.defeat.style.opacity = Math.max(0,Math.min(1,w.ko.t*4,(3-w.ko.t)*2));
     } else if (this.defeat) { this.defeat.remove(); this.defeat = null; }
-    (w.threat ||= new Threat(w)).draw(this.el, live && !w.ko.down && !w.play.panel);
+    w.threat.draw(this.el, live && !w.ko.down && !w.play.panel);
     const b = w.life.brief(); $.job.hidden = !b; if (b) { const [n, x, m] = $.job.children; n.textContent = b.name; x.textContent = b.text; m.textContent = [b.d != null && b.d > 6 ? (b.d > 950 ? (b.d / 1000).toFixed(1) + ' km' : Math.round(b.d / 5) * 5 + ' m') : '', b.left != null ? Math.floor(b.left / 60) + ':' + String(b.left % 60).padStart(2, '0') : ''].filter(Boolean).join(' · '); }
     const boat = w.launch.root.visible, air = w.tour.air, ride = w.tour.mode ? w.tour : boat ? w.launch : null, lap = w.venues.lap; $.speed.hidden = !w.driving && !ride; if (ride) { $.speed.firstElementChild.textContent = Math.round(Math.abs(ride.speed) * (boat ? 1.944 : 3.6)); $.speed.children[1].textContent = (boat ? 'knots · ' + w.launch.c.name : air ? 'km/h · ' + Math.max(0, Math.round(me.y - Math.max(0, w.heightAt(me.x, me.z)))) + ' m up' + (w.tour.item.c.kind === 'heli' ? '' : ' · power ' + Math.round(air.throttle * 100) + '%') : 'km/h · ' + (w.tour.item?.c.name || (w.tour.mode === 'bike' ? 'Trail bike' : 'Floatplane'))) + (lap && lap.L.time ? ' · ' + clock(lap.L.time) : ''); }
     { const r = $.speed.lastElementChild; if (r.textContent) r.textContent = ''; }
