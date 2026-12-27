@@ -12,9 +12,9 @@ export class Signals {
   /* A node is signalised when two different big roads cross: 3+ drivable edges, from 2+ ways of tertiary or larger, one of them secondary or larger (or a 4-way of tertiaries). Residential side streets stay unsignalised. */
   info(node) {
     const sig = node.edges.size, c = this.cache.get(node.k);
-    if (c && c.sig === sig) return c;
+    if (c && c.sig === sig && c.rev === this.rev) return c;
     const car = [...node.edges].filter(e => e.cls.car), big = car.filter(e => SIGNALISED.has(e.c));
-    let out = { sig, on: false };
+    let out = { sig, on: false }; if (this.skip?.(node)) { out.rev = this.rev; this.cache.set(node.k, out); return out; }   // a traffic circle has a rule of its own
     const ways = new Set(big.map(e => e.way)), main = big.length ? big.reduce((m, e) => rank(e.c) > rank(m.c) ? e : m, big[0]) : null;
     if (car.length >= 3 && ways.size >= 2 && (rank(main.c) >= 6 || big.length >= 4)) {   // two different big roads cross, and one is secondary or larger (or it is a 4-way of tertiaries)
       const bearing = e => { const o = e.a === node ? e.b : e.a; return Math.atan2(o.x - node.x, o.z - node.z); };
@@ -24,7 +24,7 @@ export class Signals {
       const across = big.some(e => Math.abs(Math.cos(bearing(e) - ref)) < .64), through = car.some(e => e.c === 'motorway');
       if (across && !through) out = { sig, on: true, axis, offset: hash(node.k) * CYCLE, half: Math.max(...car.map(e => e.cls.w)) / 2 + 1 };
     }
-    this.cache.set(node.k, out); return out;
+    out.rev = this.rev; this.cache.set(node.k, out); return out;
   }
   /* 'green' | 'amber' | 'red' for a car arriving at `node` along `edge`, or null when the node has no signal. */
   state(node, edge, t) {

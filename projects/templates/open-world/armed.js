@@ -98,6 +98,15 @@ export class Shooter {
       this.t = Math.max(this.t, .35);
     }
   }
+  /* no shot from here for a moment, whatever is in the way: go where there is one, rather than wait behind a thing you cannot fire over. True while on the way */
+  angle(dt, P, d, nx, nz, see, T) {
+    const e = this.ac, w = this.w, x = e.pos.x + w.origin.x, z = e.pos.z + w.origin.z;
+    if (this.spot) { if (T > this.spotT || see && !this.obstructed(nx, nz, d, P) && Math.hypot(this.spot.x - x, this.spot.z - z) < 1.2) this.spot = null; else { this.dash(this.spot.x, this.spot.z); this.t = Math.max(this.t, .5); return true; } }
+    const stuck = !this.loadT && T > (this.pressT || 0) && (!see || this.obstructed(nx, nz, d, P)); this.blind = stuck ? (this.blind || 0) + dt : Math.max(0, (this.blind || 0) - dt * 2); if (this.blind < 1.6 || T < (this.angleT || 0)) return false;
+    this.blind = 0; this.angleT = T + 2.5; const y = e.pos.y, a0 = Math.atan2(nx, nz); let best = null, bc = 1e9;
+    for (const r of [2.5, 5, 8]) for (let k = 0; k < 10; k++) { const a = a0 + k * Math.PI / 5, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, D = Math.hypot(P.pos.x + w.origin.x - X, P.pos.z + w.origin.z - Z); if (D < 5 || D > 28 || w.bi.inside(X, Z)) continue; let c = r + Math.abs(D - 13) * .25; for (const o of w.a.combat.actors) if (o !== e && o.shooter && o.hp > 0 && Math.hypot(o.pos.x + w.origin.x - X, o.pos.z + w.origin.z - Z) < 1.6) c += 8; if (c >= bc || !this.clearTo(X, Z, P) || this.screened(X, Z, P, 1.45, y) || !this.open(x, z, X, Z)) continue; bc = c; best = { x: X, z: Z }; }
+    if (!best) return false; w.tempo?.done(this, T); this.left = this.tell = 0; this.post = this.hide = this.goal = null; this.postT = T + 5 + Math.random() * 3; this.spot = best; this.spotT = T + 3.5; return true;
+  }
   obstructed(nx, nz, distance, target) {
     const a = this.ac.pos;
     for (const other of this.w.a.combat.actors) {
@@ -117,7 +126,7 @@ export class Shooter {
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
     // Do not use a stale sight sample on a firing frame.
     if (this.t <= dt && (this.left || this.tell)) this.lookT = 0;
-    const see = this.sees(e.pos, P.pos); if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
+    const see = this.sees(e.pos, P.pos); if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.angle(dt, P, d, nx, nz, see, T0)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     const held = this.dug === 2 && !inCar, down = T0 < (this.pressT || 0); if (held) { it.mx = this.stepX; it.mz = this.stepZ; } else this.room(it, nx, nz); it.crouch = !inCar && (down || !!this.loadT || held && !this.out && !this.stepX && !this.stepZ);
     if (this.loadT) { const k = clamp(1 - (this.loadT - T0) / slow, 0, 1); if (!held) { it.mx = -nx * .6 - nz * this.side * .4; it.mz = -nz * .6 + nx * this.side * .4; } this.dir.set(nx, -.1, nz).normalize(); e.weaponPose = { mode: 'reload', direction: this.dir, recoil: 0, reload: Math.sin(k * Math.PI) }; this.t = Math.max(this.t, .5); return; } if (down && !inCar) { this.t = Math.max(this.t, .35); e.weaponPose = { mode: 'ready' }; return; }
     const P0 = w.tempo ||= new Tempo(), stars = this.law ? w.police?.stars || 0 : 0; P0.here(this, T0);

@@ -4,7 +4,7 @@ import { Limp, STOPS } from './limp.js';
 
 // Standing actors use the controller. A hard impact temporarily trades one capsule
 // for a bounded number of articulated bodies in the same Rapier world.
-const MAX_FALLS = 5;
+const MAX_FALLS = 8;
 const PARTS = (4 << 16) | 0xfffb;
 const TOP = 13, SPIN = 24;   // the fastest a part of a falling body may go (m/s, rad/s)
 const forward = new THREE.Vector3(0, 0, 1);
@@ -99,7 +99,7 @@ export function tickPhysicalFall(actor, dt) {
   actor.vel.set(v.x, v.y, v.z);
   const still = Math.hypot(v.x, v.y, v.z) < .75;
   if (!actor.fall.dead && actor.downFor > 3 && actor.stateT > 1.5) actor.fall.limp.stir(dt);   // hurt, and awake
-  if (actor.fall.dead) { if (!actor.isPlayer && actor.stateT > 40 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
+  if (actor.fall.dead) { if (!actor.isPlayer && actor.stateT > 150 || center.y < -70) { clearPhysicalFall(actor); if (!actor.isPlayer) actor.state = 'dead'; } }   // a body stays a body until it respawns
   else if (floor != null && center.y - floor < .7 * actor.scale && actor.stateT >= Math.max(.65, actor.downFor || 0) && (still || actor.stateT > 2.2)) {
     actor.downFor = 0;
     const torso = rig.q('torso');

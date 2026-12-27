@@ -29,7 +29,7 @@ test('leaving the motorway preserves momentum and sand slows the car progressive
   assert.ok(c.speed<16 && c.speed>6 && c.traction<.6);
 });
 test('bike dismount keeps the travelled position, flight returns to takeoff and water landing exits locally',()=>{
-  const g=flat(),t=new Touring(g),w=g.walker;
+  const g=flat(),w=g.walker;g.inStore=()=>false;const t=new Touring(g);
   t.start('bike');
   for(let i=0;i<120;i++) t.step(1/60,{mx:0,mz:1});
   t.stop();

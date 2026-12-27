@@ -73,6 +73,7 @@ import { LEVIATHAN } from '../../../src/core/leviathan.js';
 import { materialsFor } from '../../../src/core/boxbatch.js';
 import { propModels } from '../../../src/core/propmodels.js';
 import { boxPush } from './solid.js';
+import { dressShop } from './shopback.js';
 import { Clutter } from './clutter.js';
 import { Stage, FIRM } from './stage.js';
 import { working } from './wear.js'; import { Graffiti } from './graffiti.js'; import { Papers } from './papers.js'; import { WallArt } from './wallart.js'; import { Ball } from './ball.js';
@@ -603,7 +604,7 @@ export class GeoWorld {
       }
       const state=this.storeStates[S.id]||this.storeState; if(state)spec.state=structuredClone(state); this.storeState=null;
       a.entities.create(spec); this.storeActive = true; this.buildDoor(S,w,d,yaw,y+0.02);
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; for (const t of this.tiles.values()) if (t.shopMesh && t.shops?.has(S.id)) this.drawShops(t, S.id);
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; if (!S.kind) { const m = new THREE.Mesh(dressShop({ w, d, h: 3, col: S.livery ?? [0x1d4f91, 0x7a2430, 0x245a3c, 0x2b2f36, 0xa8541f][Math.abs(S.id) % 5], seed: Math.abs(S.id) % 100003 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 })); m.name = 'shop back'; m.position.set(0, y + .02, 0); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.group.add(m); this.storeBack = m; } for (const t of this.tiles.values()) if (t.shopMesh && t.shops?.has(S.id)) this.drawShops(t, S.id);
       (this.shopfolk ||= new ShopFolk(this)).come(); this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
     } catch (e) { this.say('Store interior unavailable: ' + e.message, 4000); this.store.failed = true; }
   }
@@ -613,7 +614,7 @@ export class GeoWorld {
     const a = this.a; if (!this.storeActive) return; this.shopfolk?.go();
     try { this.storeStates[this.store.id]=structuredClone(a.entities.get('geo.store').state); a.entities.remove('geo.store'); } catch {}
     this.disposeDoor();
-    if (this.storeFloor) { this.group.remove(this.storeFloor); this.storeFloor.geometry.dispose(); this.storeFloor.material.dispose(); this.storeFloor = null; }
+    if (this.storeFloor) { this.group.remove(this.storeFloor); this.storeFloor.geometry.dispose(); this.storeFloor.material.dispose(); this.storeFloor = null; } if (this.storeBack) { this.group.remove(this.storeBack); this.storeBack.geometry.dispose(); this.storeBack.material.dispose(); this.storeBack = null; }
     this.pitU.uPit.value.set(0, 0, 0, 0); this.storeActive = false; for (const t of this.tiles.values()) if (t.shopMesh && t.shops?.has(this.store.id)) this.drawShops(t, null);
   }
 

@@ -22,15 +22,22 @@ export function laneInfo(r) {
 }
 
 const key = (gx, gz) => gx + ',' + gz;
+/* Curves are drawn with a point every metre or so. A driver needs far fewer: a point goes when the line without it stays within a hand's breadth, unless another street meets there or it is at the edge of the tile. */
+const meetings = tile => { const seen = new Set(), out = new Set(); for (const r of [...tile.roads, ...tile.near || []]) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; if (seen.has(k)) out.add(k); else seen.add(k); } return out; };
+function spare(p, a, i, size = 1000) {
+  const x = p[i], z = p[i + 1], T = size * 10; if (x < 30 || z < 30 || x > T - 30 || z > T - 30) return false; const b = i + 2, dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], L = Math.hypot(dx, dz); if (L > 75 || L < 1) return false;
+  for (let k = a + 2; k < b; k += 2) if (Math.abs((p[k] - p[a]) * dz - (p[k + 1] - p[a + 1]) * dx) / L > 2.6) return false; return true;
+}
 export class RoadGraph {
   constructor() { this.nodes = new Map(); this.byTile = new Map(); this.cells = new Map(); this.closed = new Set(); }
   /* tile: parsed tile json, ox/oz: tile origin in region metres. Edges are indexed in 64 m cells for nearest queries. */
   addTile(tk, tile, ox, oz) {
-    const edges = [];
+    const edges = []; let met = null;
     for (const r of tile.roads) {
       const cls = CLASSES[r.c]; if (!cls) continue;
-      let prev = null;
+      let prev = null, last = 0; const fine = cls.car && r.p.length > 8;
       for (let i = 0; i < r.p.length; i += 2) {
+        if (fine && i && i < r.p.length - 2 && !(met ||= meetings(tile)).has(r.p[i] + ',' + r.p[i + 1]) && spare(r.p, last, i, tile.size)) continue; last = i;
         const gx = Math.round(ox * 10 + r.p[i]), gz = Math.round(oz * 10 + r.p[i + 1]), k = key(gx, gz);
         let n = this.nodes.get(k); if (!n) { n = { k, x: gx / 10, z: gz / 10, edges: new Set() }; this.nodes.set(k, n); }
         if (prev && prev !== n) {

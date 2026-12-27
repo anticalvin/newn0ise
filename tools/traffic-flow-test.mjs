@@ -1,7 +1,7 @@
 // Real streets, real numbers of cars, two minutes: do cars drive through each other, and does anything come to a stand for good? Run with `report` to print what was found.
 import assert from 'node:assert/strict'; import { readFileSync, existsSync } from 'node:fs';
 import { RoadGraph } from '../projects/templates/open-world/roads.js'; import { Sim } from '../projects/templates/open-world/sim.js'; import { wheelsOn } from '../projects/templates/open-world/flow.js';
-const SPOTS = [['capetown', -1416, 4392, 'Long Street'], ['capetown', 2391, -8188, 'Bloubergstrand'], ['johannesburg', 300, -2500, 'Johannesburg']], only = process.argv[3], talk = process.argv[2] === 'report', LIMIT = +(process.argv[4] || 100);
+const SPOTS = [['capetown', -1416, 4392, 'Long Street'], ['capetown', 2391, -8188, 'Bloubergstrand'], ['johannesburg', 300, -2500, 'Johannesburg'], ['capetown', 1927, -9886, 'Big Bay circle'], ['capetown', 3456, -6771, 'Blaauwberg circle']], only = process.argv[3], talk = process.argv[2] === 'report', LIMIT = +(process.argv[4] || 100);
 const half = [.9, 2.1];   /* a little less than a body, so a brush of the paint is not a collision */
 export function meet(a, b, la, lb) { const rx = b.x - a.x, rz = b.z - a.z; for (const y of [a.yaw, b.yaw]) for (const q of [y, y + Math.PI / 2]) { const ax = Math.sin(q), az = Math.cos(q), r = (o, l) => Math.abs(Math.cos(o.yaw - q)) * (l / 2 - .15) + Math.abs(Math.sin(o.yaw - q)) * half[0]; if (Math.abs(rx * ax + rz * az) > r(a, la) + r(b, lb)) return false; } return true; }
 function world(city, x, z) {
