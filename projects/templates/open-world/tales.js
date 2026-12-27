@@ -3,7 +3,8 @@
 //   meet    somebody stands there. `lines` are said one after the other, then `ask`: what you can answer. An answer sets a fact, moves how they feel about you, may cost money, and says what happens next (`then`)
 //   chase   somebody drives off. Stay with them, block them or ram them until they stop
 // A line, an answer or a step with `if` is only there when that fact is true; '!fact' when it is not. `lines` on any other step are said while you are on the way.
-const N = (a, b) => ({ near: [a, b] });
+import { chapters, AFTER, EVERY_DAY, RESPECT } from './chapters.js';
+const N = (a, b) => ({ near: [a, b] }), UP = (a, b) => ({ near: [a, b], high: 1 });
 const meet = (at, who, role, text, lines, ask = null, o = {}) => ({ do: 'meet', at, who, role, text, lines, ask, r: 3, ...o });
 const go = (at, text, o = {}) => ({ do: 'go', at, text, r: 16, ...o }), drive = (at, text, o = {}) => go(at, text, { by: 'car', stop: 1, r: 18, ...o }), hold = (at, text, secs = 2, o = {}) => ({ do: 'hold', at, text, secs, r: 4.5, ...o });
 const fight = (at, n, crew, text) => ({ do: 'fight', at, n, crew, text, r: 60 }), car = (text = 'Get in a car', o = {}) => ({ do: 'ride', vc: null, text, ...o }), lose = (text = 'Get out of sight') => ({ do: 'lose', text }), heat = (stars, text) => ({ do: 'heat', stars, text }), chase = (vc, text, o = {}) => ({ do: 'chase', vc, text, ...o });
@@ -105,6 +106,7 @@ export const TALES = [
       { t: 'Open it in front of her', set: 'env:open', trust: 1, say: 'One line. “You will open this.” She laughs until she has to hold on to the car.' }]), if: '!env:sold' }],
     ends: { 'env:kept': ['It had your name in it', 'Nomvula pays R 180 into EishBank every day'], 'env:open': ['She still laughs about it', 'Nomvula pays R 120 into EishBank every day'], 'env:sold': ['R 2 000 richer. You still do not know what it said', 'Nothing has changed. That is the problem'] } },
 
+  ...chapters({ N, UP, meet, go, drive, hold, fight, car, lose, chase }),
   { id: 'remembers', name: 'The city remembers', pay: 6000, needs: ['table', 'echoes'], about: 'Everybody you helped is in one room. So is everybody you did not.', from: 'Ouma Dolly', steps: [
     meet(N(100, 280), 'Ouma Dolly', 'Has put on lipstick for this', 'Ouma has called a meeting', ['I invited everybody. I said it was a birthday. It is nobody’s birthday.', { if: 'guitar:son', t: 'Bongani is playing. He is good, you know. He was always good.' }, { if: 'guitar:fair', t: 'Bongani is playing. He says the first song is yours, and he will not say why.' }, { if: 'guitar:sold', t: 'There is no music. I think you know why there is no music.' }, 'The Glass Tide, the Nightjars and the Kestrels have worked out that the same person ruined all their months. They are coming here. Tonight. All of them.']),
     meet(N(100, 420), 'Naledi', 'Brought everyone who could walk', 'See who came', [{ if: 'route:peace', t: 'Twelve passengers, one nineteen-year-old and his aunt. I would back the aunt.' }, { if: 'route:war', t: 'Two routes of drivers. We parked across the road. Nobody drives in here tonight.' }, { if: 'route:sold', t: 'I walked here. I want you to know that I walked, and that I came anyway.' }, { if: 'tape:aired', t: 'Somebody painted the forty-one names on the wall. They left room for more.' }, { if: 'club:both', t: 'Marcel and Dante are both in the kitchen. You can hear it from here.' }, 'So. How do we do this?'], [
@@ -115,7 +117,7 @@ export const TALES = [
     ends: { 'end:stand': ['The street held', 'The crews think twice about you now'], 'end:hunt': ['One man, on a kerb, signing', 'The crews think twice about you now'], 'end:talk': ['Not one punch', 'The crews think twice about you now'] } }
 ];
 /* who stands about in town once a chapter is over, and what they say to you: { fact: [name, role, line, …] } */
-export const FRIENDS = {
+export const FRIENDS = { ...AFTER,
   'guitar:son': ['Bongani', 'Plays at weddings', 'This one is for you. No, do not pay. You never pay.', 'My mother asks when you are coming to eat.'], 'guitar:fair': ['Bongani', 'Plays at weddings', 'I wrote a verse about you. It does not rhyme, because of your name.', 'Four hundred rand. I am paying it back in songs.'], 'guitar:shop': ['Bongani', 'Used to play at weddings', 'I walk past the window sometimes. She turned it to the wall.'],
   'route:peace': ['Naledi', 'Owns one taxi and half a route', 'He is on time every morning. His aunt phones me if he is not.', 'Full again last night. Nobody screamed.'], 'route:war': ['Naledi', 'Owns two routes', 'I look at every silver car now. Every one.'],
   'club:both': ['Dante', 'Owns half of The Long Weekend', 'We argue about the soup. It is wonderful.', 'My mother says thank you. She says it loudly.'], 'club:marcel': ['Marcel', 'Owns The Long Weekend', 'I still lay his place. Habit.'], 'club:dante': ['Dante', 'Owns The Long Weekend', 'I burned the soup and they clapped anyway.'], 'club:mine': ['Dante', 'Sings somewhere else now', 'Landlord. You are blocking my light.'],
@@ -134,8 +136,8 @@ export const said = (lines, facts) => (lines || []).filter(l => typeof l === 'st
 export const open = (t, done) => [t.needs || []].flat().every(n => done[n]);
 /* what the way it ended does for you, from every chapter that is over */
 export function perks(done) {
-  const f = Object.values(done || {}), has = k => f.includes(k), sell = { 'guitar:son': 1.1, 'guitar:fair': 1.2, 'guitar:shop': 1.05, 'guitar:sold': .9 }, paid = { 'parcel:full': 1.05, 'parcel:more': 1.1, 'parcel:took': .9 }, daily = { 'roof:half': 220, 'roof:mine': 400, 'env:kept': 180, 'env:open': 120 }, club = { 'club:both': 350, 'club:marcel': 200, 'club:dante': 250, 'club:mine': 500 };
-  return { sell: Math.round((sell[f.find(k => sell[k])] || 1) * (paid[f.find(k => paid[k])] || 1) * 100) / 100, taxi: has('route:peace') || has('route:war') ? .5 : has('route:sold') ? 1.5 : 1, club: f.reduce((n, k) => n + (club[k] || daily[k] || 0), 0), respect: f.some(k => k.startsWith('end:')) ? .4 : has('roof:his') || has('debt:paid') || has('debt:book') ? .7 : 1, names: has('tape:aired') || has('tape:kept') };
+  const f = Object.values(done || {}), has = k => f.includes(k), sell = { 'guitar:son': 1.1, 'guitar:fair': 1.2, 'guitar:shop': 1.05, 'guitar:sold': .9 }, paid = { 'parcel:full': 1.05, 'parcel:more': 1.1, 'parcel:took': .9 }, daily = { 'roof:half': 220, 'roof:mine': 400, 'env:kept': 180, 'env:open': 120, ...EVERY_DAY }, club = { 'club:both': 350, 'club:marcel': 200, 'club:dante': 250, 'club:mine': 500 };
+  return { sell: Math.round((sell[f.find(k => sell[k])] || 1) * (paid[f.find(k => paid[k])] || 1) * 100) / 100, taxi: has('route:peace') || has('route:war') ? .5 : has('route:sold') ? 1.5 : 1, club: f.reduce((n, k) => n + (club[k] || daily[k] || 0), 0), respect: f.some(k => k.startsWith('end:') || RESPECT.includes(k)) ? .4 : has('roof:his') || has('debt:paid') || has('debt:book') ? .7 : 1, names: has('tape:aired') || has('tape:kept') };
 }
 /* the way a chapter ended: the last fact that is one of its endings */
 export const ending = (t, facts) => Object.keys(t.ends).filter(k => facts[k]).at(-1) || Object.keys(t.ends)[0];

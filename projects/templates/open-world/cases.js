@@ -16,7 +16,7 @@ export class Cases {
   /* the people whose stories are over, on the streets round the middle of town. One each, always the same corner */
   *friends() {
     const l = this.l, w = this.w, b = l.bossAt; if (!b?.snapped || !w.regionKey) return; if (this.town !== w.frame) { this.town = w.frame; this.spots = {}; } let i = 0;
-    for (const how of Object.values(this.me.done)) { const F = FRIENDS[how]; if (!F) continue; i++; let p = this.spots[how]; if (!p) { const a = i * 1.9, x = b.x + Math.sin(a) * 30, z = b.z + Math.cos(a) * 30, n = w.graph.nearest(x, z, 60, true); if (!n) continue; p = this.spots[how] = l.aside(n); } yield { id: 'friend#' + F[0], ...p, where: 'friend', trade: 'story', body: F[0], name: F[0], role: F[1], lines: F.slice(2) }; }
+    const ends = Object.values(this.me.done).filter(k => FRIENDS[k]); for (const how of ends) { const F = FRIENDS[how]; i++; if (ends.findLast(k => FRIENDS[k][0] === F[0]) !== how) continue;   /* somebody from two stories stands there once, as they are now */ let p = this.spots[how]; if (!p) { const a = i * 1.9, x = b.x + Math.sin(a) * 30, z = b.z + Math.cos(a) * 30, n = w.graph.nearest(x, z, 60, true); if (!n) continue; p = this.spots[how] = l.aside(n); } yield { id: 'friend#' + F[0], ...p, where: 'friend', trade: 'story', body: F[0], name: F[0], role: F[1], lines: F.slice(2) }; }
   }
 
   // ---------- talking ----------

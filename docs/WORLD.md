@@ -709,6 +709,13 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 | Shops and bank | `resale.js`, `bank.js` | The second-hand shop never pays more for a thing than you gave them for it. An old bank slip cannot be paid again |
 | Talk camera | `talkcam.js` | Without a clear shot the view stays as it is, without black bars |
 | Pad | `src/core/input.js`, `geo-pad.mjs` | A button still held when a pad is plugged in again does nothing. The wheel opens in your own home |
+| Bicycles | `cycle.js`, `venues.js`, `touring.js` | Working. Parked bicycles in the street scenes can be ridden (F, or Triangle/Y). You pedal: about 25 km/h on the flat, more standing up with Shift until you tire, slower uphill, faster down. Cars stop you and people step aside. It stays where you leave it until that part of town unloads, and then a bicycle is back in the rack. Bicycles are not saved |
+| Six more stories | `chapters.js`, `tales.js` | The long way up, The borrowed crown, The missing poster, The double-cross, Silent platform, Vacant empire: 15 chapters in all. A place can ask for the highest street corner around (`high`) |
+| Level crossings | `railclear.js` | Your car is not parked on a railway line when you arrive |
+| Names, limits, cat's eyes, humps | `roadkit.js` | Corners carry the names of the streets that meet there, and speed signs show the limit, both only where the map has them. Cat's eyes run along the lane lines of bigger roads and are brighter at night. Speed humps are **invented, by rule**, on about a third of the residential streets over 120 m: you feel them and traffic slows for them. The look of the signs is ours, not a copy of the official standard |
+| Taxi rides | `rides.js`, `manager.js` | You get out where the ride ends, not beside your own car. Calling it off while the driver looks up the way costs nothing, and without the fare you do not board. Your car keeps its paint when you reload during a ride |
+| Ways to front doors | `stage.js` | A garden wall leaves an opening in front of a front door, all the way to the pavement or 5.5 m. A few very thin buildings still show a door you cannot use |
+| Bag, boot and food | `goods.js`, `daily.js`, `haul.js`, `errands.js` | The bag holds 36 things, 16 more with each bag you buy. The boot is that of the car you have now. A meal bought with a full bag goes into your hand and is kept. A dropped wallet pays once |
 | Nothing lost | `life.js` | A job hears every event of a moment, not only the last |
 | One scene at a time | `happens.js`, `incidents.js` | Trouble does not start on top of a street scene close to you, or the other way round |
 

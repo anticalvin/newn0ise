@@ -59,7 +59,7 @@ export class Haul {
   /* into the car: from now on it is one of your things, and Stoep Market will sell it */
   load() { const o = this.on, w = this.w; if (!o) return; this.on = null; o.mesh.removeFromParent(); const G = this.l.daily.goods, boot = this.nearCar(), to = { by: 'took', cond: 2, place: w.shell.place?.() }, it = boot && G.add(o.def, { ...to, at: 'car' }) || (o.def === 'laptop' || !boot) && G.add(o.def, to) || null; if (!it) { this.on = o; this.l.group.add(o.mesh); w.say(boot ? `The boot is full: ${G.load} of ${G.cap}. Sell something, or come back with a bigger car` : 'Your bag is full. Put something in the car first', 3400); return; } const J = this.done || this.job; if (J) { J.worth += GOODS[o.def][2]; J.n++; J.big++; if (this.done) J.wait = .8; } this.stats.big++; w.a.fx?.play?.('door', .9); w.a.hap?.(); w.say(`${GOODS[o.def][0]} ${it.at === 'bag' ? 'in your bag' : `in the boot, ${G.load} of ${G.cap}`} · sell it on Stoep Market`, 3400); this.l.event = 'in:big'; this.l.save(); }
   /* is the car you drive right here, or are you in it? */
-  nearCar(r = 3.8) { const w = this.w, c = w.car, me = w.walker; this.l.daily.goods.cap = bootOf(c.clsId); return w.driving || !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < r; }
+  nearCar(r = 3.8) { const w = this.w, c = w.car, me = w.walker; this.l.daily.goods.car ||= () => bootOf(w.car.clsId); return w.driving || !w.home && c.root.visible && Math.hypot(c.x - me.x, c.z - me.z) < r; }
   /* E while your arms are full, or beside something you put down */
   aim() {
     const w = this.w, me = w.walker; if (w.driving) return null;
