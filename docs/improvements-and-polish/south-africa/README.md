@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Taxi ride continuity (27 Dec evening):** [Paid trip arrival, save, cancellation and city-life pilot](taxi-trip-2026-12-27/taxi-trip-continuity.md) — source-method tests reproduce an incorrect final player position and three async/payment failures. Fix these before expanding shared taxi careers.
+
 **Character Builder (27 Dec evening):** [AAA quality, real eight-angle review and repair handoff](../../character-quality-2026-12-27/character-builder-aaa-brief.md) — applies to standalone and MZANZI builder; preserve current assets, prioritize hair coverage, beard/clean-shaven, lips, brows, neck and sane preset poses.
 
 **P1 — CREATOR PLAYTEST BLOCKER (27 Dec 15:31 SAST):** [Actual mapped EishBank ATMs, discoverable Cash Confusers, and indoor cash HUD clearance](2026-12-27-urgent-banking-resale-hud.md). The creator still cannot find ATMs or resale branches and the indoor menu obscures the rand balance. Source audit against #562: banking runtime missing, resale exists but is sparse/stream-limited, layout seam needs visible proof. Implementation merged in #567 and release marker verified; actual mapped destinations, transactions and indoor HUD still need playable proof. Do not close on art or docs alone.
