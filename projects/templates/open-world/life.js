@@ -156,7 +156,7 @@ export class Life {
   pay(n) { const w = this.w; w.play.record.credits += n; w.play.refresh(); w.play.save(); }
   rob() {
     const s = this.at, w = this.w; w.play.close(); if (!s || this.shut(s)) return; const j = s.kind === 'jeweller', cash = j ? 1800 + Math.round(s.seed * 18) * 100 : Math.round(till(s.seed, w.a.env.p.time) * tillUp(this.mood.heart) / 10) * 10, p = this.stalls.front(s, 3.6);
-    this.robbed.set(s.id, w.sim.time + RESTOCK); this.pay(cash); if (j) for (const d of ['watch', 'ring', 'chain']) this.daily.goods.add(d, { by: 'took', cond: 3, place: s.name }); this.event = 'rob:' + s.kind; w.brawl.report('theft', w.walker.x, w.walker.z, j ? 1.6 : 0.9, 60, 25); w.brawl.panic(w.walker.x, w.walker.z, 60);
+    this.robbed.set(s.id, w.sim.time + RESTOCK); this.pay(cash); if (j) for (const d of ['watch', 'ring', 'chain']) this.daily.goods.add(d, { by: 'took', cond: 3, place: s.name }); this.event = 'rob:' + s.kind; w.brawl.report('theft', w.walker.x, w.walker.z, j ? 1.6 : 0.9, 60, 25); this.rung = w.sim.time + 13; w.brawl.panic(w.walker.x, w.walker.z, 60);
     if (j) this.foesAt(p, 2, 'Guards', 'guard', true); else if (s.seed > 0.62) this.foesAt(p, 1, 'Keeper', 'guard', true); w.say(j ? 'The cases are empty · R ' + cash : say(KEEPER) + ' · R ' + cash, 4200);
   }
 
@@ -268,6 +268,7 @@ export class Life {
     if (!this.towns) this.towns = [...(w.provider.national?.places || []), ...(w.provider.localities || [])].filter(p => TOWNS[p.n]); for (const p of this.towns) if (!this.data.towns[p.n] && Math.hypot(p.lat - ll.lat, (p.lon - ll.lon) * 0.86) < 0.016) { this.data.towns[p.n] = 1; this.save(); w.shell.card(p.n, TOWNS[p.n]); this.pay(100); break; }
   }
   update(dt) {
+    if (this.rung && this.w.sim.time > this.rung) { this.rung = 0; const p = this.w.police; if (p && !p.calls.on && p.heat < 1) { p.called(); this.w.say('The shop has phoned the police', 3200); } }   // whoever you robbed phones it in, even when nobody else saw
     const w = this.w; if (w.god || w.profile) { this.beacon.visible = false; return; } this.t += dt; const f = w.focus();
     if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.bank.update(); this.plan(); this.arrive(); w.indoors.deeds.plan(); } this.daily.update(dt); this.gyms.update(dt); this.incidents.update(dt); this.nemesis.update(dt); this.squads.update(dt); this.longway.update(dt); this.happens.update(dt); this.garages.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.turf.update(dt); this.dens.update(dt); this.hideouts.update(dt); this.mood.update(dt); this.guards.update(dt); this.finds.update(dt); this.stepVan(dt); this.haul.update(dt); this.work.update(dt); this.cases.update(dt); this.night.update(dt); this.stepQuest(dt); this.guide(dt); this.aim();
     if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;

@@ -87,6 +87,7 @@ export const groundFinish = `
         diffuseColor.rgb *= vec3(1.6,1.26,1.02)*(.76+.5*texture2D(uGrain,floor(stone)/256.).r-.45*mortar);
       }
     }
+    if (vRoad.z<5.5) { vec4 cw = castWall(vLocal, vWP.y, away); diffuseColor.rgb = mix(diffuseColor.rgb, cw.rgb, cw.a); bumpW *= 1.-cw.a; }
   #else
     diffuseColor.rgb *= 1.0 + grit*.68 + wear*.46;
     diffuseColor.rgb *= 1.0+.34*(texture2D(uGrain,st*.005).r-.5);

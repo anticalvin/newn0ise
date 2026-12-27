@@ -51,7 +51,7 @@ export class Cases {
     /* eleven at night, if the tape was not sold */
     { const h = w.a.env.p.time; if (h >= 23 && h < 23.4 && this.perks.names && w.inTown && !w.home) { if ((this.nameT = (this.nameT ?? 1) - dt) < 0 && (this.nameI || 0) < NAMES.length) { w.say(NAMES[this.nameI || 0], 4200); this.nameI = (this.nameI || 0) + 1; this.nameT = 5; } } else if (h < 23 && h > 1) { this.nameI = 0; this.nameT = 1; } }
     /* a day's takings from the club go to the bank, never twice for one day */
-    if ((this.t -= dt) < 0) { this.t = 4; const pay = this.perks.club, day = Math.floor(this.l.daily.goods.d.clock / 24), m = this.me; if (pay) { m.day ??= day; const n = Math.min(7, day - m.day); if (n > 0) { m.day = day; const r = w.play.record; r.bank = Math.floor(r.bank || 0) + pay * n; w.play.save(); this.l.save(); w.shell.card('The Long Weekend', rand(pay * n) + ' paid into EishBank'); } } }
+    if ((this.t -= dt) < 0) { this.t = 4; const pay = this.perks.club, day = Math.floor(this.l.daily.goods.d.clock / 24), m = this.me; if (pay) { m.day ??= day; const n = Math.min(7, day - m.day); if (n > 0) { m.day = day; const r = w.play.record; r.bank = Math.floor(r.bank || 0) + pay * n; w.play.save(); this.l.save(); w.shell.card('Your share', rand(pay * n) + ' paid into EishBank'); } } }
   }
   /* over: write down how, pay, and say what it changed */
   won(Q) {
