@@ -243,6 +243,8 @@ export function roadIndex(tile, height) {
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 const DIRT = 0x9c7e59;
 export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+/* how far a strip sinks, by how deep inside a crossing it is (negative: inside) */
+export const under = o => .07 * Math.max(0, Math.min(1, (-o - 1) / 2));
 /* the same a few roads at a time, for the loader */
 export function* layRoads(tile, height, closed, decks, paved = null) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
@@ -284,6 +286,8 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     // Narrower strips follow the crossfall instead of cutting through a crown.
     const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
     for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
+    /* a crossing is one surface of its own: the strip that runs on beneath it sinks out of sight, so its worn edges never show through on a slope */
+    if (H && cls.w >= 4) for (let v = start; v < a.p.length; v += 3) a.p[v + 1] -= under(zone.outside(a.p[v], a.p[v + 2]));
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
     if(deck) {
