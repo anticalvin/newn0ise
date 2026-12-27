@@ -528,7 +528,8 @@ function frame(now) {
   const elapsed = Math.min(.5, (now-last)/1000), dt = Math.min(0.05, elapsed); last = now; shared.uTime.value += dt;
   if (app.bench) app.bench.drive(dt, camera);   // ?bench=1: fixed flythrough + measurement (bench.js); runs before any module takes the frame
   // adaptive pixel ratio: drop resolution when the frame rate sags, climb back when there is headroom
-  if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;   // streets still arriving: that hitch says nothing about this machine
+  if (app.geo?.active && app.geo.settling && (app.settleT = (app.settleT || 0) + elapsed) < 12) { acc = 0; frames = 0; } else if (!app.geo?.settling) app.settleT = 0;
+  if (app.geo?.switching) { acc = 0; frames = 0; }   // the last picture stays up while the ground is swapped: changing the resolution now would wipe it to black   // streets still arriving: that hitch says nothing about this machine
   acc += elapsed; frames++; if (acc > 1.5) { const fps = frames / acc; app.fps = fps; const floorPr = app.perfLevel ? 0.5 : 0.7;
     /* fewer pixels only help when the graphics card is what is slow. Each step down is checked a moment later: if it bought nothing the picture is made sharp again and left alone for a while */
     const tried = app.prTry; app.prTry = null;

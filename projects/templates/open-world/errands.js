@@ -37,7 +37,7 @@ export class Errands {
     const near = floor === undefined ? 1.6 : .7, x = a.x + (Math.random() - .5) * near, z = a.z + (Math.random() - .5) * near, m = new THREE.Mesh(purseGeo(), this.pm); m.scale.setScalar(1.5); m.rotation.y = Math.random() * 6; this.l.group.add(m); this.purses.push({ x, z, y: floor ?? w.groundAt(x, z), in: floor !== undefined, m, n: purse(a.seed || 1), t: 120 }); if (this.purses.length > 12) this.purses.shift().m.removeFromParent();
   }
   purseNear() { const p = this.w.walker; return this.purses.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8 && Math.abs(o.y - p.y) < 1.4) || null; }
-  pocket(o) { const w = this.w; o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); this.l.pay(o.n); this.l.save(); w.a.hap?.(); w.say('R ' + o.n + ' in the wallet', 2600); w.brawl.report('theft', o.x, o.z, .5, 28, 14); }
+  pocket(o) { const w = this.w; if (!this.purses.includes(o)) return;   /* once each */ o.m.removeFromParent(); this.purses.splice(this.purses.indexOf(o), 1); this.l.pay(o.n); this.l.save(); w.a.hap?.(); w.say('R ' + o.n + ' in the wallet', 2600); w.brawl.report('theft', o.x, o.z, .5, 28, 14); }
   key(s) { return Math.round(s.x) + '_' + Math.round(s.z); }
   aim() {
     const w = this.w, me = w.walker, j = this.job, o = !j && this.purseNear(); if (o) return { kind: 'purse', o, text: 'Take the wallet' }; if (j) return { kind: 'scene', s: j.s, text: j.text, hold: ring(j.t, j.v) };

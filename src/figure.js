@@ -81,7 +81,7 @@ async function loadStudioHdri(){if(envHdr||hdrState==='loading'||hdrState==='fai
 const LIGHTS={Studio:{env:envRoom,ei:.55,key:2.6,rim:1.6,fill:.5},Softbox:{env:envRoom,ei:1.15,key:.9,rim:.5,fill:.4},Outdoor:{env:envSky,ei:1.0,key:2.2,rim:.4,fill:.2},
   Portrait:{env:envRoom,hdr:1,ei:.5,key:1.7,rim:2.4,fill:.35,soft:11,kp:[1.15,.55,1.7],sp:[-.95,.35,1.6],strip:[1.5,.2,-.6,3],rp:[-1.3,.5,-1.7],fp:[1.4,-.1,1.6],tm:THREE.NeutralToneMapping,ex:1.04,bg:[0x161617,0x232325],head:true},
   Dusk:{env:envRoom,ei:.19,key:1.7,rim:1.4,fill:.18,soft:3.8,kp:[-1.5,.75,.5],sp:[-1.3,.52,1.2],strip:[1.2,.4,-.9,3],rp:[1.1,.6,-1.4],fp:[1,-.25,1.6],tm:THREE.NeutralToneMapping,ex:1.02,bg:[0x33251f,0x50382b],head:true},
-  Showroom:{env:envRoom,hdr:1,ei:.72,key:2.3,rim:2.0,fill:.55,soft:10,kp:[1.2,1.7,1.9],sp:[-1.0,.35,1.7],strip:[1.5,.2,-.6,3],rp:[-1.4,.5,-1.8],fp:[1.5,-.15,1.6],tm:THREE.NeutralToneMapping,ex:1.18,cyc:1,head:true},
+  Showroom:{env:envRoom,hdr:1,ei:.66,key:2.0,rim:1.8,fill:.5,soft:10,kp:[1.2,1.7,1.9],sp:[-1.0,.35,1.7],strip:[1.5,.2,-.6,3],rp:[-1.4,.5,-1.8],fp:[1.5,-.15,1.6],tm:THREE.NeutralToneMapping,ex:1.04,cyc:1,head:true},
   Grazing:{env:envRoom,hdr:1,ei:.14,key:3.2,rim:.0,fill:.05,soft:0,kp:[2.2,.15,.55],rp:[-1.3,.5,-1.7],fp:[-1.4,0,1.6],tm:THREE.NeutralToneMapping,ex:1.3,bg:[0x101011,0x1b1b1d],head:true}};
 let lightName='Dusk';try{const l=localStorage.getItem('n0.figlight');if(LIGHTS[l])lightName=l;}catch(e){}
 const tmDefault=THREE.ACESFilmicToneMapping;

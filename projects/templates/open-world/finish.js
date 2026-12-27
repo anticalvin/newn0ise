@@ -104,10 +104,10 @@ export const facadeFinish = `
   if(vFacade.z>0.0) {
     int st=int(vStyle.x+.5); bool quiet=vStyle.y<-.5; float sd=quiet?vStyle.y+2.:vStyle.y, BW=2.95;
     float height = vWP.y-vBase, top = vFacade.z-height;
-    float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=vFacade.z/rows;
+    float rows = st==8?1.:max(1.,floor(vFacade.z/3.25+.5)), H=max(.4,vFacade.z/rows);
     vec2 cell = vec2(uv.x,height/H), f = fract(cell), id = floor(cell), p=vec2((f.x-.5)*BW,f.y*H);
     float seed = fract(sin(dot(id+floor(sd*611.),vec2(12.9898,78.233)))*43758.5453), seed2=fract(seed*57.31+sd);
-    float px=max(fwidth(uv.x)*BW,fwidth(height)); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
+    float px=max(1e-4,max(fwidth(uv.x)*BW,fwidth(height))); vec3 N=normalize(vWN), V=normalize(vWP-cameraPosition);
     vec3 sunW=vec3(0.,1.,0.);
     #if NUM_DIR_LIGHTS > 0
       sunW=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz;

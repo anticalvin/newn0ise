@@ -22,6 +22,12 @@ export function lean(dir, people, aim = 0, range = 60) {
 }
 /* a value that glides to where it should be without a jolt at either end: [value, speed] */
 export function glide(s, to, time, dt) { const w = 2 / Math.max(.01, time), x = w * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), d = s[0] - to, t = (s[1] + w * d) * dt; s[1] = (s[1] - w * t) * e; s[0] = to + (d + t) * e; return s[0]; }
+/* the right stick: gentle near the middle, quick at the edge, so small corrections are easy and a turn is still fast */
+export const curve = v => { const m = Math.min(1, Math.abs(v)); return Math.sign(v) * m * (.32 + .68 * m * m); };
+/* how far the view has to turn, [yaw, pitch], to bring the nearest of `people` (measured from the eye) under the mark, or null when nobody is within `cone` radians. dir: where it looks now */
+export function snapTo(dir, people, cone = .36, range = 45) {
+  let best = null, bs = cone; const h = Math.atan2(dir.x, dir.z), p0 = Math.asin(clamp(-dir.y, -1, 1)); for (const p of people) { const flat = Math.hypot(p.x, p.z); if (flat < 1.2 || flat > range) continue; const y = p.y0 + (p.y1 - p.y0) * .6, q = Math.atan2(p.x, p.z) - h, a = Math.atan2(Math.sin(q), Math.cos(q)), b = Math.atan2(-y, flat) - p0, s = Math.hypot(a, b) + flat * .002; if (s < bs) { bs = s; best = [a, b, p]; } } return best;
+}
 /* the mark for a gun: `gap` in pixels from the middle to where the shot can land, `aim` 0..1, `hit` null | 'hit' | 'hurt' | 'down' */
 export function mark(kind, gap, aim, hit) {
   const g = clamp(gap, 3, 46), n = v => v.toFixed(1), l = lerp(10, 7, aim), dot = `<circle r="${n(lerp(1.3, 1.7, aim))}" fill="#fff"/>`; let d = '', more = '';
@@ -68,13 +74,25 @@ export class Aim {
     if (!this.free()) return; const s = window.__n0look ?? 1, k = .0021 * s * lerp(1, this.w.brawl.weapon === 'spray' ? .8 : .52, this.in[0]) * (this.armed && this.over > 0 ? .62 : 1), c = this.w.a.cam; mx = clamp(mx, -180, 180); my = clamp(my, -180, 180);
     c.yaw -= mx * k; c.pitch = clamp(c.pitch + my * k, this.low(), 1.45);
   }
+  /* somebody who is after you, not somebody walking past */
+  foes(cam) { return this.w.brawl.marks(cam.position).filter(q => q.a.foe || q.a.rig?.foe || q.a.rig?.shooter || q.a.kind === 'cop' || this.w.police?.officers.some(o => o.who === q.a)); }
+  /* the right stick with a gun up: eased at the middle, slower while the mark is on somebody, and carried along a little when they move. Gives back what to turn by this frame */
+  pad(rx, ry, dt) {
+    const w = this.w, on = this.armed && this.out[0] > .3; if (!on) { this.tail = null; return [rx * 2.4 * dt, ry * 1.6 * dt]; } const i = this.in[0], slow = lerp(1, .5, i) * (this.over > 0 ? lerp(.8, .52, i) : 1); let x = curve(rx) * 2.7 * slow * dt, y = curve(ry) * 1.8 * slow * dt;
+    if (this.pull && this.pullT > 0) { this.pullT -= dt; const q = this.toward(this.pull); if (!q) this.pull = null; else { const k = 1 - Math.exp(-17 * dt); x -= q[0] * k; y += q[1] * k; if (Math.hypot(q[0], q[1]) < .012) this.pullT = 0; } }
+    else if (i > .5 && this.over > 0) { const cam = w.a.camera, q = snapTo(cam.getWorldDirection(this.v), this.foes(cam), .09); if (q) { const t = this.tail; if (t && t.a === q[2].a) { const d = Math.atan2(q[2].x, q[2].z) - t.h, m = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(m) < .06) x -= m * .55; } this.tail = { a: q[2].a, h: Math.atan2(q[2].x, q[2].z) }; } else this.tail = null; } else this.tail = null;
+    return [x, y];
+  }
+  toward(a) { const cam = this.w.a.camera; return snapTo(cam.getWorldDirection(this.v), this.foes(cam).filter(q => q.a === a), 1.2); }
+  /* the moment the gun comes up on a controller: the view goes to whoever is nearly under it already */
+  raise() { const w = this.w; if (!w.a.input.pad.active || !this.armed || !w.brawl.gunOut) return; const cam = w.a.camera, q = snapTo(cam.getWorldDirection(this.v), this.foes(cam)); this.pull = q ? q[2].a : null; this.pullT = q ? .3 : 0; }
   /* how far up you can look: all the way on foot, hardly at all behind a car */
   low() { const w = this.w; return w.driving || w.tour?.mode || w.launch?.root.visible || w.god ? .03 : -.95; }
   shot(id, steady = 1) { const F = FEEL[id] || FEEL.pistol, k = steady * lerp(1, .8, this.in[0]); this.kick[0] += F.up * k; this.kick[1] += (Math.random() - .5) * 2 * F.side * k; }
   struck(what) { const rank = { hit: 1, hurt: 2, down: 3 }; if (this.hitT > 0 && rank[what] < rank[this.hit]) return; this.hit = what; this.hitT = what === 'down' ? .34 : .22; }
   /* every frame, before the camera is placed */
   update(dt) {
-    const w = this.w, B = w.brawl, c = w.a.cam; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
+    const w = this.w, B = w.brawl, c = w.a.cam; if (B.aiming && !this.wasUp) this.raise(); this.wasUp = B.aiming; if (this.locked && !this.free()) this.give(); const foot = !w.driving && !w.god && !w.tour?.mode && !w.launch?.root.visible && (!w.home || !!w.home.visit);
     glide(this.out, foot && this.armed && !w.walker.swimming ? 1 : 0, .28, dt); glide(this.in, foot && this.armed && B.aiming ? 1 : 0, B.aiming ? .15 : .22, dt); this.hitT = Math.max(0, this.hitT - dt); this.over = Math.max(0, this.over - dt);
     /* the kick goes into the view quickly and three quarters of it comes back by itself */
     const F = FEEL[B.weapon] || FEEL.pistol, q = 1 - Math.exp(-26 * dt); for (const i of [0, 1]) { const d = this.kick[i] * q; this.kick[i] -= d; if (i) c.yaw += d; else c.pitch = Math.max(this.low(), c.pitch - d); this.back = this.back || [0, 0]; this.back[i] += d * .75; const r = this.back[i] * (1 - Math.exp(-F.settle * dt)); this.back[i] -= r; if (i) c.yaw -= r; else c.pitch += r; }
