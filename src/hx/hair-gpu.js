@@ -8,8 +8,8 @@
            shader. Tens of thousands of strands cost the CPU nothing. Shading is a three-lobe hair model (surface shine, light through the strand, internal bounce) with self-shadowing.
 
    Limits: strands do not collide with each other, and braids follow one guide each. The card hair stays loaded but hidden: GLB export and Core use it. */
-import {specFor,BEARD_BY_ID,hairlineAt,faceDensityAt,lenAt,fadeLine,shapedBeard,beardLipRoot,beardLengthAt,beardDirectionAt} from '../hairgen.js';
-import {lineOf} from './hairline.js';
+import {specFor,BEARD_BY_ID,faceDensityAt,lenAt,fadeLine,shapedBeard,beardLipRoot,beardLengthAt,beardDirectionAt} from '../hairgen.js';
+import {lineOf,hairGeometryRootAt} from './hairline.js';
 
 export const HAIRFX={density:1,volume:1,curl:1,frizz:.25,clump:.3,thickness:1,stiffness:.5,gravity:1,wind:0,wet:0,shine:1,line:'Natural',lineH:0,sideburn:0};
 /* eyebrows: strands grown inside the shape of the fitted brow's own texture, so every brow style keeps its silhouette */
@@ -163,7 +163,7 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
     const shaped=beardy&&!o.brow&&shapedBeard(spec);
     const part=(spec.partSide||1)*(o.fx.part!=null?o.fx.part:(spec.part>=.9?.55:spec.part>=.3?.18:0)),whorl=new V(em.x+.008,em.y+ip*1.75,em.z-ip*1.95);
     const isFringe0=Q=>!beardy&&spec.fcut!=null&&Q[2]>-.42&&Q[1]>.95&&Math.abs(Q[0])<.86;
-    const tris=[],cum=[];let tot=0;const E4=H.body.geometry.attributes.skinZone,earAt=v=>E4?E4.array[v*4+3]:9,dens=beardy?(x,y,z,e)=>faceDensityAt(spec,x,y,z,e):(x,y,z,e)=>hairlineAt(x,y,z,spec,e);
+    const tris=[],cum=[];let tot=0;const E4=H.body.geometry.attributes.skinZone,earAt=v=>E4?E4.array[v*4+3]:9,dens=beardy?(x,y,z,e)=>faceDensityAt(spec,x,y,z,e):(x,y,z,e)=>hairGeometryRootAt(x,y,z,spec,e);
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,cx=(P[a]+P[b]+P[c])/3,cy=(P[a+1]+P[b+1]+P[c+1])/3,cz=(P[a+2]+P[b+2]+P[c+2])/3;if(cy<em.y-(beardy?ip*2.7:ip*2.3)||Math.abs(cx-em.x)>ip*1.7)continue;
       const out=(cx-hc.x)*N[a]+(cy-hc.y)*N[a+1]+(cz-hc.z)*N[a+2];if(out<(beardy?.0:.03))continue;const Q=[(cx-em.x)/ip,(cy-em.y)/ip,(cz-em.z)/ip];
       const ea=earAt(a/3),eb=earAt(b/3),ec=earAt(c/3);if(ea+eb+ec===0)continue;let m=dens(...Q,(ea+eb+ec)/3);for(const [v,e] of [[a,ea],[b,eb],[c,ec]])m=Math.max(m,dens((P[v]-em.x)/ip,(P[v+1]-em.y)/ip,(P[v+2]-em.z)/ip,e));if(m<=0)continue;
@@ -245,7 +245,7 @@ export function createGpuHair({THREE,H,scene,mobile=false}){
       return {pts,split:0,pin:0};}
     /* ---- guides ---- */
     const sectioned=['cornrows','box','locs'].includes(sp)||sp==='plait',G=[],secR=sp==='box'?.0043:sp==='locs'?.0052*Math.sqrt(vol):.006;
-    if(sp==='cornrows'){const lanes=spec.lanes||11;for(let k=0;k<lanes;k++){const ph=(k/(lanes-1)-.5)*2*1.02,row=[];for(let th=.35;th<3.75;th+=.045){const dir=new V(Math.sin(ph),Math.cos(ph)*Math.sin(th),Math.cos(ph)*Math.cos(th)),p=hc.clone();let ok=0;for(let i=0;i<80;i++){p.addScaledVector(dir,.002);if(head.at(p.x,p.y,p.z)>.0035){ok=1;break;}}if(!ok)continue;const Q=q(p);if(hairlineAt(...Q,spec)<.5){if(row.length)break;continue;}row.push(p.clone());}
+    if(sp==='cornrows'){const lanes=spec.lanes||11;for(let k=0;k<lanes;k++){const ph=(k/(lanes-1)-.5)*2*1.02,row=[];for(let th=.35;th<3.75;th+=.045){const dir=new V(Math.sin(ph),Math.cos(ph)*Math.sin(th),Math.cos(ph)*Math.cos(th)),p=hc.clone();let ok=0;for(let i=0;i<80;i++){p.addScaledVector(dir,.002);if(head.at(p.x,p.y,p.z)>.0035){ok=1;break;}}if(!ok)continue;const Q=q(p);if(hairGeometryRootAt(...Q,spec)<.5){if(row.length)break;continue;}row.push(p.clone());}
         if(row.length<6)continue;if(spec.gather){/* the rows of each half run together behind the ear; the middle one carries on as the plait */
           const sg=ph>=0?1:-1,[gx1,gy1,gz1]=spec.gather,T=at(sg*gx1,gy1,gz1,.009).p,main=k===(sg>0?lanes-2:1),n0=row.length,A=row[n0-1].clone(),dirA=A.clone().sub(row[Math.max(0,n0-4)]).normalize().multiplyScalar(A.distanceTo(T)*.5);for(let i=1;i<=16;i++){const u=i/16,p=A.clone().addScaledVector(dirA,u*(1-u)*1.6).lerp(T,u*u*(3-2*u));clear(p,.0045);row.push(p);}
           const split=row.length-1,p=T.clone(),d=new V(sg*.35,-1,.1).normalize(),TL=main?(spec.back||30)*.01*LS:.012;for(let i=0;i<34;i++){const Q=q(p);d.lerp(new V(sg*.12*(1-ss(-1.2,-2.6,Q[1])),-1,Q[1]<-1.5?.75*(1-ss(-.2,.7,Q[2])):.35),.3).normalize();p.addScaledVector(d,TL/34);clear(p,.011);row.push(p.clone());}G.push({root:row[0],q:q(row[0]),pts:row,split,pin:1,L:TL,row:1});continue;}

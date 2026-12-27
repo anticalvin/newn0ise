@@ -16,34 +16,36 @@ export const lineOf=(id,base)=>HAIRLINES[id]||(base==='male'?HAIRLINES.Natural:H
 
 const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},mix=(a,b,t)=>a+(b-a)*t;
 /* signed distance (positive inside the hair) and the local softness */
-export function hairlineSD(x,y,z,ear,ln,sb,out){
+export function hairlineSD(x,y,z,ear,ln,sb,out,rootOnly=false){
   const ax=Math.abs(x),[hi,re,pk,,wp]=ln;
   const w=Math.min(1,ln[3]),wob=(.018*Math.sin(x*5.1+1.1)+.01*Math.sin(x*13.7+z*5+.4)+.006*Math.sin(x*37+y*21+2.3))*w,wobS=(.016*Math.sin(y*5.3+x*2+.7)+.007*Math.sin(y*17+z*11))*w;
   /* the front: level in the middle, up and back into the temple corner */
   const fore=1.16+hi+.05*ss(0,.45,ax)+re*(.03+.22*ss(.3,.82,ax))-wp*.13*(1-ss(0,.2,ax))+.5*ss(.86,1.1,ax);
   const top=(y-fore)*1.15+wob;
   /* the side: temple corner, peak, sideburn */
-  const temple=.075*ss(.8,1.15,ax)*ss(-1.19,-.65,z)*(1-ss(.85,1.4,y));
+  const temple=rootOnly?0:.075*ss(.8,1.15,ax)*ss(-1.19,-.65,z)*(1-ss(.85,1.4,y));
   const zf=temple+mix(mix(-.79,-.68,ss(-.3,.2,y)),mix(-.36+.17*pk,-.3-.2*re,ss(.6,1.3,y)),ss(.0,.8,y));
   const nape=-1.62+.2*ax+.6*ss(.55,1,ax)+wob,low=mix(sb+wobS*.6,nape,ss(-1.15,-1.45,z));
   const back=mix(-1.47,-1.72,ss(-.35,-1.3,y))-z+3*ss(-1.3,-1.12,z)+3*ss(-.25,.05,y)+wobS;
   const side=Math.min(zf-z+wobS,y-low,back);
   let d=Math.max(top,side);
-  if(ax>.8)d=Math.min(d,(ear-.028)*2.35);
+  if(ax>.8)d=Math.min(d,rootOnly?(ear-.055)*1.5:(ear-.028)*2.35);
   if(out)out.soft=ln[3]*mix(mix(.12,mix(.09,.24,ss(.15,.6,y)),ss(.6,1,ax)),.19,ss(-1.3,-1.7,z)*ss(.1,-.5,y));
   return y<-2.4?-1:d;
 }
 const tmp={soft:.1};
-export function hairlineAt(x,y,z,s,ear){
+export function hairlineAt(x,y,z,s,ear,rootOnly=false){
   if(ear==null)ear=Math.max(0,(Math.hypot((z+1.2)/.36,(y+.22)/.56)-1)*.4);
-  const d=hairlineSD(x,y,z,ear,s&&s.ln||HAIRLINES.Natural,-.28-.5*(s&&s.sb||0),tmp);
+  const d=hairlineSD(x,y,z,ear,s&&s.ln||HAIRLINES.Natural,-.28-.5*(s&&s.sb||0),tmp,rootOnly);
   let k=ss(-tmp.soft*.55,tmp.soft*1.25,d);
   // Protect the ear surface itself. The short transition is outside the helix, not a skin-coloured halo.
-  if(Math.abs(x)>.8)k*=ss(.012,.065,ear);
+  if(!rootOnly&&Math.abs(x)>.8)k*=ss(.012,.065,ear);
   if(s&&s.special==='mohawk')k*=1-ss(.32,.5,Math.abs(x));
   return k;
 }
-/* the same curve for the skin shader */
+/* Keep the original deterministic geometry roots on every renderer; coverage is the denser paint/cap around them. */
+export const hairGeometryRootAt=(x,y,z,s,ear)=>hairlineAt(x,y,z,s,ear,true);
+/* the fuller curve for the skin shader */
 export const HAIRLINE_GLSL=`
 uniform vec4 uLine;uniform vec2 uLine2;
 float skHair(vec3 f,float ear){float ax=abs(f.x),x=f.x,y=f.y,z=f.z,hi=uLine.x,re=uLine.y,pk=uLine.z,w=min(1.,uLine.w);

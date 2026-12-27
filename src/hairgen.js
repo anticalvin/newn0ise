@@ -15,7 +15,7 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 
 /* lengths in cm. top, side (above the ears), back, nape; front = fringe length (null: same as top). fade: [lowest length, y where it starts to grow, y where it reaches the side length] in eye-distance units above the eye line.
    lift: how far hair stands off the scalp (cm) on top. flow: crown | back | forward | side | up. grav: how strongly length bends down. wave: straight | wavy | curly | coily | afro. */
-import {hairlineAt,lineOf} from './hx/hairline.js';
+import {hairlineAt,hairGeometryRootAt,lineOf} from './hx/hairline.js';
 const D={top:3,side:3,back:3,nape:2,front:null,lift:.6,flow:'crown',grav:.25,wave:'straight',amp:0,per:3,part:0,fade:null,w:.9,thick:.5,dens:1,tex:'strand',sb:0};
 const st=(id,name,cat,o)=>{const r={id,name,cat,...D,...o};if(r.tex==='strand'&&Math.max(r.top,r.front||0)<=3)r.tex='short';return r;};
 export const STYLES=[
@@ -288,18 +288,18 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       if(d<off){const k=off-d;p.x+=nx*k;p.y+=ny*k;p.z+=nz*k;}};
     /* scalp triangles */
     const tris=[],cum=[];let tot=0;const a=new V(),b=new V(),c=new V(),e1=new V(),e2=new V();
-    const ears=H.body.geometry.getAttribute('skinZone'),earAt=(a,b,c,u,v,w)=>!ears||beard?undefined:u*ears.getW(a)+v*ears.getW(b)+w*ears.getW(c);
-    const region=beard?(x,y,z)=>faceDensityAt(spec,x,y,z):(x,y,z,e)=>hairlineAt(x,y,z,spec,e);
+    // Preserve existing seeded guide roots and their draw order; fuller coverage belongs in the cap.
+    const region=beard?(x,y,z,nx,ny,nz)=>faceDensityAt(spec,x,y,z):(x,y,z)=>hairGeometryRootAt(x,y,z,spec);
     for(let t=0;t<B.I.length;t+=3){const i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];
-      const yy=Math.max(B.P[i0*3+1],B.P[i1*3+1],B.P[i2*3+1]);if(yy<em.y-(beard?.3:2.4*ip)||yy>em.y+.2)continue;
-      if(B.P[i0*3+1]<em.y-(beard?.3:2.4*ip)&&B.P[i1*3+1]<em.y-(beard?.3:2.4*ip))continue;
+      const yy=Math.max(B.P[i0*3+1],B.P[i1*3+1],B.P[i2*3+1]);if(yy<em.y-(beard?.3:.05)||yy>em.y+.2)continue;
+      if(B.P[i0*3+1]<em.y-(beard?.3:.05)&&B.P[i1*3+1]<em.y-(beard?.3:.05))continue;
       const xs=Math.max(Math.abs(B.P[i0*3]),Math.abs(B.P[i1*3]),Math.abs(B.P[i2*3]));if(xs>ip*3.2)continue;
       a.fromArray(B.P,i0*3);b.fromArray(B.P,i1*3);c.fromArray(B.P,i2*3);const ar=e1.subVectors(b,a).cross(e2.subVectors(c,a)).length()*.5;if(ar<1e-9)continue;tot+=ar;cum.push(tot);tris.push(t);}
     if(!tris.length)return [];
     /* count from coverage: card area is width x length, about 60% opaque */
     const sw=(beard?Math.max(.09,spec.w*.22):(spec.w||.9))*cm,avgL=beard?spec.len*cm:(spec.special==='cornrows'||spec.special==='box'||spec.special==='locs'||spec.special==='knots'?0:1);
     const pickP=()=>{const r=rnd()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return tris[lo];};
-    let acc0=0;for(let g=0;g<500;g++){const t=pickP();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];const px=w0*B.P[i0*3]+r1*B.P[i1*3]+r2*B.P[i2*3],py=w0*B.P[i0*3+1]+r1*B.P[i1*3+1]+r2*B.P[i2*3+1],pz=w0*B.P[i0*3+2]+r1*B.P[i1*3+2]+r2*B.P[i2*3+2];const q=Q([px,py,pz]);acc0+=region(q[0],q[1],q[2],earAt(i0,i1,i2,w0,r1,r2));}
+    let acc0=0;for(let g=0;g<500;g++){const t=pickP();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];const px=w0*B.P[i0*3]+r1*B.P[i1*3]+r2*B.P[i2*3],py=w0*B.P[i0*3+1]+r1*B.P[i1*3+1]+r2*B.P[i2*3+1],pz=w0*B.P[i0*3+2]+r1*B.P[i1*3+2]+r2*B.P[i2*3+2];const q=Q([px,py,pz]);acc0+=region(q[0],q[1],q[2],0,0,1);}
     const scalpArea=tot*acc0/500,area=scalpArea;
     let nCards;
     if(beard)nCards=Math.min(16000,Math.round(area/(sw*Math.max(spec.len*cm,.004)*.6)*(spec.dens||1)*densK*(spec.len<.5?.45:1.6)));
@@ -312,7 +312,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       const t=pick();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];
       const px=w0*B.P[i0*3]+r1*B.P[i1*3]+r2*B.P[i2*3],py=w0*B.P[i0*3+1]+r1*B.P[i1*3+1]+r2*B.P[i2*3+1],pz=w0*B.P[i0*3+2]+r1*B.P[i1*3+2]+r2*B.P[i2*3+2];
       let nx=w0*B.N[i0*3]+r1*B.N[i1*3]+r2*B.N[i2*3],ny=w0*B.N[i0*3+1]+r1*B.N[i1*3+1]+r2*B.N[i2*3+1],nz=w0*B.N[i0*3+2]+r1*B.N[i1*3+2]+r2*B.N[i2*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-      const q=Q([px,py,pz]),d=region(q[0],q[1],q[2],earAt(i0,i1,i2,w0,r1,r2));if(d<=0||rnd()>d)continue;
+      const q=Q([px,py,pz]),d=region(q[0],q[1],q[2],nx,ny,nz);if(d<=0||rnd()>d)continue;
       const k=gk(px,py,pz);if(grid.has(k)&&rnd()<.8)continue;grid.set(k,1);
       roots.push({p:new V(px,py,pz),n:new V(nx,ny,nz),q,d,tri:t});
       if((g&1023)===0)yield;}
@@ -427,7 +427,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       const rows=11;
       for(let k=0;k<rows;k++){const xq=(k/(rows-1)-.5)*2*1.15*(.9);
         const path=[];const zs=[];for(let z=1.0;z>-2.6;z-=.12)zs.push(z);
-        for(const zq of zs){const wx=xq*(1-.25*Math.max(0,-zq-1)/1.6)*(zq<-1.6?.7:1),wz=zq;const pt=scalpPoint(wx,wz);if(!pt)continue;const q=Q2(pt);const d=hairlineAt(q[0],q[1],q[2],spec);if(d<.5&&path.length===0)continue;if(d<.35&&path.length>2)break;path.push(pt);}
+        for(const zq of zs){const wx=xq*(1-.25*Math.max(0,-zq-1)/1.6)*(zq<-1.6?.7:1),wz=zq;const pt=scalpPoint(wx,wz);if(!pt)continue;const q=Q2(pt);const d=hairGeometryRootAt(q[0],q[1],q[2],spec);if(d<.5&&path.length===0)continue;if(d<.35&&path.length>2)break;path.push(pt);}
         if(path.length<4)continue;
         for(let ply=0;ply<2;ply++){const pts=path.map((p,i)=>{const q=p.clone();const off=Math.sin(i*1.4+ply*Math.PI)*.0028;q.x+=off;return q.addScaledVector(scalpNormal(p),.003);});
           const tail=pts[pts.length-1].clone(),L=spec.back*cm*lenScale*(.8+.3*rnd());for(let i=1;i<=7;i++){const t=i/7,p2=tail.clone().add(new V(Math.sin(t*4+k)*.003,-L*t,-.015*t-.01*t*t));standoff(p2,.006);pts.push(p2);}
@@ -435,7 +435,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
         yield;}
     }else if(sw==='box'||sw==='locs'||sw==='knots'){
       const spacing=(sw==='knots'?.04:sw==='box'?.019:.016)*(ctx.opt.density?1/Math.sqrt(ctx.opt.density):1),pts0=[];
-      for(let zq=-2.2;zq<1.3;zq+=spacing/ip){for(let xq=-1.7;xq<=1.7;xq+=spacing/ip*(1+.0)){const jx=xq+(rnd()-.5)*spacing/ip*.5,jz=zq+(rnd()-.5)*spacing/ip*.5;const pt=scalpPoint(jx,jz);if(!pt)continue;const q=Q2(pt),d=hairlineAt(q[0],q[1],q[2],spec);if(d<.7)continue;pts0.push({p:pt,q,n:scalpNormal(pt),layer:rnd()});}}
+      for(let zq=-2.2;zq<1.3;zq+=spacing/ip){for(let xq=-1.7;xq<=1.7;xq+=spacing/ip*(1+.0)){const jx=xq+(rnd()-.5)*spacing/ip*.5,jz=zq+(rnd()-.5)*spacing/ip*.5;const pt=scalpPoint(jx,jz);if(!pt)continue;const q=Q2(pt),d=hairGeometryRootAt(q[0],q[1],q[2],spec);if(d<.7)continue;pts0.push({p:pt,q,n:scalpNormal(pt),layer:rnd()});}}
       let ri=0;for(const r of pts0){
         const L=lenAt(r.q[0],r.q[1],r.q[2],spec,rnd)*Lmul;if(L<.01)continue;
         if(sw==='knots'){ /* small coil standing on the scalp */
@@ -512,7 +512,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(D2.sI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(D2.sW,4));g.setIndex(D2.idx);
     const m=new THREE.SkinnedMesh(g,material(spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;
     m.bind(H.skeleton,new THREE.Matrix4());
-    if(kind==='hair')m.userData.cap=buildCap(spec,opt);
+    if(kind==='hair'){const line=lineOf(opt.fx?.line||'Natural',H.S.base),capSpec={...spec,ln:[line[0]+(opt.fx?.lineH||0)*.18,...line.slice(1)],sb:Math.max(spec.sb||0,opt.fx?.sideburn||0)};m.userData.cap=buildCap(capSpec,opt);}
     stats.cards=D2.cards;stats.tris=D2.idx.length/3;stats.ms=Math.round(performance.now()-t0);return m;
   }
   function dropMesh(k){const m=meshes[k];if(m){m.removeFromParent();m.geometry.dispose();meshes[k]=null;}}
@@ -528,7 +528,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       const hsig=JSON.stringify([hs,H.measure&&H.measure.version,S.seed]);
       if(force||hsig!==last.h){last.h=hsig;
         const id=isGroom(hs.style)?hs.style.slice(2):null;
-        if(!id){dropMesh('hair');dropMesh('cap');}else{const line=[...lineOf(hs.fx?.line||'Natural',S.base)],spec={...STYLE_BY_ID[id],ln:[line[0]+(hs.fx?.lineH||0)*.18,...line.slice(1)],sb:Math.max(STYLE_BY_ID[id].sb||0,hs.fx?.sideburn||0),partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});dropMesh('hair');dropMesh('cap');if(m){meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
+        if(!id){dropMesh('hair');dropMesh('cap');}else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});dropMesh('hair');dropMesh('cap');if(m){meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
       const chosen=H.S.beard||{style:'none'},bsig=JSON.stringify([chosen,H.measure&&H.measure.version,H.S.seed]);
       if(force||bsig!==last.b){last.b=bsig;
         const id=isBeard(chosen.style)?chosen.style.slice(2):null;
