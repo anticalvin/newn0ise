@@ -1,5 +1,7 @@
 # Character programme: rig integrity and creator upgrade
 
+**Current 27 Dec creator quality direction:** [Character Builder AAA handoff: eight-angle visual review and source-backed repair priorities](character-quality-2026-12-27/character-builder-aaa-brief.md). Reconcile the current fixes and use the new matrix before treating the historical notes below as current.
+
 Branch `character-rig`, from main `193131c`. Companion to `docs/CHARACTER_AUDIT.md`. Everything below marked "tested" has an automated test in `tools/core-smoke-character.mjs` or `tools/sim-test.mjs`; anything not tested says so.
 
 ## 1. Root cause (reproduced, then fixed)

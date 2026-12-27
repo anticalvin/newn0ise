@@ -264,8 +264,8 @@ export function createLiveCloth({THREE,H}){
     for(let i=0;i<n;i++)if(bare(i)){const k=f(w[i]);if(size.get(k)<260&&!open.has(k))a[i]=.01061;}
     for(let i=0;i<n;i++)if(a[w[i]]>a[i])a[i]=a[w[i]];
   }
-  /* what is taken away stays two points back from anything that shows, so an edge of cloth never uncovers the cut line of what is under it */
-  function inset(off,I,n,rings=2){const keep=new Uint8Array(n);for(let i=0;i<n;i++)keep[i]=off(i)?0:1;for(let r=0;r<rings;r++){const l=[];for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if((keep[a]||keep[b]||keep[c])&&!(keep[a]&&keep[b]&&keep[c]))l.push(a,b,c);}for(const v of l)keep[v]=1;}return i=>!keep[i];}
+  /* what is taken away stays four points back from anything that shows, so an edge of cloth never uncovers the cut line of what is under it */
+  function inset(off,I,n,rings=4){const keep=new Uint8Array(n);for(let i=0;i<n;i++)keep[i]=off(i)?0:1;for(let r=0;r<rings;r++){const l=[];for(let t=0;t<I.length;t+=3){const a=I[t],b=I[t+1],c=I[t+2];if((keep[a]||keep[b]||keep[c])&&!(keep[a]&&keep[b]&&keep[c]))l.push(a,b,c);}for(const v of l)keep[v]=1;}return i=>!keep[i];}
   function cover(cols){
     const G=H.body.geometry,edgeD=new Float32Array(G.attributes.position.count).fill(1e9),a=coverage(G.attributes.position.array,G.attributes.normal.array,list,.011,edgeD);heal(a,H.fullIndex(),.0106,a.length);{const Y=G.attributes.position.array;for(const g of list)if(!g.tight)for(let i=0;i<a.length;i++)if(a[i]>.008&&(Y[i*3+1]>g.neckY+.005||Y[i*3+1]>g.neckY-.06&&Math.hypot(Y[i*3],Y[i*3+2]-g.neckZ)<.1))a[i]=.008;} /* the neck stands out of a collar: it is tucked in, never taken away */
     enclosed(a,H.fullIndex(),edgeD);G.setAttribute('clothUnder',new THREE.BufferAttribute(a,1));
