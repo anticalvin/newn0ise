@@ -178,7 +178,7 @@ export class Life {
     if (!list.length) return; const e = list[Math.floor(Math.random() * list.length)], a = this.carRecord('cash#' + (this.vans = (this.vans || 0) + 1), 'cashvan', e, 0.3); if (e.r.oneway === '-1') a.dir = -1; S.actors.set(a.id, a); this.van = a;
   }
   back(v) { return { x: v.x - Math.sin(v.yaw) * 3.7, z: v.z - Math.cos(v.yaw) * 3.7 }; }
-  loot() { const w = this.w; const v = this.van; v.looted = true; this.pay(VAN_CASH); this.event = 'loot'; w.brawl.report('theft', v.x, v.z, 2.4, 80, 30); w.brawl.panic(v.x, v.z, 70); w.say('R ' + VAN_CASH + ' in the bag. Now disappear', 3600); }
+  loot() { const w = this.w; const v = this.van; v.looted = true; this.pay(VAN_CASH); this.event = 'loot'; w.police?.add(0, 2); /* a cash van phones for itself */ w.brawl.report('theft', v.x, v.z, 2.4, 80, 30); w.brawl.panic(v.x, v.z, 70); w.say('R ' + VAN_CASH + ' in the bag. Now disappear', 3600); }
 
   // ---------- missions ----------
   resolve(at) {
