@@ -481,8 +481,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [364-saltline-durban](packs/364-saltline-durban.zip) | Durban weathered coastal public frontages and shade | 18 |
 | [365-garden-studio](packs/365-garden-studio.zip) | Soweto residential additions, backyards and everyday home details | 19 |
 | [366-fernline-outfitters](packs/366-fernline-outfitters.zip) | Provincial independent public shop and stocked interior | 14 |
+| [367-pedal-again](packs/367-pedal-again.zip) | Cape urban cycling and bicycle service | 16 |
+| [368-a-bite-later](packs/368-a-bite-later.zip) | Cape food stalls and local meal goods | 17 |
+| [369-journey-junction](packs/369-journey-junction.zip) | Johannesburg everyday travel goods and storefront | 16 |
+| [370-salt-sprint](packs/370-salt-sprint.zip) | Durban coastal recreation and rental goods | 16 |
+| [371-after-school-soweto](packs/371-after-school-soweto.zip) | Soweto lived-in room and household personality | 17 |
+| [372-ink-acre](packs/372-ink-acre.zip) | Provincial public learning and craft spaces | 16 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10255 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10353 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -619,3 +625,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI EishBank ATM kit](references/SA-MZANZI-EISHBANK-ATM-KIT.md) ([model index](references/SA-EISHBANK-ATM-INDEX.csv)): 30 original editable ATM art candidates for building retrofits and standalone public sites. Static art only; runtime integration untested.
 
 [MZANZI Street Layers Wave 48](references/SA-MZANZI-STREET-LAYERS-WAVE48.md) ([model index](references/SA-WAVE48-STREET-LAYERS-INDEX.csv)): 102 unique original editable static candidates for regional domestic character, rooftops, worn street detail, public infrastructure, and public shop interiors. Art only; runtime integration untested.
+
+[MZANZI Daily Journeys Wave 49](references/SA-MZANZI-DAILY-JOURNEYS-WAVE49.md) ([model index](references/SA-WAVE49-DAILY-JOURNEYS-INDEX.csv)): 98 unique original editable static candidates for cycling, regional food, travel goods, coastal recreation, domestic character and community learning spaces. Art only; runtime integration untested.
