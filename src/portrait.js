@@ -3,16 +3,17 @@
    Everything can be switched off (H.setPortraitLook(false)) so the old look is one click away for side-by-side comparison. See docs/FACE_SCULPT.md. */
 
 import {HAIRLINE_GLSL,earSet} from './hx/hairline.js';
+import {FACE_GLSL,FACE_MM,MOUTH_Y} from './skinshade.js';
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 
 /* ---- Skin detail, phase 1 -------------------------------------------------------------------------------------------------------------------------------
-   One RGBA tile (45 mm of skin): R = pore pits, G = micro-grain, B = skin lines (two crossing, patchy groove sets), A = pore cavity. Pores are placed by dart throwing on a
+   One RGBA tile (45 mm of skin): R = pore pits, G = the fine plates the skin surface is broken into (furrows of a jittered Voronoi, .8 mm) with grain, B = skin lines (two crossing, patchy groove sets), A = pore cavity. Pores are placed by dart throwing on a
    torus (no grid), with clustering driven by low-frequency noise, log-normal sizes, slight elongation and depth variance. Each layer fades with its own pixel footprint in the shader.
    The tile is sampled in HEAD-LOCAL coordinates (the bind-pose position of the vertex, in metres), planar from the front and the side, not in UV space, so pore size is the same on the
    forehead and the jaw and does not depend on how the MakeHuman UVs are laid out. Per-vertex zone weights (below) switch it off on lips and lids, enlarge it on nose and cheeks,
    make it finer on the forehead, and add redness. Pure code, no assets. */
-export const TILE_M=.07;
-export const PORE_SPACING_MM=1.2; /* real facial pores are about .5-1 mm apart; this is deliberately a little coarse so they still read at portrait distance (documented as approximated) */
+export const TILE_M=.045;
+export const PORE_SPACING_MM=1.05; /* real facial pores are about .5 to 1 mm apart */
 const wrap=(v,n)=>((v%n)+n)%n;
 export function skinDetailTex(THREE,N=512){
   const r=mulberry(7),H=N*N,R=new Float32Array(H),G=new Float32Array(H),B=new Float32Array(H),A=new Float32Array(H);
@@ -34,17 +35,22 @@ export function skinDetailTex(THREE,N=512){
   for(const [x,y,rad,el,ang,dp] of P){const ex=rad*el,ey=rad/Math.sqrt(el),reach=Math.ceil(Math.max(ex,ey)*2.4),ca=Math.cos(ang),sa=Math.sin(ang);
     for(let j=-reach;j<=reach;j++)for(let i=-reach;i<=reach;i++){const px=Math.round(x)+i,py=Math.round(y)+j,dx=px-x,dy=py-y,u=(dx*ca+dy*sa)/ex,v=(-dx*sa+dy*ca)/ey,d2=u*u+v*v;if(d2>5.8)continue;
       const f=Math.exp(-d2*1.6)*dp,o=wrap(py,N)*N+wrap(px,N);R[o]+=f;A[o]+=f;}}
+  /* plates: every texel's distance to the furrow between its two nearest plate centres */
+  const pc=Math.round(TILE_M*1000/.8),cx=new Float32Array(pc*pc),cy=new Float32Array(pc*pc),F=new Float32Array(H);for(let i=0;i<cx.length;i++){cx[i]=.12+.76*r();cy[i]=.12+.76*r();}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N*pc,v=y/N*pc,iu=Math.floor(u),iv=Math.floor(v);let a=9,b=9;
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const k=wrap(iv+j,pc)*pc+wrap(iu+i,pc),dx=iu+i+cx[k]-u,dy=iv+j+cy[k]-v,d=dx*dx+dy*dy;if(d<a){b=a;a=d;}else if(d<b)b=d;}
+    F[y*N+x]=Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/.42);}
   /* grain, and skin lines: two crossing groove sets, broken up by noise so they read as creases, not a pattern */
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     const u=x/N,v=y/N,o=y*N+x;
-    G[o]=(vn(Lg1,N/2,u,v)*.6+vn(Lg2,N,u,v)*.4);
+    G[o]=.5+.5*F[o]*(2-F[o])-.5+(vn(Lg1,N/2,u,v)-.5)*.22;
     const w=vn(Lw,16,u,v)*6.28318*1.5,fq=Math.round(N/70);
     const l1=Math.pow(1-Math.abs(Math.sin((u*3+v*0)*fq*.5*3.14159*2+w)),7),l2=Math.pow(1-Math.abs(Math.sin((u*.55+v*.84)*Math.round(fq*.9)*6.28318+w*1.2)),9),m=vn(Lp,6,u,v);
     B[o]=Math.min(1,l1*.9*Math.max(0,m*1.6-.35)+l2*.7*Math.max(0,(1-m)*1.5-.35));
   }
-  /* R, G, B are .5 on flat skin and fall in pits / grooves, so the shader works with (value - .5); A is the pore cavity */
+  /* R, G, B are .5 on flat skin and fall in pits / grooves, so the shader works with (value - .5), G is .25 in a furrow and .75 on a plate; A is the pore cavity */
   const data=new Uint8Array(H*4),cl=v=>Math.max(0,Math.min(255,v));
-  for(let i=0;i<H;i++){data[i*4]=cl((.5-Math.min(1,R[i])*.5)*255);data[i*4+1]=cl((.5+(G[i]-.5)*.5)*255);data[i*4+2]=cl((.5-B[i]*.5)*255);data[i*4+3]=cl((1-Math.exp(-A[i]*1.6))*255);}
+  for(let i=0;i<H;i++){data[i*4]=cl((.5-Math.min(1,R[i])*.5)*255);data[i*4+1]=cl((.25+G[i]*.5)*255);data[i*4+2]=cl((.5-B[i]*.5)*255);data[i*4+3]=cl((1-Math.exp(-A[i]*1.6))*255);}
   const t=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.colorSpace=THREE.NoColorSpace;t.name='skin-detail-'+N;
   t.needsUpdate=true;return t;
 }
@@ -53,8 +59,8 @@ export function skinDetailTex(THREE,N=512){
    Updated after every shape rebuild; the body below the neck keeps a weaker, plain detail (body skin is a later phase). */
 const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const box=(lo,hi,x,e=.18)=>sstep(lo-e,lo+e,x)*(1-sstep(hi-e,hi+e,x));
-export function skinZones(THREE,geo,eyeL,eyeR,vmap){
-  const ears=vmap?earSet(vmap):[];
+export function skinZones(THREE,geo,eyeL,eyeR,vmap,FB){
+  const ears=vmap?earSet(vmap,FB):[];
   const P=geo.attributes.position.array,n=P.length/3;let Z=geo.attributes.skinZone;
   if(!Z||Z.count!==n){Z=new THREE.BufferAttribute(new Float32Array(n*4),4);Z.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('skinZone',Z);}
   let face=geo.attributes.faceCoord;
@@ -75,9 +81,9 @@ export function skinZones(THREE,geo,eyeL,eyeR,vmap){
       const nose=box(-1.35,-.45,y,.15)*(1-sstep(.28,.45,x))*sstep(.0,.5,z);
       const cheek=sstep(.3,.55,x)*(1-sstep(1.4,1.7,x))*box(-1.75,-.35,y,.2)*sstep(-.6,.2,z);
       const neck=1-sstep(-3.0,-2.6,y);
-      str*=(1-lips)*(1-.99*lid)*(1+.06*(nose+cheek))*(1-.3*neck);
+      str*=(1-.0*lips)*(1-.9*lid)*(1+.06*(nose+cheek))*(1-.3*neck);
       sc=1-.1*Math.min(1,nose+cheek)+.12*fore+.05*neck;
-      red=Math.max(.42*lips,.55*nose*sstep(-1.25,-.9,y)*(1-sstep(-.9,-.55,y)),.3*cheek,.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3),.35*box(-.62,-.3,y,.08)*(1-sstep(.28,.5,Math.abs(x-.5))));
+      red=.5*sstep(1.5,1.8,x)*box(-1.2,1.2,y,.3);
       /* w: distance to the ear's own surface, for the hairline round it */
       if(x>.75&&y>-1.6&&y<1.1){const px=P[i*3],py=P[i*3+1],pz=P[i*3+2];for(const e of ears){const dx=P[e*3]-px,dy=P[e*3+1]-py,dz=P[e*3+2]-pz,d=dx*dx+dy*dy+dz*dz;if(d<near)near=d;}near=near<9?Math.sqrt(near)/ip:9;}
     }
@@ -87,53 +93,73 @@ export function skinZones(THREE,geo,eyeL,eyeR,vmap){
   Z.needsUpdate=true;face.needsUpdate=true;
 }
 
-/* Subsurface approximation (wrapped diffuse, red shift, scaled by the skin's own colour; specular untouched) plus the detail layers above. Uniforms:
-   uDetail 0/1, uTile (1/m), uDepth (m), uTexN, uSp (pore spacing in texels), uDet (texture), uSss, uScalp, uScalpCol. */
+/* Skin. Pigment and relief are evaluated per pixel in canonical face coordinates (skinshade.js), so lips, freckles, moles, pores and beard shadow stay sharp at any distance and
+   any texture size; the baked map underneath only carries the slow colour. Light: wrapped diffuse with a red penumbra, a broad lobe and a tight oily lobe that both follow the relief.
+   Uniforms: uDetail 0/1, uTile (1/m), uDepth (m), uTexN, uSp (pore spacing in texels), uDet (texture), uSss, uScalp, uScalpCol; uLipCol + uLip (natural amount, makeup amount,
+   gloss, 0), uFreckCol + uFreck, uMole[10] (canonical centre, radius mm) + uMoleN, uBeardCol + uBeardK (shadow, follicles). */
+export const skinUniforms=THREE=>({uLipCol:{value:new THREE.Color('#b2605f')},uLip:{value:new THREE.Vector4(.5,0,0,0)},uFreckCol:{value:new THREE.Color('#8a4a2a')},uFreck:{value:0},
+  uMole:{value:Array.from({length:10},()=>new THREE.Vector4(0,99,0,1))},uMoleN:{value:0},uBeardCol:{value:new THREE.Color('#20140e')},uBeardK:{value:new THREE.Vector2()}});
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*clothUnder;vUnder=clothUnder;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec3 faceBase;attribute float beardMask;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;attribute float skTuck;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vFB=faceBase;vBeard=beardMask;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*(clothUnder+skTuck);vUnder=clothUnder;');
     const pars=`#include <common>
-uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp;uniform vec2 uPart;uniform vec3 uFade;uniform vec3 uScalpCol;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying vec3 vFaceCoord;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
-${HAIRLINE_GLSL}
-float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*uTexN;return vec3(1.-smoothstep(.4*uSp,.95*uSp,fp),1.-smoothstep(.7,2.2,fp),1.-smoothstep(9.,36.,fp));}
-float skH(vec2 c){vec4 t=texture2D(uDet,c);vec3 f=skFade(c);return (t.r-.5)*f.x*.62+(t.g-.5)*f.y*.30+(t.b-.5)*f.z*.26;}
+uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp,uFreck;uniform vec2 uPart,uBeardK;uniform vec3 uFade;uniform vec3 uScalpCol,uLipCol,uFreckCol,uBeardCol;uniform vec4 uLip,uMole[10];uniform int uMoleN;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+${HAIRLINE_GLSL}${FACE_GLSL}
+vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*${(TILE_M*1000).toFixed(1)};return vec3(1.-smoothstep(.36,.95,fp),1.-smoothstep(.2,.52,fp),1.-smoothstep(.5,1.6,fp));}
+float skH(vec2 c,vec3 f){vec4 t=texture2D(uDet,c);return (t.r-.5)*f.x*.62+(t.g-.5)*f.y*.34+(t.b-.5)*f.z*.22;}
 vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
     const colorBlock=`#include <color_fragment>
-float skM=mix(.62,1.,smoothstep(.3,.7,skNoise(vSP*70.)*.65+skNoise(vSP*190.)*.35));float skStr=vZone.x*uDetail*skM,skCav=0.;vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y;
-float skWF=pow(abs(skN.z),9.)+.0001,skWS=pow(abs(skN.x),9.)+.0001;float skWsum=skWF+skWS;skWF/=skWsum;skWS/=skWsum;
-float skinOil=0.;
-if(uDetail>.5){vec4 tF=texture2D(uDet,skCF),tS=texture2D(uDet,skCS);// Fade micro-relief before it aliases. Keep pigment anchored in bind space.
- skCav=clamp(.5-(tF.g*skWF+tS.g*skWS),0.,.4)*skFade(skCF).y+(tF.a*skWF+tS.a*skWS)*skFade(skCF).x*.3;
- // Eye-relative pigment and oil masks stay attached during facial animation.
- vec3 f=vec3(abs(vFaceCoord.x),vFaceCoord.yz);
- float front=smoothstep(-.55,.05,f.z);
- vec2 orbit=(f.xy-vec2(.5,.036))*vec2(2.35,3.5);
- float socket=exp(-dot(orbit,orbit))*front;
- float cheek=exp(-dot((f.xy-vec2(.68,-.44))*vec2(2.7,3.2),(f.xy-vec2(.68,-.44))*vec2(2.7,3.2)))*front;
- float bridge=exp(-10.*f.x*f.x-2.8*(f.y+.35)*(f.y+.35))*front;
- skinOil=clamp(bridge+.45*cheek,0.,1.)*(1.-.8*socket);
- diffuseColor.rgb*=1.-socket*vec3(.1,.15,.16);
- diffuseColor.rgb*=1.+cheek*vec3(.03,-.045,-.035);
- // Warm perfusion and fine tonal variation across face and body in bind space.
- float flush=(skNoise(vSP*31.)-.5)*.65+(skNoise(vSP*87.)-.5)*.35;
- diffuseColor.rgb*=1.+vec3(.03,-.03,-.034)*flush;
- float lip=exp(-pow(abs(f.y+1.12)*11.,2.)-pow(abs(f.x)*3.1,4.))*front;
- skinOil=max(skinOil,.7*lip);{float lw=exp(-pow(abs(f.y+1.14)*5.6,4.)-pow(abs(f.x)*2.5,4.))*front;skStr*=1.-.95*lw;skCav*=1.-lw;/* lips have fine vertical creases, not pores */diffuseColor.rgb*=1.-.2*lip*smoothstep(.45,.8,skNoise(vec3(vSP.x*1500.,vSP.y*170.,3.)))*(1.-smoothstep(.0003,.0011,length(fwidth(vSP))));}
- diffuseColor.rgb*=1.+vec3(.065,-.115,-.085)*lip;
- float pigment=skNoise(vSP*107.)-.5;
- float pores=skNoise(vSP*640.);
- float detailFade=1.-smoothstep(.00045,.0015,length(fwidth(vSP)));
- float spots=0.;{vec3 q=vSP*330.,c=floor(q);/* a few faint round spots, no two alike */for(int k=0;k<4;k++){vec3 o=vec3(float(k&1),float(k>>1),0.)-vec3(.5,.5,0.);vec3 cc=floor(q+o);float h=skHash(cc+7.);if(h>.9){vec2 ctr=cc.xy+.5+.3*(vec2(skHash(cc+1.),skHash(cc+3.))-.5);float r=.1+.16*skHash(cc+5.);spots=max(spots,(1.-smoothstep(r*.45,r,length(q.xy-ctr)))*(.3+.5*skHash(cc+9.)));}}spots*=detailFade*max(cheek,bridge)*.8;}
- diffuseColor.rgb*=1.-spots*vec3(.23,.34,.4);
- diffuseColor.rgb*=1.+(pores-.5)*.13*detailFade*skStr;
- diffuseColor.rgb*=1.+vec3(.045,.082,.095)*pigment*skStr;
- diffuseColor.rgb*=1.-vec3(.3,.42,.46)*skCav*skStr;
- // camera-neutral skin: the source photographs are lit warm
- {float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.83)*vec3(.9,.905,.915);}
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,.88,.85),clamp(vZone.z,0.,1.)*.6);}
+float skStr=vZone.x*uDetail*mix(.7,1.,smoothstep(.3,.7,skNoise(vSP*85.))),skCav=0.,skHt=0.,skLip=0.,skWet=0.,skinOil=0.;
+vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y,skCT=vSP.xz*uTile*vZone.y;vec3 skW=pow(abs(skN.zxy),vec3(7.))+.0001;skW/=skW.x+skW.y+skW.z;
+if(uDetail>.5){
+ float px=length(fwidth(vSP))*1000.; // millimetres of skin under one pixel
+ vec3 base=max(diffuseColor.rgb,vec3(.002)),c=vFB,mm=c*${FACE_MM.toFixed(1)};
+ // the source photographs are lit warm: pull them to neutral first, then lay the living colour on top
+ {float l=dot(base,vec3(.3,.59,.11));base=mix(vec3(l),base,.86)*vec3(.955,.92,.93);}
+ float L0=dot(base,vec3(.3,.59,.11)),dark=1.-smoothstep(.03,.22,L0),ax=abs(c.x),front=smoothstep(-.6,0.,c.z)*step(-2.4,c.y);
+ vec3 ff=skFade(skCF);vec4 tx=texture2D(uDet,skCF)*skW.x+texture2D(uDet,skCS)*skW.y+texture2D(uDet,skCT)*skW.z;
+ skCav=clamp(.5-tx.g,0.,.3)*ff.y*.7+tx.a*ff.x*.62;
+ // blood and oil. Nose, cheeks and chin are redder, the forehead yellower, the sockets thin and cool; all of it broken up, none of it a clean patch
+ float mott=skNoise(vSP*62.)*.6+skNoise(vSP*170.)*.4,slow=skNoise(vSP*24.);
+ float noseR=exp(-pow(ax/.3,2.)-pow((c.y+.74)/.22,2.))*front,cheekR=exp(-pow((ax-.74)/.38,2.)-pow((c.y+.58)/.34,2.))*front,chinR=exp(-pow(ax/.34,2.)-pow((c.y+1.62)/.18,2.))*front,brow=exp(-pow(ax/.8,2.)-pow((c.y-.85)/.35,2.))*front;
+ float socket=exp(-pow((ax-.5)/.4,2.)-pow((c.y+.12)/.2,2.))*front,bridge=exp(-pow(ax/.2,2.)-pow((c.y+.35)/.5,2.))*front;
+ float blood=(noseR*.9+cheekR*.8+chinR*.45)*(.35+1.1*mott)+(mott-.5)*.5;
+ base*=1.+vec3(.05,-.105,-.10)*blood*mix(1.,.55,dark);
+ base*=1.+vec3(.012,.004,-.05)*brow+vec3(-.075,-.10,-.065)*socket*mix(1.,.6,dark);
+ base*=1.+vec3(.05,.055,.05)*(slow-.5)+vec3(.05,.07,.08)*(mott-.5);
+ skinOil=clamp(bridge+.75*brow+.55*noseR+.35*cheekR+.3*chinR,0.,1.);
+ // pores and furrows: a little darker and redder down inside
+ base*=1.-vec3(.42,.56,.6)*clamp(skCav,0.,1.)*skStr;
+ // broad skin texture that breaks the highlight up before single pores can be seen
+ float big=1.-smoothstep(.9,2.6,px);skHt+=((skNoise(vSP*270.)-.5)*.00010+(skNoise(vSP*640.)-.5)*.00006*(1.-smoothstep(.4,1.,px)))*skStr*big;
+ // freckles, three sizes; every mark has its own strength, and the colour is the skin's own, deepened
+ if(uFreck>.005&&c.y>-11.){float D=frDensity(c,uFreck)*(.55+.9*skNoise(c*3.1+4.));if(D>.02){
+  float near=1.-smoothstep(.5,1.6,px),k=skMarks(mm,1.7,.30,.62,D,.5)*.62;k=max(k,skMarks(mm+31.,2.9,.5,1.15,D*.95,.42)*.9);k=max(k,skMarks(mm+77.,6.2,.9,1.9,D*.6,.34)*.85);
+  k*=.75+.5*skNoise(mm*2.6);k=mix(D*.3,k,near);vec3 fc=min(mix(uFreckCol,base*vec3(.5,.34,.24),.45),base*vec3(.72,.55,.46));base=mix(base,fc,clamp(k*(.55+.45*uFreck),0.,.88));}}
+ // moles: flat brown or slightly raised, soft edged, never a perfect circle
+ for(int i=0;i<uMoleN;i++){vec3 d=(c-uMole[i].xyz)*${FACE_MM.toFixed(1)};float r=uMole[i].w,l=length(d);if(l<r*1.6){float e=l+(skNoise(mm*1.7+float(i)*9.)-.5)*r*.6,k=1.-smoothstep(r*.62,r*1.08,e);base=mix(base,base*vec3(.2,.13,.1)*(.8+.5*skNoise(mm*5.)),k*.9);skHt+=.00035*r*k*(1.-.5*e/r)*fract(float(i)*.37+.4);}}
+ // the shadow of a beard on the skin: soft under the hair, single follicles close up
+ if(uBeardK.x>.001&&vBeard>.004){float b=vBeard*vBeard*(3.-2.*vBeard),nr=1.-smoothstep(.12,.42,px),dt=nr>.01?skMarks(mm,.85,.07,.17,.92*b,.35):0.;
+  base=mix(base,mix(base,uBeardCol,.94),clamp(b*uBeardK.x*(.82+.36*mott),0.,.96));base=mix(base,uBeardCol,mix(b*uBeardK.y*.34,dt*uBeardK.y,nr));skinOil*=1.-.7*b;}
+ // lips
+ float sd=lipSD(c)+(skNoise(vec3(c.xy*21.,1.))-.5)*.02+(skNoise(vec3(c.xy*70.,4.))-.5)*.010;
+ if(ax<.56&&sd>-.12&&c.z>-.4){
+  float lf=smoothstep(-.35,-.1,c.z),red=smoothstep(-.014,.026,sd)*lf,low=smoothstep(-.02,.03,${(-MOUTH_Y).toFixed(3)}*-1.-c.y),nr=1.-smoothstep(.16,.6,px);
+  float warp=(skNoise(vec3(c.xy*8.,5.))-.5)*1.7,g1=1.-smoothstep(0.,.42,abs(skNoise(vec3(c.x*36.+warp,c.y*4.5,2.))*2.-1.)),g2=1.-smoothstep(0.,.5,abs(skNoise(vec3(c.x*83.+warp*2.,c.y*11.,8.))*2.-1.));
+  float body=smoothstep(.0,.11,sd),seam=exp(-pow((c.y+${(-MOUTH_Y).toFixed(3)})/.017,2.))*(1.-smoothstep(.38,.44,ax))*lf;
+  vec3 nat=base*mix(mix(vec3(.80,.47,.50),vec3(.90,.52,.545),low),mix(vec3(.60,.50,.58),vec3(.98,.70,.80),low),dark);
+  nat=mix(base,nat,clamp(.5+.62*uLip.x,0.,1.))*(1.+.16*(skNoise(vec3(c.xy*17.,9.))-.5));
+  vec3 paint=uLipCol*(.93+.14*skNoise(vec3(c.x*60.,c.y*9.,3.)));vec3 lc=mix(nat,paint,clamp(uLip.y,0.,1.)*.94);
+  lc*=1.-(.20*g1+.10*g2)*body*nr*(1.-.5*uLip.y);
+  base=mix(base,lc,red);
+  base*=1.+vec3(.05,.045,.04)*smoothstep(-.075,-.03,sd)*(1.-smoothstep(-.03,.004,sd))*lf; // the pale roll that frames the red
+  base*=1.-vec3(.50,.62,.60)*seam;
+  skHt=mix(skHt,-(g1*.00016+g2*.00006)*body*nr,red)+.00022*smoothstep(-.05,.02,sd)*lf;
+  skLip=red;skWet=red*body*(.55+.45*low)*(1.-.35*g1);skStr*=1.-smoothstep(-.04,.01,sd)*lf;skCav*=1.-red;
+ }
+ diffuseColor.rgb=mix(base,base*vec3(1.05,.9,.87),clamp(vZone.z,0.,1.)*.45*(1.-skLip));
+}
 float rootCover=0.;if(uScalp>.01&&vZone.w>.001){float hz=skHair(vFaceCoord,vZone.w);/* roots: dots close up, their average from further away, never flat paint */
  float rf=1.-smoothstep(.0003,.0011,length(fwidth(vSP))),dots=smoothstep(.5,.78,skNoise(vSP*1500.));float st=skNoise(vec3(vSP.x*620.,vSP.y*620.,vSP.z*90.));// Dark, dense root fibres form a continuous base only inside the actual hairline. A few lighter follicles
  // remain, rather than 70% bright bare skin showing between every sub-pixel strand in close-up.
@@ -144,20 +170,27 @@ float rootCover=0.;if(uScalp>.01&&vZone.w>.001){float hz=skHair(vFaceCoord,vZone
  float cut=hz*uScalp*mix(uFade.z,1.,pow(smoothstep(uFade.x,uFade.y,vFaceCoord.y+.28*(1.-smoothstep(-1.9,-1.15,vFaceCoord.z))),1.35));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.96,.98,1.02),(1.-uFade.z)*(.22*skHair(vFaceCoord,vZone.w)+.42*smoothstep(0.,.2,cut)));rootCover=clamp(cut,0.,.975);diffuseColor.rgb=mix(diffuseColor.rgb,uScalpCol,rootCover);}
 diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
-roughnessFactor=clamp(roughnessFactor*(1.-.32*skinOil)*(1.-.13*vZone.z*uDetail)*(1.+skCav*skStr*.9)*(1.+uDetail*.39*(skNoise(vSP*38.)-.5)),0.,1.);
+roughnessFactor=clamp(roughnessFactor*(1.-.24*skinOil)*(1.+clamp(skCav,0.,1.)*skStr*.8)*(1.+uDetail*.34*(skNoise(vSP*46.)-.5)),0.,1.);
+roughnessFactor=mix(roughnessFactor,mix(.44,.2,max(uLip.z,0.))*(1.+.25*(1.-skWet)),skLip*uDetail);
 roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.88),rootCover); // roots are matte, not the glossy skin underneath`;
     const nrm=`#include <normal_fragment_maps>
-if(uDetail>.5){float hF=skH(skCF),hS=skH(skCS);vec2 dF=vec2(skH(skCF+dFdx(skCF))-hF,skH(skCF+dFdy(skCF))-hF),dS=vec2(skH(skCS+dFdx(skCS))-hS,skH(skCS+dFdy(skCS))-hS);
- vec2 dh=(dF*skWF+dS*skWS)*uDepth*1.6*skStr;normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
+if(uDetail>.5){vec2 dh=vec2(0.);vec3 sf=skFade(skCF);
+ if(sf.x>.001&&skStr>.01){vec2 dF=vec2(0.),dS=vec2(0.),dT=vec2(0.);
+  if(skW.x>.02){float h=skH(skCF,sf);dF=vec2(skH(skCF+dFdx(skCF),sf)-h,skH(skCF+dFdy(skCF),sf)-h);}
+  if(skW.y>.02){float h=skH(skCS,sf);dS=vec2(skH(skCS+dFdx(skCS),sf)-h,skH(skCS+dFdy(skCS),sf)-h);}
+  if(skW.z>.02){float h=skH(skCT,sf);dT=vec2(skH(skCT+dFdx(skCT),sf)-h,skH(skCT+dFdy(skCT),sf)-h);}
+  dh=(dF*skW.x+dS*skW.y+dT*skW.z)*uDepth*skStr*(1.-rootCover);}
+ dh+=vec2(dFdx(skHt),dFdy(skHt));
+ normal=skPerturb(-vViewPosition,normal,dh,faceDirection);}`;
     const chunk=THREE.ShaderChunk.lights_physical_pars_fragment.replace('void RE_Direct_Physical(','uniform float uSss;\nvoid RE_Direct_Physical(').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );
-	{ float wrapW = uSss * 0.5; float rawNL = dot( geometryNormal, directLight.direction );
+	{ float wrapW = uSss * 0.42; float rawNL = dot( geometryNormal, directLight.direction );
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
-	  vec3 sc = material.diffuseContribution * vec3( 1.12, 0.46, 0.33 );
+	  vec3 sc = material.diffuseContribution * vec3( 1.05, 0.36, 0.22 );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-skCav*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-skCav*skStr*.55)*mix(.4,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\n if(uDetail>.5)clearcoatNormal=normalize(mix(clearcoatNormal,normal,.8));\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-clamp(skCav,0.,1.)*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-clamp(skCav,0.,1.)*skStr*.6)*mix(.55,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_CLEARCOAT\n\tif(uDetail>.5){material.clearcoat*=(.35+1.1*skinOil+2.4*skWet*(1.+2.*uLip.z))*(1.-clamp(skCav,0.,1.)*skStr)*(1.-rootCover);material.clearcoatRoughness=mix(material.clearcoatRoughness,.24,skWet);}\n#endif\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.customProgramCacheKey=()=>'n0skin-p21';
+  mat.skinU=U;mat.customProgramCacheKey=()=>'n0skin-p30';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
@@ -178,9 +211,9 @@ export function patchEyeShader(THREE,mat,U){
  if(rl<Ri&&rl>.001){float rs=rl<pn?rl*pb/pn:pb+(rl-pn)*(Ri-pb)/max(.5,Ri-pn);uvE=vec2(.25,.5)+dd/rl*rs/uSz;}
  vec4 sampledDiffuseColor=texture2D(map,uvE);diffuseColor*=sampledDiffuseColor;
  vec3 ew=normalize(vEW);eyOcc=(1.-.93*smoothstep(-.02,.33,ew.y))*(1.-.25*smoothstep(.2,.7,-ew.y))*mix(1.,.5,smoothstep(.3,1.05,ang));
- float scl=max(smoothstep(Ri*1.02,Ri*1.25,rl),1.-msk);diffuseColor.rgb*=mix(vec3(1.),vec3(.55,.515,.51),clamp(scl,0.,1.))*mix(.16,1.,eyOcc);
+ float scl=max(smoothstep(Ri*1.02,Ri*1.25,rl),1.-msk);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.462,.452),clamp(scl,0.,1.))*mix(.16,1.,eyOcc);
  /* light bends through the cornea: the side of the iris away from the lid glows, the side under it is dark */
- {float ir=(1.-clamp(scl,0.,1.))*smoothstep(pn,pn*1.3,rl);float v=dd.y/Ri;diffuseColor.rgb*=1.+ir*(-.55*v-.12);float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l),ir*.18);}
+ {float ir=(1.-clamp(scl,0.,1.))*smoothstep(pn,pn*1.3,rl);float v=dd.y/Ri;diffuseColor.rgb*=1.+ir*(-.55*v-.12);float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l),ir*.34)*(1.-.24*ir);}
 #endif`;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEP;varying vec3 vEC;uniform vec3 uEye;uniform float uPar;uniform vec2 uSz;').replace('#include <map_fragment>',map)
       .replace('#include <aomap_fragment>','#include <aomap_fragment>\n\treflectedLight.indirectDiffuse*=eyOcc;reflectedLight.indirectSpecular*=eyOcc*eyOcc;reflectedLight.directSpecular*=eyOcc;')
@@ -189,12 +222,12 @@ export function patchEyeShader(THREE,mat,U){
         vec3 eyeReflection=reflect(-normalize(vViewPosition),normal);
         float cardDist=length(eyeReflection.xy-vec2(-.28,.26));
         float footprint=max(fwidth(cardDist),.015);
-        float catchlight=(1.-smoothstep(.045,.095+footprint*.5,cardDist))*min(1.,.12/footprint);
+        float catchlight=(1.-smoothstep(.022,.05+footprint*.5,cardDist))*min(1.,.07/footprint)+.10*(1.-smoothstep(.0,.05,abs(length(eyeReflection.xy-vec2(.2,-.3))-.12)))*min(1.,.06/footprint);
         outgoingLight+=vec3(1.6,1.45,1.28)*catchlight*smoothstep(.5,.8,eyeReflection.z)*eyOcc;
         #include <opaque_fragment>`)
       .replace('varying vec3 vEP;varying vec3 vEC;uniform vec3 uEye','varying vec3 vEP;varying vec3 vEC;varying vec3 vEW;uniform vec3 uEye');
   };
-  mat.customProgramCacheKey=()=>'n0eye-p9';
+  mat.eyeU=U;mat.customProgramCacheKey=()=>'n0eye-p10';
 }
 
 /* tear line and wet edge for the cornea shell: a thin, very glossy, faintly bright band along the lower lid margin (v runs bottom to top on the sphere) */
