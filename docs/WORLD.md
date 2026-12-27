@@ -640,3 +640,28 @@ Street trees are planted before the scenes. Once a square's scenes stand, any tr
 - Bullet marks sit on the nearest point of the body as it stands or lies (`skin` in `src/core/hitphys.js`), not on the wider cylinder shots are tested against.
 - Forecourts and a metre beside the tar stay clear of plots, trees and benches (`stage.js`). Paving and lawn meet along straight lines, and lawns too small to be one are paved (`tidy` in `surface.js`).
 - The sides and back of a walk-in shop have a plinth, a band in its colours, a back door, barred windows, aircons and gas (`shopback.js`).
+
+## The systems leap (27 December 2026)
+
+General systems rather than fixes at one address. Pure rules have node tests; what was looked at in the browser is said so, and what was not is said too.
+
+| System | File | What it does | State |
+|---|---|---|---|
+| Light and eyes | `daylight.js`, `src/core/env.js` | Exposure settles for what is in front of you; cloud shadows drift over streets and hills; warm light lasts longer at both ends of the day, and people in shade keep some sky light | Working, seen |
+| Hills everywhere | `ground.js` | Rock, scree and scrub on steep land across the country, not only Table Mountain | Approximated from slope and height |
+| The long way | `longway.js` | Off the tar in the hills the screen clears, mood rises and climbing is counted. Stop at a view and press E (□) to sit on the bonnet | Rules tested |
+| Climbing | `holds.js`, `climb.js` | Window to window, ledge to ledge. Move picks a hold, jump springs to a further one | Working, seen |
+| Sights | `eyes.js`, `aim.js` | Press the right stick, T or the middle mouse button for first-person sights. A gun hangs low until you aim | Working, seen |
+| Wheel and menus | `geo-pad.mjs`, `src/core/spatial.mjs` | Stick picks the slot, D-pad cycles what is in it. Menus move up, down, left and right | Rules tested |
+| Enemies | `squad.js`, `armed.js` | Hot, steady, careful and boss temperaments, nerve that breaks, shouts, a push while you reload, one wave of help. Men who run count as beaten | Rules tested, runs in play |
+| Rivals | `nemesis.js` | An invented rival who beat you or got away comes back stronger and remembers | Rules tested |
+| Feared or respected | `mood.js`, `calls.js` | A second axis beside notoriety: people step aside or greet you, prices and witnesses change | Rules tested |
+| Arrest | `cuff.js`, `custody.js` | An officer close by handcuffs you and walks you to the car | Working, seen |
+| Buildings | `flight.js`, `insides.js`, `indoors.js` | Reception, lift, stairs and floors for buildings; nearly every spot in every room can be reached (the check on 3 cities still finds 10 in Durban that cannot); some shops grow plants out back | Layouts are generated, not surveyed |
+| Driveways and motels | `lots.js`, `yardkit.js` | Parked cars at houses have a drive to the street; more motels and parking | Rules tested |
+| Your home | `arrange.js` | Move, turn, buy and put away furniture in a home you own | Rules tested |
+| Clothes | `daily-rules.js` | 20 outfits, 14 of them made of separate top, bottom, coat, shoes and hat | Working, four seen |
+| Bodies | `builderchars.js` | Nobody in view swaps back to the plain figure | Working |
+| Highway barriers | `roads.js` | A barrier stops where another carriageway begins, checked every 1.6 m | Road tests pass |
+
+Checked with a scan of rendered ground against walked ground in central Cape Town: 204 of 204 bridge points agree. On the streets almost all agree; what is left is small props, squares not loaded in detail yet, and a few places at the edge of a square. The report of legs cut off by a flat band on Nelson Mandela Boulevard was not reproduced. No frame-rate gain is claimed.
