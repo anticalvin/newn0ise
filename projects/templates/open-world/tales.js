@@ -70,6 +70,14 @@ export const TALES = [
     meet('giver', 'Ouma Dolly', 'Has put on lipstick for this', 'Go back to the party', [{ if: 'end:stand', t: 'Four windows, two chairs and my good jug. And not one person. I will take that price.' }, { if: 'end:hunt', t: 'They say he signed everything over sitting on the kerb, with a passenger holding the pen.' }, { if: 'end:talk', t: 'You talked. Fifty years I have been telling men it is possible.' }, 'It is somebody’s birthday after all, it turns out. Sit. There is cake, and there is a chair, and it has your name on it. In pen. So you cannot argue.'])],
     ends: { 'end:stand': ['The street held', 'The crews think twice about you now'], 'end:hunt': ['One man, on a kerb, signing', 'The crews think twice about you now'], 'end:talk': ['Not one punch', 'The crews think twice about you now'] } }
 ];
+/* who stands about in town once a chapter is over, and what they say to you: { fact: [name, role, line, …] } */
+export const FRIENDS = {
+  'guitar:son': ['Bongani', 'Plays at weddings', 'This one is for you. No, do not pay. You never pay.', 'My mother asks when you are coming to eat.'], 'guitar:fair': ['Bongani', 'Plays at weddings', 'I wrote a verse about you. It does not rhyme, because of your name.', 'Four hundred rand. I am paying it back in songs.'], 'guitar:shop': ['Bongani', 'Used to play at weddings', 'I walk past the window sometimes. She turned it to the wall.'],
+  'route:peace': ['Naledi', 'Owns one taxi and half a route', 'He is on time every morning. His aunt phones me if he is not.', 'Full again last night. Nobody screamed.'], 'route:war': ['Naledi', 'Owns two routes', 'I look at every silver car now. Every one.'],
+  'club:both': ['Dante', 'Owns half of The Long Weekend', 'We argue about the soup. It is wonderful.', 'My mother says thank you. She says it loudly.'], 'club:marcel': ['Marcel', 'Owns The Long Weekend', 'I still lay his place. Habit.'], 'club:dante': ['Dante', 'Owns The Long Weekend', 'I burned the soup and they clapped anyway.'], 'club:mine': ['Dante', 'Sings somewhere else now', 'Landlord. You are blocking my light.'],
+  'tape:aired': ['Irene', 'Read the names', 'A man stopped me at the robot. He said the eleventh one was his mother.'], 'tape:kept': ['Irene', 'Reads the names', 'Eleven o’clock. I had a cold on Tuesday, but I read them.']
+};
+export const NAMES = ['“Abrahams. Adams. Baloyi.”', '“Cele. Daniels. Dlamini.”', '“Khumalo. Le Roux. Mokoena.”', '“Naidoo. Petersen. Zulu.”'];
 export const tale = id => TALES.find(t => t.id === id) || null;
 /* is this so? facts: { fact: 1 } */
 export const holds = (o, facts) => { const f = o?.if; return !f || (f[0] === '!' ? !facts[f.slice(1)] : !!facts[f]); };
@@ -80,7 +88,7 @@ export const open = (t, done) => [t.needs || []].flat().every(n => done[n]);
 /* what the way it ended does for you, from every chapter that is over */
 export function perks(done) {
   const f = Object.values(done || {}), has = k => f.includes(k), sell = { 'guitar:son': 1.1, 'guitar:fair': 1.2, 'guitar:shop': 1.05, 'guitar:sold': .9 }, club = { 'club:both': 350, 'club:marcel': 200, 'club:dante': 250, 'club:mine': 500 };
-  return { sell: sell[f.find(k => sell[k])] || 1, taxi: has('route:peace') || has('route:war') ? .5 : has('route:sold') ? 1.5 : 1, club: club[f.find(k => club[k])] || 0 };
+  return { sell: sell[f.find(k => sell[k])] || 1, taxi: has('route:peace') || has('route:war') ? .5 : has('route:sold') ? 1.5 : 1, club: club[f.find(k => club[k])] || 0, respect: f.some(k => k.startsWith('end:')) ? .4 : 1, names: has('tape:aired') || has('tape:kept') };
 }
 /* the way a chapter ended: the last fact that is one of its endings */
 export const ending = (t, facts) => Object.keys(t.ends).filter(k => facts[k]).at(-1) || Object.keys(t.ends)[0];

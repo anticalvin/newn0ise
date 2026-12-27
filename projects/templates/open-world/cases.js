@@ -1,5 +1,5 @@
 // Plays the stories of tales.js on the ordinary job engine (life.js): the people who stand there, what you answer, cars that run from you, and what stays changed afterwards. A chapter is saved when it ends, once; leave halfway and you start that chapter again.
-import { TALES, tale, holds, said, open, perks, ending } from './tales.js';
+import { FRIENDS, NAMES, TALES, tale, holds, said, open, perks, ending } from './tales.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), rand = n => 'R ' + Math.round(n).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ');
 
 export class Cases {
@@ -12,7 +12,12 @@ export class Cases {
   begin(id) { const t = tale(id), l = this.l; if (!t || l.quest || !open(t, this.me.done)) return; if (l.w.home || !l.w.inTown) { l.w.play.close(); return l.w.say('Go out into the streets of a town first', 3000); } const q = { ...t, tale: id, intro: t.about, steps: [...t.steps] }; if (l.start(q, null)) l.quest.facts ||= {}; }
   /* steps that are not for this version of the story are passed over */
   skip(st) { return !!this.on && !holds(st, this.facts); }
-  *staff() { const Q = this.on, st = Q?.step, s = Q?.s; if (st?.do === 'meet' && s.at?.snapped && !s.gone) yield { id: 'tale#' + Q.q.tale + Q.i, x: s.at.x, z: s.at.z, yaw: s.at.yaw || 0, where: 'tale', name: st.who, role: st.role, look: st.who }; }
+  *staff() { const Q = this.on, st = Q?.step, s = Q?.s; if (st?.do === 'meet' && s.at?.snapped && !s.gone) yield { id: 'tale#' + Q.q.tale + Q.i, x: s.at.x, z: s.at.z, yaw: s.at.yaw || 0, where: 'tale', name: st.who, role: st.role, look: st.who }; else if (!Q) yield* this.friends(); }
+  /* the people whose stories are over, on the streets round the middle of town. One each, always the same corner */
+  *friends() {
+    const l = this.l, w = this.w, b = l.bossAt; if (!b?.snapped || !w.regionKey) return; if (this.town !== w.frame) { this.town = w.frame; this.spots = {}; } let i = 0;
+    for (const how of Object.values(this.me.done)) { const F = FRIENDS[how]; if (!F) continue; i++; let p = this.spots[how]; if (!p) { const a = i * 1.9, x = b.x + Math.sin(a) * 30, z = b.z + Math.cos(a) * 30, n = w.graph.nearest(x, z, 60, true); if (!n) continue; p = this.spots[how] = l.spot(n.edge, n.t, i % 2 ? 1 : -1); } yield { id: 'friend#' + F[0], ...p, where: 'friend', name: F[0], role: F[1], lines: F.slice(2) }; }
+  }
 
   // ---------- talking ----------
   talk(o) { const Q = this.on; if (Q?.step.do !== 'meet') return; this.o = o; this.line = 0; this.stats.met++; this.page(); }
@@ -28,6 +33,7 @@ export class Cases {
   }
   finish() { const Q = this.on, st = Q?.step; if (st?.do !== 'meet') return; this.w.play.close(); if (st.rides) this.w.shell.fade(() => { Q.s.gone = Q.s.met = true; const o = this.o; if (o) { this.l.unpeople(o); this.l.people.delete(o.id); } }); else Q.s.met = true; }
   /* closed the window halfway: they are still there, and start again */
+  greet(o) { this.said = (this.said || 0) + 1; this.w.shell.talk(o.name, o.role, o.lines[this.said % o.lines.length], [['close', 'See you']]); }
   // ---------- driving off ----------
   chase(st, s, me) {
     const w = this.w, S = w.sim; let a = s.car && S.actors.get(s.car);
@@ -42,12 +48,14 @@ export class Cases {
       if (st.lines && st.do !== 'meet' && !w.play.panel) { s.sayT = (s.sayT ?? 3) - dt; const l = said(st.lines, this.facts); if (s.sayT <= 0 && (s.li || 0) < l.length) { w.say(l[s.li || 0], 5200); s.li = (s.li || 0) + 1; s.sayT = 9; } } }
     /* somebody lets you know, once a visit, that there is a story waiting */
     if (!this.told && w.inTown && !Q && !w.home && !w.play.panel && !w.police?.stars && (this.idle = (this.idle || 0) + dt) > 40) { this.told = true; const n = TALES.find(x => !this.me.done[x.id] && open(x, this.me.done)); if (n) { w.shell.card(n.from + ' is looking for you', n.about); w.say('Pause, then Missions, to go and meet them', 4200); } }
+    /* eleven at night, if the tape was not sold */
+    { const h = w.a.env.p.time; if (h >= 23 && h < 23.4 && this.perks.names && w.inTown && !w.home) { if ((this.nameT = (this.nameT ?? 1) - dt) < 0 && (this.nameI || 0) < NAMES.length) { w.say(NAMES[this.nameI || 0], 4200); this.nameI = (this.nameI || 0) + 1; this.nameT = 5; } } else if (h < 23 && h > 1) { this.nameI = 0; this.nameT = 1; } }
     /* a day's takings from the club go to the bank, never twice for one day */
     if ((this.t -= dt) < 0) { this.t = 4; const pay = this.perks.club, day = Math.floor(this.l.daily.goods.d.clock / 24), m = this.me; if (pay) { m.day ??= day; const n = Math.min(7, day - m.day); if (n > 0) { m.day = day; const r = w.play.record; r.bank = Math.floor(r.bank || 0) + pay * n; w.play.save(); this.l.save(); w.shell.card('The Long Weekend', rand(pay * n) + ' paid into EishBank'); } } }
   }
   /* over: write down how, pay, and say what it changed */
   won(Q) {
-    const w = this.w, l = this.l, t = tale(Q.q.tale), how = ending(t, Q.facts || {}), first = !this.me.done[t.id], sum = (first ? t.pay : Math.round(t.pay / 4)) + (Q.bonus || 0); this.me.done[t.id] = how; this.stats.won++; l.pay(sum); w.play.record.completed++; w.play.save(); l.end(); l.save(); const [a, b] = t.ends[how];
+    const w = this.w, l = this.l, t = tale(Q.q.tale), how = ending(t, Q.facts || {}), first = !this.me.done[t.id], sum = (first ? t.pay : Math.round(t.pay / 4)) + (Q.bonus || 0); this.me.done[t.id] = how; this.stats.won++; l.pay(sum); w.play.record.completed++; w.play.save(); l.end(); l.mood?.lean(/sold|mine|shop/.test(how) ? -14 : 14); l.save(); const [a, b] = t.ends[how];
     w.shell.card(t.name, a + ' · ' + rand(sum), true); w.shell.card('From now on', b); const next = TALES.find(x => !this.me.done[x.id] && open(x, this.me.done)); if (next) w.shell.card(next.from + ' is looking for you', 'Missions · ' + next.name);
   }
   menu(row) {
