@@ -503,7 +503,7 @@ export async function createHuman(c){
         pos2[i]*=scale;pos2[i+2]*=scale;
       }
     }
-    if((active.get('top')===p||active.get('outer')===p)&&!/(^|_)tucked_|_tucked|bodice|camisole|crop|tube|halter|bodysuit|swim|corset|spaghetti|lara/.test(p.id))hang(p,pos2);
+    if((active.get('top')===p&&!active.get('outer')||active.get('outer')===p)&&!/(^|_)tucked_|_tucked|bodice|camisole|crop|tube|halter|bodysuit|swim|corset|spaghetti|lara/.test(p.id))hang(p,pos2);
     if(pm.kind==='clothes'&&active.get('top')===p){
       // Taper long cuffs toward each fitted wrist, preserving the sleeve axis.
       for(const side of ['L','R']){
@@ -526,7 +526,7 @@ export async function createHuman(c){
     if(pm.kind==='clothes'||pm.kind==='hair')weldedNormals(p,pos2);else g.computeVertexNormals();
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
-    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=pm.inflate??.0042,lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*.32:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
+    if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=(pm.inflate??.0042)*(active.get('top')===p&&active.get('outer')?0:1)+(active.get('outer')===p&&active.get('top')?.015:0),lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*.32:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   /* A loose top hangs in a straight line from the chest to the hip; it does not follow the waist in and flare out again. Round the body in 36 directions: the outline of the garment is drawn part of

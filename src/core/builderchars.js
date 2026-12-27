@@ -91,7 +91,7 @@ export class BuilderChars {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
-    drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); actor.trying = { drv, user, t: this.t };
+    drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
   wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; }

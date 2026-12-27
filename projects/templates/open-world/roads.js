@@ -314,15 +314,17 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       }
       // paint and barriers are laid in runs and stop where another carriageway on the same level overlaps (a slip road merging, two ways sharing a bridge), so lines never cross each other
       const lyr = Number(r.layer) || (bridge || deck ? 1 : 0);
-      const free = (x, z, y) => !inCircle(x, z) && !ix.coverSame(x, z, -0.2, r.id, lyr, y);
-      const clipped = (off, fn) => {
-        const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i); return free(q[0] - dz * off, q[1] + dx * off, ys[i]); });
-        for (let i = 0; i < sub.length - 1;) { if (!ok[i] || !ok[i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && ok[j + 1]) j++; fn(cut(sub, i, j), ys.slice(i, j + 1), i); i = j + 1; }
+      const free = (x, z, y, m = -.2) => !inCircle(x, z) && !ix.coverSame(x, z, m, r.id, lyr, y);
+      /* the whole way between two stations is clear, not only its ends: a narrow slip road can lie between them */
+      const SOLID = .42, open2 = (i, off, m) => { const p = sub[i], q = sub[i + 1], [dx, dz] = tangent(sub, i), n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.6); for (let k = 1; k < n; k++) { const u = k / n; if (!free(p[0] + (q[0] - p[0]) * u - dz * off, p[1] + (q[1] - p[1]) * u + dx * off, ys[i] + (ys[i + 1] - ys[i]) * u, m)) return false; } return true; };
+      const clipped = (off, fn, m) => {
+        const ok = sub.map((q, i) => { const [dx, dz] = tangent(sub, i); return free(q[0] - dz * off, q[1] + dx * off, ys[i], m); }), go = i => ok[i] && ok[i + 1] && (m === undefined || open2(i, off, m));
+        for (let i = 0; i < sub.length - 1;) { if (!go(i)) { i++; continue; } let j = i + 1; while (j + 1 < sub.length && go(j)) j++; fn(cut(sub, i, j), ys.slice(i, j + 1), i); i = j + 1; }
       };
       /* from station i towards its neighbour k, the last place on this edge that is still clear of the other road: a barrier runs right up to where they meet, not to the last whole station */
       const reach = (i, k, off) => {
-        if (!sub[k]) return null; const [dx, dz] = tangent(sub, i), at = u => [sub[i][0] + (sub[k][0] - sub[i][0]) * u, sub[i][1] + (sub[k][1] - sub[i][1]) * u, ys[i] + (ys[k] - ys[i]) * u]; let lo = 0, hi = 1;
-        for (let n = 0; n < 6; n++) { const u = (lo + hi) / 2, p = at(u); if (free(p[0] - dz * off, p[1] + dx * off, p[2])) lo = u; else hi = u; } return lo > .06 ? at(lo) : null;
+        if (!sub[k]) return null; const [dx, dz] = tangent(sub, i), at = u => [sub[i][0] + (sub[k][0] - sub[i][0]) * u, sub[i][1] + (sub[k][1] - sub[i][1]) * u, ys[i] + (ys[k] - ys[i]) * u]; let lo = 0;
+        const N = Math.max(4, Math.ceil(Math.hypot(sub[k][0] - sub[i][0], sub[k][1] - sub[i][1]) / .8)); for (let n = 1; n <= N; n++) { const p = at(n / N); if (!free(p[0] - dz * off, p[1] + dx * off, p[2], SOLID)) break; lo = n / N; } return lo > .06 ? at(lo) : null;
       };
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) {
         for (const side of [-1,1]) clipped(side*(width/2-.37), (sb, yb) => paint(a,()=>ribbon(a,sb,yb,.15,side*(width/2-.37),
@@ -335,8 +337,8 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
         for (const side of [-1, 1]) { const off = side * edge, open = sub.map((q, i) => { if (fast) return false; if (!deck && !passes) return true; const p0 = sub[Math.max(0, i - 1)], p1 = sub[Math.min(sub.length - 1, i + 1)], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, nx = -(p1[1] - p0[1]) / L, nz = (p1[0] - p0[0]) / L; if (deck) return ys[i] - height(q[0] + nx * (off + side), q[1] + nz * (off + side)) < 1.1; return !fallsAway(d => height(q[0] + nx * (off + side * d), q[1] + nz * (off + side * d)), ys[i]); });
           if (!deck && passes) steady(open);
           clipped(off, (sb, yb, i0) => { for (let i = 0; i < sb.length - 1;) { if (open[i0 + i] || open[i0 + i + 1]) { i++; continue; } let j = i + 1; while (j + 1 < sb.length && !open[i0 + j + 1]) j++; const s2 = cut(sb, i, j), y2 = yb.slice(i, j + 1);
-            if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } }
-            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { barrier(a, s2, y2, off, H, floor); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }); } }
+            if (i === 0) { const p = reach(i0, i0 - 1, off); if (p) { s2.unshift([p[0], p[1]]); y2.unshift(p[2]); } } if (j === sb.length - 1) { const p = reach(i0 + j, i0 + j + 1, off); if (p) { s2.push([p[0], p[1]]); y2.push(p[2]); } } { let L = 0; for (let m = 1; m < s2.length; m++) L += Math.hypot(s2[m][0] - s2[m - 1][0], s2[m][1] - s2[m - 1][1]); if (L < 4) { i = j; continue; } }   // a stump of barrier on its own guards nothing
+            if (r.c === 'motorway' || bridge || r.c === 'motorway_link') { barrier(a, s2, y2, off, H, floor); if (decks) { const F = footing(s2, y2, off, H, floor); (decks.paint ||= []).push(s2.map((q, m) => { const [tx, tz] = tangent(s2, m); return [q[0] - tz * off, q[1] + tx * off, F[m]]; })); } } else guardrail(a, s2, y2, off, H, floor); decks?.wall(s2, y2, off); i = j; } }, SOLID); } }
       if (/^(motorway|trunk)(_link)?$/.test(r.c)) { /* painted above */ } else if(cls.w>=6 && !cobble && !r.dirt){
         const arterial=MAJOR.has(r.c)||r.c==='tertiary',lanesW=laneWidth(r),bay=bayWidth(r)>0;
         const lanes=info.source==='mapped'?info.lanes:info.oneway?info.lanes:2;
