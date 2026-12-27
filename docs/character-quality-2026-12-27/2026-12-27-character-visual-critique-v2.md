@@ -57,3 +57,5 @@ Creator reports slow selections. Working tattoo path must remain. Source audit: 
 **New staged roadmap:** [Direct manipulation, tattoos, body customization and shared fit controls](character-interaction-customization-roadmap.md) (after visual/save stability), [universal garment material and pattern system](garment-material-variants-rd.md), and [measured heel/platform grounding repro](high-heels-grounding-rd.md).
 
 **Eye and skin lighting:** [actual native shader audit: near-white unlit catchlight, stacked shell and builder/game material differences](eyes-skin-lighting-rd.md), with measured RGB and actual Three clone/tier checks. Preserve a natural wet edge, not artificially matte eyes.
+
+**Wardrobe expansion:** [source-verified intake manifest and modular separates roadmap](wardrobe-expansion-start-here.md). Reconcile asset-level licenses and fit before importing, not just metadata.
