@@ -2,6 +2,8 @@
 // at the top is a floor you can stand on, run across and jump from. A streamed facade needs a reachable lip. Jump transfers to a new hold, or pushes away when held back.
 // Skin and Climb are plain maths (tools/climb-test.mjs); Roofs feeds them from the streamed city; `pose` puts the hands and feet on the wall.
 import { reachTo, stepTo } from '../../../src/core/soma/limbs.js';
+import { Holds, HANG } from './holds.js';
+import { Glass } from './glass.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const GAP = .36, PACE = { up: 1.75, fast: 2.75, side: 1.55, down: 2.1 }, LEAP = { far: 1.75, dur: .36, chain: 3 }, REACH = 2.15;
 
@@ -54,6 +56,7 @@ export class Climb {
   wall(x, y, z, from = 1.7, deep = 1.15) { const h = this.s.ray(x + this.nx * from, y, z + this.nz * from, -this.nx, 0, -this.nz, from + deep); return h && Math.hypot(h.nx, h.nz) > .55 ? h : null; }
   /* ix right, iy up, -1..1. Returns null while you hang on, or { top } | { off: [vx, vy, vz] } | { ground: true } */
   step(dt, ix, iy, run, jump, groundAt) {
+    if (this.H) return this.swing(dt, ix, iy, run, jump, groundAt);
     if (this.anchored && !this.leap && this.t > .16) {
       // Follow a continuous sill sideways. Transfer to a different one only on jump.
       const [rx,rz] = this.right(), x = this.px - this.nx * GAP, z = this.pz - this.nz * GAP;
@@ -89,6 +92,44 @@ export class Climb {
     this.px = nx; this.pz = nz; this.y = y; this.x += (nx - this.x) * (1 - Math.exp(-22 * dt)); this.z += (nz - this.z) * (1 - Math.exp(-22 * dt));
     const g = groundAt(this.px, this.pz, this.y); if (this.y <= g + .02 && this.up <= 0 && this.t > .3) { this.y = g; return { ground: true }; } return null;
   }
+  /* ---- from hold to hold (holds.js): along a sill hand over hand, and a leap to the next window. at: the hold { i, u, y, a, b } ---- */
+  body(q) { const w = this.H.at(q.i, q.u), nx = this.nx, nz = this.nz; this.nx = w.nx; this.nz = w.nz; let h = null; for (const y of [q.y - .55, q.y - 1.2, q.y - .12]) { const o = this.wall(w.x, y, w.z); if (o && (!h || (o.x - h.x) * w.nx + (o.z - h.z) * w.nz > 0)) h = o; } this.nx = nx; this.nz = nz; return h && { x: h.x + w.nx * GAP, y: q.y - HANG, z: h.z + w.nz * GAP, nx: w.nx, nz: w.nz, hx: w.x, hz: w.z }; }
+  take(q) { const b = this.body(q); if (!b) return false; this.at = q; this.to = b; return true; }
+  /* start a leap to a hold. false: nothing there to hold, or something in the way */
+  spring(q) {
+    const b = this.body(q); if (!b) return false; const dx = b.x - this.px, dy = b.y - this.y, dz = b.z - this.pz, d = Math.hypot(dx, dy, dz); if (d < .05) return false;
+    const h = this.s.ray(this.px + this.nx * .12, this.y + 1.05, this.pz + this.nz * .12, dx / d, dy / d, dz / d, d); if (h && h.t < d - .3) return false;
+    const L = Math.hypot(dx, dy, dz); this.leap = { t: 0, dur: .2 + Math.min(L, 3.4) * .125, from: { x: this.px, y: this.y, z: this.pz, nx: this.nx, nz: this.nz }, body: b, q, d: L, was: this.at }; return true;
+  }
+  hop(ix, iy, far) {
+    const A = this.at; for (const q of this.H.reach(A.i, A.u, A.y, ix, iy, far).slice(0, 7)) if (this.spring(q)) return true;
+    if (iy > .3) { const x = this.px - this.nx * GAP, z = this.pz - this.nz * GAP; for (const up of [1.05, 1.95]) { const h = handhold(this.s, x, A.y + up, z, this.nx, this.nz, .5); if (h && h.y > A.y + .3 && this.spring({ i: A.i, u: A.u, y: h.y, a: A.u - .45, b: A.u + .45 })) return true; } }
+    return false;
+  }
+  swing(dt, ix, iy, run, jump, groundAt) {
+    this.t += dt; const [rx, rz] = this.right(), L = Math.hypot(ix, iy); if (this.wait) { if (L < .3 || this.t > .9) this.wait = false; else { ix = iy = 0; } }
+    this.rest = Math.max(0, (this.rest || 0) - dt); const px = this.px, py = this.y, pz = this.pz;
+    if (jump && iy < -.3 && this.t > .16) { const o = run ? 5.6 : 4.5; return { off: [this.nx * o + rx * ix * 2.6, run ? 5.2 : 4.6, this.nz * o + rz * ix * 2.6] }; }
+    if (this.leap) {
+      const l = this.leap; if (jump && l.t > .35) this.next = true; l.t = Math.min(1, l.t + dt / l.dur); const e = ease(l.t), f = l.from, b = l.body, arc = Math.sin(e * Math.PI), out = arc * (.07 + l.d * .07); let nx = f.nx + (b.nx - f.nx) * e, nz = f.nz + (b.nz - f.nz) * e; const m = Math.hypot(nx, nz); if (m > .1) { nx /= m; nz /= m; } else { nx = b.nx; nz = b.nz; }
+      const corner = 1 - (f.nx * b.nx + f.nz * b.nz); this.nx = nx; this.nz = nz; this.px = f.x + (b.x - f.x) * e + nx * (out + arc * corner * .35); this.pz = f.z + (b.z - f.z) * e + nz * (out + arc * corner * .35); this.y = f.y + (b.y - f.y) * e + arc * .06 * l.d * (b.y >= f.y ? 1 : .2);
+      if (l.t >= 1) { this.leap = null; this.at = l.q; this.to = l.body; this.rest = l.q.y < l.was?.y ? .1 : run ? .05 : .15; this.swV += clamp((l.body.x - f.x) * rx + (l.body.z - f.z) * rz, -1.5, 1.5) * -1.1; this.sink = Math.min(.12, l.d * .055); this.landed?.(l.d); }
+    } else {
+      const A = this.at, s = this.H.hand(A.i), leap = jump || this.next; this.next = false; let done = false;
+      if (iy > .3) { const T = this.ledge(this.px, this.y, this.pz); if (T && (this.s.low === undefined || T.top.to.y > this.s.low - .5)) return T; }
+      if (leap && this.t > .16) done = this.hop(L > .3 ? ix : 0, L > .3 ? iy : 1, 3.25);
+      if (!done && L > .3 && Math.abs(ix) >= Math.abs(iy)) { const u = clamp(A.u + s * ix * (run ? 1.75 : 1.15) * dt, Math.min(A.a + .14, A.u), Math.max(A.b - .14, A.u)); if (Math.abs(u - A.u) > 1e-4) { const q = { ...A, u }, b = this.body(q); if (b) { const jut = (b.x - this.to.x) * this.nx + (b.z - this.to.z) * this.nz; if (Math.abs(jut) < .5) { this.at = q; this.to = b; } } } else if (!this.rest) done = this.hop(ix, 0, run ? 2.7 : 2.2); }
+      else if (!done && L > .3 && !this.rest) {
+        done = this.hop(ix, iy, run ? 2.8 : 2.35);
+        if (!done && iy > .3) { const T = this.ledge(this.px, this.y, this.pz); if (T) return T; }
+        if (!done && iy < -.3) { const g = groundAt(this.px, this.pz, this.y); if (this.y - g < 2.6) return { off: [this.nx * .5, -.4, this.nz * .5] }; }
+      }
+      if (!done && leap) this.blocked?.();
+      if (!this.leap) { const k = 1 - Math.exp(-20 * dt), B = this.to; this.sink = (this.sink || 0) * Math.exp(-7 * dt); this.px += (B.x - this.px) * k; this.pz += (B.z - this.pz) * k; this.y += (B.y - this.sink - this.y) * k; const m = Math.hypot(this.nx + (B.nx - this.nx) * k, this.nz + (B.nz - this.nz) * k) || 1; this.nx = (this.nx + (B.nx - this.nx) * k) / m; this.nz = (this.nz + (B.nz - this.nz) * k) / m; }
+    }
+    const i = 1 / Math.max(dt, .004); this.up = clamp((this.y - py) * i, -6, 6); this.side = clamp(((this.px - px) * rx + (this.pz - pz) * rz) * i, -6, 6); this.phase += Math.abs(this.side) * dt / .5;
+    { const w = Math.min(dt, .04); this.swV += (-120 * (this.sw + this.side * .05) - 7 * this.swV) * w; this.sw = clamp(this.sw + this.swV * w, -.42, .42); } this.x = this.px; this.z = this.pz; return null;
+  }
   jump(ix, iy, L, n) { const q = L > .2 ? [ix / L, iy / L] : [0, 1], k = 1 + n * .09; this.next = false; this.leap = { t: 0, x: q[0] * k, y: q[1] * k, dur: LEAP.dur * (1 - n * .06), n }; }
   turn(h) { this.nx = h.nx; this.nz = h.nz; this.flat(); this.px = h.x + this.nx * GAP; this.pz = h.z + this.nz * GAP; }
   /* somewhere to stand within reach over the edge */
@@ -113,6 +154,7 @@ export class Roofs {
     let best = null; if (this.w.home || this.w.inStore?.(2, x, z)) return null;   /* the shop you can walk into has walls of its own */
     for (const rec of this.near(x, z, reach + 1.8)) { const s = this.get(rec); if (!s) continue; const h = s.ray(x - dx * .3, y + 1.3, z - dz * .3, dx, 0, dz, reach + .3); if (h && Math.hypot(h.nx, h.nz) > .75 && (!best || h.t < best.h.t)) best = { s, h }; }
     if (!best || -(best.h.nx * dx + best.h.nz * dz) < .5) return null; const c = new Climb(best.s, best.h, x, y, z);
+    if (this.hang?.(c, best.s, best.h, y, x, z)) return c;
     const lip = handhold(best.s, best.h.x, y + 2.06, best.h.z, c.nx, c.nz, .92);
     const blocked = () => {
       if (this.w.sim.time < (this.hintUntil || 0)) return;
@@ -128,11 +170,22 @@ export class Roofs {
     };
     return c;
   }
+  /* the holds of one building, worked out the first time you touch it */
+  holds(s) { const rec = s.rec, w = this.w; if (!rec?.b || rec.b.mh) return null; if (s.holds === undefined) { const base = Glass.prototype.floor.call({ w }, rec); s.holds = new Holds(rec.b, rec.pts, rec.area, base, e => [2.5, 4.5, 7].some(d => w.streetAt?.(e.x + e.tx * e.L / 2 + e.nx * d, e.z + e.tz * e.L / 2 + e.nz * d))); } return s.holds; }
+  hints(c) {
+    const w = this.w; c.blocked = () => { if (w.sim.time < (this.hintUntil || 0)) return; this.hintUntil = w.sim.time + 3; w.say('Too far · Go along and try another window', 1400); };
+    c.landed = d => { w.a.hap?.(); w.a.fx?.play?.('thud', Math.min(.55, .14 + d * .12)); };
+  }
+  /* catch the nearest window you can get your hands on. x, z: where you stand */
+  hang(c, s, h, y, x, z) {
+    const H = this.holds(s), F = H?.find(h.x, h.z, c.nx, c.nz); if (!F) return false; const list = H.on(F.i).filter(q => q.y > y + 1.3 && q.y < y + 3.5).map(q => ({ ...q, u: clamp(F.u, Math.min(q.a + .16, (q.a + q.b) / 2), Math.max(q.b - .16, (q.a + q.b) / 2)) })).filter(q => Math.abs(q.u - F.u) < 1.9).sort((p, q) => Math.abs(p.u - F.u) * 1.4 + Math.abs(p.y - y - 2.4) - Math.abs(q.u - F.u) * 1.4 - Math.abs(q.y - y - 2.4));
+    c.H = H; c.px = x; c.pz = z; c.at = { i: F.i, u: F.u, y: y + HANG, a: F.u, b: F.u }; for (const q of list) if (c.spring(q)) { this.hints(c); c.run = () => {}; return true; } c.H = c.at = null; c.leap = null; c.px = h.x + c.nx * GAP; c.pz = h.z + c.nz * GAP; return false;
+  }
   /* low at the edge of a roof, going over: turn round and hang from it. Null while there is roof ahead, or nothing much below */
   brink(x, y, z, dx, dz) {
     for (const s of this.map.values()) {
       if (!s || y < s.low - .35 || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1 || Math.abs(s.floor(x, z, y + .3) - y) > .4) continue; if (s.floor(x + dx * .55, z + dz * .55, y + .3) > y - 2.4) return null;
-      const h = s.ray(x + dx * 1.5, y - .5, z + dz * 1.5, -dx, 0, -dz, 2.2); if (!h || h.nx * dx + h.nz * dz < .55) return null; const c = new Climb(s, h, h.x + h.nx * GAP, y - 1.92, h.z + h.nz * GAP); c.lift = 1.92; c.wait = true; return c;
+      const h = s.ray(x + dx * 1.5, y - .5, z + dz * 1.5, -dx, 0, -dz, 2.2); if (!h || h.nx * dx + h.nz * dz < .55) return null; const c = new Climb(s, h, h.x + h.nx * GAP, y - 1.92, h.z + h.nz * GAP); c.lift = 1.92; c.wait = true; const H = this.holds?.(s), F = H?.find(h.x, h.z, c.nx, c.nz); if (F) { const q = { i: F.i, u: F.u, y: y, a: F.u - .5, b: F.u + .5 }; c.H = H; if (c.take(q)) this.hints(c); else c.H = null; } return c;
     } return null;
   }
   /* the roof under your feet, if you are up there */
@@ -144,7 +197,16 @@ export class Roofs {
 
 /* hands and feet on the wall. Diagonal pairs move together: right hand with left foot, left hand with right foot. ch: the character; c: the Climb; ox, oz: the scene's origin */
 const REST = [[.25, 1.9, 1], [-.25, 1.9, 0], [.17, .14, 0], [-.17, .14, 1]];
+/* hanging: both hands on the sill, feet against the wall, and in a leap the hands go first and the knees come up */
+function hung(ch, c, dt, ox, oz) {
+  const [rx, rz] = c.right(), k = ch.root.scale.x || 1, l = c.leap, A = l?.was || c.at, e = l ? ease(clamp((l.t - .12) / .62, 0, 1)) : 0, wave = l ? 0 : Math.sin(c.phase * Math.PI * 2) * Math.min(1, Math.abs(c.side) * 1.6), air = l ? Math.sin(l.t * Math.PI) : 0;
+  const grab = (q, s) => { const p = c.H.at(q.i, q.u), R = [p.nz, -p.nx], y = q.y; return { x: p.x + R[0] * s + p.nx * .07, y, z: p.z + R[1] * s + p.nz * .07 }; }, hand = (s, first) => { const lead = l && Math.sign(c.side || s) === Math.sign(s) ? .1 : 0, a = grab(A, s), t = l ? ease(clamp((l.t - .12 + lead) / .62, 0, 1)) : 0; if (!l) return grab({ ...A, u: A.u + c.H.hand(A.i) * wave * .13 * first }, s); const b = grab(l.q, s); return { x: a.x + (b.x - a.x) * t + c.nx * air * .16, y: a.y + (b.y - a.y) * t + air * .1, z: a.z + (b.z - a.z) * t + c.nz * air * .16 }; };
+  const foot = (s, y) => { const up = air * .34, X = c.px + rx * (s - c.sw * .3), Z = c.pz + rz * (s - c.sw * .3), Y = c.y + y * k + up, h = c.wall(X, Y, Z, .8, .9), g = .13 + air * .16; return h && Math.abs((h.x - c.px) * c.nx + (h.z - c.pz) * c.nz) < GAP + .4 ? { x: h.x + c.nx * g, y: Y, z: h.z + c.nz * g } : { x: X - c.nx * (GAP - g), y: Y, z: Z - c.nz * (GAP - g) }; };
+  ch.body.rotation.set(.06 + air * .2, 0, c.sw); ch.body.position.set(c.sw * .3, .97 - air * .05 + .015 * Math.sin(c.t * 2), -.03); ch.hips.rotation.set(-.05 - air * .2, 0, c.sw * .6); ch.spine.rotation.set(-.04, 0, -c.sw * .4); ch.headG.rotation.set(l && l.body.y < l.from.y - .2 ? .4 : -.4, clamp((l ? (l.body.x - l.from.x) * rx + (l.body.z - l.from.z) * rz : c.side) * -.45, -.8, .8), 0); void e;
+  const F = p => ({ x: p.x - ox, y: p.y, z: p.z - oz }); reachTo(ch, ch.armR, F(hand(.23, 1)), 1); reachTo(ch, ch.armL, F(hand(-.23, -1)), 1); stepTo(ch, ch.legR, F(foot(.16, .3)), 1); stepTo(ch, ch.legL, F(foot(-.16, .12)), 1);
+}
 export function pose(ch, c, dt, ox, oz) {
+  if (c.H) return hung(ch, c, dt, ox, oz);
   const [rx, rz] = c.right(), P = c.pins ||= REST.map(() => null), half = Math.floor(c.phase * 2) & 1, step = c.half !== undefined && c.half !== half; c.half = half; const v = Math.hypot(c.up, c.side), lead = Math.min(.27, v * .16), ux = v > .05 ? c.side / v : 0, uy = v > .05 ? c.up / v : 0, k = ch.root.scale.x || 1;
   REST.forEach(([s, y, set], i) => {
     const at = (a, b) => { const x = c.px + rx * a, z = c.pz + rz * a, h = c.wall(x, c.y + b, z, .8, .9), gap = i < 2 ? .035 : .13; return h ? { x: h.x + c.nx * gap, y: h.y, z: h.z + c.nz * gap } : { x: x - c.nx * (GAP - gap), y: c.y + b, z: z - c.nz * (GAP - gap) }; };

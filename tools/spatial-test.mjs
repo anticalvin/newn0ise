@@ -1,0 +1,4 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { nearest } from '../src/core/spatial.mjs';
+const b = (x, y, w = 100, h = 40) => ({ x, y, w, h });
+test('a grid of three by two, a list under it', () => { const g = [b(0, 0), b(110, 0), b(220, 0), b(0, 50), b(110, 50), b(220, 50), b(0, 200, 320)]; assert.equal(nearest(g[0], g, 'right'), 1); assert.equal(nearest(g[1], g, 'down'), 4); assert.equal(nearest(g[4], g, 'up'), 1); assert.equal(nearest(g[5], g, 'down'), 6); assert.equal(nearest(g[6], g, 'down'), -1); assert.equal(nearest(g[3], g, 'left'), -1); });
+test('two columns: across goes to the row beside you', () => { const g = [b(0, 0), b(0, 50), b(0, 100), b(300, 20), b(300, 90)]; assert.equal(nearest(g[2], g, 'right'), 4); assert.equal(nearest(g[4], g, 'left'), 2); assert.equal(nearest(g[0], g, 'down'), 1); });

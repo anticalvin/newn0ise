@@ -28,9 +28,9 @@ for (const hz of [20, 60, 120]) test('burst interruption and reacquisition at ' 
     brain:{aggro:true, combo:[]}, character:{gun:true} };
   let blocked = false, shots = 0;
   const w = { a:{player, combat:{actors:[ac, player]}}, origin:{x:0,z:0}, sim:{time:1},
-    walker:{}, solidAt:()=>false, cover:{between:()=>blocked} };
+    walker:{}, bi:{inside:()=>false}, groundAt:()=>0, solidAt:()=>false, cover:{between:()=>blocked} };
   const s = Object.assign(Object.create(Shooter.prototype), {ac,w,dir:new Vector3(),kind:'rifle',
-    t:0, left:0, mag:18, side:1, sideT:10, kick:0, postT:99, shoot(){ shots++; }});
+    t:0, left:0, mag:18, side:1, sideT:10, kick:0, postT:99, angleT:1e9, shoot(){ shots++; }});
   const tick = () => { w.sim.time += 1/hz; s.think(1/hz, player); };
   for (let i=0; i<hz && !shots; i++) tick();
   assert.equal(shots,1);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { sightline } from './police.js';
 import { set } from './habits.js';
+import { hush } from './mood.js';
 export const SEES = 42, HEARS = 75, TALK = 7.5, FUMBLE = 2.6, MOST = 3;
 /* the most a thing like this can bring by itself, in heat. A bump, a broken window or a scratched door never brings a star; hitting somebody one, shooting two */
 export const LIMIT = { hazard: .4, crash: 1.4, fight: 1.45, theft: 1.5, shot: 2.6, kill: 3.1 }, COP = { hazard: 1.4, crash: 5.2, fight: 3.3, theft: 1.5, shot: 5.3, kill: 12 };
@@ -33,7 +34,7 @@ export class Calls {
   }
   /* something happened that somebody might phone in */
   tell(x, z, kind, k) {
-    const C = this.on; if (C) { C.heat = rises(C.heat, kind, k); C.at = { x, z }; return true; } const w = this.w; const a = this.who(x, z, kind)[0]; if (!a) { this.stats.unseen++; return false; }
+    const C = this.on; if (C) { C.heat = rises(C.heat, kind, k); C.at = { x, z }; return true; } const w = this.w; const a = this.who(x, z, kind)[0]; if (!a) { this.stats.unseen++; return false; } if (kind !== 'kill' && Math.random() < hush(w.life?.mood?.heart || 0)) { this.tried.add(a.id); this.stats.hushed = (this.stats.hushed || 0) + 1; return true; }   /* they like you too much, or they are too afraid */
     if (rises(0, kind, k) < .3 && (this.small = (this.small || 0) + k) < .5) return true; const heat = Math.max(rises(0, kind, k), Math.min(LIMIT[kind] ?? 1, this.small || 0)); this.small = 0; if (heat < .5) return true; this.start(a, { x, z }, heat); return true;
   }
   start(a, at, heat) { const C = this.on = new Call(a, at), T = this.w.sim.time; C.heat = heat; this.tried.add(a.id); this.stats.calls++; if (!a.still) { a.dread = { x: this.w.walker.x, z: this.w.walker.z }; if (!(a.panic > T)) { a.panic = T + 4; this.w.sim.flee?.(a); } } }

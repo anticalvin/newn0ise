@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { fleetModel } from './traffic-models.js';
 import { Shooter, struck } from './armed.js';
 import { chase, LONG, WIDE, corners, drive, exits, finish, touch } from './patrolcar.js';
+import { TEMPER } from './squad.js';
 import { eyes, pull } from './mood.js';
 import { craftMesh } from './craftmodels.js';
 import { dress } from './looks.js';
@@ -198,8 +199,8 @@ export class Police {
   recall(u) { if (u.boardT) return; u.boardT = .001; for (const o of this.officers) if (o.u === u && o.alive) { o.kind = null; o.gun = null; o.ac.weaponPose = null; o.ac.character.setGun(null); if (o.ac.brain) o.ac.brain.aggro = false; o.back = true; } }
   /* the stars decide whether they carry a gun in the hand, whatever they came with */
   arm(R) {
-    const w = this.w; for (const o of this.officers) { const want = R?.gun || null; if (o.ac.hp <= 0 || o.ac.state === 'dead') { if (o.gun && !o.dropped) { o.dropped = true; w.brawl.lay(o.kind === 'rifle' ? 'rifle' : 'pistol', o.ac.pos.x + w.origin.x, o.ac.pos.z + w.origin.z, 0, 8); o.ac.character.setGun(null); } continue; }
-      if (o.back || want === (o.kind || null)) continue; o.kind = want; if (want) { o.gun = new Shooter(w, o.ac, want, true); o.gun.t = 1.4 + Math.random(); } else { o.gun = null; o.ac.sentry = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } }
+    const w = this.w; for (const o of this.officers) { if (o.held) continue; const want = R?.gun || null; if (o.ac.hp <= 0 || o.ac.state === 'dead') { if (o.gun && !o.dropped) { o.dropped = true; w.brawl.lay(o.kind === 'rifle' ? 'rifle' : 'pistol', o.ac.pos.x + w.origin.x, o.ac.pos.z + w.origin.z, 0, 8); o.ac.character.setGun(null); } continue; }
+      if (o.back || want === (o.kind || null)) continue; o.kind = want; if (want) { o.gun = new Shooter(w, o.ac, want, true); o.gun.way0 = TEMPER[['steady', 'careful', this.stars > 2 ? 'hot' : 'steady', 'careful'][this.officers.indexOf(o) & 3]]; o.gun.t = 1.4 + Math.random(); } else { o.gun = null; o.ac.sentry = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } }
   }
   /* two cars across the road ahead of you, once you are really moving */
   block(dt, R, me) {

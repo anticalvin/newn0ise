@@ -82,11 +82,11 @@ export class StreetPlay {
       addEventListener('blur',()=>{this.contracts.held=false;});
     }
     this.el.hidden=false;
-    const record=this.record={credits:250,completed:0,best:{}};
+    const record=this.record={credits:250,bank:0,completed:0,best:{}};
     try{
       const data=JSON.parse(localStorage.getItem(SAVE));
       if(data && Number.isFinite(data.credits)&&Number.isInteger(data.completed)&&data.best){
-        Object.assign(record,{credits:data.credits,completed:data.completed,best:data.best});
+        Object.assign(record,{credits:data.credits,bank:Number.isFinite(data.bank)&&data.bank>0?Math.floor(data.bank):0,slip:data.slip||0,completed:data.completed,best:data.best});
         if(data.inventory)this.w.brawl.arsenal.restore({ammo:data.inventory});
       }
     }catch{}
@@ -97,8 +97,8 @@ export class StreetPlay {
   }
   refresh(){}   // the shell reads the record
   save(){
-    if(!this.record)return;
-    try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));}catch{}
+    if(!this.record)return false;
+    try{localStorage.setItem(SAVE,JSON.stringify({...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo}));return true;}catch{return false;}
   }
   leave(){this.route=null;this.save();this.close();this.cancel();this.el.hidden=true;}
   key(e){
@@ -134,8 +134,10 @@ export class StreetPlay {
       if(/^[1-9]$/.test(k)){if(this.ring.ids[+k-1])this.ring.take(+k-1);}
       else if(k==='z'||k==='x')this.ring.flip();
       else if(k==='['||k===']')this.ring.kind(k===']'?1:-1);
-      else if(k==='arrowright'||k==='arrowdown')this.ring.step(1);
-      else if(k==='arrowleft'||k==='arrowup')this.ring.step(-1);
+      else if(k==='arrowright')this.ring.kind(1);
+      else if(k==='arrowleft')this.ring.kind(-1);
+      else if(k==='arrowdown')this.ring.step(1);
+      else if(k==='arrowup')this.ring.step(-1);
       else if(k==='enter'||k===' ')this.ring.take();
     }
   }

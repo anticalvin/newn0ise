@@ -31,7 +31,7 @@ export class AmbientPass extends Pass {
   setSize(w, h) { this.rt.setSize(w >> 1, h >> 1); this.ao.uniforms.px.value.set(2 / w, 2 / h); this.mix.uniforms.px.value.set(2 / w, 2 / h); }
   render(renderer, write, read) {
     const c = this.camera, A = this.ao.uniforms, M = this.mix.uniforms, t = Math.tan(c.fov * Math.PI / 360) / c.zoom;
-    A.tDepth.value = M.tDepth.value = read.depthTexture; A.near.value = M.near.value = c.near; A.far.value = M.far.value = c.far; A.view.value.set(t * c.aspect, t); A.radius.value = this.radius; M.tDiffuse.value = read.texture; M.amount.value = this.amount;
+    A.tDepth.value = M.tDepth.value = this.depth || read.depthTexture; A.near.value = M.near.value = c.near; A.far.value = M.far.value = c.far; A.view.value.set(t * c.aspect, t); A.radius.value = this.radius; M.tDiffuse.value = read.texture; M.amount.value = this.amount;
     this.quad.material = this.ao; renderer.setRenderTarget(this.rt); this.quad.render(renderer);
     this.quad.material = this.mix; renderer.setRenderTarget(this.renderToScreen ? null : write); this.quad.render(renderer);
   }

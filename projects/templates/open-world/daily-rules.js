@@ -15,16 +15,21 @@ export const FOOD = {
   'Boerewors roll': [35, 38, 'roll', 4, 0xd2a463], 'Pepper steak pie': [29, 30, 'pie', 3, 0xc98f45], 'Milk tart': [32, 22, 'tri', 3, 0xf0dfae], 'Koeksister': [12, 14, 'roll', 2, 0xb86f25], 'Vetkoek and mince': [34, 38, 'round', 3, 0xc08a45], 'Toasted cheese': [46, 32, 'block', 3, 0xe0b45f], 'Burger': [72, 48, 'round', 4, 0xb8773b], 'Peri-peri chicken': [89, 60, 'wrap', 4, 0xc1541f], 'Chips': [34, 25, 'wrap', 3, 0xe9c46a],
   'Biltong': [45, 30, 'stick', 4, 0x4d2018], 'Droëwors': [38, 26, 'stick', 4, 0x5a2a1c], 'Loaf of bread': [18, 20, 'roll', 4, 0xcf9d5b], 'Naartjie': [5, 8, 'round', 2, 0xf08a24], 'Apple': [7, 8, 'round', 3, 0xb5312a], 'Mango': [14, 14, 'round', 3, 0xe39b2d], 'Pineapple': [20, 18, 'can', 4, 0xd9a02f],
   'Braaied mealie': [12, 18, 'roll', 4, 0xe2b33c], 'Sosatie': [28, 32, 'stick', 4, 0x9a5a2c], 'Walkie talkies': [20, 24, 'bowl', 3, 0xc78a45], 'Pap and chakalaka': [30, 36, 'bowl', 4, 0xe08a35], 'Magwinya and polony': [16, 24, 'round', 3, 0xc4733a], 'Peanuts': [10, 12, 'wrap', 3, 0xb98a56], 'Guava': [6, 9, 'round', 2, 0xe3b77c], 'Grapes': [20, 14, 'round', 4, 0x6b3a5e], 'Litchis': [25, 15, 'round', 4, 0xb8434a], 'Avocado': [12, 14, 'round', 3, 0x4e5f2e], 'Tomato': [4, 6, 'round', 2, 0xc63a28], 'Sugar cane': [10, 10, 'stick', 4, 0xa9b26a], 'Mebos': [15, 10, 'stick', 3, 0xc9742e],
-  'Filter coffee': [24, 8, 'cup', 3, 0xf2efe8], 'Rooibos': [22, 8, 'cup', 3, 0xb4532a], 'Flat white': [36, 10, 'cup', 3, 0xf2efe8], 'Cold drink': [14, 10, 'can', 3, 0xb7322c], 'Ginger beer': [18, 12, 'can', 3, 0xd8b262], 'Water': [12, 8, 'can', 3, 0x9ec9dc], 'Maas': [22, 18, 'can', 3, 0xf4f1e6], 'Soft serve': [15, 10, 'cup', 3, 0xfaf4e4], 'First aid kit': [120, 200, 'kit', 1, 0xc9322c]
+  'Filter coffee': [24, 8, 'cup', 3, 0xf2efe8], 'Rooibos': [22, 8, 'cup', 3, 0xb4532a], 'Flat white': [36, 10, 'cup', 3, 0xf2efe8], 'Cold drink': [14, 10, 'can', 3, 0xb7322c], 'Ginger beer': [18, 12, 'can', 3, 0xd8b262], 'Water': [12, 8, 'can', 3, 0x9ec9dc], 'Maas': [22, 18, 'can', 3, 0xf4f1e6], 'Soft serve': [15, 10, 'cup', 3, 0xfaf4e4], 'First aid kit': [120, 200, 'kit', 1, 0xc9322c],
+  'Moonlight lager': [32, 0, 'can', 3, 0xc9a24a], 'Klipspringer': [58, 0, 'cup', 1, 0x7a3b1e], 'Corner smokes': [45, -6, 'stick', 2, 0xf3efe6], 'Slow Sunday': [90, 0, 'stick', 2, 0xb9a07a], 'Violet hour': [160, 0, 'can', 1, 0x7a4bb8]
 };
-export const DRINK = /coffee|Rooibos|white|drink|beer|Water|Maas/;
+/* how a thing is meant to be had: 'Smoke', 'Drink' or 'Eat' */
+export const verb = n => /smokes|Slow Sunday/.test(n) ? 'Smoke' : DRINK.test(n) ? 'Drink' : 'Eat';
+/* what it does for you, in two words */
+export const gist = (n, h) => h > 0 ? 'Health + ' + h : h < 0 ? 'Health \u2212 ' + -h : 'For the evening';
+export const DRINK = /coffee|Rooibos|white|drink|beer|Water|Maas|lager|Klipspringer|Violet hour/;
 const LOCAL = { WC: ['Gatsby', 'Koesister', 'Snoek and chips', 'Bobotie and rice'], EC: ['Umngqusho', 'Pineapple', 'Vetkoek and mince'], NC: ['Skilpadjies', 'Roosterkoek', 'Droëwors'], FS: ['Pap and wors', 'Roosterkoek', 'Vetkoek and mince'], KZN: ['Bunny chow', 'Samoosa', 'Mango'], GP: ['Kota', 'Magwinya', 'Mogodu and dumpling', 'Skop'], NW: ['Pap and wors', 'Skop', 'Magwinya'], MP: ['Mogodu and dumpling', 'Mango', 'Vetkoek and mince'], LP: ['Mopane worms', 'Mogodu and dumpling', 'Mango'] };
 export const localFood = p => LOCAL[p] || LOCAL.GP;
 const SELL = [
   [/fuel/, () => ['Pepper steak pie', 'Filter coffee', 'Droëwors', 'Cold drink', 'Water']], [/cafe|coffee/, () => ['Flat white', 'Rooibos', 'Toasted cheese', 'Milk tart']], [/ice_cream/, () => ['Soft serve']],
-  [/fast_food/, p => [...localFood(p).slice(0, 2), 'Burger', 'Chips', 'Cold drink']], [/restaurant/, p => [...localFood(p), 'Peri-peri chicken', 'Ginger beer']], [/pub|bar|nightclub/, () => ['Boerewors roll', 'Chips', 'Ginger beer', 'Cold drink']],
+  [/fast_food/, p => [...localFood(p).slice(0, 2), 'Burger', 'Chips', 'Cold drink']], [/restaurant/, p => [...localFood(p), 'Peri-peri chicken', 'Ginger beer']], [/pub|bar|nightclub/, () => ['Moonlight lager', 'Klipspringer', 'Slow Sunday', 'Violet hour', 'Boerewors roll', 'Chips', 'Ginger beer', 'Water']],
   [/bakery|pastry/, () => ['Koeksister', 'Milk tart', 'Pepper steak pie', 'Loaf of bread']], [/butcher/, () => ['Biltong', 'Droëwors', 'Boerewors roll']], [/greengrocer|farm/, () => ['Naartjie', 'Apple', 'Mango', 'Pineapple']], [/pharmacy|chemist/, () => ['First aid kit', 'Water']],
-  [/supermarket|convenience|general|kiosk|department|wholesale|marketplace/, () => ['Loaf of bread', 'Apple', 'Naartjie', 'Biltong', 'Maas', 'Cold drink', 'First aid kit']]
+  [/supermarket|convenience|general|kiosk|department|wholesale|marketplace/, () => ['Loaf of bread', 'Apple', 'Naartjie', 'Biltong', 'Maas', 'Cold drink', 'Corner smokes', 'First aid kit']]
 ];
 /* a table on the pavement is not a supermarket: each sells what is on it. Which three to five of them today is up to the table */
 const COASTAL = { KZN: ['Litchis', 'Sugar cane'], WC: ['Grapes', 'Mebos'], LP: ['Avocado', 'Mopane worms'], MP: ['Avocado', 'Litchis'], NC: ['Grapes', 'Peanuts'], EC: ['Pineapple', 'Peanuts'] };
@@ -36,7 +41,7 @@ export function table(name, prov) { const r = TABLES.find(([m]) => m.test(name))
 /* what a real shop of this kind sells: [name, price, health]. Null when it sells nothing you can carry off in your hand. `name`: of a stall */
 export function menu(kind, prov, name) { const T = name === undefined ? undefined : table(name, prov); if (T !== undefined) return T && T.map(n => [n, FOOD[n][0], FOOD[n][1]]); const s = SELL.find(([r]) => r.test(kind)); return s ? [...new Set(s[1](prov))].map(n => [n, FOOD[n][0], FOOD[n][1]]) : null; }
 /* what a spaza sells here */
-export const spaza = prov => [...new Set([...localFood(prov).slice(0, 2), 'Loaf of bread', 'Magwinya', 'Cold drink', 'Biltong', 'First aid kit'])].map(n => [n, FOOD[n][0], FOOD[n][1]]);
+export const spaza = prov => [...new Set([...localFood(prov).slice(0, 2), 'Loaf of bread', 'Magwinya', 'Cold drink', 'Biltong', 'Corner smokes', 'First aid kit'])].map(n => [n, FOOD[n][0], FOOD[n][1]]);
 
 /* ---- petrol ---- */
 export const TANK = { sedan: 45, coupe: 45, hatch: 40, citi: 38, cross: 50, estate: 60, mpv: 58, exec: 72, dcab: 80, courier: 80, metro: 50, suv: 62, bakkie: 75, taxi: 70, van: 70, cashvan: 90, bus: 220, truck: 200 }, PETROL = 21.6, KM_PER_TANK = 60;
@@ -84,6 +89,29 @@ export function placeJob(poi, around, seed) {
 }
 
 /* ---- your own bed ---- */
-export const OUTFITS = [['Everyday', 'male_casualsuit01', '#d9d2c6'], ['Night shift', 'male_casualsuit04', '#2b2b2f'], ['Wedding in Paarl', 'male_elegantsuit01', '#2f3b4a'], ['Sea Point run', 'male_casualsuit03', '#39556b'], ['Braai', 'male_casualsuit06', '#7d2f2a'], ['Workshop', 'male_worksuit01', '#2f3b4a']];
+export const OUTFITS = [['Everyday', 'male_casualsuit01', '#d9d2c6'], ['Night shift', 'male_casualsuit04', '#2b2b2f'], ['Wedding in Paarl', 'male_elegantsuit01', '#2f3b4a'], ['Sea Point run', 'male_casualsuit03', '#39556b'], ['Braai', 'male_casualsuit06', '#7d2f2a'], ['Workshop', 'male_worksuit01', '#2f3b4a'],
+  ['Hoodie and jeans', null, '#3a3f48'], ['Winter in the Free State', null, '#5c5646'], ['Friday office', null, '#8fa6bd'], ['Bakkie and boots', null, '#8a6f45'], ['Beach day', null, '#d9a72e'], ['Fisherman', null, '#33475c'], ['Knitted by an aunt', null, '#7d2f2a'], ['Pit crew', null, '#b5442f'], ['Black tie', null, '#17181a'], ['Double-breasted', null, '#3d3a4a'], ['Polo and chinos', null, '#2f5c44'], ['Boho weekend', null, '#c9b48a'], ['Sunday best', null, '#6b2226'], ['Out for a walk', null, '#d9d2c6']];
+/* the clothes behind those that are more than one piece: [his, hers]. t top, b bottom, o outer, s shoes, h head, w whole. The colour you choose goes on the first piece named */
+export const SETS = {
+  'Hoodie and jeans': [{ o: ['elvs_hooded_sweat_jacket1'], t: ['elvs_crude_t-shirt_male', '#c9c4b8'], b: ['elvs_jeans_straight_leg', '#34455c'], s: ['punkduck_running_shoes_01', '#c9c4b8'] }, { t: ['mindfront_knitted_sweater_01'], b: ['elvs_jeans_straight_leg', '#34455c'], s: ['punkduck_comfortable_sneakers', '#d9d2c6'] }],
+  'Winter in the Free State': [{ o: ['punkduck_winter_coat'], t: ['mindfront_knitted_sweater_02', '#66594a'], b: ['mindfront_male_trousers_1', '#3a3630'], s: ['punkduck_winter_boots', '#3a2a1e'], h: ['mindfront_knitted_hat_01', '#4a3a30'] }, { o: ['punkduck_winter_coat'], t: ['mindfront_knitted_sweater_01', '#8a7a5c'], b: ['mindfront_female_trousers_1', '#2c2a30'], s: ['punkduck_winter_boots', '#3a2a1e'], h: ['mindfront_knitted_hat_01', '#6b2226'] }],
+  'Friday office': [{ t: ['elvs_male_shirt_tie_tucked1'], b: ['mindfront_male_trousers_2', '#2b2f38'], s: ['mindfront_shoes_oxford_male', '#2a1c14'] }, { t: ['punkduck_lace_up_blouse'], b: ['mindfront_female_trousers_1', '#2b2f38'], s: ['mindfront_shoes_oxford_female', '#2a1c14'] }],
+  'Bakkie and boots': [{ t: ['elvs_male_shirt_untucked_bd1'], b: ['punkduck_male_classic_jeans', '#3f5470'], s: ['mindfront_shoes_biker_boots_male', '#4a3222'], h: ['mindfront_patrol_cap', '#5a5a42'] }, { t: ['toigo_basic_tucked_t-shirt'], b: ['elvs_jeans_bootcut', '#3f5470'], s: ['mindfront_shoes_biker_boots_female', '#4a3222'], h: ['mindfront_patrol_cap', '#5a5a42'] }],
+  'Beach day': [{ t: ['elvs_male_tankshirt1'], b: ['elvs_male_trouser_short_1', '#2f6f7a'], s: ['elvs_male_flip_flop_sandals1', '#3a2a1e'], h: ['mindfront_fishing_hat_01', '#d9cda8'] }, { t: ['joepal_crude_t-shirt_female'], b: ['toigo_tiered_skirt', '#e4ded0'], s: ['elvs_flatshoe_plain1', '#b98a4a'] }],
+  'Fisherman': [{ t: ['toigo_fisherman_sweater'], b: ['mindfront_male_trousers_1', '#5c5a48'], s: ['punkduck_winter_boots', '#2a2a26'], h: ['mindfront_fishing_hat_01', '#5c6a52'] }, { t: ['toigo_fisherman_sweater'], b: ['toigo_wool_pants', '#5c5a48'], s: ['punkduck_winter_boots', '#2a2a26'], h: ['mindfront_fishing_hat_01', '#5c6a52'] }],
+  'Knitted by an aunt': [{ o: ['mindfront_lusekofta'], t: ['elvs_crude_t-shirt_male', '#e9e6de'], b: ['punkduck_male_classic_jeans', '#2f3f58'], s: ['shoes06', '#3a2a1e'], h: ['elvs_slouchy_beanie1', '#2b2b2f'] }, { t: ['janexx_old_female_sweater'], b: ['elvs_jeans_straight_leg', '#2f3f58'], s: ['punkduck_female_half-boots', '#3a2a1e'], h: ['elvs_slouchy_beanie1', '#2b2b2f'] }],
+  'Pit crew': [{ w: ['elvs_male_coveralls_1'], s: ['mindfront_shoes_biker_boots_male', '#22201e'] }, { t: ['toigo_basic_tucked_t-shirt'], b: ['elvs_emt_uniform_pants_female', '#22262c'], s: ['mindfront_shoes_biker_boots_female', '#22201e'] }],
+  'Black tie': [{ w: ['toigo_suit_with_jacket_and_bowtie'], s: ['mindfront_shoes_oxford_male', '#17181a'] }, { w: ['punkduck_evening_gown'], s: ['toigo_flats', '#17181a'] }],
+  'Double-breasted': [{ w: ['toigo_male_double-breasted_suit'], s: ['mindfront_shoes_monk_strap_male', '#3a2218'] }, { w: ['toigo_female_double-breasted_suit'], s: ['mindfront_shoes_monk_strap_female', '#3a2218'] }],
+  'Polo and chinos': [{ t: ['namuhekam_male_polo_shirt'], b: ['mindfront_male_trousers_1', '#a89570'], s: ['punkduck_tennis_shoes', '#e9e6de'] }, { t: ['punkduck_sleeveless_shirt'], b: ['toigo_wool_pants', '#a89570'], s: ['punkduck_tennis_shoes', '#e9e6de'] }],
+  'Boho weekend': [{ t: ['elvs_male_boho_top1'], b: ['elvs_male_trouser', '#6b5a44'], s: ['elvs_male_flip_flop_sandals1', '#5a3a22'], h: ['elvs_male_trilby_hat', '#8a6f45'] }, { t: ['elvs_ruffle_sleeve_peasant_blouse_1'], b: ['toigo_long_full_skirt', '#7a4a3a'], s: ['elvs_flatshoe_buckle_1', '#5a3a22'] }],
+  'Sunday best': [{ w: ['toigo_male_suit_tie_and_jacket'], s: ['mindfront_shoes_oxford_male', '#2a1c14'], h: ['fedora01', '#2b2422'] }, { w: ['toigo_shift_dress'], s: ['toigo_flats', '#2a1c14'], h: ['aethelraed_unraed_cloche_hat', '#2b2422'] }],
+  'Out for a walk': [{ t: ['elvs_male_shirt_untucked_bd1'], b: ['elvs_male_trouser', '#2b2f38'], s: ['punkduck_comfortable_sneakers', '#e9e6de'], h: ['elvs_male_flat_cap1', '#5a4a3a'] }, { t: ['joepal_crude_t-shirt_female'], b: ['elvs_jeans_bootcut', '#2b2f38'], s: ['punkduck_comfortable_sneakers', '#e9e6de'], h: ['punkduck_sun_visor_sports_visor', '#d9d2c6'] }]
+};
+/* a set on a look: every slot is decided, so nothing of what you wore before is left on */
+export function wearSet(base, set, color) {
+  const no = { style: 'none', color: '#555555' }, first = ['w', 'o', 't', 'b'].find(k => set[k]), put = k => set[k] ? { style: set[k][0], color: k === first ? color : set[k][1] || color } : { ...no };
+  return Object.assign(base, { suit: put('w'), top: put('t'), bottom: put('b'), outer: put('o'), head: put('h'), ...(set.s ? { shoes: put('s') } : null) });
+}
 /* hours to wait and the hour you wake: seven in the morning, or six in the evening after a nap */
 export function wake(hour, to) { let d = to - hour; if (d <= 0.5) d += 24; return { hours: d, time: to }; }

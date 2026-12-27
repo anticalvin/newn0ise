@@ -5,7 +5,7 @@ import { bodies } from './traffic-models.js';
 import { respond } from './contacts.js';
 import { Particles } from '../../../src/core/vdamage.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), MAX = 12;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), MAX = 24;
 /* two boxes {x, z, yaw, W, L}: the way out from a to b, how deep, and where they touch. null when apart */
 export function meet(a, b, grow = 0) {
   const dx = b.x - a.x, dz = b.z - a.z, R = (Math.hypot(a.W, a.L) + Math.hypot(b.W, b.L)) / 2 + grow; if (dx * dx + dz * dz > R * R) return null;
@@ -64,10 +64,16 @@ export class Crashes {
   body(a) { if (a.loose) return a.loose; const S = size(a.vc), v = a.v || 0; return { a, x: a.x, z: a.z, yaw: a.yaw, ...S, vx: Math.sin(a.yaw) * v, vz: Math.cos(a.yaw) * v, w: 0 }; }
   /* a car becomes a free body with its own bent shape; the oldest one that nobody looks at goes back first */
   free(b, colour) {
-    if (b.free) return b; const w = this.w; if (this.loose.length >= MAX) { const old = this.loose.find(l => l.still > 6) || this.loose[0]; this.settle(old, true); }
+    if (b.free) return b; const w = this.w; if (this.loose.length >= MAX) { const old = this.spare(); if (old) this.settle(old); }
     const F = w.sim.fleet[b.a?.vc || b.vc] || w.sim.fleet.sedan, mesh = new THREE.InstancedMesh(finer(F.geometry), F.material, 1); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; const c = new THREE.Color(); if (colour != null) c.setHex(colour); else { const a = b.a, K = w.sim.look(a); a.vc === 'taxi' ? c.setHex(0xf3eee1) : K.color ? c.setHSL(...K.color) : c.setHSL(a.hue, a.hue > .6 ? .05 : .45, a.hue > .6 ? .55 : .4); } mesh.setColorAt(0, c); this.group.add(mesh);
     if (colour != null) b.colour = colour; Object.assign(b, { free: true, mesh, y: this.floor(b, b.x, b.z), vy: 0, roll: 0, rollV: 0, hp: 100, still: 0, t: 0 }); if (b.a) { b.a.loose = b; b.a.v = 0; b.a.stopT = 0; b.a.vx = b.a.vz = 0; b.lane = [b.x, b.z, b.yaw]; } this.loose.push(b); return b;
   }
+  /* could you be looking at it: ahead of the camera, or close enough to hear it go */
+  seen(b) { const w = this.w, f = w.driving ? w.car : w.walker, dx = b.x - f.x, dz = b.z - f.z, d = Math.hypot(dx, dz), c = w.a.cam.yaw; return d < 25 || d < 240 && -Math.sin(c) * dx - Math.cos(c) * dz > d * .2; }
+  /* which one can go when there are too many: never one in view, the furthest first */
+  spare() { let o = null, bd = 0; const f = this.w.walker; for (const b of this.loose) { if (this.seen(b)) continue; const d = Math.hypot(b.x - f.x, b.z - f.z) + (b.still > 6 ? 60 : 0); if (d > bd) { bd = d; o = b; } } return o; }
+  /* back into the traffic, but only from where it stands: if its lane is somewhere else, or gone, it stays a car at the side of the road */
+  rejoin(b) { const a = b.a, S = this.w.sim, was = [a.x, a.z, a.yaw, a.ox, a.oz, a.twist, a.t]; a.ox = a.oz = 0; a.twist = 0; const ok = S.place(a) && Math.hypot(b.x - a.x, b.z - a.z) < 7; [a.x, a.z, a.yaw, a.ox, a.oz, a.twist, a.t] = was; if (ok) return this.settle(b); if (!this.seen(b)) return this.settle(b); b.still = 1; b.stay = (b.stay || 0) + 1; }
   floor(b, x, z) { return b.a ? this.w.actorFloor(x, z, b.a) : this.w.groundAt(x, z, b.y); }
   /* done with: a parked car or a wreck is cleared away, a car that can still drive finds its lane again */
   settle(b) { const i = this.loose.indexOf(b); if (i >= 0) this.loose.splice(i, 1); b.mesh.removeFromParent(); b.mesh.geometry.dispose(); b.mesh.dispose(); const a = b.a; if (!a) return; a.loose = null; a.wreck = 0; a.ox = a.oz = 0; a.twist = 0; if (this.w.sim.place(a)) { a.ox = b.x - a.x; a.oz = b.z - a.z; if (Math.hypot(a.ox, a.oz) > 7) a.ox = a.oz = 0; else { a.twist = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)); this.w.sim.place(a); } a.px = a.x; a.pz = a.z; } }
@@ -110,7 +116,7 @@ export class Crashes {
       m.x = q.x; m.z = q.z; const v = m.vx * i + m.vz * j; if (v < 0) { m.vx -= i * v; m.vz -= j * v; } } }
   update(dt) {
     const w = this.w, T = w.sim.time; this.foot(dt); for (let i = this.loose.length - 1; i >= 0; i--) {
-      const b = this.loose[i], a = b.a, far = Math.hypot(b.x - w.walker.x, b.z - w.walker.z); b.t += dt; if (far > 260 || a && (a.gone || a.loose !== b) || !a && b.still > 90 && far > 60) { this.settle(b); continue; }
+      const b = this.loose[i], a = b.a, far = Math.hypot(b.x - w.walker.x, b.z - w.walker.z); b.t += dt; const mineNow = a?.gone && w.driving && Math.hypot(w.car.x - b.x, w.car.z - b.z) < 5; if (a && a.gone && !mineNow && a.loose === b && far < 240 && this.seen(b)) { a.loose = null; b.vc = a.vc; b.a = null; }   /* the traffic let go of it, but it still stands there */ else if (far > 260 || a && (a.gone || a.loose !== b) || !a && b.still > 90 && far > 60 && !this.seen(b)) { this.settle(b); continue; }
       const moving = b.still === 0 || b.vx || b.vz || b.w; if (moving) {
         const v = Math.hypot(b.vx, b.vz), steps = Math.max(1, Math.ceil(v * dt / .6)); let rest = true; for (let s = 0; s < steps; s++) { rest = slide(b, dt / steps, b.vy > 0 || b.y > this.floor(b, b.x, b.z) + .1 ? .1 : 1) && rest; const S = Math.sin(b.yaw), K = Math.cos(b.yaw); for (const f of [1, -1]) { const X = b.x + S * f * b.L * .32, Z = b.z + K * f * b.L * .32, q = w.walls(X, Z, b.W * .48, null); if (!q.moved) continue; const nx0 = q.x - X, nz0 = q.z - Z, n = Math.hypot(nx0, nz0); if (n < 1e-4) continue; const nx = nx0 / n, nz = nz0 / n; b.x += nx0; b.z += nz0; const W = { x: X - nx * 60, z: Z - nz * 60, W: 1, L: 1, m: 1e9, vx: 0, vz: 0, w: 0, yaw: 0 }, r = bounce(W, b, { nx, nz, px: X - nx * b.W * .4, pz: Z - nz * b.W * .4 }, .12); if (r && r.b > 2) { this.mark(b, { nx, nz, px: X - nx * b.W * .5, pz: Z - nz * b.W * .5 }, r.b, 1); w.a.fx?.play?.('crate', Math.min(1, r.b / 12), { x: X - w.origin.x, y: b.y + .5, z: Z - w.origin.z }); } } }
         for (const o of w.sim.actors.values()) { if (o === a || o.gone || o.tier !== 'near' || Math.abs(o.x - b.x) > 8 || Math.abs(o.z - b.z) > 8 || !this.level(o, b.y)) continue; if (o.kind === 'car') { const B = this.body(o), h = meet(b, B); if (!h) continue; const r = bounce(b, B, h); if (r && r.b > 1.1) { const q = { vx: B.vx, vz: B.vz, w: B.w }; this.free(B); Object.assign(B, q); B.still = B.t = 0; this.tip(B, h, r.b); this.mark(B, h, r.b, 1); this.mark(b, h, r.a, -1); } b.x -= h.nx * h.depth * .5; b.z -= h.nz * h.depth * .5; if (B.free) { B.x += h.nx * h.depth * .5; B.z += h.nz * h.depth * .5; } } else if (v > 3 && !(o.hitT > T) && !o.dead && meet(b, { x: o.x, z: o.z, yaw: 0, W: .5, L: .5 })) respond(o, v, Math.atan2(b.vx, b.vz), T, w.brawl, b.by); }
@@ -118,7 +124,7 @@ export class Crashes {
         const up = roll(b, dt); b.vy -= 14 * dt; b.y += b.vy * dt; const g = this.floor(b, b.x, b.z); if (b.y <= g) { if (b.vy < -2.5) w.a.fx?.play?.('thud', .7, { x: b.x - w.origin.x, y: g, z: b.z - w.origin.z }); b.y = g; b.vy = 0; } b.still = rest && up && b.y <= g ? b.still + dt : 0; if (b.still > .4) { b.vx = b.vz = b.w = 0; b.still = Math.max(b.still, .5); }
         const S = Math.sin(b.yaw), K = Math.cos(b.yaw), q = b.L * .32, gf = this.floor(b, b.x + S * q, b.z + K * q), gb = this.floor(b, b.x - S * q, b.z - K * q); b.pitch = Math.atan2(gb - gf, q * 2); b.dirty = true;
       } else b.still += dt;
-      if (a) { a.wreck = T + 1; const fine = b.hp > 45 && Math.abs(b.roll) < .3; if (fine && b.still > 5 + (a.id?.length || 0) % 4) { this.settle(b); continue; } }
+      if (a) { a.wreck = T + 1; const fine = b.hp > 45 && Math.abs(b.roll) < .3; if (fine && b.still > 5 + (a.id?.length || 0) % 4) { this.rejoin(b); if (!this.loose.includes(b)) continue; } }
       if (b.hp < 55 && far < 90 && (b.puffT = (b.puffT || 0) - dt) < 0) { b.puffT = b.hp < 20 ? .09 : .2; const S = Math.sin(b.yaw), K = Math.cos(b.yaw), g = b.hp < 20 ? .16 : .55; this.puff.emit(1, b.x + S * b.L * .36 - w.origin.x, b.y + .95, b.z + K * b.L * .36 - w.origin.z, .2, .9, .1, 2 + Math.random(), .5, g, g, g, .4); }
       const o = b.roll, cy = b.H / 2, M = this.M.makeTranslation(b.x - w.origin.x, b.y + .02 + cy * Math.abs(Math.cos(o)) + b.W / 2 * Math.abs(Math.sin(o)), b.z - w.origin.z); M.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(b.pitch || 0, b.yaw, -o, 'YXZ'))).multiply(new THREE.Matrix4().makeTranslation(0, -cy, 0)); b.mesh.setMatrixAt(0, M); b.mesh.instanceMatrix.needsUpdate = true; b.mesh.visible = far < 240;
     }

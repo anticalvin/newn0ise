@@ -1,7 +1,7 @@
 // Your things in the world: what lies in the street, what real shops sell, the shelf in your flat, the wardrobe, the Things page and Stoep Market on the phone. The rules are in goods.js.
 import * as THREE from 'three';
 import { GOODS, COND, SHELVES, BAGS, MORE, migrate, worth, title, wait, limits, stock, loose } from './goods.js';
-import { FOOD, OUTFITS } from './daily-rules.js';
+import { FOOD, OUTFITS, gist } from './daily-rules.js';
 import { h1 } from './stalls.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), rand = n => 'R ' + Math.round(n).toLocaleString('en-ZA').replace(/,/g, ' ');
@@ -104,7 +104,7 @@ export class Belongings {
   }
   detail(it) {
     const g = this.g, food = !!FOOD[it.def], row = (z, a, why, c = '') => `<button class="z-row" data-z="own:${z}"${why ? ' disabled' : ''}><span>${a}${why ? `<small>${esc(why)}</small>` : ''}</span><span>${c}</span></button>`, p = this.price || worth(it), n = limits(it);
-    let h = `<h3>${esc(title(it))}</h3><p>${food ? `Health + ${FOOD[it.def][1]}` : esc(GOODS[it.def][5])}</p><div class="z-row"><span>${this.where(it)}<small>${HOW[it.by] || 'Found'}${it.place ? ' · ' + esc(it.place) : ''}</small></span><span>${food ? it.q + ' left' : COND[it.cond] + ' · worth ' + rand(worth(it))}</span></div>`;
+    let h = `<h3>${esc(title(it))}</h3><p>${food ? gist(it.def, FOOD[it.def][1]) : esc(GOODS[it.def][5])}</p><div class="z-row"><span>${this.where(it)}<small>${HOW[it.by] || 'Found'}${it.place ? ' · ' + esc(it.place) : ''}</small></span><span>${food ? it.q + ' left' : COND[it.cond] + ' · worth ' + rand(worth(it))}</span></div>`;
     if (food) h += row('hold:' + it.id, 'Take it in your hand', it.at !== 'bag' ? 'It is in the fridge at home' : ''); else { if (GOODS[it.def][6]) h += it.at === 'worn' ? row('off', 'Take it off', '') : row('wear:' + it.id, 'Wear it', g.why(it, 'wear')); if (it.at !== 'bag') h += row('move:bag:' + it.id, 'Put it in your bag', g.why(it, 'bag') || this.far(it)); if (it.at !== 'car') h += row('move:car:' + it.id, 'Put it in the car', g.why(it, 'car') || (this.l.haul.nearCar() ? '' : 'The car is not here')); if (!it.at.startsWith('shelf')) h += row('move:shelf:' + it.id, 'Put it on your shelf', g.why(it, 'show') || (this.own() ? '' : 'Do this at your own place')); if (it.at !== 'home') h += row('move:home:' + it.id, 'Store it at home', g.why(it, 'home') || (this.own() ? '' : 'Do this at your own place'));
       const no = g.why(it, 'sell'); h += `<h4>Sell on Stoep Market</h4>` + (no ? `<div class="z-row"><span>Not now<small>${esc(no)}</small></span></div>` : `<div class="z-row"><span>Your price<small>Sells in about ${hours(wait(it, p))}</small></span><span class="z-step"><button class="z-btn" data-z="own:price:-1" aria-label="Lower"${p <= n[0] ? ' disabled' : ''}>−</button><b>${rand(p)}</b><button class="z-btn" data-z="own:price:1" aria-label="Higher"${p >= n[1] ? ' disabled' : ''}>+</button></span></div>` + row('sell:' + it.id, 'List it for ' + rand(p), '')); }
     return h + row('drop:' + it.id, 'Throw it away', g.why(it, 'drop')) + row('pick:0', 'Back to all things', '');

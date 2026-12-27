@@ -91,7 +91,7 @@ export class BuilderChars {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
     drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
-    drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); actor.trying = { drv, user, t: this.t };
+    drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
   wear(actor, drv) { if (actor.trying?.drv !== drv) return; const user = actor.trying.user; actor.trying = null; drv.group.userData.ready = null; const old = actor.modelAsset === 'builder' ? actor.character.model : null; actor.character.useModel(drv); this.shed(old); actor.modelAsset = 'builder'; actor.builderUser = user; this.stats.worn++; }
@@ -119,11 +119,13 @@ export class BuilderChars {
     if (this.userT && P.modelAsset !== 'builder' && !P.trying) this.attach(P, this.userT, true);
     this.tick = (this.tick || 0) - dt; if (this.tick > 0) return; this.tick = 0.4;
     const near = []; for (const ac of A.combat.actors) { if (ac.isPlayer || !ac.character) continue; if (ac.modelAsset && ac.modelAsset !== 'builder') continue; const d = Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z); if (d < this.range + 4) near.push([d, ac]); }
-    for (const q of near) if (q[1].modelAsset === 'builder') q[0] -= 4; near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
+    for (const q of near) { const ac = q[1]; if (ac.modelAsset === 'builder') q[0] -= 7; if (ac.officer || ac.hp <= 0 || ac.brain?.aggro || ac.state && ac.state !== 'free') q[0] -= 14; }   /* whoever you are fighting, or have just dropped, is who you are looking at */ near.sort((a, b) => a[0] - b[0]);   /* whoever has a body keeps it until somebody is clearly nearer: two people at the same distance do not take turns */
     const keep = new Set(near.slice(0, this.max).filter(x => x[0] < this.range).map(x => x[1]));
-    for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
+    let spare = this.max + Math.ceil(this.max / 3) - keep.size; const held = ac => { if (ac.modelAsset !== 'builder' || spare <= 0 || Math.hypot(ac.pos.x - P.pos.x, ac.pos.z - P.pos.z) > this.range + 16 || !this.inView(ac)) return false; spare--; return true; };   /* nobody turns into the plain figure while you can see them */
+    for (const ac of A.combat.actors) if (!ac.isPlayer && (ac.modelAsset === 'builder' || ac.trying) && !keep.has(ac) && !held(ac)) this.detach(ac); else if (ac.trying && this.t - ac.trying.t > 2.5) this.wear(ac, ac.trying.drv);
     for (const ac of keep) if (ac.modelAsset !== 'builder' && !ac.trying && (ac.root.visible !== false || ac.plain)) { const T = this.templateFor(ac); if (T) this.attach(ac, T); }
   }
+  inView(ac) { const c = this.a.camera; if (!c) return true; const e = c.matrixWorld.elements, dx = ac.pos.x - e[12], dy = ac.pos.y + 1 - e[13], dz = ac.pos.z - e[14], d = Math.hypot(dx, dy, dz) || 1; return -(dx * e[8] + dy * e[9] + dz * e[10]) / d > .3; }
   worn() { return this.a.combat.actors.filter(a => a.modelAsset === 'builder').length; }
   state() { return { ready: this.templates.filter(Boolean).length, want: this.want, user: this.userSent ? 'sent' : this.userT ? 'reference' : null, worn: this.worn(), max: this.max, range: this.range, failed: this.failed, buildMs: this.stats.buildMs, swapped: this.stats.swapped }; }
 }

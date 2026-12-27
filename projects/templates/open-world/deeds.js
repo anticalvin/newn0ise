@@ -2,6 +2,7 @@
 // Nothing here is real: the price is worked out from the outline and nobody's real house is for sale. price(), told() are pure (tools/deeds-test.mjs).
 import * as THREE from 'three';
 import { h1 } from './stalls.js';
+import { Arrange } from './arrange.js';
 
 export const MOST = 12;
 /* w, d in metres. The same house costs the same tomorrow */
@@ -13,9 +14,10 @@ export function board(list, seed, n = 5) { const l = [...list].sort((a, b) => a.
 export const told = seed => TALK[Math.floor(h1(seed, 43, 853) * TALK.length)];
 
 export class Deeds {
-  constructor(indoors) { this.i = indoors; this.w = indoors.w; this.sale = new Map(); this.boards = new Map(); }
+  constructor(indoors) { this.i = indoors; this.w = indoors.w; this.sale = new Map(); this.boards = new Map(); this.arrange = new Arrange(this); }
   get list() { const m = this.w.life.data.me; if (!Array.isArray(m.deeds)) m.deeds = []; return m.deeds; }
   key(I) { return (this.w.regionKey || 'za') + ':' + I.id; }
+  saved(I) { const k = this.key(I); return this.list.find(d => d.k === k); }
   owns(I) { if (!I || I.kind !== 'house' || I.room) return false; const k = this.key(I); return this.list.some(d => d.k === k); }
   cost(I) { return price(I.F.w, I.F.d, I.floors, I.seed); }
   /* a house, not a room or a flat or a shop, not yours yet, and you have room for one more */
@@ -30,10 +32,10 @@ export class Deeds {
   sell(I) { const k = this.key(I), l = this.list, j = l.findIndex(d => d.k === k); if (j < 0) return; const n = back(l[j].p); l.splice(j, 1); this.w.life.pay(n); this.w.life.save(); this.w.home && this.i.leave(); this.w.say('Sold for R ' + n.toLocaleString('en-ZA').replace(/\u00a0|,/g, ' '), 3400); }
   /* your own things in your own house, in place of things to take. P: a floor plan */
   spots(P, I) {
-    const out = []; for (const T of P.things) { const d = (T.d || .6) / 2 + .35, at = [T.x + Math.sin(T.yaw) * d, T.z + Math.cos(T.yaw) * d]; if (/^(bed|single)$/.test(T.k)) out.push([...at, 1.2, 'Go to bed', 'own:bed']); else if (T.k === 'fridge') out.push([...at, .9, 'Open the fridge', 'own:fridge']); else if (T.k === 'wardrobe') out.push([...at, .95, 'Change clothes', 'own:wardrobe']); else if (T.k === 'basin' || T.k === 'shower') out.push([...at, .8, T.k === 'basin' ? 'Wash your face' : 'Take a shower', 'own:' + T.k]); }
-    if (P.level === 0 || !P.level) out.push([I.F.door + (I.F.door > 0 ? -.9 : .9), I.F.d / 2 - .5, .7, 'Sell the house', 'own:sell']); return out;
+    const out = []; if (this.arrange.on) return out; for (const T of P.things) { if (T.gone) continue; const d = (T.d || .6) / 2 + .35, at = [T.x + Math.sin(T.yaw) * d, T.z + Math.cos(T.yaw) * d]; if (/^(bed|single)$/.test(T.k)) out.push([...at, 1.2, 'Go to bed', 'own:bed']); else if (T.k === 'fridge') out.push([...at, .9, 'Open the fridge', 'own:fridge']); else if (T.k === 'wardrobe') out.push([...at, .95, 'Change clothes', 'own:wardrobe']); else if (T.k === 'basin' || T.k === 'shower') out.push([...at, .8, T.k === 'basin' ? 'Wash your face' : 'Take a shower', 'own:' + T.k]); }
+    if (P.level === 0 || !P.level) out.push([I.F.door + (I.F.door > 0 ? -.9 : .9), I.F.d / 2 - .5, .7, 'Sell the house', 'own:sell'], [I.F.door, I.F.d / 2 - 1.9, .75, 'Move furniture', 'own:arrange']); return out;
   }
-  use(id, I) { const w = this.w, k = id.slice(4); if (k === 'buy') return this.ask(I); if (k === 'sell') { const d = this.list.find(q => q.k === this.key(I)); return d && w.shell.talk('Number ' + I.number, 'Sell it?', 'The agent can have a buyer here in a minute. They always say that, and today it is true.', [['life:in:sell', 'Sell it', 'R ' + back(d.p).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ')], ['close', 'Keep it']], 'Your house'); } return w.life.daily.homeUse(k, true); }
+  use(id, I) { const w = this.w, k = id.slice(4); if (this.arrange.use(k)) return; if (k === 'buy') return this.ask(I); if (k === 'sell') { const d = this.list.find(q => q.k === this.key(I)); return d && w.shell.talk('Number ' + I.number, 'Sell it?', 'The agent can have a buyer here in a minute. They always say that, and today it is true.', [['life:in:sell', 'Sell it', 'R ' + back(d.p).toLocaleString('en-ZA').replace(/\u00a0|,/g, ' ')], ['close', 'Keep it']], 'Your house'); } return w.life.daily.homeUse(k, true); }
   /* ---- for sale: a few houses in every square, always the same ones. The people have moved out, so you may look inside. ---- */
   selling(I) { return !!I && !I.room && this.sale.has(I.id) && !this.owns(I); }
   plan() {

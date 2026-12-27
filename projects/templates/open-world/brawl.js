@@ -378,7 +378,7 @@ export class Brawl {
       this.w.a.fx?.play?.('click', this.reloadBeat === 1 ? .65 : .32);
       this.reloadBeat++;
     }
-    if (!re && !this.aiming && !(this.stance > 0)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
+    if (!re && !this.aiming && !(this.w.sim.time - (this.shotT ?? -9) < .9)) return { mode: w.speed > 3.2 ? 'run' : 'ready', recoil: 0, reload: 0 };
     return { mode: this.recoil > .2 ? 'fire' : re ? 'reload' : 'aim', direction: this.w.a.camera.getWorldDirection(this.poseDir ||= new THREE.Vector3()), recoil: this.recoil, reload: rs ? rs.tilt * (this.aiming ? .35 : 1) : 0, move, support: rs ? rs.anchor : null };
   }
   /* which way to face: at what you aim at, or at the person you are fighting. null: the way you walk. */

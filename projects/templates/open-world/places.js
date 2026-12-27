@@ -8,6 +8,7 @@ import { drawStation } from './forecourt.js';
 import { kit } from './stalls.js';
 import { CLASSES, roadIndex, laneInfo } from './roads.js';
 import * as THREE from 'three';
+import { hosts } from './bank.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const STYLE = {
@@ -16,6 +17,7 @@ const STYLE = {
   'amenity:pub': { bg: '#16231a', fg: '#e8d08a', awn: 0x1f3d2a, tables: 2 }, 'amenity:bank': { bg: '#163a6a', fg: '#ffffff', awn: null },
   'amenity:pharmacy': { bg: '#1f7a3a', fg: '#ffffff', awn: 0x1f7a3a }, 'shop:supermarket': { bg: '#b21f24', fg: '#ffffff', awn: 0xb21f24 },
   'shop:convenience': { bg: '#1d4f91', fg: '#ffffff', awn: 0x1d4f91 }, 'shop:bakery': { bg: '#f1e2c4', fg: '#6a3a1a', awn: 0x9a5a2a, tables: 1 },
+  'shop:second_hand': { bg: '#22314a', fg: '#f2b53a', awn: 0xd9a033 },
   'shop:alcohol': { bg: '#3a1424', fg: '#f0c9d4', awn: 0x3a1424 },
 };
 const generic = k => ({ bg: k.startsWith('shop:') ? '#26282c' : '#30343a', fg: '#f2f2ee', awn: k.startsWith('shop:') ? 0x3d4a5c : null });
@@ -155,6 +157,12 @@ export class Places {
     const atlas = document.createElement('canvas'); atlas.width = AW * COLS; atlas.height = AH * Math.max(1, Math.ceil(Math.min(MAX_SIGNS, pois.length) / COLS)); const taken = new Map(), fr = boxes(), wp = [], wu = [], wi = [], wl = [], ws = [], wa = []; const ctx = atlas.getContext('2d');
     const sp = [], su = [], si = [], ap = [], ac = [], ai = [], tables = []; let slot = 0;
     const quad = (P, U, I, c, ux, uz, nx, nz, hw, y0, y1, uv) => { const b = P.length / 3; P.push(c[0] - ux * hw + nx * 0.02, y0, c[1] - uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y0, c[1] + uz * hw + nz * 0.02, c[0] + ux * hw + nx * 0.02, y1, c[1] + uz * hw + nz * 0.02, c[0] - ux * hw + nx * 0.02, y1, c[1] - uz * hw + nz * 0.02); if (U) U.push(uv[0], uv[1], uv[2], uv[1], uv[2], uv[3], uv[0], uv[3]); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    /* cash machines first, on a bit of wall of their own by the bank, the pumps or the supermarket; with no wall, on the pavement (bank.js) */
+    t.atms = []; for (const poi of data.pois || []) { if (!hosts(poi) || t.atms.length > 11) continue; const x = poi.x / 10, z = poi.z / 10, i = Math.floor(h2(poi.id, 71) * 4); if (t.atms.some(a => Math.hypot(a.x - t.ox - x, a.z - t.oz - z) < 45)) continue; const n = poi.n || (poi.k === 'amenity:fuel' ? 'the petrol station' : poi.k === 'amenity:bank' ? 'the bank' : 'the shop'), f = shopWall(data, cent, x, z, 40, free, roadNear, 2.6, taken, access, clear);
+      if (f) { t.atms.push({ id: poi.id, n, wall: true, m: 'wall~' + i, x: t.ox + f.px + f.nx * .03, y: H(f.px + f.nx * .9, f.pz + f.nz * .9) + .02, z: t.oz + f.pz + f.nz * .03, yaw: Math.atan2(f.nx, f.nz) }); continue; }
+      if (!pavement) continue; let got = null; for (let r = 4; r < 46 && !got; r += 3) for (let k = 0; k < 14 && !got; k++) { const a = k / 14 * 6.283 + r, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, q = roadNear(X, Z); if (!q) continue; const L = Math.hypot(q.x - X, q.z - Z) || 1, nx = (q.x - X) / L, nz = (q.z - Z) / L; if ([[0, 0], [.6, 0], [-.6, 0], [0, 1], [0, -.45]].every(([u, v]) => { const A = X + nz * u + nx * v, B = Z - nx * u + nz * v; return pavement(A, B) && (!free || free(A, B)); }) && !t.doors.some(d => Math.hypot(d.x - t.ox - X, d.z - t.oz - Z) < 2.4)) got = { x: X, z: Z, yaw: Math.atan2(nx, nz) }; }
+      if (got) t.atms.push({ id: poi.id, n, wall: false, m: 'free~' + i, x: t.ox + got.x, y: H(got.x, got.z) + .14, z: t.oz + got.z, yaw: got.yaw }); }
+    this.stats.atms = (this.stats.atms || 0) + t.atms.length; yield;
     let turn = 0; for (const poi of pois) {
       if (++turn % 3 === 0) yield; const k = poi.k, x = poi.x / 10, z = poi.z / 10;
       if (k === 'amenity:fuel') { n++; continue; }

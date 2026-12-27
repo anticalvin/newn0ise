@@ -38,8 +38,8 @@ export class Turf {
   crew(s) { return CREWS[Math.floor(s.seed * 97) % CREWS.length]; }
   update(dt) {
     const w = this.w, me = w.walker; if ((this.t -= dt) < 0) { this.t = 1.2; this.plan(); this.haunts.want(this.list.filter(s => this.live(s) || this.on?.s.id === s.id)); const s = this.list[0]; if (!this.on && s && s.d < 88 && !w.home && this.live(s) && !w.police?.stars && !this.l.quest?.s?.spawned && !w.tilePending(s.x, s.z)) this.gather(s); }
-    this.haunts.update(dt); const O = this.on; if (!O) return; const left = O.men.filter(f => !f.out && this.l.foes.includes(f)), d = Math.hypot(O.s.x - me.x, O.s.z - me.z);
-    if (O.state !== 'paid' && !left.length) { if (O.men.some(f => f.out)) this.won(); else this.on = null; return; }
+    this.haunts.update(dt); const O = this.on; if (!O) return; const left = O.men.filter(f => !f.out && !f.fled && this.l.foes.includes(f)), d = Math.hypot(O.s.x - me.x, O.s.z - me.z);
+    if (O.state !== 'paid' && !left.length) { if (O.men.some(f => f.out || f.fled)) this.won(); else this.on = null; return; }
     if (d > 150) return this.end();
     if (O.state !== 'fight' && O.men.some(f => f.ac.hp < f.hp0)) return this.fight();
     if (O.state === 'wait' && this.l.work.passes(this.crew(O.s)[0])) { if (d < NOTICE && !O.nod) { O.nod = true; w.say(this.crew(O.s)[0] + ' nod at you. You are good here', 2600); } if (d > CARE + 20) this.end(); return; }

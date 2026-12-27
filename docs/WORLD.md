@@ -640,3 +640,44 @@ Street trees are planted before the scenes. Once a square's scenes stand, any tr
 - Bullet marks sit on the nearest point of the body as it stands or lies (`skin` in `src/core/hitphys.js`), not on the wider cylinder shots are tested against.
 - Forecourts and a metre beside the tar stay clear of plots, trees and benches (`stage.js`). Paving and lawn meet along straight lines, and lawns too small to be one are paved (`tidy` in `surface.js`).
 - The sides and back of a walk-in shop have a plinth, a band in its colours, a back door, barred windows, aircons and gas (`shopback.js`).
+
+## The systems leap (27 December 2026)
+
+General systems rather than fixes at one address. Pure rules have node tests; what was looked at in the browser is said so, and what was not is said too.
+
+| System | File | What it does | State |
+|---|---|---|---|
+| Light and eyes | `daylight.js`, `src/core/env.js` | Exposure settles for what is in front of you; cloud shadows drift over streets and hills; warm light lasts longer at both ends of the day, and people in shade keep some sky light | Working, seen |
+| Hills everywhere | `ground.js` | Rock, scree and scrub on steep land across the country, not only Table Mountain | Approximated from slope and height |
+| The long way | `longway.js` | Off the tar in the hills the screen clears, mood rises and climbing is counted. Stop at a view and press E (□) to sit on the bonnet | Rules tested |
+| Climbing | `holds.js`, `climb.js` | Window to window, ledge to ledge. Move picks a hold, jump springs to a further one | Working, seen |
+| Sights | `eyes.js`, `aim.js` | Press the right stick, T or the middle mouse button for first-person sights. A gun hangs low until you aim | Working, seen |
+| Wheel and menus | `geo-pad.mjs`, `src/core/spatial.mjs` | Stick picks the slot, D-pad cycles what is in it. Menus move up, down, left and right | Rules tested |
+| Enemies | `squad.js`, `armed.js` | Hot, steady, careful and boss temperaments, nerve that breaks, shouts, a push while you reload, one wave of help. Men who run count as beaten | Rules tested, runs in play |
+| Rivals | `nemesis.js` | An invented rival who beat you or got away comes back stronger and remembers | Rules tested |
+| Feared or respected | `mood.js`, `calls.js` | A second axis beside notoriety: people step aside or greet you, prices and witnesses change | Rules tested |
+| Arrest | `cuff.js`, `custody.js` | An officer close by handcuffs you and walks you to the car | Working, seen |
+| Buildings | `flight.js`, `insides.js`, `indoors.js` | Reception, lift, stairs and floors for buildings; nearly every spot in every room can be reached (the check on 3 cities still finds 10 in Durban that cannot); some shops grow plants out back | Layouts are generated, not surveyed |
+| Driveways and motels | `lots.js`, `yardkit.js` | Parked cars at houses have a drive to the street; more motels and parking | Rules tested |
+| Your home | `arrange.js` | Move, turn, buy and put away furniture in a home you own | Rules tested |
+| Clothes | `daily-rules.js` | 20 outfits, 14 of them made of separate top, bottom, coat, shoes and hat | Working, four seen |
+| Bodies | `builderchars.js` | Nobody in view swaps back to the plain figure | Working |
+| Highway barriers | `roads.js` | A barrier stops where another carriageway begins, checked every 1.6 m | Road tests pass |
+
+Checked with a scan of rendered ground against walked ground in central Cape Town: 204 of 204 bridge points agree. On the streets almost all agree; what is left is small props, squares not loaded in detail yet, and a few places at the edge of a square. The report of legs cut off by a flat band on Nelson Mandela Boulevard was not reproduced. No frame-rate gain is claimed.
+
+## A country of consequences (27 December 2026, evening)
+
+| System | File | What it does |
+|---|---|---|
+| EishBank | `bank.js`, `tools/world/bake_atm.py` | Cash machines by mapped banks, petrol stations, supermarkets and one corner shop in four. A machine needs a street wall or a clear piece of pavement; where there is neither, none is placed. Pay in and draw whole rand. Money in the account is never taken when you are robbed or shot. Machines are on the map under EishBank and banks |
+| Cash Confusers | `invented.js` `dub()`, `resale.js` | Every pawnshop and second-hand shop on the map, and one in five electronics, phone, variety, furniture and houseware shops, is a branch: same name on the map, over the door and at the counter |
+| Stories | `tales.js` (data), `cases.js` | Nine invented chapters (four of them after the "After midnight" note: Tin roof thunder, Neon debt, Payday parcel, The black envelope) with people you meet, answers that branch, car chases, and an ending that is kept. Endings change what Cash Confusers pays, taxi fares, and a daily sum into EishBank. A chapter left halfway starts again from its beginning |
+| Conversation camera | `talkcam.js` | Talking to somebody in the street is framed like a film: over the shoulder, close, and from the side |
+| After midnight | `night.js` | Invented drinks and smokes change the picture for a while and nothing else. Too much and you wake up in another street with everything you had. You · Night effects: Full, Calm, Off. Reduced motion never sways |
+| Small things that got in the way | `life.js`, `daily.js` | A shop you robbed phones the police itself after 13 seconds when nobody else saw it. Food in your hand no longer hides the lift button at home. People in stories wait beside the road, never in a crossing |
+| Mirrored streets | `src/core/mirrorpass.js` | Puddles, wet tar and, at night, dry tar reflect what is in the picture. Only what is on screen can be reflected |
+| Finishing passes | `src/core/main.js` (`drawWorld`), `src/core/post.js` | **They were built but not drawn in this world until now.** The streamed world drew itself directly, so contact shade, haze, light shafts, glow and the colour grade described earlier in this file never reached the screen in play. They do now. When frames fall behind, contact shade and reflections are left out and the rest stays |
+| Air | `src/core/airpass.js` | The haze pass reads the depth the world was drawn into |
+| Money and menus | `shell.js` | Nothing that opens covers your money or your stars |
+

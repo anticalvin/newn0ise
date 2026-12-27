@@ -1,4 +1,5 @@
 // Streamed South Africa has its own context-aware controller actions. Local Core and editor keep their existing controls.
+import { move, DPAD } from './spatial.mjs';
 export const sonyPad = id => /054c|dualsense|dualshock|wireless controller/i.test(id || '');
 export function padLabels(pad) {
   const sony = pad?.family === 'sony', active = !!pad?.active;
@@ -8,8 +9,8 @@ export function padLabels(pad) {
 }
 /* the Controls page, for the controller in your hands */
 export function padHelp(L) {
-  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch'],[L.left+' / '+L.right,'Gun variants [ ] · Left puts cargo down (Backspace)'],[L.use,'Caught: tap repeatedly, hold, or press once on gold']]],
-    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point, let go'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
+  return [['On foot',[[L.move,'Walk, jog, and sprint if you keep going'],[L.run,'Sprint now'],['R stick','Look'],[L.behind,'Look ahead. Indoors: torch. With a gun out: look down the sights'],[L.jump,'Jump, vault, climb, roll in a fight'],[L.use,'Interact, hold to rob or repair. A punch when there is nothing to use'],[L.secondary,'Get in, open doors, take the lift'],[L.cancel,'Crouch, or slide out of a run. Let go of a wall, stand up from a seat'],[L.left,'Food out of the bag, or away. Hold to drop it'],[L.right,'Jobs and dispatch'],['Move furniture at your own front door',L.jump+' picks up and puts down, '+L.use+' turns, '+L.secondary+' puts away, '+L.right+' buys, '+L.cancel+' is done'],[L.left+' / '+L.right,'Gun variants [ ] · Left puts cargo down (Backspace)'],[L.use,'Caught: tap repeatedly, hold, or press once on gold']]],
+    ['Fighting and painting',[[L.wheel,'Equipment. Hold, point with a stick, let go'],[L.left+' '+L.right,'In the wheel: the next one of that kind you carry'],[L.reload,'In the wheel: switch Weapons / Items'],[L.secondary,'In the wheel: also switch pages'],[L.wheel,'In a tapped-open wheel: previous kind'],[L.fire,'Punch, fire or spray. With the ball: hold, and let go to throw'],[L.guard,'Guard or aim'],[L.reload,'Beside a wall or a car: take cover, and leave it. Anywhere else: reload, or the next colour'],[L.guard+' in cover','Lean out to shoot. Let go to come back'],[L.use+' in cover','Reload'],[L.left+' '+L.right,'Spray cap, thin or fat'],[L.cancel,'Take back the last line']]],
     ['Driving',[[L.fire+' '+L.guard,'Throttle and brake'],[L.move,'Steer'],[L.handbrake,'Handbrake. Stay on the throttle to hold the slide'],[L.run,'Boost. Drifts, near misses and jumps fill it'],[L.use,'Petrol, stopped at the pumps'],[L.secondary,'Get out'],['Hold '+L.cancel,'Put the car back on the road'],[L.wheel+' '+L.reload,'Change live radio station'],[L.radio,'Radio station picker'],[L.left,'Change vehicle'],[L.behind,'Look ahead']]],
     ['Flying and water',[[L.fire,'More power, or climb'],[L.guard,'Less power and brakes, or descend'],['Hold '+L.cancel,'Dive, while you swim'],['Hold '+L.jump,'Come up'],[L.secondary,'Get out, board or swim']]],
     ['Locks and gyms',[[L.jump,'Press in time'],[L.move,'Turn a dial'],[L.left+' '+L.right,'Step, on the treadmill'],[L.cancel,'Stop']]],
@@ -36,8 +37,8 @@ export function stickStep(pad,dt) {
 function focusMenu(el,edge) {
   if (!el) return;
   const buttons=[...el.querySelectorAll('button:not(:disabled)')].filter(b=>!b.hidden && b.getClientRects().length);
-  const i=buttons.indexOf(document.activeElement), next=edge(13)||edge(15), prev=edge(12)||edge(14);
-  if ((next||prev)&&buttons.length)buttons[(Math.max(-1,i)+(prev?-1:1)+buttons.length)%buttons.length]?.focus({preventScroll:true,focusVisible:true}), document.activeElement?.scrollIntoView?.({block:'nearest'});
+  const i=buttons.indexOf(document.activeElement), way=[12,13,14,15].find(k=>edge(k));
+  if (way!==undefined&&buttons.length)move(el,DPAD[way]);
   else if(edge(0)||edge(2)) (buttons[i]||buttons[0])?.click();
   else if(i<0&&buttons.length)buttons[0].focus({preventScroll:true,focusVisible:true});   /* something is always picked, so you can see what a press will do */
 }
@@ -70,7 +71,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
     // R1/RB cycles pages once per fresh press; keep Triangle/Y as the existing shortcut.
     if(edge(5)||secondary)r?.flip?.();else if(edge(4)&&!pad.wheelHeld)r?.kind?.(-1);
     if(confirm){pad.wheelHeld=false;r?.take();}
-    else if(edge(15)||edge(13))r?.step(1); else if(edge(14)||edge(12))r?.step(-1);
+    else if(edge(15))r?.kind?.(1); else if(edge(14))r?.kind?.(-1); else if(edge(12)||edge(13))r?.flip?.();   /* the stick picks the gun, left and right on the d-pad pick which one of its kind */
     else if(pad.wheelHeld&&!cur[4]){pad.wheelHeld=false;r?.release();}
     return {blocked:true};
   }
@@ -108,7 +109,11 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   if(edge(13)){a.map?.toggle(true);return {blocked:true};}
   const air=!!w.tour?.mode&&w.tour.mode!=='bike', wheels=w.driving||w.tour?.mode==='bike', sail=!!w.launch?.root?.visible, me=w.walker, foot=!w.driving&&!w.tour?.mode&&!sail, swim=foot&&!!me?.swimming, can=foot&&w.brawl?.weapon==='spray';
   if(edge(11)&&w.home?.visit)w.indoors?.house.toggle();
+  else if(edge(11)&&foot&&w.eyes?.can)w.eyes.toggle();
   else if(edge(11)){const v=w.tour?.mode?w.tour:sail?w.launch:w.driving?w.car:me;if(v&&a.cam){a.cam.yaw=v.yaw+Math.PI;if(!w.driving)a.cam.pitch=.2;}}
+  /* moving your own furniture: the sticks still walk and look */
+  const room=w.indoors?.deeds?.arrange;
+  if(room?.on&&foot){if(confirm)room.do('use');else if(use)room.do('turn');else if(secondary)room.do('away');else if(edge(15))room.do('shop');else if(back)room.do('back');return {throttle:undefined,run:false,jump:false};}
   if(w.driving){
     if(edge(15)&&sh?.radioAvailable()){sh.setRadioPicker(true);return {blocked:true};}
     if((edge(4)||edge(5))&&w.radio?.has?.())sh?.liveTune?.(edge(5)?1:-1);
@@ -145,7 +150,7 @@ export function geoPad(w,pad,cur,edge,exported=false) {
   }
   if(w.brawl && (!gy?.bout || gy.bout.t>=0)){
     if(w.brawl.canAttack()){
-      w.brawl.held=!!cur[7];w.brawl.guard=!!cur[6]&&w.brawl.weapon==='fists';w.brawl.aiming=!!cur[6]&&w.brawl.weapon!=='fists';
+      w.brawl.held=!!cur[7];w.brawl.guard=!!cur[6]&&w.brawl.weapon==='fists';w.brawl.aiming=(!!cur[6]||!!w.eyes?.on)&&w.brawl.weapon!=='fists';
       if(edge(7))w.brawl.trigger();
     }
   }

@@ -12,6 +12,7 @@ export const GROUND = {
   uField: { value: empty }, uShade: { value: dark }, uFieldBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // region metres: west, north, 1 / width, 1 / height; zero width = no field
   uNight: { value: 0 }, uFlood: { value: 0 },   // uFlood: the lights at the foot of Table Mountain (Cape Town only)
   uLampNear: { value: empty }, uLampBox: { value: new THREE.Vector4(0, 0, 0, 0) },   // the street lamps' light round the player, for everything that is not the ground (LampWindow)
+  uDrift: { value: new THREE.Vector4(0, 0, 0, 0) },   // cloud shadows: how far they have drifted (metres), how much of the ground they cover, how deep they are (daylight.js)
   uOrg: { value: new THREE.Vector2() }, uRock: { value: new THREE.Vector4(1, 1, 1, 1) }, uHigh: { value: new THREE.Vector2(110, 230) },   // rock tint and how much of the scrub is fynbos; height where mountain ground begins and is complete
 };
 let loading = null;
@@ -82,10 +83,14 @@ export const AIR = `
 #endif
 `;
 export const FIELD_GLSL = `
-uniform sampler2D uField, uShade; uniform vec4 uFieldBox;
+uniform sampler2D uField, uShade; uniform vec4 uFieldBox, uDrift;
+float ch1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ch1(i), ch1(i + vec2(1., 0.)), f.x), mix(ch1(i + vec2(0., 1.)), ch1(i + 1.), f.x), f.y); }
+/* the shadow of a drifting cloud (daylight.js shadeAt is the same sum) */
+float cloudSun(vec2 p){ if (uDrift.z <= 0.) return 1.; vec2 u = (p + uDrift.xy) / 430.; float n = cn2(u) * .68 + cn2(u * 2.7 + 5.) * .32; return 1. - uDrift.w * smoothstep(1. - uDrift.z - .02, 1. - uDrift.z + .16, n * .86 + .07); }
 vec2 fieldUV(vec2 p){ return (p - uFieldBox.xy) * uFieldBox.zw; }
 bool inField(vec2 u){ return uFieldBox.z > 0. && u.x > .001 && u.y > .001 && u.x < .999 && u.y < .999; }
-float mountainSun(vec3 p){ vec2 u = fieldUV(p.xz); if (!inField(u)) return 1.; return smoothstep(-5., 11., p.y - texture2D(uShade, u).r); }
+float mountainSun(vec3 p){ float k = cloudSun(p.xz); vec2 u = fieldUV(p.xz); if (!inField(u)) return k; return k * smoothstep(-5., 11., p.y - texture2D(uShade, u).r); }
 float enclosed(vec2 p){ vec2 u = fieldUV(p); return inField(u) ? texture2D(uField, u).g : 0.; }
 `;
 const DIR_TAIL = /RE_Direct\( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight \);(?![\s\S]*RE_Direct\( directLight)/;
@@ -155,7 +160,7 @@ vec3 wall(vec3 P, vec3 N, out vec3 b){
 }
 /* dress a piece of land. P region metres, N world normal, base the mapped ground colour; k 0..1 fades the whole thing out (towns, sand) */
 vec3 dress(vec3 P, vec3 N, vec3 base, float k){
-  float shut = enclosed(P.xz), n1 = sn(P.xz * .031), n2 = sn(P.xz * .0083 + 3.), n3 = sn(P.xz * .11 + 9.), high = smoothstep(uHigh.x, uHigh.y, P.y + (n1 - .5) * 60.), ny = N.y + (n1 - .5) * .1 + (n3 - .5) * .07;
+  float shut = enclosed(P.xz), n1 = sn(P.xz * .031), n2 = sn(P.xz * .0083 + 3.), n3 = sn(P.xz * .11 + 9.), high = max(smoothstep(uHigh.x, uHigh.y, P.y + (n1 - .5) * 60.), step(9e4, uHigh.x) * smoothstep(.012, .075, 1. - N.y + (n1 - .5) * .03 + (n2 - .5) * .03)), ny = N.y + (n1 - .5) * .1 + (n3 - .5) * .07;
   float cliff = 1. - smoothstep(.60, .74, ny), steep = 1. - smoothstep(.74, .93, ny); vec3 b = vec3(0.), c = base;
   if (cliff < .995) {
     vec3 v = over(3., P.xz, 6., .2, .42, b); c = base * mix(1., clamp(lum(v) / .2, .45, 1.7), .55);
