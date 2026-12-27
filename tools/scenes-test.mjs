@@ -102,3 +102,8 @@ test('street shops with a door: nobody stands in a wall, and you can reach the c
   }
   assert.deepEqual(bad, []);
 });
+test('a street without cars has something to stop at all the way along, and its middle stays free to walk', () => {
+  const { d, cls, L } = planned('capetown', '-2_4'), way = d.roads.find(r => r.id === 636072977); assert.ok(way, 'the mall'); const pts = []; for (let i = 0; i + 3 < way.p.length; i += 2) { const [a, b, c, e] = way.p.slice(i, i + 4).map(v => v / 10), l = Math.hypot(c - a, e - b); for (let q = 0; q < l; q += 2) pts.push([a + (c - a) * q / l, b + (e - b) * q / l]); }
+  let bare = 0, run = 0; for (const [x, z] of pts) { run = L.spots.some(s => Math.hypot(s.x - x, s.z - z) < 13) ? 0 : run + 2; bare = Math.max(bare, run); } assert.ok(bare <= 30, 'nothing for ' + bare + ' m');
+  const inWay = L.items.filter(q => cls(q[1], q[3]) === SURF.PATH && pts.some(([x, z]) => Math.hypot(q[1] - x, q[3] - z) < 1.2)); assert.equal(inWay.length, 0, inWay.slice(0, 3).map(q => q[0]).join());
+});

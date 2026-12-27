@@ -11,26 +11,36 @@ function box() {
   face([-h, 1, h], [h, 1, h], [h, 2, 0], [-h, 2, 0]); face([h, 1, -h], [-h, 1, -h], [-h, 2, 0], [h, 2, 0]); tri([h, 1, h], [h, 1, -h], [h, 2, 0]); tri([-h, 1, -h], [-h, 1, h], [-h, 2, 0]);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); return g;
 }
+const SECTOR = 4;   // km: the city is cut into squares, so the part behind you is not drawn, and a street that loads only rewrites its own square
 export class Blocks {
   constructor(buffer) {
     this.i16 = new Int16Array(buffer); this.u8 = new Uint8Array(buffer); const n = this.count = buffer.byteLength / BYTES; this.ranges = [];
     let key = '', at = 0; for (let i = 0; i < n; i++) { const k = Math.floor(this.i16[i * 8] / 1000) + '_' + Math.floor(this.i16[i * 8 + 1] / 1000); if (k !== key) { if (key) this.ranges.push([key, at, i]); key = k; at = i; } } if (key) this.ranges.push([key, at, n]);
-    const g = box(); this.pos = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.size = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.tint = new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true);
-    g.setAttribute('iPos', this.pos); g.setAttribute('iSize', this.size); g.setAttribute('iTint', this.tint); g.instanceCount = 0; this.stamp = null; 
+    this.mesh = new THREE.Group(); this.mesh.name = 'distant city'; this.mat = material(); this.lampMat = lampPoints(); const by = new Map();
+    for (const r of this.ranges) { const [x, z] = r[0].split('_').map(Number), k = Math.floor(x / SECTOR) + '_' + Math.floor(z / SECTOR); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+    this.sectors = [...by.values()].map(ranges => this.sector(ranges)); this.stamp = ''; this.tally();
+  }
+  sector(ranges) {
+    const n = ranges.reduce((a, r) => a + r[2] - r[1], 0), g = box(), s = { ranges, stamp: null, pos: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), size: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), tint: new THREE.InstancedBufferAttribute(new Uint8Array(n * 4), 4, true), lp: new THREE.BufferAttribute(new Float32Array(n * 3), 3) };
+    g.setAttribute('iPos', s.pos); g.setAttribute('iSize', s.size); g.setAttribute('iTint', s.tint); g.instanceCount = 0;
     // after dark: one street lamp by each building, a point of light that never gets smaller than a pixel or two
-    const L = this.lamps = new THREE.BufferGeometry(); this.lp = new THREE.BufferAttribute(new Float32Array(n * 3), 3); L.setAttribute('position', this.lp); this.points = new THREE.Points(L, lampPoints()); this.points.frustumCulled = false; this.points.visible = false; this.points.name = 'distant street lights';
-    this.mesh = new THREE.Mesh(g, material()); this.mesh.frustumCulled = false; this.mesh.name = 'distant city'; this.mesh.add(this.points); this.fill(new Set());
+    s.lamps = new THREE.BufferGeometry(); s.lamps.setAttribute('position', s.lp); s.points = new THREE.Points(s.lamps, this.lampMat); s.points.visible = false; s.points.name = 'distant street lights';
+    const A = this.i16, b = new THREE.Box3(), v = new THREE.Vector3(); for (const [, from, to] of ranges) for (let i = from; i < to; i++) { const q = i * 8; b.expandByPoint(v.set(A[q], A[q + 2] / 10 - 5, A[q + 1])); v.y += 5 + Math.max(12, A[q + 3] / 10 * 1.3 + 40); b.expandByPoint(v); } b.expandByVector(v.set(130, 0, 130));
+    g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); s.lamps.boundingSphere = g.boundingSphere.clone();
+    s.mesh = new THREE.Mesh(g, this.mat); s.mesh.name = 'distant city part'; s.mesh.add(s.points); this.mesh.add(s.mesh); this.fill(s, new Set()); return s;
   }
-  fill(skip) {
-    const P = this.pos.array, S = this.size.array, T = this.tint.array, A = this.i16, B = this.u8; let k = 0;
-    for (const [key, a, b] of this.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = 255; const c = Math.cos(S[o + 2]), s = Math.sin(S[o + 2]), off = (i & 1 ? 1 : -1) * (S[o + 1] / 2 + 5); this.lp.array[k * 3] = P[o] - s * off; this.lp.array[k * 3 + 1] = P[o + 1] + 7.5; this.lp.array[k * 3 + 2] = P[o + 2] + c * off; }
-    this.shown = k; for (const a of [this.pos, this.size, this.tint, this.lp]) a.needsUpdate = true; this.mesh.geometry.instanceCount = k; this.lamps.setDrawRange(0, k);
+  fill(s, skip) {
+    const P = s.pos.array, S = s.size.array, T = s.tint.array, L = s.lp.array, A = this.i16, B = this.u8; let k = 0;
+    for (const [key, a, b] of s.ranges) if (!skip.has(key)) for (let i = a; i < b; i++, k++) { const q = i * 8, r = i * 16, o = k * 4; P[o] = A[q]; P[o + 1] = A[q + 2] / 10; P[o + 2] = A[q + 1]; P[o + 3] = A[q + 3] / 10; S[o] = B[r + 8] / 2; S[o + 1] = B[r + 9] / 2; S[o + 2] = B[r + 10] / 255 * Math.PI; S[o + 3] = B[r + 11] * 8 + B[r + 15]; T[o] = B[r + 12]; T[o + 1] = B[r + 13]; T[o + 2] = B[r + 14]; T[o + 3] = 255; const c = Math.cos(S[o + 2]), sn = Math.sin(S[o + 2]), off = (i & 1 ? 1 : -1) * (S[o + 1] / 2 + 5); L[k * 3] = P[o] - sn * off; L[k * 3 + 1] = P[o + 1] + 7.5; L[k * 3 + 2] = P[o + 2] + c * off; }
+    s.shown = k; for (const a of [s.pos, s.size, s.tint, s.lp]) a.needsUpdate = true; s.mesh.geometry.instanceCount = k; s.lamps.setDrawRange(0, k); s.mesh.visible = k > 0;
   }
+  tally() { this.shown = this.sectors.reduce((a, s) => a + s.shown, 0); }
   update(w) {
-    this.mesh.position.set(-w.origin.x, 0, -w.origin.z); this.points.visible = GROUND.uNight.value > .35;
-    const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value > .9) skip.add(t.key); const s = [...skip].sort().join(); if (s !== this.stamp) { this.stamp = s; this.fill(skip); }
+    this.mesh.position.set(-w.origin.x, 0, -w.origin.z); const night = GROUND.uNight.value > .35; if (night !== this.night) { this.night = night; for (const s of this.sectors) s.points.visible = night; }
+    const skip = new Set(); for (const t of w.tiles.values()) if (t.state === 'ready' && t.lod && t.lod !== 'far' && t.mBld?.userData.u.uFade.value > .9) skip.add(t.key); const all = [...skip].sort().join(); if (all === this.stamp) return; this.stamp = all;
+    for (const s of this.sectors) { const cut = s.ranges.filter(r => skip.has(r[0])).map(r => r[0]).join(); if (cut === (s.stamp || '')) continue; s.stamp = cut; this.fill(s, skip); } this.tally();
   }
-  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.lamps.dispose(); this.points.material.dispose(); }
+  dispose() { this.mesh.removeFromParent(); for (const s of this.sectors) { s.mesh.geometry.dispose(); s.lamps.dispose(); } this.mat.dispose(); this.lampMat.dispose(); }
 }
 function lampPoints() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: GROUND.uNight }, vertexShader: `uniform float uNight; varying vec3 vC;

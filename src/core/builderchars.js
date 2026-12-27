@@ -53,6 +53,8 @@ export function missing(root, look) {
 
 /* eyes, lashes and shoes lie inside the shadow of the body or under the feet: nobody can see theirs, and each was drawn once more for it */
 const casts = m => !/eye|cornea|lash|brow|teeth|tongue|shoe|flats|sandal|sneaker|flop/i.test(m.name);
+/* an eyeball is made of thousands of faces for the character page; on somebody in the street a few hundred look the same */
+const ball = m => /^(Eye|Cornea)\./.test(m.name) && m.geometry.parameters?.radius ? new THREE.SphereGeometry(m.geometry.parameters.radius, 22, 16) : null;
 export class BuilderChars {
   constructor(app, o = {}) {
     this.a = app; this.templates = []; this.want = o.looks || (lowTier() ? 6 : 10); this.max = o.max || (lowTier() ? 6 : 18); this.range = o.range || (lowTier() ? 24 : 34);
@@ -64,7 +66,7 @@ export class BuilderChars {
     // Skeleton.clone() shares the boneInverses ARRAY with its source, and the builder rewrites that array in place (calculateInverses) for the next look: every earlier template silently took the newest look's
     // inverse binds, so shorter figures were skinned against a taller rest pose (the skin shrank under rigid eyes, which then floated above the head). Give each baked skeleton its own copies.
     root.traverse(m => { if (m.isSkinnedMesh && m.skeleton) m.skeleton.boneInverses = m.skeleton.boneInverses.map(x => x.clone()); });
-    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = casts(m); } });
+    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = name.startsWith('npc') && ball(m) || m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = casts(m); } });
     return root;
   }
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */

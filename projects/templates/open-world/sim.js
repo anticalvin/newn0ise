@@ -284,7 +284,7 @@ export class Sim {
       }
       if (!peds) peds = [...this.actors.values()].filter(p => p.kind === 'ped' && p.tier === 'near' && !p.dead);
       for (const p of peds) {
-        if(p.hitT>T || p.down>T || p.gone)continue;
+        if(Math.abs(p.x-c.x)>14||Math.abs(p.z-c.z)>14||p.hitT>T || p.down>T || p.gone)continue;
         const sp=impact(c,p,this.origin);
         if(sp<2.5 || (this.actorFloor && Math.abs(this.actorFloor(c)-this.actorFloor(p))>1.65))continue;
         respond(p,sp,c.yaw,T,brawl,'traffic');c.stopT=T+1.2;c.v=0;
@@ -358,7 +358,7 @@ export class Sim {
       if (a.inside > this.time) { a.tier = 'far'; S.far++; continue; } if (a.gone) continue; if (a.nap > this.time && a.tier === 'far' && !jump) { S.far++; continue; }
       // Stored procedural actors from older sessions may have been assigned to a
       // motorway ramp. Leave those coordinates unrendered; do not teleport them.
-      const route=a.kind==='ped'&&!a.still?this.edgeOf(a):null;if(route&&!(onFoot(route)&&walkable(this.graph,route))){a.tier='far';S.far++;continue;}
+      if(a.kind==='ped'&&!a.still&&(a.okA!==a.ak||a.okB!==a.bk)){const route=this.edgeOf(a);if(route&&!(onFoot(route)&&walkable(this.graph,route))){a.tier='far';S.far++;continue;}if(route){a.okA=a.ak;a.okB=a.bk;}}   // looked up once for each street they walk, not every frame
       const d = Math.hypot(a.x - fx, a.z - fz), live = a.x !== 0 || a.z !== 0;
       let tier = !live ? 'unknown' : d < NEAR ? 'near' : d < MEDIUM ? 'medium' : 'far';
       if (!live) { if (this.place(a)) {

@@ -1,3 +1,4 @@
+import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
 import { readWorldFile } from '../n0world-file.js';
