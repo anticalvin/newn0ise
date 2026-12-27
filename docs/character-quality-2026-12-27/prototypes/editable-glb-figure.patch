@@ -1,0 +1,85 @@
+--- a/src/figure.js
++++ b/src/figure.js
+@@ -1,3 +1,4 @@
++import {readCharacterFile,withEditableCharacter} from './character-glb.js';
+ import {draftStore,editable} from './character-draft.js';
+ import {MZANZI_PRESETS} from '../ui/mzanzi-presets.js';
+ import {createPreview} from './hx/creator-preview.js';
+@@ -110,6 +111,7 @@
+ const KEY='n0.human';
+ let FS=null,WR=null,ST=null,BS=null,GR=null,LC=null,GH=null,MO=null; /* Face Sculpt borrows a neutral stance; what is saved and undone must be the user's own pose and expression */
+ const cur=()=>FS&&FS.on?FS.persisted():H.S;
++function nativeLook(){const o=H.exportCharacter();o.look=structuredClone(cur());if(o.animation){o.animation.pose=o.look.pose;o.animation.expression=o.look.expr;o.animation.living=!!o.look.living;}return o;}
+ const drafts=draftStore(localStorage,sessionStorage);let ownedDraft=null,draftReady=false,draftWarning=false;
+ function storageWarning(){if(!draftWarning){draftWarning=true;toast('Character storage is unavailable or full. Export editable JSON before refreshing.',6500);}}
+ function writeLook(){if(!draftReady||!H||replacingLook||exporting)return false;const o=cur(),result=drafts.commit(o,ownedDraft);
+@@ -595,8 +597,9 @@
+     const sc=el('button','chip','Send to Core');sc.type='button';sc.addEventListener('click',()=>{const v=H.validate();if(!v.ok){toast('This character failed the rig check: '+v.errs[0],5000);return;}try{localStorage.setItem('n0.core.character',JSON.stringify(H.exportCharacter()));toast('Sent. FIRST LIGHT will use it next time it starts.',3600);}catch(e){toast('Could not save it for Core: '+(e.message||e),4200);}});p.appendChild(sc);
+     const cl=el('button','chip','Use reference in Core');cl.type='button';cl.addEventListener('click',()=>{localStorage.removeItem('n0.core.character');toast('Core will use the reference character.');});p.appendChild(cl);
+     head(p,'Files');
+-    const ex=el('button','chip','Export .n0character');ex.type='button';ex.addEventListener('click',()=>{const o=H.exportCharacter();const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'})),a=el('a');a.href=u;a.download='character.n0character.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved the character file.');});p.appendChild(ex);
+-    const im=el('input');im.type='file';im.accept='.json,application/json';im.setAttribute('aria-label','Import a character file');im.addEventListener('change',async()=>{const f=im.files&&im.files[0];if(!f)return;try{touch();await H.importCharacter(JSON.parse(await f.text()));show(tab,true);save();bump();toast('Loaded '+f.name);}catch(e){toast('Could not load that file: '+(e.message||e),4200);}im.value='';});p.appendChild(im);
++    const ex=el('button','chip','Export .n0character');ex.type='button';ex.addEventListener('click',async()=>{await lookQueue;save();const o=nativeLook();const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'})),a=el('a');a.href=u;a.download='character.n0character.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved the character file.');});p.appendChild(ex);
++    p.appendChild(el('p','note','Import an editable .n0character JSON or a character GLB exported by this builder. Ordinary mesh GLBs belong in the 3D editor.'));
++    const im=el('input');im.type='file';im.accept='.json,application/json,.glb,model/gltf-binary';im.setAttribute('aria-label','Import a character file');im.addEventListener('change',async()=>{const f=im.files&&im.files[0];if(!f)return;try{const native=await readCharacterFile(f);const issues=H.validateCharacter(native);if(issues.length)throw Error(issues[0]);touch();await replaceLook(native.look,native.look,native);toast('Loaded '+f.name+' · editable character');}catch(e){toast('Could not load that file: '+(e.message||e),6500);}im.value='';});p.appendChild(im);
+     const g1=el('button','chip','Export .glb (rest pose)');g1.type='button';g1.addEventListener('click',()=>dl(true));p.appendChild(g1);const g2=el('button','chip','Export .glb (current pose)');g2.type='button';g2.addEventListener('click',()=>dl(false));p.appendChild(g2);},
+   p=>{head(p,'Camera');chips(p,'View',['Full','Front','Face','Profile','Back'],()=>'',n=>frame(n==='Full'?'body':n.toLowerCase()));
+     const rb=el('button','chip','A-pose (technical)');rb.type='button';rb.addEventListener('click',()=>{stopAnim();delete H.S.customPose;H.pose('A-pose');bump();});p.appendChild(rb);
+@@ -647,17 +650,21 @@
+ };
+ /* A whole look may repaint its body and inverse binds asynchronously. The preview must not write the previous person's local bone quaternions into the refitted rig. Serialize look replacements (including saved looks and Undo), and do not inherit the old performance. */
+ let replacingLook=0,lookQueue=Promise.resolve(),lookRevision=0;
+-function replaceLook(S,intended=S){
++function replaceLook(S,intended=S,native=null){
+   const state=structuredClone(S),revision=++lookRevision;
+-  const pending=drafts.stage(intended);ownedDraft=pending?.id||null;if(!pending?.durable)storageWarning();
++  const pending=native?null:drafts.stage(intended);if(!native){ownedDraft=pending?.id||null;if(!pending?.durable)storageWarning();}
+   replacingLook++;setLookBusy(true);
+   const run=async()=>{
++    const prior=native?nativeLook():null;
+     preview?.release();stopAnim();
+-    H.load(state);
+-    await H.apply();await H.outfit();
+-    H.pose(H.S.pose);H.expr();MO?.snap();
+-    WR&&WR.refresh();show(tab,true);
+-    if(revision===lookRevision){const result=drafts.commit(cur(),pending?.id||null);if(result.ok){ownedDraft=null;draftWarning=false;publishCore();}else storageWarning();}
++    try {
++      if(native){await H.importCharacter(native);const rig=H.validate();if(!rig.ok)throw Error('Imported character failed the rig check: '+rig.errs[0]);}
++      else {H.load(state);await H.apply();await H.outfit();}
++      H.pose(H.S.pose);H.expr();MO?.snap();
++      WR&&WR.refresh();show(tab,true);
++    }catch(e){if(prior){try{await H.importCharacter(prior);H.pose(H.S.pose);H.expr();MO?.snap();WR&&WR.refresh();show(tab,true);}catch(err){console.error('Could not restore preview after failed import',err);}}throw e;}
++    if(revision===lookRevision){const p=native?drafts.stage(cur()):pending;if(native){ownedDraft=p?.id||null;if(!p?.durable)storageWarning();}
++      const result=drafts.commit(cur(),p?.id||null);if(result.ok){ownedDraft=null;draftWarning=false;publishCore();}else storageWarning();}
+     bump();
+   };
+   const task=lookQueue.then(run);
+@@ -683,8 +690,8 @@
+ 
+ /* ---- export ---- */
+ /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
+-async function glb(neutral=true){await lookQueue;await H.groom().settled();save();exporting=true;preview.release();preview.clear();hairLiveOff();const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
+-  try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim(was);MO.snap();}}
++async function glb(neutral=true){await lookQueue;await H.groom().settled();save();const native=nativeLook();exporting=true;preview.release();preview.clear();hairLiveOff();const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
++  try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:1024}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await withEditableCharacter(H.root,native,()=>LC?LC.exporting(all):all());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}if(was)startAnim(was);MO.snap();}}
+ async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
+ /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
+ let motion=null;
+@@ -771,7 +778,7 @@
+ $('#fdl').addEventListener('click',async()=>{try{const b=await glb(),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB)');}catch(e){toast('Couldn’t export: '+(e.message||e),4000);}});
+ $('#fjson').addEventListener('click',async()=>{await lookQueue;save();const u=URL.createObjectURL(new Blob([JSON.stringify(cur(),null,1)],{type:'application/json'})),a=el('a');a.href=u;a.download='character.n0human.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved the editable character.');});
+ $('#f3d').addEventListener('click',async()=>{
+-  try{const b=await glb();await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(b,'glb');t.objectStore('f').put(H.exportCharacter(),'editable');t.oncomplete=ok;t.onerror=()=>no(t.error);};r.onerror=()=>no(r.error);});
++  try{const b=await glb();await new Promise((ok,no)=>{const r=indexedDB.open('n0fig',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{const t=r.result.transaction('f','readwrite');t.objectStore('f').put(b,'glb');t.objectStore('f').put(nativeLook(),'editable');t.oncomplete=ok;t.onerror=()=>no(t.error);};r.onerror=()=>no(r.error);});
+     location.href='3d.html#figure';}catch(e){toast('Couldn’t send it to 3D: '+(e.message||e),4000);}});
+ 
+ /* ---- sheet: drag the handle to open, half open or tuck away ---- */
+@@ -822,7 +829,7 @@
+   draftReady=true;loading.hidden=true;fstate('ready');
+   if(new URLSearchParams(location.search).get('from')==='mzanzi'){
+     const b=document.createElement('button');b.type='button';b.className='b go';b.textContent='Use in Mzanzi';
+-    b.onclick=async()=>{await lookQueue;save();const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(H.exportCharacter());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};
++    b.onclick=async()=>{await lookQueue;save();const v=H.validate();if(!v.ok){toast('Character did not pass the rig check: '+v.errs[0],5000);return;}try{const look=JSON.stringify(nativeLook());sessionStorage.setItem('n0.mzanzi.custom.v1',look);try{localStorage.setItem('n0.mzanzi.custom.v1',look)}catch{}location.href='mzanzi.html';}catch(e){toast('Could not save this game look: '+e.message,5000);}};
+     document.querySelector('#factOutput').prepend(b);
+   }
+   window.__hum=H;window.__randState=randomState;window.__setState=setState;window.__eyeLooks=EYE_LOOKS;window.__parts={PARTS,applyPart,clearPart,missing};window.__tools={POSES,renderThumb};window.__r={renderer,scene,camera,controls};

@@ -15,7 +15,12 @@ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t
 const h3=(x,y,z)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(z|0,2147483647);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
 function n3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),fx=x-ix,fy=y-iy,fz=z-iz,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz);
   const a=lerp(lerp(h3(ix,iy,iz),h3(ix+1,iy,iz),u),lerp(h3(ix,iy+1,iz),h3(ix+1,iy+1,iz),u),v),b=lerp(lerp(h3(ix,iy,iz+1),h3(ix+1,iy,iz+1),u),lerp(h3(ix,iy+1,iz+1),h3(ix+1,iy+1,iz+1),u),v);return lerp(a,b,w);}
+/* discs cut by the skin out of little scattered spheres (the same idea as skMarks in the shader); all in mm */
+function marks(x,y,z,cell,r0,r1,dens){const qx=x/cell,qy=y/cell,qz=z/cell,bx=Math.floor(qx-.5),by=Math.floor(qy-.5),bz=Math.floor(qz-.5);let k=0;
+  for(let i=0;i<8;i++){const gx=bx+(i&1),gy=by+((i>>1)&1),gz=bz+(i>>2);if(h3(gx,gy,gz)>dens)continue;const a=h3(gx+91,gy,gz),b=h3(gx,gy+57,gz),c=h3(gx,gy,gz+33),j=h3(gx+7,gy+7,gz+7),r=r0+(r1-r0)*j*j,d=Math.hypot(qx-gx-.22-.56*a,qy-gy-.22-.56*b,qz-gz-.22-.56*c)*cell;k=Math.max(k,(1-ss(r*.55,r*1.3,d))*(.35+.65*b));}
+  return k;}
 import {hairlineAt,STYLE_BY_ID,BEARD_BY_ID,faceDensityAt} from './hairgen.js';
+import {lipMask,lipSD,freckleDensity,FACE_MM,MOUTH_Y} from './skinshade.js';
 
 /* separable box blur on an RGBA byte image (RGB only), running sums, edge clamped; r in texels, a few passes approximate a gaussian */
 function boxBlur(src,N,r,passes=2){const a=new Float32Array(N*N*3),b=new Float32Array(N*N*3);for(let i=0,j=0;i<N*N;i++,j+=3){a[j]=src[i*4];a[j+1]=src[i*4+1];a[j+2]=src[i*4+2];}
@@ -120,7 +125,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
   function frame(){const a=bonePos('eye.L'),b=bonePos('eye.R');return {em:a.clone().add(b).multiplyScalar(.5),ip:a.distanceTo(b)||.06};}
   const lum=(r,g,b)=>r*.3+g*.59+b*.11;
   /* the shader chain for one texel. p: character space (m); q: eye-distance coords; n: normal. out: [r,g,b,rough] mutated. */
-  function makeShader(S,Fm,imgs,N){
+  function makeShader(S,Fm,imgs,N,full=false){
     const X=S.skinx||{},ageY=H.meta.ageYears(),male=S.gender>.5,sd=(S.seed||1)*13+7;
     const R=rng(sd);
     const on=(k)=>X[k]!=null&&X[k]!==0&&X[k]!==false;
@@ -129,9 +134,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     const mu=X.makeup||{};
     const bones={};const need=['spine03','spine04','upperarm01.L','upperarm02.L','lowerarm01.L','wrist.L','upperarm01.R','upperarm02.R','lowerarm01.R','wrist.R','upperleg01.L','lowerleg01.L','foot.L','upperleg01.R','lowerleg01.R','foot.R','neck01','neck03','spine05'];
     for(const n of need)bones[n]=bonePos(n);
-    /* moles: fixed set of body points from the seed, placed on the visible body by stochastic acceptance during the bake */
-    const gp=H.body.geometry.attributes.position.array,gnv=gp.length/3,moleList=[];
-    for(let i=0,tries=0;i<Math.round(mk*14)&&tries<200;tries++){const v=Math.floor(R()*gnv);const y=gp[v*3+1];if(y<FM_em_y(Fm)-.55||y>FM_em_y(Fm)+.08)continue;if(Math.abs(gp[v*3])>.3&&R()<.6)continue;moleList.push({x:gp[v*3],y,z:gp[v*3+2],r:.0016+R()*.0022,s:.5+R()*.5});i++;}
+    void mk;void R;const PU=H.portrait.uniforms,moleList=PU?PU.uMole.value.slice(0,PU.uMoleN.value):[];
     const sc=(X.scars||[]).map(s=>({...s}));
     const tats=(S.tattoos||[]).filter(t=>t&&t.on!==false);
     const tt=tats.map(t=>{const P=PLACEMENTS[t.place];if(!P)return null;const ink=inkOf(t,S.skinx&&S.skinx.imgs);if(!ink)return null;
@@ -148,8 +151,10 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     const hs=S.hair||{},hid=hs.style&&hs.style.startsWith('g:')?STYLE_BY_ID[hs.style.slice(2)]:null;
     let scalp=null;if(hid&&(!H.portrait.on||hs.render==='cards')){/* the shader draws roots under strand hair at pixel resolution */const L=Math.max(hid.top,hid.side||0);const c=hexRGB(hs.color||'#3b2417');scalp={spec:hid,k:L<2?.78:.9,c:[c[0]*.28,c[1]*.28,c[2]*.28]};}
     const bs=S.beard||{},bid=bs.style&&bs.style.startsWith('b:')?BEARD_BY_ID[bs.style.slice(2)]:null;
-    let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.42:.36,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
-    return function shade(px,py,pz,nx,ny,nz,out){
+    let stub=null;if(bid){const c=hexRGB(bs.color||'#3b2417');stub={spec:bid,k:bid.len<.6?.08:.11,c:[c[0]*.3,c[1]*.3,c[2]*.3]};}
+    /* the viewer and the game draw lips, freckles, moles and beard shadow per pixel (portrait.js). They are only painted into the map where that shader is not there: Low tier and exported files */
+    const live=H.portrait.on&&!full,mm=FACE_MM;
+    return function shade(px,py,pz,nx,ny,nz,out,c0=9,c1=9,c2=9){
       const q0=(px-FM.em.x)/FM.ip,q1=(py-FM.em.y)/FM.ip,q2=(pz-FM.em.z)/FM.ip,ax=Math.abs(q0);
       let r=out[0],g=out[1],b=out[2],rough=1;
       /* head zone mask in eye distance units: face 1 inside, falls off to the neck and scalp */
@@ -160,12 +165,13 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
       /* extremities and joints are redder and a little darker (knuckles, knees, elbows, ears, nose) */
       const redZone=Math.max(ss(1.3,1.5,ax)*(1-ss(.4,.7,Math.abs(q1+.2)))*(q2<-.8?1:0),(1-ss(.3,.55,ax))*(1-ss(.0,.28,Math.abs(q1+.75)))*ss(.1,.4,q2)*.8);
       if(redZone>0){r*=1+.05*redZone;g*=1-.06*redZone;b*=1-.05*redZone;}
-      /* lips: colour, gloss */
-      const lipM=(1-ss(.36,.5,ax))*(1-ss(.08,.2,Math.abs(q1+1.06)))*ss(.0,.25,q2);
-      if(lipM>0){const lc=hexRGB(mu.lip||'#b2605f'),ka=lipAmt*.55+(mu.lipAmt||0)*.85;const kk=lipM*clamp(ka,0,1);
-        r=lerp(r,lc[0]*.78+r*.22,kk);g=lerp(g,lc[1]*.72+g*.2,kk);b=lerp(b,lc[2]*.78+b*.2,kk);rough=lerp(rough,.62,lipM*(.2+(mu.lipGloss||0)*.5));}
+      /* lips: colour, creases, gloss */
+      const lipM=live?0:lipMask(c0,c1,c2);
+      if(lipM>0){const L=lum(r,g,b)/255,dk=1-ss(.18,.5,L),low=ss(-.02,.03,MOUTH_Y-c1),n=clamp(.5+.62*lipAmt,0,1),cr=.92+.16*n3(c0*46,c1*6,2),seam=1-.4*Math.exp(-(((c1-MOUTH_Y)/.02)**2)),k=lipM*cr*seam;
+        const K=[lerp(lerp(.9,.955,low),lerp(.8,.99,low),dk),lerp(lerp(.72,.755,low),lerp(.74,.86,low),dk),lerp(lerp(.74,.77,low),lerp(.79,.91,low),dk)],lc=mu.lip?hexRGB(mu.lip):null,ma=lc?clamp(mu.lipAmt||0,0,1)*.94:0;
+        r=lerp(r,lerp(r*lerp(1,K[0],n),lc?lc[0]:0,ma)*k/lipM,lipM);g=lerp(g,lerp(g*lerp(1,K[1],n),lc?lc[1]:0,ma)*k/lipM,lipM);b=lerp(b,lerp(b*lerp(1,K[2],n),lc?lc[2]:0,ma)*k/lipM,lipM);rough=lerp(rough,lerp(.68,.36,mu.lipGloss||0),lipM);}
       /* eye sockets, nasal folds, brow shadow: soft darkening that gives the face structure */
-      if(face>0){const socket=(1-ss(.25,.75,Math.hypot(ax-.5,(q1-.02)*1.5)))*.22+(1-ss(.2,.6,Math.hypot(ax-.55,(q1+.38)*1.6)))*.1*(1+wrk);
+      if(face>0){const socket=((1-ss(.25,.75,Math.hypot(ax-.5,(q1-.02)*1.5)))*.22+(1-ss(.2,.6,Math.hypot(ax-.55,(q1+.38)*1.6)))*.1*(1+wrk))*(live?.3:.7);
         r*=1-socket*.55;g*=1-socket*.7;b*=1-socket*.55;
         const nf=(1-ss(.0,.12,Math.abs(ax-(.32+(-q1-.6)*.5))))*ss(-1.2,-1.05,q1)*(1-ss(-.7,-.55,q1))*.09*(1+wrk);r*=1-nf;g*=1-nf*1.1;b*=1-nf;}
       /* blush */
@@ -176,12 +182,13 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
       if(mu.liner){const lw=mu.linerW??1,lid=(1-ss(.03*lw,.07*lw,Math.abs(q1-(.06+Math.max(0,ax-.8)*(mu.wing?.7:0)))))*(1-ss(.27,.35,Math.max(Math.abs(ax-.52),mu.wing?Math.min(Math.abs(ax-.52),ax<.9?9:.0):9)))*ss(-.2,.2,q2)*(mu.linerAmt??.9);const lc=hexRGB(mu.linerColor||'#101012');r=lerp(r,lc[0],lid);g=lerp(g,lc[1],lid);b=lerp(b,lc[2],lid);}
       /* scalp and stubble: the skin under hair is dark with root colour, matte; stubble and fades read as a shadow of hair on the skin */
       if(scalp&&q2>-3.3){const d=hairlineAt(q0,q1,q2,scalp.spec);if(d>0){const k=d*scalp.k;r=lerp(r,scalp.c[0],k);g=lerp(g,scalp.c[1],k);b=lerp(b,scalp.c[2],k);rough=Math.min(1,Math.max(rough,lerp(rough,1,d)));}}
-      if(stub){const d=faceDensityAt(stub.spec,q0,q1,q2);if(d>0){const k=d*d*stub.k*(.45+.55*n3(px*420,py*420,pz*420));r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
-      /* freckles: clusters over cheeks and nose bridge, spreading to shoulders and arms at high settings */
-      if(fk>0){const reg=face*ss(-.2,.5,q2)*(1-ss(1.1,1.4,ax))*ss(-1.0,-.7,q1)*(1-ss(.1,.4,q1))+(fk>.5?(1-ss(0,.4,head))*.45*ss(.0,1.2,py-.2)*(1-ss(1.4,1.6,py))*(fk-.5)*2*ss(.8,.2,Math.abs(ny)*0):0);
-        const cell=n3(px*140,py*140,pz*140);const dots=ss(.62,.8,cell)*(.6+.4*n3(px*30,py*30,pz*30));const k=dots*reg*clamp(fk*1.3,0,1);if(k>0){r=lerp(r,fcol[0],k*.7);g=lerp(g,fcol[1],k*.7);b=lerp(b,fcol[2],k*.7);}}
-      /* moles */
-      for(const m of moleList){const dx=px-m.x,dy=py-m.y,dz=pz-m.z,d2=dx*dx+dy*dy+dz*dz;if(d2>m.r*m.r*4)continue;const k=(1-ss(m.r*.55,m.r*1.1,Math.sqrt(d2)))*m.s;if(k>0){r=lerp(r,60,k*.85);g=lerp(g,38,k*.85);b=lerp(b,28,k*.85);}}
+      if(stub&&!live){const d=faceDensityAt(stub.spec,c0<9?c0:q0,c0<9?c1:q1,c0<9?c2:q2);if(d>0){const k=d*d*stub.k; /* the actual follicles give the texture; a low-resolution mottled paint field was masquerading as stubble */r=lerp(r,stub.c[0],k);g=lerp(g,stub.c[1],k);b=lerp(b,stub.c[2],k);}}
+      /* freckles: round marks of three sizes, each its own strength */
+      if(fk>0&&!live){const D=freckleDensity(c0,c1,c2,fk)*(.55+.9*n3(c0*3.1+4,c1*3.1+4,c2*3.1+4));
+        if(D>.02){const X0=c0*mm,Y0=c1*mm,Z0=c2*mm,k=Math.max(marks(X0,Y0,Z0,3.2,.5,.9,D*.9)*.7,marks(X0+31,Y0+31,Z0+31,5.2,.7,1.4,D*.8)*.95,marks(X0+77,Y0+77,Z0+77,11,.9,1.9,D*.42)*.8)*(.45+.5*fk);
+          r=lerp(r,Math.min(fcol[0],r*.86),k);g=lerp(g,Math.min(fcol[1]*1.1,g*.76),k);b=lerp(b,Math.min(fcol[2]*1.2,b*.7),k);}}
+      /* moles: the same list the shader draws */
+      if(!live)for(const m of moleList){const d=Math.hypot(c0-m.x,c1-m.y,c2-m.z)*mm;if(d>m.w*1.4)continue;const k=(1-ss(m.w*.6,m.w*1.2,d))*.85;r=lerp(r,r*.48,k);g=lerp(g,g*.4,k);b=lerp(b,b*.36,k);}
       /* veins: bluish-green branching lines on forearms, back of hands, temples, inner wrists, feet; stronger on pale skin */
       if(vn>0){const arm=Math.max(ss(.12,.22,Math.abs(px))*ss(.2,.0,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*ss(-.05,.15,py-(bones['wrist.L']?bones['wrist.L'].y:1.1)+.28)*0,0);void arm;
         const hand=ss(.2,.0,(bones['wrist.L']?Math.abs(py-bones['wrist.L'].y):1))*0;void hand;
@@ -250,9 +257,9 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     /* fine blur of an atlas whose empty border has been filled, for the detail layer */
     const E=new Uint8ClampedArray(D),f=new Uint8Array(N*N);for(let i=0;i<N*N;i++)f[i]=texTri[i]>=0?1:0;for(let it=0;it<5;it++){const s=f.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(s[i])continue;const k=s[i-1]?i-1:s[i+1]?i+1:s[i-N]?i-N:s[i+N]?i+N:-1;if(k>=0){E[i*4]=E[k*4];E[i*4+1]=E[k*4+1];E[i*4+2]=E[k*4+2];f[i]=1;}}}
     const fine=boxBlur(E,N,Math.max(1,Math.round(N/340)),1),o=[0,0,0];
-    return (i4,wx,wy,wz)=>{if(red(i4))return;const fx=clamp(wx/cs+X/2,0,X-1.001),fy=clamp(wy/cs+Y/2,0,Y-1.001),fz=clamp(wz/cs+Z/2,0,Z-1.001),ix=fx|0,iy=fy|0,iz=fz|0,u=fx-ix,v=fy-iy,w=fz-iz;let n=0;o[0]=o[1]=o[2]=0;
+    return (i4,wx,wy,wz,lip=0)=>{if(red(i4)&&!lip)return;const fx=clamp(wx/cs+X/2,0,X-1.001),fy=clamp(wy/cs+Y/2,0,Y-1.001),fz=clamp(wz/cs+Z/2,0,Z-1.001),ix=fx|0,iy=fy|0,iz=fz|0,u=fx-ix,v=fy-iy,w=fz-iz;let n=0;o[0]=o[1]=o[2]=0;
       for(let c=0;c<8;c++){const k=(((iz+(c>>2))*Y+iy+((c>>1)&1))*X+ix+(c&1))*4,W=(c&1?u:1-u)*((c>>1)&1?v:1-v)*(c>>2?w:1-w);if(!g[k+3])continue;const q=W*g[k+3];n+=q;o[0]+=g[k]*W;o[1]+=g[k+1]*W;o[2]+=g[k+2]*W;}
-      const h=ss(neck-.05,neck+.05,wy),flat=lerp(.72,1,h*Math.max(ss(em.z-.03,em.z-.075,wz),ss(em.y+.05,em.y+.085,wy))),j=i4/4*3;for(let q=0;q<3;q++){const M=lerp(mean[0][q],mean[1][q],h*.8),lo=n?lerp(o[q]/n,M,flat):M,d=clamp(E[i4+q]-fine[j+q],-26,26);D[i4+q]=clamp(lerp(D[i4+q],lo+d,amount),0,255);}};
+      const h=ss(neck-.05,neck+.05,wy),flat=lerp(.72,1,h*Math.max(ss(em.z-.03,em.z-.075,wz),ss(em.y+.05,em.y+.085,wy))),j=i4/4*3;for(let q=0;q<3;q++){const M=lerp(mean[0][q],mean[1][q],h*.8),lo=n?lerp(o[q]/n,M,flat):M,d=clamp(E[i4+q]-fine[j+q],-26,26)*(1-.7*lip);D[i4+q]=clamp(lerp(D[i4+q],lo+d,Math.max(amount,lip)),0,255);}};
   }
   let tips=[];
   function computeTips(){tips=[];for(const b of H.skeleton.bones){if(!/^(finger\d-3|toe\d-2)\./.test(b.name)&&!/^metatarsal/.test(b.name)){}
@@ -263,7 +270,7 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     for(const [,p] of tips){p.nx=0;p.ny=0;p.nz=0;}}
   function needBake(S){const X=S.skinx||{};const b=H.baseSkinImage&&H.baseSkinImage();return !!(Object.keys(X).length||S.skinFit||(S.tattoos&&S.tattoos.length)||b&&b.width); /* a photographic base always gets its patches evened out */}
   async function bake(){
-    const S=H.S,N=H.portrait.tier==='Cinematic'?2048:1024,t0=performance.now();
+    const S=H.S,N=H.portrait.tier==='Cinematic'?2048:1024,t0=performance.now(),beardKey=JSON.stringify(S.beard||{});
     if(!needBake(S)){if(baked.map){baked.map.dispose();baked.map=null;baked.rough=null;}onChange(null);return;}
     onStart&&onStart();const base=H.baseSkinImage&&H.baseSkinImage();
     raster(N);computeTips();
@@ -273,8 +280,8 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
     /* tone fit: scale the base texture so its mean colour reaches the chosen skin colour (so every tone works from one photographic base) */
     if(S.skinFit&&base&&base.width){let sr=0,sg=0,sb=0,n=0;for(let i=0;i<D.length;i+=4*97){if(D[i]+D[i+1]+D[i+2]>60){sr+=D[i];sg+=D[i+1];sb+=D[i+2];n++;}}
       if(n){const tg=hexRGB(S.skin),kr=tg[0]/(sr/n),kg=tg[1]/(sg/n),kb=tg[2]/(sb/n);for(let i=0;i<D.length;i+=4){D[i]=Math.min(255,D[i]*kr);D[i+1]=Math.min(255,D[i+1]*kg);D[i+2]=Math.min(255,D[i+2]*kb);}}}
-    const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N);
-    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(); /* snapshot: the shape can change while a chunked bake is running */
+    const shade=makeShader(S,frame(),(S.skinx||{}).imgs,N,!!H.bakeFull);
+    const geo=H.body.geometry,P=geo.attributes.position.array.slice(),Nn=geo.attributes.normal.array.slice(),I=fullIdx(),FB=geo.attributes.faceBase?geo.attributes.faceBase.array:null; /* snapshot: the shape can change while a chunked bake is running */
     const sum=a=>{let t=0;for(let i=0;i<a.length;i+=61)t+=a[i]*(1+(i%7));return t;},sum0=sum(P);
     const soften=base&&base.width?evenTone(D,N,P,I,geo.attributes.uv.array,(S.skinx&&S.skinx.smooth!=null)?S.skinx.smooth:.85):null;
     const rough=new Uint8ClampedArray(N*N*4);for(let i=0;i<N*N;i++){rough[i*4]=255;rough[i*4+1]=255;rough[i*4+2]=255;rough[i*4+3]=255;}
@@ -286,11 +293,16 @@ export function createSkinLayers({THREE,H,onChange=()=>{},onStart=null}){
         const px=x+.5,py=y+.5;let l1=((by-cy)*(px-cx)+(cx-bx)*(py-cy))/den,l2=((cy-ay)*(px-cx)+(ax-cx)*(py-cy))/den,l3=1-l1-l2;l1=clamp(l1,0,1);l2=clamp(l2,0,1);l3=clamp(l3,0,1);const s=l1+l2+l3;l1/=s;l2/=s;l3/=s;
         const wx=l1*P[a*3]+l2*P[b*3]+l3*P[c*3],wy=l1*P[a*3+1]+l2*P[b*3+1]+l3*P[c*3+1],wz=l1*P[a*3+2]+l2*P[b*3+2]+l3*P[c*3+2];
         let nx=l1*Nn[a*3]+l2*Nn[b*3]+l3*Nn[c*3],ny=l1*Nn[a*3+1]+l2*Nn[b*3+1]+l3*Nn[c*3+1],nz=l1*Nn[a*3+2]+l2*Nn[b*3+2]+l3*Nn[c*3+2];const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
-        const i4=(y*N+x)*4;if(soften)soften(i4,wx,wy,wz);const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
+        const i4=(y*N+x)*4;const c0=FB?l1*FB[a*3]+l2*FB[b*3]+l3*FB[c*3]:9,c1=FB?l1*FB[a*3+1]+l2*FB[b*3+1]+l3*FB[c*3+1]:9,c2=FB?l1*FB[a*3+2]+l2*FB[b*3+2]+l3*FB[c*3+2]:9;
+        if(soften)soften(i4,wx,wy,wz,Math.abs(c0)<.6&&c1>-1.45&&c1<-.8&&c2>-.4?ss(-.09,-.03,lipSD(c0,c1)):0); /* the lips of the photograph are taken back to skin; ours go on top */
+        const o0=D[i4],o1=D[i4+1],o2=D[i4+2];out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;shade(wx,wy,wz,nx,ny,nz,out,c0,c1,c2);if(!(Math.abs(out[0])<1e4&&Math.abs(out[1])<1e4&&Math.abs(out[2])<1e4&&Math.abs(out[3])<1e4)){nanTex++;out[0]=o0;out[1]=o1;out[2]=o2;out[3]=1;}D[i4]=out[0];D[i4+1]=out[1];D[i4+2]=out[2];const rv=Math.round(clamp(out[3],0,1)*255);rough[i4+1]=rv;filled[y*N+x]=1;cnt++;}
       if((y&31)===31)await new Promise(r=>setTimeout(r,0));
     }
     /* dilate across seams so mip levels and bilinear taps never pick up empty texels */
     for(let it=0;it<3;it++){const snap=filled.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(snap[i])continue;let k=-1;if(snap[i-1])k=i-1;else if(snap[i+1])k=i+1;else if(snap[i-N])k=i-N;else if(snap[i+N])k=i+N;if(k>=0){D[i*4]=D[k*4];D[i*4+1]=D[k*4+1];D[i*4+2]=D[k*4+2];rough[i*4+1]=rough[k*4+1];filled[i]=1;}}}
+    // Never publish the old coloured beard after a rapid switch to None or
+    // another style during this chunked bake. The scheduled pass will retry.
+    if(beardKey!==JSON.stringify(H.S.beard||{})){pend=true;return;}
     g.putImageData(img,0,0);
     const old=baked;const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=8;map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;
     const rc=document.createElement('canvas');rc.width=rc.height=N;rc.getContext('2d').putImageData(new ImageData(rough,N,N),0,0);const rt=new THREE.CanvasTexture(rc);rt.colorSpace=THREE.NoColorSpace;rt.anisotropy=4;rt.generateMipmaps=true;rt.minFilter=THREE.LinearMipmapLinearFilter;

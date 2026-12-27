@@ -1,0 +1,90 @@
+--- a/src/human.js
++++ b/src/human.js
+@@ -97,6 +97,71 @@
+   return o;
+ }
+ export const isNude=S=>!!S.nude&&ageYears(S.age)>=18;
++/* Contact-only clearance for a covered waistband. Input positions are rest-fit metres, with
++   UV-split display vertices sharing their original fitted id. Only outward corrections are
++   allowed. The lower layer never changes; open or tucked shirts are gated by the caller. */
++export function clearWaistband(outer,outerIndex,outerWeld,inner,innerIndex,{gap=.0015,maxPush=.028,band=.18}={}) {
++  let top=-Infinity;for(let i=1;i<inner.length;i+=3)top=Math.max(top,inner[i]);
++  if(!Number.isFinite(top))return 0;
++  const lo=top-band,hi=top-.0001,bin=.012,bins=new Map();
++  for(let t=0;t<innerIndex.length;t+=3){
++    const a=innerIndex[t]*3,b=innerIndex[t+1]*3,c=innerIndex[t+2]*3;
++    const mn=Math.min(inner[a+1],inner[b+1],inner[c+1]),mx=Math.max(inner[a+1],inner[b+1],inner[c+1]);
++    if(mx<lo||mn>hi||mx-mn<1e-7)continue;
++    for(let k=Math.floor(Math.max(lo,mn)/bin);k<=Math.floor(Math.min(hi,mx)/bin);k++){let list=bins.get(k);if(!list)bins.set(k,list=[]);list.push([a,b,c]);}
++  }
++  const cache=new Map(),cross=(ax,az,bx,bz)=>ax*bz-az*bx;
++  function ring(y) {
++    if(y<lo||y>hi)return null;
++    if(cache.has(y))return cache.get(y);
++    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;const seg=[];
++    for(const t of bins.get(Math.floor(y/bin))||[]) {
++      const q=[];for(let j=0;j<3;j++){const a=t[j],b=t[(j+1)%3],ay=inner[a+1],by=inner[b+1];
++        if((ay<=y)===(by<=y))continue;
++        const k=(y-ay)/(by-ay),x=inner[a]+(inner[b]-inner[a])*k,z=inner[a+2]+(inner[b+2]-inner[a+2])*k;
++        q.push([x,z]);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);
++      }if(q.length===2)seg.push([q[0][0],q[0][1],q[1][0]-q[0][0],q[1][1]-q[0][1]]);
++    }
++    const r=seg.length>=3?{x:(x0+x1)*.5,z:(z0+z1)*.5,seg}:null;cache.set(y,r);return r;
++  }
++  function needAt(R,x,z) {
++    if(!R)return -Infinity;const dx=x-R.x,dz=z-R.z,r=Math.hypot(dx,dz);if(r<.04)return -Infinity;
++    const hx=dx/r,hz=dz/r;let reach=-Infinity;
++    for(const [a,b,vx,vz] of R.seg){const d=cross(hx,hz,vx,vz);if(Math.abs(d)<1e-8)continue;
++      const s=cross(a-R.x,b-R.z,hx,hz)/d,t=cross(a-R.x,b-R.z,vx,vz)/d;
++      if(s>=-1e-6&&s<=1+1e-6&&t>=0)reach=Math.max(reach,t);
++    }
++    return reach-r+gap;
++  }
++  function push(x,y,z){
++    if(y<lo||y>hi)return 0;
++    // Millimetre bands are only a broad phase. The accepted displacement always comes from
++    // the exact-height cross section; sample both band edges with a conservative margin.
++    const step=.0015,q=Math.floor(y/step)*step;
++    if(q>=lo&&q+step<=hi&&Math.max(needAt(ring(q),x,z),needAt(ring(q+step),x,z))<-.008)return 0;
++    const missing=needAt(ring(y),x,z);
++    return missing>.0004&&missing<=maxPush?missing:0; // don't balloon incompatible garments
++  }
++  const ask=new Map(),add=(i,d)=>{if(d>0){const k=outerWeld[i];ask.set(k,Math.max(ask.get(k)||0,d));}};
++  const seenVertex=new Set();for(let i=0;i<outer.length;i+=3){const k=outerWeld[i/3];if(seenVertex.has(k))continue;seenVertex.add(k);add(i/3,push(outer[i],outer[i+1],outer[i+2]));}
++  // A coarse triangle can cut through a dense waistband even when none of its own vertices is inside.
++  const checkedEdges=new Set();
++  for(let t=0;t<outerIndex.length;t+=3){
++    const i=outerIndex[t],j=outerIndex[t+1],k=outerIndex[t+2],a=i*3,b=j*3,c=k*3;
++    if(Math.min(outer[a+1],outer[b+1],outer[c+1])>hi||Math.max(outer[a+1],outer[b+1],outer[c+1])<lo)continue;
++    const m=(a,b,c,wa,wb,wc)=>push(outer[a]*wa+outer[b]*wb+outer[c]*wc,outer[a+1]*wa+outer[b+1]*wb+outer[c+1]*wc,outer[a+2]*wa+outer[b+2]*wb+outer[c+2]*wc);
++    const d=m(a,b,c,1/3,1/3,1/3);add(i,d);add(j,d);add(k,d);
++    for(const [u,v,aa,bb] of [[i,j,a,b],[j,k,b,c],[k,i,c,a]]){const key=Math.min(outerWeld[u],outerWeld[v])+':'+Math.max(outerWeld[u],outerWeld[v]);if(checkedEdges.has(key))continue;checkedEdges.add(key);if(Math.hypot(outer[aa]-outer[bb],outer[aa+1]-outer[bb+1],outer[aa+2]-outer[bb+2])<.012)continue;const d=m(aa,bb,bb,.5,.5,0);add(u,d);add(v,d);}
++  }
++  if(!ask.size)return 0;let moved=0;
++  for(let i=0;i<outer.length;i+=3){const d=ask.get(outerWeld[i/3]);if(!d)continue;const y=outer[i+1],R=ring(Math.min(hi,Math.max(lo,y)));if(!R)continue;
++    const x=outer[i]-R.x,z=outer[i+2]-R.z,r=Math.hypot(x,z);if(r<.04)continue;
++    const fade=Math.max(0,1-Math.max(lo-y,y-hi,0)/.035);if(!fade)continue;
++    outer[i]+=x/r*d*fade;outer[i+2]+=z/r*d*fade;moved++;
++  }
++  return moved;
++}
++
+ export async function createHuman(c){
+   const {THREE,base='assets/human/'}=c;
+   const man=await (await fetch(base+'human.json')).json();
+@@ -546,7 +611,14 @@
+       add=((at(a,r)*(1-f)+at(a+1,r)*f)*(1-e)+(at(a,r+1)*(1-f)+at(a+1,r+1)*f)*e)*clampN((top-y)/.06,0,1);X[i*3]+=x/l*add;X[i*3+2]+=z/l*add;}
+   }
+   const active=new Map(),FITTED=new Set(['top','bottom','suit','outer']),slotOf=p=>{for(const [k,q] of active)if(q===p)return k;return null;}; // slot -> proxy
+-  function proxiesUpdate(){const bottom=active.get('bottom');if(bottom)proxyUpdate(bottom);for(const p of active.values())if(p&&p!==bottom)proxyUpdate(p);}
++  function proxiesUpdate(){const bottom=active.get('bottom');if(bottom)proxyUpdate(bottom);for(const p of active.values())if(p&&p!==bottom)proxyUpdate(p);
++    const top=active.get('top');
++    // A closed, untucked tee is outside denim/trousers. Open/tucked/layered shirts retain their authored ordering.
++    if(top&&bottom&&!active.get('outer')&&/(?:t-shirt|tshirt)/i.test(top.id)&&!/(?:tucked|crop)/i.test(top.id)&&/jean|trouser|pants/i.test(bottom.id)){
++      const g=top.m.geometry,X=g.attributes.position.array,B=bottom.m.geometry;
++      if(clearWaistband(X,g.index.array,top.A.pv,B.attributes.position.array,B.index.array)){weldedNormals(top,X);g.attributes.position.needsUpdate=true;g.computeBoundingSphere();}
++    }
++  }
+   const fullIdx=idx;
+   /* body is hidden only under garments that fitted, per garment, and restored the moment it is removed */
+   const hiddenUnder=skip=>{const dl=new Set();for(const [slot,p] of active)if(p&&p.pm.kind==='clothes'&&p.m.visible&&!skip.includes(slot))for(const v of p.del)dl.add(v);return dl;};
