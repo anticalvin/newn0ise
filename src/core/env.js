@@ -73,8 +73,8 @@ export class Environment {
     if (this.sky.material.uniforms.uCape.value) {
       // the streamed world is lit like a photograph: one strong sun, little fill, so shade is shade. The fill is the sky's blue by day and goes cool as the sun warms.
       const golden = Math.exp(-((e / .34) ** 2)) * smooth(-.1, .1, e), day = this.day, over = smooth(.55, 1, p.cloud);
-      this.hemi.intensity = lerp(.62, 1.4 + .45 * golden + .42 * over, Math.max(day, .6 * golden)); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .75 * day); this.hemi.groundColor.setRGB(1.02, .82, .60);   // sunlit ground throws warm light back up
-      this.scene.environmentIntensity = lerp(.34, .56 + .16 * golden + .1 * over, day);
+      this.hemi.intensity = lerp(.46, 1.4 + .45 * golden + .42 * over, Math.max(day, .6 * golden)); this.hemi.color.setRGB(lerp(.62, .60, day), lerp(.74, .76, day), 1); this.hemi.color.lerp(new THREE.Color(1, .94, .86), .75 * day); this.hemi.groundColor.setRGB(1.02, .82, .60);   // sunlit ground throws warm light back up
+      this.scene.environmentIntensity = lerp(.27, .56 + .16 * golden + .1 * over, day);
       if (moon) { this.sun.color.setRGB(.60, .72, 1); this.sun.intensity = .46 * smooth(.06, -.25, e) * (1 - .75 * over); }
       else { this.sun.color.setRGB(1, lerp(.93, .58, golden), lerp(.80, .27, golden)); this.sun.intensity = lerp(5.6, 6.2, golden) * smooth(-.02, .16, e) * (1 - .82 * over); }
     }
