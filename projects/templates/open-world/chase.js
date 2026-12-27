@@ -15,11 +15,12 @@ export function flankAt(px, pz, nx, nz, side, r) { const a = side * 1.15, c = Ma
 /* somewhere close that a shot from (px, pz) does not reach. low(x, z): is the line at chest height blocked there? free(x, z): can they stand there? */
 export function hideOut(x, z, px, pz, low, free) { const a0 = Math.atan2(x - px, z - pz); let b = null, bs = 1e9; for (let i = 0; i < 12; i++) for (const r of [2, 3.6, 5.4]) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .52, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, s = r + Math.abs(Math.hypot(X - px, Z - pz) - 12) * .1; if (s < bs && free(X, Z) && low(X, Z)) { bs = s; b = { x: X, z: Z }; } } return b; }
 /* a place to fight from: { x, z } where nothing reaches somebody who is down, and { px, pz } a step to the side of it from where they can shoot. low / clear: is the line to you blocked for somebody crouching / open for somebody standing? taken: spots others have */
-export function postAt(x, z, px, pz, low, clear, free, taken = []) {
+export function postAt(x, z, px, pz, low, clear, free, taken = [], traverse = () => true) {
   const a0 = Math.atan2(x - px, z - pz); let b = null, bs = 1e9;
   for (let i = 0; i < 14; i++) for (const r of [0, 1.6, 3, 4.8, 7, 9.5]) {
     if (!r && i) continue; const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .449, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, d = Math.hypot(X - px, Z - pz), s = r + Math.abs(d - 13) * .15; if (s >= bs || d < 6 || d > 30 || taken.some(q => Math.hypot(q.x - X, q.z - Z) < 1.6) || !low(X, Z) || r && !free(X, Z)) continue;
-    const ux = (Z - pz) / d, uz = -(X - px) / d; for (const k of [1.2, -1.2, 1.9, -1.9, 2.6, -2.6]) { const A = X + ux * k, B = Z + uz * k; if (clear(A, B) && free(A, B)) { bs = s; b = { x: X, z: Z, px: A, pz: B }; break; } }
+    const ux = (Z - pz) / d, uz = -(X - px) / d; for (const k of [1.2, -1.2, 1.9, -1.9, 2.6, -2.6]) { const A = X + ux * k, B = Z + uz * k; if (!taken.some(q => Math.hypot(q.x - A, q.z - B) < 1.2 || Math.hypot(q.px - A, q.pz - B) < 1.2)
+      && clear(A, B) && free(A, B) && traverse(X, Z, A, B)) { bs = s; b = { x: X, z: Z, px: A, pz: B }; break; } }
   }
   return b;
 }

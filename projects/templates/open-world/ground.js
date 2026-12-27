@@ -100,6 +100,14 @@ export function gateSun(fragment, where) {
 const HERE = 'cameraPosition - vViewPosition * mat3(viewMatrix) + vec3(uOrg.x, 0., uOrg.y)';
 export function shadeFragment(fragment) {
   return gateSun(fragment.replace('#include <common>', '#include <common>\nuniform float uNight; uniform sampler2D uLampNear; uniform vec4 uLampBox;\n' + (/uniform vec2 uOrg/.test(fragment) ? '' : 'uniform vec2 uOrg;\n') + FIELD_GLSL)
+    // Shape indirect daylight without altering headlights or direct sunlight.
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      float skyFacing = dot(normal, viewMatrix[1].xyz) * .5 + .5;
+      vec3 bounceTint = mix(vec3(.84, .75, .68), vec3(.98, 1.045, 1.13), skyFacing);
+      reflectedLight.indirectDiffuse *= mix(bounceTint, vec3(1.), uNight);
+      float edgeSky = 1. - clamp(dot(normal, geometryViewDir), 0., 1.);
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(.055, .076, .11)
+        * edgeSky * edgeSky * skyFacing * (1. - uNight);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       if (uNight > .01 && uLampBox.z > 0.) { vec3 lp = ${HERE}; vec2 lu = (lp.xz - uLampBox.xy) * uLampBox.zw, le = abs(lu - .5); if (max(le.x, le.y) < .499) { vec3 ll = texture2D(uLampNear, lu).rgb; float over = dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) * .5 + .5;
         totalEmissiveRadiance += (diffuseColor.rgb + .006) * (vec3(1., .63, .3) * ll.r + vec3(.86, .93, 1.) * ll.g + vec3(1., .76, .48) * ll.b * .8) * (.28 + .9 * over) * 1.7 * uNight * (1. - smoothstep(.38, .499, max(le.x, le.y))); } }`), HERE);

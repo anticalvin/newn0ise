@@ -31,6 +31,8 @@ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id&&wait.has(m
 const send=(method,params={})=>new Promise(ok=>{const i=++id;wait.set(i,ok);ws.send(JSON.stringify({id:i,method,params}));});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 await send('Runtime.enable');await send('Page.enable');
+// Headless Chrome can mark the new target hidden, suspending the world frame loop.
+await send('Emulation.setFocusEmulationEnabled',{enabled:true});
 // the page is fully bundled (no import map); tests that import src/ modules directly get the vendored three from node_modules
 await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const add=()=>{const s=document.createElement('script');s.type='importmap';s.textContent=JSON.stringify({imports:{three:'/node_modules/three/build/three.module.js',fflate:'/node_modules/fflate/esm/browser.js','three/addons/':'/node_modules/three/examples/jsm/'}});(document.head||document.documentElement).appendChild(s);};if(document.documentElement)add();else{const o=new MutationObserver(()=>{if(document.documentElement){o.disconnect();add();}});o.observe(document,{childList:true});}})();`});
 await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
