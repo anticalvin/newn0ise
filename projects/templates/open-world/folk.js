@@ -42,7 +42,7 @@ export class Folk {
   /* somebody to speak to, or with their hands up in front of you */
   aim() {
     const w = this.w, me = w.walker, T = w.sim.time; if (w.driving || w.home || w.tour.mode || me.swimming || me.c) return null; const yaw = w.a.cam.yaw + Math.PI, near = []; for (const a of w.sim.actors.values()) if (a.kind === 'ped' && Math.abs(a.x - me.x) < 3.2 && Math.abs(a.z - me.z) < 3.2) near.push(a);
-    const up = pick(near.filter(a => a.trip?.kind === 'fear' && a.trip.pose === 'hands' && !this.robbed.has(a.id)), me.x, me.z, yaw, 2.6); if (up && w.brawl.weapon !== 'fists') return { kind: 'holdup', a: up, text: 'Take their money', hold: Math.min(1, this.t / .9) };
+    const up = pick(near.filter(a => a.trip?.kind === 'fear' && a.trip.pose === 'hands' && !this.robbed.has(a.id) && !a.purse), me.x, me.z, yaw, 2.6); if (up && w.brawl.weapon !== 'fists') return { kind: 'holdup', a: up, text: 'Take their money', hold: Math.min(1, this.t / .9) };
     if (this.on) return this.on.over ? null : { kind: 'greet', bye: true, text: 'Goodbye' }; if (w.police?.stars > 2 || w.brawl.stance > 0 || w.life.foes.some(f => !f.out && !f.calm)) return null; const a = pick(near.filter(a => this.open(a, T)), me.x, me.z, yaw, 2.8); return a ? { kind: 'greet', a, text: this.met.has(a.id) ? 'Talk to ' + this.name(a) : 'Say hello' } : null;
   }
   use(t) { if (t.bye) { const O = this.on; if (O) { this.tell('Go well.'); O.over = this.w.sim.time + 1; } return; } if (t.a.still?.kind === 'rough') return this.w.streetlife.greet(t.a); this.hello(t.a); }
@@ -79,7 +79,7 @@ export class Folk {
   }
   /* hands up and nobody to stop you: what is in their pockets, once each. People saw it */
   rob(a) {
-    const w = this.w, me = w.walker; if (this.robbed.has(a.id)) return; this.robbed.add(a.id); const n = 20 + Math.round(((a.hue * 389) % 1) ** 2 * 26) * 10; w.life.pay(n); this.stats.robbed++; w.say('“' + ['Take it. Just take it.', 'That was for the rent.', 'Here! Here. Please go.'][a.seed % 3] + '” · R ' + n, 3000); w.life.mood?.did('in:froze'); if (w.law?.seen(me.x, me.z)) w.brawl.report('theft', me.x, me.z, 1.1, 40, 20); w.wits?.run(a, me.x, me.z, 14); w.a.fx?.play?.('crate', .4);
+    const w = this.w, me = w.walker; if (this.robbed.has(a.id) || a.purse) return; this.robbed.add(a.id); a.purse = true; const n = 20 + Math.round(((a.hue * 389) % 1) ** 2 * 26) * 10; w.life.pay(n); this.stats.robbed++; w.say('“' + ['Take it. Just take it.', 'That was for the rent.', 'Here! Here. Please go.'][a.seed % 3] + '” · R ' + n, 3000); w.life.mood?.did('in:froze'); if (w.law?.seen(me.x, me.z)) w.brawl.report('theft', me.x, me.z, 1.1, 40, 20); w.wits?.run(a, me.x, me.z, 14); w.a.fx?.play?.('crate', .4);
   }
   update(dt) {
     const w = this.w, T = w.sim.time, t = w.life.target; if (t?.kind === 'holdup' && w.life.holding) { this.t += dt; if (this.t > .9) { this.t = 0; w.life.holding = false; this.rob(t.a); } } else this.t = 0;

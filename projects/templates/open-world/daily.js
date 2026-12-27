@@ -42,14 +42,14 @@ export class Daily {
   spend(n) { if (this.cash < n) { this.w.shell.note('Not enough money'); return false; } this.l.pay(-n); return true; }
 
   // ---------- food ----------
-  give(name) { if (!FOOD[name]) return; if (this.held || this.w.driving) this.goods.add(name, { by: 'bought' }); else { this.goods.add(name, { by: 'bought' }); this.hold(name); } this.l.save(); }
+  give(name) { if (!FOOD[name]) return; if (this.held || this.w.driving) this.goods.add(name, { by: 'bought' }); else this.hold(name, 'bought'); this.l.save(); }
   fits(name) { return !(this.held || this.w.driving) || this.goods.room > 0 || this.goods.food().some(i => i.def === name); }
   /* out of the bag and into the hand: the record moves with it, so a closed page never eats your lunch */
-  hold(name) { this.away(true); const it = this.goods.food().find(i => i.def === name); if (it) { this.goods.use(it.id); this.goods.add(name, { at: 'hand', by: it.by }); } const P = this.me.part, left = P?.[name] || FOOD[name][3]; if (P) delete P[name]; this.held = { name, left, mesh: foodMesh(name), root: new THREE.Group() }; this.bites(); this.held.root.add(this.held.mesh); this.held.root.rotation.order = 'YXZ'; this.l.group.add(this.held.root); this.w.brawl.holster(); }
+  hold(name, by = '') { this.away(true); const it = by ? null : this.goods.food().find(i => i.def === name); if (by) this.goods.add(name, { at: 'hand', by });   /* bought: straight into the hand, also with a full bag */ else if (it) { this.goods.use(it.id); this.goods.add(name, { at: 'hand', by: it.by }); } const P = this.me.part, left = P?.[name] || FOOD[name][3]; if (P) delete P[name]; this.held = { name, left, mesh: foodMesh(name), root: new THREE.Group() }; this.bites(); this.held.root.add(this.held.mesh); this.held.root.rotation.order = 'YXZ'; this.l.group.add(this.held.root); this.w.brawl.holster(); }
   /* what is still on it */
   bites() { const h = this.held, bits = h.mesh.userData.bits || [], gone = Math.round(bits.length * (1 - h.left / FOOD[h.name][3])); bits.forEach((b, i) => { b.visible = i >= gone; }); }
   /* put back in the bag (keep) or gone. What is half eaten stays half eaten */
-  away(keep) { const h = this.held; if (!h) return; h.root.removeFromParent(); h.root.traverse(o => o.geometry?.dispose()); this.held = null; this.biteT = 0; const it = this.goods.in('hand')[0]; if (it) this.goods.use(it.id); if (keep && h.left > 0 && h.left < FOOD[h.name][3]) (this.me.part ||= {})[h.name] = h.left; if (keep && h.left > 0) this.goods.add(h.name, { by: 'bought' }) || this.goods.add(h.name, { by: 'bought', at: 'fridge' }); }
+  away(keep) { const h = this.held; if (!h) return; h.root.removeFromParent(); h.root.traverse(o => o.geometry?.dispose()); this.held = null; this.biteT = 0; const it = this.goods.in('hand')[0]; if (it) this.goods.use(it.id); if (keep && h.left > 0 && h.left < FOOD[h.name][3]) (this.me.part ||= {})[h.name] = h.left; if (keep && h.left > 0) this.goods.add(h.name, { by: 'bought', keep: true }); }   /* there is always room for what you were eating: it never ends up in a fridge across town */
   bag() { return this.goods.food().map(i => [i.def, i.q]); }
   fridge() { return this.goods.food('fridge').flatMap(i => Array(i.q).fill(i.def)); }
   /* H: food away, or the next thing out of the bag */
@@ -103,9 +103,9 @@ export class Daily {
 
   // ---------- real shopfronts, beds and sights ----------
   menuAt(name, k, role, got) {
-    const prov = this.prov(), list = menu(k, prov, name in this.tables ? name : undefined); this.shopAt = { name, k, role }; if (!list) return; this.w.shell.menu(name, role, list, this.cash, got, 'life:take:');
+    const prov = this.prov(), list = menu(k, prov, name in this.tables ? name : undefined); this.shopAt = { name, k, role, prov }; if (!list) return; this.w.shell.menu(name, role, list, this.cash, got, 'life:take:');
   }
-  take(i) { const s = this.shopAt, g = s && menu(s.k, this.prov(), s.name in this.tables ? s.name : undefined)[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
+  take(i) { const s = this.shopAt, g = s && menu(s.k, s.prov, s.name in this.tables ? s.name : undefined)[i]; if (!g) return; if (!this.fits(g[0])) return this.w.shell.note('Your bag is full'); if (!this.spend(g[1])) return; this.l.event = 'buy'; this.give(g[0]); this.menuAt(s.name, s.k, s.role, g[0]); }
   sight(p) {
     const w = this.w, m = this.me, first = !m.seen[p.id], ll = w.frame.toLatLon(p.x, p.z), pr = provinceOf(ll.lat, ll.lon); if (first) { m.seen[p.id] = [p.n, p.k, pr]; this.l.pay(famous(p.n) ? 200 : 60); this.l.save(); w.a.hap?.(); }
     w.shell.talk(p.n, '', sightNote(p.n, p.k), [['close', first ? 'Take a photo' : 'Walk on', first ? '+ R ' + (famous(p.n) ? 200 : 60) : '']], kindName(p.k) + ' · ' + PROVINCE[pr]);

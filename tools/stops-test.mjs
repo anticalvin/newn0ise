@@ -17,3 +17,8 @@ test('two carriageways that cross are one set of lights: one clock, no line in t
   const S = new Signals(3.2); for (let t = 0; t < 45; t += .7) { const st = [0, 1].map(ax => new Set(out.filter(o => o[2] === ax).map(([m, e]) => S.state(m, e, t)))); assert.equal(st[0].size, 1); assert.equal(st[1].size, 1); assert.ok(!(st[0].has('green') && st[1].has('green'))); }
   for (const m of Object.values(n)) { assert.equal(S.approaches(m).length, 2); for (const e of m.edges) if (inner.includes(e)) assert.equal(S.state(m, e, 3), 'green'); }
 });
+
+import { wordsAt } from '../projects/templates/open-world/stops.js';
+test('STOP stands inside each lane, never across the line between two', () => { assert.equal(wordsAt([.12, 2.8], 1).length, 1); const l = wordsAt([.12, 5.8], 2); assert.equal(l.length, 2); const line = 2.96; for (const [o, w] of l) assert.ok(Math.abs(o - line) > w * 2.3 / 2); });
+import { approach } from '../projects/templates/open-world/stops.js'; import { laneWidth } from '../projects/templates/open-world/roads.js';
+test('the lanes to stop in are the painted ones, also on a street with three', () => { for (const lanes of ['1', '2', '3', '4', '5']) { const r = { c: 'residential', p: [], lanes }, W = laneWidth(r), { span, lanes: n } = approach(r); for (const [o, w] of wordsAt(span, n)) for (let k = 1; k < +lanes; k++) assert.ok(Math.abs(o - W * (k / lanes - .5)) > w * 2.3 / 2, lanes + ' lanes: a line through STOP'); } });
