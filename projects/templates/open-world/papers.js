@@ -11,7 +11,7 @@ const HOME = /^(house|detached|semidetached_house|residential|bungalow|terrace|a
 /* quads [x, y, z, yaw, w, h, cell, tilt, tint, corners]: y is the bottom edge. Litter has corners, four ground heights, and lies flat. open(x, z): nothing built there. soft(x, z): ground that litter may lie on */
 export function papers(tile, H, open, spared = () => false, soft = () => true, cells = null, max = 1100) {
   const out = [], size = (c, d) => cells ? [cells[c][5], cells[c][6]] : d; for (const b of tile.buildings) {
-    const kind = b.k || ''; if (b.h < 3 || b.mh || SPARED.test(kind) || HOME.test(kind) || spared(b.id)) continue; const p = b.p, n = p.length / 2, plain = PLAIN.test(kind), id = b.id % 1000003; let A = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const s = A > 0 ? 1 : -1, area = Math.abs(A) / 200; if (area < 60) continue;
+    const kind = b.k || ''; if (b.h < 3 || b.mh || /^(roof|canopy|carport)$/.test(kind) || SPARED.test(kind) || HOME.test(kind) || spared(b.id)) continue; const p = b.p, n = p.length / 2, plain = PLAIN.test(kind), id = b.id % 1000003; let A = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; } const s = A > 0 ? 1 : -1, area = Math.abs(A) / 200; if (area < 60) continue;
     const ok = held(b, tile.ways?.get(b.id)?.f), G = glassOf(b, b.h, area), bare = G.sill > 1.75, top = Math.min(bare ? G.sill : 3.1, b.h - .4); if (!bare && G.pier < .8) continue; let long = 0, enter = -1, mural = h1(id, 1, 401) > .5; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[j * 2] - p[i * 2], p[j * 2 + 1] - p[i * 2 + 1]); if (l > long) { long = l; enter = i; } }
     for (let i = 0; i < n && out.length < max; i++) {
       const j = (i + 1) % n, ax = p[i * 2] / 10, az = p[i * 2 + 1] / 10, dx = p[j * 2] / 10 - ax, dz = p[j * 2 + 1] / 10 - az, L = Math.hypot(dx, dz); if (L < 3.2) continue; const nx = s * dz / L, nz = -s * dx / L, r = t => h1(id, i, t), mx = ax + dx / 2, mz = az + dz / 2; if (mx < 2 || mz < 2 || mx > 998 || mz > 998 || !open(mx + nx * .7, mz + nz * .7)) continue;
@@ -54,7 +54,7 @@ export class Papers {
     this.load = Promise.all([fetch('assets/world/papers.json').then(r => r.ok ? r.json() : Promise.reject(Error('papers ' + r.status))), new THREE.ImageLoader().loadAsync('assets/world/papers.webp')]).then(([j, i]) => { this.cells = j.cells; tex.image = i; tex.needsUpdate = true; }).catch(e => console.warn('posters', e));
   }
   get soft() { const s = this.w.surface; return t => (x, z) => { const c = s?.classAt?.(x + t.ox, z + t.oz); return c == null || c === 0 || c === 4 || c === 5 || c === 8 || c === 9; }; }
-  on(t, H) { const w = this.w; return papers({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id), this.soft(t), this.cells); }
+  on(t, H) { const w = this.w; return papers({ buildings: t.data.buildings, ways: t.lots?.ways }, H, (x, z) => !w.bi.inside(x + t.ox, z + t.oz), id => !!w.landmarks?.has?.(id) || !!t.shops?.get(id) && !t.shops.get(id).kind, this.soft(t), this.cells); }
   /* posters and murals on buildings: they stay as long as the wall does (wallart.js) */
   wall(t, H) { return t.data.country && !t.data.town ? null : this.mesh(this.on(t, H).filter(q => !q[9])); }
   /* litter, and paper on garden walls: these go with the street */

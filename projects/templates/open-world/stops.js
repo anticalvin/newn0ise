@@ -24,7 +24,7 @@ export const stopAt = (n, e) => Math.max(lineAt(n, e), Math.min(8.6, e.len * .42
 
 export class StopRule {
   constructor(signals) { this.s = signals; this.cache = new Map(); }
-  at(node) { const c = this.cache.get(node.k); if (c && c.n === node.edges.size) return c; const all = stopEdges(node, this.s.info(node).on), o = { n: node.edges.size, all, line: new Map([...all].map(e => [e, stopAt(node, e)])) }; if (this.cache.size > 4000) this.cache.clear(); this.cache.set(node.k, o); return o; }
+  at(node) { const c = this.cache.get(node.k); if (c && c.n === node.edges.size && c.rev === this.s.rev) return c; const all = stopEdges(node, this.s.info(node).on || !!this.s.skip?.(node)), o = { n: node.edges.size, rev: this.s.rev, all, line: new Map([...all].map(e => [e, stopAt(node, e)])) }; if (this.cache.size > 4000) this.cache.clear(); this.cache.set(node.k, o); return o; }
   /* how fast a driver may go towards the line: 99 when nothing is asked of them */
   pace(a, e, node, T, B, front) {
     const o = this.at(node); if (!o.all.has(e)) return 99; if (a.stopped === node.k) return 99; const ds = (a.dir > 0 ? 1 - a.t : a.t) * e.len - o.line.get(e) - front - .4; if (ds < -2.5) return 99;

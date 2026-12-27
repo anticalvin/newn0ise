@@ -10,6 +10,7 @@ import { LIVELY, seatOf } from './sim.js';
 import { gait } from './vitals.js';
 import { fold } from './seats.js';
 import { shiftFall } from '../../../src/core/soma/fall.js';
+import { Solids, above } from './solids.js';
 import { dress, lookOf, tagOf, WORN } from './looks.js';
 const SKIN = [0xb98363, 0x8d5a3c, 0x6b4430, 0xd2a07c, 0x4e3324], HAIR = [0x1a120d, 0x2a1d14, 0x0c0a09, 0x3a2a1c], TOP = [0x7d2f2a, 0x2d3b4a, 0xd9d2c6, 0x3f5a3c, 0xc9a24a, 0x1f2933, 0xa44a3f, 0x5b6f86, 0xe7e1d4, 0x6a4a7a], BOT = [0x1e2024, 0x2c3340, 0x4a4036, 0x15171a, 0x3b4a5c];
 const h32 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -32,7 +33,7 @@ export class WorldRig {
     if (a.phys) { a.phys.noHf = true; if (a.phys.ready) { try { a.phys.buildHeightfield(); } catch (e) { void e; } } }
   }
   leave() {
-    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; if (a.combat) { a.combat.turns = 2; a.combat.calm = 1; } this.clear();
+    if (!this.on) return; const a = this.w.a, T = a.terrain; this.on = false; this.solids?.clear(); if (a.combat) { a.combat.turns = 2; a.combat.calm = 1; } this.clear();
     if (this.hadOwn) T.hAt = this.origH; else delete T.hAt;
     const P = a.phys; if (P) { if (this.floor && P.world) { try { P.world.removeCollider(this.floor, false); } catch (e) { void e; } } this.floor = null; P.noHf = false; if (P.ready) { try { P.buildHeightfield(); P.refreshQueries(); } catch (e) { void e; } } }
   }
@@ -40,14 +41,14 @@ export class WorldRig {
   /* Officers, crews, and anybody who has been hit: walls, fences and parked police cars stop them as they stop you, on their feet or thrown. People on their rounds keep to the pavement by themselves.
      Whoever started inside a building (a gym, a bank, a house) is left alone until they have come out of it; the people of a house have indoors.js. */
   walls(ac) {
-    const w = this.w; if (ac.isPlayer || ac.housed || ac.frozen || ac.guided && ac.state === 'free' && !ac.fall || !(ac.brain || ac.sentry || this.map.get(ac.simId) === ac)) return;
+    const w = this.w; if (ac.isPlayer || ac.housed || ac.frozen || ac.guided && ac.state === 'free' && !ac.fall || !(ac.brain || ac.sentry || ac.solid || this.map.get(ac.simId) === ac)) return;
     const p = ac.fall ? ac.fall.rig.parts.pelvis.translation() : ac.pos, x = p.x + w.origin.x, z = p.z + w.origin.z, y = ac.pos.y, rad = ac.fall ? .22 : .3, D = ac.dry, at = w.bi.inside(x, z);
     if (!at) ac.outside = true; else if (!ac.outside) return;
     let X = x, Z = z; const from = D ? Math.hypot(D.x - x, D.z - z) : 1e9;
     /* through a wall, or a whole hut, between one step and the next: back to the side they came from */
     if (from < 4) { let cut = !!at && y < at.top; for (let i = 1, n = Math.ceil(from / .25); i < n && !cut; i++) { const q = w.bi.inside(D.x + (x - D.x) * i / n, D.z + (z - D.z) * i / n); cut = !!q && y < q.top; } if (cut) { X = D.x; Z = D.z; for (const [a, b] of [[x, D.z], [D.x, z]]) if (!w.bi.inside(a, b) && Math.hypot(a - D.x, b - D.z) < .3) { X = a; Z = b; break; } } }
     const k = ac.wallK ||= { x: 1e9, z: 0, t: 0, l: [] }; if (Math.abs(k.x - X) + Math.abs(k.z - Z) > 1.5 || w.frameN - k.t > 40) { k.x = X; k.z = Z; k.t = w.frameN; k.l = w.life.boxes(X, Z); }
-    const r = w.bi.resolve(X, Z, rad, null, y); X = r.x; Z = r.z; if (!ac.fall) for (const b of k.l) { const o = boxPush(X, Z, rad, b, y); if (o && Math.hypot(o.x - X, o.z - Z) < .75) { X = o.x; Z = o.z; } }
+    const r = w.bi.resolve(X, Z, rad, null, y); X = r.x; Z = r.z; if (!ac.fall) for (const b of [...w.life.cars(X, Z), ...k.l]) { const o = boxPush(X, Z, rad, b, y); if (o && Math.hypot(o.x - X, o.z - Z) < .75) { X = o.x; Z = o.z; } }
     if (X !== r.x || Z !== r.z) { const q = w.bi.resolve(X, Z, rad * .8, null, y); X = q.x; Z = q.z; }
     const deep = w.bi.inside(X, Z); if (deep && y < deep.top) { if (D && from < 4) { X = D.x; Z = D.z; } } else { const d = ac.dry ||= { x: 0, z: 0 }; d.x = X; d.z = Z; }   /* squeezed between a car and a wall: back to where there was room */
     const dx = X - x, dz = Z - z; if (Math.abs(dx) + Math.abs(dz) < 1e-5) return; this.stats.held = (this.stats.held || 0) + 1;
@@ -149,13 +150,6 @@ export class WorldRig {
     const al = Math.min(1,this.acc * 60);
     for(const ac of this.map.values()){
       if(ac.fall){
-        const parts=ac.fall.rig.parts,pelvis=parts.pelvis.translation();
-        const lift=ac.streetFloor(pelvis.x,pelvis.z)+.09-pelvis.y;
-        if(lift>0)for(const part of Object.values(parts)){
-          const t=part.translation(),v=part.linvel();
-          part.setTranslation({x:t.x,y:t.y+lift,z:t.z},true);
-          if(v.y<0)part.setLinvel({x:v.x,y:0,z:v.z},true);
-        }
         continue;
       }
       const h=ac.streetFloor(ac.pos.x,ac.pos.z);
@@ -167,6 +161,8 @@ export class WorldRig {
       }
       ac.prev.y=Math.max(ac.prev.y,ac.streetFloor(ac.prev.x,ac.prev.z));
     }
+    /* whoever is down: every limb on top of the ground it lies on, and walls and cars to stop them */
+    if (n && P?.ready) { (this.solids ||= new Solids(w)).update(); for (const ac of P.falls) { const f = ac.isPlayer ? w.home && !w.home.visit || w.indoors?.H ? null : (x, z) => w.groundAt(x + w.origin.x, z + w.origin.z, ac.pos.y + .5) : ac.streetFloor; if (f && ac.fall) above(ac.fall.rig.parts, f); } }
     if (n) for (const ac of a.combat.actors) this.walls(ac);
     if (P && P.ready) P.interp(al);
     for (const ac of a.combat.actors) { if (ac.flash > 0) { ac.flash = 0; ac.character.setFlash?.(0); }   /* nobody lights up red on this street */ if (ac.isPlayer && !w.knocked) continue;

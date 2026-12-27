@@ -54,7 +54,7 @@ export class HitPhysics {
     // the body reacts where it was hit: the balance layer jolts at that part
     const c = actor.character, lx = dir.x * Math.cos(actor.yaw) - dir.z * Math.sin(actor.yaw), lz = dir.x * Math.sin(actor.yaw) + dir.z * Math.cos(actor.yaw);
     if (!o.soft && c.push) c.push(lx, lz, Math.min(1.8, 0.25 + dv * 0.5), zone === 'head' ? 'head' : 'chest');
-    if (level !== 'flinch' && !o.noMark) this.mark(actor, zone, pt, dir, o.kind === 'bullet' ? 'blood' : 'bruise', Math.min(0.14, 0.04 + dv * 0.02));
+    if (level !== 'flinch' && !o.noMark && o.kind !== 'bullet') this.mark(actor, zone, pt, dir, o.kind === 'bullet' ? 'blood' : 'bruise', Math.min(0.14, 0.04 + dv * 0.02));
     if (o.kind === 'bullet' && !o.noMark) this.mark(actor, zone, pt, dir, 'blood', 0.025);
     if (actor.fall) { pushRagdoll(actor, pt, dir, o.impulse); s.knock++; s.last = { level: 'knock', zone, dv: +dv.toFixed(2), kind: o.kind, again: true }; return 'knock'; }   // already a body: the blow moves it
     // Retain the direction of the disturbance through hit stun. The existing
@@ -92,12 +92,22 @@ export class HitPhysics {
     }
     if (actor.state !== 'roll') actor.stun && actor.stun(0.55);   // a roll carries the landing, it is not cut short this.stats.last = { level: 'landing-hurt', speed: +speed.toFixed(1), dmg: +dmg.toFixed(0) }; void vKill; return 'hurt';
   }
+  /** Where a shot meets the skin. The game decides hits against a cylinder round a person, which is wider than they are: a mark left on it hangs in the air. So the mark goes to the nearest point of the body as it stands (or lies) now. Returns { p, n, bone }. */
+  skin(actor, point, dir) {
+    const c = actor.character, group = c.model?.group, D = dir, best = { s: 1e9 }; if (!group) return null; const cache = this.skins ||= new WeakMap(), v = new THREE.Vector3();
+    group.updateMatrixWorld(true); group.traverse(m => {
+      if (!m.isSkinnedMesh || !m.visible || !m.geometry.attributes.skinIndex || /cornea|lash|teeth|tongue|brow|eye|hair/i.test(m.name + (m.material?.name || ''))) return; const g = m.geometry, n = g.attributes.position.count; let list = cache.get(g); if (!list) { const step = Math.max(1, Math.floor(n / 900)); list = []; for (let i = 0; i < n; i += step) list.push(i); cache.set(g, list); }
+      for (const i of list) { v.fromBufferAttribute(g.attributes.position, i); m.applyBoneTransform(i, v); v.applyMatrix4(m.matrixWorld); const x = v.x - point.x, y = v.y - point.y, z = v.z - point.z, t = x * D.x + y * D.y + z * D.z, off = Math.hypot(x - D.x * t, y - D.y * t, z - D.z * t), s = Math.max(0, off - .035) * 4 + t * .35; if (s < best.s) { best.s = s; best.m = m; best.i = i; best.off = off; (best.p ||= new THREE.Vector3()).copy(v); } }
+    });
+    if (!best.p) return null; const { m, i } = best, g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight; let k = 0; for (let q = 1; q < 4; q++) if (sw.getComponent(i, q) > sw.getComponent(i, k)) k = q; const bone = m.skeleton.bones[si.getComponent(i, k)], n = new THREE.Vector3(0, 0, 0);
+    if (g.attributes.normal) { n.fromBufferAttribute(g.attributes.normal, i).multiplyScalar(.01).add(v.fromBufferAttribute(g.attributes.position, i)); m.applyBoneTransform(i, n); n.applyMatrix4(m.matrixWorld).sub(best.p); } if (n.lengthSq() < 1e-12) n.set(-D.x, -D.y, -D.z); n.normalize(); return bone ? { p: best.p, n, bone } : null;
+  }
   /** Decal on the bone that was hit (world point and direction in; the decal faces back along the blow). */
   mark(actor, zone, point, dir, kind, r) {
-    const node = this.node(actor, zone); if (!node) return null;
+    let node = this.node(actor, zone); if (!node) return null; const on = kind === 'blood' && actor.character.model ? this.skin(actor, point, dir) : null; if (actor.character.model && kind === 'blood' && !on) return null; if (on) node = on.bone;
     if (actor.character.model) { if (kind === 'bruise') return null; r = Math.min(r, .03); }   // a flat disc is wider than a modelled body is round: a bruise is under the clothes there, and blood stays a spot
     const m = new THREE.Mesh(this.geo, this.mats[kind]); m.scale.setScalar(r * (0.8 + Math.random() * 0.5) * (kind === 'blood' ? 1 : 1.3)); m.renderOrder = 3; m.frustumCulled = false; m.name = 'mark:' + kind;
-    m.position.copy(point).addScaledVector(dir, -0.02); Q.setFromUnitVectors(Z, W.copy(dir).negate()); m.quaternion.copy(Q);
+    if (on) { m.position.copy(on.p).addScaledVector(on.n, .004); Q.setFromUnitVectors(Z, on.n); } else { m.position.copy(point).addScaledVector(dir, -0.02); Q.setFromUnitVectors(Z, W.copy(dir).negate()); } m.quaternion.copy(Q);
     this.a.scene.add(m); m.updateMatrixWorld(true); node.attach(m); m.userData.born = performance.now(); m.userData.actor = actor;
     const mine = this.marks.filter(x => x.userData.actor === actor); if (mine.length >= MAX_MARKS) this.drop(mine[0]);
     this.marks.push(m); while (this.marks.length > MAX_TOTAL) this.drop(this.marks[0]); this.stats.marks = this.marks.length; return m;

@@ -20,6 +20,7 @@ import { nextTurn, far } from './router.js';
 import { GIVES, placeJob } from './daily-rules.js';
 import { palette } from './rig.js';
 import { boxPush } from './solid.js';
+import { cellOf } from './sim.js';
 import { Incidents } from './incidents.js';
 import { Happens } from './happens.js';
 import { Turf } from './turf.js';
@@ -83,7 +84,15 @@ export class Life {
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
   boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...(this.w.clutter?.boxes(x, z) || []), ...(this.w.stage?.boxes(x, z) || []), ...(this.turf?.haunts.boxes(x, z) || []), ...(this.w.police?.boxes(x, z) || []), ...(this.w.ko?.rescue.boxes(x, z) || []), ...(this.w.hospitals?.boxes(x, z) || []), ...(this.finds?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.homes?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
-  push(r, rad) { for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
+  /* cars that stand still or crawl: traffic at a robot, a taxi with its doors open, the one you left. What comes at speed is no wall, it knocks you over (sim.trafficHits) */
+  cars(x, z) {
+    const w = this.w, out = [], C = w.sim.cells, i0 = Math.floor(x / 14), j0 = Math.floor(z / 14), put = (o, long, y) => { const hy = .72, b = o.solid ||= { c: [0, 0, 0], h: [.88, hy, 2.1], q: [0, 0, 0, 1], of: ['car'], car: true }; b.c[0] = o.x; b.c[1] = y + hy; b.c[2] = o.z; b.h[2] = long / 2 - .08; b.q[1] = Math.sin(o.yaw / 2); b.q[3] = Math.cos(o.yaw / 2); out.push(b); };
+    if (C) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const a of C.get(cellOf(i0 + i, j0 + j)) || []) if (!a.gone && !((a.v || 0) > 2.4 && !(a.wreck > w.sim.time)) && Math.abs(a.x - x) < 7 && Math.abs(a.z - z) < 7) put(a, w.sim.long(a), w.actorFloor(a.x, a.z, a));
+    const c = w.car; if (!w.driving && c?.root?.visible && Math.abs(c.x - x) < 7 && Math.abs(c.z - z) < 7) put(c, (c.mesh?.userData.model?.dims?.L || 4.3), c.y);
+    return out;
+  }
+  push(r, rad) {
+    const w = this.w; if (!w.driving && !w.boarding && rad < .385) for (const b of this.cars(r.x, r.z)) {   /* people only: a car asks here too, and would be pushed out of itself */ const o = boxPush(r.x, r.z, rad, b, w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } for (const b of this.boxes(r.x, r.z)) { const o = boxPush(r.x, r.z, rad, b, this.w.walker.y); if (o) { r.x = o.x; r.z = o.z; r.moved = true; } } }
 
   // ---------- people ----------
   spot(e, f, side, extra = 1.1) { const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.cls.car ? carriageWidth(e.r) / 2 + extra : 0.9; return { x: e.a.x + (e.b.x - e.a.x) * f - dz * off * side, z: e.a.z + (e.b.z - e.a.z) * f + dx * off * side, yaw: Math.atan2(dz * side, -dx * side) }; }
@@ -105,7 +114,7 @@ export class Life {
   }
   floor(ac) { const w = this.w; ac.streetFloor = (x, z) => w.pavement(x + w.origin.x, z + w.origin.z, w.groundAt(x + w.origin.x, z + w.origin.z)); ac.groundFn = () => ac.streetFloor; }
   person(o) {
-    const w = this.w, y = w.pavement(o.x, o.z, w.heightAt(o.x, o.z)), ac = w.a.combat.add('civilian', o.x - w.origin.x, o.z - w.origin.z, o.yaw, { y, palette: w.sim.palette(o) || palette(o.id) }); const tag = o.trade === 'police' || o.trade === 'guard' ? 'law' : o.trade === 'medic' ? 'medic' : o.trade === 'crew' ? 'crew' : null, B = o.trade && cast(ac, w.wardrobe, o.id, o.name, tag); if (tag) ac.lookTag = tag; if (!B && w.sim.bodyOf(o)) { ac.face = o.face0; ac.faceId = o.id; } ac.brain = null; ac.noRespawn = true; ac.civilian = true; ac.hp = ac.maxHp = 90; ac.name = o.name; this.floor(ac); o.ac = ac; dress(ac, { ...lookOf(o.id, { hour: w.a.env.p.time }), ...(B ? { hat: tag === 'law' ? 'cap' : B.hat, hatCol: B.hatCol, bag: null, ...(tag === 'law' ? { hue: .0155, hatCol: null } : null) } : ac.face !== undefined ? { hat: w.sim.bodyOf(o).hat, hatCol: w.sim.bodyOf(o).hatCol } : null) });
+    const w = this.w, [rx, rz] = this.room(o.x, o.z, o); o.x = rx; o.z = rz; const y = w.pavement(o.x, o.z, w.heightAt(o.x, o.z)), ac = w.a.combat.add('civilian', o.x - w.origin.x, o.z - w.origin.z, o.yaw, { y, palette: w.sim.palette(o) || palette(o.id) }); const tag = o.trade === 'police' || o.trade === 'guard' ? 'law' : o.trade === 'medic' ? 'medic' : o.trade === 'crew' ? 'crew' : null, B = o.trade && cast(ac, w.wardrobe, o.id, o.name, tag); if (tag) ac.lookTag = tag; if (!B && w.sim.bodyOf(o)) { ac.face = o.face0; ac.faceId = o.id; } ac.brain = null; ac.solid = true; ac.noRespawn = true; ac.civilian = true; ac.hp = ac.maxHp = 90; ac.name = o.name; this.floor(ac); o.ac = ac; dress(ac, { ...lookOf(o.id, { hour: w.a.env.p.time }), ...(B ? { hat: tag === 'law' ? 'cap' : B.hat, hatCol: B.hatCol, bag: null, ...(tag === 'law' ? { hue: .0155, hatCol: null } : null) } : ac.face !== undefined ? { hat: w.sim.bodyOf(o).hat, hatCol: w.sim.bodyOf(o).hatCol } : null) });
     o.dot = new THREE.Sprite(this.dotMat); o.dot.scale.setScalar(o.where === 'boss' ? 0.42 : 0.3); this.group.add(o.dot);
   }
   unpeople(o) { if (o.ac) this.w.a.combat.remove(o.ac); o.dot?.removeFromParent(); o.ac = o.dot = null; }
@@ -145,7 +154,7 @@ export class Life {
   // ---------- trouble ----------
   /* a spot to stand near here: not in a building, not in a thing, and with a straight way to where they were wanted if there is one. Whoever began inside a house stayed in its wall for good. */
   room(x, z, at) {
-    const w = this.w, ok = (X, Z) => !w.bi.inside(X, Z) && [[.45, 0], [-.45, 0], [0, .45], [0, -.45]].every(([a, b]) => !w.bi.inside(X + a, Z + b)) && !this.boxes(X, Z).some(b => boxPush(X, Z, .35, b, w.groundAt(X, Z))); if (ok(x, z)) return [x, z]; let spare = null;
+    const w = this.w, ok = (X, Z) => !w.bi.inside(X, Z) && [[.45, 0], [-.45, 0], [0, .45], [0, -.45]].every(([a, b]) => !w.bi.inside(X + a, Z + b)) && ![...this.boxes(X, Z), ...this.cars(X, Z)].some(b => boxPush(X, Z, .35, b, w.groundAt(X, Z))); if (ok(x, z)) return [x, z]; let spare = null;
     for (let r = .8; r < 14; r += .8) for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * .5236 + r) * r, Z = z + Math.sin(i * .5236 + r) * r; if (!ok(X, Z)) continue; spare ||= [X, Z]; if (!w.bi.inside((X + at.x) / 2, (Z + at.z) / 2)) return [X, Z]; }
     if (spare) return spare; const o = w.bi.resolve(x, z, .5); return [o.x, o.z];
   }

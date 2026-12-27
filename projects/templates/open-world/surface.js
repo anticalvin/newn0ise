@@ -62,7 +62,7 @@ export function rasterizeTile(data, size) {
   for (const { r, cls, pts, info } of roads) { if (!cls.car) continue; paintBand(g, n, pts, 0, roadWidth(r, cls, info) / 2, SURF.ROAD, () => true); }
   for (let e = 0, E = data.ends || []; e < E.length; e += 7) if (E[e + 6] === 0) { const c = [[E[e] / 10, E[e + 1] / 10], [E[e] / 10 + 0.01, E[e + 1] / 10]], R = E[e + 5] / 10; paintBand(g, n, c, 0, R + 0.6, SURF.ROAD, () => true); paintBand(g, n, c, R, R + 2.4, SURF.PAVEMENT, stronger); }   // turning circles
   for (const b of data.hard?.bands || []) paintBand(g, n, b.p, 0, b.w, SURF.PATH, stronger); for (const p of data.hard?.polys || []) fillPoly(g, n, p, SURF.APRON);   // runways, circuits and aprons (venues.js)
-  pave(g, n, data); lawns(g, n);
+  pave(g, n, data); lawns(g, n); if (!data.country) tidy(g, n);
   for (let i = 0; i < g.length; i++) counts[g[i]]++;
   /* the paving runs on from the kerb to the wall behind it, six metres at most, over any footway mapped on it */
   for (let k = 0, on = dir; k < 3; k++) { const was = on.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (on[q] || g[q] !== SURF.PLAZA && g[q] !== SURF.PATH) continue; on[q] = was[q - 1] || was[q + 1] || was[q - n] || was[q + n]; } }
@@ -80,6 +80,17 @@ export function corners(g, n, dir) {
   }
 }
 
+/* In a town, bits of lawn or sand too small to be one are paved over: a row of single squares along an alley is drawn as a string of blobs. A soft square stays when most of some three by three round it is soft too, and when its patch is bigger than a parked car. */
+const mild = c => c === SURF.NONE || c === SURF.GREEN || c === SURF.BEACH, laid = c => c === SURF.PLAZA || c === SURF.PATH || c === SURF.APRON;
+export function tidy(g, n) {
+  let made = 0; for (let pass = 0; pass < 2; pass++) {
+    const full = new Uint8Array(n * n), keep = new Uint8Array(n * n); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; let k = 0; for (let b = -n; b <= n; b += n) for (let a = -1; a < 2; a++) if (mild(g[q + a + b])) k++; if (k >= 7) full[q] = 1; }
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; if (full[q]) for (let b = -n; b <= n; b += n) for (let a = -1; a < 2; a++) keep[q + a + b] = 1; }
+    for (let j = 2; j < n - 2; j++) for (let i = 2; i < n - 2; i++) { const q = j * n + i; if (!mild(g[q]) || keep[q]) continue; if (g[q - 1] === SURF.PLAZA || g[q + 1] === SURF.PLAZA || g[q - n] === SURF.PLAZA || g[q + n] === SURF.PLAZA) { g[q] = SURF.PLAZA; made++; } }
+  }
+  const seen = new Uint8Array(n * n); for (let s = 0; s < n * n; s++) { if (seen[s] || !mild(g[s])) continue; const l = [s]; seen[s] = 1; let hard = 0, rim = 0, edge = false; for (let k = 0; k < l.length; k++) { const q = l[k], i = q % n; if (!i || i === n - 1 || q < n || q >= n * (n - 1)) edge = true; for (const e of [i ? -1 : 0, i < n - 1 ? 1 : 0, -n, n]) { const o = q + e; if (!e || o < 0 || o >= n * n) continue; if (mild(g[o])) { if (!seen[o]) { seen[o] = 1; l.push(o); } } else { rim++; if (laid(g[o]) || g[o] === SURF.PAVEMENT || g[o] === SURF.ROAD) hard++; } } } if (!edge && l.length <= 9 && hard > rim * .8) { for (const q of l) g[q] = SURF.PLAZA; made += l.length; } }
+  return made;
+}
 /* A park is mapped to its own fence, a metre or two short of the pavement. What is left between them belongs to the lawn: paved, it is a row of scallops along the straight edge of the pavement. */
 export function lawns(g, n) {
   const back = []; for (let j = 4; j < n - 4; j++) for (let i = 4; i < n - 4; i++) { const q = j * n + i; if (g[q] !== SURF.PLAZA) continue;
@@ -167,6 +178,9 @@ export class SurfaceMap {
     const soft = c => c === SURF.GREEN || c === SURF.NONE || c === SURF.BEACH || c === SURF.YARD, verge = q => { let k = 0; for (const e of [1, -1, n, -n, n + 1, n - 1, -n + 1, -n - 1]) { const c = g[q + e]; if (c === undefined || c === SURF.ROAD || c === SURF.PATH) continue; if (!soft(c)) return false; k++; } return k > 0; };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = j * n + i, c = g[q]; if (c === SURF.APRON) d[q * 4] = d[q * 4 + 2] = 255; else if (c === SURF.PLAZA || c === SURF.PAVEMENT && on(q)) d[q * 4] = 255; else if (c === SURF.ROAD && !t.rural) { if (!verge(q)) { d[q * 4] = 255; d[q * 4 + 2] = 64; } } else if (c === SURF.BUILDING) { d[q * 4] = 128; let hard = 0; for (const e of [1, -1, n, -n, 2, -2, 2 * n, -2 * n]) if (g[q + e] === SURF.PLAZA) hard = 255; else if (g[q + e] === SURF.NONE) hard ||= 90; d[q * 4] = hard || 128; }
       if (c === SURF.PATH || c === SURF.PAVEMENT || c === SURF.BUILDING || c === SURF.ROAD || c === SURF.YARD) d[q * 4 + 1] = 255; if (c === SURF.PATH && (dir[q] || firm(g[q - 1]) || firm(g[q + 1]) || firm(g[q - n]) || firm(g[q + n]))) d[q * 4] = 255; if (c === SURF.PAVEMENT || dir[q] && (c === SURF.PLAZA || c === SURF.PATH)) d[q * 4 + 3] = dir[q] || 160; }
+    /* a boundary that runs across the squares is a staircase, and the shader's halfway line between two steps is a wave. Where only paving and soft ground meet, the steps are smoothed out first, so that line runs straight */
+    { const free = new Uint8Array(n * n), ok = c => c === SURF.PLAZA || c === SURF.NONE || c === SURF.GREEN || c === SURF.BEACH || c === SURF.PATH; for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; let all = true, a = 0, b = 0; for (let y = -n; y <= n && all; y += n) for (let x = -1; x < 2; x++) { const c = g[q + x + y]; if (!ok(c)) { all = false; break; } if (d[(q + x + y) * 4] > 127) a++; else b++; } free[q] = all && a && b ? 1 : 0; }
+      for (let k = 0; k < 2; k++) { const was = new Uint8Array(n * n); for (let q = 0; q < n * n; q++) was[q] = d[q * 4]; for (let q = n + 1; q < n * n - n - 1; q++) if (free[q]) d[q * 4] = Math.round((was[q] * 4 + 2 * (was[q - 1] + was[q + 1] + was[q - n] + was[q + n]) + was[q - n - 1] + was[q - n + 1] + was[q + n - 1] + was[q + n + 1]) / 16); } }
     const f = finishes(g, n, t.rural); for (let q = 0; q < n * n; q++) if (f[q] && !d[q * 4 + 3]) d[q * 4 + 3] = f[q];
     return { n, data: d };
   }
