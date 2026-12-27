@@ -1,0 +1,206 @@
+{
+  "baseline": "9c9ac49c3b0e923fab811eb65ec90fb2f9ff5682",
+  "runtime": "0bd42704c9",
+  "three": "187",
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "files": {
+    "src/portrait.js": "017ed49f352fa01863d38429cb9513aff5c68d9a",
+    "src/human.js": "46beb74571dd4b33a5448cec245166fb4a1a0619",
+    "src/figure.js": "75375f85639f8cbb4052e7a8839247ec41b5ce44",
+    "src/core/builderchars.js": "be665f8e11783bbc6448846dfb73c13fb29e4fd8",
+    "src/core/main.js": "a136e9f97e01b218077d6796978a8f07c7c5368d",
+    "src/core/env.js": "062b11daf374ee4395c678bdef975b13c52abd43",
+    "src/skinlayers.js": "5aeccc66e9e5176b93ca24549573331a3350116e"
+  },
+  "eye": {
+    "roughness": 0.2,
+    "clearcoat": 1,
+    "clearcoatRoughness": 0.05,
+    "specularIntensity": 1,
+    "ior": 1.5,
+    "envMapIntensity": 1,
+    "transparent": false,
+    "blending": 1,
+    "depthWrite": true
+  },
+  "cornea": {
+    "roughness": 0.1,
+    "clearcoat": 0,
+    "clearcoatRoughness": 0,
+    "specularIntensity": 0.17,
+    "ior": 1.376,
+    "envMapIntensity": 0.4,
+    "transparent": true,
+    "blending": 2,
+    "depthWrite": false
+  },
+  "tearMap": {
+    "fills": [
+      {
+        "style": "rgb(40,40,40)",
+        "rect": [
+          0,
+          0,
+          512,
+          256
+        ]
+      },
+      {
+        "style": "rgb(0,0,0)",
+        "rect": [
+          64,
+          160,
+          128,
+          8
+        ]
+      }
+    ],
+    "colorSpace": "",
+    "ordinaryRaw": 0.01568627450980392,
+    "tearRaw": 0,
+    "ordinaryBeforeGeometryFloor": 0.045,
+    "tearBeforeGeometryFloor": 0.045
+  },
+  "tier": [
+    {
+      "input": "Low",
+      "actual": "Low",
+      "detail": false,
+      "shell": false,
+      "parallax": 0
+    },
+    {
+      "input": "low",
+      "actual": "High",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    },
+    {
+      "input": "High",
+      "actual": "High",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    },
+    {
+      "input": "Cinematic",
+      "actual": "Cinematic",
+      "detail": true,
+      "shell": true,
+      "parallax": 1
+    }
+  ],
+  "dusk": {
+    "blackout": {
+      "noCard": [
+        0,
+        0,
+        0
+      ],
+      "alignedCard": [
+        249,
+        239,
+        227
+      ],
+      "offCard": [
+        0,
+        0,
+        0
+      ],
+      "shade20PercentCard": [
+        146,
+        138,
+        129
+      ]
+    },
+    "darkBrownProbe": {
+      "noCard": [
+        47,
+        21,
+        1
+      ],
+      "alignedCard": [
+        249,
+        238,
+        226
+      ],
+      "offCard": [
+        47,
+        21,
+        1
+      ],
+      "shade20PercentCard": [
+        154,
+        142,
+        131
+      ]
+    },
+    "blueProbe": {
+      "noCard": [
+        5,
+        50,
+        84
+      ],
+      "alignedCard": [
+        249,
+        241,
+        233
+      ],
+      "offCard": [
+        5,
+        50,
+        84
+      ],
+      "shade20PercentCard": [
+        149,
+        149,
+        154
+      ]
+    },
+    "offWhiteProbe": {
+      "noCard": [
+        159,
+        153,
+        143
+      ],
+      "alignedCard": [
+        251,
+        241,
+        230
+      ],
+      "offCard": [
+        159,
+        153,
+        143
+      ],
+      "shade20PercentCard": [
+        214,
+        205,
+        194
+      ]
+    }
+  },
+  "materialClone": {
+    "eyeHook": true,
+    "skinHook": true,
+    "eyeUniformIndependent": true,
+    "skinUniformIndependent": true,
+    "mapShared": true,
+    "sourceShared": true,
+    "imageShared": true,
+    "oldCloneAfterSourceRedraw": "blue"
+  },
+  "exportFailure": {
+    "reason": "Synthetic atlas rejection",
+    "exporting": true,
+    "bakeFull": false,
+    "before": 1,
+    "afterRejectedExport": 2,
+    "afterSubsequentEdit": 2,
+    "afterPagehide": 2,
+    "published": 2,
+    "subsequentEditSkipped": true,
+    "pagehideSkipped": true
+  }
+}

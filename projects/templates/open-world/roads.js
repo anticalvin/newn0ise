@@ -1,6 +1,7 @@
 // Road graph + procedural road meshes from OSM centrelines. The graph is vertex level: every OSM vertex is a node, keyed by its exact decimetre position,
 // so tile pieces cut at a tile edge share their end node and the network is continuous across tiles. Lane layouts are inferred unless OSM maps them.
 import * as THREE from 'three';
+import { crossings, zones, layCrossings } from './junctions.js';
 
 export const CLASSES = {
   motorway: { w: 14, speed: 30, col: 0x38393b, car: 1 }, trunk: { w: 12, speed: 24, col: 0x3a3b3d, car: 1 }, primary: { w: 11, speed: 19, col: 0x3c3d3f, car: 1 },
@@ -165,10 +166,11 @@ export function meetDecks(hf, tile) {
 
 /* The stretches of a line that are clear, looked at every `step` metres and not only at its corners: [points, levels] each. The corners in between are kept, so no triangles are added. ok(point, corner index, level) */
 export function clearRuns(sub, ys, ok, step = 2) {
-  const out = []; let run = null; const put = (p, y) => { if (!run) run = [[], []]; const l = run[0].at(-1); if (l && Math.hypot(l[0] - p[0], l[1] - p[1]) < .05) return; run[0].push(p); run[1].push(y); }, end = () => { if (run && run[0].length > 1) out.push(run); run = null; }; let last = null;
+  const out = []; let run = null; const put = (p, y) => { if (!run) run = [[], []]; const l = run[0].at(-1); if (l && Math.hypot(l[0] - p[0], l[1] - p[1]) < .05) return; run[0].push(p); run[1].push(y); }, end = () => { if (run && run[0].length > 1) out.push(run); run = null; }; let last = null, bad = false;
   for (let i = 0; i < sub.length - 1; i++) {
     const A = sub[i], B = sub[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(L / step));
-    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, p = k === 0 ? A : k === n ? B : [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], y = ys[i] + (ys[i + 1] - ys[i]) * t; if (!ok(p, t > .5 ? i + 1 : i, y)) { if (last && run) put(last[0], last[1]); end(); last = null; continue; } if (!run || k === n) put(p, y); last = [p, y]; }
+    for (let k = i ? 1 : 0; k <= n; k++) { const t = k / n, p = k === 0 ? A : k === n ? B : [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], y = ys[i] + (ys[i + 1] - ys[i]) * t; const at = u => [[A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u], ys[i] + (ys[i + 1] - ys[i]) * u], edge = (u, v) => { for (let e = 0; e < 6; e++) { const h = (u + v) / 2, [q, w] = at(h); if (ok(q, h > .5 ? i + 1 : i, w)) u = h; else v = h; } return at(u); };   /* the very spot where it stops being clear, to a few centimetres */
+      if (!ok(p, t > .5 ? i + 1 : i, y)) { if (last && run) { const [q, w] = k ? edge((k - 1) / n, t) : last; put(q, w); } end(); last = null; bad = true; continue; } if (!run && bad && k) { const [q, w] = edge(t, (k - 1) / n); put(q, w); } if (!run || k === n) put(p, y); last = [p, y]; bad = false; }
   }
   end(); return out;
 }
@@ -241,10 +243,12 @@ export function roadIndex(tile, height) {
 /* Road, sidewalk and centre-line ribbons for one tile, draped on `height(x,z)` (tile-local metres), which already contains the carved roads: ribbons just lie on it. */
 const DIRT = 0x9c7e59;
 export function roadGeometries(...a) { const g = layRoads(...a); let r; do r = g.next(); while (!r.done); return r.value; }
+/* how far a strip sinks, by how deep inside a crossing it is (negative: inside) */
+export const under = o => .07 * Math.max(0, Math.min(1, (-o - 1) / 2));
 /* the same a few roads at a time, for the loader */
 export function* layRoads(tile, height, closed, decks, paved = null) {
   const out = { major: acc(), minor: acc() }, ix = roadIndex(tile, height), E = tile.ends || [], inCircle = (x, z) => { for (let e = 0; e < E.length; e += 7) if (E[e + 6] === 0 && Math.hypot(E[e] / 10 - x, E[e + 1] / 10 - z) < E[e + 5] / 10 + 0.4) return true; return false; };
-  yield; const mitre = endMitres(tile), joins = new Map(); let turn = 0; yield;
+  const cross = crossings(tile), zone = zones(cross); yield; const mitre = endMitres(tile), joins = new Map(); let turn = 0; yield;
   for (const r of tile.roads) {
     if (++turn % 10 === 0) yield;
     const cls = CLASSES[r.c]; if (!cls || r.tunnel === 'yes' || r.tunnel === 'building_passage') continue;
@@ -269,6 +273,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       if (r.footway === 'crossing' || r.crossing) {      // a marked crossing becomes zebra bars across the carriageway; unmarked ones are left bare
         if (r.crossing === 'unmarked' || pts.length < 2) continue;
         const [x0, z0] = pts[0], [x1, z1] = pts.at(-1), Lc = Math.hypot(x1 - x0, z1 - z0); if (Lc < 3 || Lc > 40) continue;
+        if (cross.some(q => q.lit && Math.hypot(q.x - (x0 + x1) / 2, q.z - (z0 + z1) / 2) < q.w / 2 + 12)) continue;   // the lights paint their own (stops.js)
         const dx = (x1 - x0) / Lc, dz = (z1 - z0) / Lc, white = new THREE.Color(0xe9e6da);
         for (let t = 0.7; t < Lc - 0.5; t += 0.95) { const cx = x0 + dx * t, cz = z0 + dz * t, A = [cx - dz * 1.6, cz + dx * 1.6], B = [cx + dz * 1.6, cz - dx * 1.6]; if (![A, B, [cx, cz]].every(q => ix.cover(q[0], q[1], -.3, null))) continue;   /* paint stays on the asphalt, off kerbs and islands */ paint(out.minor, () => ribbon(out.minor, [A, B], [height(A[0], A[1]), height(B[0], B[1])], 0.45, 0, white, 0.09, height)); }
         continue;
@@ -281,6 +286,8 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     // Narrower strips follow the crossfall instead of cutting through a crown.
     const strips=H&&cls.car ? Math.ceil(width/4.5) : 1;
     for(let i=0;i<strips;i++) ribbon(a,sub,ys,width/strips,width*((i+.5)/strips-.5),col,.04+up,H,floor);
+    /* a crossing is one surface of its own: the strip that runs on beneath it sinks out of sight, so its worn edges never show through on a slope */
+    if (H && cls.w >= 4) for (let v = start; v < a.p.length; v += 3) a.p[v + 1] -= under(zone.outside(a.p[v], a.p[v + 2]));
     const cobble = ['sett','cobblestone','paving_stones'].includes(r.surface);
     (a.bands ||= []).push([start,a.p.length,Math.max(1,info.lanes),r.dirt?FINISH.gravel:Number(cobble),strips]);
     if(deck) {
@@ -300,15 +307,16 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
+        /* a crossing ends in an arc, so it is asked at the far side of the pavement and not in the middle of the road: the two meet along the whole width, kerb included */
         for (const side of [1, -1]) {
           const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
-            return !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.15, r.id); }); };
+            return zone.outside(q[0] - dz * (off + .8) * side, q[1] + dx * (off + .8) * side) >= 0 && !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
             finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H,null,.065)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
             finish(a,FINISH.kerb,()=>ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xa5a297),.118+up,H));
             finish(a,FINISH.kerb,()=>upstand(a,run,levels,(off-.85)*side,(off-.94)*side,.118+up,H));
             /* where a side street cuts it off, the kerb goes round the end */
-            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; const tipped = [at(off - .84), at(off + .8)], out = -side * (e ? 1 : -1); ribbon(a, tipped, [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); upstand(a, tipped, [levels[e], levels[e]], out * .09, out * .17, .12 + up, H); }
+            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3 || (([dx, dz]) => zone.outside(end[0] - dz * (off + .8) * side, end[1] + dx * (off + .8) * side))(tangent(run, e)) < .4) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; const tipped = [at(off - .84), at(off + .8)], out = -side * (e ? 1 : -1); ribbon(a, tipped, [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); upstand(a, tipped, [levels[e], levels[e]], out * .09, out * .17, .12 + up, H); }
           }
         }
       }
@@ -355,7 +363,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
       }
     }
   }
-  junctionPatches(tile, height, out, closed);
+  arrows(tile, height, out); yield* layCrossings(tile, height, out, decks, cross);
   roadEnds(tile, height, out, decks);
   // Raised roads meet at every angle and width: a fan of asphalt between the corners of their ends closes the slivers you would see through, or drop through.
   for (const l of joins.values()) for (const top of l) { if (top.done) continue; const g = l.filter(o => !o.done && Math.abs(o.y - top.y) < .5); for (const o of g) o.done = true; if (g.length < 2) continue;
@@ -365,8 +373,7 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     if (a.i.length > first) { (a.bands ||= []).push([start, a.p.length, 1, 0, 0]); decks?.add(a, first, r); } }
   return out;
 }
-/* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). Square ribbon ends leave wedge gaps at the corners, so each junction gets a
-   round asphalt patch as wide as its widest road, lying on the same carved ground. Derived from the tile records every time; nothing stored. */
+/* A junction is a vertex shared by three or more drivable road segments (counting both sides of a through road). What is laid there is in junctions.js. */
 export function junctionNodes(tile) {
   const m = new Map();
   for (const r of tile.roads) {
@@ -375,17 +382,6 @@ export function junctionNodes(tile) {
     for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; let n = m.get(k); if (!n) m.set(k, n = { x: r.p[i] / 10, z: r.p[i + 1] / 10, deg: 0, w: 0, major: false, street: false, dirt: true }); n.dirt = n.dirt && !!r.dirt; n.street = n.street || !/^(motorway|trunk)(_link)?$/.test(r.c); n.deg += (i === 0 || i === r.p.length - 2) ? 1 : 2; n.w = Math.max(n.w, w); if (dv) n.y = Math.max(n.y ?? -1e9, dv[i / 2]); n.major = n.major || MAJOR.has(r.c); }
   }
   return [...m.values()].filter(n => n.deg >= 3 && n.street);   // a merge or diverge between motorways and their links needs no round patch: the ribbons already join
-}
-const UNDER = .045;
-function junctionPatches(tile, height, out, closed) {
-  for (const n of junctionNodes(tile)) {
-    const a = n.major ? out.major : out.minor, base = a.p.length / 3, R = n.w * 0.5 * 1.05, col = new THREE.Color(n.dirt ? DIRT : n.major ? 0x3c3d3f : 0x464749), lifted = n.y !== undefined && n.y > height(n.x, n.z) + 0.12, y = (lifted ? n.y : height(n.x, n.z)) + 0.07; const kind = n.dirt ? FINISH.gravel : FINISH.tar; if (lifted) { finish(a, kind, () => liftedPatch(a, n, R * 0.92, y, col)); continue; }
-    const put = (x, z) => { a.p.push(x, Math.max(height(x, z) + UNDER, y - .4), z); a.c.push(col.r, col.g, col.b); };   // a hair under the roads, so it only shows in the wedges between them and never flickers through
-    finish(a, kind, () => { put(n.x, n.z); for (const f of [.5, 1]) for (let k = 0; k < 16; k++) { const t = k / 16 * Math.PI * 2; put(n.x + Math.cos(t) * R * f, n.z + Math.sin(t) * R * f); } });
-    for (let k = 0; k < 16; k++) { const q = (k + 1) % 16, i0 = base + 1 + k, i1 = base + 1 + q; a.i.push(base, i1, i0, i0, i1, i0 + 16, i1, i1 + 16, i0 + 16); }
-  }
-  arrows(tile, height, out);
-  void closed;
 }
 /* Lane arrows on the way in to a junction, where there are two lanes or more. The stop lines, signs and STOP on the tar are in stops.js, which knows who has right of way. */
 function arrows(tile, height, out) {
@@ -410,12 +406,6 @@ function laneArrow(a, x, z, dx, dz, left, height, col) {
   const lx = dz, lz = -dx, piece = pts => { const b = a.p.length / 3; for (const [u, v] of pts) { const X = x + dx * u + lx * v, Z = z + dz * u + lz * v; a.p.push(X, height(X, Z) + .115, Z); a.c.push(col.r, col.g, col.b); } for (let i = 1; i < pts.length - 1; i++) { const [p, q, r] = [pts[0], pts[i], pts[i + 1]], up = (q[0] - p[0]) * (r[1] - p[1]) > (q[1] - p[1]) * (r[0] - p[0]); a.i.push(b, b + i + (up ? 0 : 1), b + i + (up ? 1 : 0)); } };
   piece([[0, -.075], [2.7, -.075], [2.7, .075], [0, .075]]); piece([[2.7, -.32], [4, 0], [2.7, .32]]);
   if (left) { piece([[1.05, .05], [1.75, .62], [1.93, .62], [1.3, .05]]); piece([[1.45, .6], [1.84, 1.15], [2.2, .6]]); }
-}
-// A junction up on an embankment: a flat patch at the deck's own height, only as wide as the road.
-function liftedPatch(a, n, R, y, col) {
-  const base = a.p.length / 3; a.p.push(n.x, y, n.z); a.c.push(col.r, col.g, col.b);
-  for (let k = 0; k < 12; k++) { const t = k / 12 * Math.PI * 2; a.p.push(n.x + Math.cos(t) * R * 0.9, y - 0.05, n.z + Math.sin(t) * R * 0.9); a.c.push(col.r, col.g, col.b); }
-  for (let k = 0; k < 12; k++) a.i.push(base, base + 1 + (k + 1) % 12, base + 1 + k);
 }
 const quad = (a, p, col) => { const b = a.p.length / 3; for (const q of p) { a.p.push(...q); a.c.push(...col); } a.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
 /** An upright box: centre (x, z), foot y, along (dx, dz). */
@@ -470,7 +460,8 @@ const paint = (a, draw) => finish(a, FINISH.paint, draw);
 /* Direction of travel at a point of a centre line. `t0` and `t1` on the line override its two ends, so two pieces that meet at a bend share one cross-cut and leave no wedge between them. */
 export function tangent(pts, i) {
   const own = i === 0 ? pts.t0 : i === pts.length - 1 ? pts.t1 : null; if (own) return own;
-  const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L];
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; if (i === 0 || i === pts.length - 1) return [dx / L, dz / L];
+  const q = pts[i], u = p1[0] - q[0], v = p1[1] - q[1], k = Math.max(.72, Math.abs(u * dx + v * dz) / (Math.hypot(u, v) * L || 1)), p = q[0] - p0[0], r = q[1] - p0[1], k2 = Math.max(.72, Math.abs(p * dx + r * dz) / (Math.hypot(p, r) * L || 1)), m = Math.min(k, k2) || 1; return [dx / L / m, dz / L / m];   // longer on a bend, so the street keeps its width through it
 }
 /* points i..j of a line, keeping its end directions */
 export function cut(pts, i, j) { const o = pts.slice(i, j + 1); o.t0 = tangent(pts, i); o.t1 = tangent(pts, j); return o; }
@@ -584,7 +575,8 @@ export function toGeometry(a) {
   if (!a.i.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(a.c, 3)); g.setIndex(a.i);
   const bands = new Float32Array(a.p.length);
-  for (const [start,end,lanes,cobble,strips,shared] of a.bands || []) {
+  for (const band of a.bands || []) { const [start,end,lanes,cobble,strips,shared] = band;
+    if (band.uv) { for (let i = start, k = 0; i < end; i += 3, k += 2) { bands[i] = band.uv[k]; bands[i + 1] = -.02 - Math.max(0, band.uv[k + 1] - .1); bands[i + 2] = cobble; } continue; }   // the corner of a crossing: metres along its street, metres from its kerb
     for (let i=start;i<end;i+=3) {
       if(strips>0) bands[i]=(Math.floor((i-start)*strips/(end-start))+((i-start)%6?1:0))/strips-.5;
       bands[i+1]=lanes; bands[i+2]=cobble;

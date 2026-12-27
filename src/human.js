@@ -896,7 +896,7 @@ export async function createHuman(c){
       U.uLine.value.set(ln[0]+(fx.lineH||0)*.18,ln[1],ln[2],ln[3]);U.uLine2.value.set(ln[4],-.28-.5*Math.max(s?.sb||0,fx.sideburn||0));
       const cardPart=isGroom(hair.style)&&(PL.tier==='Low'||hair.render==='cards')?(S.seed%2?1:-1):(s?.partSide||1);
       U.uPart.value.set(cardPart*(fx.part??(s?.part>=.9?.55:s?.part>=.3?.18:0)),s?.special==='mohawk'?-1:s?.flow==='side'&&!s?.special&&s.top>4?1:0);
-      if(fade&&fade[0]<2.5&&!row){const f=clamp((fade[0]-.1)/1.7,0,1);U.uFade.value.set(fade[1]-.6-(s.lift>5?.1:0),fade[1]+(s.lift>5?.1:.6),.5*f*f*(3-2*f));}else U.uFade.value.set(0,1,1);
+      if(fade&&fade[0]<2.5&&!row){const f=clamp((fade[0]-.1)/1.7,0,1);U.uFade.value.set(fade[1]-.6-(s.lift>5?.1:0),fade[1]+(s.lift>5?.1:.6),Math.max(.3,.62*f*f*(3-2*f)));}else U.uFade.value.set(0,1,1);
       U.uScalp.value=row?.30:1;U.uScalpCol.value.set(hair.root||(hair.color&&hair.color!=='#ffffff'?hair.color:'#3b2417')).multiplyScalar(PL.scalpK);
     }
     if(PL.on){U.uDet.value=PL.tex[N];U.uTexN.value=N;U.uSp.value=N/(TILE_M*1000/PORE_SPACING_MM);U.uDetail.value=1;U.uSss.value=1;skin.roughness=.56;skin.sheen=.14;skin.clearcoat=.1;skin.clearcoatRoughness=.36;skinPaint();
