@@ -434,8 +434,20 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [323-vlei-veld-guest-court](packs/323-vlei-veld-guest-court.zip) | Regional affordable guest accommodation, visitor arrival and courtyard art | 18 |
 | [324-city-deck-parking](packs/324-city-deck-parking.zip) | Original public parking architecture, modular vehicle bays and pedestrian arrival visual studies | 18 |
 | [325-travel-stops](packs/325-travel-stops.zip) | Regional roadside travel stop, convenience food and public forecourt visual art | 17 |
+| [326-ubuntu-square-part01](packs/326-ubuntu-square-part01.zip) | Original fictional shopping centre, retail concourse and detailed public shopfronts | 3 |
+| [326-ubuntu-square-part02](packs/326-ubuntu-square-part02.zip) | Original fictional shopping centre, retail concourse and detailed public shopfronts | 6 |
+| [326-ubuntu-square-part03](packs/326-ubuntu-square-part03.zip) | Original fictional shopping centre, retail concourse and detailed public shopfronts | 8 |
+| [327-parkline-surface-parking](packs/327-parkline-surface-parking.zip) | Open parking lot, street bays and roof parking visual modules | 18 |
+| [328-soweto-old-new-homes](packs/328-soweto-old-new-homes.zip) | Soweto old and new homes, house interiors, roof variants and street studies | 14 |
+| [329-sheet-and-stoep](packs/329-sheet-and-stoep.zip) | Mixed-material corrugated residential homes, lived-in interiors and ordinary yards | 16 |
+| [330-pavement-days](packs/330-pavement-days.zip) | South African street clutter, litter, worn packaging and pavement composition | 26 |
+| [331-daily-maybe](packs/331-daily-maybe.zip) | Original tabloid headline boards, fictional satirical adverts and newsagent scenes | 27 |
+| [332-rooflines](packs/332-rooflines.zip) | Cape heritage rooflines and Johannesburg domestic rooftop fixtures and visual studies | 17 |
+| [333-dot-club-target-arcade](packs/333-dot-club-target-arcade.zip) | Fictional recreational target-sport storefront and public arcade-themed interior art | 14 |
+| [334-shop-talk-part01](packs/334-shop-talk-part01.zip) | Original fictional everyday service company branding with furnished public shop interiors | 15 |
+| [334-shop-talk-part02](packs/334-shop-talk-part02.zip) | Original fictional everyday service company branding with furnished public shop interiors | 3 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9542 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9709 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -558,3 +570,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Regional Housing Wave 41](references/SA-MZANZI-REGIONAL-HOUSING-WAVE41.md) ([model index](references/SA-WAVE41-REGIONAL-HOUSING-INDEX.csv)): 105 unique original editable static game-art candidates across Cape Flats, Yeoville, Chatsworth, Orlando, Karoo/Northern Cape and Eastern Cape coastal housing scenes. Art only; runtime integration untested.
 
 [MZANZI Hospitality and Mobility Wave 42](references/SA-MZANZI-HOSPITALITY-AND-MOBILITY-WAVE42.md) ([model index](references/SA-WAVE42-HOSPITALITY-AND-MOBILITY-INDEX.csv)): 106 unique original editable static candidates for three coastal/metro lodging families, regional affordable accommodation, public parking and roadside travel stops. Art only; runtime integration untested.
+
+[MZANZI Street Life Wave 43](references/SA-MZANZI-STREET-LIFE-WAVE43.md) ([model index](references/SA-WAVE43-STREET-LIFE-INDEX.csv)): 167 unique original editable static candidates for shopping, parking, housing, rooftop, signage, street details and fictional recreation. Art only; runtime integration untested.
