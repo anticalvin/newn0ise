@@ -1,3 +1,4 @@
+import {gameStorage} from './game-storage.js';
 // Photo walk for Core: an overlay on Core's own renderer. Pick a lens and a frame, walk the coast, press the shutter.
 // A shot counts for a subject on the list when that subject is inside the frame, near enough and not behind a hill. The roll keeps the last 12 shots on this device only.
 import { inFront } from './depth.js';
@@ -10,7 +11,7 @@ const el = (t, c, h) => { const e = document.createElement(t); if (c) e.classNam
 
 export function createPhotoWalk(app) {
   let root = null, on = false, lens = 35, frame = 3 / 2, saved = null, timer = null, done = new Set(), roll = [];
-  try { roll = JSON.parse(localStorage.getItem(ROLL) || '[]'); } catch (e) { roll = []; }
+  try { roll = JSON.parse(gameStorage.getItem(ROLL) || '[]'); } catch (e) { roll = []; }
 
   // what can be photographed: real things in the scene, found when the walk starts
   const subjects = () => {
@@ -50,7 +51,7 @@ export function createPhotoWalk(app) {
     out.width = Math.round(fw * k); out.height = Math.round(fh * k); out.getContext('2d').drawImage(cv, Math.max(0, sx), Math.max(0, sy), Math.min(cv.width, fw), Math.min(cv.height, fh), 0, 0, out.width, out.height);
     const url = out.toDataURL('image/jpeg', .86), hit = [];
     for (const s of list) { if (done.has(s.id)) continue; const pts = s.pts(), c = app.camera.position; if (pts.some(p => Math.hypot(p[0] - c.x, p[2] - c.z) < s.far && inFrame(p, r) && !occluded(p))) { done.add(s.id); hit.push(s.label); } }
-    roll.unshift({ t: Date.now(), lens, ratio: +frame.toFixed(3), img: url, hit }); roll = roll.slice(0, 12); try { localStorage.setItem(ROLL, JSON.stringify(roll)); } catch (e) { roll = roll.slice(0, 4); try { localStorage.setItem(ROLL, JSON.stringify(roll)); } catch (e2) { /* storage full */ } }
+    roll.unshift({ t: Date.now(), lens, ratio: +frame.toFixed(3), img: url, hit }); roll = roll.slice(0, 12); try { gameStorage.setItem(ROLL, JSON.stringify(roll)); } catch (e) { roll = roll.slice(0, 4); try { gameStorage.setItem(ROLL, JSON.stringify(roll)); } catch (e2) { /* storage full */ } }
     const flash = root.querySelector('.pw-flash'); flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 120);
     app.ui.say(hit.length ? 'Got ' + hit.join(' and ') + '.' : 'Saved. Nothing on the list in this frame.', 3200); paintList(); if (done.size === list.length) app.ui.say('Shot list complete. Open the roll to save your pictures.', 7000);
   }

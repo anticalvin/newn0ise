@@ -1,4 +1,5 @@
-/* Mzanzi private lobby preview — deliberately no shared game simulation.
+import {beginPresence,releaseBuild,validateMember,coreBundleTag} from './mzanzi-online-session.js';
+/* Private MZANZI lobby and opt-in shared outdoor presence beta.
  * Backend is the only membership authority; the browser never grants access.
  * Names and character selections are untrusted and rendered as text only.
  */
@@ -36,7 +37,7 @@ export function createLobbyApi(client) {
     try { response = await client.rpc(method, params); } catch (_) { throw Error('Online connection interrupted. Try again.'); }
     if (!response || response.error) {
       // Raw PostgreSQL errors may include backend internals; use user-facing messages.
-      if (response?.error?.code === '42501' || response?.error?.code === 'PGRST301') throw Error('You can no longer access this lobby. Sign in or request a new invite.');
+      if (response?.error?.code === '42501' || response?.error?.code === 'PGRST301') { const e=Error('You can no longer access this lobby. Sign in or request a new invite.');e.code=response.error.code;throw e; }
       throw Error('Could not complete that request. Check your invitation or try again.');
     }
     return response.data;
@@ -82,7 +83,8 @@ async function openLobby(selection,deps) {
     await auth.openAccountDialog({mode:'signin'});
     if (!(await auth.getAccountSession())) return;
   }
-  const api = deps.api || createLobbyApi(await auth.getSupabaseClient());
+  const client=deps.client||(!deps.api?await auth.getSupabaseClient():null);
+  const api = deps.api || createLobbyApi(client);
   const user = (await auth.getAccountSession())?.user;
   if (!user) return;
   const selected = lobbyCharacter(selection); // validate before displaying or mutating anything.
@@ -91,7 +93,7 @@ async function openLobby(selection,deps) {
   dlg.setAttribute('aria-label','Mzanzi Online private lobby');
   dlg.style.cssText='box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:#f5f1e9;background:#181818;border:1px solid #4b4743;border-radius:15px;padding:24px;box-shadow:0 18px 80px #000b;font:16px/1.5 system-ui,sans-serif;';
   const heading = element(doc,'h2','MZANZI / ONLINE'); heading.style.margin='0';
-  const intro = element(doc,'p','Private lobby preview. Invite friends and see who has joined. Shared in-world play is not available yet.');
+  const intro = element(doc,'p','Private Online beta. Host launches first; friends then join the same city. Shared movement outdoors on foot. Missions, combat, money and saves remain local.');
   intro.style.color=palette.muted;
   const status = element(doc,'p','',{role:'status'}); status.setAttribute('aria-live','polite');
   const content = element(doc,'section'); content.style.cssText='display:grid;gap:10px;';
@@ -99,7 +101,7 @@ async function openLobby(selection,deps) {
   footer.style.marginTop='18px';
   dlg.append(heading,intro,status,content,footer);
   doc.body.append(dlg);
-  let id, timer, inFlight=false, closed=false, unsub, pending=false, lastRender;
+  let id, timer, inFlight=false, closed=false, unsub, pending=false, lastRender, currentLobby;
   const setStatus = (text) => { status.textContent = text; status.style.color=palette.accent; };
   const stop = () => { if (timer) clearInterval(timer); timer=null; };
   async function close() {
@@ -117,6 +119,7 @@ async function openLobby(selection,deps) {
   if (auth.onAccountChange) unsub=auth.onAccountChange(accountChanged);
   function render(lobby) {
     if (!lobby || lobby.id !== id || !Array.isArray(lobby.members)) throw Error('Lobby unavailable. Ask the host for another invitation.');
+    currentLobby=lobby;
     const signature=JSON.stringify([lobby.city,lobby.invite_code,lobby.members.map(m=>[m.user_id,m.display_name]),lobby.host_id]);
     if(signature===lastRender)return;
     lastRender=signature;
@@ -141,12 +144,35 @@ async function openLobby(selection,deps) {
       list.append(item);
     }
     content.append(list);
+    if(deps.onLaunch){
+      const host=lobby.host_id===user.id;
+      const launch=makeButton(doc,host?'Launch game':'Join game',()=>void launchWorld());
+      launch.style.cssText+='background:#dfb277;color:#201a13;border-color:#dfb277;text-align:center;';
+      launch.disabled=pending;
+      content.append(launch,element(doc,'p',host?'Your friends can join once you launch.':'Ask your host to launch, then choose Join game.'));
+    }
     footer.textContent='Leave lobby';
   }
+  async function launchWorld(){
+    if(pending||closed||!id||!currentLobby)return;
+    pending=true;footer.disabled=true;for(const b of content.querySelectorAll('button'))b.disabled=true;
+    setStatus('Checking private game…');
+    try{
+      const latest=await api.lobby(id),city=validateMember(latest,id,user.id);
+      const [build,bundle]=await Promise.all([(deps.build||releaseBuild)(),(deps.bundle||coreBundleTag)()]);
+      const seq=await (deps.begin||beginPresence)(client,{id,build});
+      if(closed)return;
+      await deps.onLaunch({id,user:user.id,city,build,bundle,seq});
+      // Do not leave membership on navigation: Core revalidates it on entry.
+      closed=true;stop();if(typeof unsub==='function')unsub();else unsub?.unsubscribe?.();
+      dlg.close();dlg.remove();if(activeDialog===dlg)activeDialog=null;
+    }catch(e){if(!closed)setStatus(e.message||'Could not launch the private game.');}
+    finally{pending=false;footer.disabled=false;for(const b of content.querySelectorAll('button'))b.disabled=false;}
+  }
   async function refresh() {
-    if (!id || inFlight || closed) return;
+    if (!id || inFlight || closed || pending&&currentLobby) return;
     inFlight=true;
-    try { await api.heartbeat(id); const current=await api.lobby(id); if (!closed) { render(current); setStatus('Lobby connected.'); } }
+    try { await api.heartbeat(id); const current=await api.lobby(id); if (!closed && !(pending&&currentLobby)) { render(current); setStatus('Lobby connected.'); } }
     catch(e) { if (!closed) setStatus(e.message); }
     finally { inFlight=false; }
   }

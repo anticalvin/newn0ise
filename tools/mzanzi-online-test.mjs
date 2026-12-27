@@ -70,3 +70,17 @@ test('online dialog requests sign-in, joins/loads private members, and leaves',a
  await tick();
  assert.equal(doc.body.children.length,0); assert.equal(unsub,1); assert.deepEqual(calls.at(-1),['leave']);
 });
+test('joined member sees Join game, cannot enter until host pins and uses server city, without leaving membership',async()=>{
+ const doc=fakeDocument(),guest='12345678-1234-1234-1234-123456789aba',host='12345678-1234-1234-1234-123456789abb';
+ const session={user:{id:guest}},calls=[];let started=false,ticket;
+ const auth={getAccountSession:async()=>session,onAccountChange:()=>()=>{}};
+ const api={join:async()=>({id}),heartbeat:async()=>{},lobby:async()=>({id,city:'durban',host_id:host,members:[{user_id:guest,display_name:'Guest'},{user_id:host,display_name:'Host'}]}),leave:async()=>calls.push('leave')};
+ const modal=await openMzanziOnline(pick,{document:doc,auth,api,build:async()=> '0123456789',bundle:async()=> '01234567',
+    begin:async()=>{if(!started)throw Error('Host must launch the game first');return 123;},onLaunch:async value=>{ticket=value;}});
+ modal.querySelectorAll('input')[0].value='aabb1234';modal.querySelectorAll('button').find(b=>b.textContent==='Join a friend').trigger('click');await tick();await tick();
+ const btn=modal.querySelectorAll('button').find(b=>b.textContent==='Join game');assert.ok(btn);btn.trigger('click');await tick();await tick();
+ assert.equal(ticket,undefined);assert.equal(modal.open,true);
+ started=true;btn.trigger('click');await tick();await tick();
+ assert.deepEqual(ticket,{id,user:guest,city:'durban',build:'0123456789',bundle:'01234567',seq:123});
+ assert.equal(doc.body.children.length,0);assert.deepEqual(calls,[]);
+});

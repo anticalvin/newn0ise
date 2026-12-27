@@ -440,7 +440,7 @@ export class GeoWorld {
     const order = CLASS_ORDER, next = id || order[(order.indexOf(this.car.clsId) + 1) % order.length];
     if (!this.car.setClass(next)) return false; this.say(this.car.cls.name + ' · ' + this.car.cls.drive.toUpperCase() + ' · ' + Math.round(this.car.cls.mass) + ' kg', 3500); return true;
   }
-  close() { if (!this.active) return { ok: true, msg: 'Not in the world' }; this.leave(); this.a.ui.toast('Back on the island'); this.a.ui.brand(); return { ok: true, msg: 'Left the world' }; }
+  close() { if(this.a.online){void this.a.online.leave();return {ok:true,msg:"Leaving private game"};} if (!this.active) return { ok: true, msg: 'Not in the world' }; this.leave(); this.a.ui.toast('Back on the island'); this.a.ui.brand(); return { ok: true, msg: 'Left the world' }; }
 
   /* choose the region for a coordinate (or none: coarse relief), build its frame, place the player and wait for the ground under them */
   /* a spawn must be on dry land: if the requested point is at sea (DEM below ~1 m), walk outward in rings to the nearest point at least 3 m up. Cape Town's own start (Company's Garden) is the fallback inside the Cape Town frame. */
@@ -1205,13 +1205,14 @@ export class GeoWorld {
   }
 
   save() {
+    if(this.a.online)return true;
     if (!this.active || !this.ready) return false;
     const dispatch = this.play.save();
     const d = this.saveEntry();
     return !!d && Storage.save(d.value) && dispatch;
   }
   manualSave() {
-    if (!this.active || !this.ready || this.loading || this.mode !== 'play' || this.god || this.profile || gameProfile()?.mode === 'online')
+    if (this.a.online || !this.active || !this.ready || this.loading || this.mode !== 'play' || this.god || this.profile || gameProfile()?.mode === 'online')
       return { ok: false, msg: 'Local game saving is only available while playing Story or Roam.' };
     try {
       const rows = [this.play.saveEntry(), this.life.saveEntry(), this.saveEntry()];
@@ -1384,11 +1385,13 @@ export class GeoWorld {
     } finally { this.ready = this.active; }
   }
   setMode(m, quiet) {
+    if(this.a.online&&m!=='play')return;
     if (m === 'edit') { this.shell.computer.close(false); this.shell.tv.stand(); this.play.close(); this.play.cancel(); this.tour.stop(); }
     this.mode = m; if (m === 'play') { this.exitGod(); this.boost = 1; }
     this.paintHud(); if (!quiet) this.say(m === 'edit' ? 'Edit mode · G for god view · Tab to go back to Play' : 'Play mode', 3500);
   }
   swapMode() {
+    if(this.a.online)return {ok:false,msg:'Edit is unavailable in the private online preview'};
     if (!this.active) return { ok: false, msg: 'The world is not open' };
     if (this.prompting) return this.answerPrompt(true);
     if (this.mode === 'edit') { this.setMode('play'); return { ok: true, msg: 'Play mode' }; }
@@ -1412,6 +1415,7 @@ export class GeoWorld {
 
   // ---------- God view: fly over the whole country. Streaming pauses when you are too high to see ground detail. ----------
   enterGod() {
+    if(this.a.online)return;
     this.tour.stop();
     this.street();
     if (this.god || !this.active || !this.ready) return; const f = this.driving ? this.car : this.walker, c = this.a.cam;

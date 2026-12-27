@@ -224,6 +224,7 @@ export class Shell {
   }
   saveGame() {
     if (!this.paused) return false;
+    if(this.w.a.online){this.q('.z-save-status').textContent='Private online progress is temporary and never changes your Story/Roam save.';return false;}
     const r = this.w.manualSave();
     const label = r.ok ? r.msg + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : r.msg;
     this.q('.z-save-status').textContent = label;

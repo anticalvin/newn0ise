@@ -1,3 +1,4 @@
+import {gameStorage} from './game-storage.js';
 // The Quay Job (projects/blackwater): a whole heist, from the phone call to the handover. The level supplies the places and people, found by tag so the district can be edited
 // freely; this file supplies what happens. The order is loose on purpose: you may skip the call, walk straight in the front, or fight everybody, and the job follows what you did.
 //   call > go > scout > inside > away > lose > hand > done       failing at any point offers the last checkpoint
@@ -195,11 +196,11 @@ export class QuayJob {
   fail(title, tip) { this.over = 'fail'; this.card(title, tip, [['Try again', () => this.again(this.cp)], ['Start over', () => this.again(null)]]); }
   finish() {
     this.over = 'done'; this.go('done'); this.hasGem = false; const pay = CASE_PAY + this.taken * GEM_PAY, clean = !this.loud && !this.lostThem, time = this.t, best = this.best(), rank = clean && !this.hits ? 'Ghost' : !this.loud ? 'Quiet hands' : this.hits < 4 ? 'Quick exit' : 'Loud and lucky';
-    if (!best || pay > best.pay || pay === best.pay && time < best.time) try { localStorage.setItem(BEST, JSON.stringify({ pay, time, rank })); } catch (e) { /* private mode */ }
+    if (!best || pay > best.pay || pay === best.pay && time < best.time) try { gameStorage.setItem(BEST, JSON.stringify({ pay, time, rank })); } catch (e) { /* private mode */ }
     this.result = { pay, clean, time, rank, taken: this.taken, tries: this.tries || 0 }; this.a.fx.play('pickup', 1); this.a.events.emit('mission.complete', { mission: 'quay-job', note: rank });
     this.card(rank, null, [['Play again', () => this.again(null)], ['Stay in the city', () => this.closeCard()]], [['Paid', money(pay)], ['Time', mmss(time)], ['Extra stones', this.taken + ' of ' + this.loot.length], ['Alarm', this.loud ? 'Raised' : 'Never heard'], ['Hits taken', String(this.hits)], ...(best ? [['Best so far', money(best.pay) + '  ·  ' + mmss(best.time)]] : [])]);
   }
-  best() { try { return JSON.parse(localStorage.getItem(BEST)); } catch (e) { return null; } }
+  best() { try { return JSON.parse(gameStorage.getItem(BEST)); } catch (e) { return null; } }
   again(cp) { const a = this.a; a.quayResume = cp ? { ...cp, tries: (cp.tries || 0) + 1 } : null; this.closeCard(); a.phone.open && a.phone.close(); if (a.driving) { a.driving.driver = null; a.driving = null; } a.lv.end(); a.lv.start(); }
   closeCard() { this.cardEl?.remove(); this.cardEl = null; removeEventListener('keydown', this.onKey, true); this.a.player.frozen = false; }
 

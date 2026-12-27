@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // Peak challenge for every South African place that is not the mapped Table Mountain trail: Robben Island, the country-wide generated ground, and Cape Town away from the mountain.
 // It carries the hike's mechanics (timed ascent with checkpoints, stamina, weather, wildlife, photos, medals, progression, compass HUD) onto a designed guide line to the highest ground
 // near you. Heights come from the same DEM as the terrain; the guide line, checkpoints and wildlife are game design, not survey data. Rules are in peaklogic.js and summitlogic.js.
@@ -14,8 +15,8 @@ export class Ranger {
     this.stamina = new Stamina(); this.weather = new WeatherCycle(7, 'clear'); this.env = this.weather.at(0); this.progress = this.load();
     this.route = null; this.trail = null; this.phase = 'idle'; this.t = 0; this.reached = new Set(); this.dassies = []; this.birds = []; this.markersObjs = []; this.fogMul = 1; this.acc = { hud: 0, env: 0, pos: 0, plan: 0 }; this.keyP = false; this.result = null; this.photosTaken = new Set(); this.regionKey = null;
   }
-  load() { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankPeaks(), ...p } : blankPeaks(); } catch { return blankPeaks(); } }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
+  load() { try { const p = JSON.parse(gameStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankPeaks(), ...p } : blankPeaks(); } catch { return blankPeaks(); } }
+  save() { try { gameStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
   /* the hike module owns the Cape Town mountain; this one owns everywhere else */
   get active() { return !this.w.play?.route && !this.w.summit.active && this.w.ready && (!this.regionKey || this.cityHike) && !this.w.profile; }   // LEVIATHAN has its own activities, no peak-challenge panel
   reset(regionKey) { this.cityHike = false; this.regionKey = regionKey; this.clear(); this.route = null; this.trail = null; this.phase = 'idle'; this.t = 0; this.reached = new Set(); this.result = null; this.stamina = new Stamina(); this.planAt = null; this.acc.plan = 9; }

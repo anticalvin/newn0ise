@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // The life of the streets: shops to buy from or rob, people with work for you, cash vans on the road, the story missions of each city and small towns that tell you where you are.
 // Rules live in quests.js (pure), shops in stalls.js, animals in fauna.js; this file puts them in the world and keeps the save. Screens are drawn by shell.js.
 import { Shooter } from './armed.js';
@@ -58,12 +59,12 @@ export class Life {
     beam.scale.set(1, 46, 1); this.ring = ring; this.beam = beam; this.beacon = new THREE.Group(); this.beacon.add(ring, beam); this.beacon.visible = false; this.group.add(this.beacon);
     this.load(); this.turf = new Turf(this); this.incidents = new Incidents(this); this.nemesis = new Nemesis(this); this.squads = new Squads(this); this.longway = new LongWay(this); this.happens = new Happens(this); this.guards = new Guards(this); this.finds = new Finds(this); this.rides = new Rides(this); this.daily = new Daily(this); this.dens = new Dens(this); this.hideouts = new Hideouts(this); this.mood = new Mood(this); this.work = new Work(this); this.haul = new Haul(this); this.resale = new Resale(this); this.cases = new Cases(this); this.night = new Night(this); this.bank = new Bank(this, new URL('data/world/za/', document.baseURI).href);
   }
-  load() { this.data = { done: {}, towns: {}, cities: {}, me: {}, cases: {} }; try { const d = JSON.parse(localStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
+  load() { this.data = { done: {}, towns: {}, cities: {}, me: {}, cases: {} }; try { const d = JSON.parse(gameStorage.getItem(SAVE)); if (d && typeof d === 'object') for (const k of Object.keys(this.data)) if (d[k] && typeof d[k] === 'object') this.data[k] = d[k]; } catch { /* a broken save starts clean */ } }
   /* everything that happens is said here once, in a word or two: jobs, the phone and how you feel all listen to it */
   get event() { return this.said ?? null; }
   set event(v) { this.said = v; if (!v) { this.heard = []; return; } const h = this.heard ||= []; h.push(v); if (h.length > 24) h.shift(); this.mood?.did(v); }   // a job hears every one, also when two things happen in the same moment
   saveEntry() { return { key: SAVE, value: this.data }; }
-  save() { try { const d=this.saveEntry(); localStorage.setItem(d.key, JSON.stringify(d.value)); return true; } catch { return false; } }
+  save() { try { const d=this.saveEntry(); gameStorage.setItem(d.key, JSON.stringify(d.value)); return true; } catch { return false; } }
   enter() {
     if (this.bound) return; this.bound = true;
     addEventListener('keydown', e => { const kk = e.key.toLowerCase();

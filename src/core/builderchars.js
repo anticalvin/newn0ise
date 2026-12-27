@@ -83,7 +83,7 @@ export class BuilderChars {
     try { this.h = await createHuman({ THREE, base: 'assets/human/', onTex: () => {} }); this.h.setTier && this.h.setTier('low'); } catch (e) { this.failed = String(e.message || e); this.busy = false; return; }
     this.busy = false; await this.buildUser();
   }
-  userLook() { try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
+  userLook() { try { const launch = gameProfile(); if (launch) { if (launch.kind !== 'custom') return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS[launch.kind === 'sienna' ? 'Sienna' : 'Jules'])}; const own=read(sessionStorage,CUSTOM); if (own && !this.h.validateCharacter(own).length) return own.look; if(launch.mode==='online')return {...structuredClone(DEFAULT),...structuredClone(MZANZI_PRESETS.Sienna)}; } const o = JSON.parse(localStorage.getItem('n0.core.character') || 'null'); if (o && !this.h.validateCharacter(o).length) return o.look; } catch (e) { /* none */ } return null; }
   async buildUser() {
     const look = this.userLook(); this.userSent = !!look; const l = this.a.myLook?.(look || makeLook(0, 3)) || look || makeLook(0, 3); try { this.userT = await this.makeTemplate(l, look ? 'you' : 'reference'); this.stats.built++; } catch (e) { this.failed = String(e.message || e); }
     this.userT && this.attach(this.a.player, this.userT, true);

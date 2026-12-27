@@ -1,3 +1,5 @@
+import {useEphemeralGameStorage} from './game-storage.js';
+import {createOnlinePeers} from './online-peers.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
@@ -91,6 +93,21 @@ import { NavService } from './navmesh.js';
 import { ClipLib } from './clipanim.js';
 import { setClipLib } from './character.js';
 const RND = stream('core/main');
+// Fail closed before Core/GameSave/GeoWorld constructors read a solo save.
+const onlineRequested = new URLSearchParams(location.search).get('online') === '1';
+let onlineSession = null, onlinePeers = null;
+if(onlineRequested){
+  useEphemeralGameStorage();
+  try {
+    const mod=await import(new URL('ui/mzanzi-world.js',document.baseURI).href);
+    onlineSession=await mod.authorizeOnlineWorld();
+  } catch(e){
+    try{sessionStorage.removeItem('n0.mzanzi.online.v1');sessionStorage.setItem('n0.mzanzi.online.error.v1',String(e?.message||'Could not open the private game.').slice(0,200));}catch{}
+    location.replace('mzanzi.html');throw Error('Online authorization failed');
+  }
+  document.body.dataset.player='1';
+}
+
 
 const rustReady = initRust();   // starts fetching and compiling the engine wasm now, in parallel with the rest of boot
 const canvas = document.getElementById('c');
@@ -264,7 +281,7 @@ const app = {
   // ---- editing ----
   undo() { const r = core.undo(); ui.toast(r.msg || 'Undo'); ui.updHist(); },
   redo() { const r = core.redo(); ui.toast(r.msg || 'Redo'); ui.updHist(); },
-  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (m === this.mode) return; const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
+  setTool(t) { this.tool = t; if (t !== 'grab' && this.grab) this.grab.release(); }, setMode(m) { if (this.online&&m!=='explore')return; if (m === this.mode) return; const was = this.mode; if (m === 'explore' && this.play) this.play.begin(); this.mode = m; this.session.mode(m); ui.setMode(m); this.grab && this.grab.release(); if (this.lv) { if (m === 'explore') this.lv.start(); else this.lv.end(); }
     if (m === 'edit') { this.rig.tDist = 46; this.rig.tPitch = 0.78; this.cam.target.set(player.pos.x, terrain.hAt(player.pos.x, player.pos.z), player.pos.z); }
     else { this.rig.tDist = 5.2; this.rig.tPitch = 0.28; this.input.endBrush(); } ui.pad(this.padMode); if (this.play && was === 'explore' && m === 'edit') this.play.end(); },
   toggleMode() { if (window.__N0_PLAYER__) return; if (this.geo && this.geo.active) return this.geo.swapMode(); this.setMode(this.mode === 'explore' ? 'edit' : 'explore'); },
@@ -338,7 +355,7 @@ phys.impacts.on(({ a, b, impulse, direction }) => {
 });
 app.session = new Session(app); app.session.input.base(app.mode === 'explore' ? 'play' : 'edit');   // one object owns the running game: input stack, ordered systems, state
 app.envChildren = envChildren; app.shared = shared; app.assets = new Assets(shared); app.entities = new Entities(app); app.dyn = new DynEnts(app); const entities = app.entities; app.entities.register('retail.convenience', retailPrefab);
-const core = new Core(app); app.core = core; const ui = new UI(app); app.ui = ui; const input = new Input(app, canvas); app.input = input;
+app.online = onlineSession; const core = new Core(app); app.core = core; if(onlineSession)core.noSave=true; const ui = new UI(app); app.ui = ui; const input = new Input(app, canvas); app.input = input;
 // modal sheets (start, guide, report, confirm) own input while open: the session watches the DOM instead of every caller pushing and popping
 { const sync = () => app.session.modal(ui.modalOpen()); new MutationObserver(sync).observe(ui.root, { attributes: true, attributeFilter: ['class'], subtree: true }); sync(); app.session.debugOverlay(); }
 core.on(() => ui.updHist());
@@ -437,10 +454,21 @@ app.start = start;
 // Direct links run before the desktop workspace patches app.start.
 const launchScene = window.coreLoading || (fn => fn());
 app.resources = new Registry(); app.prefabs = new PrefabLib(); app.play = new PlaySession(app); app.geoSets = new GeoLib(); app.projects = createProjects(app);
-app.importer = createImporter(app); app.importer.restore(); app.models = createModels(app); app.assetlink = createAssetLink(app);
-{ const q = new URLSearchParams(location.search).get('mcp'); if (q) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
+app.importer = createImporter(app); if(!onlineSession)app.importer.restore(); app.models = createModels(app); app.assetlink = createAssetLink(app);
+{ const q = new URLSearchParams(location.search).get('mcp'); if (q&&!onlineSession) setTimeout(() => connectBridge(app, q.startsWith('ws') ? q : undefined), 800); }
 // Export player: a published HTML sets window.__N0_PLAYER__ ({scene | route, commands}); run it with no editor chrome and no autosave
-if (window.__N0_PLAYER__) {
+if(onlineSession){
+  ui.hideStart();
+  onlineSession.attach(app.geo);
+  onlinePeers=createOnlinePeers(app.geo,onlineSession);
+  onlineSession.onDestroy=()=>onlinePeers?.dispose();
+  launchScene(async()=>{
+    const {lat,lon}=onlineSession.coords;
+    const r=await app.geo.open({lat,lon,region:onlineSession.region,resume:false,mzanziArrival:true});
+    if(!r.ok){await onlineSession.leave();return;}
+    ui.brand();
+  });
+} else if (window.__N0_PLAYER__) {
   const P = window.__N0_PLAYER__; document.body.dataset.player = '1'; app.save.use('player:' + (P.name || 'default')); addEventListener('pagehide', () => app.save.commit()); core.noSave = true; ui.hideStart();
   if (P.project) {
     let opening = false;
@@ -549,7 +577,7 @@ function frame(now) {
   if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => { app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(); app.phone.afterRender(); }, after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys
@@ -606,8 +634,10 @@ requestAnimationFrame(frame);
 { const rs = (new URLSearchParams(location.search).get('rs') || '').split(','); if (rs.includes('render')) initGpu().then(() => import('./rsrender.js')).then(m => m.RsRender.start(app, rust)).then(r => { app.rs = r; }).catch(e => { app.rsError = String(e?.message || e); console.warn('rs=render unavailable, staying on three.js:', app.rsError); }); }
 if (!window.__N0_PLAYER__) initGpu();   // WebGPU module loads in the background; erosion falls back to the CPU kernel until it is ready
 window.n0 = { rust, mods: { THREE, GLTFExporter, GLTFLoader }, app, core, geo: app.geo, telemetry: () => tele.read(), run: l => core.run(l), exec: c => core.exec(c), get fps() { return app.fps; }, get pr() { return app.pr; } };
-mountWorkspace(window.n0);
-mountDirect(window.n0);
-app.files = createFiles(app); mountXmb(window.n0); app.files.boot();   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
+if(!onlineSession){
+  mountWorkspace(window.n0);
+  mountDirect(window.n0);
+  app.files = createFiles(app); mountXmb(window.n0); app.files.boot();
+}   // the XMB shell replaces the old start sheet; files.js is the file system (open, save, drop, recover)
 window.Core = { exec: c => core.exec(c), describe: () => core.exec({ cmd: 'describe' }), state: () => core.exec({ cmd: 'state' }) };
 startup?.ready();

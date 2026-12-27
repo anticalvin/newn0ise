@@ -1,3 +1,4 @@
+import {isEphemeralGame} from './game-storage.js';
 import { SURFACES } from './levelsurface.js';
 import { setBoard } from './soma/board.js';
 // SceneDocument + command boundary. EVERY mutation (UI, gamepad, console, agent) goes through exec(), which validates input, applies it
@@ -675,12 +676,12 @@ export class Core {
   }
   // Autosave goes to localStorage when it fits and to IndexedDB (no 5 MB limit) when it does not. Failures are shown, not swallowed.
   async autosave() {
-    if (this.noSave || this.backdrop) return; const doc = await this.serialize(), ui = this.a.ui; let s;
+    if (isEphemeralGame() || this.noSave || this.backdrop) return; const doc = await this.serialize(), ui = this.a.ui; let s;
     try { s = JSON.stringify(doc); } catch (e) { ui && ui.toast('Autosave failed: the scene could not be written (' + e.message + ').'); return; }
     try { localStorage.setItem(KEY, s); try { localStorage.removeItem(KEY + '.idb'); } catch (e) { /* ignore */ } ui && ui.saved(); return; } catch (e) { /* too big for localStorage: fall through to IndexedDB */ }
     try { await putAutosave(doc); try { localStorage.removeItem(KEY); localStorage.setItem(KEY + '.idb', '1'); } catch (e) { /* the flag is best effort */ } ui && ui.saved(); }
     catch (e) { if (!this.saveWarned) { this.saveWarned = true; ui && ui.toast('Autosave failed: ' + (e.message || e) + ' Export the scene to keep your work.'); } }
   }
-  hasSave() { try { return !!(localStorage.getItem(KEY) || localStorage.getItem(KEY + '.idb') || localStorage.getItem(OLD_KEY)); } catch (e) { return false; } }
-  async restore() { try { let s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY), doc = null; if (s) doc = JSON.parse(s); else if (localStorage.getItem(KEY + '.idb')) doc = await getAutosave(); if (!doc) return false; await this.load(doc); return true; } catch (e) { return false; } }
+  hasSave() { if(isEphemeralGame())return false; try { return !!(localStorage.getItem(KEY) || localStorage.getItem(KEY + '.idb') || localStorage.getItem(OLD_KEY)); } catch (e) { return false; } }
+  async restore() { if(isEphemeralGame())return false; try { let s = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY), doc = null; if (s) doc = JSON.parse(s); else if (localStorage.getItem(KEY + '.idb')) doc = await getAutosave(); if (!doc) return false; await this.load(doc); return true; } catch (e) { return false; } }
 }
