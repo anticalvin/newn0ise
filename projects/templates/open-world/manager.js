@@ -1,7 +1,9 @@
 import { FILM } from '../../../src/core/filmtone.js';
 import { dub } from './invented.js';
 import { meltIntoSky } from '../../../src/core/glsl.js';
-import { CAST } from './looks.js';
+import { CAST as EVERYBODY } from './looks.js';
+// a phone keeps four of the eight styled people: each one is a body and its textures in memory
+const CAST = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? EVERYBODY.filter(p => !p.styled || ['corner', 'market', 'southside', 'protea'].includes(p.styled)) : EVERYBODY;
 import { provinceOf } from './daily-rules.js';
 import { plates } from '../../../src/core/plates.js';
 import { topAt } from './parkour.js';

@@ -1,6 +1,10 @@
 import {PRINTS} from './prints.js';
 import {separate,RETIRED} from './separates.js';
 import {bakeCloth} from './clothbake.js';
+import {BLOCKS} from './clothshade.js';
+import {EXTRAS} from './extras.js';
+import {ART} from './art.js';
+import {STYLED} from './styled.js';
 import {CHAINS,LENGTHS,PENDANTS} from './chain.js';
 import {createCinema,createSets} from './cinema.js';
 import {draftStore,editable} from './character-draft.js';
@@ -197,7 +201,7 @@ function sw(p,label,cols,get,set){const r=el('div','row sw');r.append(el('span',
 function chips(p,label,list,get,set){const r=el('div','row sw');r.append(el('span','',label));const w=el('div','chips');list.forEach(n=>{const b=el('button','chip',n);b.type='button';b.setAttribute('aria-pressed',String(get()===n));b.addEventListener('click',()=>{touch();set(n);w.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));save();bump();});w.appendChild(b);});r.appendChild(w);p.appendChild(r);}
 const head=(p,t)=>p.appendChild(el('h3','',t));
 function tiles(p,label,items,get,set){const r=el('div','row sw');r.append(el('span','',label));const w=el('div','tiles'+(items.length>6?' wrap':''));
-  items.forEach(it=>{const b=el('button','tile');b.type='button';b.title=it.label;b.setAttribute('aria-label',it.label);b.setAttribute('aria-pressed',String(get()===it.id));
+  items.forEach(it=>{const b=el('button','tile'),on=get(it.id);b.type='button';b.title=it.label;b.setAttribute('aria-label',it.label);b.setAttribute('aria-pressed',String(on===true||on===it.id));
     if(it.thumb){b.dataset.asset=it.id;const im=el('img');im.src=it.thumb;im.alt='';im.loading='lazy';b.appendChild(im);}
     else if(it.svg){const i=el('b','ic');i.innerHTML=it.svg;b.appendChild(i);}
     else if(it.bg){const i=el('b','sw');i.style.background=it.bg;b.appendChild(i);}
@@ -263,7 +267,7 @@ const libItems=(kind,filter)=>H.lib[kind].filter(x=>!filter||filter(x.id)).map(x
 
 const none={id:'none',label:'None',svg:ICONS.none};
 /* ---- outfit presets, shuffle and share codes. Every piece is plain JSON in the look, so a whole outfit is a small code. ---- */
-const OUTFIT_KEYS=['suit','top','bottom','outer','gloves','shoes','head','glasses','mat'];
+const OUTFIT_KEYS=['suit','top','bottom','outer','gloves','shoes','head','glasses','mat','extras','chains','decal'];
 const OUTFIT_PRESETS={
   Street:{top:{style:'tee',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'bomber',color:'#0f766e'},shoes:{style:'shoes05',color:'#f2efe8'}},
   Smart:{top:{style:'polo',color:'#f2efe8'},bottom:{style:'trousers',color:'#111111'},outer:{style:'jacket',color:'#334155'},shoes:{style:'shoes01',color:'#111111'}},
@@ -279,23 +283,55 @@ function dress(base,r=Math.random){const pick=a=>a[Math.floor(r()*a.length)],w=i
   if(r()<.15){const none={style:'none',color:'#ffffff'},whole=H.lib.clothes.map(x=>x.id).filter(id=>SUITS(id)&&!other.test(id)&&!/cyborg|swim/.test(id));if(whole.length)return {suit:w(pick(whole)),top:none,bottom:none};}
   const on=slot=>H.lib.clothes.filter(x=>x.slot===slot&&!RETIRED.has(x.id)&&!other.test(x.id)&&!/emt|swim/.test(x.id)).map(x=>x.id),tops=on('top'),lows=on('bottom'),top=pick(tops),suit=/^cut_jacket_(?!field)/.test(top)&&H.lib.clothes.find(x=>x.slot==='bottom'&&x.from===separate(top).from);
   return {top:w(top),bottom:w(suit&&r()<.7?suit.id:pick(lows))};}
-async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'||k==='gloves'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
+async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;if(k==='extras'||k==='chains'||k==='decal'){if(k in o)S[k]=structuredClone(o[k]);else if(o.fresh)S[k]=k==='decal'?null:[];continue;}S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'||k==='gloves'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
   for(const k of ['top','bottom','outer']){const n=S[k]&&nearestReal(k,S[k].style,S.base);if(n)S[k]={...S[k],style:n};} /* presets and old codes name basic cuts: wear the nearest real garment */
-  if(o.mat){S.mat=structuredClone(o.mat);for(const m of Object.values(S.mat))if(m&&m.pat)delete m.pat;}
+  if(o.mat||o.fresh){S.mat=structuredClone(o.mat||{});for(const m of Object.values(S.mat))if(m&&m.pat)delete m.pat;}
   await H.outfit();save();bump();show(3,true);}
 function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],shoes=H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x)),o={};
   {const real=sl=>H.lib.clothes.filter(x=>x.slot===sl).map(x=>x.id);Object.assign(o,dress(H.S.base,r));if(r()<.4&&!/^cut_jacket/.test(o.top.style))o.outer={style:pick(real('outer')),color:'#ffffff'};}
-  o.shoes={style:pick(shoes),color:pick(PAL)};if(r()<.25)o.glasses={style:pick(['sunglasses','round','visor']),color:'#111111'};if(r()<.15)o.head={style:pick(['fedora01','fedora_cocked']),color:pick(PAL)};return applyOutfit(o);}
+  o.shoes={style:pick(shoes),color:pick(PAL)};
+  /* things to wear with it: each kind now and then, never two of a kind */
+  {const X=o.extras=[],add=(p,...ids)=>{if(r()<p){const id=pick(ids),d=EXTRAS[id];X.push({id,...(d.c&&r()<.6&&d.kind!=='eyes'?{color:pick(PAL)}:{}),...(d.metal?{metal:pick(['gold','gold','silver','rose','black'])}:{}),...(d.sided?{side:d.kind==='watch'?'L':'R'}:{})});}},smart=/^cut_jacket/.test((o.top||{}).style||'');
+    if(!smart)add(.34,'cap','snapback','bucket','bandana','sweatband');add(.4,'aviator','round','square','shield','oval','clear');add(.5,'watch','goldwatch','strapwatch','sportwatch');add(.45,'cuban','tennis','bangles','beads','wristband');add(.4,'bands','signet','stone');if(!smart)add(.22,'sling','crossbody');if(r()<.14&&!X.some(e=>EXTRAS[e.id].kind==='hat'))X.push({id:'headphones'});
+    o.chains=r()<.45?[{style:pick(Object.keys(CHAINS)),length:pick(['short','mid','long']),metal:pick(['gold','silver','rose']),pendant:pick(Object.keys(PENDANTS)),over:false}]:[];
+    const plain=/^(cut_tee|elvs_male_tank|.*(tank|t-shirt|tee))/.test((o.top||{}).style||''),m=o.mat={};o.decal=null;if(plain){const q=r();if(q<.3)o.decal={slot:'top',art:pick(Object.keys(ART)),x:.5,y:.5,scale:1.15,rot:0,opacity:1};else if(q<.6)m.top={print:pick(Object.keys(PRINTS).filter(k=>k!=='none'))};else if(q<.8)m.top={block:{mode:pick(['sleeves','raglan','band','lower','side']),color:pick(PAL)}};if(q<.8&&o.top.color==='#ffffff')o.top={...o.top,color:pick(PAL)};}
+    if(!smart&&o.bottom&&!/jean|skirt|short/.test(o.bottom.style)&&r()<.2)m.bottom={block:{mode:'side',color:pick(PAL)}};}
+  return applyOutfit(o);}
 const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
-const outfitCode=()=>{const o={};for(const k of OUTFIT_KEYS)o[k]=structuredClone(H.S[k]);return 'n0fit1.'+b64(o);};
+const outfitCode=()=>{const o={fresh:1};for(const k of OUTFIT_KEYS)o[k]=structuredClone(H.S[k]);if(o.decal&&o.decal.img)delete o.decal;return 'n0fit1.'+b64(o);};
 async function applyCode(t){t=String(t||'').trim();const m=/n0fit1\.([A-Za-z0-9_-]+)/.exec(t);if(!m)throw new Error('That is not an outfit code. Copy one from Share outfit.');const o=unb64(m[1]);if(typeof o!=='object'||!o)throw new Error('The outfit code is damaged.');await applyOutfit(o);}
 function outfitTools(p){
-  tiles(p,'Presets',Object.keys(OUTFIT_PRESETS).map(n=>({id:n,label:n,svg:ICONS[(OUTFIT_PRESETS[n].top||OUTFIT_PRESETS[n].outer||{}).style]||ICONS.tee})),()=>'',n=>applyOutfit(OUTFIT_PRESETS[n]));
+  for(const g of [...new Set(Object.values(STYLED).map(x=>x.group))])tiles(p,g,Object.keys(STYLED).filter(k=>STYLED[k].group===g).map(k=>({id:k,label:STYLED[k].label,thumb:'assets/human/o/'+k+'.webp'})),()=>'',k=>applyOutfit({...STYLED[k].look,fresh:1}).then(()=>toast(STYLED[k].label+'. Change any piece you like.',1800)));
+  tiles(p,'Basics',Object.keys(OUTFIT_PRESETS).map(n=>({id:n,label:n,svg:ICONS[(OUTFIT_PRESETS[n].top||OUTFIT_PRESETS[n].outer||{}).style]||ICONS.tee})),()=>'',n=>applyOutfit(OUTFIT_PRESETS[n]));
   const r=el('div','row');const sh=el('button','chip','Shuffle outfit');sh.type='button';sh.addEventListener('click',()=>shuffleOutfit());
   const cp=el('button','chip','Share outfit');cp.type='button';cp.addEventListener('click',async()=>{const c=outfitCode();try{await navigator.clipboard.writeText(c);toast('Outfit code copied. Paste it below on any look.',2800);}catch(e){window.prompt('Copy this outfit code',c);}});
   r.append(sh,cp);p.appendChild(r);
   const r2=el('div','row');const inp=el('input','num');inp.type='text';inp.placeholder='Paste outfit code';inp.setAttribute('aria-label','Outfit code');inp.style.flex='1';const ap=el('button','chip','Apply');ap.type='button';
   ap.addEventListener('click',async()=>{try{await applyCode(inp.value);toast('Outfit applied.',1800);}catch(e){toast(e.message||String(e),4200);}});r2.append(inp,ap);p.appendChild(r2);}
+/* accessories: one of a kind at a time (two bracelets and rings may be worn, one on each side) */
+const METAL_NAMES={gold:'Gold',silver:'Silver',rose:'Rose gold',black:'Black steel',titanium:'Titanium',bronze:'Bronze'},EXTRA_COL=['#15171a','#f2efe8','#1d2a44','#7d2f2a','#a3202e','#d9a72e','#2f5c44','#5a3a22','#c8b48a','#3d5270','#b86f8a','#c8641c'],LENS_COL=['#101113','#3a2b18','#b5561c','#1f4e6e','#4a1f2b','#2f5c44','#8a8f96','#c08a2a'];
+let editing=null;
+function extrasPanel(p,groups){const L=()=>H.S.extras||(H.S.extras=[]),put=()=>{H.applyMaterials();save();bump();show(tab,true);},kind=e=>EXTRAS[e.id].kind;
+  for(const g of groups)tiles(p,g,Object.keys(EXTRAS).filter(k=>EXTRAS[k].group===g).map(k=>({id:k,label:EXTRAS[k].label,thumb:'assets/human/x/'+k+'.webp'})),id=>L().some(e=>e.id===id),id=>{touch();const d=EXTRAS[id],i=L().findIndex(e=>e.id===id);if(i>=0){L().splice(i,1);put();return;}
+      H.S.extras=L().filter(e=>EXTRAS[e.id]&&(kind(e)!==d.kind||d.kind==='bracelet'&&L().filter(q=>kind(q)==='bracelet').length<2));const e={id};if(d.metal)e.metal=d.metal;if(d.sided)e.side=d.kind==='watch'?'L':d.kind==='bracelet'&&L().some(q=>kind(q)==='bracelet'&&(q.side||'R')==='R')?'L':'R';if(e.side==='L'&&d.kind==='bracelet'&&L().some(q=>kind(q)==='watch'))e.stack=1;L().push(e);editing=id;
+      let re=false;if(d.kind==='hat'&&H.S.head&&H.S.head.style!=='none'){H.S.head.style='none';re=true;}if(d.kind==='eyes'&&H.S.glasses&&H.S.glasses.style!=='none'){H.S.glasses.style='none';re=true;}if(re)refit().then(()=>show(tab,true));else put();});
+  const worn=L().filter(e=>EXTRAS[e.id]&&groups.includes(EXTRAS[e.id].group));if(!worn.length)return;const names=worn.map(e=>EXTRAS[e.id].label);let e=worn.find(q=>q.id===editing)||worn[worn.length-1];
+  chips(p,'Adjust',names,()=>EXTRAS[e.id].label,n=>{editing=worn[names.indexOf(n)].id;show(tab,true);});const d=EXTRAS[e.id];
+  if(d.c)sw(p,d.kind==='eyes'?'Lens':d.kind==='watch'&&!/strap|sport/.test(e.id)?'Dial':'Colour',d.kind==='eyes'?LENS_COL:EXTRA_COL,()=>e.color||d.c,c=>{e.color=c;H.applyMaterials();});
+  if(d.metal)chips(p,'Metal',Object.values(METAL_NAMES),()=>METAL_NAMES[e.metal||d.metal],v=>{touch();e.metal=Object.keys(METAL_NAMES).find(k=>METAL_NAMES[k]===v);H.applyMaterials();});
+  if(d.kind==='hat')chips(p,'Pattern',Object.values(PRINTS).map(x=>x.label),()=>(PRINTS[e.print||d.print]||PRINTS.none).label,v=>{touch();const k=Object.keys(PRINTS).find(q=>PRINTS[q].label===v);e.print=k;H.applyMaterials();});
+  if(d.sided)chips(p,'Worn on',['Left','Right'],()=>(e.side||(d.kind==='watch'?'L':'R'))==='L'?'Left':'Right',v=>{touch();e.side=v==='Left'?'L':'R';H.applyMaterials();});
+  if(d.sided||d.kind==='eyes')slider(p,'Size',()=>e.size||1,v=>{e.size=v;H.applyMaterials();bump();},.8,1.35,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});}
+/* studs, rings and hoops: the sites are real places on this face (jewel.js) */
+const PIERCE={lobe:['Ear lobe',1],helix:['Upper ear',1],tragus:['Tragus',1],nostril:['Nostril',1],septum:['Septum',0],brow:['Brow',1],lip:['Lip',1],labret:['Below lip',0]};
+function piercingPanel(p){const L=()=>H.S.piercings||(H.S.piercings=[]),put=()=>{H.applyMaterials();save();bump();show(tab,true);},SI=['Both','Left','Right'];
+  chips(p,'Add',Object.values(PIERCE).map(x=>x[0]),()=>'',n=>{const id=Object.keys(PIERCE).find(k=>PIERCE[k][0]===n);if(L().length>=16)return;const base={id,style:['lobe','septum'].includes(id)?'hoop':'stud',metal:'gold',size:1};if(PIERCE[id][1])for(const side of ['L','R']){if(['nostril','brow','lip'].includes(id)&&side==='R')continue;L().push({...base,side});}else L().push(base);put();});
+  const G=[...new Set(L().map(q=>q.id))].filter(k=>PIERCE[k]);for(const id of G){const Q=L().filter(q=>q.id===id),a=Q[0],each=(k,v)=>{touch();Q.forEach(q=>q[k]=v);put();},nm=PIERCE[id][0];
+    chips(p,nm,['Stud','Hoop','Barbell','Drop','Remove'],()=>a.style[0].toUpperCase()+a.style.slice(1),v=>{if(v==='Remove'){touch();H.S.piercings=L().filter(q=>q.id!==id);put();}else each('style',v.toLowerCase());});
+    chips(p,nm+' metal',Object.values(METAL_NAMES),()=>METAL_NAMES[a.metal]||'Gold',v=>each('metal',Object.keys(METAL_NAMES).find(k=>METAL_NAMES[k]===v)));
+    if(PIERCE[id][1])chips(p,nm+' side',SI,()=>Q.length>1?'Both':a.side==='R'?'Right':'Left',v=>{touch();H.S.piercings=[...L().filter(q=>q.id!==id),...(v==='Both'?['L','R']:[v[0]]).map(side=>({...a,side}))];put();});
+    slider(p,nm+' size',()=>a.size||1,v=>{Q.forEach(q=>q.size=v);H.applyMaterials();bump();},.6,id==='lobe'?4:2,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});}
+  chips(p,'Grill',['None','Gold','Silver','Rose gold'],()=>({gold:'Gold',silver:'Silver',rose:'Rose gold'}[(H.S.teeth||{}).grill]||'None'),v=>{touch();H.S.teeth={...(H.S.teeth||{}),grill:{Gold:'gold',Silver:'silver','Rose gold':'rose'}[v]||'none'};H.applyMaterials();save();bump();});}
 const refit=()=>{writeLook();return H.outfit().then(()=>{save();bump();});};
 let preview,exporting=false;
 const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr','customPose']};
@@ -534,6 +570,7 @@ const TABS=[
     {const old=el('details','personal'),choose=n=>{delete H.S.liveHair;H.S.hair.style=n;refit().then(()=>show(2,true));};old.append(el('summary','','Library hairstyles'));
       tiles(old,'Studio',libItems('hair',id=>!id.startsWith('elvs_')),()=>H.S.hair.style,choose);tiles(old,'Elvaerwyn',libItems('hair',id=>id.startsWith('elvs_')),()=>H.S.hair.style,choose);
       old.append(el('p','note','Elvaerwyn hair collection · CC BY · Credit the artist when sharing.'));p.append(old);}
+    head(p,'Piercings and grill');piercingPanel(p);
     head(p,'Neck chains');{const L=()=>H.S.chains||(H.S.chains=[]),put=()=>{H.applyMaterials();save();bump();show(tab,true);},lab=(o,v)=>Object.keys(o).find(k=>o[k]===v);
       L().forEach((c,i)=>{const n=L().length>1?' '+(i+1):'';chips(p,'Chain'+n,[...Object.values(CHAINS),'Remove'],()=>CHAINS[c.style],v=>{touch();if(v==='Remove')L().splice(i,1);else c.style=lab(CHAINS,v);put();});
         chips(p,'Length'+n,Object.values(LENGTHS),()=>LENGTHS[c.length]||LENGTHS.mid,v=>{touch();c.length=lab(LENGTHS,v);put();});
@@ -542,6 +579,7 @@ const TABS=[
         chips(p,'Worn'+n,['Under the top','Over the top'],()=>c.over?'Over the top':'Under the top',v=>{touch();c.over=v==='Over the top';put();});
         slider(p,'Thickness'+n,()=>c.size||1,v=>{c.size=v;H.applyMaterials();bump();},.6,1.8,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});});
       if(L().length<3){const a=el('button','chip','Add a chain');a.type='button';a.addEventListener('click',()=>{touch();L().push({style:'cuban',length:['mid','short','long'][L().length],metal:'gold',pendant:'none',over:false});put();});p.append(a);}}
+    head(p,'Wet look');slider(p,'Soaked',()=>H.S.wet||0,v=>{H.S.wet=v;H.S.skinx={...H.S.skinx,sweat:v*.9};const c=H.S.hair;c.fx={...(c.fx||{}),wet:v,clump:Math.max(HAIRFX.clump??0,v*.85)};H.applyMaterials();H.applySkin();},0,1,null,{def:0});
     head(p,'Skin, tattoos, makeup');
     sw(p,'Skin tone',SKIN,()=>H.S.skinFit?H.S.skin:'',c=>{touch();H.S.skin=c;H.S.skinFit=1;H.applySkin();H.skinLayers.schedule(100);save();bump();});
     slider(p,'Freckles',()=>(H.S.skinx||{}).freckles||0,v=>{H.S.skinx={...H.S.skinx,freckles:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
@@ -586,6 +624,7 @@ const TABS=[
       if(c().on??true){v('Weight','weight',0,2.5);v('Stiffness','stiffness',0,1);v('Wind','wind',0,3);
         const slow=(label,k,lo,hi)=>{const go=later(x=>{c()[k]=x;save();bump();});slider(p,label,()=>c()[k]??1,go,lo,hi,null,{preview:true,def:1});};slow('Looseness','ease',0,2.5);slow('Freedom','flow',.3,2);
         const r=el('div','row sw'),b=el('button','chip','Gust of wind');b.type='button';b.onclick=gust;const x=el('button','chip','Reset cloth');x.type='button';x.onclick=()=>{touch();delete H.S.cloth;save();show(3,true);bump();};r.append(b,x);p.appendChild(r);}}
+    head(p,'Hats, eyewear and headphones');extrasPanel(p,['Headwear','Eyewear']);head(p,'Watches, bracelets, rings and bags');extrasPanel(p,['Wrists','Hands','Bags']);
     head(p,'Fabric');const SL={Top:'top',Bottom:'bottom',Outerwear:'outer',Outfit:'suit',Shoes:'shoes'};let fs='top';
     chips(p,'Garment',Object.keys(SL),()=>Object.keys(SL).find(k=>SL[k]===fs),n=>{fs=SL[n];show(3,true);});
     const cfg=()=>(H.S.mat[fs]=H.S.mat[fs]||{});const mat=()=>{H.applyMaterials();save();bump();};
@@ -594,13 +633,14 @@ const TABS=[
     slider(p,'Weave scale',()=>cfg().uv||1,v=>{cfg().uv=v;mat();},.25,4,null,{def:1,to:v=>Math.round(v*100)});
     head(p,'Print');chips(p,'Print',Object.values(PRINTS).map(x=>x.label),()=>(PRINTS[cfg().print]||PRINTS.none).label,n=>{touch();const k=Object.keys(PRINTS).find(q=>PRINTS[q].label===n);if(k==='none')delete cfg().print;else cfg().print=k;mat();show(3,true);});
     if(cfg().print){slider(p,'Print size',()=>cfg().printSize||1,v=>{cfg().printSize=v;mat();},.4,2.5,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});}
-    head(p,'Logo or graphic');p.appendChild(el('p','note','Add a PNG, JPEG or WebP from this device. It is placed on the chest of the Top or Outfit and saved with the look.'));
+    {const top=fs!=='bottom',on=Object.entries(BLOCKS).filter(([k,b])=>k==='none'||!b.on||b.on===(top?'top':'bottom'));if(fs!=='shoes'){chips(p,'Colour blocking',on.map(([,b])=>b.label),()=>(BLOCKS[(cfg().block||{}).mode]||BLOCKS.none).label,n=>{touch();const k=on.find(([,b])=>b.label===n)[0];if(k==='none')delete cfg().block;else cfg().block={color:'#f2efe8',...(cfg().block||{}),mode:k};mat();show(3,true);});if(cfg().block)sw(p,'Second colour',EXTRA_COL,()=>cfg().block.color,c=>{cfg().block.color=c;mat();});}}
+    head(p,'Logo or graphic');chips(p,'Graphic',['None',...Object.values(ART).map(a=>a.label)],()=>(ART[(H.S.decal||{}).art]||{label:'None'}).label,n=>{touch();const k=Object.keys(ART).find(q=>ART[q].label===n);H.setDecal(k?{slot:H.S.suit&&H.S.suit.style!=='none'?'suit':'top',art:k,x:.5,y:.5,scale:1.15,rot:0,opacity:1}:null);save();bump();show(3,true);});p.appendChild(el('p','note','Add a PNG, JPEG or WebP from this device. It is placed on the chest of the Top or Outfit and saved with the look.'));
     let ds=H.S.decal&&H.S.decal.slot||'top';chips(p,'Put on',['Top','Outfit'],()=>ds==='suit'?'Outfit':'Top',n=>{ds=n==='Outfit'?'suit':'top';if(H.S.decal){H.S.decal.slot=ds;mat();}});
     const f=el('input');f.type='file';f.accept='image/png,image/jpeg,image/webp';f.setAttribute('aria-label','Choose a logo image');
     f.addEventListener('change',async()=>{const file=f.files&&f.files[0];if(!file)return;try{touch();const img=await H.loadDecalFile(file);H.setDecal({slot:ds,img});save();bump();show(3,true);toast('Logo added to the '+(ds==='suit'?'outfit':'top')+'.');}catch(e){toast(e.message||String(e),4200);}f.value='';});
     p.appendChild(f);
     if(H.S.decal){const d=H.S.decal,up=()=>{H.setDecal(d);save();bump();};
-      slider(p,'Across',()=>d.x,v=>{d.x=v;up();},0,1,null,{def:.5});slider(p,'Up',()=>d.y,v=>{d.y=v;up();},0,1,null,{def:.5});slider(p,'Size',()=>d.scale,v=>{d.scale=v;up();},.1,1.4,null,{def:.5});slider(p,'Rotate',()=>d.rot,v=>{d.rot=v;up();},-180,180,null,{def:0,to:v=>Math.round(v),from:x=>x,step:1});slider(p,'Opacity',()=>d.opacity,v=>{d.opacity=v;up();},.1,1,null,{def:1});
+      slider(p,'Across',()=>d.x,v=>{d.x=v;up();},0,1,null,{def:.5});slider(p,'Up',()=>d.y,v=>{d.y=v;up();},0,1,null,{def:.5});slider(p,'Size',()=>d.scale,v=>{d.scale=v;up();},.1,2.2,null,{def:.5});slider(p,'Rotate',()=>d.rot,v=>{d.rot=v;up();},-180,180,null,{def:0,to:v=>Math.round(v),from:x=>x,step:1});slider(p,'Opacity',()=>d.opacity,v=>{d.opacity=v;up();},.1,1,null,{def:1});
       const rm=el('button','chip','Remove logo');rm.type='button';rm.addEventListener('click',()=>{touch();H.setDecal(null);save();bump();show(3,true);});p.appendChild(rm);}
   },
   p=>{head(p,'Pose');chips(p,'Preview',['Still','Living'],()=>H.S.living?'Living':'Still',n=>{stopAnim();H.S.living=n==='Living';if(!H.S.living)preview.release();save();bump();});

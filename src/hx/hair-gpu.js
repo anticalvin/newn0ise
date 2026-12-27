@@ -45,7 +45,7 @@ function makeSDF(P,N,ids,lo,hi,h){
 const perOf=(sp,L)=>Math.max(sp.per||4,L*100/((sp.wave==='wavy')?5:9));
 const VERT=`
 attribute vec4 aG;attribute vec4 aO;attribute vec4 aR;attribute vec4 aF;attribute vec4 aS;attribute vec2 aT;
-uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uFar,uClip,uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;
+uniform highp sampler2D uGuides;uniform mat3 uHead;uniform mat4 uHM;uniform vec3 uHC;uniform vec2 uRes;uniform vec4 uCurl;uniform vec4 uFx;uniform float uFar,uClip,uThick,uWidth,uMinPx,uTime,uShift,uVol,uGrey,uHlAmt,uWet,uTipAmt;uniform vec3 uRoot,uMid,uTip,uHl,uKeyDir;uniform vec4 uHat;uniform float uHatH;float gHat=-1.;
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;
 float hh(float n){return fract(sin(n*91.3458)*47453.5453);}
 vec4 gN(float g,float i){return texelFetch(uGuides,ivec2(int(clamp(i,0.,${K-1}.)),int(g)),0);}
@@ -70,6 +70,7 @@ vec3 strand(float u,out vec3 T,out float s,out float t){
   float am=uCurl.x*(.75+.5*hh(aG.x+5.))*smoothstep(0.,uCurl.z,s),f=6.2832*s/uCurl.y*mix(1.,.82+.36*hh(aG.x+9.),mix(.35,1.,step(.5,uFx.z)))+gph+(aR.w-.5)*uCurl.w;q+=(U*cos(f)+W*sin(f))*am;
  }
  float fz=uFx.y*(aR.w>.985?1.9:1.)*smoothstep(0.,.03,s);q+=(U*sin(s*170.*(.6+aR.w)+ph*7.)+W*cos(s*143.*(1.3-aR.w*.6)+ph*5.))*fz*.0007;q+=(U*sin(s*41.+ph*3.)+W*sin(s*33.+ph*11.))*fz*.0028;
+ if(uHat.w<50.){/* under a hat: gone above the rim, pressed to the head just below it */gHat=dot(uHat.xyz,q)-uHat.w;gHat=min(gHat,uHatH-gHat);}
  T=uHead*T;return (uHM*vec4(q,1.)).xyz;}
 `;
 const VMAIN=`
@@ -78,7 +79,7 @@ const VMAIN=`
 const VPROJ=`
  vec4 mvPosition=modelViewMatrix*vec4(hP,1.);gl_Position=projectionMatrix*mvPosition;
  {vec4 c2=projectionMatrix*modelViewMatrix*vec4(hP+hT*.002,1.);vec2 sd=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uRes;sd=length(sd)<1e-5?vec2(0.,1.):normalize(sd);
-  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);vCov=max(vCov,uFar);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu)))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
+  float px=projectionMatrix[1][1]*uRes.y*.5/gl_Position.w,hw=uWidth*aF.w*(1.-.8*smoothstep(.72,1.,hu))*px;vCov=mix(1.,clamp(hw/uMinPx*1.5,.3,1.),max(uFx.w,smoothstep(.55,1.,hu)));vCov*=1.-smoothstep(-.0015,.0015,gHat);/* a clipped hair is far finer than a pixel: let the skin show through it, or a fade turns into pepper */vCov*=mix(1.,mix(.42,1.,smoothstep(.004,.02,gN(aG.x,17.).w*aT.y)),uClip);vCov=max(vCov,uFar);hw=max(hw,uMinPx*(1.-.45*smoothstep(.8,1.,hu)))*uThick;gl_Position.xy+=vec2(-sd.y,sd.x)*position.y*hw/uRes*gl_Position.w;}
 `;
 const FRAG=`
 varying vec3 vTan;varying vec3 vHC;varying vec4 vH;varying float vCov;uniform float uShine,uWet,uSky;
@@ -320,7 +321,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
     /* triangle budget: long, finely cut strands trade number for a little width */
     {const cap=Math.round((mobile?3.2e5:tier==='Cinematic'?1.15e6:8.5e5)/seg);g.thick=g.n>cap?Math.min(1.35,Math.sqrt(g.n/cap)):1;g.n=Math.min(g.n,cap);geo.instanceCount=g.n;}
     const data=new Float32Array(g.nG*K*4),tex=new THREE.DataTexture(data,K,g.nG,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;
-    const U={uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uClip:{value:0},uShine:{value:1},uSky:{value:game?1:0},uFar:{value:0},
+    const U={uHat:{value:new THREE.Vector4(0,1,0,99)},uHatH:{value:9},uGuides:{value:tex},uHead:{value:new THREE.Matrix3()},uHM:{value:new THREE.Matrix4()},uHC:{value:new V()},uRes:{value:new THREE.Vector2(1,1)},uCurl:{value:new THREE.Vector4(0,.05,.05,1)},uFx:{value:new THREE.Vector4(.4,.4,0,0)},uWidth:{value:.00006},uMinPx:{value:.5},uTime:{value:0},uShift:{value:0},uVol:{value:.005},uGrey:{value:0},uHlAmt:{value:0},uWet:{value:0},uTipAmt:{value:0},uThick:{value:1},uClip:{value:0},uShine:{value:1},uSky:{value:game?1:0},uFar:{value:0},
       uRoot:{value:hex('#1a120d')},uMid:{value:hex('#3b2417')},uTip:{value:hex('#3b2417')},uHl:{value:hex('#d9b27a')},uKeyDir:{value:new V(0,1,0)}};
     const mat=new THREE.MeshStandardMaterial({roughness:.5,metalness:0,side:THREE.DoubleSide,envMapIntensity:1,alphaToCoverage:true});
     mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
@@ -430,7 +431,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
   const browAt=m=>{const P=m.geometry.attributes.position.array;let y=0,z=0,n=0;for(let i=0;i<P.length;i+=9){y+=P[i+1];z+=P[i+2];n++;}return [y/n,z/n];};
   const eyeAt=()=>{const i=H.bones.findIndex(b=>b.name==='Eye.L')||0;return i<0?null:new THREE.Vector3().setFromMatrixPosition(H.skeleton.boneInverses[i].clone().invert());};
   const setLine=sp=>{const U=H.portrait&&H.portrait.uniforms;if(!U||!U.uLine)return;U.uLine.value.set(sp.ln[0],sp.ln[1],sp.ln[2],sp.ln[3]);U.uLine2.value.set(sp.ln[4],-.28-.5*(sp.sb||0));};
-  const covered=()=>H.S.head&&H.S.head.style!=='none'&&!['headband'].includes(H.S.head.style);
+  const rim=()=>H.body.userData.hat||null,covered=()=>H.S.head&&H.S.head.style!=='none'&&!['headband'].includes(H.S.head.style)&&!rim();
   function update(dt,L){
     if(!(dt>=0))dt=0;
     lights=L;const on=enabled&&tier!=='Low'&&H.S.hair&&H.S.hair.render!=='cards'&&!H.S.liveHair;let spec=on&&!covered()?specFor(H.S.hair.style):null;const none0=0,bs=on&&H.S.beard&&typeof H.S.beard.style==='string'&&H.S.beard.style.startsWith('b:')?BEARD_BY_ID[H.S.beard.style.slice(2)]:null,fx=fxOf(),c=H.S.hair||{},bm=on&&H.S.brows&&H.S.brows.style!=='none'?browMesh():null,bi0=bm&&bm.material.map&&bm.material.map.image,bfx={...BROWFX,...((H.S.brows&&H.S.brows.fx)||{})};
@@ -443,6 +444,7 @@ export function createGpuHair({THREE,H,scene,mobile=false,game=null}){
     if(!hair&&!beard&&!brow){hideCards(!!on&&!covered());return false;} /* while strands are on, a groom card is never what should show, even in the moment after its strands were taken away */
     hideCards(true); /* every frame: a card groom that finishes loading later must never flash over the strands */
     const t0=performance.now(),ck=JSON.stringify([c,H.S.beard,H.S.brows,fx]);if(ck!==colKey){colKey=ck;if(hair)colours(hair,c,fx,false);if(beard)colours(beard,{...H.S.beard,grey:H.S.beard.grey??(c.grey||0)*.85},fx,true);if(brow){const bc=H.S.brows.color;colours(brow,{color:!bc||bc==='#ffffff'?c.color:bc},{...fx,curl:1,clump:.12,wet:0,thickness:.72*bfx.thickness},true);brow.U.uFx.value.x=.1;brow.U.uFx.value.w=.85;}}
+    if(hair){const p=rim();if(p){hair.U.uHat.value.set(p[0],p[1],p[2],p[3]);hair.U.uHatH.value=p[4]||9;}else hair.U.uHat.value.set(0,1,0,99);}
     for(const h of [beard,brow])if(h)follow(h);
     const bi=hb(),ti=tb();Mh.multiplyMatrices(H.skeleton.bones[bi].matrixWorld,H.skeleton.boneInverses[bi]);Mhi.copy(Mh).invert();Mb.multiplyMatrices(H.skeleton.bones[ti].matrixWorld,H.skeleton.boneInverses[ti]);Mbi.copy(Mb).invert();R3.setFromMatrix4(Mh);
     time+=Math.min(dt,.05);
