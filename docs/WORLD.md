@@ -695,6 +695,10 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 | One owner for a button | `src/core/geo-pad.mjs` `owner()` | What you hold when a menu opens is let go, and does nothing afterwards until pressed again. Confirm presses what is picked. Sliders and lists move with left and right. In the wheel, up and down on the D-pad reach every slot |
 | Round, not into | `skirt.js` | Police, crews and guards on foot go round a car, a bench or a stall in their way. Before, an officer could stand pushing against a parked car and never reach you |
 | Lights | `stops.js`, `src/core/city/signals.js` | At every set of lights people get a painted way across each arm, and cars wait behind the line instead of on it |
+| Double crossings | `src/core/city/signals.js` | Two carriageways that cross are one set of lights with one clock. Nobody is stopped on the short pieces in the middle |
+| Paved centres | `yardkit.js` | In the middle of a town the ground between pavement and shopfront is paved. No lawn or bare earth there |
+| Far ground at the edge of a square | `terrain.js` | Lowered a little so it does not cover a road, asked only along the shared edge so both squares agree. In the four fullest Cape Town squares 0.6% of road near an edge is still covered when seen from far away |
+| No black picture | `src/core/post.js`, `src/core/main.js`, `finish.js` | One broken pixel on a wall could turn the whole picture black from certain angles. Such a pixel now takes the colour of its neighbours, and the resolution never changes while the ground is swapped under a moving car |
 | Nothing lost | `life.js` | A job hears every event of a moment, not only the last |
 | One scene at a time | `happens.js`, `incidents.js` | Trouble does not start on top of a street scene close to you, or the other way round |
 

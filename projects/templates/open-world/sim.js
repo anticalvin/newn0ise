@@ -262,7 +262,7 @@ export class Sim {
     if (node && !panic) {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
-        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - lineAt(node, e) - this.signals.info(node).back - this.long(a) / 2 - .35, canStop = a.v * a.v / (2 * B) < ds;
+        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - lineAt(node, e) - (this.signals.info(node).back.get(e) || 0) - this.long(a) / 2 - .35, canStop = a.v * a.v / (2 * B) < ds;
         if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
       } else if (!st) { const p = this.stops.pace(a, e, node, T, B, this.long(a) / 2); if (p < 99) { halt = true; vt = Math.min(vt, p); if (p < 1) a.redHold = T; } }
     }
