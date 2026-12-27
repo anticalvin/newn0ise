@@ -4,12 +4,12 @@
 import { GROUND } from './ground.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const PATCH = 430, DEEP = .74;   // metres across, and how much of the sun a cloud takes
+export const PATCH = 430, DEEP = .58;   // metres across, and how much of the sun a cloud takes
 /* how much of the ground is under a cloud: none in a clean sky, most of it as it fills, and none again under a lid, where there is no sun left to take */
 export const cover = cloud => sm(.12, .5, cloud) * .62 * (1 - sm(.72, .92, cloud));
 /* the exposure to settle at. day 0..1, over: cloud over you 0..1, toward: how directly you look at the sun -1..1, up: how high it stands 0..1, room: indoors */
 export function eye({ day = 1, cloud = 0, over = 0, toward = 0, up = 1, room = false }) {
-  if (room) return 1.06; const open = day * (1 - sm(.55, 1, cloud)); let e = 1.04 - .2 * open * sm(.05, .6, up); e += .1 * open * over; e -= .1 * open * sm(.55, .98, toward); return clamp(e, .74, 1.12);
+  if (room) return 1.1; const open = day * (1 - sm(.55, 1, cloud)); let e = 1.02 + .07 * day - .2 * open * sm(.05, .6, up); e += .1 * open * over; e -= .1 * open * sm(.55, .98, toward); return clamp(e, .74, 1.12);
 }
 const fr = v => v - Math.floor(v), h = (x, y) => fr(Math.sin(x * 127.1 + y * 311.7) * 43758.5453), n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; };
 export function shadeAt(x, z, ox, oz, k) { if (k <= 0) return 0; const u = (x + ox) / PATCH, v = (z + oz) / PATCH, n = n2(u, v) * .68 + n2(u * 2.7 + 5, v * 2.7 + 5) * .32; return sm(1 - k - .02, 1 - k + .16, n * .86 + .07); }

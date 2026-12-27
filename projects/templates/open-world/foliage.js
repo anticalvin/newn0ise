@@ -25,7 +25,7 @@ const FOLD = 'vec2 rootAt = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz; 
 /* far: the light trees. Those inside uCut (render-space x, z, radius) are folded away, because the full ones stand there (flora.js near). */
 export function foliageMaterial({ field = false, far = false, low = false, blades = false, eye = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: atlas(), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
-  m.customProgramCacheKey = () => 'geo-foliage-7' + (blades ? '-blades' : field ? '-field' : far ? low ? '-far-low' : '-far' : '');
+  m.customProgramCacheKey = () => 'geo-foliage-8' + (blades ? '-blades' : field ? '-field' : far ? low ? '-far-low' : '-far' : '');
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, windU); if (eye) sh.uniforms.uEye = eye;
     sh.vertexShader = (blades ? 'attribute vec2 aRoot;\n' : '') + 'varying vec4 vStone; attribute float aSway; uniform float uTime, uWindy; uniform vec4 uEye; uniform vec3 uCut;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       ${blades ? 'transformed.xz = aRoot + (transformed.xz - aRoot) * min(1., length(instanceMatrix[1].xyz) * 2.4);' : ''}   // short grass stands up, long grass bends
@@ -40,7 +40,11 @@ export function foliageMaterial({ field = false, far = false, low = false, blade
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal); nonPerturbedNormal = normal;\n  if (vStone.w > .5) { float up = (stoneN(vStone.xyz * 1.7) * .16 + stoneN(vStone.xyz * 6.) * .05 + stoneN(vStone.xyz * 21.) * .012) * (1. - smoothstep(12., 60., length(vViewPosition))); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dFdx(up) * r1 + dFdy(up) * r2)); }')
       .replace('#include <common>', '#include <common>\nvarying vec4 vStone; float stoneH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); } float stoneN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(stoneH(i), stoneH(i + e.yxx), f.x), mix(stoneH(i + e.xyx), stoneH(i + e.yyx), f.x), f.y), mix(mix(stoneH(i + e.xxy), stoneH(i + e.yxy), f.x), mix(stoneH(i + e.xyy), stoneH(i + e.yyy), f.x), f.y), f.z); }')
       .replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 px = fwidth(vMapUv) * 512.; float lod = max(0., log2(max(px.x, px.y))); diffuseColor.a *= 1. + lod * ' + (field ? '.24' : '.42') + '; ' + (field ? '' : 'if (vStone.w > .5) { vec3 st = vStone.xyz; float nearS = 1. - smoothstep(6., 40., length(vViewPosition)); diffuseColor.a = 1.; diffuseColor.rgb *= .74 + .34 * stoneN(st * .9) + .2 * stoneN(st * 3.7); diffuseColor.rgb *= 1. + nearS * .42 * (stoneN(st * 38.) - .5); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.62, .60, .56), smoothstep(.56, .74, stoneN(st * vec3(1.6, .35, 1.6) + 11.)) * .8); } else {float nearD = length(vViewPosition), nearLeaf = vStone.w > .3 ? smoothstep(11., 8.5, nearD) : vStone.w > .1 ? smoothstep(3.4, 2.6, nearD) : smoothstep(5.4, 4.5, nearD);   /* the dark heart of a tree goes before its leaves do, the trunk last */  if (nearLeaf > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) < nearLeaf) discard;}') + ' }')
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;\n#include <opaque_fragment>'); };
+      .replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 0
+  if (vStone.w < .1) { vec3 sL = directionalLights[0].direction, sV = normalize(vViewPosition); float back = max(0., dot(-normal, sL)), into = pow(max(0., dot(-sL, sV)), 3.); outgoingLight += directionalLights[0].color * diffuseColor.rgb * vec3(1.1, 1.08, .45) * (back * .15 + into * .24); }   // a leaf with the sun behind it glows yellow green
+#endif
+  outgoingLight += diffuseColor.rgb * reflectedLight.directDiffuse * .18;
+#include <opaque_fragment>`); };
   return pierce(m);
 }
 // ---------- geometry helpers ----------
