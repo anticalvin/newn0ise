@@ -63501,9 +63501,1191 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "326-ubuntu-square-part01",
+      "file": "packs/326-ubuntu-square-part01.zip",
+      "source": "326-ubuntu-square-part01.zip",
+      "description": "Original fictional shopping centre, retail concourse and detailed public shopfronts",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8888119,
+      "sha256": "6b891f0fb9c7bf0a11e8824e919d5be53b898aea4b4e2044860e7a8c172fc9db",
+      "files": 32,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/04-braai-store.glb",
+          "sha256": "e8705d113ce1e60b4f83034eda41a9d132800e0a85a78a072d1277c30cc5d861",
+          "bytes": 3811016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-phone-kiosk.glb",
+          "sha256": "7a790fadceac2aad967efbb61dab9325289c9a1dbdea868630ec77253999a84a",
+          "bytes": 938020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ubuntu-concourse-cutaway.glb",
+          "sha256": "f5fb490763575faee25316fd4940e4b3843357110faae3f7717729ab8f870bad",
+          "bytes": 18159448,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "326-ubuntu-square-part02",
+      "file": "packs/326-ubuntu-square-part02.zip",
+      "source": "326-ubuntu-square-part02.zip",
+      "description": "Original fictional shopping centre, retail concourse and detailed public shopfronts",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8714253,
+      "sha256": "94592d1ca523902b32457223b9c27f1915fa750228fa9ca30cb0c46a85f80382",
+      "files": 30,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "models/01-grocery-anchor.glb",
+          "sha256": "27156b6c5134d94b556e32bc6b89d3097c5949e68f42babeddbe5090469b618a",
+          "bytes": 1282940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-fashion-outlet.glb",
+          "sha256": "abeb4388b47aa1f6e209d3592ad314b850ef54a0d1e167322aaa3a96f02504ab",
+          "bytes": 5518620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-mobile-shop.glb",
+          "sha256": "69026c6465cd566a0be5b4c9e8f8184197c57e85901bf296c7443576004c90df",
+          "bytes": 5439096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-sneaker-outlet.glb",
+          "sha256": "7082d250a9a5939064ece95164b0df009df2ff2387f6e0894a5515fd2146c59e",
+          "bytes": 5425088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-accessory-shop.glb",
+          "sha256": "7be39abad09c53dbfbb324bd40478f36ee14ac20b12bd2bedd392b1c6d21bb0d",
+          "bytes": 5464488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-ubuntu-square-exterior.glb",
+          "sha256": "b8b6ebdd34c5fed14bdc351e922027db513a52f9ce61afd76a4f57afc32ae81d",
+          "bytes": 3070840,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "326-ubuntu-square-part03",
+      "file": "packs/326-ubuntu-square-part03.zip",
+      "source": "326-ubuntu-square-part03.zip",
+      "description": "Original fictional shopping centre, retail concourse and detailed public shopfronts",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1545643,
+      "sha256": "7bde3910d7e843d453a04cae193ff39751991038ee346e67579dc892600e6e54",
+      "files": 40,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "models/08-planter-bench.glb",
+          "sha256": "fbde68e553084de3fd731934a9412eb2f143b258ac50330d87fe06ad52474b38",
+          "bytes": 455684,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-food-court-seating.glb",
+          "sha256": "cb423fb2cb1eb26c69d2b2c849a215446ca1a3e29e3b8f989bb26d7d36513a0f",
+          "bytes": 504100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-directory-totem.glb",
+          "sha256": "4bd36db32889db682742284b449e22f0b262002cf206210a37218ce91f70fa6c",
+          "bytes": 714320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-open-mall-portal.glb",
+          "sha256": "1bfbded3c7bb47357dedb3d1138e77e32aa4c65f1f21f86eedf84f2275222620",
+          "bytes": 265464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-surface-parking-module.glb",
+          "sha256": "d35c9674029c0de107ab13802755b7149ecbe764451e4d398b1fb3a432a716df",
+          "bytes": 465660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-brick-clerestory-module.glb",
+          "sha256": "990a8b73bd3c0e57bf9aabdd70f4511e76ecb081c8eec15bddc516be58311d84",
+          "bytes": 83412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-service-roof-module.glb",
+          "sha256": "38d2d83afe02c09b826d69a9baa354e7cea72a4434711dc95a5dc101c2634186",
+          "bytes": 150520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-information-island.glb",
+          "sha256": "ec929932e2cfa00bc5229d26a2b2bca62cc06fb0ab961ae5e8031a113a3ba817",
+          "bytes": 346528,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "327-parkline-surface-parking",
+      "file": "packs/327-parkline-surface-parking.zip",
+      "source": "327-parkline-surface-parking.zip",
+      "description": "Open parking lot, street bays and roof parking visual modules",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3519529,
+      "sha256": "c745506051f087cb544bb89b695a4b9e5e3569052c45c471beb4c820356e3f64",
+      "files": 103,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-shop-lot-stoepshop.glb",
+          "sha256": "f694ed5826691a85de3215b3b4f7ac5699a957743e4aab390c6481c82e939040",
+          "bytes": 893312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-market-row-open-mall-lot.glb",
+          "sha256": "b6e276ef8b4f213faae151700ef6c0b4d0f1a77d52453cd6e5a9277077ffe2b5",
+          "bytes": 2884616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-roof-deck-parking.glb",
+          "sha256": "cbbf9d4f9cdc1dad186df8c6ace13f975e5a94f20a148a5b5ac3f5f43d203878",
+          "bytes": 962692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-cape-street-parallel-bays.glb",
+          "sha256": "ff249d6f8138f0d0e51fa5822b548a7e7937b4434ebe4eee2e834c83300bdc1d",
+          "bytes": 743440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-shade-two-bay.glb",
+          "sha256": "009e207a7ac04682af4b5649cf88f2854b2d21227b7aa8b9d290e61cb5562f62",
+          "bytes": 31580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-shade-single-bay.glb",
+          "sha256": "19ce694dcafafa8a5c8e7b86e9c6cca018bbcad2f38444196f716dae4fb8a401",
+          "bytes": 27368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-wheel-stop-patina.glb",
+          "sha256": "e3655082354eb0b8c11a0b8935c1af65fd15caf95fe4a65d50fed69849277a3a",
+          "bytes": 38876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-drain-grate.glb",
+          "sha256": "ba843019ba84eac014272caeecfe46bd7552ece05d848a54b87c2a84c1c0d3fe",
+          "bytes": 54408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-double-road-edge-drain.glb",
+          "sha256": "50e1f171a25b039fb710cceae2dc889de20da3cb6894d0877cc93886791f2a4a",
+          "bytes": 109336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-pole-lamp.glb",
+          "sha256": "5cddda2f82906715b8ff26ab82a27de7655d49670aa29322a5dd1e9ce378c357",
+          "bytes": 111184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-wayfinding-market.glb",
+          "sha256": "47936e604594d0ff23e8bd154402e69cbd9c342f7502045891c418a476a9c806",
+          "bytes": 188660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-wayfinding-rooftop.glb",
+          "sha256": "b8d26326b46096ce9a43830b0040a9df8ea23ac4172579313bf83c3f0fc20072",
+          "bytes": 191536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-large-tree-island.glb",
+          "sha256": "75bb1d6551e415546bdb09ae58ed1f5bbb2bdac0815b63be49b6605d7e138fbb",
+          "bytes": 77536,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-shopping-cart.glb",
+          "sha256": "2973900fe9676398287c92c69257a56d25079cdd7a93dae9a6bd110e66a6d5f0",
+          "bytes": 100576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-crossing-paver-apron.glb",
+          "sha256": "9b7a01947403cf000f23cf5fc907e68a894961fa0e61c2a92991ca1c6f80f205",
+          "bytes": 34220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-accessible-visual-bay.glb",
+          "sha256": "19b76d9742867c42b016bb3cffee27e1246af4df82bbf4595a0aeb3401a1accd",
+          "bytes": 55636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-asphalt-patch-and-arrows.glb",
+          "sha256": "720bd2f08ca58a2176f70b4ee9718f9b3bc5af53158d489abb923f0dad295c12",
+          "bytes": 23132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-paved-motorcourt-edge.glb",
+          "sha256": "ffb65fbf2a6d0eae62b90e7afe6a7bea6be8535ba1ffd67db7a2c1dca556c3cf",
+          "bytes": 176932,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "328-soweto-old-new-homes",
+      "file": "packs/328-soweto-old-new-homes.zip",
+      "source": "328-soweto-old-new-homes.zip",
+      "description": "Soweto old and new homes, house interiors, roof variants and street studies",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2643109,
+      "sha256": "c5d47abcae5a588bf876a1d97826da2d594024de92f2de1421b115aae6d8e29b",
+      "files": 83,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/01-diepkloof-matchbox.glb",
+          "sha256": "ddd3d227189f43f995718e139d83bcfd98342579d48fde58bf1b3c324147f845",
+          "bytes": 655608,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-meadowlands-painted-tile-house.glb",
+          "sha256": "559914251153dd9cb6c2c411bae97ced550a48c9cad694f0a2c30f83295e7723",
+          "bytes": 177060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-protea-contemporary-flat-roof.glb",
+          "sha256": "0ad196faab1e6714acba8581c172f7d2385c4b1c34d6cae60624f3ae9e89360b",
+          "bytes": 69220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-diepkloof-extended-upper-floor.glb",
+          "sha256": "5cbdb0a6157d84905576a188639523bb954c328405854b35464698c2c98d4424",
+          "bytes": 92840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-ribbed-metal-gable-roof.glb",
+          "sha256": "a3ca6fb0860794e018020dc310432ae2ca5dd031168b70dd1db96ba9fd29c215",
+          "bytes": 158924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-terracotta-tile-gable-roof.glb",
+          "sha256": "0ad05488c69c297a22d493c6d639887523d1e4eb15cfd1016286d236bb0e6591",
+          "bytes": 113620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-parapet-roof-kit.glb",
+          "sha256": "f1e885d9c69c48b254ee9a77c814e8b9228e8188133832d4656c7b1ac134c6f0",
+          "bytes": 7400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-domestic-outdoor-laundry.glb",
+          "sha256": "fd2e4038a45a6a4f4941141803a1848b265bab49e7e55bc089fef33d4d9597d1",
+          "bytes": 118220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-living-room-sideboard.glb",
+          "sha256": "d5a49f55c56fd39591205e14a37f7dd49237f7ccf1ac89c02dd9dd5fa91d3823",
+          "bytes": 60624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-quilt-double-bed.glb",
+          "sha256": "2d35c0b16a212d3826906d38ac5896fdde12cbb9bcdf1a803d45986cf6fa9046",
+          "bytes": 154540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-kitchen-dining-table.glb",
+          "sha256": "2cbbcac57fd4f7be55c3489e75b2a91b309a1d97955ab66f6f9ac9bb8aee4eff",
+          "bytes": 203388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-bedroom-interior-cutaway.glb",
+          "sha256": "ea450905763ac9f15a8272d8859083cc882f81f993a27d74cf28d56aca58a647",
+          "bytes": 172244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-scene-diepkloof-old-and-new.glb",
+          "sha256": "99f714a5c17bdbc93eaf04605106fa70b02e46d64770e36e1130bbcc0fa9f7ba",
+          "bytes": 884120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-scene-four-room-home-cutaway.glb",
+          "sha256": "d0e949f294cadb011e5a6dd02067d313396b64d24d28f7143b38772c5975c9b7",
+          "bytes": 412624,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "329-sheet-and-stoep",
+      "file": "packs/329-sheet-and-stoep.zip",
+      "source": "329-sheet-and-stoep.zip",
+      "description": "Mixed-material corrugated residential homes, lived-in interiors and ordinary yards",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3765225,
+      "sha256": "7a205992b27d58dccfbe5a74f375fd0ee831433245fa6f9f24e65c56506dca20",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-maintained-blue-sheet-cottage.glb",
+          "sha256": "6694467f4107184fcd2f2f316f80e6cb8e4c2573b82bbca7c7aabdfc264f95e7",
+          "bytes": 388540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-patched-zinc-home.glb",
+          "sha256": "22ed322be3024f79a069f6e8c626d6817ecb33793bea8215d0a4c3d1e7fa2ccd",
+          "bytes": 426884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-painted-green-mixed-material-home.glb",
+          "sha256": "9fa0e87d2ab6b7868dc903f785ece3ab5bf48574b5e94bc639295890e524a836",
+          "bytes": 423824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-small-red-backyard-room.glb",
+          "sha256": "35761d196181cca5ef9496138be77b7427ff54a981ae8638ff73cf386dc96a21",
+          "bytes": 310656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-corrugated-verandah.glb",
+          "sha256": "9f968957eedd219d9d5b9b8017118291f5a1119816b8f3b5078ba587212ab970",
+          "bytes": 30120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-patched-sheet-wall-module.glb",
+          "sha256": "cfc663c97a0ba55db32feaed55827901e6d68c32027b676146085e6621b9a8f0",
+          "bytes": 42660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-painted-sheet-window-module.glb",
+          "sha256": "60dea2cbc46d26a1496b8b522441ba826b7a6f8efc87ac805fae29a78e576815",
+          "bytes": 103396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-mixed-metal-gable-roof-module.glb",
+          "sha256": "e1a7758c024a4b85d6f5e5a264a4ecb632d6db4aef01d74b63b171d63e1e46db",
+          "bytes": 108464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-domestic-kitchen-counter.glb",
+          "sha256": "44eda6b98bf7c72e916d9da39a13fdb8288c5c536594bba516365dfc2d519909",
+          "bytes": 90924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-family-bed-textile-set.glb",
+          "sha256": "e3d85fe45fabb0f4bf5433ec0bd57ce62c1bf2b21c60f862aff783325a6e5ada",
+          "bytes": 119008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-tea-table.glb",
+          "sha256": "0c3abd257f4f455aba394fe08fd45768f82b687edb5dedb3984a9558b7036fbe",
+          "bytes": 49256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-rainwater-container-and-pipe.glb",
+          "sha256": "81838e41f1436efbe1954a1eb3fc7254e12fa06c536155ac8143c8b33e792bc0",
+          "bytes": 22548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-laundry-line.glb",
+          "sha256": "44a67f8ef998005de1b55e661bbb0b56b0e832856ec863fe916b1446f612618a",
+          "bytes": 158820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-yard-fence-and-planters.glb",
+          "sha256": "328f2c1ceb201178799050331cec81254365390de9cf869f64940b8e7611c18f",
+          "bytes": 606480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-scene-corrugated-homes-community-court.glb",
+          "sha256": "c7db97a46952a8365dc38eaf99630b773293b34f0c022dc9d59b94ece2b01293",
+          "bytes": 1735212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-scene-corrugated-family-room-cutaway.glb",
+          "sha256": "a0f08147759ce06059c4fb41ddd8c4a42f17759a9ae897b3f33e7a4a0ff6a8b9",
+          "bytes": 1373628,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "330-pavement-days",
+      "file": "packs/330-pavement-days.zip",
+      "source": "330-pavement-days.zip",
+      "description": "South African street clutter, litter, worn packaging and pavement composition",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8134838,
+      "sha256": "9282c5733ffb6a9b5193a6934080a4eceda6b2a6ae0d1d5256a6a88125321619",
+      "files": 143,
+      "glbCount": 26,
+      "glbs": [
+        {
+          "member": "models/01-inert-coloured-glass-fragments.glb",
+          "sha256": "2df7e9b8b8b35292da2a18c5ec420cd04322b72fab15cf869f8f0b8b850a5818",
+          "bytes": 37808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-crumpled-cooldrink-can.glb",
+          "sha256": "bfb892f248ef5b58a63722bbe465c6b104c6f396b9be1f701c37202c1c7fa555",
+          "bytes": 69924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-folded-takeaway-tray.glb",
+          "sha256": "db971b7b411f70fd0522ebb8383294fb3a68e588b9eb5f995465d102ff7a1719",
+          "bytes": 499136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-krunch-crisp-packet.glb",
+          "sha256": "648fa9b8755e114639ffe1627801828ee29dacc4f56bd0c9fbdf85270ba0fe6b",
+          "bytes": 210752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-lost-event-flyer.glb",
+          "sha256": "3dd3a17785ee4fd82a9d220bbf46cca9afca7bd9bf4d1185eadcaf854c9397f0",
+          "bytes": 25148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-till-receipt-ribbon.glb",
+          "sha256": "1808f2534f145109c1f429a4aee468e8e110c7c0b27ec5a6a3cd0c62d90067ba",
+          "bytes": 25916,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-flattened-delivery-cardboard.glb",
+          "sha256": "4e0fdf271c8df93a75590531ed4b9e8bc618a323e1ffaee53b478d901606edb0",
+          "bytes": 33288,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-assorted-bottle-caps.glb",
+          "sha256": "d007b99e798a0ed06df5565002f7555d3b6ae54c6c8cfec5e188128dfdba7e2e",
+          "bytes": 1515232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-folded-paper-ball.glb",
+          "sha256": "74411c94d84dc880287314ea263bc8e9cfc7ad9d63a2a1869f49328a741c48a8",
+          "bytes": 76948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-collapsed-shopping-film.glb",
+          "sha256": "2aaaceb2589b50c017e43f528fefdc177702920d563e38cf86e14e8ce2f7c77f",
+          "bytes": 99084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-tipped-takeaway-cup.glb",
+          "sha256": "68f9b2d0b33b0d9e5af5fd568583f618031d0308b79f64805b7021ec5f33d5a5",
+          "bytes": 73296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-wrinkled-silver-foil.glb",
+          "sha256": "a57e5e01bedfb5bbc7e43a41d0f2a769d9b1704929df8d7711d732467b672fc5",
+          "bytes": 392212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-sun-juice-carton.glb",
+          "sha256": "0a8d0bd2dc1d9db02413663492d38226c40bf525548dc331b5c9663dd34aad80",
+          "bytes": 120316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-daily-newspaper-fold.glb",
+          "sha256": "7e804da94a9295b3e5c13f8581f0123fecbbf911cfd9b472f10f75654d0f476d",
+          "bytes": 123652,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-discarded-tyre.glb",
+          "sha256": "e2dd1028bff0139be099faf1e26a902e8fa6e418fa48245d59e6a4826f9868ea",
+          "bytes": 797776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-scrap-timber-offcuts.glb",
+          "sha256": "569e72903596c0d1b8d6112fb0a467e8650d485de344bc12374b2d09495dc326",
+          "bytes": 9164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-small-rubble-gravel.glb",
+          "sha256": "e79d27a432e9b6a00b24d8ac36991ce938a0099fcb68e586cb2d2f19dfb2e59f",
+          "bytes": 126036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-windblown-dry-leaves.glb",
+          "sha256": "9db385e909faad25c8adcfda0044705edc614b67e0e79ade8451cc5923f69ed2",
+          "bytes": 98296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-forgotten-sneaker.glb",
+          "sha256": "08dbf2f65f69f29c0adc015688aab109c048df5bb856a8b669c60ed5fdb3d5c7",
+          "bytes": 225976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-scrap-wire-and-paint-chips.glb",
+          "sha256": "bcf4aa7220567a7a7be3a8e743673f16a2c45e0cec73cfa87221b82f2b53c260",
+          "bytes": 291004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-broken-green-produce-crate.glb",
+          "sha256": "0657fc13a2ba2e27b9c6397fd518571572af468a2a5cd67720f85ee6ca4d9320",
+          "bytes": 427544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-street-litter-bin.glb",
+          "sha256": "2fa4f59410a64428e51525f4761f27b774f13c68ffb4fdff10f076269d6c0615",
+          "bytes": 492376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-cast-grate-and-gutter-section.glb",
+          "sha256": "c2d02990d9d0b7e6d315d654a7ad70b973b9ffe5b37b2235dcd616c6f4617b41",
+          "bytes": 536128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-overlapping-roadside-handbills.glb",
+          "sha256": "f280a055065b4d4c56f21f5628acd2e039d2b872fd2a874795b82d34a9c49a17",
+          "bytes": 22352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-commercial-curb-after-market-study.glb",
+          "sha256": "2b5e0e6a2de1aed82766d05be00b42d5d064d90dc0e56a73ee5d1a60259330f8",
+          "bytes": 5485000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-walled-service-edge-collection-study.glb",
+          "sha256": "52730b0177e0bfdb5956f9b7749c1b6ba50c92b7e602215d5b083c7fdab5d074",
+          "bytes": 4045112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "331-daily-maybe",
+      "file": "packs/331-daily-maybe.zip",
+      "source": "331-daily-maybe.zip",
+      "description": "Original tabloid headline boards, fictional satirical adverts and newsagent scenes",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6492976,
+      "sha256": "585ba3e2c384417f5160322eefe1fa03b2d38329f2c3e7a1674a2b2100b1f692",
+      "files": 138,
+      "glbCount": 27,
+      "glbs": [
+        {
+          "member": "models/01-headline-stoep.glb",
+          "sha256": "8ce6bdd0be93ab8b944740aaf07cf27bd5e3c4f6ba4d436e3da6ae61f364c65d",
+          "bytes": 638208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-headline-wifi.glb",
+          "sha256": "74a6d63a7eb15eff3f130349fbfcd6e05f4bc8e83074f314e0e03f9f8361b579",
+          "bytes": 632944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-headline-taxi.glb",
+          "sha256": "f9db58cffa5d061258e2f05265227c086d10cff725c0004bff2b431dedbe0e48",
+          "bytes": 522796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-headline-rain.glb",
+          "sha256": "ae0089f4d3862972aed4ba252bd48f8addb8ecdddc1d40bd9beace320cb09279",
+          "bytes": 682144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-headline-moon.glb",
+          "sha256": "b87b15d81c436330447dfd4a37a4d5c06c35242c738366eea4194212c35d50ea",
+          "bytes": 613148,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-headline-queue.glb",
+          "sha256": "fbe3a72c475155a15c4c45b19087f3e7f3b1ded7896e183c26b83ea1d6d140b7",
+          "bytes": 635824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-headline-beans.glb",
+          "sha256": "d94a8123aa13ed0efb998677e04027de470f2b602b36d448107f04eadc750f0d",
+          "bytes": 662300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-headline-bill.glb",
+          "sha256": "e5617a3e886c1b2b2686ea73dea7a7e893a233486004bf43f6ae87fbb773320d",
+          "bytes": 536808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-headline-dog.glb",
+          "sha256": "3faa4a7694027566c956be1ce01d385a1707acb842fcd8a2ce462ee3ac4731b0",
+          "bytes": 651396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-headline-roof.glb",
+          "sha256": "9742218a465d7c8119dda9757447f81316c983baa10c721442d5ec82ef1f6f91",
+          "bytes": 677500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-headline-derby.glb",
+          "sha256": "f8a6eea5839b7f153e6e319d703a4f741480568aa602c2ed50f185422a9c26f6",
+          "bytes": 494592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-headline-spoon.glb",
+          "sha256": "21d4791df1b93db9bcf1106e85cdae38fb36944e73d080d20153dbc2dcbcc2d8",
+          "bytes": 733616,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-ad-miracle-maybe.glb",
+          "sha256": "9b6655bd1ec6d7371649a63c978225ab91dfd5be5704d6e941b45f1db5b90da2",
+          "bytes": 553584,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-ad-hair.glb",
+          "sha256": "4c61b9d2709c47892e25909d6fc359f342e52c3ea9da98085da6e72ffa7d1dc4",
+          "bytes": 357140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-ad-wifi.glb",
+          "sha256": "e26cefdc2b15f11578f133da3be74760025284cb310621c39d2d3463df5e0b93",
+          "bytes": 355132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ad-laundry.glb",
+          "sha256": "7713d8348871ee6411844bd2a0e419b576ccb6a73c7af441ce8dbdb6f606f998",
+          "bytes": 362468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-ad-coffee.glb",
+          "sha256": "8a70959e4222475362e89b125412160534baeb365230c18189b319de203a48fe",
+          "bytes": 366272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-ad-tailor.glb",
+          "sha256": "11a0c645367121677602ed7b2b5631eed5687a7e7bc4de3bc3a55d821e0a2929",
+          "bytes": 279716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-newspaper-rack.glb",
+          "sha256": "73c032676e8ca681162feba3e77fc3cf2a286d1bb5a1cab41d2d8c2d6eaa274f",
+          "bytes": 114132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/20-newsagent-counter.glb",
+          "sha256": "bdfffedaedff8565d0eb7b7312c71bcda425b75e89a4b99229d75b583673b72c",
+          "bytes": 225840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/21-striped-awning.glb",
+          "sha256": "367906b2fbfd4080dc6643d80c9542bbd526d74a4bdc81f6be7545a328def17e",
+          "bytes": 371808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/22-newsagent-cutaway.glb",
+          "sha256": "4134a7a3c0b493c5a2528570fb2ba59f3b8a4b27157454235dfc0f2ee3164b02",
+          "bytes": 802176,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/23-sidewalk-a-board.glb",
+          "sha256": "7eaf1ea97e6e5e9b08876773268c9c55eb9c9646700a8fdaaa8d13affe0d5d7e",
+          "bytes": 200260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/24-folded-news-stack.glb",
+          "sha256": "e6ae805f1828071ba6419f39c04ab076100221f0efe31d39102ace9eded141fc",
+          "bytes": 14780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/25-weathered-ad-wall.glb",
+          "sha256": "661140663af29afb298654a4e40c91ddf5f4259e1d533c01d65ff79692268e6a",
+          "bytes": 1026688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/26-triple-street-headline.glb",
+          "sha256": "8777d364627fa13b0f9d4d6cffb437768ba771c75628fc163259577cdcaad566",
+          "bytes": 2006660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/27-press-and-parody-street.glb",
+          "sha256": "dd9491c4e1e17b1f7edf35fec0bae777c81a9304b6b480e441909b149b650590",
+          "bytes": 4712952,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "332-rooflines",
+      "file": "packs/332-rooflines.zip",
+      "source": "332-rooflines.zip",
+      "description": "Cape heritage rooflines and Johannesburg domestic rooftop fixtures and visual studies",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6990084,
+      "sha256": "d679ee1a92749686d1efee0aace0533f619e7789b1df5df2d560d835c2cd3446",
+      "files": 80,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-heritage-pressed-corrugated-panel.glb",
+          "sha256": "dceaad624c01759502e5e90287fcfaee440db1936527b6048df2177365b4d791",
+          "bytes": 973980,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-weathered-coloured-corrugated-panel.glb",
+          "sha256": "d2a7f4188329bbe088cd8507ca59d029dd761d8d01fc16326f16522c6baad12c",
+          "bytes": 973812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-terracotta-tile-field.glb",
+          "sha256": "53ed21bc19852f911f4bb7f62bb5c69e23213cda585ad1de17fcb38041f8aced",
+          "bytes": 2244856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-old-cream-parapet-return.glb",
+          "sha256": "f2611ab2fbb086434c27d26f7ec77b9208e836cd27912856d37afc11106f1c84",
+          "bytes": 8900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-folded-metal-and-tar-deck.glb",
+          "sha256": "6dd62818bf0d1741d8ca17fa15ac820ae6240e1699c9b9ec17832debb332148e",
+          "bytes": 6180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-facebrick-chimney.glb",
+          "sha256": "751e4c35ec7a220ea7898d540fc33353937b22feb726c865c26b00713b11f14e",
+          "bytes": 316112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-visual-roof-water-tank.glb",
+          "sha256": "e2ed3ca38d2d027112951ea14714f8f6030d146a2d69dc66102a5bc5f2bdb041",
+          "bytes": 112316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-whirlybird-vent.glb",
+          "sha256": "cbf79deb4795567d0a958432071b961cf5d09a5ea61129a7af3da3217178f725",
+          "bytes": 728224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-solar-panel-static.glb",
+          "sha256": "229f9849e80a7a6c19501728f925de17609e93a03e70c116cbb72a06cd5248b0",
+          "bytes": 1290372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-rooftop-closed-door-headhouse.glb",
+          "sha256": "4187fe36575d32c51a385a12e2c241bd59b3cba4db45523dc213f4d1899c2d82",
+          "bytes": 89036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-rooftop-laundry.glb",
+          "sha256": "970ad0c0c1ced6f35ddd2a6c5b7e78ac60e2ec5ea18e424adc5b8e183479ac71",
+          "bytes": 89484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-rooftop-herb-container-trio.glb",
+          "sha256": "42932630a737676e65d807f51aabc512e069344f2abc381e9007f60640a87210",
+          "bytes": 198876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-satellite-dish-visual.glb",
+          "sha256": "e44c3a774cb13ddc9ede2b1c7c0f4191bb82d40b080d096edabba67f49bc568e",
+          "bytes": 98952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-gutter-and-downpipe-edge.glb",
+          "sha256": "d3f323fe8c34fa9c59615546a76e67e5d5054b39f69a2ef38fd214181adcb629",
+          "bytes": 119520,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-low-skylight.glb",
+          "sha256": "1d9bfbd3436fc6d14ea8acaa92a97ac3005aec2deb17b4542190b99711624ac4",
+          "bytes": 183076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-woodstock-parapet-roofscape-study.glb",
+          "sha256": "6998f1abed75f9b943936bd91097346b465acacff00d73027f81029b885e5bcf",
+          "bytes": 2809628,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-jozi-domestic-rooftop-study.glb",
+          "sha256": "8b58f2adce1d3b6075dde4de7a5a73fd932e748ded17b05a716bb49f5aead1d4",
+          "bytes": 4119596,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "333-dot-club-target-arcade",
+      "file": "packs/333-dot-club-target-arcade.zip",
+      "source": "333-dot-club-target-arcade.zip",
+      "description": "Fictional recreational target-sport storefront and public arcade-themed interior art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2900591,
+      "sha256": "b73d36e9170f7a96a9485d712c8785b6c0f3b5bef8f7dc1596d82d9898ec6b1d",
+      "files": 83,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/01-dot-club-retail-fascia.glb",
+          "sha256": "b9f36cbdedafdad88ce09cb4aa43c66ac8e51bfa69825d03294697486d12bb2b",
+          "bytes": 166668,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-arcade-poster-original.glb",
+          "sha256": "322ae901d3a39038f233bbf993c82b521a653f55dcd49ac98678a0d68a57d025",
+          "bytes": 121900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-check-in-counter.glb",
+          "sha256": "7383a06df64ffbc5fa1219e9ade6a0fa655e48a89b9447f204c4c644762767a5",
+          "bytes": 259420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-souvenir-display-shelf.glb",
+          "sha256": "16f18f5c61b9875a067e67592e7492e34edf204341781dfdd6600c7908ed36b9",
+          "bytes": 600472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-cobalt-lounge-bench.glb",
+          "sha256": "4b2f92cb1996894ba5cd29340e07cb7d15bd8f82a0d1f0a94b62e497b4a4a818",
+          "bytes": 77452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-abstract-arcade-score-panel.glb",
+          "sha256": "62589ff922af8b60520cad49c0e28cfbfa0503503c187ecab262f494f8a7b60b",
+          "bytes": 169780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-pavement-marker.glb",
+          "sha256": "38d2e2e25928a27f3a82206777f61e2e381682b0afdce016978e63721f679f15",
+          "bytes": 156080,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-gold-round-cafe-stool.glb",
+          "sha256": "426ea98a32f0e721b2743b3ce076714e0b6b59f34a896bf4889fde3a592f926e",
+          "bytes": 12936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-cafe-round-table.glb",
+          "sha256": "f8b3b3ea90a34c9c8a14c4adf2e08832d0d1e75568810fcbdafab9a61ad2671a",
+          "bytes": 26640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-painted-venue-planter.glb",
+          "sha256": "8a798716abffcb87d910d25b4efff7ce3f4e3c66f7e39161a8317fed6a8e1392",
+          "bytes": 51152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-branded-tote-souvenir-display.glb",
+          "sha256": "a9ded226c06a509e0f2edc5b70dea136e4143060ce58f6e2358604cd5f727717",
+          "bytes": 147472,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-graphic-wall-trio.glb",
+          "sha256": "f8144f77ced8313023e434b2c5059032987f140ea98aa3b0e7e9de5f7d728f84",
+          "bytes": 260604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-scene-dot-club-street-exterior.glb",
+          "sha256": "06809c6ae2d9e22d8205ddb36f0a614ca1e26d9afe0bd8592107350efbbebdec",
+          "bytes": 397004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-scene-dot-club-reception-lounge.glb",
+          "sha256": "9bcfcae7b40d9110a7f2520ade9dc5ca52ab0e22c1bbbcc4244c663c7837ce96",
+          "bytes": 1557736,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "334-shop-talk-part01",
+      "file": "packs/334-shop-talk-part01.zip",
+      "source": "334-shop-talk-part01.zip",
+      "description": "Original fictional everyday service company branding with furnished public shop interiors",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8905988,
+      "sha256": "8de827fb6d329a687f502d1432369eb029a669d5a3f2d30f232c03d8040919ce",
+      "files": 88,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/01-spinister-laundry-cutaway.glb",
+          "sha256": "e7d7d844aed69677f01bf3dfa7f10552fef4ecaf48093244920716d9bfa53597",
+          "bytes": 3502304,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-tread-again-tyre-shop-cutaway.glb",
+          "sha256": "5eb0f1f82aece9fb04e92797fd16c8eb0862ecbf361b0bfa656298237b2b444a",
+          "bytes": 4865056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-tonermorrow-printshop-cutaway.glb",
+          "sha256": "5bd4aa662adb531edb46f3a0495214dee4d40d7e2bccd810eb90c73904081063",
+          "bytes": 3118600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-fade-enough-barber-cutaway.glb",
+          "sha256": "c6349590047c2685559b8d9485cccd49b0d51389e0cde9cb1a4dfbb9eb54fb59",
+          "bytes": 3052136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-tread-again-fascia.glb",
+          "sha256": "1a67906cf7c2996538d397d57b90f6fd96903981760abbe194955a20209f1991",
+          "bytes": 250904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-tonermorrow-fascia.glb",
+          "sha256": "2e42a79d779c00b85724eb3ed52eae4fc02df45a1abf2185caff30d18a720cd9",
+          "bytes": 282116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-fade-enough-fascia.glb",
+          "sha256": "db5053f55347d238eaf6870418e0283ccbb8f372275a1ab720c551cbbd3f981e",
+          "bytes": 267516,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-washer-bank.glb",
+          "sha256": "b44883243042c2bca09171050fb26a8b148d72fa4820537d3b16d8c74471e64d",
+          "bytes": 404780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-laundry-baskets.glb",
+          "sha256": "85aa306c71a3b53e981c3b498977653bf96059aa0622358394d59fb0bd5e8db3",
+          "bytes": 783740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-cleaning-product-shelf.glb",
+          "sha256": "c212677e856198fe515373409c08d0e0c29ad3ac8e4402d4146dd00e62ef5a27",
+          "bytes": 809956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-tyre-display-rack.glb",
+          "sha256": "2eede05176ed357848e89e64198190a15995a8e8d16bb8e35d63c4f742dfb21d",
+          "bytes": 1508464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-auto-waiting-bench.glb",
+          "sha256": "80552d6a22a3c555ded7a94912aced9996d7cec58be66122fc82a2f92dbdc03e",
+          "bytes": 214044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-paper-stock-shelf.glb",
+          "sha256": "0528e0cf82caee4d928f65c51b8c34a68ecf45c968342ac61491c9b9a129d064",
+          "bytes": 748892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-barber-chair-display.glb",
+          "sha256": "0da075aa586bd844a831ced03d27a7a228fa80585a471154c02a7ac7b7176a4d",
+          "bytes": 224924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-branded-service-counter.glb",
+          "sha256": "e5a74a94eff22e51d2436e4d442c9bc50f49d2f2d105850679311a9cace2e7ec",
+          "bytes": 218840,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "334-shop-talk-part02",
+      "file": "packs/334-shop-talk-part02.zip",
+      "source": "334-shop-talk-part02.zip",
+      "description": "Original fictional everyday service company branding with furnished public shop interiors",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 310966,
+      "sha256": "6a0e84aea7dc44bc295de805f42b89257c7389127ee80c3916624748f914ee5c",
+      "files": 15,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/05-spinister-shop-fascia.glb",
+          "sha256": "c3bb50d4f599786597f42ba236aba571a0b8057a082f021fe3e6e8212f46f511",
+          "bytes": 248604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-print-service-machine.glb",
+          "sha256": "37a40c349c30c4f3ff4dea201e0e79d1583e3ecf7b5de749338f063567bbd6b6",
+          "bytes": 146036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-barber-mirror-counter.glb",
+          "sha256": "579c28556a9222fc76f5460cfcb160ad88c69c38bf3d1b4dc42cbd68b44877ed",
+          "bytes": 159272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9542,
+  "glbTotal": 9709,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
