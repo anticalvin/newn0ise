@@ -21,7 +21,7 @@ export class Takedown {
   /* true when the press was used up here */
   quiet() {
     const f = this.mark(); if (!f) return false; const b = this.b, w = b.w, p = w.walker, a = f.who, ac = f.ac, yaw = Math.atan2(a.x - p.x, a.z - p.z), d = { x: Math.sin(yaw), z: Math.cos(yaw) }; p.yaw = yaw; b.lock = a; b.move = vary('hook', {}, () => .5); b.act = b.move.anim; b.actT = b.move.hit[0] * .55; b.hitDone = true; b.next = false; b.stance = .8;
-    const seen = this.foes.some(m => m !== f && this.up(m) && sees({ x: m.who.x, z: m.who.z, yaw: m.ac.yaw }, a)); ac.receiveHit(w.a.player, { dmg: 999, kb: 1.4, stun: .3, hs: .06, snd: 'punch', zone: 'chest' }, d, { knock: true, unblockable: true });
+    const seen = this.foes.some(m => m !== f && this.up(m) && sees({ x: m.who.x, z: m.who.z, yaw: m.ac.yaw }, a)); const r = ac.receiveHit(w.a.player, { dmg: 999, kb: 1.4, stun: .3, hs: .06, snd: 'punch', zone: 'chest' }, d, { knock: true, unblockable: true }); if (r === 'ignore' || r === 'dodge') return true;   /* it did not land: nobody is out, and nothing is counted */
     a.dead = true; a.hitAt = w.sim.time; this.stats.quiet++; w.a.hap?.(); w.a.slowmo?.(.35, .4); if (seen) { b.report('fight', a.x, a.z, .8, 30, 12); w.say('They saw that', 2000); } else w.say('Nobody heard', 1600); return true;
   }
   /* you turned a blow round */

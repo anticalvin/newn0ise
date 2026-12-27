@@ -72,7 +72,7 @@ export class Custody {
           contact(w, o, w.driving)) { hand = o; door = !!w.driving; }
        if (s === 'fight') { if (ac.sentry && !o.gun && !o.in) { ac.sentry = null; if (ac.brain) ac.brain.aggro = true; } continue; }
       ac.sentry = (dt, p) => { const L = P.seen || !P.last || o.in ? null : P.last, dx = (L ? L.x - w.origin.x : p.pos.x) - ac.pos.x, dz = (L ? L.z - w.origin.z : p.pos.z) - ac.pos.z, k = Math.hypot(dx, dz) || 1, go = k > (s === 'grab' ? .7 : 2.4); ac.yaw = Math.atan2(dx, dz); ac.wantBlock = false; ac.intent.run = s === 'grab' || k > 9; ac.intent.mx = go ? dx / k : 0; ac.intent.mz = go ? dz / k : 0; const q = go && k > 3 && P.way(o); if (q) { const X = q.x - w.origin.x - ac.pos.x, Z = q.z - w.origin.z - ac.pos.z, m = Math.hypot(X, Z) || 1; ac.intent.mx = X / m; ac.intent.mz = Z / m; ac.intent.run = true; ac.yaw = Math.atan2(X, Z); } };
-      if (s === 'talk' && !this.asked && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
+      if (s === 'talk' && !this.asked && contact(w, o, w.driving) && (!w.home || w.home.visit) && Math.abs(w.driving ? w.car.speed : w.walker.speed || 0) < 8) { this.asked = true; this.stop(); } }
     if (closest < 9 && !this.close && (P.stars > 1 || this.refused) && !this.cool) {
       this.close = true;
       w.say('Police closing in · ' + Math.ceil(closest) + ' m', 1300);

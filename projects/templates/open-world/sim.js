@@ -47,7 +47,8 @@ const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneWidth,bayWidth,laneInfo,parkingOffset } from './roads.js';
-import { StopRule, StopSigns } from './stops.js';
+import { StopRule, StopSigns, lineAt } from './stops.js';
+import { RoadKit } from './roadkit.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
 const SWIM = [0x1f6f8b, 0xd8572a, 0x1e2024, 0xe8b93a, 0x23324a, 0xc23b4e, 0x2f8f6a, 0xf1ece0, 0x7a3f8a, 0x2c6fb0];
@@ -85,7 +86,7 @@ export function tread(a, x, z, T) {
 }
 
 export class Sim {
-  constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(); this.signals.skip = n => byCircle(this.graph, n); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(3.2); this.signals.skip = n => byCircle(this.graph, n); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
@@ -116,7 +117,7 @@ export class Sim {
     this.cases = new THREE.InstancedMesh(new THREE.BoxGeometry(.42,1.1,.28).translate(0,3.75,0),new THREE.MeshStandardMaterial({color:0x23242a}),220);
     this.heads = tinted(new THREE.InstancedMesh(new THREE.CircleGeometry(.135,10).translate(0,0,.15), new THREE.MeshBasicMaterial({ color: 0xffffff }), 220));
     for (const m of [this.poles, this.cases, this.heads]) { m.count = 0; m.frustumCulled = false; }
-    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim)); this.stopSigns = new StopSigns(this.group, this.graph, this.stops, this.signals);
+    this.group = new THREE.Group(); this.group.add(...Object.values(this.fleet), this.poles, this.cases, this.heads, ...Object.values(P), ...Object.values(this.slim)); this.stopSigns = new StopSigns(this.group, this.graph, this.stops, this.signals); this.kit = new RoadKit(this.group, this.graph, this.stops);
   }
   /* deterministic population for a freshly loaded tile; ids like "3_-2#c4", so reloading never duplicates */
   /* how much a street draws people, 0 to 1: the real shops, cafés, ranks and sights within 45 m of its middle */
@@ -156,12 +157,12 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
-    if (a.trip && errand(a, dt, this.time)) return true;
+    if (a.trip && errand(a, dt, this.time, this.open ||= (x, z) => !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .12 && Math.abs(u * n + v * k) < c[3] + .12; }))) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
     const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T && !a.leg?.go) ? 0 : a.panic > T ? a.kind === 'ped' ? 2.1 + (a.hue * 353) % 1 * 1.1 : 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : a.rig && a.lag > .9 ? Math.max(0, 1.6 - a.lag) : 1) * (a.kind === 'ped' ? this.lanePace(a, e, dt) : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
-      if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
+      if (e.cls.car && !a.leg && !(a.panic > T) && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { let opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); const real = opts.filter(o => !stub(o, node)); if (real.length) opts = real; return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
     if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
@@ -240,7 +241,7 @@ export class Sim {
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
   /* a place of their own on the pavement; those further off only keep to their side */
   lanePace(a, e, dt) {
-    if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && a.panic <= this.time) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
+    if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && !(a.panic > this.time)) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
     const T = this.time, still = a.gawk > T || a.down > T || a.stopT > T || a.leg?.road && !a.leg.go; return giveWay(a, berth(e), near, dt, still ? 0 : 1);
   }
   with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; a.wx = L.wx; a.wz = L.wz; a.gawk = L.gawk; a.face = L.face; return L; }
@@ -262,7 +263,7 @@ export class Sim {
     if (node && !panic) {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
-        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
+        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - lineAt(node, e) - (this.signals.info(node).back.get(e) || 0) - this.long(a) / 2 - .35, canStop = a.v * a.v / (2 * B) < ds;
         if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
       } else if (!st) { const p = this.stops.pace(a, e, node, T, B, this.long(a) / 2); if (p < 99) { halt = true; vt = Math.min(vt, p); if (p < 1) a.redHold = T; } }
     }
@@ -271,6 +272,7 @@ export class Sim {
     if (a.nx && !panic && !halt && a.tier === 'near') { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len, line = Math.min(9, e.len * .42) + this.long(a) / 2 + .6; if (room < line + 5 + a.v * a.v / (2 * B) && !(a.redHold > T - .1) && !this.claim(a, e, room)) { a.held = T; vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, room - line))); } }
     if (a.nx && !panic) { const room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; a.nx.c ??= this.bend(e, a.nx.e, a.nx.at); vt = Math.min(vt, Math.sqrt(cornerSpeed(a.nx.c) ** 2 + 2 * 2.4 * Math.max(0, room - 6))); } else if (a.pv && !panic && (a.dir > 0 ? a.t : 1 - a.t) * e.len < 7) { a.pv.c ??= this.bend(a.pv.e, e, a.pv.at); vt = Math.min(vt, cornerSpeed(a.pv.c)); }   // brake for the corner, then pull away out of it
     if (a.vc === 'taxi' && !panic && a.tier === 'near') { if (!(a.hail > T) && !(a.rest > T) && a.v > 3 && e.len * Math.min(a.t, 1 - a.t) > 14 && !/^(motorway|trunk)/.test(e.c) && this.rng(a) < dt / 26) { a.hail = T + 5 + this.rng(a) * 5; a.rest = T + 40; } if (a.hail > T) vt = 0; }   // minibus taxis stop where somebody puts a hand up
+    if (!panic && a.tier === 'near' && this.kit?.humps.length) { const o = a.dir > 0 ? e.b : e.a, L = Math.hypot(o.x - a.x, o.z - a.z) || 1; vt = Math.min(vt, this.kit.pace(a.x, a.z, (o.x - a.x) / L, (o.z - a.z) / L)); }   // slow for a speed hump
     if (a.dodge > .3) vt = Math.min(vt, 5);   // easing round a parked car
     if (a.yield !== undefined && !panic && !((a.stuck || 0) > 4)) vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, a.yield)));
     const ev = this.events.near(a.x, a.z, ['crash', 'hazard']); if (ev && ev.d > 3) vt = Math.min(vt, Math.max(2, base * (1 - 0.85 * ev.level)));
@@ -390,13 +392,13 @@ export class Sim {
       if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
-        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
+        if(a.shift==='home'&&!(a.panic>this.time)&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
       }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time;a.nap=this.time+.4+a.hue*.25; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values(), this.dry ||= (x, z) => this.graph.clearOfRoads(x, z, -.1) && !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .2 && Math.abs(u * n + v * k) < c[3] + .2; }));
+      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values(), this.dry ||= (x, z) => this.graph.clearOfRoads(x, z, -.1) && !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .2 && Math.abs(u * n + v * k) < c[3] + .2; }), this.open);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
@@ -454,9 +456,11 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
-    for (const a of this.actors.values()) {
-      const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
+    for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain) && seen(a.x - ox, camera ? camera.position.y - 1 : 0, a.z - oz, far(a))) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
+    /* nearest first: the last band only gets the places that are left, always for the same people */
+    for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of this.actors.values()) {
+      const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (!drawn(a) || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
       const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){
@@ -468,7 +472,7 @@ export class Sim {
       }
       else { if (a.rig && !R || np + ns >= 640) continue; tread(a, x, z, this.time); a.dx = x; a.dy = p.y; a.dz = z; a.drawn = this.frame; const B = X && this.bodyOf(a), lot = B ? X.slot(B.i, away) : null; if (lot) { this.person(0, x - ox, p.y, z - oz, a, M, q, p, s, up, c, { lot, i: B.i }); continue; } const slim = away > 60; this.person(slim ? ns++ : np++, x - ox, p.y, z - oz, a, M, q, p, s, up, c, slim ? this.slim : this.parts); }
     }
-    X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height);
+    X?.done(); for (const m of Object.values(this.parts)) m.count = np; for (const m of Object.values(this.slim)) m.count = ns; this.renderLamps(ox, oz, height); this.stopSigns.update(this.time, this.fx, this.fz, ox, oz, height); this.kit.update(this.time, this.fx, this.fz, ox, oz, height);
     for (const m of [...Object.values(this.fleet), ...Object.values(this.parts), ...Object.values(this.slim)]) { m.visible = m.count > 0; if (!m.visible) continue; for (const [at, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (at) { at.clearUpdateRanges(); at.addUpdateRange(0, m.count * n); at.needsUpdate = true; } }
   }
   renderLamps(ox, oz, height) {
@@ -530,8 +534,8 @@ export class Sim {
   /* who this is, decided once and kept (faces.js). Nothing without the wardrobe: node, and people in swimwear, who never get the full body. */
   bodyOf(a) { const L = this.bodies; if (!L || a.still?.beach) return null; if (a.face0 === undefined) { a.face0 = pickBody(L, a.id, tagOf(a.still), this.usedBodies ||= new Map()); a.paint = null; } return L[a.face0]; }
   palette(a) { const b = this.bodyOf(a); if (!b) return null; const c = colours(b, a.id), n = h => parseInt(h.slice(1), 16); return { jacket: n(c.top), pants: n(c.leg), skin: n(c.skin), hair: n(b.hair), trim: n(c.shoe) }; }
-  serialize() { return [...this.actors.values()].filter(a => !a.id.startsWith('home#')).map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3) })); }
-  load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0] }); }
+  serialize() { return [...this.actors.values()].filter(a => !a.id.startsWith('home#')).map(a => ({ id: a.id, k: a.kind, ak: a.ak, bk: a.bk, t: +a.t.toFixed(4), d: a.dir, s: +a.speed.toFixed(3), r: a.seed, h: +a.hue.toFixed(3), ...(a.purse ? { p: 1 } : 0), ...(a.hp > 0 && a.hp < 100 ? { hp: Math.round(a.hp) } : 0) })); }
+  load(list) { for (const a of list || []) this.actors.set(a.id, { id: a.id, kind: a.k, ak: a.ak, bk: a.bk, t: a.t, dir: a.d, speed: a.s, seed: a.r, hue: a.h, x: 0, z: 0, px: 0, pz: 0, yaw: 0, tier: 'far', last: 0, acc: 0, tile: a.id.split('#')[0], ...(a.p ? { purse: true } : 0), ...(a.hp ? { hp: a.hp } : 0) }); }   // whose wallet you already have stays without one
   inspect() { return { ...this.stats, total: this.actors.size, sample: [...this.actors.values()].slice(0, 5).map(a => ({ id: a.id, kind: a.kind, shift:a.shift, tier: a.tier, edge: a.ak + '>' + a.bk })) }; }
   dispose() { for (const m of [this.poles, this.cases, this.heads]) { m.geometry.dispose(); m.material.dispose(); } for (const m of [...Object.values(this.fleet),...Object.values(this.parts),...Object.values(this.slim)]) { m.geometry.dispose(); m.material.dispose(); } }
 }

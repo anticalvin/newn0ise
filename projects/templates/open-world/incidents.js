@@ -15,7 +15,7 @@ let _bag; const bagGeo = () => _bag ||= new THREE.BoxGeometry(.3, .24, .13);
 
 export class Incidents {
   constructor(life) { this.l = life; this.w = life.w; this.on = null; this.next = 75; this.n = 0; this.stats = { runs: 0, caught: 0, robberies: 0, saved: 0 }; }
-  get calm() { const w = this.w; return !w.driving && !w.home && !w.tour.mode && !w.god && !w.inStore() && !w.profile && !w.walker.swimming && !w.police?.stars && !this.l.quest && !this.l.turf.on && !this.l.gyms.holds() && !w.knocked && !w.play.panel; }
+  get calm() { const w = this.w; return !w.driving && !w.home && !w.tour.mode && !w.god && !w.inStore() && !w.profile && !w.walker.swimming && !w.police?.stars && !this.l.quest && !this.l.turf.on && !this.l.gyms.holds() && !w.knocked && !w.play.panel && !this.l.happens?.near?.(); }
   update(dt) {
     const w = this.w; if (this.on) return this[this.on.kind](dt); if (!this.calm || !w.graph) return; if ((this.next -= dt) > 0) return; const r = Math.random(); this.next = 8;
     const night = late(w.a.env.p.time), dark = night && this.shady(), k = Math.random(); if (Math.random() < (this.l.cases?.perks.respect || 1) * odds(night, this.shady(), !!this.grudged()) && this.press()) { this.next = pause(Math.random(), w.a.env.p.time); return; } if (dark && k < .38 ? this.follow() : dark && k < .62 ? this.meet() : r < .62 ? this.snatch() : this.rob()) this.next = pause(Math.random(), w.a.env.p.time);
