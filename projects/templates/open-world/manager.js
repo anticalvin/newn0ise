@@ -603,7 +603,7 @@ export class GeoWorld {
       }
       const state=this.storeStates[S.id]||this.storeState; if(state)spec.state=structuredClone(state); this.storeState=null;
       a.entities.create(spec); this.storeActive = true; this.buildDoor(S,w,d,yaw,y+0.02);
-      const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; for (const t of this.tiles.values()) if(t.shops?.get(S.id)?.mesh)t.shops.get(S.id).mesh.visible=false;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 4, d + 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.9 })); fl.position.set(0, y + 0.02 - 2, 0); fl.rotation.y = yaw; fl.receiveShadow = true; this.group.add(fl); this.storeFloor = fl; for (const t of this.tiles.values()) if (t.shopMesh && t.shops?.has(S.id)) this.drawShops(t, S.id);
       (this.shopfolk ||= new ShopFolk(this)).come(); this.say(S.name + (S.kind?' · F to interact':' · walk in, F to use the door and shelves'));
     } catch (e) { this.say('Store interior unavailable: ' + e.message, 4000); this.store.failed = true; }
   }
@@ -614,7 +614,7 @@ export class GeoWorld {
     try { this.storeStates[this.store.id]=structuredClone(a.entities.get('geo.store').state); a.entities.remove('geo.store'); } catch {}
     this.disposeDoor();
     if (this.storeFloor) { this.group.remove(this.storeFloor); this.storeFloor.geometry.dispose(); this.storeFloor.material.dispose(); this.storeFloor = null; }
-    this.pitU.uPit.value.set(0, 0, 0, 0); this.storeActive = false; for (const t of this.tiles.values()) if(t.shops?.get(this.store.id)?.mesh)t.shops.get(this.store.id).mesh.visible=true;
+    this.pitU.uPit.value.set(0, 0, 0, 0); this.storeActive = false; for (const t of this.tiles.values()) if (t.shopMesh && t.shops?.has(this.store.id)) this.drawShops(t, null);
   }
 
   // ---------- far relief and sea ----------
@@ -743,10 +743,17 @@ export class GeoWorld {
       if (r) { t.glow.push(...r.shops); const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bld'; t.group.add(m); t.meshes.push(m); t.bld.push(m); }
       yield;
     }
-    for(const shop of shops.values()){ const own=d.buildings.find(b=>b.id===shop.id); if (own) { const r = buildGeometry({ land:d.land, tx:d.tx, tz:d.tz, size:d.size, stepsBack: d.stepsBack, buildings: [own] }, H); if (r) { const m = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = true; m.userData.kind = 'store'; t.group.add(m); shop.mesh=m; t.meshes.push(m); if(this.storeActive&&this.store.id===shop.id)m.visible=false; } } }
+    this.drawShops(t);   // one mesh for the shops of a tile, not one each: seventy of them down a street were seventy draws
     yield; t.street = this.streetOf(t); yield; this.lightTile(t, t.street.lamps); yield;
     if(!this.store)this.store=this.nearestStore(this.walker.x,this.walker.z);
     t.state = 'ready'; t.jobs = null; this.applyLod(t, this.rectDist(t, this.focus().x, this.focus().z), true);
+  }
+  /* the shops of a tile without the one that is open: that one is really there, to walk into. Building them again takes a few milliseconds, on the way through a door. */
+  drawShops(t, open = this.storeActive ? this.store.id : null) {
+    const d = t.data, shut = d.buildings.filter(b => t.shops.has(b.id) && b.id !== open), r = shut.length ? buildGeometry({ land: d.land, region: this.regionKey, tx: d.tx, tz: d.tz, size: d.size, stepsBack: d.stepsBack, buildings: shut }, (x, z) => t.hf.at(clamp(x, 0, this.T), clamp(z, 0, this.T))) : null; let m = t.shopMesh;
+    if (!r) { if (m) { m.removeFromParent(); m.geometry.dispose(); t.bld.splice(t.bld.indexOf(m), 1); t.meshes.splice(t.meshes.indexOf(m), 1); t.shopMesh = null; } return; }
+    if (m) { m.geometry.dispose(); m.geometry = r.geometry; return; }
+    m = t.shopMesh = new THREE.Mesh(r.geometry, t.mBld); m.castShadow = m.receiveShadow = true; m.userData.kind = 'bld'; m.visible = t.lod !== 'far'; t.group.add(m); t.meshes.push(m); t.bld.push(m);
   }
   runJobs(ms = BUDGET.jobMs) {
     const t0 = performance.now(); const f = this.focus();

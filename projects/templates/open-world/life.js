@@ -130,8 +130,14 @@ export class Life {
   }
 
   // ---------- trouble ----------
+  /* a spot to stand near here: not in a building, not in a thing, and with a straight way to where they were wanted if there is one. Whoever began inside a house stayed in its wall for good. */
+  room(x, z, at) {
+    const w = this.w, ok = (X, Z) => !w.bi.inside(X, Z) && [[.45, 0], [-.45, 0], [0, .45], [0, -.45]].every(([a, b]) => !w.bi.inside(X + a, Z + b)) && !this.boxes(X, Z).some(b => boxPush(X, Z, .35, b, w.groundAt(X, Z))); if (ok(x, z)) return [x, z]; let spare = null;
+    for (let r = .8; r < 14; r += .8) for (let i = 0; i < 12; i++) { const X = x + Math.cos(i * .5236 + r) * r, Z = z + Math.sin(i * .5236 + r) * r; if (!ok(X, Z)) continue; spare ||= [X, Z]; if (!w.bi.inside((X + at.x) / 2, (Z + at.z) / 2)) return [X, Z]; }
+    if (spare) return spare; const o = w.bi.resolve(x, z, .5); return [o.x, o.z];
+  }
   foesAt(at, n, crew, owner, angry = false) {
-    const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; const o = w.bi.resolve(x, z, 0.5); x = o.x; z = o.z; const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
+    const w = this.w; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + 0.6, r = n > 1 ? 2.4 : 0.6; let x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; [x, z] = this.room(x, z, at); const ac = w.a.combat.add('brawler', x - w.origin.x, z - w.origin.z, a, { y: w.groundAt(x, z), palette: { ...palette(crew + i), jacket: CREW[crew] || 0x3d3a36 } });
       ac.name = crew; ac.metOnce = ac.noRespawn = true; this.floor(ac); ac.lookTag = crew === 'Guards' ? 'law' : 'crew'; if (crew !== 'Guards') dress(ac, { ...lookOf(crew + i + at.x), hat: i % 3 === 1 ? null : i % 2 ? 'cap' : 'beanie', bag: null }); if (ac.brain) ac.brain.aggro = angry; if (angry) ac.target = w.a.player; this.foes.push({ ac, owner, t: 0, who: { kind: 'ped', tier: 'near', foe: true, rig: ac, seed: i, x, z } }); if (crew !== 'Keeper' && (n === 1 ? angry : i % 2 === 1)) this.foes[this.foes.length - 1].gun = new Shooter(w, ac); }
   }
   stepFoes(dt) {

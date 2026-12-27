@@ -172,7 +172,7 @@ export class Phys {
     if (grounded && a.vel.y <= 0) { a.vel.y = 0; a.onGround = true; } else if (!grounded) a.onGround = false;
     if (a.vel.y > 0 && m.y < want.y - 1e-3) a.vel.y = 0;                       // bumped a ceiling
     const vg = this.a.voxelGround; if (vg && vg.active) { if (a.pos.y < -30) { a.pos.y = vg.service.heightAt(a.pos.x, a.pos.z) + 1; a.vel.y = 0; } }   // voxel ground has real colliders (tunnels and caves: no floor clamp), only a fall out of the world is caught
-    else { const f = a.streetFloor?.(a.pos.x, a.pos.z), g = Number.isFinite(f) ? f : T.hAt(a.pos.x, a.pos.z);   /* somebody in a house has the floor of that house, not the hill over it */ if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } }   // safety net while the heightfield is rebuilding
+    else { const f = a.streetFloor?.(a.pos.x, a.pos.z), g = Number.isFinite(f) ? f : T.hAt(a.pos.x, a.pos.z);   /* somebody in a house has the floor of that house, not the hill over it */ if (a.pos.y < g - 0.6) { a.pos.y = g; a.vel.y = 0; } else if (Number.isFinite(f) && !a.isPlayer && !a.fall && !(a.swim > .01) && a.vel.y <= 0 && a.pos.y < g - 0.05) { a.pos.y = Math.min(g, a.pos.y + dt * 2.4); a.vel.y = 0; a.onGround = true; } }   // onto a kerb or a slab that has no collider of its own; and a safety net while the heightfield is rebuilding
     a.body.setNextKinematicTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z });
   }
   teleport(a) { if (a && a.body) a.body.setTranslation({ x: a.pos.x, y: a.pos.y + a.footY, z: a.pos.z }, true); }

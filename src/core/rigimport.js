@@ -243,7 +243,7 @@ export function instantiate(T, ch) {
   const hold = sd => { const P = ch.grips?.[sd], A = handAx[sd]; if (!P || !A || !(P.w > .01)) return false; gK = Math.min(1, P.w); gI.copy(rootQ).invert(); gF.copy(P.f).applyQuaternion(gI).normalize(); gN.copy(P.n).applyQuaternion(gI); gN.addScaledVector(gF, -gN.dot(gF)).normalize();
     gQ.setFromRotationMatrix(gM.makeBasis(gF, gN, gX.crossVectors(gF, gN))); gM.makeBasis(A.f, A.n, gX.crossVectors(A.f, A.n)); gQ.multiply(gI.setFromRotationMatrix(gM).invert()); gW.copy(P.p).applyMatrix4(rinv).addScaledVector(gF, -A.palm).addScaledVector(gN, -.028); return true; };
   drv.sync = () => {
-    ch.root.updateMatrixWorld(true); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
+    ch.root.updateMatrixWorld(); rinv.copy(ch.root.matrixWorld).invert(); ch.root.matrixWorld.decompose(tmp, rootQ, d1);
     // hips height: follow the procedural pelvis (crouch, bob, knockdown) in proportion
     const hb = roles.find(r => r.role === 'hips').bone; at(proc.hips, pp); const dy = ch.gait && ch.gait.live && (ch.gaitLegW || 0) > 0.01 ? lerp0((pp.y - 0.96) * hs, ch.gait.dropW / ch.root.scale.x, ch.gaitLegW) : (pp.y - 0.96) * hs, dxz = new V(pp.x, 0, pp.z); const par = hb.parent; par.updateWorldMatrix(true, false);
     const target = new V(0, dy, 0).add(dxz).multiplyScalar(ch.root.scale.x).applyQuaternion(rootQ); hb.position.copy(par.worldToLocal(par.localToWorld(rest.get('hips').local.clone()).add(target)));
