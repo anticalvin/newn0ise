@@ -2,6 +2,8 @@
 
 **For the implementation agent working on Character and MZANZI**, 27 Dec evening. Read [the eight-view AAA visual contract](character-builder-aaa-brief.md) first. The creator wants us to be the visual critic/R&D partner while the implementation agent works on their computer. Reconcile current main and the active implementation branch before edits; don't create competing changes. This handoff is not a claim the remaining issues are implemented. Preserve the improved strand hair, working tattoos, existing looks, clothes, material detail and performance.
 
+**URGENT newest #588 reconciliation:** [P0 GLB export failure can disable saves](export-failure-save-regression.md). Fix this before new appearance work.
+
 ## Current baseline
 - #577 stable pose repair and corrected #579 hair/beard/neck repair are merged and publicly verified (ae554610a8, figure cache 2867d1d3). Creator's actual feedback afterward: **hair looks much better**; hairline still sits too high around ears/back, facial hair should extend closer to sideburn/ear, long curled tips sometimes glitch during clumping.
 - P0 character draft safety #582 awaits checks at this snapshot; explicit manual game Save Game and editable GLB are separate requested repairs. Never overwrite save safety with a visual branch. Ordinary mesh-only GLB cannot reconstruct complete customization; preserve editable native JSON and future native-embedded GLB.
