@@ -16,6 +16,17 @@ export function freckleDensity(x,y,z,amt){
   const body=.75*ss(.3,.8,amt)*(1-ss(-3.6,-2.7,y))*ss(-9.5,-7,y);
   return cl(Math.max(face,body)*(.25+amt*1.05));
 }
+/* skCrease's shade (how dark each line is), for the picture that goes into a file: same lines, same places. n: a 0..1 noise */
+export function creaseShade(x,y,z,age,n){
+  const ax=Math.abs(x),fr=ss(-.55,.05,z),L=(d,w)=>Math.exp(-(d/w)*(d/w)),wob=n(x*2.3,y*2.3,1)-.5,fine=n(x*9,y*9,6);let k=0;if(age<.01||y<-4.6||y>1.75)return 0;
+  if(y>.5){const f=fr*(1-ss(.85,1.25,ax)),yy=y+.10*wob-.055*Math.cos(ax*3.1)+.012*(fine-.5),up=age*.85;for(let i=0;i<4;i++)k+=f*ss(.28,.55,n(x*1.9+i*7,i*3,2)+.25*up)*(1-.16*i)*up*.62*L(yy-(.80+i*.185+.03*Math.sin(i*5)),.02);}
+  if(y>.05&&y<1)k+=fr*ss(.10,.26,y)*(1-ss(.40,.66+.16*fine,y))*age*.7*(x>0?1:.8)*.6*L(ax-(.115+.10*(y-.35)+.09*wob)-(x>0?.012:0),.018);
+  if(ax>.7&&ax<1.35&&Math.abs(y)<.5){const px=ax-.7,py=y+.02,r=Math.hypot(px,py),a=Math.atan2(py,px)+.25*wob,w=a*2.9+.5,q=Math.abs(w-Math.floor(w)-.5)/2.9*r;k+=ss(.08,.15,r)*(1-ss(.17+.16*wob,.40,r+.14*(fine-.5)))*(1-ss(.55,.85,Math.abs(a)))*age*.9*.36*L(q,.012);}
+  if(ax>.15&&ax<.9&&y<.05&&y>-.75){const p=(ax-.5)/.34,r=Math.hypot(p,(y+.02)/.32);k+=fr*(1-ss(-.12,0,y))*(1-ss(.75,1,Math.abs(p)))*age*.42*L(r-1.05,.09);}
+  if(y<-.45&&y>-1.75){const t=cl((-.62-y)/.62),nl=.1+age*.95;k+=fr*nl*ss(.55,.70,-y)*(1-ss(1.10,1.34,-y))*.6*L(ax-(.30+.25*t+.05*t*t+.02*wob),.026);k+=fr*Math.max(0,nl-.35)*ss(1.18,1.28,-y)*(1-ss(1.42,1.6,-y))*.5*L(ax-(.47+.05*ss(1.2,1.6,-y))-.02*wob,.022);}
+  if(y<-2.2){const yy=y+.12*wob+.04*Math.cos(x*2),w=age*ss(-1.2,-.4,z)*(1-ss(1,1.4,ax));for(let i=0;i<3;i++)k+=w*.45*L(yy+2.55+i*.42,.02);}
+  return cl(k*(.62+.76*fine));
+}
 export const FACE_GLSL=`
 float skHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float skNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
