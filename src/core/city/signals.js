@@ -8,7 +8,8 @@ const rank = c => ({ motorway: 9, trunk: 8, primary: 7, secondary: 6, tertiary: 
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
 
 export class Signals {
-  constructor() { this.cache = new Map(); }
+  /* walk: metres the traffic waits further back at a light, so people can cross in front of it. None by default */
+  constructor(walk = 0) { this.cache = new Map(); this.walk = walk; }
   /* A node is signalised when two different big roads cross: 3+ drivable edges, from 2+ ways of tertiary or larger, one of them secondary or larger (or a 4-way of tertiaries). Residential side streets stay unsignalised. */
   info(node) {
     const sig = node.edges.size, c = this.cache.get(node.k);
@@ -22,7 +23,7 @@ export class Signals {
       for (const e of car) axis.set(e, Math.abs(Math.cos(bearing(e) - ref)) > 0.7071 ? 0 : 1);
       // a slip road joining, a carriageway splitting or a motorway: roads that run together, not across each other, so nobody is stopped there
       const across = big.some(e => Math.abs(Math.cos(bearing(e) - ref)) < .64), through = car.some(e => e.c === 'motorway');
-      if (across && !through) out = { sig, on: true, axis, offset: hash(node.k) * CYCLE, half: Math.max(...car.map(e => e.cls.w)) / 2 + 1 };
+      const back = this.walk && car.every(e => e.len > 19) ? this.walk : 0; if (across && !through) out = { sig, on: true, axis, offset: hash(node.k) * CYCLE, back, half: Math.max(...car.map(e => e.cls.w)) / 2 + 1 + back };
     }
     out.rev = this.rev; this.cache.set(node.k, out); return out;
   }

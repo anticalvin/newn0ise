@@ -47,7 +47,7 @@ const BUSY = { motorway: 1, trunk: 1, primary: .9, secondary: .7, tertiary: .45 
 export { onFoot as pedestrianRoad };
 export const NEAR = 155, MEDIUM = 820;
 import { direction,carriageWidth,laneWidth,bayWidth,laneInfo,parkingOffset } from './roads.js';
-import { StopRule, StopSigns } from './stops.js';
+import { StopRule, StopSigns, lineAt } from './stops.js';
 const lin = v => ((v / 255 + .055) / 1.055) ** 2.4, rgb = h => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];   // the renderer's linear light, not the screen's numbers
 /* swim tops and board shorts */
 const SWIM = [0x1f6f8b, 0xd8572a, 0x1e2024, 0xe8b93a, 0x23324a, 0xc23b4e, 0x2f8f6a, 0xf1ece0, 0x7a3f8a, 0x2c6fb0];
@@ -85,7 +85,7 @@ export function tread(a, x, z, T) {
 }
 
 export class Sim {
-  constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(); this.signals.skip = n => byCircle(this.graph, n); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
+  constructor(graph) { this.graph = graph; this.beside = []; this.signals = new Signals(3.2); this.signals.skip = n => byCircle(this.graph, n); this.stops = new StopRule(this.signals); this.events = new WorldEvents(); this.stats0 = { redRuns: 0 }; this.actors = new Map(); this.time = 0; this.maxActors = 700; this.stats = { near: 0, medium: 0, far: 0, cars: 0, peds: 0 };
     const mk = (geo, mat, n = 320) => { const m = tinted(new THREE.InstancedMesh(geo, mat, n)); m.count = 0; m.frustumCulled = false; m.castShadow = true; return m; };
     this.fleet=Object.fromEntries(Object.keys(bodies).map(id=>{
       const {geometry,material}=fleetModel(id,true);
@@ -262,7 +262,7 @@ export class Sim {
     if (node && !panic) {
       const st = this.signals.state(node, e, T);
       if (st && st !== 'green') {
-        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - this.signals.info(node).half - 2, canStop = a.v * a.v / (2 * B) < ds;
+        const dn = (a.dir > 0 ? 1 - a.t : a.t) * e.len, ds = dn - lineAt(node, e) - this.signals.info(node).back - this.long(a) / 2 - .35, canStop = a.v * a.v / (2 * B) < ds;
         if (ds > -0.5 && (st === 'red' || canStop)) { vt = Math.min(vt, Math.sqrt(2 * B * Math.max(0, ds))); a.redHold = T; }
       } else if (!st) { const p = this.stops.pace(a, e, node, T, B, this.long(a) / 2); if (p < 99) { halt = true; vt = Math.min(vt, p); if (p < 1) a.redHold = T; } }
     }
