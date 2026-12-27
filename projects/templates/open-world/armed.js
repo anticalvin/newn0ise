@@ -28,6 +28,7 @@ export function hitChance(d, across, rolling, skill = .5) { if (rolling || d > 4
 export function struck(w, dmg) { const P = w.a.player; if (w.driving) { const D = w.car.harm ||= { hp: 100, toe: 0 }; D.hp = Math.max(0, D.hp - dmg * .7); P.hp = Math.max(1, P.hp - dmg * .3); } else P.receiveHit?.(null, { dmg, kb: .6, stun: .1, hs: .02, trauma: .1, zone: 'chest' }, { x: 0, z: 1 }, { kind: 'bullet', unblockable: true, impulse: 30, zone: 'chest' }); w.a.camera.userData.shake = Math.min(1.2, (w.a.camera.userData.shake || 0) + .25); }
 
 /* The brain of somebody with a pistol: keep a distance, bring it up where you can see it, then shoot in short strings. Close in they fight with their hands. */
+const WAY = { lo: 7, hi: 17, more: 0, slow: 1, dig: 1 };   // how somebody goes about it unless their squad says otherwise (squad.js)
 const solid = w => w.solidAt ? (x, z) => w.solidAt(x, z) : (x, z) => w.bi.inside(x, z);
 export class Shooter {
   constructor(world, ac, kind = 'pistol', law = false) { Object.assign(this, { w: world, ac, kind, law, at: { pos: new THREE.Vector3() }, t: 1.1 + Math.random() * .6, left: 0, side: Math.random() < .5 ? 1 : -1, sideT: 2, kick: 0, dir: new THREE.Vector3(), mag: magOf(kind)[0], postT: .8 + Math.random() * 2 }); ac.shooter = this; this.model = law ? 'std' : carried(kind, Math.random()); this.dress = r => shape(r, kind, this.model); hold(ac.character, kind, this.dress); ac.sentry = (dt, P) => this.think(dt, P); }
@@ -54,7 +55,7 @@ export class Shooter {
     if (this.post && (T > this.postEnd || T > (this.postLook || 0) && (this.postLook = T + .8, !this.screened(this.post.x, this.post.z, P, .75, y)
       || this.screened(this.post.px, this.post.pz, P, 1.45, y)
       || !this.open(this.post.x, this.post.z, this.post.px, this.post.pz)))) { this.post = null; this.postT = T + 1.5 + Math.random() * 2.5; }
-    if (!this.post) { if (T < this.postT) return 0; this.postT = T + 1.8 + Math.random(); const taken = []; for (const o of w.a.combat.actors) if (o !== this.ac && o.shooter?.post && o.hp > 0) taken.push(o.shooter.post); this.post = postAt(x, z, P.pos.x + w.origin.x, P.pos.z + w.origin.z, (X, Z) => this.screened(X, Z, P, .75, y), (X, Z) => !this.screened(X, Z, P, 1.45, y) && this.clearTo(X, Z, P), (X, Z) => !w.bi.inside(X, Z) && this.open(x, z, X, Z), taken, (a, b, c, d) => this.open(a, b, c, d)); if (!this.post) return 0; this.postEnd = T + 9 + Math.random() * 6; this.postBy = T + 4; this.postLook = T + .8; }
+    if (!this.post) { if (T < this.postT || (this.way0 || WAY).dig < .3) return 0; this.postT = T + 1.8 / (this.way0 || WAY).dig + Math.random(); const taken = []; for (const o of w.a.combat.actors) if (o !== this.ac && o.shooter?.post && o.hp > 0) taken.push(o.shooter.post); this.post = postAt(x, z, P.pos.x + w.origin.x, P.pos.z + w.origin.z, (X, Z) => this.screened(X, Z, P, .75, y), (X, Z) => !this.screened(X, Z, P, 1.45, y) && this.clearTo(X, Z, P), (X, Z) => !w.bi.inside(X, Z) && this.open(x, z, X, Z), taken, (a, b, c, d) => this.open(a, b, c, d)); if (!this.post) return 0; this.postEnd = T + 9 + Math.random() * 6; this.postBy = T + 4; this.postLook = T + .8; }
     const out = (this.left > 0 || this.t < .75) && !this.loadT && T > (this.pressT || 0), Q = this.post; if (Math.hypot(Q.x - x, Q.z - z) < .6) this.there = Q; if (this.there === Q) { const a = out ? Q.px : Q.x, b = out ? Q.pz : Q.z, ex = a - x, ez = b - z, m = Math.hypot(ex, ez); this.stepX = m > .28 ? ex / m : 0; this.stepZ = m > .28 ? ez / m : 0; this.out = out && m < .5; return 2; } if (T > this.postBy) { this.post = null; this.postT = T + 3; return 0; } return 1;
   }
   /* you run and do not shoot: nobody in uniform puts a round in your back below four stars. They come after you, and they say so */
@@ -126,7 +127,7 @@ export class Shooter {
     e.target = P; e.faceTarget = true; e.combatT = 2; e.wantBlock = false; it.run = false; it.analog = true; it.walk = true; e.yaw += wrap(Math.atan2(nx, nz) - e.yaw) * Math.min(1, dt * 8);
     // Do not use a stale sight sample on a firing frame.
     if (this.t <= dt && (this.left || this.tell)) this.lookT = 0;
-    const see = this.sees(e.pos, P.pos); if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.angle(dt, P, d, nx, nz, see, T0)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const near = d < 7 ? -.7 : d > 17 || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
+    const see = this.sees(e.pos, P.pos); if (!inCar && this.chase(P, d, nx, nz, see)) return; if (!inCar && this.angle(dt, P, d, nx, nz, see, T0)) return; if (!inCar && this.manoeuvre(dt, P, d, nx, nz, see)) return; if ((this.sideT -= dt) < 0) { this.side = -this.side; this.sideT = 1.4 + Math.random() * 2; } const Y = this.way0 || WAY, near = d < Y.lo ? -.7 : d > Y.hi || !see ? .9 : 0, across = this.left > 0 ? 0 : .5; it.mx = nx * near - nz * this.side * across; it.mz = nz * near + nx * this.side * across;
     const held = this.dug === 2 && !inCar, down = T0 < (this.pressT || 0); if (held) { it.mx = this.stepX; it.mz = this.stepZ; } else this.room(it, nx, nz); it.crouch = !inCar && (down || !!this.loadT || held && !this.out && !this.stepX && !this.stepZ);
     if (this.loadT) { const k = clamp(1 - (this.loadT - T0) / slow, 0, 1); if (!held) { it.mx = -nx * .6 - nz * this.side * .4; it.mz = -nz * .6 + nx * this.side * .4; } this.dir.set(nx, -.1, nz).normalize(); e.weaponPose = { mode: 'reload', direction: this.dir, recoil: 0, reload: Math.sin(k * Math.PI) }; this.t = Math.max(this.t, .5); return; } if (down && !inCar) { this.t = Math.max(this.t, .35); e.weaponPose = { mode: 'ready' }; return; }
     const P0 = w.tempo ||= new Tempo(), stars = this.law ? w.police?.stars || 0 : 0; P0.here(this, T0);
@@ -144,9 +145,9 @@ export class Shooter {
       // Let the opening draw read, then vary recovery by weapon.
       this.t = AIM + (this.shots ? 0 : .32);
        return; }   /* the gun comes up and settles before the first round, where you can see it */
-    if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3); this.shoot(P, d, nx, nz); this.t = --this.left > 0
+    if (this.left <= 0) this.left = (this.kind === 'rifle' ? 2 : 1) + Math.floor(Math.random() * 3) + (this.way0 || WAY).more; this.shoot(P, d, nx, nz); this.t = --this.left > 0
       ? (this.kind === 'rifle' ? .23 : this.kind === 'shotgun' ? .86 : .35) + Math.random() * .12
-      : 1.75 + Math.random() * 1.25; if (this.left <= 0) { this.tell = 0; P0.done(this, T0); }
+      : (1.75 + Math.random() * 1.25) * (this.way0 || WAY).slow; if (this.left <= 0) { this.tell = 0; P0.done(this, T0); }
   }
   shoot(P, d, nx, nz) {
     const w = this.w, e = this.ac, p = w.walker, m = e.character.muzzleWorld(new THREE.Vector3()), inCar = P === this.at, across = inCar ? Math.abs(w.car.speed) * .6 : Math.abs(p.vx * nz - p.vz * nx), hit = Math.random() < hitChance(d, across, !!w.brawl.roll, e.brain?.skill) * (p.duck ? .7 : p.slide ? .4 : 1); this.kick = 1;

@@ -25,8 +25,8 @@ export const Press = {
     this.stats.pressed = (this.stats.pressed || 0) + 1; w.life.event = 'street:gang'; return true;
   },
   gang(dt) {
-    const w = this.w, O = this.on, me = w.walker, up = O.men.filter(f => !f.out && this.l.foes.includes(f)); O.t += dt; let d = 1e9; for (const f of up) d = Math.min(d, Math.hypot(f.who.x - me.x, f.who.z - me.z));
-    if (!up.length) return O.men.some(f => f.out) ? this.beaten() : this.end();
+    const w = this.w, O = this.on, me = w.walker, up = O.men.filter(f => !f.out && !f.fled && this.l.foes.includes(f)); O.t += dt; let d = 1e9; for (const f of up) d = Math.min(d, Math.hypot(f.who.x - me.x, f.who.z - me.z));
+    if (!up.length) return O.men.some(f => f.out || f.fled) ? this.beaten() : this.end();
     if (O.state !== 'fight' && up.some(f => f.ac.hp < f.hp0)) return this.gangUp();
     if (O.state === 'fight') { if (d > 95 || w.driving && d > 45) { w.say('You lost them', 2200); this.end(); } return; }
     if (O.state === 'leave') { if (d > 45 || O.t > 18) this.end(); return; }

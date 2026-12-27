@@ -53,11 +53,11 @@ export class Incidents {
   }
   behind(me, p) { const n = 14; for (let i = 1; i < n; i++) if (this.w.bi.inside(me.x + (p.x - me.x) * i / n, me.z + (p.z - me.z) * i / n)) return true; return false; }
   rough(dt) {
-    const w = this.w, O = this.on, me = w.walker, d = Math.hypot(O.x - me.x, O.z - me.z); O.t += dt; const left = O.men.filter(f => !f.out && this.l.foes.includes(f));
+    const w = this.w, O = this.on, me = w.walker, d = Math.hypot(O.x - me.x, O.z - me.z); O.t += dt; const left = O.men.filter(f => !f.out && !f.fled && this.l.foes.includes(f));
     if (d > 150 || O.state === 'wait' && O.t > 160) return this.end(); if (d < 60 && O.state !== 'done') this.mark(O.v.pos.x + w.origin.x, O.v.pos.y + 2.25, O.v.pos.z + w.origin.z); else if (this.dot) this.dot.visible = false;
     if (O.state === 'wait') { if (d < 40 && !O.said) { O.said = true; w.say('“Take it. Take the phone. Please.”', 3400); } if (d < 11 && !w.driving && !w.home || O.men.some(f => f.ac.hp < f.hp0)) { O.state = 'fight'; O.t = 0; w.say('“' + pick(OFF, O.r) + '”', 3400); w.a.hap?.(); } }
     else if (O.state === 'fight') { if (!O.hot && (O.t > 2.6 && d < 9 || O.men.some(f => f.ac.hp < f.hp0))) { O.hot = true; for (const f of O.men) { f.calm = false; f.ac.sentry = null; if (f.ac.brain) { f.ac.brain.aggro = true; f.ac.brain.mode = 'approach'; } f.ac.target = w.a.player; } w.shell.score?.cue?.('star'); } else if (!O.hot && d > 24) O.state = 'wait';
-      if (!left.length) { O.state = 'done'; O.t = 0; if (O.men.some(f => f.out) && O.v.hp > 0) { const n = 150 + Math.round(O.r * 45) * 10; this.l.pay(n); this.stats.saved++; w.life.event = 'street:saved'; O.v.yaw = Math.atan2(me.x - w.origin.x - O.v.pos.x, me.z - w.origin.z - O.v.pos.z); w.say('“' + pick(SAVED, O.r) + '” · R ' + n, 4600); this.l.save(); } } }
+      if (!left.length) { O.state = 'done'; O.t = 0; if (O.men.some(f => f.out || f.fled) && O.v.hp > 0) { const n = 150 + Math.round(O.r * 45) * 10; this.l.pay(n); this.stats.saved++; w.life.event = 'street:saved'; O.v.yaw = Math.atan2(me.x - w.origin.x - O.v.pos.x, me.z - w.origin.z - O.v.pos.z); w.say('“' + pick(SAVED, O.r) + '” · R ' + n, 4600); this.l.save(); } } }
     else if (O.t > 14 && d > 30 || d > 70) this.end();
   }
   end() {

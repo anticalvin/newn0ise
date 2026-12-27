@@ -234,7 +234,7 @@ export function field(P, W, D, x, z, R = .22, S = .14) {
   return { steps: (u, v) => { const k = at(u, v); return k < 0 ? -1 : far[k]; }, way: (u, v) => { let k = at(u, v); if (k < 0 || far[k] < 0) return null; for (let n = 0; n < 3 && far[k] > 0; n++) { let b = k; for (const e of [1, -1, nx, -nx, nx + 1, nx - 1, 1 - nx, -nx - 1]) { const g = k + e; if (far[g] >= 0 && far[g] < far[b] && !(Math.abs(e) !== 1 && Math.abs(e) !== nx && (shut[k + (e > 0 ? nx : -nx)] || shut[k + (e === nx + 1 || e === 1 - nx ? 1 : -1)]))) b = g; } if (b === k) break; k = b; } const du = k % nx * S - W / 2 - u, dv = Math.floor(k / nx) * S - D / 2 - v, L = Math.hypot(du, dv); return L < .05 ? [0, 0] : [du / L, dv / L]; } };
 }
 /* everywhere a person can walk on this floor from a point: gives can(u, v, r) */
-export function reach(P, W, D, x, z, R = .25, S = .16) {
+export function reach(P, W, D, x, z, R = .3, S = .12) {
   const nx = Math.ceil(W / S) + 1, nz = Math.ceil(D / S) + 1, seen = new Uint8Array(nx * nz), shut = new Uint8Array(nx * nz); for (const [a, b, w, d, f] of P.solid) { if (f === 2) continue; for (let j = Math.max(0, Math.ceil((b - d - R + D / 2) / S)); j <= Math.min(nz - 1, Math.floor((b + d + R + D / 2) / S)); j++) for (let i = Math.max(0, Math.ceil((a - w - R + W / 2) / S)); i <= Math.min(nx - 1, Math.floor((a + w + R + W / 2) / S)); i++) shut[j * nx + i] = 1; }
   const e = Math.ceil(R / S), i0 = Math.round((x + W / 2) / S), j0 = Math.round((z + D / 2) / S), ok = (i, j) => i >= e && j >= e && i < nx - e && j < nz - e && !shut[j * nx + i], q = []; for (let r = 0; r < 6 && !q.length; r++) for (let a = -r; a <= r && !q.length; a++) for (let b = -r; b <= r; b++) if (ok(i0 + a, j0 + b)) { q.push(i0 + a, j0 + b); seen[(j0 + b) * nx + i0 + a] = 1; break; }
   while (q.length) { const j = q.pop(), i = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ok(i + a, j + b) && !seen[(j + b) * nx + i + a]) { seen[(j + b) * nx + i + a] = 1; q.push(i + a, j + b); } }
@@ -242,7 +242,7 @@ export function reach(P, W, D, x, z, R = .25, S = .16) {
 }
 /* a side of a room nobody can get near: a point on it, or null. A wardrobe on a wall is fine, you can stand in front of it */
 export function cornered(P, can) {
-  for (const r of P.rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0; if (w < 1.3 || d < 1.3 || r.t === 'corridor' || r.t === 'hall') continue;
+  for (const r of P.rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0; if (w < 1.3 || d < 1.3 || r.t === 'corridor' || r.t === 'hall' || r.t === 'vault') continue;
     for (const [x, z, a, b] of [[r.x0, (r.z0 + r.z1) / 2, 0, d], [r.x1, (r.z0 + r.z1) / 2, 0, d], [(r.x0 + r.x1) / 2, r.z0, w, 0], [(r.x0 + r.x1) / 2, r.z1, w, 0]]) { let n = 0; for (const k of [-.36, -.18, 0, .18, .36]) if (can(x + a * k, z + b * k, .98)) n++; if (n < 2) return [x, z]; } }
   return null;
 }
@@ -254,8 +254,8 @@ function tidy(P, W, D, from) {
   for (let n = 0; n < 14; n++) { can = reach(P, W, D, ...from); const r = shut(can); if (!r && (!foot || can(...foot, .35))) break; const x = r ? (r.x0 + r.x1) / 2 : foot[0], z = r ? (r.z0 + r.z1) / 2 : foot[1]; let b = null, bd = 1e9; for (const l of [P.things, P.isles]) for (const q of l) { if (!q.h || q.gone) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } if (!b) break; b.gone = true; P.solid = P.solid.filter(q => !(q[4] === 1 && Math.abs(q[0] - b.x) < 1e-6 && Math.abs(q[1] - b.z) < 1e-6)); P.spots = P.spots.filter(q => q.id !== b.id || q.thing === 'picture'); }
   /* and you can get to every side of every room: whatever shuts a wall or a corner off goes, the smallest thing first */
   const out = b => { b.gone = true; P.solid = P.solid.filter(q => !(q[4] === 1 && Math.abs(q[0] - b.x) < 1e-6 && Math.abs(q[1] - b.z) < 1e-6)); P.spots = P.spots.filter(q => q.id !== b.id || b.id === undefined || q.thing === 'picture'); };
-  for (let n = 0; n < 16; n++) { const w = cornered(P, can); if (!w) break; let b = null, bd = 1e9; for (const l of [P.things, P.isles]) for (const q of l) { if (!q.h || q.gone || /^(safe|front|teller|till|counter|bed|single)$/.test(q.k)) continue; const d = Math.hypot(q.x - w[0], q.z - w[1]) + (q.w || 1) * (q.d || .5) * .25; if (d < bd && d < 2.6) { bd = d; b = q; } } if (!b) break; out(b); can = reach(P, W, D, ...from); }
-  P.isles = P.isles.filter(q => !q.gone); P.spots = P.spots.filter(q => !q.of?.gone); P.solid = P.solid.filter(q => q[4] !== 2); P.spots = P.spots.filter(q => q.k === 'lift' || can(q.x, q.z, q.r - .1)); if (P.has && !P.spots.some(q => q.k === 'safe' || q.k === 'hidden')) P.has = 0; return P;
+  for (let n = 0; n < 16; n++) { const w = cornered(P, can); if (!w) break; let b = null, bd = 1e9; for (const l of [P.things, P.isles]) for (const q of l) { if (!q.h || q.gone || /^(safe|front|teller|till|counter|bed|single|cash|boxes)$/.test(q.k)) continue; const d = Math.hypot(q.x - w[0], q.z - w[1]) + (q.w || 1) * (q.d || .5) * .25; if (d < bd && d < 2.6) { bd = d; b = q; } } if (!b) break; out(b); can = reach(P, W, D, ...from); }
+  P.isles = P.isles.filter(q => !q.gone); P.spots = P.spots.filter(q => !q.of?.gone); P.solid = P.solid.filter(q => q[4] !== 2); can = reach(P, W, D, ...from, .25, .1); P.spots = P.spots.filter(q => q.k === 'lift' || can(q.x, q.z, q.r - .1));   /* for things, what a person can just squeeze past is enough */ if (P.has && !P.spots.some(q => q.k === 'safe' || q.k === 'hidden')) P.has = 0; return P;
 }
 
 /* how many floors can be reached, counting the street one */

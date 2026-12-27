@@ -40,7 +40,7 @@ export function snap(P, W, D, T, x, z, yaw, near = .38) {
 }
 
 export class Arrange {
-  constructor(deeds) { this.d = deeds; this.w = deeds.w; this.on = false; this.held = null; this.pick = null; this.t = 0; addEventListener('keydown', e => this.key(e), true); }
+  constructor(deeds) { this.d = deeds; this.w = deeds.w; this.on = false; this.held = null; this.pick = null; this.t = 0; globalThis.addEventListener?.('keydown', e => this.key(e), true); }
   get i() { return this.d.i; }
   get H() { return this.i.H; }
   get can() { const H = this.H; return !!H && this.w.home === H && this.d.owns(H.I) && !this.i.busy; }
