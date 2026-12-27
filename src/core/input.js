@@ -211,7 +211,7 @@ export class Input {
       if (edge(14)) a.radius(-1); if (edge(15)) a.radius(1);
       if (edge(8) && !combatPad && !geoOwned) a.resetCam();
       }
-      if(!G?.blocked){const eye = geoOwned && a.geo.brawl?.aiming ? .45 : 1; lx = rsx * 2.4 * dt * eye; ly = rsy * 1.6 * dt * eye;}
+      if(!G?.blocked){const eye = geoOwned && a.geo.brawl?.aiming ? .45 : 1; lx = rsx * 2.4 * dt * eye; ly = rsy * 1.6 * dt * eye; if (geoOwned && a.geo.aim?.pad && !a.geo.driving) [lx, ly] = a.geo.aim.pad(rsx, rsy, dt);}
       if (P.active) { a.padMode = true; } 
     }
     // grab with the pad reticle (RT); mouse and touch grabs start on pointer events

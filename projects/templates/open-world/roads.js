@@ -454,7 +454,8 @@ const paint = (a, draw) => finish(a, FINISH.paint, draw);
 /* Direction of travel at a point of a centre line. `t0` and `t1` on the line override its two ends, so two pieces that meet at a bend share one cross-cut and leave no wedge between them. */
 export function tangent(pts, i) {
   const own = i === 0 ? pts.t0 : i === pts.length - 1 ? pts.t1 : null; if (own) return own;
-  const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; return [dx / L, dz / L];
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)], dx = p1[0] - p0[0], dz = p1[1] - p0[1], L = Math.hypot(dx, dz) || 1; if (i === 0 || i === pts.length - 1) return [dx / L, dz / L];
+  const q = pts[i], u = p1[0] - q[0], v = p1[1] - q[1], k = Math.max(.72, Math.abs(u * dx + v * dz) / (Math.hypot(u, v) * L || 1)), p = q[0] - p0[0], r = q[1] - p0[1], k2 = Math.max(.72, Math.abs(p * dx + r * dz) / (Math.hypot(p, r) * L || 1)), m = Math.min(k, k2) || 1; return [dx / L / m, dz / L / m];   // longer on a bend, so the street keeps its width through it
 }
 /* points i..j of a line, keeping its end directions */
 export function cut(pts, i, j) { const o = pts.slice(i, j + 1); o.t0 = tangent(pts, i); o.t1 = tangent(pts, j); return o; }

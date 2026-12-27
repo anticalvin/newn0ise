@@ -138,7 +138,7 @@ export function terrainGeometry(hf, mask, stride, paved = null, sub = 1) {
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) {
     const x = i * stride * step, z = j * stride * step; let h = hf.at(x, z);
     const border = i === 0 || j === 0 || i === m || j === m;
-    if (stride > 1 && !border) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried
+    if (stride > 1) { const q = stride * step / 2; h = Math.min(h, hf.at(x - q, z), hf.at(x + q, z), hf.at(x, z - q), hf.at(x, z + q)); if (hf.det) h = Math.max(h, hf.at(x, z) - 1.5); }   // coarse ground sits low so roads and buildings are never buried. The edge of a square too: a road that ran over it went under there, and the skirt closes what little opens between two squares
     const dx = hf.at(x + hstep, z) - hf.at(Math.max(0, x - hstep), z), dz = hf.at(x, z + hstep) - hf.at(x, Math.max(0, z - hstep));
     const slope = Math.hypot(dx, dz) / (2 * hstep);
     { const mi = Math.round(i * stride / f), mj = Math.round(j * stride / f), at = (a, b) => mask[clampi(mj + b, hf.n) * hf.n + clampi(mi + a, hf.n)], k0 = at(0, 0), hh = hf.metro ? Math.min(h, 95) : h, wx = hf.det ? hf.ox + x : NaN, wz = hf.det ? hf.oz + z : NaN;

@@ -17,7 +17,7 @@ const KINDS = {
   dummy:   { hp: 120, power: 0, speedMul: 1, scale: 1, dummy: true, palette: { jacket: 0xb89a5e, pants: 0x9b8450, skin: 0xb89a5e, hair: 0x7a6238, shoe: 0x5a4a2a, trim: 0x6a5530 }, skill: 0 },
 };
 
-class Brain {
+export class Brain {
   constructor(a, skill) { this.a = a; this.skill = skill; this.mode = 'idle'; this.aggro = false; this.cd = 0.6 + RND(); this.circ = RND() < 0.5 ? 1 : -1; this.circT = 1.5 + RND() * 2; this.combo = []; this.blockT = 0; this.reactCd = 0; this.recT = 0; this.home = a.pos.clone(); }
   update(dt, P) {
     const a = this.a, it = a.intent; it.mx = it.mz = 0; it.run = false; it.analog = false; a.wantBlock = false; this.reactCd -= dt; if (!TUNE.ai) return;
