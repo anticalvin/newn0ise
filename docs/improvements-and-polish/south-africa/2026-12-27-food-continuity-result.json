@@ -1,0 +1,44 @@
+{
+  "fullAfterBuy": {
+    "quoted": [
+      "Gatsby",
+      65,
+      60
+    ],
+    "debit": 65,
+    "room": 0,
+    "held": "Gatsby",
+    "handRecords": 0,
+    "persistedHand": 0,
+    "foodRecords": 0
+  },
+  "fullAfterStow": {
+    "awayFromHome": true,
+    "bagFood": 0,
+    "fridge": [
+      "Gatsby"
+    ],
+    "held": null
+  },
+  "controlBuy": {
+    "debit": 65,
+    "held": "Gatsby",
+    "handRecords": 1,
+    "persistedHand": 1
+  },
+  "staleMenu": {
+    "original": [
+      "Gatsby",
+      65,
+      60
+    ],
+    "received": "Kota",
+    "debit": 38
+  },
+  "moveIdentity": {
+    "previousId": 2,
+    "stowedId": 3,
+    "reheldId": 4,
+    "remaining": 2
+  }
+}
