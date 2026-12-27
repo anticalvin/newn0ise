@@ -446,8 +446,17 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [333-dot-club-target-arcade](packs/333-dot-club-target-arcade.zip) | Fictional recreational target-sport storefront and public arcade-themed interior art | 14 |
 | [334-shop-talk-part01](packs/334-shop-talk-part01.zip) | Original fictional everyday service company branding with furnished public shop interiors | 15 |
 | [334-shop-talk-part02](packs/334-shop-talk-part02.zip) | Original fictional everyday service company branding with furnished public shop interiors | 3 |
+| [335-glass-court-part01](packs/335-glass-court-part01.zip) | Original multilevel metropolitan mall exterior, atrium and public shopping floor art | 4 |
+| [335-glass-court-part02](packs/335-glass-court-part02.zip) | Original multilevel metropolitan mall exterior, atrium and public shopping floor art | 12 |
+| [336-salt-and-thread-part01](packs/336-salt-and-thread-part01.zip) | Durban-inspired covered market architecture, textiles and food shop modules | 3 |
+| [336-salt-and-thread-part02](packs/336-salt-and-thread-part02.zip) | Durban-inspired covered market architecture, textiles and food shop modules | 13 |
+| [337-soweto-stoep-side-yard](packs/337-soweto-stoep-side-yard.zip) | Diverse Soweto residential street, furnished interiors, gardens and roof modules | 16 |
+| [338-rainline-pavement-edge](packs/338-rainline-pavement-edge.zip) | Street edge microclutter and worn detail, original inert scenic props | 24 |
+| [339-high-street-microbusinesses-part01](packs/339-high-street-microbusinesses-part01.zip) | New fictional business brands, fully furnished storefront and interior studies | 8 |
+| [339-high-street-microbusinesses-part02](packs/339-high-street-microbusinesses-part02.zip) | New fictional business brands, fully furnished storefront and interior studies | 10 |
+| [340-stoep-sport-city-hoops](packs/340-stoep-sport-city-hoops.zip) | Community boxing and indoor basketball public recreation venue art | 18 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9709 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 9817 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -572,3 +581,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Hospitality and Mobility Wave 42](references/SA-MZANZI-HOSPITALITY-AND-MOBILITY-WAVE42.md) ([model index](references/SA-WAVE42-HOSPITALITY-AND-MOBILITY-INDEX.csv)): 106 unique original editable static candidates for three coastal/metro lodging families, regional affordable accommodation, public parking and roadside travel stops. Art only; runtime integration untested.
 
 [MZANZI Street Life Wave 43](references/SA-MZANZI-STREET-LIFE-WAVE43.md) ([model index](references/SA-WAVE43-STREET-LIFE-INDEX.csv)): 167 unique original editable static candidates for shopping, parking, housing, rooftop, signage, street details and fictional recreation. Art only; runtime integration untested.
+
+[MZANZI Daily Places Wave 44](references/SA-MZANZI-DAILY-PLACES-WAVE44.md) ([model index](references/SA-WAVE44-PLACES-INDEX.csv)): 108 unique original editable static candidates for shopping, market streets, housing, branding, street detail and public recreation. Art only; runtime integration untested.
