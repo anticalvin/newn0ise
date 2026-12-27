@@ -59,7 +59,7 @@ function subdivide(index,uv,weldOf,nw,WP,hard){
 
 function makeGarment(THREE,H,mesh,slot,o){
   const g=mesh.geometry,P=g.attributes.position.array,SI=g.attributes.skinIndex.array,SW=g.attributes.skinWeight.array,UV=g.attributes.uv.array,I=g.index.array,nd=P.length/3,name=mesh.name||'';
-  const fab=(H.S.mat&&H.S.mat[slot]&&H.S.mat[slot].fabric)||guess(name),feel=FEEL[fab]||FEEL.cotton,tight=TIGHT.test(name),tailored=/(^|_)suit(_|$)|tuxedo|blazer/.test(name)&&!tight,skirt=SKIRT.test(name);
+  const fab=(H.S.mat&&H.S.mat[slot]&&H.S.mat[slot].fabric)||guess(name),feel=FEEL[fab]||FEEL.cotton,tight=TIGHT.test(name),tailored=/(^|_)suit(_|$)|tuxedo|blazer|^cut_(jacket|trousers)/.test(name)&&!tight,skirt=SKIRT.test(name);
   /* weld */
   const key=new Map(),weld=new Uint32Array(nd),rep=[];
   for(let i=0;i<nd;i++){const k=Math.round(P[i*3]*2e4)+','+Math.round(P[i*3+1]*2e4)+','+Math.round(P[i*3+2]*2e4);let w=key.get(k);if(w===undefined){w=rep.length;key.set(k,w);rep.push(i);}weld[i]=w;}
@@ -199,6 +199,9 @@ function makeGarment(THREE,H,mesh,slot,o){
   const dw=fine?fine.weld:weld,nD=dw.length,idx=fine?fine.index:I,G=new THREE.BufferGeometry(),pos=new Float32Array(nD*3),nrm=new Float32Array(nD*3);
   G.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));G.setAttribute('normal',new THREE.BufferAttribute(nrm,3).setUsage(THREE.DynamicDrawUsage));
   G.setAttribute('uv',new THREE.BufferAttribute(fine?fine.uv:UV,2));G.setIndex(new THREE.BufferAttribute(nD>65535?Uint32Array.from(idx):Uint16Array.from(idx),1));
+  /* the shader draws creases and hems from the shape the garment was fitted in, not from where the cloth hangs now: otherwise they would crawl as it moves */
+  {const r=new Float32Array(nD*3),ce=g.attributes.clEdge&&g.attributes.clEdge.array,e=ce&&new Float32Array(nD);for(let i=0;i<nD;i++){for(let c=0;c<3;c++)r[i*3+c]=rest[dw[i]*3+c];if(e)e[i]=i<nd?ce[i]:(ce[fine.parents[(i-nd)*2]]+ce[fine.parents[(i-nd)*2+1]])/2;}
+    G.setAttribute('clRest',new THREE.BufferAttribute(r,3));if(e)G.setAttribute('clEdge',new THREE.BufferAttribute(e,1));}
   G.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),6);const m=new THREE.Mesh(G,mesh.material);m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false;m.name='Cloth.'+slot;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.userData.liveCloth=slot;
   /* what the drawn points add to a plain blend of their particles (only where the mesh was clustered, and on buttons and buckles) */
   const det=new Float32Array(np*3);let hasDet=false;for(let i=0;i<np;i++)for(let c=0;c<3;c++){let v=rest[i*3+c];for(let k=off[i];k<off[i+1];k++)v-=B[ci[k]*3+c]*cw[k];det[i*3+c]=v;if(Math.abs(v)>1e-5)hasDet=true;}

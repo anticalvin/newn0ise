@@ -15,11 +15,12 @@ export const COLOURWAYS=[
   ['Chocolate','#4a3125','#ecd9c4'],['Camel','#b88a56','#2d2012'],['Khaki','#8c8250','#262210'],['Pewter','#8c929b','#1d1f23'],['Mocha','#7b5a48','#f1e4d6'],['Lemon','#efe27a','#37330e'],
   ['Pistachio','#b8d27f','#2a3612'],['Fuchsia','#b8327f','#fbe4ef'],['Aqua','#4fc1c8','#0e2f33'],['Lavender','#cbbfe8','#2d2547'],['Peach','#f4b894','#47281a'],['White','#f7f6f2','#1a1a1a']
 ].map(([name,main,accent],i)=>({id:'cw'+String(i+1).padStart(2,'0'),name,main,accent}));
+import {RETIRED} from './separates.js';
 
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const meshName=id=>cap(id.replace(/^(toigo|elvs|joepal|namuhekam|aethelraed_unraed|aethelraed|spamrakuen|culturalibre|mindfront|punkduck|mtknife|drednicolson|donitz|matcreator|joachip|janexx)_/,'').replace(/_(male|female)$/,' ($1)').replace(/^f_dress/,'dress').replace('qipoa','qipao').replace('halter_style_pantsuit1','halter_pantsuit').replace(/([a-z])1$/,'$1').replace(/[_-]+/g,' ').replace(/ t shirt/,' t-shirt')).replace(/\(male\)/,'(m)').replace(/\(female\)/,'(f)');
-export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',dress:'Dresses',suit:'Outfits',gloves:'Gloves',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
+export const SLOT_LABEL={top:'Tops',bottom:'Bottoms',outer:'Outerwear',dress:'Dresses',suit:'One-piece outfits',gloves:'Gloves',shoes:'Shoes',head:'Headwear',glasses:'Glasses'};
 export const SLOTS=Object.keys(SLOT_LABEL);
 /* a dress is worn in the outfit slot; it only has a shelf of its own */
 export const slotOf=part=>part==='dress'?'suit':part;
@@ -27,10 +28,11 @@ export const slotOf=part=>part==='dress'?'suit':part;
 /* the library is passed in (no import of human.js, so this stays testable in Node) */
 export function buildCatalog({library}){
   const out=[];
-  for(const it of (library&&library.clothes)||[]){
+  const all=(library&&library.clothes)||[],own=x=>/^cut_/.test(x.id);
+  for(const it of [...all.filter(own),...all.filter(x=>!own(x))]){ /* our own tailoring and tees first on every shelf */
     const slot=it.slot||(/^shoes/.test(it.id)?'shoes':/fedora/.test(it.id)?'head':/suit/.test(it.id)?'suit':null);
-    if(!slot||!SLOT_LABEL[slot])continue;
-    out.push({id:`${slot}.${slug(it.id)}`,slot,part:it.group==='dress'?'dress':slot,kind:'mesh',real:true,style:it.id,name:meshName(it.id),tags:[slot,...(it.group?[it.group]:[]),'fitted','real',(it.author||'').toLowerCase(),...(it.tags||[]).map(t=>String(t).toLowerCase())]});
+    if(!slot||!SLOT_LABEL[slot]||RETIRED.has(it.id))continue;
+    out.push({id:`${slot}.${slug(it.id)}`,slot,part:it.group==='dress'?'dress':slot,kind:'mesh',real:true,style:it.id,name:it.name||meshName(it.id),tags:[slot,...(it.group?[it.group]:[]),'fitted','real',(it.author||'').toLowerCase(),...(it.tags||[]).map(t=>String(t).toLowerCase())]});
   }
   return out;
 }

@@ -1,4 +1,5 @@
 // What is hidden out in the country, who is wearing what, and which animals live where: node tools/finds-test.mjs
+import { addSeparates } from '../src/separates.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findIn, spotOf, haul, KINDS, CLASSICS, CELL } from '../projects/templates/open-world/finds.js';
@@ -27,7 +28,7 @@ test('people differ: heights, hats and bags, and somebody who sleeps outside nev
 });
 test('every animal named for a place exists', () => { for (const lat of [-33.9, -30, -26, -24.5, -28]) for (const lon of [18.4, 22, 26, 29, 31.6]) for (const coast of [true, false]) for (const city of [true, false]) for (const region of ['capetown', 'durban', 'johannesburg', null]) for (const h of [3, 200]) for (const id of habitat({ lat, lon, h, city, region, coast })) assert.ok(SPECIES[id], id); });
 test('every garment the cast wears is in the wardrobe, in the right place, and each special kind of person has somebody to be', () => {
-  const lib = JSON.parse(readFileSync(new URL('../assets/human/library.json', import.meta.url))), kinds = new Map(lib.clothes.map(c => [c.id, c.slot || c.kind])), hair = new Set(lib.hair.map(h => h.id || h)); const skip = ['sex', 'tag', 'years', 'build', 'dyes', 'also'];
+  const lib = addSeparates(JSON.parse(readFileSync(new URL('../assets/human/library.json', import.meta.url)))), kinds = new Map(lib.clothes.map(c => [c.id, c.slot || c.kind])), hair = new Set(lib.hair.map(h => h.id || h)); const skip = ['sex', 'tag', 'years', 'build', 'dyes', 'also'];
   for (const p of CAST) for (const [k, v] of Object.entries(p)) { if (skip.includes(k)) continue; if (k === 'hair') assert.ok(hair.has(v[0]) || existsSync(new URL('../assets/human/a/' + v[0] + '.json', import.meta.url)), v[0]); else assert.ok(kinds.has(v[0]) && [k, 'clothes'].includes(kinds.get(v[0])), k + ' ' + v[0]); }
   assert.ok(CAST.filter(p => !p.tag).length >= 14); assert.ok(CAST.filter(p => p.also === 'crew').length >= 4); for (const t of ['rough', 'work', 'law']) assert.ok(CAST.filter(p => p.tag === t).length >= 2); assert.equal(tagOf({ kind: 'rough' }), 'rough'); assert.equal(tagOf(null), null);
 });
