@@ -64,6 +64,11 @@ export function clipLine(p, o, n, x0, z0, s = S) {
   return runs.filter(r => r.length > 3);
 }
 
+/* the ends of roads just outside a square, so a crossing at its edge knows every street that meets there (crossings.js). lines: whole ways in frame metres; gives { id, c, p } in the square's own decimetres */
+export function beyond(lines, ox, oz, m = 45) {
+  const out = []; for (const w of lines) { if (!w.car || w.tunnel) continue; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { if (!a && !b) continue; for (const q of clipLine(w.p, 0, w.p.length / 2, ox + a * S, oz + b * S)) { const p = [...q].map((v, i) => v + (i % 2 ? b : a) * S * 10); let near = false; for (let i = 0; i < p.length && !near; i += 2) near = p[i] > -m * 10 && p[i] < (S + m) * 10 && p[i + 1] > -m * 10 && p[i + 1] < (S + m) * 10; if (!near) continue; const r = { id: w.id, c: w.c, p }; if (w.one) r.oneway = 'yes'; if (w.lanes) r.lanes = String(w.lanes); if (w.bridge) r.bridge = 'yes'; if (w.dirt) { r.dirt = true; r.sidewalk = 'no'; } out.push(r); } } } return out;
+}
+
 /* Where one road passes over another, how much each point of the upper road (and everything joined to it) is raised: 6.2 m at the crossing, easing to nothing 130 m along the road. */
 const CLEAR = 6.2, RAMP = 130, hump = d => d <= 14 ? CLEAR : d >= RAMP ? 0 : CLEAR * (1 - ease((d - 14) / (RAMP - 14)));
 export function lifts(ways) {
@@ -142,7 +147,7 @@ export class Country {
     // two half-streets drawn on top of each other in neighbouring cells never happen (the extractor cuts at the border), but a building on a road does: the road wins
     const clear = roadClear(roads); let list = buildings.filter(b => b.r > 40 || clear(b.cx, b.cz, 0.4)); list = list.concat(infill(roads, list, areas, clear, tx, tz)); nameThem(list, pois); walks(roads, list);
     for (const b of list) { paint(b, this.style, hash(b.id % 1e9, tx, tz)); delete b.r; delete b.cx; delete b.cz; }
-    const data = { v: 1, tx, tz, size: S, grid: n - 1, heights: G, country: true, town: list.length > 45, roads, buildings: list, areas, pois, rails, rivers, ends: ends(roads, list, near, ox, oz) }; markTight(data); this.lru.set(k, data); this.stats.tiles++; while (this.lru.size > 24) this.lru.delete(this.lru.keys().next().value); return data;
+    const data = { v: 1, tx, tz, size: S, grid: n - 1, heights: G, country: true, near: lift ? [] : beyond(near, ox, oz), town: list.length > 45, roads, buildings: list, areas, pois, rails, rivers, ends: ends(roads, list, near, ox, oz) }; markTight(data); this.lru.set(k, data); this.stats.tiles++; while (this.lru.size > 24) this.lru.delete(this.lru.keys().next().value); return data;
   }
 }
 
