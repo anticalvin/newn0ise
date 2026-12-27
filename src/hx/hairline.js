@@ -5,8 +5,12 @@
    The ear is the real one: distance to the ear's own vertices, not an oval, so hair follows any ear shape or size.
    No real hairline is a clean curve. Two scales of wander move the edge, and it fades from sparse single hairs to full density over 5 to 10 mm. Only a line-up is crisp. */
 const EAR_RUNS=[[7564,1],[7570,4],[7577,5],[7634,1],[11712,2],[11973,1],[11983,1],[12001,142],[12161,207],[859,1],[865,4],[872,5],[932,1],[5097,2],[5372,1],[5383,1],[5402,142],[5564,207]];
+/* Those runs also hold the ring of flat skin the ear is sewn into, 8 to 15 mm wide in front and above: measured from there, hair kept that far away from the ear and left a bare halo round it.
+   Only what lies inside the outline of the ear itself counts (canonical z, y: front of the helix, over the top, down the back, lobe, tragus). */
+const EAR_OUT=[[-1.02,.06],[-1.12,.135],[-1.25,.135],[-1.39,.06],[-1.49,-.1],[-1.49,-.3],[-1.42,-.5],[-1.27,-.7],[-1.1,-.75],[-1.03,-.68],[-1,-.5],[-.965,-.3],[-.98,-.1]];
+const inEar=(z,y)=>{let c=false;for(let i=0,j=EAR_OUT.length-1;i<EAR_OUT.length;j=i++){const [a,b]=EAR_OUT[i],[d,e]=EAR_OUT[j];if((b>y)!==(e>y)&&z<(d-a)*(y-b)/(e-b)+a)c=!c;}return c;};
 let earIds=null;
-export function earSet(vmap){if(earIds&&earIds.vmap===vmap)return earIds;const h=new Set();for(const [a,n] of EAR_RUNS)for(let i=0;i<n;i++)h.add(a+i);const ids=[];for(let i=0;i<vmap.length;i++)if(h.has(vmap[i]))ids.push(i);ids.vmap=vmap;return earIds=ids;}
+export function earSet(vmap,FB){if(earIds&&earIds.vmap===vmap)return earIds;const h=new Set();for(const [a,n] of EAR_RUNS)for(let i=0;i<n;i++)h.add(a+i);const ids=[];for(let i=0;i<vmap.length;i++)if(h.has(vmap[i])&&(!FB||inEar(FB[i*3+2],FB[i*3+1])))ids.push(i);ids.vmap=vmap;return earIds=ids;}
 
 /* height of the front edge, how far the temple corners set back, how far the temple peak comes forward, how wide the soft edge is, centre point (widow's peak) */
 export const HAIRLINES={
