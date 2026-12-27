@@ -178,14 +178,15 @@ export class Input {
     if (k.has('d') || k.has('arrowright')) mx += 1; if (k.has('a') || k.has('arrowleft')) mx -= 1;
     mx += this.stick[0]; mz -= this.stick[1]; if (this.stick[0] || this.stick[1]) analog = true;
     let padApply = false, padInv = false;
-    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null;
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected) : null; if (!gp && this.pad.on) { this.pad.on = null; this.pad.lost = true; this.pad.held = {}; this.pad.prev = {}; clearGeoPad(a.geo, this.pad); }
     let handbrake=false,dive=0;
     if (gp && (!a.ui.modalOpen() || a.geo?.active)) {
       const P = this.pad, b = i => gp.buttons[i] && gp.buttons[i].value, down = (i, on = 0.5, off = 0.3) => { const v = b(i); P.held[i] = P.held[i] ? v > off : v > on; return P.held[i]; };
       const C = cfg(), sw = C.swap ? 2 : 0, [lsx, lsy] = dz(gp.axes[sw] || 0, gp.axes[sw + 1] || 0), [rsx, rsy0] = dz(gp.axes[2 - sw] || 0, gp.axes[3 - sw] || 0), rsy = C.invY ? -rsy0 : rsy0;
       P.family=sonyPad(gp.id)?'sony':'standard'; P.touchpad=P.family==='sony'&&gp.buttons.length>17;
-      const was = { ...P.prev }, cur = {}; for (let i = 0; i < Math.max(17,gp.buttons.length); i++) cur[i] = down(i); P.prev = cur;
-      if((lsx||lsy||rsx||rsy||Object.keys(cur).some(k=>cur[k]&&!was[k]))&&!P.active) this.setPadActive(true);
+      const was = { ...P.prev }, cur = {}; for (let i = 0; i < Math.max(17,gp.buttons.length); i++) cur[i] = down(i); { const id = gp.index + ':' + gp.id; if (P.on !== id) { if (P.lost || P.on) { for (const i in cur) was[i] = cur[i]; clearGeoPad(a.geo, P); } P.on = id; P.lost = false; P.rest = undefined; } }   // plugged in again: what is still held down was pressed before, so it does nothing until it is let go
+      P.prev = cur; const trig = Math.max(b(6) || 0, b(7) || 0), squeeze = trig - (P.rest ?? trig) > .12; P.rest = Math.min(P.rest ?? trig, trig);
+      if((lsx||lsy||rsx||rsy||squeeze||Object.keys(cur).some(k=>cur[k]&&!was[k]))&&!P.active) this.setPadActive(true);
       const edge = i => cur[i] && !was[i];
       const combatPad = a.mode === 'explore' && !a.geo.active && !(a.shooter && a.shooter.active);
       if (lsx || lsy) analog = true;
@@ -211,7 +212,7 @@ export class Input {
       if (edge(14)) a.radius(-1); if (edge(15)) a.radius(1);
       if (edge(8) && !combatPad && !geoOwned) a.resetCam();
       }
-      if(!G?.blocked){const eye = geoOwned && a.geo.brawl?.aiming ? .45 : 1; lx = rsx * 2.4 * dt * eye; ly = rsy * 1.6 * dt * eye;}
+      if(!G?.blocked){const eye = geoOwned && a.geo.brawl?.aiming ? .45 : 1; lx = rsx * 2.4 * dt * eye; ly = rsy * 1.6 * dt * eye; if (geoOwned && a.geo.aim?.pad && !a.geo.driving) [lx, ly] = a.geo.aim.pad(rsx, rsy, dt);}
       if (P.active) { a.padMode = true; } 
     }
     // grab with the pad reticle (RT); mouse and touch grabs start on pointer events

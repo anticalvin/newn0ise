@@ -9,7 +9,7 @@ const HOST = /^(amenity:(bank|fuel|atm)|shop:(supermarket|mall))$/, h = id => { 
 export const hosts = p => HOST.test(p.k) || p.k === 'shop:convenience' && p.id > 0 && h(p.id) < .25;
 /* money in (+) or out (−) of the account, whole rand. Nothing changes unless all of it can: { ok, why } */
 export function move(rec, n, id = 0) {
-  const cash = Math.floor(rec?.credits), bank = Math.floor(rec?.bank || 0); if (!rec || !Number.isInteger(n) || !n || Math.abs(n) > MOST) return { ok: false, why: 'Choose an amount first' }; if (id && rec.slip === id) return { ok: false, why: 'Already done' };
+  const cash = Math.floor(rec?.credits), bank = Math.floor(rec?.bank || 0); if (!rec || !Number.isInteger(n) || !n || Math.abs(n) > MOST) return { ok: false, why: 'Choose an amount first' }; if (id && rec.slip >= id) return { ok: false, why: 'Already done' };
   if (n > 0 && n > cash) return { ok: false, why: 'You do not have that much on you' }; if (n < 0 && -n > bank) return { ok: false, why: 'There is not that much in the account' }; rec.credits -= n; rec.bank = bank + n; if (id) rec.slip = id; return { ok: true };
 }
 /* the amounts on the buttons: round ones you can afford, then all of it */

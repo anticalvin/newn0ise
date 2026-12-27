@@ -1,5 +1,6 @@
 // Airports, harbours and race tracks where OpenStreetMap says they are, with something to take at each: aeroplanes on the aprons, helicopters on the pads, boats at the moorings, bikes at the tracks.
 // Runways, taxiways, jetties and circuits are mapped lines (tools/world/venues.py); what stands on them (markings, lights, kerbs, jumps, parked craft) is designed here. Nothing is saved except lap records.
+import { parked } from './cycle.js';
 import * as THREE from 'three';
 import { CRAFT, along, Laps } from './crafts.js';
 import { craftMesh } from './craftmodels.js';
@@ -158,7 +159,9 @@ export class Venues {
     if (!this.lap) return; if (!s) { if ((this.lap.off += dt) > 12) this.lap = null; return; } this.lap.off = 0; const r = this.lap.L.step(along(s.pts, s.cum, p.x, p.z).s, dt); if (r) { if (r.record) { w.life.daily.me.laps[this.lap.key] = +r.time.toFixed(2); w.life.save(); } w.say(`Lap ${r.count} · ${clock(r.time)}` + (r.record ? ' · your best' : ''), 4200); }
   }
   // ---------- taking one ----------
-  reach(x, z) { let best = null, bd = 1e9; for (const o of this.items) { if (o.busy) continue; const d = Math.hypot(o.x - x, o.z - z) - o.c.len * (o.c.kind === 'boat' ? .4 : o.c.kind === 'bike' ? .3 : .36); if (d < (o.c.kind === 'boat' ? 4.2 : 2.4) && d < bd) { bd = d; best = o; } } return best; }
+  reach(x, z) { let best = null, bd = 1e9; for (const o of this.items) { if (o.busy) continue; const d = Math.hypot(o.x - x, o.z - z) - o.c.len * (o.c.kind === 'boat' ? .4 : o.c.kind === 'bike' ? .3 : .36); if (d < (o.c.kind === 'boat' ? 4.2 : 2.4) && d < bd) { bd = d; best = o; } } return best || this.rack(x, z); }
+  /* a parked bicycle of a street scene, looked for a few times a second */
+  rack(x, z) { const T = this.t, R = this.racked ||= { t: -9, o: null }; if (T - R.t > .2 || Math.abs(x - R.x) + Math.abs(z - R.z) > .6) Object.assign(R, { t: T, x, z, o: this.w.home || this.w.tour.mode ? null : parked(this.w, CRAFT.cycle, x, z) }); return R.o?.from ? R.o : null; }
   verb(o) { return { plane: 'Fly the ', heli: 'Fly the ', boat: 'Take the ', bike: 'Ride the ' }[o.c.kind] + o.c.name.toLowerCase().replace(/protea|karoo|veld|swallow|gannet/g, m => m[0].toUpperCase() + m.slice(1)); }
   /* where you step off a boat: the nearest jetty, quay or beach within reach, or null (you swim) */
   ashore(x, z, c) { for (let d = 1.5; d < c.len * .5 + 5; d += .7) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, y = this.deckAt(X, Z) ?? (this.w.heightAt(X, Z) > .25 ? this.w.heightAt(X, Z) : null); if (y !== null && !this.w.bi.inside(X, Z)) return { x: X, z: Z, y }; } return null; }

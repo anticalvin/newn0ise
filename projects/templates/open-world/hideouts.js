@@ -29,18 +29,19 @@ export class Hideouts {
   constructor(life) { this.l = life; this.w = life.w; this.list = []; this.t = 0; this.on = null; this.stats = { met: 0, won: 0, clean: 0 }; }
   get me() { return this.l.data.me.hide ||= {}; }
   now() { return Date.now(); }
-  of(s) { return this.me[s.id] ||= { round: 0 }; }
+  of(s) { return this.me[s.id] ||= { round: 0, took: [] }; }
   live(s) { return ready(this.me[s.id]?.t, this.now()); }
   friend(s) { return this.l.work.passes(CREWS[s.crew][0]) && this.on?.betrayed !== s.id; }
   plan() {
-    const w = this.w, f = w.focus(); this.list.length = 0; for (const [key, S] of w.stage?.sets || []) { S.sites ||= S.L.spots.filter(s => s.q.site).map(s => { const x = s.x + S.t.ox, z = s.z + S.t.oz; return { id: key + ':' + Math.round(s.x) + '_' + Math.round(s.z), x, z, yaw: s.yaw, site: s.q.site, ...about(s.q.name, x, z, w.regionKey || '') }; }); this.list.push(...S.sites); }
+    const w = this.w, f = w.focus(); this.list.length = 0; for (const [key, S] of w.stage?.sets || []) { S.sites ||= S.L.spots.filter(s => s.q.site).map(s => { const x = s.x + S.t.ox, z = s.z + S.t.oz; return { id: (w.regionKey ? w.regionKey + '/' : '') + key + ':' + Math.round(s.x) + '_' + Math.round(s.z), was: key + ':' + Math.round(s.x) + '_' + Math.round(s.z), x, z, yaw: s.yaw, site: s.q.site, ...about(s.q.name, x, z, w.regionKey || '') }; }); this.list.push(...S.sites); }
+    for (const s of this.list) if (this.me[s.was] && !this.me[s.id]) { this.me[s.id] = this.me[s.was]; delete this.me[s.was]; }   // saved before places knew their city
     for (const s of this.list) s.d = Math.hypot(s.x - f.x, s.z - f.z); this.list.sort((a, b) => a.d - b.d);
   }
   update(dt) {
     if ((this.t -= dt) < 0) { this.t = .9; this.plan(); const s = this.list[0], w = this.w; if (!this.on && s?.d < NEAR && this.live(s) && !w.home && !this.l.quest?.s?.spawned && !w.tilePending(s.x, s.z)) this.gather(s); } if (this.on) this.step(dt);
   }
   gather(s) {
-    const w = this.w, O = this.on = { s, men: [], state: 'calm', took: new Set(), sum: 0, seen: false, t: 0, shots: w.brawl.stats.shots }, fame = this.l.mood?.fame || 0; this.stats.met++;
+    const w = this.w, O = this.on = { s, men: [], state: 'calm', took: new Set(this.me[s.id]?.took || []), sum: this.me[s.id]?.sum || 0, seen: !!this.me[s.id]?.seen, t: 0, shots: w.brawl.stats.shots }, fame = this.l.mood?.fame || 0; this.stats.met++;
     s.site.post.forEach(([u, v, a], i) => {
       const p = place(s, u, v), from = this.l.foes.length; this.l.foesAt({ x: p.x - Math.cos(.6) * .6, z: p.z - Math.sin(.6) * .6 }, 1, CREWS[s.crew][0], 'hide'); const f = this.l.foes[from]; if (!f) return; const ac = f.ac; f.calm = true; f.hp0 = ac.hp; f.sus = 0; f.boss = i === 0; f.home = s.yaw + a; f.look = f.home; f.turn = 1 + i; ac.yaw = f.home; if (ac.brain) ac.brain.aggro = false;
       f.gun ||= new Shooter(w, ac, i === 0 && fame > 45 ? 'shotgun' : 'pistol'); f.armed = ac.sentry; f.gunned = i % 3 !== 1 || fame > 60; ac.character.setGun(null); ac.sentry = () => { ac.intent.mx = ac.intent.mz = 0; ac.faceTarget = false; ac.weaponPose = null; }; O.men.push(f); });
@@ -71,13 +72,15 @@ export class Hideouts {
   // ---------- what E does ----------
   aim() {
     const O = this.on, w = this.w, me = w.walker; if (!O || w.home) return null; const s = O.s; if (Math.hypot(s.x - me.x, s.z - me.z) > 16) return null;
-    for (let i = 0; i < s.site.case.length; i++) { if (O.took.has(i)) continue; const p = place(s, ...s.site.case[i]); if (Math.hypot(p.x - me.x, p.z - me.z) < 1.55) return { kind: 'hide', i, text: i ? 'Open the chest' : 'Open the trunk' }; }
+    for (let i = 0; i < s.site.case.length; i++) { if (O.took.has(i)) continue; const p = place(s, ...s.site.case[i]); if (Math.hypot(p.x - me.x, p.z - me.z) < 1.55 && Math.abs((me.y ?? 0) - this.level(p, me)) < 1.3) return { kind: 'hide', i, text: i ? 'Open the chest' : 'Open the trunk' }; }
     if (O.state === 'fight') return null; const b = this.up().find(f => f.boss); return b && Math.hypot(b.who.x - me.x, b.who.z - me.z) < 2.6 ? { kind: 'hide', boss: true, text: 'Talk to ' + s.boss } : null;
   }
+  /* the floor a trunk stands on. Above it or under it is another room */
+  level(p, me) { const w = this.w, h = w.heightAt?.(p.x, p.z); if (h == null) return me.y ?? 0; return Math.max(h, w.stage?.floor?.(p.x, p.z, h + 1) ?? -1e9); }
   use(t) {
     const O = this.on, w = this.w; if (!O) return; const s = O.s, m = this.of(s), crew = CREWS[s.crew][0]; if (t.boss) { const n = this.l.work.friend(crew); return w.shell.talk(s.boss, crew, this.friend(s) ? 'You again. Good. There is always something that has to be somewhere else.' : m.robbed ? 'You have some nerve. Say it quickly.' : n ? 'I have heard your name. Keep it up and you can come and go.' : 'You walked in here by yourself? Either you want work or you want trouble.', [['life:hide:work', 'Ask for work', crew], ...(m.robbed ? [['life:hide:sorry', 'Pay back what you took', 'R ' + this.debt(m)]] : []), ['close', 'Walk out']], s.name); }
     const watched = this.up().some(f => f.sees || f.sus > .5), first = !O.took.size; if (this.friend(s) && first) { O.betrayed = s.id; const C = this.l.work.me.crews; if (C) C[crew] = 0; w.say(crew + ' will remember that', 2600); }
-    O.took.add(t.i); const c = haul(s.seed, m.round, t.i, this.l.mood?.fame || 0); c.cash = Math.round(c.cash * .8 / 10) * 10; O.sum += c.cash; w.a.fx?.play?.('pickup', .9); this.l.daily.errands.gain(c, 'took'); m.robbed = m.round + 1; m.owe = (m.owe || 0) + c.cash; if (watched) this.fight(); if (O.took.size >= s.site.case.length) this.done(); this.l.save();
+    O.took.add(t.i); m.took = [...O.took]; const c = haul(s.seed, m.round, t.i, this.l.mood?.fame || 0); c.cash = Math.round(c.cash * .8 / 10) * 10; O.sum += c.cash; m.sum = O.sum; m.seen = O.seen || watched; w.a.fx?.play?.('pickup', .9); this.l.daily.errands.gain(c, 'took'); m.robbed = m.round + 1; m.owe = (m.owe || 0) + c.cash; if (watched) this.fight(); if (O.took.size >= s.site.case.length) this.done(); this.l.save();
   }
   debt(m) { return Math.max(100, Math.round((m.owe || 0) * .5 / 10) * 10); }
   act(a) {
@@ -86,7 +89,7 @@ export class Hideouts {
     if (a === 'sorry' && this.l.daily.spend(this.debt(m))) { delete m.robbed; delete m.owe; O.state = 'nod'; w.say(s.boss + ' counts it twice. “We are square.”', 3200); this.l.save(); }
   }
   done() {
-    const O = this.on, w = this.w, s = O.s, m = this.of(s), extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); this.l.incidents.cross(CREWS[s.crew][0]); m.t = this.now(); m.round++; if (O.seen) this.l.dens.after(s.x, s.z); this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) this.stats.clean++; this.l.event = O.seen ? 'den:won' : 'den:clean';
+    const O = this.on, w = this.w, s = O.s, m = this.of(s), extra = bonus(O.sum, O.seen); if (extra) this.l.pay(extra); this.l.incidents.cross(CREWS[s.crew][0]); m.t = this.now(); m.round++; m.took = []; m.sum = 0; m.seen = false; if (O.seen) this.l.dens.after(s.x, s.z); this.stats.won++; this.me.won = (this.me.won || 0) + 1; if (!O.seen) this.stats.clean++; this.l.event = O.seen ? 'den:won' : 'den:clean';
     const old = Object.keys(this.me).filter(k => this.me[k]?.t); if (old.length > 80) for (const k of old.sort((a, b) => this.me[a].t - this.me[b].t).slice(0, 30)) delete this.me[k]; w.shell.card(O.seen ? s.name + ' is empty' : 'Nobody saw a thing', 'R ' + (O.sum + extra) + (extra ? ' · R ' + extra + ' of it for being quiet' : '') + ' · ' + s.boss + ' will know your face', true);
   }
   end() { const O = this.on; if (!O) return; this.on = null; for (const f of O.men) { const i = this.l.foes.indexOf(f); if (i >= 0) { this.w.a.combat.remove(f.ac); this.l.foes.splice(i, 1); } } }
