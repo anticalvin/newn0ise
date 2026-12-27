@@ -471,7 +471,7 @@ app.quality = qual; app.setQuality = setQuality;
 const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
 app.fine = FINE(); app.look = LOOK;
 /* a world that draws itself (the streamed one) gets the same finishing passes as a level. A machine that falls behind keeps the colour, haze and glow and loses the two dear ones: soft contact shade and mirrored streets */
-const LEAN = { ao: 0, mirror: 0 }, drawWorld = () => { if (!app.post.on || !FINE()) renderer.render(scene, camera); else if (app.fine) app.post.render(); else app.post.renderWith(LEAN); };
+const LEAN = { ao: 0, mirror: 0, cloudScale: 3 }, drawWorld = () => { if (!app.post.on || !FINE()) renderer.render(scene, camera); else if (app.fine) app.post.render(); else app.post.renderWith(LEAN); };
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
