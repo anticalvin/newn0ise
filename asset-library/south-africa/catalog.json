@@ -68484,9 +68484,687 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "367-pedal-again",
+      "file": "packs/367-pedal-again.zip",
+      "source": "367-pedal-again.zip",
+      "description": "Cape urban cycling and bicycle service",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7321249,
+      "sha256": "4b356acd456d06aa28b352eed4bb733f3225651c1539082e888d9a55051d84e8",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-pedal-again-street-study.glb",
+          "sha256": "77920eeac13a2c2cb314b3eab34e4e210d3b47198c33428b6414d4bc883c90e7",
+          "bytes": 4885356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-workshop-cutaway-study.glb",
+          "sha256": "82cd33d7ec80358198272ec959dd0240cbff438eba3d3fed5227d1897ebc81b0",
+          "bytes": 5235500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-commuter-rear-rack.glb",
+          "sha256": "0200b1020ba47da7173633a759ffd0eeb08c3975365bbb165e789f7e5b392403",
+          "bytes": 421040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-step-through-market-cycle.glb",
+          "sha256": "d43edab2527ae7b125dc23c014707b33f73874478c9b848cb787ffe74dceeccd",
+          "bytes": 2146904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-folding-city-cycle.glb",
+          "sha256": "2de42a0f2c7df47385ceb0d3894332b3b20d8406d64d15e363bcbcc42306b55a",
+          "bytes": 435240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-junior-pedal-cycle.glb",
+          "sha256": "909acf59d62ae196adc82680ca165a70011d5d72c52fa5c903f4ca84be056779",
+          "bytes": 399744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-courier-crate-cycle.glb",
+          "sha256": "8c40584619a72a65c62717747335162bd62b5e8782297330bd9c5b06a08b7c64",
+          "bytes": 492568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-bicycle-repair-workbench.glb",
+          "sha256": "e3232f14d0788f41e4f72452d2f1bab25d6ad082806faf509a77563117745799",
+          "bytes": 363248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-repair-display-stand.glb",
+          "sha256": "7247b976bc79157602a18c886a4c190246462f07b086565a98923b9df5928100",
+          "bytes": 113508,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-three-slot-wheel-dock.glb",
+          "sha256": "2e5ca83b4933adede64a7ab9176410a95a56236d283016a6f5578e32324d2f31",
+          "bytes": 322188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-floor-pump.glb",
+          "sha256": "175b074a9fc761062222d4665d2d8dcd00cdff672db386510e8b370c10f0680d",
+          "bytes": 145948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-woven-front-basket.glb",
+          "sha256": "725cfef9c14ff7e243aa3885d4ec3c0cc11918f910eaaaae66ef1abeae4f407d",
+          "bytes": 1744656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-double-pannier.glb",
+          "sha256": "47f9d3f5d041d957060b2727f0379cf866a8bb34a404a39e27f5986fffb05a41",
+          "bytes": 320888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-cycle-helmet-display.glb",
+          "sha256": "bbca88e3a033d56897955b6b19ca8fa668079e5e9b6bdb513442971310336424",
+          "bytes": 152972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-spares-sorting-bins.glb",
+          "sha256": "5639a1de78f4ebc688459fdc431df5ed9852f4c7ceb3f45b204cef0ad3f85803",
+          "bytes": 242972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-pavement-service-board.glb",
+          "sha256": "c5782faf0290565d35e438b3cedaef08452a91a5c1ee6d7f40e6397227d643c8",
+          "bytes": 198308,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "368-a-bite-later",
+      "file": "packs/368-a-bite-later.zip",
+      "source": "368-a-bite-later.zip",
+      "description": "Cape food stalls and local meal goods",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5172263,
+      "sha256": "cd3283d0784b3fc712b266382d264da6e98c452fb8304b20d629577130287bde",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-market-pair-study.glb",
+          "sha256": "236f4f7318883108749b079880b571ac8bc0773d6c769aede199faf6bf5e5177",
+          "bytes": 3110540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-snack-counter-study.glb",
+          "sha256": "04805049585fbc5223484ccd46ec5c5c834b6f60676f382cc6a10e98b5947094",
+          "bytes": 3077648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-striped-kiosk.glb",
+          "sha256": "8349c05b60040e03f0a37198d72032cf23fc374a1815a9aaae6d5bc9f95ecb8a",
+          "bytes": 155480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-striped-service-table.glb",
+          "sha256": "f895174d53e694a79fb5c7c076eb84a813a63a9ed97da0790a2d92c0b8b798d6",
+          "bytes": 252184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-bag-and-paper-station.glb",
+          "sha256": "ab73d1d0d32b35d97ba641dedfa351011ed8138d0d2e06b2a08b62c3f4603891",
+          "bytes": 240400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-lidded-bin.glb",
+          "sha256": "6456961c3686a7a73d826c7681e86310b4d92bcc6e293896653137cd7309819c",
+          "bytes": 192540,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-menu-easel.glb",
+          "sha256": "1dcc3e2a490380e91f36b9c4958c2e8c7c888af125ad0d7fb4aba8f86d76d0f3",
+          "bytes": 300952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-prep-and-storage-cabinet.glb",
+          "sha256": "5b1601b8a9f043e96c5ea9a578fdf435d3ed5fd28950893ee9e2e740269ae19e",
+          "bytes": 285476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-potato-wara.glb",
+          "sha256": "01de46f5974044f028dc5ecbe73e4838fb7acc67bf8165e1f3c82e52ee5bb78d",
+          "bytes": 264896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-chilli-bites.glb",
+          "sha256": "a96473103f77655a81b90d60b97fb30194e6322fd99f04af2786c466366b867a",
+          "bytes": 291212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-warm-worsies.glb",
+          "sha256": "01e074d2673b20c1b9fddd2876518d895341c5cfb0991fcfaa8ed488905e7408",
+          "bytes": 102408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-salomi-cutaway.glb",
+          "sha256": "8702df0b9dd66688ea86a9001d4c548387b143e11585c08eb95bfd3a7c7f5b1a",
+          "bytes": 334224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-denning-stew-bowl.glb",
+          "sha256": "be9d7487d0fe21a309c00707abe1266c78534c9bb6f0ee6d1c6b46c758db63bd",
+          "bytes": 549836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-rose-falooda.glb",
+          "sha256": "2a140ad8d55d244ecbe819d2962d3380f4d8b4d78b2a7f85fd47529a458e1e5c",
+          "bytes": 248440,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-boeber-cup.glb",
+          "sha256": "f05f5d8448ddb78b1191cae5ae36cab1885b1784a82803a8613ec2656e19f40f",
+          "bytes": 754224,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-zing-ginger-drink.glb",
+          "sha256": "02556be8080c1b11c2b8ebfb22e26db4c4b092059328dfafcc95260c857f5823",
+          "bytes": 177736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-coconut-spiced-snack-bag.glb",
+          "sha256": "5c873346ab4625030f25646803cb9afa102edd5bf21e375c3d3a705f438380a8",
+          "bytes": 234000,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "369-journey-junction",
+      "file": "packs/369-journey-junction.zip",
+      "source": "369-journey-junction.zip",
+      "description": "Johannesburg everyday travel goods and storefront",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6698497,
+      "sha256": "c54a74358b57c5ba3777c60bab7d389b36fc5439aab1991c5e8d871aff5c1b53",
+      "files": 94,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-journey-junction-frontage.glb",
+          "sha256": "5a3d72ac8dea5e4bd0936acdcb98023c9f90c2e5ed6c603a416d36204a98c1fe",
+          "bytes": 4394468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-journey-junction-cutaway.glb",
+          "sha256": "7e7c829c697ff95450cb0c672db979851a9665ab6ab75076e67c37c820a749b3",
+          "bytes": 4369208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-small-roller-case.glb",
+          "sha256": "b7f624ee5341c9406ccdbfda156bf53bbcff6201ee4e3732e25a84b72246971d",
+          "bytes": 603444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-full-size-roller-case.glb",
+          "sha256": "07ae33f588488f1323679f8461ef87d0307afe216ae7f9ab9317512bdbf10296",
+          "bytes": 641856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-weekender-duffel.glb",
+          "sha256": "d434bf4cd942f1e0eb1c7627467d5675b8437503eeca04a5847a8d6aceec928a",
+          "bytes": 429372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-woven-weekend-bag.glb",
+          "sha256": "423ce1bebd522b00901e0bc4441eec0c2b9e727440ce323f0c47aea2d69224e8",
+          "bytes": 378088,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-canvas-tote.glb",
+          "sha256": "2e14b162bca39d505be58023c6ef094e3fe37c742830fdd061b839b6ffec2b13",
+          "bytes": 175244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-lunch-case.glb",
+          "sha256": "a16a2385c5adf0c84ef4a6cc4bd9eee8dffeb092d2b5807d501156e5f87b6b79",
+          "bytes": 214368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-travel-pillow.glb",
+          "sha256": "675df0609bea9ce6c012c7157a552739048937ca6620d6db3eeb1e2156b787ca",
+          "bytes": 116944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-luggage-tags.glb",
+          "sha256": "5cf196b8b42414d85018cf8c509d46f0c761c92990af46dd04cd68a67b890b45",
+          "bytes": 325356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-baggage-trolley.glb",
+          "sha256": "d7d34d1b11e27ae819f68d5e6a5d4325f172e48cc108f291388e440c3f75ded7",
+          "bytes": 335920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-waiting-bench.glb",
+          "sha256": "dc33ab4d6e290d961fab1b3e6a1e667564d6fcc88c862ac159b7f0614397a767",
+          "bytes": 1039592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-ticket-counter.glb",
+          "sha256": "0707050d419b08f3b04a21ecec933dc271965509e1faa2823fdb3f840d38ea25",
+          "bytes": 383728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-departure-board.glb",
+          "sha256": "273f6222120241bb140021f33f5f48fb62c7a0cd385bbd9b92dafbc43d7453da",
+          "bytes": 455376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-luggage-display-rack.glb",
+          "sha256": "cee91f9736a3affda70ceb855186357d4ff95111a9c6edf76a7328f757e22abb",
+          "bytes": 13340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-curbside-pickup-module.glb",
+          "sha256": "1d06d138ef3d6ac40d60a0190bdcdcf91d17d78179f5f1b32b05dadc53573f00",
+          "bytes": 121016,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "370-salt-sprint",
+      "file": "packs/370-salt-sprint.zip",
+      "source": "370-salt-sprint.zip",
+      "description": "Durban coastal recreation and rental goods",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4748225,
+      "sha256": "055b9a82f9841d42668b2311c9f42e69b9ff071c9e3187d6a73398087d6d8d8c",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-salt-sprint-rental-hub.glb",
+          "sha256": "b910f7449b0adc1bbaaaa6e8901554c2b4dae6a5ef0e72ecbc3dc5d45b4cbda0",
+          "bytes": 2745200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-return-and-gear-court.glb",
+          "sha256": "abd8e526ad1d0b7b55a7a676632b5374429658570e758bc607f85ec2e114c887",
+          "bytes": 2099492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-rounded-foam-surfboard.glb",
+          "sha256": "bebe1a583f895ce9b6adc64b53371f472c079b321e9dd555bec69a93e7831d59",
+          "bytes": 110448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-soft-top-bodyboard.glb",
+          "sha256": "80e27e554ef3bd85ce7cb60e8c9a2313a21a00323e81dabf3e53e9003daa1dca",
+          "bytes": 113256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-longboard-skate.glb",
+          "sha256": "cd8cba8dc257a9bc61716d98b0e23f83c6375f472563ad442c1d3ea91787b3c2",
+          "bytes": 177256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-return-horizontal-rack.glb",
+          "sha256": "18b7a4afe5c5cfcca7b3eeaba17f6aeaa9caf5e2c0cacb51feb1e2964f7edfb2",
+          "bytes": 783268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-stocked-upright-board-display.glb",
+          "sha256": "115e1606c01f5e3a1ad36df9e0b6e979c670ecb21d027e380cd2f0918f206434",
+          "bytes": 284712,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-rolltop-drybag.glb",
+          "sha256": "24dd7d35d7a07039dc44f94637d3904aec5c1301ccc1f9830e27e28452410720",
+          "bytes": 182936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-dual-colour-swim-fin-display.glb",
+          "sha256": "1e902bbacac4c7cf956a781f71be0e1836f98de2644fafcf5fe70c5532184996",
+          "bytes": 356720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-mask-and-snorkel-display.glb",
+          "sha256": "aa5aaca8f0eb8228f9cd6a18e2dfb04a89a067aebb4c79d7554f7fd3fd502ed5",
+          "bytes": 253488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-sand-wheel-gear-cart.glb",
+          "sha256": "a7365f03fc514ed3c611c94b76f31b9aee3783175f684440d8434fa95fc1cf3e",
+          "bytes": 354012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-stocked-open-gear-cubby.glb",
+          "sha256": "dfb56d857ab2e4ab05d9f5a721c838a34c6919547f88e6fbff28352a330336e9",
+          "bytes": 553004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-hire-counter.glb",
+          "sha256": "8693db17d7888b7e0ad1039491ff6d5ba5a7791d1d9c348817e40b9d20a31a07",
+          "bytes": 290344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-freestanding-rental-sign.glb",
+          "sha256": "1b665abda163b40a847edc979de5de356c1fe2897230fb292f3ce0cbd8905e61",
+          "bytes": 182428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-woven-sun-hat.glb",
+          "sha256": "92a0075f31406d8107c15cf4626904cbcba1156ccb47f191715979914d40826e",
+          "bytes": 68716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-bucket-and-spade.glb",
+          "sha256": "70a7e5ec475ff510b3f72486189dab307e25187a851c6f56e9acf11b55396bdd",
+          "bytes": 84452,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "371-after-school-soweto",
+      "file": "packs/371-after-school-soweto.zip",
+      "source": "371-after-school-soweto.zip",
+      "description": "Soweto lived-in room and household personality",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8029912,
+      "sha256": "378fb50d826df20a22bca27e91e54c955254b0fcf514679dae8e3094b6f3d5e9",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-slat-back-dining-chair.glb",
+          "sha256": "688cd94878295597eb9691977a3664c2a92e8b27cd190259a59382470fc5bf8c",
+          "bytes": 288048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-apron-family-table.glb",
+          "sha256": "f4212ebb98fbdbac2d4775c95e552fb9e5e381bd155ff9b0d107a107c70548df",
+          "bytes": 183828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-school-bag.glb",
+          "sha256": "6ed50b6c46338c3f046922bba9cf4c6adf15891a2994eab66590295e7367a8ea",
+          "bytes": 289844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-exercise-book-pencil-set.glb",
+          "sha256": "7bc4466bd6e11481e5296bd17c96c50b5e5c26dba1a0bdfe7fa3aed898a18c55",
+          "bytes": 156308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-lunchbox-water-bottle.glb",
+          "sha256": "232ea5118004b579e7f611e748ad4efc4430e151b22bb6b233cd6f3bd85d9eaa",
+          "bytes": 156256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-hats-entry-rack.glb",
+          "sha256": "ce5d393375c8960c4279e917e46c1dd6f2b297107ad383d8f140cbad5fe2dcd5",
+          "bytes": 264612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-wood-panel-sideboard.glb",
+          "sha256": "d211900f30f81f6c323577c7f80aaf3b95ebe8905b3420b7fd7b33d83cf20057",
+          "bytes": 643996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-family-abstract-frames.glb",
+          "sha256": "8931c7f2c0fb3d4d427a3e6310fed606f77c72ef31990fc2d327c50a682bbeb5",
+          "bytes": 137880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-striped-woven-rug.glb",
+          "sha256": "5dcc6538eb7f2e27dbad2905d20ae7a8ee35ca51fbd92272aa5bbdef63139e6c",
+          "bytes": 121372,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-three-seat-lounge-sofa.glb",
+          "sha256": "8a329f6a7b27e9dd7e8dd94d7a854bd310436d9fbe6b416b3a786d166079aff7",
+          "bytes": 784120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-magazine-coffee-table.glb",
+          "sha256": "d726d0bbd7dd381b1044b8de67cf2ed27807b3fd386de130a9bdeb1c17c00585",
+          "bytes": 325476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-childrens-toy-crate.glb",
+          "sha256": "7dc78a9b470012e9eebf26c9309a9a06cb3c7c208a792e70a84934e9a91b7de3",
+          "bytes": 220936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-shelf-clock.glb",
+          "sha256": "31cad67f68fdcf5d4c07f8dbe3ede3e852af2ddc7a79f689de0cc01719736c89",
+          "bytes": 42640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-handwork-basket.glb",
+          "sha256": "9da055f568494220a9fa87b785b662572b533473f708f5180a0ebfe8224a114d",
+          "bytes": 1156528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-folded-curtain.glb",
+          "sha256": "5afe22b76ffc0b416e21ba26155f111d0be6afdb588650694b4db6f773a2d8a6",
+          "bytes": 4004408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-homework-dining-room.glb",
+          "sha256": "39f74c902ac276edffff3f20a1c516c897b7a8cd2d39bda9755043d7ebc199c6",
+          "bytes": 2821456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-family-lounge.glb",
+          "sha256": "c61bd733f071a2a850843593b0b69c7e71e61404ccff841afd8adf58c793f69f",
+          "bytes": 7630544,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "372-ink-acre",
+      "file": "packs/372-ink-acre.zip",
+      "source": "372-ink-acre.zip",
+      "description": "Provincial public learning and craft spaces",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3988033,
+      "sha256": "8c0ca72d019a9f6daa4f16e736a0e333ae57d964767a781724e82bc5aa721372",
+      "files": 94,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-ink-acre-learning-studio.glb",
+          "sha256": "ee91888b427ec9138148c4d151291899159014776ffea9e916f377f1623b74b8",
+          "bytes": 2186968,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-ink-acre-gallery-cutaway.glb",
+          "sha256": "7be89e62017c681ef89e16d2564bf7d89391402596a185b7dc6556ef2e1c646f",
+          "bytes": 1340780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-wide-print-table.glb",
+          "sha256": "9156ba52b491ac84cf84a73eba3071782f348eeb3c5bcc5f3b615ba7ed90e0d4",
+          "bytes": 181192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-printmaking-stool.glb",
+          "sha256": "e1e7b59b149b58c734b3952c32a97617e004d6ef52aa3f4bb15df1ff32d83cf8",
+          "bytes": 148636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-print-press.glb",
+          "sha256": "60065ca6e6cf88c14452ace68c9d07bd14d6abac0120c18c86fdb780ff2f587a",
+          "bytes": 228692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-drying-rack.glb",
+          "sha256": "8db3c3da18195058a66217f218d775c77fd7ae92b9670582b08b97bd22601990",
+          "bytes": 84024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-brayer-and-ink-tray.glb",
+          "sha256": "fc47a4eb5c5a12d0d9d987453325aaf4897dc2056c9097bc3b3fab6b7456bff5",
+          "bytes": 146188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-original-print-blocks.glb",
+          "sha256": "5abbaef43c61e75ae6529e2e2af3ac44d1860e93003ed1e2c4dc0e2b780566bf",
+          "bytes": 128864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-paper-and-portfolio.glb",
+          "sha256": "5857e7df605c751827d63029903efadb0384ad058a6b2454e57219faeefd6f45",
+          "bytes": 57156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-pigment-jars.glb",
+          "sha256": "939eaf9725e6d1bd84a1c48ee7761805412f08fa24dadaf20279aa3d9d4240df",
+          "bytes": 176160,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-gridded-craft-mat.glb",
+          "sha256": "0faf70c9f2fc597552c5be54620d0419a7c83ca40a5fd3aa3f853606cb8adbd8",
+          "bytes": 58604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-freestanding-print-display.glb",
+          "sha256": "0c1a940b5bba8493935caabe75099b444b1a5452928d6999ae23475d280d2158",
+          "bytes": 83580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-framed-original-prints.glb",
+          "sha256": "22310dc02d12267d8cce6770517a64ed7aa21b849f280b9313a43575f947fcb8",
+          "bytes": 128864,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-folio-store.glb",
+          "sha256": "a7e956562addfc2c8ead7edaa6b6945a714e5afc3bb95f2460fbcb8f2b406e52",
+          "bytes": 542972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-workshop-notice.glb",
+          "sha256": "ae12d305819590a8f26723421f846d26c2095fde26e1b0b550bed584972914b4",
+          "bytes": 236972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-craft-retail-display.glb",
+          "sha256": "ccb9ceee680d0edb081db48266dd251fc71886e754470bac256c9f5b5d5ad8c0",
+          "bytes": 191716,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10255,
+  "glbTotal": 10353,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
