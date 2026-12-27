@@ -41,6 +41,8 @@ import { BREE, suite, suiteReady } from './penthouse.js';
 // the player, the car, the living-world simulation, persistence, and the `world.*` commands. Core's renderer, sky, character, entity registry and command boundary are reused as is.
 import * as THREE from 'three';
 import { DataProvider, Storage } from './data.js';
+import { writeCheckpoint } from './local-checkpoint.js';
+import { gameProfile } from '../../../ui/mzanzi-state.js';
 import { RegionFrame, zoneOf, fromLatLon, toLatLon } from './georef.js';
 import { Daylight } from './daylight.js';
 import { GROUND, SunField, LampWindow, loadSurfaces, inShadowAll } from './ground.js';
@@ -1195,11 +1197,34 @@ export class GeoWorld {
   }
 
   // ---------- persistence ----------
+  saveEntry() {
+    if (!this.active || !this.ready) return null;
+    const ll = this.tour.mode === 'plane' && !this.tour.item?.ground ? this.latLon(this.tour.startPoint.x,this.tour.startPoint.z) : this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
+    return Storage.entry({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+  }
+
   save() {
     if (!this.active || !this.ready) return false;
-    this.play.save();
-    const ll = this.tour.mode === 'plane' && !this.tour.item?.ground ? this.latLon(this.tour.startPoint.x,this.tour.startPoint.z) : this.home ? this.latLon(this.home.returnTo.x,this.home.returnTo.z) : this.latLon(), actors = {}; if (this.regionKey) actors[this.regionKey] = this.sim.serialize(); const prev = Storage.load(); if (prev && prev.actors) for (const k of Object.keys(prev.actors)) if (!actors[k]) actors[k] = prev.actors[k];
-    return Storage.save({ v: 1, upstairs:!!this.home && !this.home.lobby && !this.home.small, region: this.regionKey, lat: ll.lat, lon: ll.lon, yaw: this.walker.yaw, time: this.a.env.p.time, car: (P => P ? { x: P.x, z: P.z, y: P.y, yaw: P.yaw, hue: P.hue, driving: false } : { x: this.car.x, z: this.car.z, y:this.car.y, yaw: this.car.yaw, hue: this.car.hue, cls: this.car.clsId, col: this.car.bodyMat.color.getHex(), style: this.car.style, driving: this.driving })(this.life.rides.prev), actors, edits: this.edits, broken:this.broken, storeStates: this.storeActive ? {...this.storeStates,[this.store.id]:this.a.entities.get('geo.store').state} : this.storeStates });
+    const dispatch = this.play.save();
+    const d = this.saveEntry();
+    return !!d && Storage.save(d.value) && dispatch;
+  }
+  manualSave() {
+    if (!this.active || !this.ready || this.loading || this.mode !== 'play' || this.god || this.profile || gameProfile()?.mode === 'online')
+      return { ok: false, msg: 'Local game saving is only available while playing Story or Roam.' };
+    try {
+      const rows = [this.play.saveEntry(), this.life.saveEntry(), this.saveEntry()];
+      if (rows.some(r => !r || !r.value)) return { ok: false, msg: 'Game progress is not ready. Try again in a moment.' };
+      const g = this.a.save;
+      // The default Core GameSave supplies phone state in the local game.
+      // Never commit the state of another Core project, imported slot, or
+      // exported player as a side effect of saving MZANZI.
+      if (g?.dirty && g.name === 'default' && g.k === 'n0.save.default')
+        rows.push({ key: g.k, value: g.d, write: () => g.commit(), retry: () => { g.dirty = true; } });
+      return writeCheckpoint(rows, localStorage);
+    } catch {
+      return { ok: false, msg: 'Game could not be saved. Previous progress was kept. Try again.' };
+    }
   }
 
   // ---------- HUD ----------

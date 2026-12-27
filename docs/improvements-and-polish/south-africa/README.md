@@ -4,6 +4,8 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**Character visual R&D V2 (27 Dec evening):** [Creator critique and measured visual acceptance](../../character-quality-2026-12-27/2026-12-27-character-visual-critique-v2.md), with [curl-tip](../../character-quality-2026-12-27/hair-tip-rd.md) and [garment fit](../../character-quality-2026-12-27/garment-fit-handoff.md) follow-ups. Coordinate with the local implementing agent; prototypes are optional evidence, not active runtime code.
+
 **Taxi ride continuity (27 Dec evening):** [Paid trip arrival, save, cancellation and city-life pilot](taxi-trip-2026-12-27/taxi-trip-continuity.md) — source-method tests reproduce an incorrect final player position and three async/payment failures. Fix these before expanding shared taxi careers.
 
 **Character Builder (27 Dec evening):** [AAA quality, real eight-angle review and repair handoff](../../character-quality-2026-12-27/character-builder-aaa-brief.md) — applies to standalone and MZANZI builder; preserve current assets, prioritize hair coverage, beard/clean-shaven, lips, brows, neck and sane preset poses.

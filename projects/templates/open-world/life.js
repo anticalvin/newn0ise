@@ -62,7 +62,8 @@ export class Life {
   /* everything that happens is said here once, in a word or two: jobs, the phone and how you feel all listen to it */
   get event() { return this.said ?? null; }
   set event(v) { this.said = v; if (!v) { this.heard = []; return; } const h = this.heard ||= []; h.push(v); if (h.length > 24) h.shift(); this.mood?.did(v); }   // a job hears every one, also when two things happen in the same moment
-  save() { try { localStorage.setItem(SAVE, JSON.stringify(this.data)); } catch { /* private mode */ } }
+  saveEntry() { return { key: SAVE, value: this.data }; }
+  save() { try { const d=this.saveEntry(); localStorage.setItem(d.key, JSON.stringify(d.value)); return true; } catch { return false; } }
   enter() {
     if (this.bound) return; this.bound = true;
     addEventListener('keydown', e => { const kk = e.key.toLowerCase();
