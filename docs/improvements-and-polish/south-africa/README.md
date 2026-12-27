@@ -4,6 +4,12 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
+**P1 — CREATOR PLAYTEST BLOCKER (27 Dec 15:31 SAST):** [Actual mapped EishBank ATMs, discoverable Cash Confusers, and indoor cash HUD clearance](2026-12-27-urgent-banking-resale-hud.md). The creator still cannot find ATMs or resale branches and the indoor menu obscures the rand balance. Source audit against #562: banking runtime missing, resale exists but is sparse/stream-limited, layout seam needs visible proof. Fix these first, do not close on art or docs alone.
+
+**After Midnight (27 Dec):** [24 new action, nightlife, possession and income missions; typed fictional consumables and safe recovery](2026-12-27-after-midnight-action-and-consumables.md) — source audit of current FOOD/shop/clock/health/recovery seams, distinct accessible visual profiles, physical rewards and game consequences. Build after the urgent banking/resale/HUD fixes and shared state integrity.
+
+**True-crime drama (27 Dec):** [A Country of Consequences: research and 14 original mission chapters](2026-12-27-true-crime-dramatic-missions.md) — judicial and public-source context, fictional characters and venues, dynamic consequences, authored action and lawful/free-roam alternatives. Build after urgent playtest blockers and shared mission integrity.
+
 **Living Campaign (27 Dec):** [Fix-first action, 48 solo/co-op mission concepts, businesses and a shared mission spine](2026-12-27-mzanzi-living-campaign.md) — three fresh source audits on current main, physical cargo, taxi/nightclub ownership, progression and gated online architecture. Reconcile #560 improvements before implementation.
 
 **EishBank ATMs (27 Dec):** [Physical fictional bank, separate cash and account balance, HUD clearance](2026-12-27-eishbank-atms.md) — current ledger, placement and menu source seams; acceptance tests and forthcoming modular art.
