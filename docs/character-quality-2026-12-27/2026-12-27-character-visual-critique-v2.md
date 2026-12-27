@@ -53,3 +53,7 @@ Creator reports slow selections. Working tattoo path must remain. Source audit: 
 - Makeup/tattoo source audit: generic Freckles and Body Hair sliders may still trigger full H.apply/body/garment refit while scheduling skin bake; duplicate save calls on some makeup chips; tattoo changes rebuild whole tab. Profile these independently, preserve P0 draft updates/visual fidelity. Only enable faster path if current preview+resolved frames and persisted look match.
 
 **Measured follow-up:** [Full-resolution makeup/tattoo latency audit and optional source patches](skin-latency-rd/skin-bake-latency-handoff.md), with exact paired pixel hashes and scheduler tests.
+
+**New staged roadmap:** [Direct manipulation, tattoos, body customization and shared fit controls](character-interaction-customization-roadmap.md) (after visual/save stability), [universal garment material and pattern system](garment-material-variants-rd.md), and [measured heel/platform grounding repro](high-heels-grounding-rd.md).
+
+**Eye and skin lighting:** [actual native shader audit: near-white unlit catchlight, stacked shell and builder/game material differences](eyes-skin-lighting-rd.md), with measured RGB and actual Three clone/tier checks. Preserve a natural wet edge, not artificially matte eyes.
