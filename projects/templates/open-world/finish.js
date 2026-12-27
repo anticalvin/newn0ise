@@ -200,10 +200,16 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
       if(st==5&&!shop&&!door&&id.y>.5&&p.y<.02) diffuseColor.rgb*=.6;
       diffuseColor.rgb*=1.-.5*uNight; diffuseColor.rgb=mix(diffuseColor.rgb,farC,settle); glz=mix(glz,farG.x,settle); glzMetal=mix(glzMetal,farG.y,settle); winTint=mix(winTint,farT,settle); winLit=mix(winLit,farL,settle);   // the same windows as further off, never a bare wall
     }
+  } else if(vFacade.w>2.5) {   // solar: dark cells in a pale grid, x and y in metres
+    vec2 c=abs(fract(vFacade.xy/.158)-.5), w=max(fwidth(vFacade.xy/.158),vec2(.0001)); float far=1.-clamp(max(w.x,w.y)*2.2,0.,1.); diffuseColor.rgb=mix(vec3(.010,.018,.052),vec3(.20,.24,.30),far*.55*max(smoothstep(.5-.03-w.x,.5-.03+w.x,c.x),smoothstep(.5-.03-w.y,.5-.03+w.y,c.y))); glz=.75; glzMetal=.12;
   } else if(vFacade.w>1.5) {
     diffuseColor.rgb = vec3(.30,.36,.39); glz=.7; glzMetal=.45;
   } else if(vFacade.w>.5) {
     diffuseColor.rgb *= .94+.2*grain;
+  } else if(vWN.y>.985) {   // a flat roof: strips of bitumen or silver paint, seams, patches, and a tide line where the rain stands
+    vec2 q=vLocal.xz, r2=vStyle.y>.5?q:q.yx; float w=max(fwidth(q.x),fwidth(q.y)), near=1.-smoothstep(.02,.16,w); vec4 g1=texture2D(uGrain,q*.021), g2=texture2D(uGrain,q*.11+.37); float strip=floor(r2.x), t=fract(sin(strip*12.9898+floor(vStyle.y*91.))*43758.5453), seam=1.-smoothstep(.0,.045+w,abs(fract(r2.x)-.5)*-1.+.5);
+    vec3 felt=vStyle.y<.34?vec3(.30,.31,.32):vStyle.y<.6?vec3(.13,.13,.135):vStyle.y<.8?vec3(.24,.17,.14):vec3(.36,.34,.30); float pond=smoothstep(.52,.60,g1.r), tide=pond*(1.-smoothstep(.60,.66,g1.r)), patchy=step(.93,fract(sin(dot(floor(r2*vec2(1.,.42)),vec2(39.3,71.7)))*4375.5));
+    diffuseColor.rgb=mix(diffuseColor.rgb*.5,felt,.78)*(1.+(t-.5)*.16*near+(g2.r-.5)*.5+(texture2D(uGrain,q*.9).r-.5)*.3*near); diffuseColor.rgb*=1.-.34*seam*near-.20*pond; diffuseColor.rgb+=vec3(.07,.06,.045)*tide; diffuseColor.rgb=mix(diffuseColor.rgb,felt*.55,patchy*.7*near);
   } else {
     diffuseColor.rgb *= .86+.14*step(.12,fract(vLocal.y*3.5))+.28*grain;
   }
