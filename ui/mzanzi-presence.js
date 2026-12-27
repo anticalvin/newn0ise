@@ -65,12 +65,12 @@ const systemCancel = handle => clearTimeout(handle);
  * samples disappear even during a hung request. Names are untrusted plain text.
  */
 export function createMzanziPresence({
-  client,sessionId,userId,build,sample,onError=()=>{},
+  client,sessionId,userId,build,sample,onError=()=>{},initialSeq=-1,
   now=systemClock,wallTime=()=>Date.now(),schedule=systemSchedule,cancel=systemCancel
 }={}) {
   strictId(sessionId); strictId(userId);
   if (!validBuild(build) || typeof client?.rpc !== 'function' || typeof sample !== 'function') throw Error('Presence configuration invalid.');
-  let state='idle',timer=null,flight=null,generation=0,seq=-1,lastRequest=-Infinity,position=null,needsHidden=false;
+  let state='idle',timer=null,flight=null,generation=0,seq=safeSeq(initialSeq)?initialSeq:-1,lastRequest=-Infinity,position=null,needsHidden=false;
   let peers=new Map();
   const clearTimer=()=>{if(timer!==null)cancel(timer);timer=null;};
   const clearPeers=()=>{peers=new Map();};

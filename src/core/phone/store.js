@@ -1,3 +1,4 @@
+import {gameStorage} from '../game-storage.js';
 // Phone data: everything the phone remembers, on top of the game save (gamesave.js), so it follows the player's slot and never the project. Messages, contacts met, the call log, alerts, settings,
 // battery and the waypoint live under save.phone.*; photos are small JPEGs in their own localStorage key (the gallery) because they are too big for the save. No rendering here.
 const PHOTO_KEY = 'n0.core.photos.v1', PHOTO_MAX = 24;
@@ -41,9 +42,9 @@ export function createStore(app) {
     waypoint() { return S.get('phone.waypoint') || null; },
     setWaypoint(w) { S.set('phone.waypoint', w); ev.emit('phone.waypoint', w || {}); bump(); },
     // ---- photos ----
-    photos() { if (!photos) { try { photos = JSON.parse(localStorage.getItem(PHOTO_KEY) || '[]'); } catch (e) { photos = []; } } return photos; },
-    addPhoto(p) { const a = st.photos(); a.unshift(p); while (a.length > PHOTO_MAX) a.pop(); try { localStorage.setItem(PHOTO_KEY, JSON.stringify(a)); } catch (e) { while (a.length > 1) { a.pop(); try { localStorage.setItem(PHOTO_KEY, JSON.stringify(a)); break; } catch (e2) { } } } S.add('phone.photos', 1); bump(); return p; },
-    deletePhoto(id) { photos = st.photos().filter(p => p.id !== id); try { localStorage.setItem(PHOTO_KEY, JSON.stringify(photos)); } catch (e) { } bump(); },
+    photos() { if (!photos) { try { photos = JSON.parse(gameStorage.getItem(PHOTO_KEY) || '[]'); } catch (e) { photos = []; } } return photos; },
+    addPhoto(p) { const a = st.photos(); a.unshift(p); while (a.length > PHOTO_MAX) a.pop(); try { gameStorage.setItem(PHOTO_KEY, JSON.stringify(a)); } catch (e) { while (a.length > 1) { a.pop(); try { gameStorage.setItem(PHOTO_KEY, JSON.stringify(a)); break; } catch (e2) { } } } S.add('phone.photos', 1); bump(); return p; },
+    deletePhoto(id) { photos = st.photos().filter(p => p.id !== id); try { gameStorage.setItem(PHOTO_KEY, JSON.stringify(photos)); } catch (e) { } bump(); },
   };
   st.migrate(); return st;
 }

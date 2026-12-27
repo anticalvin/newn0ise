@@ -1,3 +1,4 @@
+import {gameStorage, isEphemeralGame} from './game-storage.js';
 // Game save: what the PLAYER accumulates while playing (wallet, vehicles owned and their odometers, phone settings and messages, race rewards and best laps).
 // It is deliberately separate from authoring data: the project's entity records never change in Play, and Stop never touches this. Stored in localStorage under one
 // key per project; a failed write (private mode, quota) is reported, never thrown. `get`/`set` take dotted paths; every change publishes `save.changed`.
@@ -10,13 +11,13 @@ const KEY = 'n0.save.';
 const base = () => ({ v: 1, wallet: 250, vehicles: { owned: ['coupe'], odo: {} }, phone: { app: 'home', music: 0, volume: 0.6, brightness: 1, messages: [], photos: 0, seen: [] }, race: { claimed: [], best: {} }, stats: { playSeconds: 0, distance: 0 } });
 export class GameSave {
   constructor(app, name = 'default') { this.a = app; this.name = name; this.k = KEY + name; this.d = this.load(); this.dirty = false; this.t = 0; this.error = null; }
-  load() { try { const raw = localStorage.getItem(this.k); const d = raw ? JSON.parse(raw) : null; return d && d.v === 1 ? { ...base(), ...d, phone: { ...base().phone, ...d.phone }, vehicles: { ...base().vehicles, ...d.vehicles }, race: { ...base().race, ...d.race }, stats: { ...base().stats, ...d.stats } } : base(); } catch (e) { return base(); } }
+  load() { try { const raw = gameStorage.getItem(this.k); const d = raw ? JSON.parse(raw) : null; return d && d.v === 1 ? { ...base(), ...d, phone: { ...base().phone, ...d.phone }, vehicles: { ...base().vehicles, ...d.vehicles }, race: { ...base().race, ...d.race }, stats: { ...base().stats, ...d.stats } } : base(); } catch (e) { return base(); } }
   use(name) { if (name && name !== this.name) { this.commit(); this.name = name; this.k = KEY + name; this.d = this.load(); } }
   get(path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), this.d); }
   set(path, v) { const ks = path.split('.'), last = ks.pop(); let o = this.d; for (const k of ks) { if (o[k] == null || typeof o[k] !== 'object') o[k] = {}; o = o[k]; } o[last] = v; this.dirty = true; this.a.events && this.a.events.emit('save.changed', { path, value: v }); return v; }
   add(path, n) { return this.set(path, (+this.get(path) || 0) + n); }
   push(path, v, max = 80) { const a = (this.get(path) || []).slice(); a.push(v); while (a.length > max) a.shift(); return this.set(path, a); }
-  commit() { if (!this.dirty) return true; try { localStorage.setItem(this.k, JSON.stringify(this.d)); this.dirty = false; this.error = null; return true; } catch (e) { this.error = 'Could not save progress: ' + (e && e.message || e) + '. Free some browser storage and play on.'; this.a.ui && this.a.ui.toast && this.a.ui.toast(this.error); return false; } }
+  commit() { if (!this.dirty) return true; try { gameStorage.setItem(this.k, JSON.stringify(this.d)); this.dirty = false; this.error = null; return true; } catch (e) { this.error = 'Could not save progress: ' + (e && e.message || e) + '. Free some browser storage and play on.'; this.a.ui && this.a.ui.toast && this.a.ui.toast(this.error); return false; } }
   reset() { this.d = base(); this.dirty = true; this.commit(); this.a.events && this.a.events.emit('save.changed', { path: '', value: null }); }
   // ---- slots ----
   async snapshot() {
@@ -26,6 +27,7 @@ export class GameSave {
       inventory: a.inventory ? a.inventory().length : 0, mode: a.mode, cam: { yaw: r(a.cam.yaw), pitch: r(a.cam.pitch), dist: r(a.cam.dist) } };
   }
   async saveSlot(n, label) {
+    if(isEphemeralGame())return {ok:false,msg:'Save slots are unavailable in the private online preview.'};
     const a = this.a, P = a.projects; n = Math.max(1, Math.min(99, n | 0));
     try {
       if (!P.current || !P.current.id) { const r = await P.save(a.name, undefined, { quiet: true }); if (!r.ok) return r; }
@@ -35,6 +37,7 @@ export class GameSave {
     } catch (e) { return { ok: false, msg: e.code === 'quota' ? e.message : 'Could not save the game: ' + (e.message || e) }; }
   }
   async loadSlot(pid, n) {
+    if(isEphemeralGame())return {ok:false,msg:'Save slots are unavailable in the private online preview.'};
     const a = this.a; let rec; try { rec = await getSlot(pid, n); } catch (e) { return { ok: false, msg: 'Could not read the save: ' + e.message }; }
     if (!rec) return { ok: false, msg: 'Slot ' + n + ' is empty.' };
     try {
@@ -48,10 +51,11 @@ export class GameSave {
       return { ok: true, slot: n, msg: 'Loaded slot ' + n + ' of ' + rec.projectName };
     } catch (e) { return { ok: false, msg: 'Could not load that save: ' + (e.message || e) + ' Nothing was changed.' }; }
   }
-  allSlots() { return listSlots(); }
-  listSlots(pid) { return listSlots(pid); }
-  deleteSlot(pid, n) { return deleteSlot(pid, n); }
+  allSlots() { return isEphemeralGame()?Promise.resolve([]):listSlots(); }
+  listSlots(pid) { return isEphemeralGame()?Promise.resolve([]):listSlots(pid); }
+  deleteSlot(pid, n) { if(isEphemeralGame())return Promise.resolve(false); return deleteSlot(pid, n); }
   async exportSlot(pid, n, onProgress) {
+    if(isEphemeralGame())return {ok:false,msg:'Save slots are unavailable in the private online preview.'};
     const rec = await getSlot(pid, n); if (!rec) throw new Error('Slot ' + n + ' is empty.'); onProgress && onProgress(0.4, 'Writing the save');
     const bytes = new TextEncoder().encode(JSON.stringify(saveFile(rec))), name = slug(rec.projectName) + '-slot' + n + '.n0save';
     await this.a.files.deliver(name, bytes, 'application/json', 'n0ise save'); onProgress && onProgress(1, 'Done');
@@ -59,6 +63,7 @@ export class GameSave {
   }
   // a .n0save from outside: validate, make sure its project exists (a stub made from the save's own scene when it does not), store the slot
   async importSave(file) {
+    if(isEphemeralGame())return {ok:false,msg:'Save slots are unavailable in the private online preview.'};
     let j; try { j = JSON.parse(await file.text()); } catch (e) { throw new Error('Could not read ' + file.name + ': it is not valid JSON, so it is not an n0ise save.'); }
     const rec = readSaveFile(j); if (!(await loadProject(rec.project))) { const m = newManifest(rec.projectName || 'Imported save'); await saveProject({ id: rec.project, manifest: m, scenes: { main: rec.scene } }); }
     await putSlot(rec); return { ok: true, project: rec.project, slot: rec.slot, msg: 'Imported save: slot ' + rec.slot + ' of ' + (rec.projectName || rec.project) };

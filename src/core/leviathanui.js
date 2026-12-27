@@ -1,3 +1,4 @@
+import {gameStorage} from './game-storage.js';
 // LEVIATHAN's on-screen layer on top of the shared geo world: a heading-up minimap (Core's own drawMap, as the race HUD and phone map use), and the optional street run
 // (K): a route, a pale beam at the next checkpoint, a clock line in the minimap, a best time kept on this device. Styling reuses the shared glass tokens; no new visual style.
 import * as THREE from 'three';
@@ -22,7 +23,7 @@ export class LeviathanUI {
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 90, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xf1e7cf, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: true })); this.beam.visible = false; this.beam.frustumCulled = false; geo.group.add(this.beam);
     this.onKey = e => { if (!geo.active || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; if (e.key.toLowerCase() === 'k') { e.preventDefault(); this.toggleRun(); } };
     window.addEventListener('keydown', this.onKey);
-    this.best = (() => { try { return JSON.parse(localStorage.getItem(BEST) || 'null'); } catch { return null; } })();
+    this.best = (() => { try { return JSON.parse(gameStorage.getItem(BEST) || 'null'); } catch { return null; } })();
   }
   toggleRun() {
     const g = this.g; if (this.run && !this.run.done && !this.run.cancelled) { this.run.cancel(); this.run = null; this.beam.visible = false; this.panel.style.display = 'none'; g.say('Street run ended', 2500); return; }
@@ -36,7 +37,7 @@ export class LeviathanUI {
     const r = this.run; if (r && !r.cancelled) {
       for (const e of r.update(pos, dt)) {
         if (e.type === 'checkpoint' && !r.done) g.say('Checkpoint ' + (e.index + 1) + '/' + r.cp.length + ' · ' + fmt(e.split), 1800);
-        if (e.type === 'finish') { const prev = this.best && this.best.len && Math.abs(this.best.len - r.length) < 1 ? this.best : null, better = !prev || e.time < prev.time; if (better) { this.best = { time: e.time, len: r.length }; try { localStorage.setItem(BEST, JSON.stringify(this.best)); } catch {} }
+        if (e.type === 'finish') { const prev = this.best && this.best.len && Math.abs(this.best.len - r.length) < 1 ? this.best : null, better = !prev || e.time < prev.time; if (better) { this.best = { time: e.time, len: r.length }; try { gameStorage.setItem(BEST, JSON.stringify(this.best)); } catch {} }
           g.say('Finished ' + fmt(e.time) + ' · ' + (e.delta <= 0 ? fmt(-e.delta) + ' under par' : fmt(e.delta) + ' over par') + (better && prev ? ' · new best' : ''), 7000); this.beam.visible = false; }
       }
       const T = r.target; if (T) { this.beam.visible = true; this.beam.position.set(T.x - g.origin.x, g.heightAt(T.x, T.z) + 45, T.z - g.origin.z); }

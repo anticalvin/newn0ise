@@ -61,6 +61,7 @@ try{
       signUp:async()=>({data:{session:null}})
     },rpc:async(method,p)=>{window.fixtureRPC.push(method);
       if(method==='mzanzi_host'){hostCity=p.p_city;window.fixtureHost=p;member={user_id:id,display_name:p.p_name,character:p.p_character};return {data:{id:room,city:p.p_city,host_id:id,invite_code:'a'.repeat(32)}}}
+      if(method==='mzanzi_presence')return {data:{server_time:new Date().toISOString(),peers:[]}};
       if(method==='mzanzi_lobby')return {data:{id:room,city:hostCity,host_id:id,invite_code:'a'.repeat(32),members:[member]}};
       return {data:null}
     }})};
@@ -179,5 +180,19 @@ try{
   await click('dialog[aria-label="Mzanzi Online private lobby"] > button:last-child');
   await wait('window.fixtureRPC.includes("mzanzi_leave")');
   assert.equal(await b.eval('Boolean(document.querySelector("dialog[open]"))'),false);
+  // A real launch button transfers the server-selected city plus an opaque
+  // per-tab membership ticket, without leaving the private lobby or copying saves.
+  await click('#play');await wait('Boolean(document.querySelector("dialog[aria-label][open]:not(.n0-account-dialog)"))');
+  await click('dialog[aria-label="Mzanzi Online private lobby"] section button');
+  await wait('document.body.textContent.includes("1 joined")');
+  await wait('Array.from(document.querySelectorAll("dialog button")).some(b=>b.textContent==="Launch game"&&!b.disabled)');
+  await b.eval('Array.from(document.querySelectorAll("dialog button")).find(b=>b.textContent==="Launch game").click()');
+  await wait('document.querySelector("#fixture-destination")?.dataset.kind==="core"');
+  assert.equal(await b.eval('new URLSearchParams(location.search).get("start")'),'mzanzi-online');
+  assert.equal(await b.eval('new URLSearchParams(location.search).get("online")'),'1');
+  assert.equal(await b.eval('new URLSearchParams(location.search).has("lat")||new URLSearchParams(location.search).has("invite")'),false);
+  const online=await b.eval('JSON.parse(sessionStorage.getItem("n0.mzanzi.online.v1"))');
+  assert.equal(online.city,'cape-town');assert.match(online.build,/^[a-f0-9]{10}$/);assert.match(online.bundle,/^[a-f0-9]{8}$/);
+  assert.equal(await b.eval('JSON.parse(sessionStorage.getItem("n0.mzanzi.launch.v1")).mode'),'online');
   console.log('PASS: portrait/desktop launcher; touch and gamepad selection; custom name/builder draft and return; local launch/resume parameters; account guest/cancel/sign-in; private host roster and leave (mock transport/destination harness).');
 }catch(e){mkdirSync('tools/out/mzanzi',{recursive:true});await b.shot('tools/out/mzanzi/failure.png');console.error('Visible UI:',await b.eval('document.body.innerText.slice(0,1500)'),b.errors.slice(-6));throw e}finally{b.close()}

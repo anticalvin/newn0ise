@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // The gun shop's bench: parts and wraps on Core's own gun models, a turning preview, and the pictures the weapon wheel uses. What a part does is in gunkit.js.
 import * as THREE from 'three';
 import { loadGun, makeGun } from '../../../src/core/gunmodels.js';
@@ -58,9 +59,9 @@ export const CSS = `#za-shell .z-chips .z-btn:not(.on){background:#ffffff1a;colo
 
 const AMMO = 75;
 export class Gunsmith {
-  constructor(world) { this.w = world; this.kits = {}; let d = null; try { d = JSON.parse(localStorage.getItem(SAVE)); } catch { /* start fresh */ } for (const g of GUNS) this.kits[g] = { ...clean(g, d?.[g]), ...tidy(g, d?.[g]) }; this.pics = new Map(); this.gun = 'pistol'; this.tab = 'parts'; }
+  constructor(world) { this.w = world; this.kits = {}; let d = null; try { d = JSON.parse(gameStorage.getItem(SAVE)); } catch { /* start fresh */ } for (const g of GUNS) this.kits[g] = { ...clean(g, d?.[g]), ...tidy(g, d?.[g]) }; this.pics = new Map(); this.gun = 'pistol'; this.tab = 'parts'; }
   kit(g) { return this.kits[g] || blank(); }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify(this.kits)); } catch { /* private window */ } }
+  save() { try { gameStorage.setItem(SAVE, JSON.stringify(this.kits)); } catch { /* private window */ } }
   dress(rig, g, model = this.kits[g]?.model) { return dress(shape(rig, g, model), g, this.kits[g]); }
   /* the next one of this gun you own; d: 1 or -1. Returns its name, or null when there is only the one */
   cycle(g, d = 1) { const k = this.kits[g], id = k && after(g, k, d); if (!id || id === k.model) return null; k.model = id; this.changed(g); return of(g, id).name; }

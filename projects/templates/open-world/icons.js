@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // The places you would know the city by: stadiums round their real pitches, lighthouses, towers, bridges, and a few things worth walking to for no reason at all. Positions and footprints come from the map; the shapes are ours and
 // approximate, with no logos and no writing. Each one is a few merged meshes, always there once the region is, so you see the stadium from the mountain. Kit, bowl feet and `spot` are plain maths (tools/icons-test.mjs).
 import * as THREE from 'three';
@@ -131,7 +132,7 @@ export function solids(region, data, ox, oz, T) { const more = []; let n = 0; fo
 export function taken(region) { const l = (PLACES[region] || []).filter(p => !p.on && !p.deck && !p.walls).map(p => { const S = p.S; return { p, r: S?.deep ? S.long + S.deep + 20 : (p.clear || 10) * .8, S: S?.deep ? S : null }; }); return (x, z) => { for (const q of l) { const dx = x - q.p.x, dz = z - q.p.z; if (Math.abs(dx) > q.r || Math.abs(dz) > q.r) continue; if (!q.S) return dx * dx + dz * dz < q.r * q.r; const c = Math.cos(q.p.yaw), s = Math.sin(q.p.yaw), u = dx * c - dz * s, v = dx * s + dz * c; return (Math.abs(u) / (q.S.wide + q.S.deep + 14)) ** 2.7 + (Math.abs(v) / (q.S.long + q.S.deep + 14)) ** 2.7 < 1; } return false; }; }
 const SAVE = 'n0ise.za.icons.v1', PAY = 150, HORN = 1000;
 export class Icons {
-  constructor(world) { this.w = world; this.g = new THREE.Group(); this.g.name = 'icons'; world.group.add(this.g); this.list = []; this.t = 0; let d = null; try { d = JSON.parse(localStorage.getItem(SAVE)); } catch { /* start fresh */ } this.seen = new Set(Array.isArray(d) ? d : []); }
+  constructor(world) { this.w = world; this.g = new THREE.Group(); this.g.name = 'icons'; world.group.add(this.g); this.list = []; this.t = 0; let d = null; try { d = JSON.parse(gameStorage.getItem(SAVE)); } catch { /* start fresh */ } this.seen = new Set(Array.isArray(d) ? d : []); }
   build(region) {
     for (const q of this.list) q.g.traverse(o => o.geometry?.dispose()); this.g.clear(); this.list = []; this.region = region; if (!PLACES[region]) return; const M = this.m ||= mats();
     for (const p of PLACES[region]) { const k = new Kit(); SHAPES[p.shape](k, p.S || {}); const g = k.done(M); g.name = p.id; g.rotation.y = p.yaw; g.visible = false; this.g.add(g); this.list.push({ p, g, y: null, sure: false }); }
@@ -145,7 +146,7 @@ export class Icons {
     for (const s of [-1, 1]) { line(-B, s * A, B, s * A); line(s * B, -A, s * B, A); line(-20, s * (A - 16.5), 20, s * (A - 16.5)); for (const u of [-20, 20]) line(u, s * A, u, s * (A - 16.5)); } line(-B, 0, B, 0); for (let i = 0; i < 30; i++) { const t = i / 30 * TAU, u = (i + 1) / 30 * TAU; line(Math.sin(t) * 9.15, Math.cos(t) * 9.15, Math.sin(u) * 9.15, Math.cos(u) * 9.15); }
     const g = k.done(this.m); g.traverse(o => { o.castShadow = false; }); q.g.add(g); return g;
   }
-  save() { try { localStorage.setItem(SAVE, JSON.stringify([...this.seen])); } catch { /* private window */ } }
+  save() { try { gameStorage.setItem(SAVE, JSON.stringify([...this.seen])); } catch { /* private window */ } }
   update(dt) {
     const w = this.w; if (w.regionKey !== this.region) this.build(w.regionKey); if (!this.list.length) return; const night = clamp((w.dark - .4) * 2.2, 0, 1), me = w.walker; this.m.lamp.emissiveIntensity = night * 2.4; this.m.skin.emissiveIntensity = night * .09; this.g.visible = !w.home;
     const slow = (this.t -= dt) < 0; if (slow) this.t = .5;

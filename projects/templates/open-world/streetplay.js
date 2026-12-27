@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 import {itinerary,locate} from './navigation.js';
 import {Contracts} from './contracts.js';
 import {INK,paintGround,roadRank} from './mapink.js';
@@ -84,7 +85,7 @@ export class StreetPlay {
     this.el.hidden=false;
     const record=this.record={credits:250,bank:0,completed:0,best:{}};
     try{
-      const data=JSON.parse(localStorage.getItem(SAVE));
+      const data=JSON.parse(gameStorage.getItem(SAVE));
       if(data && Number.isFinite(data.credits)&&Number.isInteger(data.completed)&&data.best){
         Object.assign(record,{credits:data.credits,bank:Number.isFinite(data.bank)&&data.bank>0?Math.floor(data.bank):0,slip:data.slip||0,completed:data.completed,best:data.best});
         if(data.inventory)this.w.brawl.arsenal.restore({ammo:data.inventory});
@@ -100,7 +101,7 @@ export class StreetPlay {
     return this.record ? { key: SAVE, value: {...this.record,inventory:this.w.brawl.arsenal.snapshot().ammo} } : null;
   }
   save(){
-    try{const d=this.saveEntry();if(!d)return false;localStorage.setItem(d.key,JSON.stringify(d.value));return true;}catch{return false;}
+    try{const d=this.saveEntry();if(!d)return false;gameStorage.setItem(d.key,JSON.stringify(d.value));return true;}catch{return false;}
   }
   leave(){this.route=null;this.save();this.close();this.cancel();this.el.hidden=true;}
   key(e){

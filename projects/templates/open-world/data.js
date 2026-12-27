@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // WorldDataProvider + WorldStorage. Provider: manifest, national index, coarse DEM, region tiles (abortable, LRU of parsed tiles).
 // Storage: player-authored world state (position, vehicle, actors, edits) kept apart from the packaged source data, so re-importing OSM never erases user work.
 import { markTight } from './roads.js';
@@ -78,8 +79,8 @@ export class DataProvider {
 const KEY = 'n0ise.world.save.v1';
 export const Storage = {
   entry(value) { return { key: KEY, value }; },
-  load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } },
-  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } },
-  clear() { try { localStorage.removeItem(KEY); } catch {} },
-  has() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
+  load() { try { return JSON.parse(gameStorage.getItem(KEY) || 'null'); } catch { return null; } },
+  save(d) { try { gameStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } },
+  clear() { try { gameStorage.removeItem(KEY); } catch {} },
+  has() { try { return !!gameStorage.getItem(KEY); } catch { return false; } }
 };

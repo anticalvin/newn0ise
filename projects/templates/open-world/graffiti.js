@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // Paint on walls. Two halves share one aerosol: tags, throw-ups and pieces that were here before you (one atlas, one mesh per tile), and the can in your own hand.
 // Letters are strokes, not a typeface: a word is a set of hand movements, drawn thin for a tag, fat and outlined for a throw-up. Every name on a wall is invented.
 // walls(), wallHit() and cellsOf() are pure, so node can test them.
@@ -109,7 +110,7 @@ const KEY = 'n0ise-za-spray1', LIMIT = 60000;
 /* the mark on the wall: a ring in the can's own colour, as big as the paint will land */
 export const nib = (colour, px, on) => { const r = Math.max(3, Math.min(60, px)).toFixed(1), c = PAINT[colour]; return `<svg viewBox="-70 -70 140 140" width="140" height="140" fill="none"><circle r="${r}" stroke="#000" stroke-opacity=".4" stroke-width="4"/><circle r="${r}" stroke="${on ? c : '#fff'}" stroke-opacity="${on ? 1 : .55}" stroke-width="2"${on ? '' : ' stroke-dasharray="3 5"'}/><circle r="1.6" fill="${on ? c : '#fff'}" stroke="#000" stroke-opacity=".35"/></svg>`; };
 export class Graffiti {
-  constructor(world) { this.w = world; this.sets = new Map(); this.next = 0; this.group = new THREE.Group(); this.group.name = 'spray'; this.live = new Map(); this.colour = 2; this.cap = 0; this.last = null; this.dwell = 0; this.t = 0; try { this.saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { this.saved = {}; } }
+  constructor(world) { this.w = world; this.sets = new Map(); this.next = 0; this.group = new THREE.Group(); this.group.name = 'spray'; this.live = new Map(); this.colour = 2; this.cap = 0; this.last = null; this.dwell = 0; this.t = 0; try { this.saved = JSON.parse(gameStorage.getItem(KEY)) || {}; } catch { this.saved = {}; } }
   // ---------- what was here before you ----------
   mats() {
     if (this.mat) return; const cv = this.cv = document.createElement('canvas'); cv.width = CW * COLS; cv.height = CH * ROWS; this.cx = cv.getContext('2d'); this.tex = new THREE.CanvasTexture(cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 8;
@@ -169,7 +170,7 @@ export class Graffiti {
       o.push(X, Y); this.dab(q, o[0], o[1], o[2] + o.length - 2, X, Y); q.tex.needsUpdate = true; this.dirty = true; }
   }
   undo() { const n = this.stroke; if (!n) return true; let hit = false; for (const [k, s] of Object.entries(this.saved)) { const k0 = s.o.length; s.o = s.o.filter(o => o.n !== n); if (s.o.length !== k0) { hit = true; const q = this.live.get(k); if (q) this.redraw(q); if (!s.o.length) delete this.saved[k]; } } this.stroke = hit ? n - 1 : 0; this.last = null; this.dirty = true; return true; }
-  save() { if (!this.dirty) return; this.dirty = false; const ks = Object.keys(this.saved); let n = ks.reduce((a, k) => a + this.saved[k].o.reduce((b, o) => b + o.length, 0), 0); for (const k of ks) { if (n < LIMIT) break; if (this.live.has(k)) continue; n -= this.saved[k].o.reduce((b, o) => b + o.length, 0); delete this.saved[k]; } try { localStorage.setItem(KEY, JSON.stringify(this.saved)); } catch { /* full or private: the paint stays for this visit */ } }
+  save() { if (!this.dirty) return; this.dirty = false; const ks = Object.keys(this.saved); let n = ks.reduce((a, k) => a + this.saved[k].o.reduce((b, o) => b + o.length, 0), 0); for (const k of ks) { if (n < LIMIT) break; if (this.live.has(k)) continue; n -= this.saved[k].o.reduce((b, o) => b + o.length, 0); delete this.saved[k]; } try { gameStorage.setItem(KEY, JSON.stringify(this.saved)); } catch { /* full or private: the paint stays for this visit */ } }
   mist(a, b) {
     if (!this.dots) { this.dl = new Float32Array(120); this.dv = new Float32Array(360); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360).fill(-9999), 3)); this.dots = new THREE.Points(g, new THREE.PointsMaterial({ size: .014, transparent: true, opacity: .55, depthWrite: false })); this.dots.frustumCulled = false; this.di = 0; this.group.add(this.dots); }
     this.dots.material.color.set(PAINT[this.colour]); const P = this.dots.geometry.attributes.position; for (let k = 0; k < 5; k++) { const i = this.di++ % 120, T = .1 + Math.random() * .07; P.setXYZ(i, a.x, a.y, a.z); this.dl[i] = T; for (const [j, e] of ['x', 'y', 'z'].entries()) this.dv[i * 3 + j] = (b[e] - a[e] + (Math.random() - .5) * .12) / T; }

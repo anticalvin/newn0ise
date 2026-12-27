@@ -1,3 +1,4 @@
+import {gameStorage} from '../../../src/core/game-storage.js';
 // Table Mountain hike, in the world. Owns: the mapped trail (data/world/za/capetown/summit.json), the tread and its steps, stations, photo spots, scramble ladders and chains,
 // the cableway, the tablecloth cloud, mountain plants and rocks, wildlife, the weather cycle and the hiking HUD. The rules live in summitlogic.js (tested in node).
 // Everything is built from the world's own height field, so it follows the terrain tiles as they stream in and out. Designed objects (stations, photo spots, ladders, cableway) are
@@ -49,8 +50,8 @@ export class Summit {
     return any ? best : 1e9;
   }
   calm(x, z) { if (!this.cells) return 0; const d = this.trailDist(x, z); return d > 8 ? 0 : 1 - sm(1.4, 7, d); }
-  loadProgress() { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankProgress(), ...p } : blankProgress(); } catch { return blankProgress(); } }
-  saveProgress() { try { localStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
+  loadProgress() { try { const p = JSON.parse(gameStorage.getItem(KEY) || 'null'); return p && p.v === 1 ? { ...blankProgress(), ...p } : blankProgress(); } catch { return blankProgress(); } }
+  saveProgress() { try { gameStorage.setItem(KEY, JSON.stringify(this.progress)); } catch { /* storage full or blocked */ } }
 
   /* ----- scene objects that do not depend on streaming ----- */
   mat(c, o = {}) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o }); }
