@@ -31,8 +31,12 @@ export class Brawl {
     this.stats = { punches: 0, shots: 0, hits: 0, knockdowns: 0 };
     // effects: tracers and impact sparks in one pool each, flash as a short point light
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 8), 3)); this.tracerGeo = tg;
-    this.tracers = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.9 })); this.tracers.frustumCulled = false; this.tracerLife = new Float32Array(8); this.tn = 0;
-    this.sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 96), 3)), new THREE.PointsMaterial({ color: 0xffc070, size: 0.12, transparent: true })); this.sparks.frustumCulled = false;
+    this.tracers = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: .62, depthWrite: false, vertexColors: true })); this.tracers.frustumCulled = false; this.tracerLife = new Float32Array(8); this.tn = 0;
+    tg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(48), 3));
+    this.sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 96), 3)), new THREE.PointsMaterial({ vertexColors: true, size: .085, transparent: true, depthWrite: false })); this.sparks.frustumCulled = false;
+    this.sparks.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(96 * 4), 4));
+    this.sparkColor = new THREE.Color();
+    this.sparks.visible = this.tracers.visible = false;
     this.sv = new Float32Array(3 * 96); this.sl = new Float32Array(96); this.sn = 0;
     this.flash = new THREE.PointLight(0xffc27a, 0, 9, 2); this.fx = new THREE.Group(); this.fx.name = 'brawl-fx'; this.fx.add(this.tracers, this.sparks, this.flash);
     this.cam = new THREE.Vector3(); this.dir = new THREE.Vector3();
@@ -235,9 +239,51 @@ export class Brawl {
     const end = A.role === 'finish'; if (a.rig) return this.struck(a, A, yaw, end ? .4 : A.role === 'link' ? .1 : .03); this.hurt(a, { dmg: A.dmg * 1.4, push: A.kb * 1.9, fell: end ? 0.4 : A.role === 'link' ? 0.15 : 0.05, crit: end, yaw });
   }
   panic(x, z, r) { if (this.w.life?.gyms?.bout) return; this.w.wits?.scare(x, z, r); }
-  tracer(a, b) { const i = this.tn++ % 8, P = this.tracerGeo.attributes.position; P.setXYZ(i * 2, a.x, a.y, a.z); P.setXYZ(i * 2 + 1, b.x, b.y, b.z); P.needsUpdate = true; this.tracerLife[i] = 0.06; }
-  spark(x, y, z, col) { this.sparks.material.color.setHex(col); for (let k = 0; k < 10; k++) { const i = this.sn++ % 96; this.sv.set([(Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5], i * 3); this.sparks.geometry.attributes.position.setXYZ(i, x, y, z); this.sl[i] = 0.35; } }
-  /* per frame, after the walker moved */
+  tracer(a, b) {
+    const i = this.tn++ % 8, { position, color } = this.tracerGeo.attributes;
+    position.setXYZ(i * 2, a.x, a.y, a.z);
+    position.setXYZ(i * 2 + 1, b.x, b.y, b.z);
+    color.setXYZ(i * 2, 1, .82, .48);
+    color.setXYZ(i * 2 + 1, .32, .19, .08);
+    position.needsUpdate = color.needsUpdate = this.tracers.visible = true;
+    this.tracerLife[i] = .06;
+  }
+  spark(x, y, z, col) {
+    const c = this.sparkColor.setHex(col), { position, color } = this.sparks.geometry.attributes;
+    for (let k = 0; k < 10; k++) {
+      const i = this.sn++ % 96;
+      this.sv.set([(Math.random() - .5) * 5, Math.random() * 4, (Math.random() - .5) * 5], i * 3);
+      position.setXYZ(i, x, y, z);
+      color.setXYZW(i, c.r, c.g, c.b, 1);
+      this.sl[i] = .18 + Math.random() * .17;
+    }
+    position.needsUpdate = color.needsUpdate = this.sparks.visible = true;
+  }
+  stepEffects(dt) {
+    if (!this.tracers.visible && !this.sparks.visible) return;
+    let lines = false, points = false;
+    const { position, color } = this.sparks.geometry.attributes;
+    for (let i = 0; i < 8; i++) if (this.tracerLife[i] > 0) {
+      if ((this.tracerLife[i] -= dt) > 0) { lines = true; continue; }
+      const p = this.tracerGeo.attributes.position;
+      p.setXYZ(i * 2, 0, -9999, 0);
+      p.setXYZ(i * 2 + 1, 0, -9999, 0);
+      p.needsUpdate = true;
+    }
+    for (let i = 0; i < 96; i++) if (this.sl[i] > 0) {
+      this.sl[i] -= dt;
+      color.setW(i, Math.max(0, Math.min(1, this.sl[i] * 6)));
+      if (this.sl[i] <= 0) continue;
+      points = true;
+      const j = i * 3;
+      position.setXYZ(i, position.getX(i) + this.sv[j] * dt,
+        position.getY(i) + (this.sv[j + 1] - 7 * dt) * dt, position.getZ(i) + this.sv[j + 2] * dt);
+      this.sv[j + 1] -= 14 * dt;
+    }
+    if (points) position.needsUpdate = color.needsUpdate = true;
+    this.sparks.visible = points;
+    this.tracers.visible = lines;
+  }
   update(dt) {
     const W = this.w; this.confirm=Math.max(0,(this.confirm||0)-dt); this.arsenal.step(dt); this.comboT = Math.max(0, this.comboT - dt); this.stance = Math.max(0, this.stance - dt); this.recoil = Math.max(0, this.recoil - dt * 6);
     this.down.update(dt); this.listen(); this.stop = Math.max(0, (this.stop || 0) - dt); const slow = this.stop > 0 ? .06 : 1; if (this.reel > 0) { this.reel -= dt; this.reelT += dt * slow; }   // the moment of contact: everything in the blow holds still for a few hundredths
@@ -254,10 +300,7 @@ export class Brawl {
           const ox = W.origin.x, oz = W.origin.z; this.spark(tg.x - ox, W.heightAt(tg.x, tg.z) + 1.5, tg.z - oz, 0xfff0d0); W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + A.trauma; this.panic(p.x, p.z, 20); } }
       if (this.actT >= A.dur) this.act = null; else if (this.next && this.actT >= A.cancel) this.punch();
     }
-    for (let i = 0; i < 8; i++) if (this.tracerLife[i] > 0) { this.tracerLife[i] -= dt; if (this.tracerLife[i] <= 0) { const P = this.tracerGeo.attributes.position; P.setXYZ(i * 2, 0, -9999, 0); P.setXYZ(i * 2 + 1, 0, -9999, 0); P.needsUpdate = true; } }
-    const SP = this.sparks.geometry.attributes.position; let live = false;
-    for (let i = 0; i < 96; i++) if (this.sl[i] > 0) { live = true; this.sl[i] -= dt; this.sv[i * 3 + 1] -= 14 * dt; SP.setXYZ(i, SP.getX(i) + this.sv[i * 3] * dt, SP.getY(i) + this.sv[i * 3 + 1] * dt, SP.getZ(i) + this.sv[i * 3 + 2] * dt); if (this.sl[i] <= 0) SP.setXYZ(i, 0, -9999, 0); }
-    if (live) SP.needsUpdate = true;
+    this.stepEffects(dt);
     const sh = W.a.camera.userData.shake || 0; if (sh > 0.001) { const c = W.a.camera; c.position.x += (Math.random() - 0.5) * sh * 0.4; c.position.y += (Math.random() - 0.5) * sh * 0.4; c.userData.shake = sh * Math.exp(-9 * dt); }
   }
   /* the character state: a plain speed number when idle (the old call), otherwise the action / stance / aim state */

@@ -42,8 +42,15 @@ export class Wits {
     for (const a of w.sim.actors.values()) { if (!this.free(a, T)) continue; const dx = a.x - me.x, dz = a.z - me.z, d = Math.hypot(dx, dz); if (d > AIM || d < .4) continue; const f = (dx * D.x + dz * D.z) / n, l = Math.abs(dx * D.z - dz * D.x) / n; if (f > 0 && l / f < bs + .5 / d && Math.abs(w.actorFloor(a.x, a.z, a) - me.y) < 3) { bs = l / f; b = a; } }
     return b && !w.lives?.blocked(me.x, me.z, b.x, b.z) ? b : null;
   }
+  sheltered(a, x, z) {
+    const w = this.w;
+    if (!w.cover || w.home || a.leg || !w.groundAt) return false;
+    const hit = w.cover.between({ x: a.x, y: w.groundAt(a.x, a.z) + .8, z: a.z },
+      { x, y: w.groundAt(x, z) + 1.4, z });
+    return hit && hit.t < 2.4;
+  }
   shot(x, z) {
-    const w = this.w, T = w.sim.time; for (const a of w.sim.actors.values()) { if (!this.free(a, T)) continue; const d = Math.hypot(a.x - x, a.z - z); if (d > 45) continue; a.dread = { x, z }; if (a.trip?.kind === 'fear' && a.trip.pose === 'cower') { a.trip.until = Math.max(a.trip.until, T + 2.5); a.panic = 0; continue; } if (rooted(a)) { this.freeze(a, d < 24 || a.hue > .3 ? 'cower' : 'hands', x, z, 4 + a.hue * 5); this.stats.ducked++; continue; } if (ducks(a, d) && this.freeze(a, 'cower', x, z, 3 + a.hue * 4)) { if (a.trip) a.trip.yaw = a.trip.look += Math.PI; this.stats.ducked++; } else if (a.panic > T) w.sim.flee?.(a); }
+    const w = this.w, T = w.sim.time; for (const a of w.sim.actors.values()) { if (!this.free(a, T)) continue; const d = Math.hypot(a.x - x, a.z - z); if (d > 45) continue; a.dread = { x, z }; if (a.trip?.kind === 'fear' && a.trip.pose === 'cower') { a.trip.until = Math.max(a.trip.until, T + 2.5); a.panic = 0; continue; } if (rooted(a)) { this.freeze(a, d < 24 || a.hue > .3 ? 'cower' : 'hands', x, z, 4 + a.hue * 5); this.stats.ducked++; continue; } if ((ducks(a, d) || d > 4 && d < 26 && this.sheltered(a, x, z)) && this.freeze(a, 'cower', x, z, 3 + a.hue * 4)) { if (a.trip) a.trip.yaw = a.trip.look += Math.PI; this.stats.ducked++; } else if (a.panic > T) w.sim.flee?.(a); }
   }
   one(a, x, z, d) { const T = this.w.sim.time; if (a.trip?.kind === 'fear') return; a.dread = { x, z }; if (a.shy) return; const q = reacts(a, d); a.shy = { ...q, at: T + q.wait }; (this.shy ||= new Set()).add(a); }
   /* everybody within earshot: each in their own time and their own way. Cars simply go. */
