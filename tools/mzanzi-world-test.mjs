@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {beginPresence,onlineTicket,onlineWorldURL,validateMember,ONLINE_TICKET,inSharedArea} from '../ui/mzanzi-online-session.js';
 import {authorizeOnlineWorld} from '../ui/mzanzi-world.js';
 import {createOnlinePeers} from '../src/core/online-peers.js';
+import {createOnlineMissionMarker} from '../src/core/online-mission-marker.js';
 import {gameStorage,useEphemeralGameStorage} from '../src/core/game-storage.js';
 import {PROFILE} from '../ui/mzanzi-state.js';
 const id='12345678-1234-1234-1234-123456789abc';
@@ -19,19 +20,48 @@ const documentFixture=()=>{
   d.createElement=type=>{if(type==='canvas')return {width:0,height:0,getContext:()=>({fillRect(){},fillText(){}})};return Object.assign(new EventTarget(),{style:{},append(){},remove(){},setAttribute(){}})};
   d.body={append(){}};return d;
 };
-function mockServer(){
- let pinned=null,closed=false;const rows=new Map(),calls=[];
- return {rows,calls,close(){closed=true},client:user=>({rpc:async(method,p)=>{
+const TARGETS=[[-1197,4358],[-1252,4360],[-1190,4414]], RUN='12345678-1234-1234-1234-123456789aaa';
+function mockServer(players=members){
+ let pinned=null,closed=false,mission=null,runs=0;const rows=new Map(),calls=[];
+ const lobbyNow={...lobby,members:players};
+ const snap=()=>mission?structuredClone(mission):{run:null};
+ const objective=stage=>({label:['Rally the crew','Collect market supplies','Confirm delivery'][stage-1],x:TARGETS[stage-1][0],z:TARGETS[stage-1][1],radius:20});
+ return {rows,calls,state:snap,cancel(){if(mission){mission.status='cancelled';mission.objective=null;mission.revision++;}},close(){closed=true},client:user=>({rpc:async(method,p)=>{
    calls.push([user,method,p]);
    if(closed)return {error:{code:'42501'}};
-   if(method==='mzanzi_lobby')return {data:lobby};
+   if(method==='mzanzi_lobby')return {data:lobbyNow};
    if(method==='mzanzi_heartbeat')return {data:null};
    if(method==='mzanzi_leave'){rows.delete(user);if(user===host)closed=true;return {data:null};}
+   if(method==='mzanzi_mission'){
+     assert.deepEqual(Object.keys(p).sort(),['p_action','p_build','p_kind','p_revision','p_run','p_session']);
+     if(p.p_session!==id||p.p_build!==pinned||!players.some(q=>q.user_id===user))return {error:{code:'42501'}};
+     const bad=message=>({error:{code:'P0001',message}});
+     if(p.p_action==='state')return{data:snap()};
+     if(p.p_action==='start'){
+       if(user!==host)return bad('mission host only');
+       if(players.some(q=>!rows.get(q.user_id)?.visible)||players.length<2)return bad('mission requires 2-4 ready players');
+       if(mission?.status==='active')return{data:snap()};
+       if(p.p_run!==(mission?.run??null)||p.p_revision!==(mission?.revision??null))return bad('mission stale run or revision');
+       mission={run:RUN.slice(0,-1)+(++runs),kind:'market-run',stage:1,stages:3,revision:1,status:'active',host_id:host,objective:objective(1),roster:players.map(q=>({...q,checked:false}))};return{data:snap()};
+     }
+     if(p.p_run!==mission?.run||p.p_revision!==mission?.revision)return bad('mission stale run or revision');
+     if(mission.status!=='active')return bad('mission not active');
+     if(p.p_action==='cancel'){if(user!==host)return bad('mission host only');mission.status='cancelled';mission.objective=null;mission.revision++;return{data:snap()};}
+     const q=rows.get(user),o=mission.objective,m=mission.roster.find(q=>q.user_id===user);
+     if(p.p_action!=='checkin'||!m||!q?.visible||Math.hypot(q.x-o.x,q.z-o.z)>o.radius)return bad('mission waypoint not reached');
+     m.checked=true;
+     if(mission.roster.every(q=>q.checked)){
+       mission.revision++;
+       if(mission.stage===3){mission.status='complete';mission.objective=null;}
+       else{mission.stage++;mission.objective=objective(mission.stage);mission.roster.forEach(q=>q.checked=false);}
+     }
+     return{data:snap()};
+   }
    if(method!=='mzanzi_presence'||p.p_session!==id)return{error:{code:'42501'}};
    if(pinned===null&&user!==host)return {error:{code:'42501'}};
    pinned??=p.p_build;if(pinned!==p.p_build||p.p_seq<=(rows.get(user)?.seq??-1))return {error:{code:'22023'}};
    const now=Date.now();
-   rows.set(user,{user_id:user,display_name:members.find(m=>m.user_id===user).display_name,x:p.p_x,z:p.p_z,yaw:p.p_yaw,seq:p.p_seq,visible:p.p_visible,updated_at:new Date(now).toISOString()});
+   rows.set(user,{user_id:user,display_name:players.find(m=>m.user_id===user).display_name,x:p.p_x,z:p.p_z,yaw:p.p_yaw,seq:p.p_seq,visible:p.p_visible,updated_at:new Date(now).toISOString()});
    return {data:{server_time:new Date(now).toISOString(),peers:[...rows.values()].filter(r=>r.user_id!==user&&r.visible)}};
  }})};
 }
@@ -108,4 +138,39 @@ test('private progress starts empty and leaves all pre-existing story keys uncha
   useEphemeralGameStorage();
   for(const key of keys){assert.equal(gameStorage.getItem(key),null);gameStorage.setItem(key,'online');assert.equal(gameStorage.getItem(key),'online');assert.equal(backing.getItem(key),'original:'+key);gameStorage.removeItem(key);assert.equal(backing.getItem(key),'original:'+key);}
  }finally{globalThis.localStorage=old;}
+});
+
+test('four authorized shared-world clients complete a real three-stage mission only after every distinct check-in',async()=>{
+ const players=[...members,{user_id:'12345678-1234-1234-1234-123456789ab3',display_name:'Friend 3'},{user_id:'12345678-1234-1234-1234-123456789ab4',display_name:'Friend 4'}];
+ const server=mockServer(players),clients=[],original=globalThis.document;globalThis.document=documentFixture();
+ try{
+   for(const p of players){
+     const fixtureEnv=fixture(p.user_id,server),s=await authorizeOnlineWorld(fixtureEnv),w=world(...TARGETS[0]);
+     s.attach(w);const peers=createOnlinePeers(w,s),marker=createOnlineMissionMarker(w,s);
+     s.onDestroy=()=>{peers.dispose();marker.dispose()};clients.push({s,w,peers,marker});
+   }
+   const tick=()=>{for(const c of clients){c.peers.update(.05);c.marker.update(.05);}};
+   await until(()=>{tick();return clients[0].s.missionShortcut(true);});
+   await until(()=>{tick();return clients.every(c=>c.s.missionTarget()?.x===TARGETS[0][0]);});
+   for(const [i,point] of TARGETS.entries()){
+     for(const c of clients){c.w.walker.x=point[0];c.w.walker.z=point[1];}
+     await until(()=>{tick();return clients.every(c=>c.s.missionTarget()?.x===point[0]);});
+     const group=clients[0].w.group.children.find(g=>g.name==='mzanzi-mission-waypoint');
+     tick();assert.equal(group.visible,true);assert.deepEqual(group.position.toArray(),[point[0]-clients[0].w.origin.x,3,point[1]-clients[0].w.origin.z]);
+     clients[0].w.origin.x-=1000;tick();assert.equal(group.position.x,point[0]-clients[0].w.origin.x);
+     // First three can confirm independently but cannot advance stage without member four.
+     for(const c of clients.slice(0,3))await until(()=>{tick();c.s.missionShortcut(false);return server.state().roster.find(p=>p.user_id===c.s.user).checked;});
+     await until(()=>{tick();return server.state().roster.filter(p=>p.checked).length===3;});
+     assert.equal(server.state().stage,i+1);assert.equal(server.state().status,'active');
+     await until(()=>{tick();clients[3].s.missionShortcut(false);return i===2?server.state().status==='complete':server.state().stage===i+2;});
+   }
+   await until(()=>{tick();return clients.every(c=>!c.s.missionTarget());});
+   assert.equal(server.state().revision,4);assert.equal(server.state().roster.every(p=>p.checked),true);
+   assert.equal(server.calls.filter(([,m,p])=>m==='mzanzi_mission'&&p.p_action==='checkin').length,12);
+   // Replay uses the terminal run/revision token, not a client-generated payout.
+   await until(()=>{tick();return clients[0].s.missionShortcut(true);});
+   await until(()=>{tick();return server.state().status==='active';});
+   server.cancel();await until(()=>{tick();return clients.every(c=>!c.s.missionTarget());});
+   await clients[0].s.leave();assert.equal(clients[0].w.group.children.length,0);
+ }finally{for(const c of clients)c.s.destroy();globalThis.document=original;}
 });

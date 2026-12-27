@@ -387,7 +387,7 @@ function wardrobeKit(p){
   const cwNow=()=>wkState.cw?COLOURWAYS.find(c=>c.id===wkState.cw):null;
   const apply=async fn=>{touch();fn();if(H.S.wear)H.S.wear.on=false;if(WR)WR.refresh();await refit();H.applyMaterials();show(tab,true);};
   const act=(label,fn)=>{const b=el('button','chip',label);b.type='button';b.addEventListener('click',fn);return b;};
-  const ar=el('div','row sw');ar.append(act('Shuffle outfit',()=>apply(()=>randomOutfit(H.S,cat))),act('Clear '+SLOT_LABEL[part].toLowerCase(),()=>apply(()=>{H.S[slot]={style:'none',color:H.S[slot].color};})));p.appendChild(ar);
+  const ar=el('div','row sw');ar.append(act('Shuffle outfit',()=>apply(()=>{randomOutfit(H.S,cat);Object.assign(H.S,{suit:{style:'none',color:'#ffffff'}},dress(H.S.base));if(H.S.suit.style!=='none'||/^cut_jacket/.test(H.S.top.style))H.S.outer={...H.S.outer,style:'none'};})),act('Clear '+SLOT_LABEL[part].toLowerCase(),()=>apply(()=>{H.S[slot]={style:'none',color:H.S[slot].color};})));p.appendChild(ar);
   const w=el('div','tiles wrap');
   all.slice(0,wkState.limit).forEach(it=>{const b=el('button','tile');b.type='button';b.title=it.name;b.setAttribute('aria-label',it.name);
     const on=H.S[slot]&&H.S[slot].style===it.style;b.setAttribute('aria-pressed',String(!!on));

@@ -62,3 +62,13 @@ test('definitive server permission denial halts polling',async()=>{
  const c=create(t,{rpc:async(_,p)=>{calls.push(p);return {error:{code:'42501'}};}},{onError:m=>errors.push(m)});
  c.start();await t.advance(0);assert.equal(c.state,'stopped');assert.equal(errors.length,1);await t.advance(10000);assert.equal(calls.length,1);
 });
+
+test('mission local acknowledgement is quantized, expires on send time and hides immediately',async()=>{
+ const t=timer();let s=sample;const m=create(t,{rpc:async()=>res([])},{sample:()=>s});
+ m.start();await t.advance(0);assert.deepEqual(m.getAcknowledged(),{x:1100,z:-202.5});
+ s=null;await t.advance(1000);assert.equal(m.getAcknowledged(),null);
+ s=sample;await t.advance(1000);assert.ok(m.getAcknowledged());
+ m.pause();assert.equal(m.getAcknowledged(),null);m.stop();
+ const t2=timer();let resolve;const slow=create(t2,{rpc:()=>new Promise(r=>resolve=r)});
+ slow.start();await t2.advance(5000);resolve(res([]));await t2.advance(0);assert.equal(slow.getAcknowledged(),null);slow.stop();
+});

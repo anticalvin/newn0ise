@@ -85,3 +85,12 @@ test('what you held in the street is let go when a menu opens, and does nothing 
 test('every item can be reached in the wheel without a stick',()=>{const {events,frame}=street();frame(4);frame(4,13);frame(4);frame(4,12);assert.deepEqual(events,['show wheel','step 1','step -1']);});
 test('confirm presses what is picked, and a slider moves under left and right',()=>{const {w,events,frame}=setup(),was=globalThis.document,ev=globalThis.Event;const b={hidden:false,tagName:'BUTTON',getClientRects:()=>[1],click:()=>events.push('first button')},s={tagName:'INPUT',type:'range',stepUp:()=>events.push('up'),stepDown:()=>events.push('down'),dispatchEvent:e=>events.push(e.type)};
  globalThis.document={activeElement:s};globalThis.Event=class{constructor(t){this.type=t}};try{w.shell.paused=true;w.shell.$={pause:{querySelectorAll:()=>[b],contains:q=>q===b||q===s}};frame();frame(0);frame();assert.deepEqual(events,[]);frame(15);frame();frame(14);assert.deepEqual(events,['up','input','change','down','input','change']);globalThis.document.activeElement=b;frame();frame(0);assert.equal(events.at(-1),'first button');}finally{globalThis.document=was;globalThis.Event=ev;}});
+
+test('shared mission shortcut consumes one controller press through release, normal interactions elsewhere',()=>{
+ const {w,events,frame}=setup();let near=true;
+ w.a.online={missionShortcut:mod=>{if(near||mod){events.push(mod?'start':'checkin');return true;}return false;}};
+ frame(2);frame(2);frame(2);assert.equal(w.life.holding,false);frame();
+ near=false;frame(2);frame(2);assert.equal(w.life.holding,true);frame();
+ frame(10,2);frame(10,2);frame();assert.deepEqual(events,['checkin','use','start']);
+ w.ko={down:true,wake:()=>events.push('wake')};near=true;frame(2);assert.equal(events.at(-1),'wake');
+});

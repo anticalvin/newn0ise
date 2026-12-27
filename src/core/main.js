@@ -1,5 +1,6 @@
 import {useEphemeralGameStorage} from './game-storage.js';
 import {createOnlinePeers} from './online-peers.js';
+import {createOnlineMissionMarker} from './online-mission-marker.js';
 import { installFilm } from './filmtone.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
@@ -96,7 +97,7 @@ import { setClipLib } from './character.js';
 const RND = stream('core/main');
 // Fail closed before Core/GameSave/GeoWorld constructors read a solo save.
 const onlineRequested = new URLSearchParams(location.search).get('online') === '1';
-let onlineSession = null, onlinePeers = null;
+let onlineSession = null, onlinePeers = null, onlineMissionMarker = null;
 if(onlineRequested){
   useEphemeralGameStorage();
   try {
@@ -462,7 +463,8 @@ if(onlineSession){
   ui.hideStart();
   onlineSession.attach(app.geo);
   onlinePeers=createOnlinePeers(app.geo,onlineSession);
-  onlineSession.onDestroy=()=>onlinePeers?.dispose();
+  onlineMissionMarker=createOnlineMissionMarker(app.geo,onlineSession);
+  onlineSession.onDestroy=()=>{onlinePeers?.dispose();onlineMissionMarker?.dispose();};
   launchScene(async()=>{
     const {lat,lon}=onlineSession.coords;
     const r=await app.geo.open({lat,lon,region:onlineSession.region,resume:false,mzanziArrival:true});
@@ -584,7 +586,7 @@ function frame(now) {
   if (app.phone.open) { inp.mx = inp.mz = inp.lx = inp.ly = 0; inp.jump = false; inp.run = false; input.clearEdges(); }   // the phone has your hands: only its screen answers
   if (app.gamemode && app.gamemode.wheelOn) { inp.lx = inp.ly = 0; inp.mx = inp.mz = 0; inp.jump = false; }   // the open weapon wheel owns the stick and the mouse: nothing aims or walks behind it
   if (inp.lx || inp.ly) { const ks = app.aimv.armed() && app.aimv.view === 'tp' ? AIM_SENS[app.aimv.state] : 1; app.orbit(inp.lx * 200 * ks, inp.ly * 200 * ks); }
-  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(); app.phone.afterRender(); }, after: () => tele.tick(now) };
+  const layer = { inp, now, input, render: () => { onlinePeers?.update(dt); onlineMissionMarker?.update(dt); app.phone.cameraApply(camera); (app.shaderWarm ||= new Warm(app)).start(); app.shaderWarm.update(); drawWorld(); app.phone.afterRender(); }, after: () => tele.tick(now) };
   if (app.engine.present('input', dt, layer)) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }
   if (app.engine.frame('input', dt, layer)) return;
   // movement relative to the camera; the edit camera pans with the same keys
