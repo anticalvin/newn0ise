@@ -29,7 +29,7 @@ const LIGHT = `uniform vec3 sun, lit, shade; uniform float storm, flash;
   float hg(float m, float g){ return (1. - g * g) / pow(1. + g * g - 2. * g * m, 1.5) * .0796; }
   /* thick cloud scatters light on many times: three softer copies of the same fall-off stand in for that */
   vec3 lightIn(float sunward, float m, float h, float d){ float a = 0., k = 1., s = 1.; for (int i = 0; i < 3; i++) { a += k * exp(-sunward * s) * mix(hg(m, -.18 * s), hg(m, .78 * s), .62); k *= .52; s *= .42; } float powder = mix(1. - exp(-d * 2.6 - .25), 1., smoothstep(-.2, .8, m));
-    return lit * a * powder * 7.2 + shade * (.26 + .74 * h) * (1. - .45 * storm) + vec3(.75, .82, 1.) * flash * (1.4 - h); }
+    return lit * a * powder * 9.4 + shade * (.26 + .74 * h) * (1. - .45 * storm) + vec3(.75, .82, 1.) * flash * (1.4 - h); }
 `;
 export class CloudPass extends Pass {
   constructor() {

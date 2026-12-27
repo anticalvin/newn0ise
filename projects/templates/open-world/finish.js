@@ -51,7 +51,7 @@ export const groundFinish = `
       float at = vRoad.x/.95, e = (.5-abs(fract(at)-.5))*.95, w = fwidth(vRoad.x)*.7, nearK = 1.-smoothstep(24.,80.,away); diffuseColor.rgb *= (.86+.2*gh(vec2(floor(at),3.))*nearK)*(1.-.5*nearK*(1.-smoothstep(.007,.014+w,e)))*(1.-.3*smoothstep(.55,.8,gn(rp*1.3)));
     } else if (vRoad.z>3.5) {   // road paint: worn off the tops of the stones, thinner where the traffic is
       float thin = texture2D(uGrain, rp*.031).r*.6 + texture2D(uGrain, rp*.21).r*.4, bare = smoothstep(.50,.72,thin + (stoneL-1.)*.16)*(1.-smoothstep(60.,160.,away));
-      diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.062,.062,.064)*stoneL, bare*.72);
+      diffuseColor.rgb = mix(diffuseColor.rgb*(.86+.14*min(stoneL,1.3)), vec3(.125,.12,.112)*stoneL, bare*.72);
     } else if (vRoad.z>1.5 && vRoad.z<2.5) {   // the same pavers as the built-up ground beside it (buildings.js), so a pavement has no seam
       diffuseColor.rgb = flags(vec2(vRoad.x, -vRoad.y), rp, away);
       float outer = -vRoad.y-1.4;

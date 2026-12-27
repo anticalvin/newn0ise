@@ -1,6 +1,8 @@
 // What the weather and the sun do to a person: skin lets the light through, hair shines along the strand, and rain soaks skin, cloth and hair. Added to the copies each person wears.
 // Pores, thread and the fuzz of cloth belong to the character builder (src/portrait.js, src/clothshade.js); this runs after them and draws none of that again.
 const COMMON = 'uniform float uSoak;\n';
+/* a person stands in the open: more of the sky and of the bright ground reaches them than reaches a wall, and the sky draws a thin line along their edge */
+const OPEN = `{ vec3 oV=normalize(vViewPosition); float oe=pow(1.-clamp(dot(normal,oV),0.,1.),3.5), up=clamp((viewMatrix*vec4(0.,1.,0.,0.)).y*normal.y+(viewMatrix*vec4(0.,1.,0.,0.)).z*normal.z,-1.,1.)*.5+.5; reflectedLight.indirectDiffuse*=1.3; reflectedLight.indirectSpecular+=irradiance*RECIPROCAL_PI*oe*(.10+.30*up); }`;
 const PARTS = {
   skin: { rough: 'roughnessFactor=mix(roughnessFactor,.2,uSoak*.75);',
     light: `{ vec3 aV=normalize(vViewPosition), aN=normal; float edge=pow(1.-clamp(dot(aN,aV),0.,1.),3.); vec3 blood=vec3(1.,.30,.16);
@@ -23,7 +25,7 @@ export const partOf = (mesh, m) => { const k = mesh.userData?.kind; if (k === 'c
 const done = new WeakSet();
 export function alive(mesh) {
   for (const m of [].concat(mesh.material)) { const part = m?.isMeshStandardMaterial && !done.has(m) && partOf(mesh, m); if (!part) continue; done.add(m); const P = PARTS[part], before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m), was = key();
-    m.onBeforeCompile = function (sh, r) { before.call(m, sh, r); sh.uniforms.uSoak = SOAK; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + P.rough).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + P.light); };
-    m.customProgramCacheKey = () => was + '|alive-3-' + part; m.needsUpdate = true; }
+    m.onBeforeCompile = function (sh, r) { before.call(m, sh, r); sh.uniforms.uSoak = SOAK; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + P.rough).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + OPEN + P.light); };
+    m.customProgramCacheKey = () => was + '|alive-4-' + part; m.needsUpdate = true; }
   return mesh;
 }

@@ -1,3 +1,4 @@
+import { installFilm } from './filmtone.js';
 import './stillmatrix.js';
 import { MATERIALS } from './physmaterials.js';
 import { take as takeHandoff } from '../handoff.js';
@@ -100,7 +101,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true }); }
 catch (error) { startup?.fail('graphics'); throw error; }
 renderer.debug.checkShaderErrors = /[?&]debug=1/.test(location.search);   // reading the program log blocks the frame until the driver has linked it (10 to 30% of CPU and 0.5 s hitches when new materials appear); only ask for it when debugging
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+installFilm(); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 6000);
@@ -468,10 +469,10 @@ let pr = Math.min(1.5,maxPr()), frames = 0, acc = 0; renderer.shadowMap.type = Q
 function setQuality(q) { if (!QUAL[q] || q === qual) return; qual = q; app.quality = q; renderer.shadowMap.type = QUAL[q].shadow; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); pr = Math.min(Math.max(pr, 0.7), maxPr()); renderer.setPixelRatio(pr); resize(); }
 app.quality = qual; app.setQuality = setQuality;
 // contact shading, a soft glow around bright things and a clean film finish for every level that has no look of its own. Computers on High and Ultra, while there is frame time to spare
-const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
+const FINE = () => (qual === 'high' || qual === 'ultra') && !matchMedia('(pointer: coarse)').matches, LOOK = { ao: .75, strength: .1, threshold: 1.25, radius: .6, vignette: .1, grain: 0, lens: null, sun: null, bounce: 0, crisp: 0, grade: { gain: [1.03, 1, .97], shade: [.98, .99, 1.02], sat: 1.06, contrast: 1.06 }, air: null, scene: null, camera: null, overlay: null };
 app.fine = FINE(); app.look = LOOK;
 /* a world that draws itself (the streamed one) gets the same finishing passes as a level. A machine that falls behind keeps the colour, haze and glow and loses the two dear ones: soft contact shade and mirrored streets */
-const LEAN = { ao: 0, mirror: 0, cloudScale: 3 }, drawWorld = () => { if (!app.post.on || !FINE()) renderer.render(scene, camera); else if (app.fine) app.post.render(); else app.post.renderWith(LEAN); };
+const LEAN = { ao: 0, mirror: 0, lens: null, crisp: 0, cloudScale: 3 }, drawWorld = () => { if (!app.post.on || !FINE()) renderer.render(scene, camera); else if (app.fine) app.post.render(); else app.post.renderWith(LEAN); };
 setTimeout(() => { if (qual !== 'low') propModels(app); }, 0);   // street props start loading at boot (a few hundred KB), the city picks them up when it builds
 new MutationObserver(() => setQuality(document.documentElement.dataset.quality)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-quality'] });
 
@@ -532,14 +533,14 @@ function frame(now) {
     /* fewer pixels only help when the graphics card is what is slow. Each step down is checked a moment later: if it bought nothing the picture is made sharp again and left alone for a while */
     const tried = app.prTry; app.prTry = null;
     if (tried && fps < tried.fps * 1.07) { pr = tried.pr; app.prKeep = now + 9e4; renderer.setPixelRatio(pr); resize(); }
-    else if (fps < 46 && app.fine) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // the extra picture passes go first, before resolution
+    else if (fps < (app.geo?.active ? 30 : 46) && app.fine && (!app.geo?.active || pr <= Math.max(floorPr, .8) || now < (app.prKeep || 0))) { app.fine = false; app.fineAt = now + 2e4 * (app.fineOff = (app.fineOff || 0) + 1); }   // elsewhere the extra picture passes go first; the open world lives on its light, so there resolution goes first and the light stays down to 30
     else if (fps < 44 && pr > floorPr && now > (app.prKeep || 0)) { app.prTry = { fps, pr }; pr = Math.max(floorPr, pr - 0.25); renderer.setPixelRatio(pr); resize(); }
     else if (fps < 24 && (pr <= floorPr + 1e-6 || now < (app.prKeep || 0)) && (app.perfLevel || 0) < 3) {   // already at the lowest resolution and still slow: redraw distant shadows less often, draw less of the city. Shadows stay on
       app.perfLevel = (app.perfLevel || 0) + 1; app.env.shadow.level(app.perfLevel);
       const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.max(55, cu.far - 15); app.ui && app.ui.toast && app.ui.toast('Running slow: lowering draw distance', 3500); }
+    else if (!app.fine && (app.geo?.active ? fps > 48 : fps > 57 && pr >= maxPr() - 1e-6 && (app.fineOff || 0) < 3) && FINE() && now > (app.fineAt || 0)) app.fine = true;
     else if (fps > 58 && pr < maxPr()) { pr = Math.min(maxPr(), pr + 0.125); renderer.setPixelRatio(pr); resize(); }
     else if (fps > 56 && pr >= maxPr() - 1e-6 && (app.perfLevel || 0) > 0) { app.perfLevel--; app.env.shadow.level(app.perfLevel); const cu = app.lv && app.lv.rt && app.lv.rt.cull; if (cu) cu.far = Math.min(85, cu.far + 15); }
-    else if (!app.fine && fps > 57 && pr >= maxPr() - 1e-6 && FINE() && now > (app.fineAt || 0) && (app.fineOff || 0) < 3) app.fine = true;
     app.pr = pr; acc = 0; frames = 0; }
   if (app.engine.frame('pre', dt) || app.engine.present('pre', dt, { still: app.phone.open && app.phone.foreign() })) { app.hud.gameplay.hide(); app.phone.update(dt); app.phone.render(); tele.tick(now); return; }   // a game with its own scene stands still while you read the phone over it
   if (app.hold) { renderer.render(scene, camera); return; }   // tests drive the fixed step by hand
