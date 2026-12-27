@@ -1,0 +1,77 @@
+{
+  "source": "Work.fares + Work.did",
+  "missingRoute": {
+    "start": {
+      "heads": 4,
+      "ids": [],
+      "boarded": [],
+      "route": null,
+      "notifications": [
+        "4 people got in at the rank. Straight through"
+      ]
+    },
+    "result": {
+      "heads": 4,
+      "ids": [],
+      "km": 1,
+      "bumps": 0,
+      "pay": 60,
+      "completed": 1,
+      "saved": 1,
+      "reportedFinish": "work:run",
+      "boarded": []
+    }
+  },
+  "actualBoardingControl": {
+    "heads": 2,
+    "ids": [
+      "fixture-a",
+      "fixture-b"
+    ],
+    "km": 1,
+    "bumps": 0,
+    "pay": 30,
+    "completed": 1,
+    "saved": 1,
+    "reportedFinish": "work:run",
+    "boarded": [
+      "fixture-a",
+      "fixture-b"
+    ]
+  },
+  "nonTaxiFootMovement": {
+    "heads": 2,
+    "ids": [
+      "fixture-a",
+      "fixture-b"
+    ],
+    "km": 2,
+    "bumps": 0,
+    "pay": 40,
+    "completed": 1,
+    "saved": 1,
+    "reportedFinish": "work:run",
+    "boarded": [
+      "fixture-a",
+      "fixture-b"
+    ]
+  },
+  "otherVehicleMovement": {
+    "heads": 2,
+    "ids": [
+      "fixture-a",
+      "fixture-b"
+    ],
+    "km": 2,
+    "bumps": 0,
+    "pay": 40,
+    "completed": 1,
+    "saved": 1,
+    "reportedFinish": "work:run",
+    "boarded": [
+      "fixture-a",
+      "fixture-b"
+    ]
+  },
+  "note": "Coordinates, route availability and actors are local synthetic fixtures; not rendered or live gameplay."
+}
