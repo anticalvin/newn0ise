@@ -12,11 +12,11 @@ export class Cases {
   begin(id) { const t = tale(id), l = this.l; if (!t || l.quest || !open(t, this.me.done)) return; if (l.w.home || !l.w.inTown) { l.w.play.close(); return l.w.say('Go out into the streets of a town first', 3000); } const q = { ...t, tale: id, intro: t.about, steps: [...t.steps] }; if (l.start(q, null)) l.quest.facts ||= {}; }
   /* steps that are not for this version of the story are passed over */
   skip(st) { return !!this.on && !holds(st, this.facts); }
-  *staff() { const Q = this.on, st = Q?.step, s = Q?.s; if (st?.do === 'meet' && s.at?.snapped && !s.gone) yield { id: 'tale#' + Q.q.tale + Q.i, x: s.at.x, z: s.at.z, yaw: s.at.yaw || 0, where: 'tale', name: st.who, role: st.role, look: st.who }; else if (!Q) yield* this.friends(); }
+  *staff() { const Q = this.on, st = Q?.step, s = Q?.s; if (st?.do === 'meet' && s.at?.snapped && !s.gone) yield { id: 'tale#' + Q.q.tale + Q.i, x: s.at.x, z: s.at.z, yaw: s.at.yaw || 0, where: 'tale', name: st.who, role: st.role, trade: 'story', body: st.who }; else if (!Q) yield* this.friends(); }
   /* the people whose stories are over, on the streets round the middle of town. One each, always the same corner */
   *friends() {
     const l = this.l, w = this.w, b = l.bossAt; if (!b?.snapped || !w.regionKey) return; if (this.town !== w.frame) { this.town = w.frame; this.spots = {}; } let i = 0;
-    for (const how of Object.values(this.me.done)) { const F = FRIENDS[how]; if (!F) continue; i++; let p = this.spots[how]; if (!p) { const a = i * 1.9, x = b.x + Math.sin(a) * 30, z = b.z + Math.cos(a) * 30, n = w.graph.nearest(x, z, 60, true); if (!n) continue; p = this.spots[how] = l.spot(n.edge, n.t, i % 2 ? 1 : -1); } yield { id: 'friend#' + F[0], ...p, where: 'friend', name: F[0], role: F[1], lines: F.slice(2) }; }
+    for (const how of Object.values(this.me.done)) { const F = FRIENDS[how]; if (!F) continue; i++; let p = this.spots[how]; if (!p) { const a = i * 1.9, x = b.x + Math.sin(a) * 30, z = b.z + Math.cos(a) * 30, n = w.graph.nearest(x, z, 60, true); if (!n) continue; p = this.spots[how] = l.aside(n); } yield { id: 'friend#' + F[0], ...p, where: 'friend', trade: 'story', body: F[0], name: F[0], role: F[1], lines: F.slice(2) }; }
   }
 
   // ---------- talking ----------

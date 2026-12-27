@@ -909,7 +909,7 @@ export class GeoWorld {
     if (!this.ready && !this.active) return;
     if (this.ready && this.shell.computer.opened) { if (!this.home) this.shell.computer.close(false); this.audio?.pause(); this.radio.update(dt); return; }
     if (this.ready && this.shell.radioPicker) { this.audio?.pause(); this.radio.update(dt); this.shell.liveRadio(); return; }
-    if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.audio?.pause(); this.radio.update(dt); return; }
+    if (this.ready && (this.play.panel || this.shell.paused || a.map?.el?.classList.contains('on'))) { this.audio?.pause(); this.radio.update(dt); if (this.talkcam.place(a.camera, dt)) this.eyes.bare(false); return; }
     // sky time and night windows
     this.t.env += dt; if (this.t.env > 2) { this.t.env = 0; const tm = (a.env.p.time + 2 * this.dayRate * 24) % 24; a.env.set({ time: tm }); this.nightfall(); }
     (this.climate ||= new Climate(this)).update(dt);

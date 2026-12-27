@@ -21,8 +21,8 @@ export class MirrorPass extends Pass {
       }` });
     this.lay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U(), tMirror: { value: this.rt.texture }, px: { value: new THREE.Vector2() }, up: { value: new THREE.Vector3() }, amount: { value: 1 } }, vertexShader: VERT, fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse, tMirror; uniform vec2 px, view; uniform vec3 up; uniform float amount;
       void main(){
-        vec4 c = texture2D(tDiffuse, vUv); float r = clamp((1. - c.a) * amount, 0., 1.); c.a = 1.; if (r > .02) { vec4 m = (texture2D(tMirror, vUv) * 2. + texture2D(tMirror, vUv + px) + texture2D(tMirror, vUv - px) + texture2D(tMirror, vUv + vec2(px.x, -px.y)) + texture2D(tMirror, vUv + vec2(-px.x, px.y))) / 6.;
-          float cosv = clamp(-dot(normalize(vec3((vUv * 2. - 1.) * view, -1.)), up), 0., 1.), f = .10 + .90 * pow(1. - cosv, 4.); f *= r; if (m.a > .001) c.rgb = mix(c.rgb, m.rgb / m.a, m.a * f); } gl_FragColor = c;
+        vec4 c = texture2D(tDiffuse, vUv); float r = clamp((1. - c.a) * min(amount, 1.), 0., 1.); c.a = 1.; if (r > .02) { vec4 m = (texture2D(tMirror, vUv) * 2. + texture2D(tMirror, vUv + px) + texture2D(tMirror, vUv - px) + texture2D(tMirror, vUv + vec2(px.x, -px.y)) + texture2D(tMirror, vUv + vec2(-px.x, px.y))) / 6.;
+          float cosv = clamp(-dot(normalize(vec3((vUv * 2. - 1.) * view, -1.)), up), 0., 1.), f = .10 + .90 * pow(1. - cosv, 4.); f *= r; if (m.a > .001) c.rgb = mix(c.rgb, m.rgb / m.a, m.a * f); if (amount > 1.5) c = vec4(r, m.a, 0., 1.); } gl_FragColor = c;
       }` });
     this.quad = new FullScreenQuad(this.lay);
   }

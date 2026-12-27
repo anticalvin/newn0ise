@@ -676,6 +676,7 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 | Conversation camera | `talkcam.js` | Talking to somebody in the street is framed like a film: over the shoulder, close, and from the side |
 | After midnight | `night.js` | Invented drinks and smokes change the picture for a while and nothing else. Too much and you wake up in another street with everything you had. You · Night effects: Full, Calm, Off. Reduced motion never sways |
 | Mirrored streets | `src/core/mirrorpass.js` | Puddles, wet tar and, at night, dry tar reflect what is in the picture. Only what is on screen can be reflected |
-| Air | `src/core/airpass.js` | The haze pass now reads the depth the world was drawn into |
+| Finishing passes | `src/core/main.js` (`drawWorld`), `src/core/post.js` | **They were built but not drawn in this world until now.** The streamed world drew itself directly, so contact shade, haze, light shafts, glow and the colour grade described earlier in this file never reached the screen in play. They do now. When frames fall behind, contact shade and reflections are left out and the rest stays |
+| Air | `src/core/airpass.js` | The haze pass reads the depth the world was drawn into |
 | Money and menus | `shell.js` | Nothing that opens covers your money or your stars |
 

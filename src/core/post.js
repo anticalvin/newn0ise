@@ -31,6 +31,7 @@ export function createPost(app) {
   };
   // draw one frame with other settings, for a level that has not chosen a look (P itself stays as it was)
   const kept = {}; P.renderWith = o => { for (const k in o) { kept[k] = P[k]; P[k] = o[k]; } if (comp) P.set({}); try { P.render(); } finally { for (const k in o) P[k] = kept[k]; if (bloom) P.set({}); } };
+  Object.defineProperty(P, 'passes', { get: () => comp });   // for tools that look into a pass
   P.dispose = () => { if (comp) { comp.dispose(); aoPass.dispose(); airPass.dispose(); mirrorPass.dispose(); hdr.dispose(); comp = null; } };
   return P;
 }
