@@ -33,7 +33,7 @@ export const SHAPERS=[
   {id:'calf-bulge',reach:1.3,label:'Calf bulge',group:'Legs',lm:'lowerleg01.',lmf:.3,ray:V(0,0,-1),dir:V(0,0,-1),r:1,push:.4,sided:1},
   {id:'ankle-girth',label:'Ankle thickness',group:'Feet',radial:['lowerleg02.','foot.'],lm:'foot.',r:.55,scale:.4,sided:1},
   /* neck */
-  {id:'adams-apple',reach:0.9,label:"Adam's apple",group:'Neck',lm:'neck02',lmf:.35,ray:V(0,0,1),dir:V(0,0,1),r:.4,push:.2}
+  {id:'adams-apple',reach:0.9,label:"Adam's apple",group:'Neck',lm:'neck01',lmf:.55,ray:V(0,0,1),dir:V(0,0,1),r:.4,push:.2}
 ];
 export const SH_BY_ID=Object.fromEntries(SHAPERS.map(s=>[s.id,s]));
 export const shId=id=>id.startsWith('sh/')?SH_BY_ID[id.slice(3)]:null;
@@ -45,8 +45,8 @@ const sm=t=>{const u=1-t*t;return u>0?u*u:0;};
 export function applyShapers(P,detail,ctx){
   const {avg,bones,boneIdx,nvBody}=ctx;let n=0;const lmCache=new Map();
   const lmAt=(name,tail)=>{const key=name+(tail?'>':'');if(lmCache.has(key))return lmCache.get(key);const i=boneIdx.get(name);const v=i==null?null:avg(tail?bones[i].t:bones[i].h);lmCache.set(key,v);return v;};
-  const surface=(c,ray,cr,reach)=>{let best=-1e9;const rl=Math.hypot(...ray)||1,rx=ray[0]/rl,ry=ray[1]/rl,rz=ray[2]/rl;
-    for(let i=0;i<nvBody;i++){const dx=P[i*3]-c[0],dy=P[i*3+1]-c[1],dz=P[i*3+2]-c[2],t=dx*rx+dy*ry+dz*rz;if(t<-.3||t>reach)continue;const px=dx-rx*t,py=dy-ry*t,pz=dz-rz*t;if(px*px+py*py+pz*pz>cr*cr)continue;if(t>best)best=t;}
+  const surface=(c,ray,cr,reach,limit=Infinity)=>{let best=-1e9;const rl=Math.hypot(...ray)||1,rx=ray[0]/rl,ry=ray[1]/rl,rz=ray[2]/rl;
+    for(let i=0;i<nvBody;i++){const dx=P[i*3]-c[0],dy=P[i*3+1]-c[1],dz=P[i*3+2]-c[2],t=dx*rx+dy*ry+dz*rz;if(t<-.3||t>reach||P[i*3+1]>limit)continue;const px=dx-rx*t,py=dy-ry*t,pz=dz-rz*t;if(px*px+py*py+pz*pz>cr*cr)continue;if(t>best)best=t;}
     return best===-1e9?null:[c[0]+rx*best,c[1]+ry*best,c[2]+rz*best];};
   for(const s of SHAPERS){
     const sides=s.sided?['L','R']:[''];
@@ -64,8 +64,17 @@ export function applyShapers(P,detail,ctx){
             P[i*3]+=(dx-ax[0]*a)*f;P[i*3+1]+=(dy-ax[1]*a)*f;P[i*3+2]+=(dz-ax[2]*a)*f;}
           return;}
         const ray=[s.ray[0]*(s.mx||sd?sx:1),s.ray[1],s.ray[2]],dir=[s.dir[0]*(s.mx||sd?sx:1),s.dir[1],s.dir[2]],dl=Math.hypot(...dir)||1;
-        const sf=surface(c,ray,.45,s.reach||3);if(!sf)return;const rl=Math.hypot(...ray)||1;const ctr=[sf[0]-ray[0]/rl*.15,sf[1]-ray[1]/rl*.15,sf[2]-ray[2]/rl*.15];
-        for(let i=0;i<nvBody;i++){const dx=P[i*3]-ctr[0],dy=P[i*3+1]-ctr[1],dz=P[i*3+2]-ctr[2],t=Math.hypot(dx,dy,dz)/s.r;if(t>=1)continue;const f=sm(t)*val;
+        /* The trapezius and larynx probes are wide enough to find the jaw/side of the head on some body shapes.
+           Anchor them on the shoulder or lower anterior neck and taper before the jaw.
+           Landmarks come from this morphed body, not one fixed world height. */
+        const trap=s.id==='trapezius',apple=s.id==='adams-apple';
+        const n0=trap||apple?lmAt('neck01'):null,n1=n0&&lmAt('neck02'),jaw=n1&&lmAt('jaw',1),bounded=!!(n0&&n1);
+        const hi=bounded?Math.min(n1[1],jaw?jaw[1]-(apple ? .14 : .10):n1[1]):Infinity;
+        const lo=bounded?Math.min(n0[1],hi-(apple ? .2 : .14)):Infinity;
+        if(apple&&bounded)c[1]=Math.min(c[1],lo);
+        const sf=surface(c,ray,.45,s.reach||3,apple?hi:lo);if(!sf)return;const rl=Math.hypot(...ray)||1;const ctr=[sf[0]-ray[0]/rl*.15,sf[1]-ray[1]/rl*.15,sf[2]-ray[2]/rl*.15];
+        for(let i=0;i<nvBody;i++){const dx=P[i*3]-ctr[0],dy=P[i*3+1]-ctr[1],dz=P[i*3+2]-ctr[2],t=Math.hypot(dx,dy,dz)/s.r;if(t>=1)continue;const u=bounded?Math.max(0,Math.min(1,(hi-P[i*3+1])/(hi-lo))):1;
+          const f=sm(t)*val*u*u*(3-2*u);
           if(s.push){const k=f*s.push/dl;P[i*3]+=dir[0]*k;P[i*3+1]+=dir[1]*k;P[i*3+2]+=dir[2]*k;}
           if(s.scale){const k=f*s.scale;P[i*3]+=dx*k*.5;P[i*3+1]+=dy*k*.5;P[i*3+2]+=dz*k*.25;}}};
       if(s.centers)for(const co of s.centers)apply([off[0]+co[0],off[1]+co[1],off[2]+co[2]]);else apply(off);
