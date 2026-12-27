@@ -6,11 +6,14 @@ import { wallHit, SPARED } from './graffiti.js';
 import { haul } from './errands.js';
 import { CRACKS, N } from './cracks.js';
 
-const BAY = 2.95, hash = id => ((id * 2654435761) >>> 0) / 4294967296;
+export const BAY = 2.95, idHash = id => ((id * 2654435761) >>> 0) / 4294967296;
+const hash = idHash;
+/* one window, from the middle of its bay and the floor of its storey: [half its width, sill, lintel] */
+export const rectOf = (st, sd, H, shop, bay) => shop ? [1.36, .34, H - .98] : st === 0 ? [9, .92, H - .62] : st === 1 ? [9, .72, H] : st === 2 ? [.5 + .12 * sd, .72, Math.min(H - .42, 2.62)] : st === 3 ? [.74 + .22 * sd, .9, 2.42] : st === 4 ? [1.06, .42, H - .4] : st === 5 ? [1.12, .06, 2.38] : st === 6 ? [.62, .92, 2.18] : st === 8 ? [.46 + .1 * sd, 1.55, Math.max(3, Math.min(H - .7, 2.4 + H * .42))] : [bay % 3 ? 0 : .95, H - 1.35, H - .55];
 /* The pane at u metres along a wall of length L and y metres above the building's own floor, by the rules the facade shader draws with. null: bricks. */
 export function paneAt(b, area, L, u, y, front = true) {
   const h = b.h || 0; if (L < 1.7 || y < 0 || y > h || b.mh) return null; const st = facadeStyle(b, h, area), sd = hash(b.id * 31 + 7), rows = st === 8 ? 1 : Math.max(1, Math.floor(h / 3.25 + .5)), H = h / rows, bays = Math.max(1, Math.round(L / BAY)), c = u / L * bays, bay = Math.min(bays - 1, Math.floor(c)), row = Math.min(rows - 1, Math.floor(y / H)), px = (c - bay - .5) * BAY, py = y - row * H, shop = front && rows >= 3 && row === 0 && st !== 6 && st !== 7;
-  const [hw, lo, hi] = shop ? [1.36, .34, H - .98] : st === 0 ? [9, .92, H - .62] : st === 1 ? [9, .72, H] : st === 2 ? [.5 + .12 * sd, .72, Math.min(H - .42, 2.62)] : st === 3 ? [.74 + .22 * sd, .9, 2.42] : st === 4 ? [1.06, .42, H - .4] : st === 5 ? [1.12, .06, 2.38] : st === 6 ? [.62, .92, 2.18] : st === 8 ? [.46 + .1 * sd, 1.55, Math.max(3, Math.min(H - .7, 2.4 + H * .42))] : [bay % 3 ? 0 : .95, H - 1.35, H - .55];
+  const [hw, lo, hi] = rectOf(st, sd, H, shop, bay);
   if (Math.abs(px) > hw - .04 || py < lo + .03 || py > hi - .03 || st !== 1 && h - y < .55) return null; const shut = shop && (sd * 23.1 + bay * .71) % 1 < .16; return { shop, bay, row, shut, size: shop ? .95 : Math.min(.62, hw * .8, (hi - lo) * .45) };
 }
 

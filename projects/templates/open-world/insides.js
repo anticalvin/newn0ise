@@ -39,7 +39,7 @@ export function fit(pts, f, kind) {
    F: from fit(). The world is cut away inside the box while you are in it (homes.js pierce), so nothing outside shows through. */
 const ROOMY = { house: [8.8, 10.2, 17.5, 17], flats: [11, 12, 32, 21], office: [12, 12, 32, 24], shop: [7.6, 8.4, 20, 19], shed: [10, 11, 34, 30] };
 export function grow(F, kind, seed) {
-  const [w0, d0, w1, d1] = ROOMY[kind] || [0, 0, 0, 0]; if (!w1) return F; const r = i => h1(seed % 1000003, i, 847), w = Math.max(F.w, Math.min(w1, Math.max(w0 * (.9 + r(1) * .25), F.w * (1.22 + r(2) * .24)))), d = Math.max(F.d, Math.min(d1, Math.max(d0 * (.9 + r(3) * .25), F.d * (1.22 + r(4) * .26)))), door = Math.max(-w / 2 + .75, Math.min(w / 2 - .75, F.door * w / F.w)), c = Math.cos(F.yaw), s = Math.sin(F.yaw), du = F.door - door, dv = (F.d - d) / 2; return { ...F, x: F.x + du * c + dv * s, z: F.z - du * s + dv * c, w, d, door };
+  const [w0, d0, w1, d1] = (ROOMY[kind] || [0, 0, 0, 0]).map(v => v * 1.1); if (!w1) return F; const r = i => h1(seed % 1000003, i, 847), w = Math.max(F.w, Math.min(w1, Math.max(w0 * (.9 + r(1) * .25), F.w * (1.22 + r(2) * .24)))), d = Math.max(F.d, Math.min(d1, Math.max(d0 * (.9 + r(3) * .25), F.d * (1.22 + r(4) * .26)))), door = Math.max(-w / 2 + .75, Math.min(w / 2 - .75, F.door * w / F.w)), c = Math.cos(F.yaw), s = Math.sin(F.yaw), du = F.door - door, dv = (F.d - d) / 2; return { ...F, x: F.x + du * c + dv * s, z: F.z - du * s + dv * c, w, d, door };
 }
 
 // ---------- furniture: half the width along the wall, how deep, how tall, what can be in it ----------
@@ -240,12 +240,21 @@ export function reach(P, W, D, x, z, R = .25, S = .16) {
   while (q.length) { const j = q.pop(), i = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (ok(i + a, j + b) && !seen[(j + b) * nx + i + a]) { seen[(j + b) * nx + i + a] = 1; q.push(i + a, j + b); } }
   return (u, v, r) => { for (let j = Math.max(0, Math.floor((v - r + D / 2) / S)); j <= Math.min(nz - 1, Math.ceil((v + r + D / 2) / S)); j++) for (let i = Math.max(0, Math.floor((u - r + W / 2) / S)); i <= Math.min(nx - 1, Math.ceil((u + r + W / 2) / S)); i++) if (seen[j * nx + i] && Math.hypot(i * S - W / 2 - u, j * S - D / 2 - v) < r) return true; return false; };
 }
+/* a side of a room nobody can get near: a point on it, or null. A wardrobe on a wall is fine, you can stand in front of it */
+export function cornered(P, can) {
+  for (const r of P.rooms) { const w = r.x1 - r.x0, d = r.z1 - r.z0; if (w < 1.3 || d < 1.3 || r.t === 'corridor' || r.t === 'hall') continue;
+    for (const [x, z, a, b] of [[r.x0, (r.z0 + r.z1) / 2, 0, d], [r.x1, (r.z0 + r.z1) / 2, 0, d], [(r.x0 + r.x1) / 2, r.z0, w, 0], [(r.x0 + r.x1) / 2, r.z1, w, 0]]) { let n = 0; for (const k of [-.36, -.18, 0, .18, .36]) if (can(x + a * k, z + b * k, .98)) n++; if (n < 2) return [x, z]; } }
+  return null;
+}
 /* last look round: whatever stands in the way of a room goes, and what still cannot be reached is not offered */
 function tidy(P, W, D, from) {
   const shut = can => P.rooms.find(r => { const w = r.x1 - r.x0, d = r.z1 - r.z0; for (let i = 1; i < 6; i++) for (let j = 1; j < 6; j++) if (can(r.x0 + w * i / 6, r.z0 + d * j / 6, .15)) return false; return true; }), foot = P.stair && [(P.stair.x0 + P.stair.x1) / 2, P.level ? P.stair.hi + .4 : P.stair.lo - .4]; let can;
   /* nothing stands in the way of whoever comes in from the street or the yard */
   for (const g of P.doors) if (g.k === 'front' || g.k === 'back') for (const l of [P.things, P.isles]) for (const b of l) { if (!b.h || b.gone) continue; const c = Math.abs(Math.cos(b.yaw || 0)), n = Math.abs(Math.sin(b.yaw || 0)), hw = (b.w * c + b.d * n) / 2, hd = (b.w * n + b.d * c) / 2; if (Math.abs(b.x - g.x) > hw + .34 || Math.abs(b.z - g.z) > hd + 1.05) continue; b.gone = true; P.solid = P.solid.filter(q => !(q[4] === 1 && Math.abs(q[0] - b.x) < 1e-6 && Math.abs(q[1] - b.z) < 1e-6)); P.spots = P.spots.filter(q => q.id !== b.id || b.id === undefined || q.thing === 'picture'); }
   for (let n = 0; n < 14; n++) { can = reach(P, W, D, ...from); const r = shut(can); if (!r && (!foot || can(...foot, .35))) break; const x = r ? (r.x0 + r.x1) / 2 : foot[0], z = r ? (r.z0 + r.z1) / 2 : foot[1]; let b = null, bd = 1e9; for (const l of [P.things, P.isles]) for (const q of l) { if (!q.h || q.gone) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } if (!b) break; b.gone = true; P.solid = P.solid.filter(q => !(q[4] === 1 && Math.abs(q[0] - b.x) < 1e-6 && Math.abs(q[1] - b.z) < 1e-6)); P.spots = P.spots.filter(q => q.id !== b.id || q.thing === 'picture'); }
+  /* and you can get to every side of every room: whatever shuts a wall or a corner off goes, the smallest thing first */
+  const out = b => { b.gone = true; P.solid = P.solid.filter(q => !(q[4] === 1 && Math.abs(q[0] - b.x) < 1e-6 && Math.abs(q[1] - b.z) < 1e-6)); P.spots = P.spots.filter(q => q.id !== b.id || b.id === undefined || q.thing === 'picture'); };
+  for (let n = 0; n < 16; n++) { const w = cornered(P, can); if (!w) break; let b = null, bd = 1e9; for (const l of [P.things, P.isles]) for (const q of l) { if (!q.h || q.gone || /^(safe|front|teller|till|counter|bed|single)$/.test(q.k)) continue; const d = Math.hypot(q.x - w[0], q.z - w[1]) + (q.w || 1) * (q.d || .5) * .25; if (d < bd && d < 2.6) { bd = d; b = q; } } if (!b) break; out(b); can = reach(P, W, D, ...from); }
   P.isles = P.isles.filter(q => !q.gone); P.spots = P.spots.filter(q => !q.of?.gone); P.solid = P.solid.filter(q => q[4] !== 2); P.spots = P.spots.filter(q => q.k === 'lift' || can(q.x, q.z, q.r - .1)); if (P.has && !P.spots.some(q => q.k === 'safe' || q.k === 'hidden')) P.has = 0; return P;
 }
 

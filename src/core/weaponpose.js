@@ -33,8 +33,8 @@ export const isLongGrip = kind => longGrip.has(kind);
 
 /* how a body carries itself behind each kind of gun. blade: how far the chest turns side on; drop, tip, nose: the head comes down, over and forward to the sights. Metres in chest space, right-handed (mirrored for the left). */
 const STANCE = {
-  long: { blade: .52, pocket: [.15, .3, .085], drop: .1, tip: .2, ready: [.17, .13, .2], point: [.58, -.5, .64], run: [.15, .2, .2], runPoint: [.8, .2, .56] },
-  hand: { blade: .2, out: [.03, .365, .5], drop: .07, tip: .05, ready: [.235, -.09, .23], point: [.02, -.8, .6], run: [.25, .03, .24], runPoint: [.05, -.25, .96] },
+  long: { blade: .52, pocket: [.15, .3, .085], drop: .1, tip: .2, ready: [.2, .02, .19], point: [.44, -.78, .45], run: [.15, .2, .2], runPoint: [.8, .2, .56] },
+  hand: { blade: .2, out: [.03, .365, .5], drop: .07, tip: .05, ready: [.27, -.17, .13], point: [.05, -.96, .26], run: [.25, .03, .24], runPoint: [.05, -.25, .96] },
 };
 const up = new THREE.Vector3(), side = new THREE.Vector3(), pt = new THREE.Vector3(), rest = new THREE.Vector3(), cq = new THREE.Quaternion();
 const palm = () => ({ w: 0, p: new THREE.Vector3(), f: new THREE.Vector3(), n: new THREE.Vector3() });

@@ -134,8 +134,10 @@ export class StreetPlay {
       if(/^[1-9]$/.test(k)){if(this.ring.ids[+k-1])this.ring.take(+k-1);}
       else if(k==='z'||k==='x')this.ring.flip();
       else if(k==='['||k===']')this.ring.kind(k===']'?1:-1);
-      else if(k==='arrowright'||k==='arrowdown')this.ring.step(1);
-      else if(k==='arrowleft'||k==='arrowup')this.ring.step(-1);
+      else if(k==='arrowright')this.ring.kind(1);
+      else if(k==='arrowleft')this.ring.kind(-1);
+      else if(k==='arrowdown')this.ring.step(1);
+      else if(k==='arrowup')this.ring.step(-1);
       else if(k==='enter'||k===' ')this.ring.take();
     }
   }

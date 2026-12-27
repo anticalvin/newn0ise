@@ -3,7 +3,7 @@
 // Arrest takes time and money: you come out of the nearest real station later, your car waits in the yard until you pay, and a record makes the next fine bigger. All of it is money and time, never your things.
 // The rules are pure and tested in node; Custody puts them in the street.
 import { Struggle, contact, showGrip } from './struggle.js';
-import { kneel } from './guards.js'; import { keyOf } from './wanted.js';
+import { kneel } from './guards.js'; import { Cuffing } from './cuff.js'; import { keyOf } from './wanted.js';
 export const FINE = [0, 300, 900, 2500, 6000, 12000], HELD = 1, YARD = 450;
 /* the fine for this many stars, for someone with this many earlier fines and arrests */
 export const fineFor = (stars, priors = 0) => Math.round(FINE[Math.max(0, Math.min(5, stars))] * (1 + Math.min(5, priors) * .2) / 10) * 10;
@@ -32,6 +32,7 @@ export class Custody {
     showGrip(this);
   }
   update(dt = 1/60) {
+    if (this.led) return this.led.step(dt);
     const W = this.w, g = this.struggle;
     this.cool = Math.max(0, (this.cool || 0) - dt);
     if (g) {
@@ -108,9 +109,18 @@ export class Custody {
   station(r = 1e9) { const w = this.w, me = w.walker; let b = null, bd = r; for (const s of w.police?.stations || []) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (d < bd) { bd = d; b = s; } } return b; }
   arrest() {
     if (this.struggle || this.out || this.w.indoors.stations.on) return; this.w.life.event = 'arrest';
-    const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; const hot = this.hot; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.(); const ch = a.character, up = (c, t) => kneel(c, t ?? 1 / 60); ch.kneelT = 0; ch.poser = up;
+    const w = this.w, P = w.police, m = this.me, stars = Math.max(1, P.stars), due = fineFor(stars, this.priors), s = this.station(), a = w.a; if (this.busy) return; this.busy = true; const hot = this.hot; if (w.driving) { w.driving = false; w.car.speed = 0; } w.brawl.holster?.(); a.hap?.(); const ch = a.character, up = (c, t) => kneel(c, t ?? 1 / 60); ch.kneelT = 0;
+    /* somebody is close enough to do it by hand, out in the open: you see it done. Otherwise it goes dark at once */
+    const by = !w.indoors.H && !w.home && this.officers().filter(q => q.d < 16 && !q.o.in && !q.o.ac.fall && Math.abs(q.o.ac.pos.y - w.walker.y) < 1.5).sort((x, y) => x.d - y.d)[0]?.o, u = by && P.units.filter(q => Math.hypot(q.x - w.walker.x, q.z - w.walker.z) < 26 && Math.abs(q.v || 0) < .8).sort((x, y) => Math.hypot(x.x - w.walker.x, x.z - w.walker.z) - Math.hypot(y.x - w.walker.x, y.z - w.walker.z))[0];
+    const book = () => { this.booked(stars, due, s, hot, ch); };
+    if (by) { this.led = new Cuffing(this, by, u || null, broken => { this.led = null; if (broken) { this.busy = false; return; } book(); }); return; }
+    ch.poser = up; book();
+  }
+  /* it goes dark: money, record and car are settled here, once */
+  booked(stars, due, s, hot, ch) {
+    const w = this.w, P = w.police, m = this.me, a = w.a;
     w.shell.fade(() => {
-      if (ch.poser === up) ch.poser = null; if (this.out) { this.busy = false; return; }   /* shot while kneeling: the ambulance has you */ if (w.indoors.H) w.indoors.leave(); const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { if (!hot) m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
+      if (ch.poser) ch.poser = null; if (this.out) { this.busy = false; return; }   /* shot while kneeling: the ambulance has you */ if (w.indoors.H) w.indoors.leave(); const q = settle(this.d.cash, due), c = w.car; if (q.paid) this.d.l.pay(-q.paid); m.owed += q.owed; m.arrests++; this.clear(); for (const u of [...P.units]) P.remove(u); if (c.root.visible && Math.hypot(c.x - w.walker.x, c.z - w.walker.z) < 120) { if (!hot) m.yard = { cls: c.clsId, hue: c.hue || .58, at: s?.name || '' }; c.root.visible = false; }
       a.player.hp = Math.max(a.player.hp, 60); const card = inside => w.shell.card('Released', (s?.name || 'The station') + ' · ' + (q.owed ? `R ${q.owed} owing` : `R ${due} paid`) + (m.yard ? ' · your car is in the yard' : '') + (inside ? ' · the way out is past the desk' : ''), true);
       this.busy = false; this.d.l.save(); w.save(); if (!s) { a.env.set({ time: (a.env.p.time + HELD) % 24 }); w.nightfall?.(); return card(); }
       /* settled: what follows is only shown (station.js) */ w.indoors.stations.begin({ s, done: (shown, inside) => { if (!shown) this.release(s); w.save(); card(inside); } });

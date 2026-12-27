@@ -56,6 +56,7 @@ export class Aim {
   drop() { const B = this.w.brawl; if (this.l) B.held = false; if (this.r) B.aiming = B.guard = false; this.l = this.r = false; }
   /* which buttons are down is read from every mouse event: a second button pressed while the first is held sends no event of its own, and a release can get lost */
   buttons(e) {
+    if (e.type === 'pointerdown' && e.button === 1 && this.w.active && (e.target === this.canvas || this.locked)) { e.preventDefault(); this.w.eyes.toggle(); }
     if (e.pointerType && e.pointerType !== 'mouse') return; const w = this.w, B = w.brawl, here = e.target === this.canvas || this.locked; if (!w.active) return;
     if (e.type === 'pointerdown' && here && this.free() && !this.locked) { this.take(); if (!this.armed) return; }   // the first click with empty hands only takes the mouse
     const ok = B.canAttack(), l = !!(e.buttons & 1) && ok && (this.l || here) && (this.armed || this.locked), r = !!(e.buttons & 2) && ok && (this.r || here);
@@ -82,7 +83,7 @@ export class Aim {
   /* the view: how far it sits to the right, how far back, how high, and the lens */
   place(dist) { const o = this.out[0], i = this.in[0], F = FEEL[this.w.brawl.weapon] || FEEL.pistol; const can = this.w.brawl.weapon === 'spray' || this.w.brawl.weapon === 'ball'; return { side: (can ? .36 : .5) * o + (can ? 0 : .1) * i, dist: lerp(lerp(dist, Math.min(dist, 3.5), o), can ? 2.7 : 1.95, i), up: (can ? .3 : .1) * o + (can ? 0 : .06) * i, zoom: (can ? F.zoom : this.w.brawl.def(this.w.brawl.weapon)?.zoom ?? F.zoom) * i }; }
   draw(el, D, fov) {
-    const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
+    const w = this.w, B = w.brawl; el.hidden = B.weapon === 'fists' || !B.canAttack() || this.out[0] < .3; if (!el.hidden && w.eyes.k > .6 && this.hitT <= 0) el.hidden = true; if (el.hidden) return; const F = FEEL[B.weapon] || FEEL.pistol, i = this.in[0];
     const gap = D ? Math.tan(spreadOf(D, { aim: i, speed: w.walker.speed, bloom: B.recoil * D.steady })) * innerHeight / 2 / Math.tan(fov * Math.PI / 360) : 4, hit = this.hitT > 0 ? this.hit : null; if (B.weapon === 'spray' || B.weapon === 'ball') { const p = (B.weapon === 'ball' ? w.ball : w.graffiti).nib(fov), k = 'can' + p.key; if (k !== this.key) { this.key = k; el.innerHTML = p.svg(); } return; } const key = F.mark + gap.toFixed(0) + i.toFixed(1) + hit; if (key !== this.key) { this.key = key; el.innerHTML = mark(F.mark, gap, i, hit); }
   }
 }
