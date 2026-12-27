@@ -1,0 +1,93 @@
+{
+  "vertices": 14517,
+  "earVertices": 644,
+  "changedEarDistanceChannel": 13873,
+  "nearEarVertices": 682,
+  "changedNearEarVertices": 38,
+  "crossedEarClearanceAsClear": 0,
+  "crossedEarClearanceAsBlocked": 13632,
+  "relevantSideHeadVertices": 1226,
+  "relevantSideHeadClearanceFalseBlocked": 466,
+  "currentCpuHairlineMaskChangedMoreThanPointOne": 123,
+  "meanChangedCoverage": 0.8287897612724807,
+  "seededLegacyScalpColor": [
+    0.030050313646738144,
+    0.004523645061645855,
+    0.000044287983055818475
+  ],
+  "exampleAffected": [
+    {
+      "vertex": 266,
+      "face": [
+        -1.078310251235962,
+        0.381560355424881,
+        -0.46409428119659424
+      ],
+      "earDistance": 0.6627205014228821,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.4024011477087962,
+      "after": 0
+    },
+    {
+      "vertex": 269,
+      "face": [
+        -1.046141266822815,
+        0.5471169948577881,
+        -0.3302193880081177
+      ],
+      "earDistance": 0.8680829405784607,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.23669723978199134,
+      "after": 0
+    },
+    {
+      "vertex": 270,
+      "face": [
+        -1.0103981494903564,
+        0.7948824763298035,
+        -0.2759544551372528
+      ],
+      "earDistance": 1.073362946510315,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.22881103353037038,
+      "after": 0
+    },
+    {
+      "vertex": 271,
+      "face": [
+        -1.0838342905044556,
+        0.6187645792961121,
+        -0.4312753975391388
+      ],
+      "earDistance": 0.8311620950698853,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.7338383000377008,
+      "after": 0
+    },
+    {
+      "vertex": 274,
+      "face": [
+        -1.098131537437439,
+        0.20170637965202332,
+        -0.5679122805595398
+      ],
+      "earDistance": 0.491497278213501,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.2883350407973418,
+      "after": 0
+    },
+    {
+      "vertex": 275,
+      "face": [
+        -1.1051177978515625,
+        0.4264008700847626,
+        -0.5440292358398438
+      ],
+      "earDistance": 0.6186339259147644,
+      "legacyDensity": 0,
+      "referenceCoverage": 0.8594018214539293,
+      "after": 0
+    }
+  ],
+  "note": "Real packed base positions + source skinZones and scalpTint; CPU field, not a full browser shader render or user character."
+}
