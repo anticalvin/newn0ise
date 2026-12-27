@@ -158,7 +158,7 @@ export class Shooter {
     // Only mark an actual hit or a tracer that reached the player's depth.
     const travel = (at.x - e.pos.x) * nx + (at.z - e.pos.z) * nz;
     if (!inCar && (hit || travel >= d) && d < 42) {
-      w.brawl.incoming = { x:-nx, z:-nz, hit, until:w.sim.time + (hit ? .58 : .32) };
+      w.brawl.incoming = { x:-nx, z:-nz, hit, until:w.sim.time + (hit ? .58 : .32) }; w.threat?.shot(e, -nx, -nz, hit);
     }
     const flash = w.brawl.flash;
     if (flash && flash.intensity < 2) { flash.position.copy(m); flash.intensity = this.kind === 'rifle' ? 5 : 4; }

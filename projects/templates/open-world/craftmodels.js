@@ -1,7 +1,7 @@
 // Models for everything in crafts.js: original low-poly shapes, one merged mesh each with vertex colours, plus the parts that move (propellers, rotors, sails, wheels). Nose points to +z, origin on the
 // waterline for boats, on the wheels for everything else.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cycleMesh } from './cycle.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kit } from './stalls.js';
 
 /* a skin over oval rings [z, y, halfWidth, halfHeight]; paint(z, angle) gives the colour. flat closes the top of a hull at its widest line. */
@@ -98,6 +98,7 @@ function made(id, paint) {
 export const craftBody = (id, paint = 0) => { const C = made(id, paint); return [[C.body, mat], ...(C.furled ? [[C.furled, mat]] : [])]; };
 /* A new object of one craft. userData.tick(dt, power, wind) moves its parts; the geometry is shared between copies. */
 export function craftMesh(id, paint = 0) {
+  if (id === 'cycle') return cycleMesh(paint);
   const C = made(id, paint);
   const root = new THREE.Group(), body = new THREE.Mesh(C.body, mat), spin = [], add = (g, m = mat) => { const o = new THREE.Mesh(g, m); o.castShadow = true; root.add(o); return o; }; body.castShadow = body.receiveShadow = true; root.add(body); let power = 0;
   const airscrew = (x, y, z, r, axis, blades) => { const hub = new THREE.Group(); hub.position.set(x, y, z); root.add(hub); C['b' + r] ||= (() => { const k = kit(); for (let i = 0; i < blades; i++) { const a = i / blades * Math.PI, w = Math.max(.1, r * .05); if (axis === 'z') { const g = new THREE.BoxGeometry(w * 1.6, r * 2, .05).rotateZ(a); k.parts.push(tint(g, 0x24282b)); } else if (axis === 'y') k.parts.push(tint(new THREE.BoxGeometry(w * 1.4, .05, r * 2).rotateY(a), 0x24282b)); else k.parts.push(tint(new THREE.BoxGeometry(.05, r * 2, w * 1.6).rotateX(a), 0x24282b)); } return k.done(); })();
