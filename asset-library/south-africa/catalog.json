@@ -61950,9 +61950,1560 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "314-retreat-homes",
+      "file": "packs/314-retreat-homes.zip",
+      "source": "314-retreat-homes.zip",
+      "description": "Retreat-inspired Cape Flats family housing, resident-owned service additions and street-to-yard details",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7075778,
+      "sha256": "2591a09c07f43660875e035282a325d47809575c3474366b491f2aeaa3548006",
+      "files": 86,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-retreat-pitched-family-house.glb",
+          "sha256": "b800f4bb6ed3b53387ba640aad902f4ae8d67267a0cef4973ac0636e2e33a5f1",
+          "bytes": 298736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-retreat-offset-stoep-house.glb",
+          "sha256": "0994e5335e08edb5a6bed5641e107188cb8437a4866475e91dc3192e330efd41",
+          "bytes": 352152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-thread-and-mend-workshop.glb",
+          "sha256": "c425dcf3e9fc1df4465f74c4c0ebcb1d06a45aee6f81e8aca299a0b7e7c26d2d",
+          "bytes": 273876,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-painted-window-casement.glb",
+          "sha256": "6b2697d38362e58c1917eb7a5872cc8a75b770492a9f6bd98e5badf846314dc6",
+          "bytes": 16496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-open-stoep-doorway.glb",
+          "sha256": "e6c618ee08ae40fd7a8fa4f9026d8abd98de8a5dee8fdbc847b1057e00f7fbc2",
+          "bytes": 13580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-painted-timber-low-boundary.glb",
+          "sha256": "c5b9d4cb3125a6e18c645b6bf5ca5e186d6c33314b11d9244f6f604591269889",
+          "bytes": 615556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-boundary-corner-return.glb",
+          "sha256": "6a9ad2014f055b2ef14a3a52d3ca511844d908772dd6c162831057307e2357a5",
+          "bytes": 582924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-terracotta-front-planter.glb",
+          "sha256": "94c397d3e3675aa1d5914e7e4f9ad13c80283897cad8d906f4c6c8508f7eab69",
+          "bytes": 115664,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-reused-timber-stoep-bench.glb",
+          "sha256": "34920faa88a73cb52457c4f1cc151433b3e4fe770fe183b5da787c0578234bce",
+          "bytes": 293340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-family-laundry-line.glb",
+          "sha256": "0bda3afb5dda487439a494091c24e1f24e58350586b037afdbcc6f47446200b7",
+          "bytes": 81708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-local-shade-tree.glb",
+          "sha256": "1a58b6f4816545100237b48bacb435871583ef2c7e671133947c69a7b994669b",
+          "bytes": 128012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-edible-raised-garden.glb",
+          "sha256": "9dd1f065cc209e57359bdd2231bfdb58854d3a1d069b9b2f0653c99bb3951c6c",
+          "bytes": 110252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-grounded-paver-run.glb",
+          "sha256": "26aa75f9dac9fb53b7df3b8037e4ab647940e77b36de6364c39ded9468e2980d",
+          "bytes": 1604060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-grade-transition.glb",
+          "sha256": "1de4e4dd16fcc12813055c144efae469d5023d575d125ecb17eb612e83842332",
+          "bytes": 4568,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-corrugated-carport.glb",
+          "sha256": "45476f78f057298692b7a7ffdd6027274990134ad693b7e9050cc6d0c5a8a717",
+          "bytes": 41244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-thread-and-mend-worktable.glb",
+          "sha256": "5c569be71298954d17c5b621f4f240c24dba978300ba2cc12244f911ad9210ca",
+          "bytes": 365528,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-scene-retreat-family-street.glb",
+          "sha256": "5aa282921f4a6b190394bc871aabca2b803ea68fb3568cbfb3c478621b467721",
+          "bytes": 5030948,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-scene-retreat-home-enterprise.glb",
+          "sha256": "000773082778266b30cbe223bac77db7a116c8b079396417399fbef8b08f3de6",
+          "bytes": 5875464,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part01",
+      "file": "packs/315-yeoville-belle-court-part01.zip",
+      "source": "315-yeoville-belle-court-part01.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8825826,
+      "sha256": "4d360c5723e6875d8c49da35aa8bac58ca4f82d8b4b87ed4ca55b83ad0dba304",
+      "files": 38,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/02-pressed-tile-lace-veranda.glb",
+          "sha256": "6389b4ae108a804e642ba395711d7f473f9c2855373c99a99db0f97884507ce8",
+          "bytes": 1754324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-mend-house-workshop-front.glb",
+          "sha256": "bcf051eb815248b1dd9a8410e330c436679d549487e1f85d1f6a1f964652b5bb",
+          "bytes": 1493660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-brick-terrace-planting-edge.glb",
+          "sha256": "3390027ed6034393fa7398b7c2d382a342bb5181125b5be92789b3f708db0123",
+          "bytes": 2180260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-high-street-mixed-residential-retail-study.glb",
+          "sha256": "fb0fb09a2b3c975e0a1a055aa92521278cf31e3f4dbf88114244bc31d2979aae",
+          "bytes": 10779096,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part02",
+      "file": "packs/315-yeoville-belle-court-part02.zip",
+      "source": "315-yeoville-belle-court-part02.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8417817,
+      "sha256": "0815882971ff3dc6f38443d5177a74af52646c8da04354cc1833bdecd60af9ad",
+      "files": 20,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/01-edwardian-tin-roof-bungalow.glb",
+          "sha256": "9c82d66c9923416124c2d0fcfc3705975302fea37d572da2a698614ff7c9d8f2",
+          "bytes": 4460648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-deco-belle-court-walkup.glb",
+          "sha256": "0d0728740e30c94b28b61369291d90f69e9bb07e8148b0b6de73fcea13682432",
+          "bytes": 5799644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-lime-and-loaf-shop.glb",
+          "sha256": "4fdba11c07a66ca745d5c90bd2b70ccea0aaf53d5f867fd39af6cb6271165d2a",
+          "bytes": 1780532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-residential-stoep-street-study.glb",
+          "sha256": "a596e28f98ec45260fb64aef20fc16a31ccfc0507823550f850adb336e0cb863",
+          "bytes": 10024324,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "315-yeoville-belle-court-part03",
+      "file": "packs/315-yeoville-belle-court-part03.zip",
+      "source": "315-yeoville-belle-court-part03.zip",
+      "description": "Yeoville-inspired residential and street retail mixed-use buildings, stoep and apartment entrances",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2381070,
+      "sha256": "0f916f33fcceafdc5816dc00b9775b9f61ebcbe86e98bcb5563a82989cfbac9d",
+      "files": 45,
+      "glbCount": 9,
+      "glbs": [
+        {
+          "member": "models/04-reeded-open-apartment-portal.glb",
+          "sha256": "a900a523d7f9a10ec7214f520abbf26ed0104093026bdd217f57ccb254e02cd1",
+          "bytes": 235496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-deco-balcony-with-apron.glb",
+          "sha256": "50d6df682ed4cb9aebd8220f6f7e3dc3da0fb3e3e5862b6810e6225366244cd7",
+          "bytes": 557004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-brick-maisonette-court.glb",
+          "sha256": "3494a594a38a914d1d18742a74346c7449b27a97f08530708e19e945cb41fc59",
+          "bytes": 1891188,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-resident-owned-repair-annex.glb",
+          "sha256": "57fc4105f2a80ad4a847d14ecd720a0eabea8b716ee41e735e4dde966c7761fc",
+          "bytes": 670200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-open-stoep-garden-boundary.glb",
+          "sha256": "5e0e7bc735a0f59ea50653c4844c868f52ac707b3220eba562756d75c0f4b746",
+          "bytes": 161068,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-lobby-mail-cabinet.glb",
+          "sha256": "19b032c48fba599d9b015466242f16a63b13ecc9c48f4a8d9f0f12340d09c74d",
+          "bytes": 764636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-produce-display-cart.glb",
+          "sha256": "190963fbd5ec41e45822bc5d0cf4b21d51b5caef85ba90fedc79bfb9f24f2cc2",
+          "bytes": 325844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-stoep-timber-bench.glb",
+          "sha256": "5ce77772b3758e2b9dc5f6a10693f02ace73791e1e1a8499aebac35f978394d8",
+          "bytes": 362084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-grade-transition-tactile-landing.glb",
+          "sha256": "6165e2f351a68f2a1be89b7b21377bfd333b9e74f06e32c0812ef8714c84ec01",
+          "bytes": 70048,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "316-chatsworth-rising-street-part01",
+      "file": "packs/316-chatsworth-rising-street-part01.zip",
+      "source": "316-chatsworth-rising-street-part01.zip",
+      "description": "Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8275202,
+      "sha256": "a82c181ac7e4348a5bec879452e7031fd13c9c50ef91181dd4515c8c2afac5e3",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/04-ridge-pantry-neighbourhood-shop.glb",
+          "sha256": "28a25fa4dcf3c07ab7fa91bdbb29ef674583330f48c3f75ee300a6755558d16d",
+          "bytes": 2015592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-risecliff-two-home-street-study.glb",
+          "sha256": "1d8cb4b7d478e4440e0fe62ebd54f3e80f36bfe6c35050c54b344e94518724de",
+          "bytes": 8642132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-ridge-pantry-and-home-street-study.glb",
+          "sha256": "d3f124e8614fa12cc81b676e829a1a793b8371eadc7a7b33f901448fe79d2d3f",
+          "bytes": 8886548,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "316-chatsworth-rising-street-part02",
+      "file": "packs/316-chatsworth-rising-street-part02.zip",
+      "source": "316-chatsworth-rising-street-part02.zip",
+      "description": "Chatsworth-inspired stepped Durban family homes, residential shop edges and terrain-aware thresholds",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3094909,
+      "sha256": "a9c7e959db357bff2474ae89df0215ce9e245dcdb5b693d70b5db187bfe5e621",
+      "files": 65,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "models/01-tiled-single-storey-family-home.glb",
+          "sha256": "9cf67498c60950ade813fe918a6287be83929b37323d06166d022981fa39a9ba",
+          "bytes": 1384648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-louvred-low-family-home.glb",
+          "sha256": "1095397b2f8a89292f5e90ce41bc750636b97da860002f554a47dd8463d6d2e2",
+          "bytes": 1179144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-two-storey-extended-home.glb",
+          "sha256": "495fb3bef885133983e72c9a88db63e9f2deea6db298d918c80f80f4deb0cfff",
+          "bytes": 1853388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-shaded-stoep-module.glb",
+          "sha256": "0bb5fa1473725cd47d17c51a2b13c27f3578855fa9bf5daade9fc0afbf401f80",
+          "bytes": 353340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-sided-carport.glb",
+          "sha256": "8b78323bc5ed5fbf70bf6da0690bc129ad6d0639bc664165b44f978774f2302c",
+          "bytes": 38700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-laundry-yard.glb",
+          "sha256": "ad8ef706cb0e160733ab6c545e99ad309bd77e8bc25527cdad599ecd669aa7fe",
+          "bytes": 271740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-open-pillar-gate.glb",
+          "sha256": "c75b6d7fd958b6450a6ef9aaf118c8eb26cac04f1b478270a834999afda5a25e",
+          "bytes": 24848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stepped-grade-entry.glb",
+          "sha256": "ea178a0ec4340b1dd8974e6f770c11a2ec694cbe311571d27fa3f3be9f2b7665",
+          "bytes": 99676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-facebrick-retaining-edge.glb",
+          "sha256": "141f82f673afd0f5c4d8871157fe60f6b2a0142c9b692c5fcca58cebdb311812",
+          "bytes": 99216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-grassed-footpath-and-drain.glb",
+          "sha256": "0503ffb2f66db12bd362ecb4d2da72b57df3dcbf21cdfb45a33f47de5c64fc7d",
+          "bytes": 282060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-subtropical-raised-planter.glb",
+          "sha256": "c92babc215c05cf1592606954a4b403776fca93fa2f004367c6146920b50f3e9",
+          "bytes": 1176764,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-fresh-goods-rack.glb",
+          "sha256": "2eb19611dc266f62d41eac49104ac95c74dfd7340e1562986823502b293a5eba",
+          "bytes": 345904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-local-wayfinding.glb",
+          "sha256": "0e13a65b9a525f5fce262cbd79ff3597ba36b4e504e00520da00aa9cbeba0906",
+          "bytes": 293064,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "317-orlando-family-streets",
+      "file": "packs/317-orlando-family-streets.zip",
+      "source": "317-orlando-family-streets.zip",
+      "description": "Orlando-inspired Soweto family residences, varied parcels and shared domestic yard edges",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3146349,
+      "sha256": "d670626f7c5006da7f42112cb291c5d46d7854946544cc600fbf06bfdfa64078",
+      "files": 98,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-clinker-family-home.glb",
+          "sha256": "afc684dff84523961883e05defe073e3c1fa08acc57928375486aa07a3c90847",
+          "bytes": 835880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-deep-veranda-family-home.glb",
+          "sha256": "34c06cf490b71bd75985c2cf643737cd7c06fb6f51ddb55875f2abc9b3a6267b",
+          "bytes": 245336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-contemporary-parapet-home.glb",
+          "sha256": "00dc8094543aaf6612c311bd7b48bef3dbdb88d22b41dd15f7908098bb0cc8c0",
+          "bytes": 91352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-extended-side-wing-home.glb",
+          "sha256": "36559f918cd3c0c7b60ca766dc842aaa69b464a2916196dd883a3e3c3ccf820f",
+          "bytes": 221492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-compact-backyard-home.glb",
+          "sha256": "871e49ecb2db2a03b4c23c434775e340c88e2b4b94eb708db23c3edb65603c7a",
+          "bytes": 164724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-open-stoep-canopy.glb",
+          "sha256": "0ac67198a3987f3e00b28ffbdf8d417a96ae59a6b6707b4dce784d6e51c198c3",
+          "bytes": 44216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-breeze-block-boundary.glb",
+          "sha256": "a2700df62506d46d6fbf5c4e7f5086b18e50a594a3c09c11680521cab6869e71",
+          "bytes": 58212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-open-pedestrian-gate.glb",
+          "sha256": "f2f946964b41bae78491a23cba191c64027613b048f4ea00300b6176297c9de1",
+          "bytes": 20468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-corrugated-carport.glb",
+          "sha256": "b26549503f51e6b12d9884f5e65418fac5a124bd01c6cf917ca8eec4d6b3bd93",
+          "bytes": 59164,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-grounded-paver-path.glb",
+          "sha256": "85c35afa87792dfc30239b17cbf7acf3f2ce9555cf0fa2c49dd735c10b9f0363",
+          "bytes": 62716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-raised-flower-garden.glb",
+          "sha256": "79f68c1f197736c95f6c9e7d76f8effb091a446d5e610f233b3c5e75928058e9",
+          "bytes": 69812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-family-laundry-yard.glb",
+          "sha256": "da02d0cf8d69ffb756784f6da63655d9fa8e77e60aa78c3cc5174bd9fec65314",
+          "bytes": 37988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-brick-timber-stoep-bench.glb",
+          "sha256": "70944b5898442a03971c76362994cc4ca6a1ec068cc792b5a116d05d3aedad87",
+          "bytes": 290988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-domestic-water-tank.glb",
+          "sha256": "817533e6ff23fedb54bd6a28b1ca69c18c40aa8a4c54aa7350ce2c9cdc6e3a5c",
+          "bytes": 63728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-mature-yard-tree.glb",
+          "sha256": "929b3904f3a76f82937eb35ac0ae8857ffe1f8b114e15246d7026e506d8174c7",
+          "bytes": 119844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-scene-orlando-neighbour-street.glb",
+          "sha256": "333de77feb479ffd476c31f7379c75933025247956943c0517407be320b92496",
+          "bytes": 2858704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-scene-orlando-family-garden.glb",
+          "sha256": "26351984332b97392ac7d7a88e6bf920513d037916e45d6c24847b1416f8a6e5",
+          "bytes": 1547656,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "318-karoo-sunward-residential-part01",
+      "file": "packs/318-karoo-sunward-residential-part01.zip",
+      "source": "318-karoo-sunward-residential-part01.zip",
+      "description": "Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7738897,
+      "sha256": "205a40cb4e19e122535e11c62ece37614ee02cd88f403d191f634a76ccdf40d3",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/10-low-water-garden.glb",
+          "sha256": "574ef1e8fb384b3fad576701830376b0e2a3ccee753f8cd6c19574993c8aef24",
+          "bytes": 2026620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-parapet-townhouse-parcel.glb",
+          "sha256": "339b4c5bf04af642f5c8c9641bb358852dad41ac0645a83612d6362f5fd34000",
+          "bytes": 8822260,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-terraced-saddle-house-parcel.glb",
+          "sha256": "890a20508e006ab528c28283db8995c3b84c583c1a14386b9590db166f58cd1e",
+          "bytes": 8997172,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "318-karoo-sunward-residential-part02",
+      "file": "packs/318-karoo-sunward-residential-part02.zip",
+      "source": "318-karoo-sunward-residential-part02.zip",
+      "description": "Northern Cape and Karoo residential vernacular, shading and terrain-sensitive plot transitions",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3903351,
+      "sha256": "318cb4c19f4f25ecb66fbadea224ac0e59331711e3f24858641db566c486354e",
+      "files": 75,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "models/01-parapet-townhouse.glb",
+          "sha256": "aa08851529dfeada3f48fa0f8339a5080a743e08b5534cf9ef9410d3e99b7b6e",
+          "bytes": 441720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-saddle-roof-house.glb",
+          "sha256": "bfd5281d5b84ee853ae78c2c6bc4beaaa2ec9ff9c560d96b6b09ad34798537d0",
+          "bytes": 790460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-compact-modern-cottage.glb",
+          "sha256": "5879dc4b6011061b1d24a253bf0e07193b85a9f6fa70b579dbc9aaf8a929e292",
+          "bytes": 406216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-lean-to-house.glb",
+          "sha256": "d55e54851b1a7709cf87d3fdbf72c273ceae0a7a1cc503fccf299624e3433e6b",
+          "bytes": 349240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-rear-yard-cottage.glb",
+          "sha256": "13a0f2dff69b2797298dfd908428fa6a00ecffd3bfdfa2ed837b4ba1b621011e",
+          "bytes": 317792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-low-stone-boundary.glb",
+          "sha256": "6dc55d3a8e465d7a59cd91545a4968a3390bdccaa6c2f035a87111159a1ef4d7",
+          "bytes": 2858880,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-open-pedestrian-gate.glb",
+          "sha256": "71bce2649d60c6183b1b09a0c1af10b044c6b3c0d61f9b3075bde9695a66be3d",
+          "bytes": 21740,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-dry-street-pergola.glb",
+          "sha256": "6c1a2e4f6cc3e6c79c3cda68aaa16c6db9b137752f5d7b7e46df281563bbb919",
+          "bytes": 39796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-stoep-bench.glb",
+          "sha256": "7b0c55c407bc783f3513f1a2db1db1320658d3946c37f7a6e3785b8af0e3886c",
+          "bytes": 394888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-dryland-shade-tree.glb",
+          "sha256": "663891dc932c3ed6d6ab2b26a0908c6e0aeea9ba0dae5dd517c2deb7f66c79b3",
+          "bytes": 179244,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-household-water-tank.glb",
+          "sha256": "3e863e3d769c32228e90bef0c4b79dd1df2153d584c560792cc83bcf641395ef",
+          "bytes": 137484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-shallow-swale-crossing.glb",
+          "sha256": "6e365eb6100926cb7b1a3b53d8fe7fa7f22dec528ed9d10cd4fcc9bc3d19ff35",
+          "bytes": 877444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-supported-graded-walkway.glb",
+          "sha256": "be699654e9e34c0e3ac0e177a6e27a0a6e762d99802e7d88a7f40a28fe1e7fc6",
+          "bytes": 1191848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-terraced-stone-boundary.glb",
+          "sha256": "d22c83acf952f9b377ab41c7c78bc1596cbbb2978a6710f46617207dd8af7461",
+          "bytes": 2153544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-backyard-laundry-corner.glb",
+          "sha256": "6bcebbe118efa5c38bc9eb702ee8ee7962285b5e116f423da718dbdaf1026958",
+          "bytes": 230196,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "319-ecape-shore-path",
+      "file": "packs/319-ecape-shore-path.zip",
+      "source": "319-ecape-shore-path.zip",
+      "description": "Eastern Cape coastal village ordinary housing, working-life edges and public approaches",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Layout reference, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8829867,
+      "sha256": "68b5cfe0cfcf9b6b41a6443286cbb9f025a9af7280c2e2fe8b1cc865fcfbf777",
+      "files": 109,
+      "glbCount": 19,
+      "glbs": [
+        {
+          "member": "models/01-rendered-gable-family-house.glb",
+          "sha256": "cd321ce8206e2dd2c0864c2eb820f54f6417ad1863e9812029c3d13caaf67348",
+          "bytes": 280752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-extended-family-house.glb",
+          "sha256": "485b59e912c548bd3c394fc3f6c716547705188fc5e0eda99c42b171cf315c24",
+          "bytes": 320312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-cutaway-family-house.glb",
+          "sha256": "941dc48780ffad8b534fb2bedae577daf6caf3140615c12594b52fea10a44f16",
+          "bytes": 417024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-round-reed-roof-dwelling.glb",
+          "sha256": "5553bd6cfe2fc0097b09432651fd94a572f0c884c1a3f299b975cc8f679d0310",
+          "bytes": 415252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-round-room-cutaway.glb",
+          "sha256": "393d505f77c006e95972b8db5def9ea29be67de2862c0bcc8179891fbb5aeb3b",
+          "bytes": 209776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-shore-path-shop.glb",
+          "sha256": "30c8498816d9e0aab5fcd80c1bc204ee725f326335c50dfe2f7c2bcec6353f09",
+          "bytes": 1281172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-neighbourhood-mending-studio.glb",
+          "sha256": "370888fe27e96b58786a2d76814c97201f7863561c31ea1892f3ee73e0e6aec9",
+          "bytes": 355324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-rainwater-vessel-scenery.glb",
+          "sha256": "d04fbce390a480f5d7ce235be998eda83a09f610813fcf3c5fda790ed0d68540",
+          "bytes": 73052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-household-vegetable-bed.glb",
+          "sha256": "0de93b605fb4f714bf977696b57e1803b63c73da83c421f20fd5ec84165233e5",
+          "bytes": 461600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-laundry-day-yard-frame.glb",
+          "sha256": "ecc1fa62e77d6815a6fd59fb5e2f64a79f899722790d34a892b8bc7ba51b9f05",
+          "bytes": 70632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-reed-yard-shade-screen.glb",
+          "sha256": "0c5a34c96feeaa13462701850b023918a0c84b610a07c6e2dd1fff14b7501a6e",
+          "bytes": 125364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-stone-edge-boundary.glb",
+          "sha256": "559c52540babdc89fcc5944b9527675ee6f492b45ae5e21b6d672fe10859fb2a",
+          "bytes": 1855204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-hillside-six-tread-path.glb",
+          "sha256": "7d20fc430701d32989fa6e40ac753e21e7b743ff68ae3d269286bdeb6c09cd14",
+          "bytes": 34128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-covered-neighbour-bench.glb",
+          "sha256": "e365deac5da3435238b2c9131c87b9998010f8a795f87381d82d54ed452bd8c9",
+          "bytes": 51400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-foothill-drain-crossing.glb",
+          "sha256": "bc6cc3782c10af2909b259a9a604bca30c1e38727d1aecebd098fc5a31eb3396",
+          "bytes": 518784,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-round-yard-gather-table.glb",
+          "sha256": "16c855f6867b831626b94a58d2e6d6d1f78fdc487dd59b012fb1f51a83317512",
+          "bytes": 47972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-open-yard-tool-nook.glb",
+          "sha256": "3cd6584ee7a37a456cda4bb707c341089a6b648e2c87f66c17bbfa3d85b313ee",
+          "bytes": 407340,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-hillside-shared-family-parcels.glb",
+          "sha256": "0a4fedcaebdc7f4972d30dbaf55062351a57412ef421e1c7a64d30b900c2d338",
+          "bytes": 6636812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-shore-path-work-and-meeting.glb",
+          "sha256": "fd87dab9ed2c3f0632df4b17bd3b6414e926629c9346d3e1186dcffbec723aad",
+          "bytes": 4630272,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "320-morning-court-hotel-part01",
+      "file": "packs/320-morning-court-hotel-part01.zip",
+      "source": "320-morning-court-hotel-part01.zip",
+      "description": "Cape city boutique hotel exterior, courtyard and public lobby art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8889940,
+      "sha256": "892124cf3ef4f81e76c3284b0a6ece92e2368af310d955c8541aefaa2cf37c91",
+      "files": 38,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/06-reception-welcome-counter.glb",
+          "sha256": "e224f40fff2e454ec66d864f3d337d736b3164411f495aaf329685fef4a388b4",
+          "bytes": 996920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-fynbos-inspired-terracotta-planter.glb",
+          "sha256": "c196c098451857120b12ef5eceeeaec57c436da4d7203a9d8c2e8677d5d1dcac",
+          "bytes": 906312,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-morning-court-hotel-street-assembly.glb",
+          "sha256": "042a3a6dd73d84a5faccbb95059a6d7fbd02d1c0a63728149f78146797959cb6",
+          "bytes": 3179448,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-morning-court-public-lobby-court-cutaway.glb",
+          "sha256": "f3f76a3d4d6d3ded6711f4b36246b5ea3a6431586449ab871f2b0602aa215e85",
+          "bytes": 9737924,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "320-morning-court-hotel-part02",
+      "file": "packs/320-morning-court-hotel-part02.zip",
+      "source": "320-morning-court-hotel-part02.zip",
+      "description": "Cape city boutique hotel exterior, courtyard and public lobby art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 1269928,
+      "sha256": "a0d7c1efb1afde6455c2b3899fec347c01fbae24034bfe58d109e4ae567cb075",
+      "files": 60,
+      "glbCount": 12,
+      "glbs": [
+        {
+          "member": "models/01-stone-fanlight-entry.glb",
+          "sha256": "b9fdf76a0dcfe3e44c7b50dc1ba6b3b2313c911d89e649372eba68072edc0293",
+          "bytes": 91872,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-moulded-heritage-sash-bay.glb",
+          "sha256": "1d121d5f8795384adf91dfd9ea3dfa80234eeb40709df850dccdca235b99cb31",
+          "bytes": 26172,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-layered-stone-cornice-module.glb",
+          "sha256": "74ea68d1cbb2f61ba5a6e36c5052913534162317dee8f5bad0ad42624ab28515",
+          "bytes": 6368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-original-boutique-fascia.glb",
+          "sha256": "8aa15b248e8c522db98fb197d2c750972f557df3b6a2d48114a0436057407f72",
+          "bytes": 220332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-brass-lantern-wall-decoration.glb",
+          "sha256": "64116e3e4df120c6add82eab2efadcabe89f3a71031feaa432e3fbd0c117aff4",
+          "bytes": 50512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-blue-green-upholstered-lobby-settee.glb",
+          "sha256": "e90b37866505889eae51475d256a771c47ed4bfba58d7ae190489ba3125ddd9a",
+          "bytes": 499008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-local-guide-low-table.glb",
+          "sha256": "60375598982ab050602ba4a7abc1941fa8bc4fc66449f8f4648d4971d47896f9",
+          "bytes": 77504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-courtyard-coffee-table-and-chairs.glb",
+          "sha256": "4bacbbdb6c332e218b476e89d86c16a134b155e9ec5dfa0b6743893ca2f235ea",
+          "bytes": 182196,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-cafe-counter-service-visual.glb",
+          "sha256": "dea32adc1d27953b9ec66abc3cd56cdcafeb6062ba0c3956e43c7c072fecb718",
+          "bytes": 250604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-travel-luggage-and-cart.glb",
+          "sha256": "5054fd9106eeafa834f8ca652b0dfba1890a7cd5a7fe7cd175c51089d3658082",
+          "bytes": 125120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-timber-courtyard-pergola.glb",
+          "sha256": "40bbb3e1c86a2e2cdbb7de761235522a621ed1a71328f680dcaf95c08eda7e3c",
+          "bytes": 37060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-public-cafe-wayfinding.glb",
+          "sha256": "ae1ce81c9b47361e09d56668efde0e88c903970262e17a08cf2ed5877146a47b",
+          "bytes": 213684,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "321-highveld-exchange-part01",
+      "file": "packs/321-highveld-exchange-part01.zip",
+      "source": "321-highveld-exchange-part01.zip",
+      "description": "Johannesburg business hotel exterior, reception and caf\u00e9 arrival art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8530786,
+      "sha256": "e5b2dbf1b95167a12737858e494cceb47cf610d89f90b16e9fc254dc3dacdca1",
+      "files": 29,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "models/17-exchange-hotel-exterior-study.glb",
+          "sha256": "07b23fd6f605f25e04a409b04a06c2f15eb79d720298ca4a6626ff577e7c757a",
+          "bytes": 9621868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-exchange-hotel-lobby-cutaway.glb",
+          "sha256": "8773d110e0661caebd83df6193f54c50c9b33ecb2df12bdbe5b54b8f18bb11ff",
+          "bytes": 6846168,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "321-highveld-exchange-part02",
+      "file": "packs/321-highveld-exchange-part02.zip",
+      "source": "321-highveld-exchange-part02.zip",
+      "description": "Johannesburg business hotel exterior, reception and caf\u00e9 arrival art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3503432,
+      "sha256": "152e8229f620f9a734dd7f85d0eb1e2b2699b7193d2779dabac74cae6e9d7ebc",
+      "files": 80,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-upper-facebrick-window-bay.glb",
+          "sha256": "584749aee8c206914a435092542218e8aeebdbd4d9820ed099d9c5e12080b725",
+          "bytes": 126884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-upper-stone-window-bay.glb",
+          "sha256": "c46942bbc91e4ca58deb394e0c261ebb7231b5bd11a85a9feeea90bd597dadfd",
+          "bytes": 57772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-open-public-portal.glb",
+          "sha256": "8de15e461f466ea38da2861111ebc0776cb348509a3d106e5f565b35a725e3a5",
+          "bytes": 81868,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-public-arrival-canopy.glb",
+          "sha256": "f6dd8ce01b036b09a9c1e675d7a3b5cc85e67697ed26cc0188001259fa010a89",
+          "bytes": 482416,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-stepped-crown-and-hotel-sign.glb",
+          "sha256": "481bcb0b3af8956ac6ebe4322a16584dfd010c612a15f0dde27576e5427ae855",
+          "bytes": 149152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-planter-with-indigenous-grasses.glb",
+          "sha256": "a99145fa33385b156a92e48101e079973c4dcb9c38c136623106c084a918c4aa",
+          "bytes": 1141468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-original-directory-totem.glb",
+          "sha256": "47c927e1824e30e9dd8720e4ccf1c05098c33d473bfce250639f6fa5da3a77c1",
+          "bytes": 375984,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-reception-with-lowered-surface.glb",
+          "sha256": "4fd5b3927d1a2a6c406575b931138309bf3c00a71ad5d54c534ac7200f927dcd",
+          "bytes": 1055432,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-upholstered-business-lounge-sofa.glb",
+          "sha256": "b7fa03e0943fdaf2b93a4487aee29a3b3bd618da8971cb7f1fe6d30dd3e35bed",
+          "bytes": 362572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-reading-lounge-chair.glb",
+          "sha256": "44cba6d8220eb7c93166fada53a8da89afc4c8977db29f9cda3aa006e3166965",
+          "bytes": 148572,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-side-coffee-table.glb",
+          "sha256": "5734ad0a0c6d3d8c2aa83c273755e8dce1f6e78df3e3a3507d7bd1276142d854",
+          "bytes": 15756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-furnished-lounge-island.glb",
+          "sha256": "dba48541a13c4fddee4b95ee36fbec78d5f0aea6fe5920472ecf296dc56c979f",
+          "bytes": 690052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-station-coffee-public-counter.glb",
+          "sha256": "da12198780adddf34de9af1360e05df1e3ff1fecbfd8b4acb24ff674ece35883",
+          "bytes": 588156,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-cafe-round-table-and-stools.glb",
+          "sha256": "598076d76a5396cd5c1c0a48c55ddded6ed588c03e35fcf6eabbae1e26dd4821",
+          "bytes": 93300,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-communal-work-table.glb",
+          "sha256": "9718fe5c5309743bca90644c37a05fefaff111e0b521515ef202b62df01024ca",
+          "bytes": 654904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-luggage-cart-with-bags.glb",
+          "sha256": "28b69e9c259888fba30dc6911b9eb81d4ba4316df5b12f583729a219ea1b9c77",
+          "bytes": 490152,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "322-tideglass-durban-part01",
+      "file": "packs/322-tideglass-durban-part01.zip",
+      "source": "322-tideglass-durban-part01.zip",
+      "description": "Durban coastal guesthouse, shaded entrance and ordinary public hospitality art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8818575,
+      "sha256": "1261ea311f9d8693e1ff31c1337f36860af6fa31727c5a0b707abdc9f541d00d",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/16-guest-room-cutaway.glb",
+          "sha256": "b519a0350e8fe080019cbb6fc7970cc6b0cbee376f8d5e7673f8e86a49329e65",
+          "bytes": 2038016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-hospitality-patio-court.glb",
+          "sha256": "31d73ad545337669f34271c5fab61fdf9b8eb2db67653b530a4ccfeb5a91b8e4",
+          "bytes": 6245896,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/19-tideglass-guesthouse-arrival-study.glb",
+          "sha256": "dd11da775191c49bcf8b5f81c10797512dbaac77715016ce1134635a1e822c95",
+          "bytes": 8288096,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "322-tideglass-durban-part02",
+      "file": "packs/322-tideglass-durban-part02.zip",
+      "source": "322-tideglass-durban-part02.zip",
+      "description": "Durban coastal guesthouse, shaded entrance and ordinary public hospitality art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5131982,
+      "sha256": "8a4eb35629a048646e7d567a97575c6147ac61f3d9a53b96b499da700a0a926b",
+      "files": 80,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-tideglass-two-storey-guesthouse-shell.glb",
+          "sha256": "480ae02058a2db49fdcc7152cf7e7f78ddb58bd39cfb140cd2787508dfe55d46",
+          "bytes": 2008200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-striped-covered-arrival.glb",
+          "sha256": "d38162ae9fc963506b3823b22959b90e8462c24c7641f455cd78e3f43aa1e961",
+          "bytes": 101408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-coastal-open-breeze-screen.glb",
+          "sha256": "c79b9f3064eb3d09a95ef0257aa94cb31a0562c27f6dd825a4fd2a15d2b2ed5f",
+          "bytes": 103796,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-balcony-rail-and-ledge.glb",
+          "sha256": "14dad7248c8dc6e3006bdf2fbbbad6c889541b1f1a2086957aabd24a292f83c1",
+          "bytes": 142368,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-tideglass-name-plaque.glb",
+          "sha256": "e4d94500170684857113031f445c0cdf1d17fa676056a27c744160557e6b9642",
+          "bytes": 140788,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-potted-coastal-palm.glb",
+          "sha256": "c4836d41b7d3ab67ebe48d3745d50a62ecf87fb73886c5567973d0bcc2882802",
+          "bytes": 1486832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-subtropical-flower-planter.glb",
+          "sha256": "b4c4422d235ca8153791f595829122f889481d1c538f9c4bb49cb7b5ec825391",
+          "bytes": 1283092,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-woven-patio-table-and-chairs.glb",
+          "sha256": "e35da1974b0a39ead780517f72dc5bf4ee24786a28455c0f850049fd25a72720",
+          "bytes": 192152,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-guest-lobby-reception-desk.glb",
+          "sha256": "8270159bfe28078c68ea03057a9eb31aca74855a814998342229c6b78df1e2b2",
+          "bytes": 858192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-woven-back-waiting-bench.glb",
+          "sha256": "29380795bc38da2a82837f977799709f506b00482a95a7b2b1822d37712117d4",
+          "bytes": 362048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-family-queen-bed-linen.glb",
+          "sha256": "909d0bac5355ea76d00e97434edbed90f8e8fe153fbc18f8892a0591aadf0d46",
+          "bytes": 617272,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-family-single-bed-linen.glb",
+          "sha256": "261b7b5acde17c591d064b8d54487305ec0bd780a8650143b8744d153ddb8d7b",
+          "bytes": 439320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-wood-nightstand-and-lamp.glb",
+          "sha256": "921fb5ab5fc7baa8682e8bdb8b54a8f844c2bcca06a3251b4be80159e7354cb6",
+          "bytes": 118036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-self-catering-tea-console.glb",
+          "sha256": "faec1dc8b9f63f3587bc11bf7898de5f4c401e39b91ea9ae810d187d1dd6f230",
+          "bytes": 235476,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-luggage-folding-rack.glb",
+          "sha256": "e8394cb329915a692ce3cf194c1b4d49c2ae98147259f3418193fb0118116f11",
+          "bytes": 13084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-public-reception-cutaway.glb",
+          "sha256": "d761226737cc7d1333a4ea3e9f36d195cafde64a9c01c09c29e16923063373e4",
+          "bytes": 1856768,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "323-vlei-veld-guest-court",
+      "file": "packs/323-vlei-veld-guest-court.zip",
+      "source": "323-vlei-veld-guest-court.zip",
+      "description": "Regional affordable guest accommodation, visitor arrival and courtyard art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4507215,
+      "sha256": "d4ef618d44223719e26e0e57614f629b1422f432dcbeba1c0b759aa45ef727da",
+      "files": 104,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-sandstone-guest-cottage.glb",
+          "sha256": "44da26b65ac1da3fffa3b854eae0fd48fe45b1170384b631b6f3cb8f9edc2cdf",
+          "bytes": 595488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-single-guest-room-cutaway.glb",
+          "sha256": "43ba103932dfbe2590784642455556df5f8f2bf60822660b2b4261400a5bbe4a",
+          "bytes": 577024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-family-guest-veranda.glb",
+          "sha256": "56d835e3b316cce2c92fd7fa7e3e36a88d4f1bfc903f503f660e6f1a150424eb",
+          "bytes": 607132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-family-room-cutaway.glb",
+          "sha256": "e770b277593bdb2fd9c3dd37e421c2c692b022521a043c64306ecfb2221612ff",
+          "bytes": 787768,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-guest-welcome-tea-pavilion.glb",
+          "sha256": "dc2cf392049046a647a79dd674736a6b28363b92d47142ff42c78c2b25a1b010",
+          "bytes": 329112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-breakfast-reception-cutaway.glb",
+          "sha256": "c79f282d9e0cc1cd13f515b5efd82ec90006e9fc5a3be6904289e4d2fa931bee",
+          "bytes": 501600,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-sandstone-shade-pergola.glb",
+          "sha256": "616697f19d0cd8c9f77b7569385cce1ae053c9f45c2c48738bbe5bd50ee35501",
+          "bytes": 348988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-farmhouse-tea-counter.glb",
+          "sha256": "b0e43228b4fbae35487e7f66532d95da27758dadd4185da731d99616499ddb0e",
+          "bytes": 131056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-quilted-guest-bed.glb",
+          "sha256": "3aeba94053ae37ac6b0e8e2734aa06a1429d576449446af263af7fbe10e55026",
+          "bytes": 221388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-guest-luggage-rack.glb",
+          "sha256": "9a337b7dca91da720a92cac8b8da6cad71a7db0b4cd9a1e2897c0fca8b461769",
+          "bytes": 14484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-guestroom-nightstand-and-lamp.glb",
+          "sha256": "9ea76a34b42601410155d46b7c12f6c51fc9b373f828cbe4e1c6e90fb3c63436",
+          "bytes": 83700,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-veranda-slat-bench.glb",
+          "sha256": "4349e24171f8eb31b61ec6e4d81073d5738e7e63f7de095372798827a4394783",
+          "bytes": 255332,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-sandstone-planter.glb",
+          "sha256": "677c3a2fc54c4dc692c79933d6d9f3d721aec549f657010321842b0717252222",
+          "bytes": 113728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-roadside-guest-welcome-sign.glb",
+          "sha256": "e4f93e5e93c0834704f344f5deee1092f5ee9851f2da176a7c490fddacb401f9",
+          "bytes": 240388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-guest-coat-and-luggage-station.glb",
+          "sha256": "93d0ddb099b9a1f4b71e568d17957f094eb3dc994ecd9002b1c2909d69c807bd",
+          "bytes": 83284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-sandstone-path-shoulder.glb",
+          "sha256": "b39f8a82729b0928d5a348c1fcbea1eabe6a9914193343072ace55f7131b7bf1",
+          "bytes": 29976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-vlei-veld-guest-court-arrival.glb",
+          "sha256": "73e62d4a5f01239881bfb956199ee5d9577ac5d19c278d3ced5bcb344ab0286a",
+          "bytes": 2574892,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-vlei-veld-guest-court-cutaway.glb",
+          "sha256": "0a33eb095f3fc620f6531e742a934759a99049ebaf8628ca7507c4d8ed50a453",
+          "bytes": 2583564,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "324-city-deck-parking",
+      "file": "packs/324-city-deck-parking.zip",
+      "source": "324-city-deck-parking.zip",
+      "description": "Original public parking architecture, modular vehicle bays and pedestrian arrival visual studies",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7224979,
+      "sha256": "fd43ddb044c4e8b11ecd5318aa44bbd0068a65da990c107073e5e26a479c6842",
+      "files": 103,
+      "glbCount": 18,
+      "glbs": [
+        {
+          "member": "models/01-concrete-column-with-colour-band.glb",
+          "sha256": "7d675a36ff4c753e0fd513e13e53b4cddcf770fffd4123ee3d3bb598f63860b3",
+          "bytes": 110420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-deck-slab-module.glb",
+          "sha256": "280f5e0374a864398900dad5f269bfb76ac756b7f784c65667c5be70e8129429",
+          "bytes": 40456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-terracotta-ventilation-screen.glb",
+          "sha256": "84c54960638ac6310a3eda2d67bb158d7434e6373be8c689e66c2dacd531a931",
+          "bytes": 463396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-teal-folded-screen-panel.glb",
+          "sha256": "91cde932278d8cb3f4e05130927257a399b9dabe5be6294d897b1694e9f6a986",
+          "bytes": 463344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-exterior-glazed-landing-tower.glb",
+          "sha256": "3a99d553ede00d9dcee4a46430943b635eee030c3bef06cb6cbc9de6a6413a0d",
+          "bytes": 97384,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-public-open-portal.glb",
+          "sha256": "fdd6af921f3db8fff1471be642b2b14031db6adad022d20c9cb3660063f6f73c",
+          "bytes": 111640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-scenic-stepped-connector.glb",
+          "sha256": "74db592960b653c4576a3e6ffea3b47b04a3ef978cfaa5f1a06cef434f3dad43",
+          "bytes": 318324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-shallow-scenic-grade-transition.glb",
+          "sha256": "45ff02bd5132b93effd2d8ff5f5f8e5335178ddd87acab1ad375f6fdf9393b09",
+          "bytes": 21816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-ground-painted-standard-bay.glb",
+          "sha256": "b33dee3832c4db85c3967898ef9fd8d0e138989b0f63bdbf202f5ecbfcec0a21",
+          "bytes": 41824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-ground-painted-visitor-bay.glb",
+          "sha256": "e0d43178ac901ef2392b890b58ac84b99dfb7abda5f4bc5b4371bd2649b25651",
+          "bytes": 58220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-landscaped-street-planter.glb",
+          "sha256": "5252a2f4ef30799e9749e375d388fbd964ce2936dcdb7aa8472c651098c3c409",
+          "bytes": 105756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-public-street-bench.glb",
+          "sha256": "c84df11b0018a94a24ffef6d24c697093cd4ee18dea9d157d8ae4ba3d86cf02b",
+          "bytes": 427624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-original-public-wayfinding.glb",
+          "sha256": "fb834edb0238e75cedff9124550f445a27f99d988751a365ca12ae9730da535c",
+          "bytes": 287688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-public-walk-paving-module.glb",
+          "sha256": "6dabea6892979f5844a55e756b4e880ba3a1d68d227314e2f9de81513259e146",
+          "bytes": 58140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-cafe-frontage-module.glb",
+          "sha256": "2f4d2d3d2439c68faaed1cfe2c378f8b77bc1fe6b2c5e28213ba9a889e737f9d",
+          "bytes": 750792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-public-canopy-module.glb",
+          "sha256": "9d72f676d24ad467dcb4e34d7a800317087b91a379fa8ec0d55a2cb9a533e405",
+          "bytes": 427644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-city-deck-three-level-street-exterior.glb",
+          "sha256": "b004952e19cbc1cf13bc38fe93d92dfc73b72dd241f91d6ecfb909276d85e63b",
+          "bytes": 8042900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/18-street-court-public-arrival-study.glb",
+          "sha256": "bd3b7644e128b8e21ddd40654522d1c7f348d0087434c77e5c04544358a91495",
+          "bytes": 4961400,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "325-travel-stops",
+      "file": "packs/325-travel-stops.zip",
+      "source": "325-travel-stops.zip",
+      "description": "Regional roadside travel stop, convenience food and public forecourt visual art",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8982744,
+      "sha256": "1cd61884810d0eea82b60c71ebde15f250e2282e9b262258610e6124c617020d",
+      "files": 82,
+      "glbCount": 17,
+      "glbs": [
+        {
+          "member": "models/01-slow-stoep-convenience-cafe.glb",
+          "sha256": "81c3a77518d1a7885226ed711b870cbeea6f7426b1247b768ed6a9fa7b1823bf",
+          "bytes": 3715408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-rainfern-timber-road-cafe.glb",
+          "sha256": "6982e2bc2e674e15f52bb7efcf06b3795fd4bced9439f29a6b71e5d0ccd9b504",
+          "bytes": 3702268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-highveld-public-shade-canopy.glb",
+          "sha256": "7ca267c63498d633200506390e143a89e10dc11905b675fd7bc10dff835aa837",
+          "bytes": 209596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-timber-shade-porch.glb",
+          "sha256": "aa2abeecad1551f3f97363661e0436a6a466a81a90a89f4ce997ced174265ea7",
+          "bytes": 189752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-takeaway-cafe-counter.glb",
+          "sha256": "fdc8b3ebb9113be52d16bac2f811c532358095d1cf9f862f6b65861a32ce9581",
+          "bytes": 318800,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-packed-roadshop-shelf.glb",
+          "sha256": "bfcd6d44df70dad81fa714d6379f94ca595e4ced667389421b6c587d9532de8a",
+          "bytes": 949644,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-cold-drink-display-scenery.glb",
+          "sha256": "36dd62a8aeaa4dcc22b81bc59f24061021e3242fd6e5fc808db906f4db41979e",
+          "bytes": 1127676,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-tiered-local-snack-display.glb",
+          "sha256": "c174eee2a629fa8e95eb218a8e3eded8bece36e579685eb347ccfc172b157cb4",
+          "bytes": 898096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-picnic-table-set.glb",
+          "sha256": "2f0a5a014d0573fee43e27b645a4938cf651ff2189e77a317ba32f59824cd1c3",
+          "bytes": 332060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-wayfinding-welcome-sign.glb",
+          "sha256": "a048c6f3ab2b0d375cd67cd5c82a5bf7ded5a9214d66f08b68ee132b9a7fb661",
+          "bytes": 201744,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-public-planter.glb",
+          "sha256": "0da404a53ef7f4972c24bf6f2c83f61e1bad7874c07ccfec5158b433767805d7",
+          "bytes": 143952,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-paired-waste-stations.glb",
+          "sha256": "6b5d045d954388785be58bd8233858d1e7f82f91eb868cee25c0738f1d405e9e",
+          "bytes": 217456,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-short-bollard-group.glb",
+          "sha256": "6cf75a4c4486948aa5bf63d352e6b1c50544361650981d02340ba9016c170f2e",
+          "bytes": 32232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-public-rest-information-board.glb",
+          "sha256": "0f4e7df94880a4b9a097ef8c5dc73f893637e486ab03537bd1269eb1117d15a4",
+          "bytes": 127428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-two-painted-parking-bays.glb",
+          "sha256": "2792df28d7f03c8ed64475751a75fa6011aceec45e0f369df9ce84926d1daed2",
+          "bytes": 11592,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-slow-stoep-roadside-hero.glb",
+          "sha256": "493fa0b0ebf708a1d0c51d7ef7e0ba6140400d1f2662096293d8405b36defed6",
+          "bytes": 5746632,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/17-rainfern-cafe-open-roof-hero.glb",
+          "sha256": "72ef2a1a1e4c0eab897f29c40261c12bf227038e6fdfa6199ea98b5de3dc78d2",
+          "bytes": 5559492,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 9331,
+  "glbTotal": 9542,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
