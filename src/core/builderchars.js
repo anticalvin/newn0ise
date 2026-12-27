@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { createHuman, DEFAULT } from '../human.js';
 import { alive, SOAK } from './alive.js';
+import { cloneMaterial } from '../matclone.js';
 import { MZANZI_PRESETS } from '../../ui/mzanzi-presets.js';
 import { gameProfile, read, CUSTOM } from '../../ui/mzanzi-state.js';
 import { prepareTemplate, instantiate } from './rigimport.js';
@@ -67,13 +68,14 @@ export class BuilderChars {
     // Skeleton.clone() shares the boneInverses ARRAY with its source, and the builder rewrites that array in place (calculateInverses) for the next look: every earlier template silently took the newest look's
     // inverse binds, so shorter figures were skinned against a taller rest pose (the skin shrank under rigid eyes, which then floated above the head). Give each baked skeleton its own copies.
     root.traverse(m => { if (m.isSkinnedMesh && m.skeleton) m.skeleton.boneInverses = m.skeleton.boneInverses.map(x => x.clone()); });
-    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = name.startsWith('npc') && ball(m) || m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => x.clone()) : m.material.clone(); m.frustumCulled = false; m.castShadow = casts(m); } });
+    root.traverse(m => { if (m.isMesh || m.isSkinnedMesh) { m.geometry = name.startsWith('npc') && ball(m) || m.geometry.clone(); m.material = Array.isArray(m.material) ? m.material.map(x => cloneMaterial(THREE, x)) : cloneMaterial(THREE, m.material); m.frustumCulled = false; m.castShadow = casts(m); } });
     return root;
   }
   /* one builder, one body at a time: two looks built at once overwrite each other, and you come out wearing a stranger */
   makeTemplate(look, name) { const job = (this.queue || Promise.resolve()).then(() => this.makeNow(look, name)); this.queue = job.catch(() => {}); return job; }
   async makeNow(look, name) {
     const h = this.h, t0 = performance.now(); h.load(look); await h.apply(); await h.outfit(); for (let i = 0; missing(h.root, look).length; i++) { if (i > 2) { if (!name.startsWith('npc')) break; throw new Error('these clothes did not load: ' + missing(h.root, look).join(', ')); } await new Promise(r => setTimeout(r, 700 * (i + 1))); await h.outfit(); } await h.groom?.()?.settled(true);   /* hair that is grown, not loaded, comes last: without waiting, a body was copied bald, or in the hair of whoever was made before */ const v = h.validate(); if (!v.ok) throw new Error('look failed the rig check: ' + v.errs[0]);
+    if (!name.startsWith('npc')) await h.skinLayers?.bake().catch(() => {});   /* your own skin is finished before it is copied: tone, tattoos and scars are in the map, the rest is drawn by the shader */
     h.pose('Relaxed'); h.root.updateMatrixWorld(true); const root = this.bake(look, name); await dressed(root); const T = await prepareTemplate({ root, gltf: null, warnings: [], name }, { height: (look.stature || 171) / 100, solve: false });
     if (!T.rigged) throw new Error('builder skeleton did not map to the humanoid roles (' + (T.warnings[0] || T.how) + ')'); T.look = look; this.stats.buildMs.push(Math.round(performance.now() - t0)); return T;
   }
@@ -91,7 +93,7 @@ export class BuilderChars {
   attach(actor, T, user = false, over = false) {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
-    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
+    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => cloneMaterial(THREE, x)) : cloneMaterial(THREE, n.material); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }

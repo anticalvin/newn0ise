@@ -1,0 +1,137 @@
+{
+  "stopSamples": {
+    "adjacent": {
+      "allowedContact": true,
+      "modal": 1,
+      "asked": true
+    },
+    "wall": {
+      "allowedContact": false,
+      "modal": 1,
+      "asked": true
+    },
+    "wrongFloor": {
+      "allowedContact": false,
+      "modal": 1,
+      "asked": true
+    },
+    "down": {
+      "allowedContact": true,
+      "modal": 0,
+      "asked": false
+    }
+  },
+  "rows": [
+    {
+      "hz": 20,
+      "reachableRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 11.01,
+        "seatDistance": 8.56,
+        "seconds": 8.55
+      },
+      "removedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": 8.56,
+        "seconds": 8.55
+      },
+      "interruptedEscort": {
+        "ends": [
+          "interrupted"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": null,
+        "seconds": 1.05
+      }
+    },
+    {
+      "hz": 60,
+      "reachableRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 11.01,
+        "seatDistance": 8.56,
+        "seconds": 8.53
+      },
+      "removedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": 8.56,
+        "seconds": 8.53
+      },
+      "interruptedEscort": {
+        "ends": [
+          "interrupted"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": null,
+        "seconds": 1.02
+      }
+    },
+    {
+      "hz": 120,
+      "reachableRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedRecovery": {
+        "cashTaken": 600,
+        "completed": true,
+        "sawFarewell": true
+      },
+      "blockedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 11.01,
+        "seatDistance": 8.56,
+        "seconds": 8.53
+      },
+      "removedEscort": {
+        "ends": [
+          "book"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": 8.56,
+        "seconds": 8.53
+      },
+      "interruptedEscort": {
+        "ends": [
+          "interrupted"
+        ],
+        "displayedSnap": 0,
+        "seatDistance": null,
+        "seconds": 1.01
+      }
+    }
+  ]
+}

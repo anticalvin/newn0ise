@@ -77,6 +77,7 @@ export class DataProvider {
 
 const KEY = 'n0ise.world.save.v1';
 export const Storage = {
+  entry(value) { return { key: KEY, value }; },
   load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } },
   save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } },
   clear() { try { localStorage.removeItem(KEY); } catch {} },

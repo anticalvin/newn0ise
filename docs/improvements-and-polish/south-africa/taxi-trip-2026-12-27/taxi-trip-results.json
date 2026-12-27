@@ -1,0 +1,148 @@
+{
+  "scope": "Actual Rides and Trip methods, source-extracted GeoWorld passenger branch/save method and Daily.spend with deterministic fixture world and route",
+  "arrivals": [
+    {
+      "hz": 20,
+      "boarding": {
+        "x": 0,
+        "z": 0,
+        "carX": 1.2000000000000002,
+        "carZ": -2.2,
+        "class": "taxi",
+        "driving": true
+      },
+      "during": {
+        "x": 1000,
+        "z": 80,
+        "y": 0,
+        "yaw": 1,
+        "hue": 0.3,
+        "driving": false
+      },
+      "immediate": {
+        "x": 1000,
+        "z": 80,
+        "carX": 1000,
+        "carZ": 80,
+        "class": "coupe",
+        "driving": false
+      },
+      "finishSave": {
+        "lat": -4.800000000000001,
+        "lon": 197.22892788951788
+      },
+      "nextSave": {
+        "lat": 80,
+        "lon": 1000
+      },
+      "paid": 20
+    },
+    {
+      "hz": 60,
+      "boarding": {
+        "x": 0,
+        "z": 0,
+        "carX": 1.2000000000000002,
+        "carZ": -2.2,
+        "class": "taxi",
+        "driving": true
+      },
+      "during": {
+        "x": 1000,
+        "z": 80,
+        "y": 0,
+        "yaw": 1,
+        "hue": 0.3,
+        "driving": false
+      },
+      "immediate": {
+        "x": 1000,
+        "z": 80,
+        "carX": 1000,
+        "carZ": 80,
+        "class": "coupe",
+        "driving": false
+      },
+      "finishSave": {
+        "lat": -4.800000000000001,
+        "lon": 197.21497842036
+      },
+      "nextSave": {
+        "lat": 80,
+        "lon": 1000
+      },
+      "paid": 20
+    },
+    {
+      "hz": 120,
+      "boarding": {
+        "x": 0,
+        "z": 0,
+        "carX": 1.2000000000000002,
+        "carZ": -2.2,
+        "class": "taxi",
+        "driving": true
+      },
+      "during": {
+        "x": 1000,
+        "z": 80,
+        "y": 0,
+        "yaw": 1,
+        "hue": 0.3,
+        "driving": false
+      },
+      "immediate": {
+        "x": 1000,
+        "z": 80,
+        "carX": 1000,
+        "carZ": 80,
+        "class": "coupe",
+        "driving": false
+      },
+      "finishSave": {
+        "lat": -4.800000000000001,
+        "lon": 197.21148839767537
+      },
+      "nextSave": {
+        "lat": 80,
+        "lon": 1000
+      },
+      "paid": 20
+    }
+  ],
+  "pendingCancel": {
+    "cancel": true,
+    "shortCash": false,
+    "credit": 80,
+    "charged": 20,
+    "on": true,
+    "driving": true,
+    "class": "taxi",
+    "notes": []
+  },
+  "fundsChanged": {
+    "cancel": false,
+    "shortCash": true,
+    "credit": 5,
+    "charged": 0,
+    "on": true,
+    "driving": true,
+    "class": "taxi",
+    "notes": [
+      "Not enough money"
+    ]
+  },
+  "skipAfterCancel": {
+    "cancelled": true,
+    "lateGoto": [
+      {
+        "cmd": "world.goto",
+        "lat": 0,
+        "lon": 200
+      }
+    ],
+    "clock": 9.005050505050505,
+    "claimedRide": "ride",
+    "credit": 80
+  }
+}

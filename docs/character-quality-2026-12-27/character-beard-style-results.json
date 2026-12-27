@@ -1,0 +1,91 @@
+{
+  "scope": "real UI callback isolated with mocked groom/skin calls; actual density samples; not a rendered texture test",
+  "examples": [
+    {
+      "label": "full → none",
+      "style": "none",
+      "calls": [
+        [
+          "groom",
+          true
+        ],
+        [
+          "save"
+        ],
+        [
+          "render"
+        ]
+      ],
+      "skinInvalidations": 0
+    },
+    {
+      "label": "none → short",
+      "style": "b:short",
+      "calls": [
+        [
+          "groom",
+          true
+        ],
+        [
+          "save"
+        ],
+        [
+          "render"
+        ]
+      ],
+      "skinInvalidations": 0
+    },
+    {
+      "label": "short color",
+      "style": "b:short",
+      "calls": [
+        [
+          "groom",
+          true
+        ],
+        [
+          "skin",
+          100
+        ],
+        [
+          "save"
+        ]
+      ],
+      "skinInvalidations": 1
+    },
+    {
+      "label": "short → none",
+      "style": "none",
+      "calls": [
+        [
+          "groom",
+          true
+        ],
+        [
+          "save"
+        ],
+        [
+          "render"
+        ]
+      ],
+      "skinInvalidations": 0
+    }
+  ],
+  "maskSamples": {
+    "stubble": {
+      "positive": 4344,
+      "total": 6440,
+      "max": 1
+    },
+    "short": {
+      "positive": 4341,
+      "total": 6440,
+      "max": 1
+    },
+    "full": {
+      "positive": 4344,
+      "total": 6440,
+      "max": 1
+    }
+  }
+}
