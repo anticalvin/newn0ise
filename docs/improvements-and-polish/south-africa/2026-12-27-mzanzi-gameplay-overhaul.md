@@ -56,6 +56,7 @@ Each release is intentionally a **big improvement to an entire experience**, int
 - Temporary vehicle ownership and cargo framework: picked up legitimate item can be loaded into eligible nearby car, then driven to apartment/resale. Bag capacity visible and tuned for pacing; drop and recover; no phantom inventory.
 - Shift/taxi/courier job board: real route or passenger, tangible result, visible payment, bank, property prospect. Starter jobs do not require owning a vehicle. Bicycle can be a useful first transport, with controller/keyboard parity.
 - 10-minute proof (Cape start, then Jozi and Durban seeded): earn a small wage → buy food → eat indoors → deposit part of wage → load home/trade-in possession into car → visit named branch → choose sell or keep → return home → save/reload. Verify exact ledger and all item/vehicle IDs, plus HUD at 390×844, 844×390, 1280×720, desktop. No fabricated completion for unavailable locations.
+- **Cape pilot with a visible next-day payoff:** after urgent foundations, collect or purchase one unique reclaimed display piece through a fictional Cash Confusers branch, stow it in the exact assigned car, save/reopen, deliver to an original late-opening social venue using the Wave 50 art, receive one receipt and see that exact piece on display next day. A distinct short taxi shift brings a recurring passenger to the event. Solo first, private friend later. Empty substitute vehicle does not complete; cancel retains valid ownership/location without payout. This is one authored original story chain, not a duplicate mission system. Context references: [Cape Town public taxi information](https://www.capetown.gov.za/family-and-home/transport-and-vehicles/public-transport-services/taxis/) and [First Thursdays public culture programme](https://www.first-thursdays.co.za/about).
 
 ### Jump B — "The city remembers and the action feels directed"
 
@@ -118,10 +119,11 @@ Implement these as reuse recipes for the shared contracts rather than individual
 | Roleplay tools | emote wheel, role/career tag, consent settings, private crews, player place visits, optional role channels, friends-only locality, communication preferences, reporting, spectator if safe | D |
 | Creator | choose validated template, select map place and bounded region, define actor/object roles, preview, test, undo, publish version, archive; no arbitrary scripts | D |
 
-## 3a. Four freshly reproduced source-level failures (jump gates)
+## 3a. Five freshly reproduced source-level failures (jump gates)
 
 - On both main and reviewed #567, adapter-level Square/X and trigger held across opening Pause then released while blocked remain latched in old action flags. Downstream guards may prevent in-world effects; confirm the complete browser flow. Release previous owner holds on every transition and require neutral before the new owner accepts input.
 - #567 spatial focus can select an input/slider, but confirm indexes only buttons, activating an unrelated first button in the mock. Confirmation must target the exact focused eligible element, with no default fallback.
+- #567 neutral-stick digital wheel navigation with real Wheel methods jumps back to Weapons on first D-pad Right; main reaches Torch and equips it after three Right presses. Preserve R1 page toggle, digital reachability and separate variant control, then prove actual equip result.
 - Life.event stores one scalar; two synthetic same-frame updates reach mood but only the last reaches the quest consumer. Use an ordered event journal with per-consumer acknowledgement, stable IDs and explicit migration compatibility.
 - Ambient Happens/Incidents eligibility can both admit activity despite the other active and a foreground courier. The source-only probe confirms competing gates, not a recorded actual spawn. Enforce declared compatible resource claims and priority; release them on results or cancellation.
 
