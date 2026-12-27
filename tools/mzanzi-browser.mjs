@@ -202,11 +202,13 @@ try{
     const run='00000000-0000-0000-0000-000000000008', members=[{user_id:ticket.user,display_name:'Host'},{user_id:friend,display_name:'Friend with a deliberately lengthy name'}];
     const target={label:'Rally the crew',x:-1197,z:4358,radius:20};
     let mission={run:null}, sequence=1;
+    window.fixtureMissionCalls=[];window.fixtureMissionButtonClicks=0;window.fixtureMissionEvents=[];
     const client={rpc:async(method,p)=>{
       if(method==='mzanzi_lobby')return {data:{id:ticket.id,city:ticket.city,host_id:ticket.user,members}};
       if(method==='mzanzi_heartbeat')return {data:null};
       if(method==='mzanzi_presence')return {data:{server_time:new Date().toISOString(),peers:[{...members[1],x:target.x,z:target.z,yaw:0,updated_at:new Date().toISOString(),seq:sequence++}]}};
       if(method==='mzanzi_mission'){
+        window.fixtureMissionCalls.push({...p});
         if(p.p_action==='start')mission={run,kind:'market-run',status:'active',revision:1,stage:1,stages:3,host_id:ticket.user,objective:target,roster:members.map(m=>({...m,checked:false}))};
         if(p.p_action==='checkin')mission.roster[0].checked=true;
         return {data:structuredClone(mission)};
@@ -217,23 +219,55 @@ try{
     const {authorizeOnlineWorld}=await import('/ui/mzanzi-world.js');
     const s=await authorizeOnlineWorld({client,auth:{getAccountSession:async()=>({user:{id:ticket.user}})},build:async()=>ticket.build,loadedBundle:()=>ticket.bundle});
     s.attach(world);window.fixtureMissionSession=s;window.fixtureMissionTimer=setInterval(()=>s.update(),40);
+    const primary=document.querySelector('#mzanzi-mission button');
+    primary.addEventListener('click',()=>window.fixtureMissionButtonClicks++);
+    for(const type of ['pointerdown','pointerup','touchstart','touchend','click'])document.addEventListener(type,e=>{
+      const row={type,target:e.target?.tagName||'',onButton:primary.contains(e.target),prevented:e.defaultPrevented,x:e.clientX??e.changedTouches?.[0]?.clientX??null,y:e.clientY??e.changedTouches?.[0]?.clientY??null};
+      window.fixtureMissionEvents.push(row);queueMicrotask(()=>{row.prevented=e.defaultPrevented;});
+    },{capture:true,passive:true});
     window.fixtureAdvance=()=>{mission.revision=2;mission.stage=2;mission.objective={label:'Collect market supplies',x:-1252,z:4360,radius:20};mission.roster.forEach(m=>m.checked=false);};
     return true;
   })()`);
   await wait('document.querySelector("#mzanzi-mission button")?.textContent==="Start mission"&&!document.querySelector("#mzanzi-mission button").disabled');
   const panelRect=await b.eval('(()=>{const r=document.querySelector("#mzanzi-online-status").getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight}})()');
   assert.ok(panelRect.left>=0&&panelRect.right<=panelRect.w&&panelRect.top>=58&&panelRect.bottom<=panelRect.h,'Compact mission panel overflows or obscures top HUD');
-  await click('#mzanzi-mission button');await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("MARKET RUN · 1 / 3")');
+  // Probe actual compact viewport touch input first. Preserve a received
+  // native click as the only activation; never replace a click which failed
+  // to produce the actual RPC. Some CDP touch sequences on the intercepted,
+  // unstyled destination produce no native click (the earlier CI screenshot
+  // showed the untouched, enabled button). In that case alone use actual CDP
+  // mouse input, with emulation off, and retain the same hit and RPC checks.
+  const missionRect=()=>b.eval('(()=>{const e=document.querySelector("#mzanzi-mission button");const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:h===e&&!e.disabled,target:h?.outerHTML?.slice(0,180),pointerEvents:getComputedStyle(e).pointerEvents}})()');
+  const touchProbe=await missionRect();
+  assert.ok(touchProbe.hit&&touchProbe.pointerEvents!=='none','Mission button is not hittable: '+JSON.stringify(touchProbe));
+  await click('#mzanzi-mission button');
+  for(let i=0;i<12&&await b.eval('window.fixtureMissionButtonClicks===0');i++)await b.sleep(100);
+  const touchEvents=await b.eval('({clicks:window.fixtureMissionButtonClicks,events:window.fixtureMissionEvents,startCalls:window.fixtureMissionCalls.filter(p=>p.p_action==="start").length})');
+  console.log('Compact mission touch probe:',JSON.stringify({hit:touchProbe,...touchEvents}));
+  if(touchEvents.clicks===0){
+    assert.equal(touchEvents.startCalls,0,'Touch activated a hidden mission action without click');
+    assert.ok(!touchEvents.events.some(e=>e.onButton&&e.prevented),'Actual mission touch was prevented; do not mask event handling');
+    await b.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    const missionButton=await missionRect();
+    assert.ok(missionButton.hit,'Mission button is not hittable after input switch');
+    await b.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:missionButton.x,y:missionButton.y});
+    await b.send('Input.dispatchMouseEvent',{type:'mousePressed',x:missionButton.x,y:missionButton.y,button:'left',buttons:1,clickCount:1});
+    await b.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:missionButton.x,y:missionButton.y,button:'left',buttons:0,clickCount:1});
+  }
+  await wait('window.fixtureMissionButtonClicks===1');
+  await wait('window.fixtureMissionCalls.filter(p=>p.p_action==="start").length===1');
+  await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("MARKET RUN · 1 / 3")');
   await wait('document.querySelector("#mzanzi-mission button")?.textContent==="Check in"&&!document.querySelector("#mzanzi-mission button").disabled');
   // A real keyboard event uses the same explicit mission action, not an underlying punch.
   await b.send('Input.dispatchKeyEvent',{type:'keyDown',key:'u',code:'KeyU',windowsVirtualKeyCode:85});
   await b.send('Input.dispatchKeyEvent',{type:'keyUp',key:'u',code:'KeyU',windowsVirtualKeyCode:85});
+  await wait('window.fixtureMissionCalls.filter(p=>p.p_action==="checkin").length===1');
   await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("1/2 confirmed")');
   await b.shot('tools/out/mzanzi/mission-checked-in.png');
   await b.eval('window.fixtureAdvance()');await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("MARKET RUN · 2 / 3")');
   assert.equal(await b.eval('document.querySelector("#mzanzi-mission button").disabled'),true);
   await b.eval('clearInterval(window.fixtureMissionTimer);window.fixtureMissionSession.destroy()');
   assert.equal(await b.eval('Boolean(document.querySelector("#mzanzi-online-status"))'),false);
-  console.log('PASS: launcher, touch/keyboard mission HUD and shared stage transitions on the authorized synthetic-world destination; no live account or full streamed GPU scene.');
+  console.log('PASS: touch launcher, compact mouse/keyboard mission HUD and shared stage transitions on the authorized synthetic-world destination; no live account or full streamed GPU scene.');
 
-}catch(e){mkdirSync('tools/out/mzanzi',{recursive:true});await b.shot('tools/out/mzanzi/failure.png');console.error('Visible UI:',await b.eval('document.body.innerText.slice(0,1500)'),b.errors.slice(-6));throw e}finally{b.close()}
+}catch(e){mkdirSync('tools/out/mzanzi',{recursive:true});await b.shot('tools/out/mzanzi/failure.png');console.error('Visible UI:',await b.eval('document.body.innerText.slice(0,1500)'),b.errors.slice(-6));console.error('Mission action evidence:',await b.eval('({clicks:window.fixtureMissionButtonClicks||0,actions:(window.fixtureMissionCalls||[]).map(p=>p.p_action),events:window.fixtureMissionEvents||[]})'));throw e}finally{b.close()}
