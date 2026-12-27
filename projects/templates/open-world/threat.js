@@ -22,6 +22,8 @@ export class Threat {
     const w = this.w, T = w.sim.time, P = w.a.player, out = []; for (const [ac, s] of this.on) if (T - s.T > 1.2 || T < s.T) this.on.delete(ac);
     for (const ac of w.a.combat.actors) { const S = ac.shooter, s = this.on.get(ac); if (!s && !(S?.tell && ac.hp > 0 && !ac.fall)) continue; const x = ac.pos.x - P.pos.x, z = ac.pos.z - P.pos.z, age = s ? T - s.T : 0; out.push({ id: ac, x: x || s?.x || 0, z: z || s?.z || 1, aim: S?.tell && ac.hp > 0 ? 1 - Math.max(0, S.t) / .9 : 0, hit: s ? s.hit - age : 0, miss: s ? s.miss - age : 0 }); } return out;
   }
+  /* somebody is after you right now: not the moment for a bench */
+  get hot() { return !!this.w.police?.stars || this.men().some(m => !m.out); }
   men() { const w = this.w, me = w.walker; return [...w.life.foes.filter(f => !f.calm || f.out).map(f => ({ out: !!f.out || !!f.fled, x: f.who.x, z: f.who.z })), ...(w.police?.stars ? w.police.officers : []).map(o => ({ out: !o.alive, x: o.who.x, z: o.who.z }))].filter(m => Math.hypot(m.x - me.x, m.z - me.z) < 60); }
   draw(root, live) {
     if (!this.el || this.el.parentNode !== root) { this.el = document.createElement('div'); this.el.className = 'z-threat'; this.el.innerHTML = `<svg viewBox="-150 -150 300 300" aria-hidden="true">${`<g><path d="${arc(.34)}" stroke="#000" stroke-opacity=".35"/><path d="${arc(.34)}"/></g>`.repeat(MOST)}</svg>`; this.pool = [...this.el.querySelectorAll('g')]; this.sum = document.createElement('div'); this.sum.className = 'z-tally'; this.sum.setAttribute('aria-hidden', 'true'); this.card = document.createElement('div'); this.card.className = 'z-won'; this.card.setAttribute('role', 'status'); this.card.innerHTML = '<b></b><span></span>'; root.append(this.el, this.sum, this.card); }
