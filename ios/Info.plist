@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>WKAppBoundDomains</key><array><string>n0ise.art</string></array>
+<key>NSCameraUsageDescription</key><string>Shoot through n0ise cameras and use live video in your work.</string>
+<key>NSMicrophoneUsageDescription</key><string>Record sound with your video and make visuals that react to sound.</string>
+<key>NSPhotoLibraryAddUsageDescription</key><string>Save the pictures and videos you make to Photos.</string>
+</dict></plist>
