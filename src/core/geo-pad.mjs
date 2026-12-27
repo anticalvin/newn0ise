@@ -21,7 +21,7 @@ export function geoModeAllowed(w, exported=false) {
 }
 export function clearGeoPad(w,pad) {
   w?.life?.daily?.law?.struggle?.input('pad',false);
-  if(pad){pad.turn=0;pad.downAt={};if(pad.wheelHeld){pad.wheelHeld=false;if(w?.play?.panel==='wheel')w.play.close();}}
+  if(pad){pad.turn=0;pad.downAt={};pad.missionHeld=false;if(pad.wheelHeld){pad.wheelHeld=false;if(w?.play?.panel==='wheel')w.play.close();}}
   if (!pad?.geoHeld) return;
   pad.geoHeld=false;
   if(w?.life)w.life.holding=false;
@@ -51,6 +51,10 @@ export function owner(w) {
 }
 /* A button belongs to whoever had the controller when it went down. When that changes, everything held is let go for the old one, and the new one hears of a button only once it has been let go and pressed again. */
 export function geoPad(w,pad,cur,edge,exported=false) {
+  // A check-in claims this physical press until release; it cannot turn into
+  // a held local pickup, robbery or punch on the next controller frame.
+  if(!cur[2])pad.missionHeld=false;
+  if(pad.missionHeld){cur={...cur,2:false};const before=edge;edge=i=>i!==2&&before(i);}
   const who=owner(w), stale=pad.stale||={}; for(const k in stale)if(!cur[k])delete stale[k];
   if(pad.owner!==undefined&&pad.owner!==who){
     const wheel=who==='panel:wheel'||pad.owner==='panel:wheel'; for(const k in cur)if(cur[k]&&!edge(+k)&&!(wheel&&(+k===4||+k===6||+k===10)))stale[k]=true;
@@ -122,6 +126,8 @@ function route(w,pad,cur,edge,exported) {
   if(mode && geoModeAllowed(w,exported)){a.toggleMode();return {blocked:true};}
   if(w.mode==='edit') return {editor:true};
   if(edge(9)){sh?.pause(true);return {blocked:true};}
+  // Only an explicit Online mission edge can take the ordinary use button.
+  if(use&&a.online?.missionShortcut?.(!!cur[10])){pad.missionHeld=true;if(l)l.holding=false;if(w.play?.contracts)w.play.contracts.held=false;return {blocked:true};}
   if(w.folk?.on&&!w.folk.on.over){const i=[14,12,15].findIndex(k=>edge(k));if(i>=0){w.folk.act(i);return {blocked:true};}}   /* talking to somebody: the d-pad chooses what you say */
   if(edge(12)){a.phone?.toggle?.();return {blocked:true};}
   if(edge(13)){a.map?.toggle(true);return {blocked:true};}

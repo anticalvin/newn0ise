@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
-      - run: node --test tools/account-test.mjs tools/mzanzi-launcher-test.mjs tools/mzanzi-online-test.mjs tools/mzanzi-presence-test.mjs tools/mzanzi-world-test.mjs
+      - run: node --test tools/account-test.mjs tools/mzanzi-launcher-test.mjs tools/mzanzi-online-test.mjs tools/mzanzi-presence-test.mjs tools/mzanzi-world-test.mjs tools/mzanzi-mission-test.mjs
       - run: node tools/mzanzi-browser.mjs
       - uses: actions/upload-artifact@v4.6.2
         if: always()

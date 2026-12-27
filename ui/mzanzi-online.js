@@ -93,7 +93,7 @@ async function openLobby(selection,deps) {
   dlg.setAttribute('aria-label','Mzanzi Online private lobby');
   dlg.style.cssText='box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:#f5f1e9;background:#181818;border:1px solid #4b4743;border-radius:15px;padding:24px;box-shadow:0 18px 80px #000b;font:16px/1.5 system-ui,sans-serif;';
   const heading = element(doc,'h2','MZANZI / ONLINE'); heading.style.margin='0';
-  const intro = element(doc,'p','Private Online beta. Host launches first; friends then join the same city. Shared movement outdoors on foot. Missions, combat, money and saves remain local.');
+  const intro = element(doc,'p','Private Online beta. Host launches first; friends then join the same city. Shared outdoor movement and Market Run missions. Combat, money and Story saves remain local.');
   intro.style.color=palette.muted;
   const status = element(doc,'p','',{role:'status'}); status.setAttribute('aria-live','polite');
   const content = element(doc,'section'); content.style.cssText='display:grid;gap:10px;';
