@@ -5,9 +5,10 @@ const PARTS = {
   skin: { rough: 'roughnessFactor=mix(roughnessFactor,.2,uSoak*.75);',
     light: `{ vec3 aV=normalize(vViewPosition), aN=normal; float edge=pow(1.-clamp(dot(aN,aV),0.,1.),3.); vec3 blood=vec3(1.,.30,.16);
 #if NUM_DIR_LIGHTS > 0
-  vec3 aL=directionalLights[0].direction; float nl=dot(aN,aL), band=smoothstep(-.42,.06,nl)*(1.-smoothstep(.06,.55,nl)), through=pow(clamp(dot(-aL,aV)*.5+.5,0.,1.),4.)*edge; reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*blood*(band*.055+through*.20);
+  /* the sun behind somebody: ears, nose and the edge of a cheek glow. The soft red of the shadow edge is the builder's own */
+  vec3 aL=directionalLights[0].direction; float through=pow(clamp(dot(-aL,aV)*.5+.5,0.,1.),4.)*edge; reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*blood*through*.12;
 #endif
-  reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.10,1.,.95),.8); reflectedLight.indirectDiffuse+=diffuseColor.rgb*blood*edge*dot(reflectedLight.indirectDiffuse,vec3(.33))*.5; }` },
+  }` },
   cloth: { rough: 'diffuseColor.rgb*=1.-.42*uSoak; roughnessFactor=mix(roughnessFactor,.42,uSoak*.8);', light: '' },
   hair: { rough: 'roughnessFactor=mix(roughnessFactor,.24,uSoak*.7);',
     light: `{ vec3 aV=normalize(vViewPosition);
@@ -23,6 +24,6 @@ const done = new WeakSet();
 export function alive(mesh) {
   for (const m of [].concat(mesh.material)) { const part = m?.isMeshStandardMaterial && !done.has(m) && partOf(mesh, m); if (!part) continue; done.add(m); const P = PARTS[part], before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m), was = key();
     m.onBeforeCompile = function (sh, r) { before.call(m, sh, r); sh.uniforms.uSoak = SOAK; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + P.rough).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + P.light); };
-    m.customProgramCacheKey = () => was + '|alive-2-' + part; m.needsUpdate = true; }
+    m.customProgramCacheKey = () => was + '|alive-3-' + part; m.needsUpdate = true; }
   return mesh;
 }
