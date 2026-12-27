@@ -1,4 +1,5 @@
 import {PRINTS} from './prints.js';
+import {separate,RETIRED} from './separates.js';
 import {bakeCloth} from './clothbake.js';
 import {CHAINS,LENGTHS,PENDANTS} from './chain.js';
 import {createCinema,createSets} from './cinema.js';
@@ -111,10 +112,12 @@ function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage
   if(L.cyc){bgName='Cyc';}else if(bgName==='Cyc')bgName=night?'Dark':'Light';
   if(L.bg){BGS.Portrait=L.bg;if(bgName==='Dark'||bgName==='Portrait')bgName='Portrait';}else if(bgName==='Portrait')bgName='Dark';
   if(!L.head){key.position.set(2.5,4,3.5);key.target.position.set(0,0,0);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.4,bottom:-.5});key.shadow.camera.updateProjectionMatrix();rim.position.set(-3,2.5,-3);fill.position.set(-3,1,3);}
-  rigHead.k=null;rigHead();theme();bump();}
+  meterK='';meterSkin();rigHead.k=null;rigHead();theme();bump();}
 function applyTier(t){TIER=t;try{localStorage.setItem('n0.figtier',t);}catch(e){}if(H)H.setTier(t);if(LC)LC.setTier(t);if(GH)GH.setTier(t);if(typeof ST!=='undefined'&&ST)ST.setTier(t);renderer.setPixelRatio(Math.min(t==='Low'?1.5:2,devicePixelRatio));if(typeof PACE!=='undefined'){PACE.step=0;PACE.wait=3;PACE.ms=16;if(GH)GH.setLod(1);}if(t==='Cinematic')loadStudioHdri();setLight(lightName);if(typeof size==='function')size();bump();}
 /* pupils follow the light: brighter scenes close them a little, dim ones open them */
-let pupilK=1;function pupilTick(){if(!H||!H.setPupilScale)return;const L=LIGHTS[lightName]||{},lvl=(L.key||0)*.45+(L.soft||0)*.04+scene.environmentIntensity*.9+exposureBoost();const tgt=Math.max(.72,Math.min(1.2,1.3-lvl*.16));if(Math.abs(tgt-pupilK)>.002){pupilK+=(tgt-pupilK)*.06;H.setPupilScale(pupilK);bump();}}
+var meterK;let pupilK=1;function pupilTick(){meterSkin();if(!H||!H.setPupilScale)return;const L=LIGHTS[lightName]||{},lvl=(L.key||0)*.45+(L.soft||0)*.04+scene.environmentIntensity*.9+exposureBoost();const tgt=Math.max(.72,Math.min(1.2,1.3-lvl*.16));if(Math.abs(tgt-pupilK)>.002){pupilK+=(tgt-pupilK)*.06;H.setPupilScale(pupilK);bump();}}
+/* The lamps are set by the skin in front of them, as a photographer would: a pale face under a key meant for a brown one burns out to white. The wall behind keeps its light. Only a change of skin or light moves them, so your own light sliders hold. */
+function meterSkin(){const L=LIGHTS[lightName],c=H&&H.S&&H.S.skin;if(!L||!c)return;const k=lightName+c;if(k===meterK)return;meterK=k;const q=new THREE.Color(c),Y=.2126*q.r+.7152*q.g+.0722*q.b,m=Math.max(.62,Math.min(1,1-(Y-.32)*1.05));key.intensity=L.key*m;soft.intensity=(L.soft||0)*m;fill.intensity=L.fill*m;scene.environmentIntensity=L.ei*((L.hdr&&TIER==='Cinematic'&&envHdr)?1.5:1)*(.4+.6*m);bump();}
 function exposureBoost(){return Math.max(0,renderer.toneMappingExposure-1)*.8;}
 let painted=false,dirty=2;const bump=()=>{dirty=3;};controls.addEventListener('change',bump);
 
@@ -255,7 +258,7 @@ function renderThumb(spec){
   }finally{renderer.setRenderTarget(keepR);renderer.setClearAlpha(keepA);scene.background=keepBg;floor.visible=keepFloor;H.S.expr=keepExpr;H.expr();H.pose(keepPose);H.root.updateMatrixWorld(true);bump();}
 }
 const th=id=>'assets/human/a/'+id+'_t.webp';
-const nice=id=>id.replace(/^(elvs|joepal|toigo|namuhekam|spamrakuen|aethelraed_unraed)_/,'').replace(/^culturalibre_/,'').replace(/_/g,' ').replace(/(\D)0?(\d+)$/,'$1 $2');
+const nice=id=>separate(id)?.name||id.replace(/^(elvs|joepal|toigo|namuhekam|spamrakuen|aethelraed_unraed)_/,'').replace(/^culturalibre_/,'').replace(/_/g,' ').replace(/(\D)0?(\d+)$/,'$1 $2');
 const libItems=(kind,filter)=>H.lib[kind].filter(x=>!filter||filter(x.id)).map(x=>({id:x.id,label:nice(x.id),thumb:th(x.id)}));
 
 const none={id:'none',label:'None',svg:ICONS.none};
@@ -268,16 +271,20 @@ const OUTFIT_PRESETS={
   Winter:{top:{style:'sweater',color:'#7f1d1d'},bottom:{style:'trousers',color:'#334155'},outer:{style:'hoodie',color:'#111111'},shoes:{style:'shoes02',color:'#111111'}},
   Gym:{top:{style:'croptank',color:'#111111'},bottom:{style:'bike',color:'#2563eb'},shoes:{style:'shoes05',color:'#f4c2c2'}},
   Festival:{top:{style:'tube',color:'#d946ef'},bottom:{style:'hotpants',color:'#111111'},outer:{style:'cropjacket',color:'#eab308'},shoes:{style:'shoes04',color:'#f2efe8'},glasses:{style:'round',color:'#111111'}},
-  Evening:{suit:{style:'male_elegantsuit01',color:'#ffffff'},shoes:{style:'shoes01',color:'#111111'}},
+  Evening:{top:{style:'cut_jacket_dinner',color:'#ffffff'},bottom:{style:'cut_trousers_dinner',color:'#ffffff'},shoes:{style:'shoes01',color:'#111111'}},
   Layered:{top:{style:'long',color:'#f2efe8'},bottom:{style:'highwaist',color:'#8b5a2b'},outer:{style:'vest',color:'#64748b'},shoes:{style:'shoes06',color:'#8b5a2b'}}
 };
+/* clothes that belong together: smart trousers with smart jackets, and nothing cut for the other body unless it fits both. r: 0..1 random */
+function dress(base,r=Math.random){const pick=a=>a[Math.floor(r()*a.length)],w=id=>({style:id,color:'#ffffff'}),other=base==='female'?/(^|_)male|_m_|muscle|cut_(jacket_(navy|pin|char|din|bow|black|open)|trousers_(navy|pin|char|din|tweed|black|mid))/:/female|ladies|blouse|skirt|girly|disco|\(f\)|_f_|bodice|camisole|halter|crop|tube|keyhole|spaghetti|lara|peasant|off-shoulder|retro_top|v_neck_top|high_neck|sleeveless|harem|elephant|cut_(jacket_(plum|office)|jeans_slim|trousers_(plum))/;
+  if(r()<.15){const none={style:'none',color:'#ffffff'},whole=H.lib.clothes.map(x=>x.id).filter(id=>SUITS(id)&&!other.test(id)&&!/cyborg|swim/.test(id));if(whole.length)return {suit:w(pick(whole)),top:none,bottom:none};}
+  const on=slot=>H.lib.clothes.filter(x=>x.slot===slot&&!RETIRED.has(x.id)&&!other.test(x.id)&&!/emt|swim/.test(x.id)).map(x=>x.id),tops=on('top'),lows=on('bottom'),top=pick(tops),suit=/^cut_jacket_(?!field)/.test(top)&&H.lib.clothes.find(x=>x.slot==='bottom'&&x.from===separate(top).from);
+  return {top:w(top),bottom:w(suit&&r()<.7?suit.id:pick(lows))};}
 async function applyOutfit(o){touch();const S=H.S;for(const k of OUTFIT_KEYS){if(k==='mat')continue;S[k]=structuredClone(o[k]||(k==='suit'||k==='head'||k==='glasses'||k==='shoes'||k==='outer'||k==='gloves'?{style:'none',color:DEFAULT[k]?DEFAULT[k].color:'#ffffff'}:DEFAULT[k]));}
   for(const k of ['top','bottom','outer']){const n=S[k]&&nearestReal(k,S[k].style,S.base);if(n)S[k]={...S[k],style:n};} /* presets and old codes name basic cuts: wear the nearest real garment */
-  if(o.mat){S.mat=structuredClone(o.mat);for(const m of Object.values(S.mat))if(m&&m.pat)delete m.pat;}if(o.suit&&o.suit.style==='male_elegantsuit01'&&S.base==='female')S.suit.style='female_elegantsuit01';
+  if(o.mat){S.mat=structuredClone(o.mat);for(const m of Object.values(S.mat))if(m&&m.pat)delete m.pat;}
   await H.outfit();save();bump();show(3,true);}
 function shuffleOutfit(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],shoes=H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x)),o={};
-  if(r()<.2){const su=H.lib.clothes.map(x=>x.id).filter(SUITS);o.suit={style:pick(su),color:'#ffffff'};}
-  else{const real=sl=>H.lib.clothes.filter(x=>x.slot===sl).map(x=>x.id);o.top={style:pick(real('top')),color:'#ffffff'};o.bottom={style:pick(real('bottom')),color:'#ffffff'};if(r()<.4)o.outer={style:pick(real('outer')),color:'#ffffff'};}
+  {const real=sl=>H.lib.clothes.filter(x=>x.slot===sl).map(x=>x.id);Object.assign(o,dress(H.S.base,r));if(r()<.4&&!/^cut_jacket/.test(o.top.style))o.outer={style:pick(real('outer')),color:'#ffffff'};}
   o.shoes={style:pick(shoes),color:pick(PAL)};if(r()<.25)o.glasses={style:pick(['sunglasses','round','visor']),color:'#111111'};if(r()<.15)o.head={style:pick(['fedora01','fedora_cocked']),color:pick(PAL)};return applyOutfit(o);}
 const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 const outfitCode=()=>{const o={};for(const k of OUTFIT_KEYS)o[k]=structuredClone(H.S[k]);return 'n0fit1.'+b64(o);};
@@ -290,7 +297,6 @@ function outfitTools(p){
   const r2=el('div','row');const inp=el('input','num');inp.type='text';inp.placeholder='Paste outfit code';inp.setAttribute('aria-label','Outfit code');inp.style.flex='1';const ap=el('button','chip','Apply');ap.type='button';
   ap.addEventListener('click',async()=>{try{await applyCode(inp.value);toast('Outfit applied.',1800);}catch(e){toast(e.message||String(e),4200);}});r2.append(inp,ap);p.appendChild(r2);}
 const refit=()=>{writeLook();return H.outfit().then(()=>{save();bump();});};
-const SUITS=id=>/suit|culturalibre/.test(id);
 let preview,exporting=false;
 const LOCKS={Body:['base','gender','age','height','stature','statureUser','weight','muscle','prop'],Face:['race','ident','identK','asym','seed','detail','skin','skinTex','eye','eyeX','iris','skinFit','tone','skinx','parts'],Hair:['hair','brows','beard','liveHair','hairLive'],Outfit:[...OUTFIT_KEYS,'wear'],Pose:['pose','expr','customPose']};
 const locked=new Set();
@@ -358,7 +364,8 @@ function catalog(p){
     try{localStorage.setItem('n0.favouriteAssets',JSON.stringify([...favourites]));q.oninput();}catch{toast('Storage full');}
   });
 }
-const inSlot=slot=>libItems('clothes',id=>H.lib.clothes.some(x=>x.id===id&&x.slot===slot));
+const SUITS=id=>/suit|culturalibre/.test(id);
+const inSlot=slot=>libItems('clothes',id=>H.lib.clothes.some(x=>x.id===id&&x.slot===slot&&!RETIRED.has(id)));
 function fitted(p,slot,label){
   tiles(p,label,[none,...inSlot(slot)],()=>H.S[slot].style,id=>{
     H.S.suit.style='none';H.S[slot]={style:id,color:'#ffffff'};
@@ -553,8 +560,8 @@ const TABS=[
     tiles(p,'Style',[{id:'off',label:'Off',svg:ICONS.strand_off},...styles],()=>st.hair?st.hair.style:'off',id=>{if(id==='off'){EXP.stopHair();}else if(!EXP.startHair(st.hair?st.hair.lod:'medium',id))toast('Could not find a scalp to grow hair from on this look.',3600);save();bump();});
     chips(p,'Quality',['low','medium','high'],()=>st.hair?st.hair.lod:'medium',n=>{if(st.hair)EXP.startHair(n,st.hair.style);});
     head(p,'Hair care');p.appendChild(el('p','note','Colour above also tints the strands.'));},
-  p=>{wardrobeKit(p);head(p,'Fitted wardrobe');catalog(p);fitted(p,'top','Shirts');fitted(p,'bottom','Pants');p.appendChild(el('p','note','Mix and match: top, bottom, outerwear, shoes, headwear and glasses are separate pieces. A full outfit replaces the top and bottom. Start from a preset or shuffle, then change any piece.'));outfitTools(p);
-    tiles(p,'Full outfit',[none,...libItems('clothes',SUITS)],()=>H.S.suit.style,n=>{H.S.suit.style=n;refit().then(()=>show(3,true));});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.suit.color,c=>{H.S.suit.color=c;refit();});
+  p=>{wardrobeKit(p);head(p,'Fitted wardrobe');catalog(p);fitted(p,'top','Shirts');fitted(p,'bottom','Pants');p.appendChild(el('p','note','Mix and match: top, bottom, outerwear, shoes, headwear and glasses are separate pieces. A one-piece outfit or a dress replaces the top and bottom. Start from a preset or shuffle, then change any piece.'));outfitTools(p);
+    tiles(p,'One-piece outfit',[none,...libItems('clothes',SUITS)],()=>H.S.suit.style,n=>{H.S.suit.style=n;refit().then(()=>show(3,true));});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.suit.color,c=>{H.S.suit.color=c;refit();});
     head(p,'Shoes');tiles(p,'Shoes',[none,...libItems('clothes',id=>/^shoes/.test(id)),...inSlot('shoes')],()=>H.S.shoes.style,n=>{H.S.shoes.style=n;refit();});sw(p,'Tint',['#ffffff',...PAL],()=>H.S.shoes.color,c=>{H.S.shoes.color=c;refit();});
     head(p,'Headwear and glasses');tiles(p,'Headwear',[none,...libItems('clothes',id=>/fedora/.test(id)),...inSlot('head')],()=>H.S.head.style,n=>{H.S.head.style=n;refit();});sw(p,'Colour',['#1a1a1a','#ffffff',...PAL],()=>H.S.head.color,c=>{H.S.head.color=c;refit();});
     tiles(p,'Glasses',[none,{id:'sunglasses',label:'Shades',svg:ICONS.sunglasses},{id:'round',label:'Round',svg:ICONS.round},{id:'visor',label:'Visor',svg:ICONS.visor},...inSlot('glasses')],()=>H.S.glasses.style,n=>{H.S.glasses={style:n,color:STYLE.glasses.includes(n)?'#111111':'#ffffff'};refit().then(()=>show(3,true));});
@@ -659,14 +666,14 @@ function randomState(seed){
   }
   const RNG=[[4,6],[1,4],[0,3]][dom];{const rc=S.race;Object.assign(S,toneOf(RNG[0]+Math.floor(r()*(RNG[1]-RNG[0]+1))),{race:rc});}S.eye=dom===2&&r()<.45?pick(['#506576','#64748b','#596043','#4a3020']):pick(['#4a3020','#3a2314','#4a3020','#2a1a10','#6b4423']);
   const NAT=dom===0?['#0d0a08','#16100c','#16100c','#2a1a10']:dom===1?['#0d0a08','#16100c','#16100c','#2a1a10','#3b2417']:['#16100c','#3b2417','#3b2417','#7a4a25','#7a4a25','#b9832f','#e0c27a','#c2410c','#c8c8c8'],hc=pick(NAT);
-  const bcol=/^#(c8c8c8|e0c27a|2563eb|d946ef|16a34a)$/.test(hc)?(hc==='#e0c27a'?'#9a7a3a':hc==='#c8c8c8'?'#9a9a9a':hc):hc;{const curly=dom===0,W=/^(bob|lob|beach|bangs|highpony|loosepony|curlypony|lowpony|spacebuns|pigtails|longlayer|long|pixie|wolf|shag|silvershag)$/,K=/^(afro|twistout|cornrows|twobraids|boxbraids|locs|shortlocs|bantu|hightop|curlypony|curlylong|curlytop|lowfade|midfade|highfade|buzz)$/,men=/^(buzz|crew|lowfade|midfade|highfade|skinfade|hightop|texcrop|french|caesar|ivy|slick|pomp|quiff|combover|curtains|texfringe|curlytop|fauxhawk|mohawk|undercutbun|manbun|mullet)$/;const ok=GROOMS.map(g=>g.id).filter(id=>(curly?K.test(id):!/^(cornrows|bantu|boxbraids|afro|twistout|hightop|locs|shortlocs|twobraids)$/.test(id))&&(S.base==='female'?!men.test(id):!W.test(id)));S.hair={style:'g:'+pick(ok),color:hc};if(S.base==='male'&&r()<.5)S.beard={style:'b:'+pick(BEARDS).id,color:hc};};S.brows={style:pick(H.lib.eyebrows.map(x=>x.id)),color:bcol};S.suit={style:r()<.6?pick(H.lib.clothes.map(x=>x.id).filter(SUITS)):'none',color:'#ffffff'};S.top={style:pick(STYLE.top.slice(1)),color:pick(PAL)};S.bottom={style:pick(STYLE.bottom.slice(1)),color:pick(PAL)};S.shoes={style:r()<.5?'sneaker':pick(H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x))),color:'#ffffff'};S.head={style:pick(['none','none','none','none','none','none','beanie','headband']),color:pick(['#1a1a1a','#ffffff',...PAL])};S.glasses={style:pick(['none','none','none','none','sunglasses','round']),color:'#111111'};S.pose='Normal';
+  const bcol=/^#(c8c8c8|e0c27a|2563eb|d946ef|16a34a)$/.test(hc)?(hc==='#e0c27a'?'#9a7a3a':hc==='#c8c8c8'?'#9a9a9a':hc):hc;{const curly=dom===0,W=/^(bob|lob|beach|bangs|highpony|loosepony|curlypony|lowpony|spacebuns|pigtails|longlayer|long|pixie|wolf|shag|silvershag)$/,K=/^(afro|twistout|cornrows|twobraids|boxbraids|locs|shortlocs|bantu|hightop|curlypony|curlylong|curlytop|lowfade|midfade|highfade|buzz)$/,men=/^(buzz|crew|lowfade|midfade|highfade|skinfade|hightop|texcrop|french|caesar|ivy|slick|pomp|quiff|combover|curtains|texfringe|curlytop|fauxhawk|mohawk|undercutbun|manbun|mullet)$/;const ok=GROOMS.map(g=>g.id).filter(id=>(curly?K.test(id):!/^(cornrows|bantu|boxbraids|afro|twistout|hightop|locs|shortlocs|twobraids)$/.test(id))&&(S.base==='female'?!men.test(id):!W.test(id)));S.hair={style:'g:'+pick(ok),color:hc};if(S.base==='male'&&r()<.5)S.beard={style:'b:'+pick(BEARDS).id,color:hc};};S.brows={style:pick(H.lib.eyebrows.map(x=>x.id)),color:bcol};S.suit={style:'none',color:'#ffffff'};Object.assign(S,dress(S.base,r));S.shoes={style:r()<.5?'sneaker':pick(H.lib.clothes.map(x=>x.id).filter(x=>/^shoes/.test(x))),color:'#ffffff'};S.head={style:pick(['none','none','none','none','none','none','beanie','headband']),color:pick(['#1a1a1a','#ffffff',...PAL])};S.glasses={style:pick(['none','none','none','none','sunglasses','round']),color:'#111111'};S.pose='Normal';
   return S;
 }
 /* These are appearance choices, not Pose-tab actions. */
 const PRESETS={
   ...MZANZI_PRESETS,
   Athlete:{base:'male',gender:1,statureUser:false,stature:171,age:.42,muscle:.9,weight:.45,height:.65,prop:.8,hair:{style:'short02',color:'#ffffff'},top:{style:'tank',color:'#2563eb'},bottom:{style:'shorts',color:'#111111'},pose:'Normal'},
-  Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},suit:{style:'male_elegantsuit01',color:'#ffffff'},pose:'Normal'},
+  Elder:{base:'male',gender:1,statureUser:false,stature:171,age:.92,muscle:.2,weight:.6,height:.35,prop:.4,hair:{style:'short04',color:'#c8c8c8'},top:{style:'cut_jacket_charcoal',color:'#ffffff'},bottom:{style:'cut_trousers_charcoal',color:'#ffffff'},pose:'Normal'},
   Teen:{base:'male',gender:1,statureUser:false,stature:null,age:.27,muscle:.35,weight:.4,height:.4,prop:.55,hair:{style:'ponytail01',color:'#ffffff'},top:{style:'tee',color:'#d946ef'},bottom:{style:'shorts',color:'#334155'},pose:'Normal'},
   Runner:{base:'female',gender:0,statureUser:false,stature:159,age:.45,muscle:.6,weight:.3,height:.7,prop:.85,hair:{style:'braid01',color:'#ffffff'},top:{style:'tank',color:'#c2410c'},bottom:{style:'shorts',color:'#111111'},pose:'Normal'}
 };

@@ -1,3 +1,4 @@
+import {addSeparates,separate,takeApart} from './separates.js';
 import {ANAT,fingerCurl,fingerSpread}  from './hx/poses.js';
 import {anatomicalPose} from './hx/joints.js';
 if(typeof window!=='undefined')window.__ANAT=ANAT; /* dev handle: the pose sheet tool tries variants without a rebuild */
@@ -19,7 +20,7 @@ import {patchCloth,clothUniforms,uvMillimetres,uvUpright,CLOTH_PATTERNS} from '.
 import {skinDetailTex,skinZones,skinUniforms,patchSkinShader,patchEyeShader,paintEye,IRIS_R,EYE_LOOKS,corneaMaterial,tearMaps,TILE_M,PORE_SPACING_MM} from './portrait.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const DEFAULT={living:true,hairLive:{on:true,intensity:1,stiffness:.46,wind:.12},base:'male',gender:1,stature:171,statureUser:false,age:.5,muscle:.5,weight:.5,height:.5,prop:.5,race:{african:1/3,asian:1/3,caucasian:1/3},detail:{},expr:{},nude:false,anat:1,asym:1,ident:null,identK:1,skin:'#c98f6a',skinTex:'auto',tone:1,eye:'#4a3020',
-  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],chains:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'namuhekam_male_polo_shirt',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
+  iris:1,pupil:.36,eyeX:{},parts:{},hair:{style:'short01',color:'#3b2417'},beard:{style:'none',color:'#3b2417'},skinFit:0,skinx:{pigment:.5,lips:.45,veins:.3,blush:.2},tattoos:[],piercings:[],chains:[],brows:{style:'eyebrow001',color:'#3b2417'},lashes:true,suit:{style:'none',color:'#ffffff'},top:{style:'cut_tee_crew',color:'#ffffff'},bottom:{style:'mindfront_male_trousers_1',color:'#ffffff'},
   shoes:{style:'none',color:'#f2efe8'},mat:{},decal:null,head:{style:'none',color:'#1a1a1a'},glasses:{style:'none',color:'#111111'},neck:{style:'none',color:'#c2410c'},gloves:{style:'none',color:'#ffffff'},outer:{style:'none',color:'#334155'},pose:'Normal',seed:1};
 /* procedural options (cut from the body) plus the packed CC0 library (see assets/human/library.json) */
 export const STYLE={top:['none','tank','tube','croptank','tee','crop','polo','3/4','long','sweater'],bottom:['none','hotpants','bike','shorts','bermuda','capri','ankle','trousers','highwaist'],outer:['none','vest','cropjacket','bomber','jacket','hoodie'],glasses:['none','sunglasses','round','visor']};
@@ -114,7 +115,7 @@ export async function createHuman(c){
   const tailId=t=>tailMap.get(t)||null;
   const bin=await (await fetch(base+'human.bin')).arrayBuffer();
   const baseP=new Float32Array(bin,man.base,man.nv*3),vmap=new Uint16Array(bin,man.vmap,man.n),uv=new Float32Array(bin,man.uv,man.n*2),idx=new Uint16Array(bin,man.idx,man.nIdx),skinI=new Uint8Array(bin,man.skinI,man.n*4),skinW=new Uint8Array(bin,man.skinW,man.n*4);
-  const lib=await (await fetch(base+'library.json')).json();
+  const lib=addSeparates(await (await fetch(base+'library.json')).json());
   lib.hair=lib.hair.filter(h=>h.id!=='o4saken_chinesebob01');
   const S=structuredClone(DEFAULT),SS=S;
   const cache=new Map(),inflight=new Map();
@@ -352,9 +353,10 @@ export async function createHuman(c){
   function proxyData(id){
     if(dataCache.has(id))return dataCache.get(id);
     const job=(async()=>{
-      const pm=await (await fetch(base+'a/'+id+'.json')).json();if(!pm.nv)return null;
-      const buf=await (await fetch(base+'a/'+id+'.bin')).arrayBuffer();
-      const A={ia:new Uint16Array(buf,pm.ia,pm.nv),ib:new Uint16Array(buf,pm.ib,pm.nv),ic:new Uint16Array(buf,pm.ic,pm.nv),w:new Float32Array(buf,pm.w,pm.nv*3),off:new Float32Array(buf,pm.off,pm.nv*3),pv:new Uint16Array(buf,pm.pv,pm.n),uv:new Float32Array(buf,pm.uv,pm.n*2),idx:pm.big?new Uint32Array(buf,pm.idx,pm.tris):new Uint16Array(buf,pm.idx,pm.tris)};
+      const part=separate(id),file=part?part.from:id;let pm=await (await fetch(base+'a/'+file+'.json')).json();if(!pm.nv)return null;
+      const buf=await (await fetch(base+'a/'+file+'.bin')).arrayBuffer();
+      let A={ia:new Uint16Array(buf,pm.ia,pm.nv),ib:new Uint16Array(buf,pm.ib,pm.nv),ic:new Uint16Array(buf,pm.ic,pm.nv),w:new Float32Array(buf,pm.w,pm.nv*3),off:new Float32Array(buf,pm.off,pm.nv*3),pv:new Uint16Array(buf,pm.pv,pm.n),uv:new Float32Array(buf,pm.uv,pm.n*2),idx:pm.big?new Uint32Array(buf,pm.idx,pm.tris):new Uint16Array(buf,pm.idx,pm.tris)};
+      if(part)({pm,A}=takeApart(part,pm,A,baseP));
       /* skin: blend the weights of the three base vertices each point is bound to (helper vertices already carry transferred weights); anything left over takes the nearest body surface */
       const si=new Uint16Array(pm.nv*4),sw=new Float32Array(pm.nv*4);let fallback=0,helperRef=0;
       for(let k=0;k<pm.nv;k++){const acc2=new Map(),src=[[A.ia[k],A.w[k*3]],[A.ib[k],A.w[k*3+1]],[A.ic[k],A.w[k*3+2]]];
@@ -454,7 +456,7 @@ export async function createHuman(c){
           sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=fabricFreedom*fabricOffset;');
       };
     }
-    if(pm.kind==='clothes'){mat.cloth=clothUniforms(THREE);patchCloth(mat,mat.cloth);}
+    if(pm.kind==='clothes'){mat.cloth=clothUniforms(THREE);patchCloth(mat,mat.cloth);p.hem=/^cut_tee/.test(pm.name);}
     if(pm.kind==='eyebrows'||pm.kind==='eyelashes')proxyMorphs(p);
     return p;
   }
@@ -467,12 +469,31 @@ export async function createHuman(c){
       for(const i of [i0,i1,i2]){const k=A.pv[i]*3;acc[k]+=nx;acc[k+1]+=ny;acc[k+2]+=nz;}}
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3,x=acc[k],y=acc[k+1],z=acc[k+2],l=Math.hypot(x,y,z)||1;nm[i*3]=x/l;nm[i*3+1]=y/l;nm[i*3+2]=z/l;}
     g.attributes.normal.needsUpdate=true;}
+  /* millimetres to the nearest opening (collar, cuff, hem), walked along the cloth, stored as 80 minus it: see clEdge in clothshade.js */
+  function hemDistance(p){const {A,pm,m}=p,D=new Float32Array(pm.nv).fill(1e3),cnt=new Map(),key=(a,b)=>a<b?a*65536+b:b*65536+a,rest=k=>c=>A.w[k*3]*baseP[A.ia[k]*3+c]+A.w[k*3+1]*baseP[A.ib[k]*3+c]+A.w[k*3+2]*baseP[A.ic[k]*3+c],E=[];
+    for(let t=0;t<pm.tris;t+=3)for(let e=0;e<3;e++){const a=A.pv[A.idx[t+e]],b=A.pv[A.idx[t+(e+1)%3]];if(a!==b){const k=key(a,b);cnt.set(k,(cnt.get(k)||0)+1);}}
+    for(const [k,c] of cnt){const a=Math.floor(k/65536),b=k%65536,p1=rest(a),p2=rest(b);E.push([a,b,Math.hypot(p1(0)-p2(0),p1(1)-p2(1),p1(2)-p2(2))*100]);if(c===1)D[a]=D[b]=0;}
+    /* tees are modelled with a lining: the edge you see is where the cloth turns from facing out to facing the skin, so measure from there when there is one */
+    {const bn=vnormals(baseP),N=new Float32Array(pm.nv*3),R=[];for(let v=0;v<pm.nv;v++){const q=rest(v);R.push([q(0),q(1),q(2)]);}
+      for(let t=0;t<pm.tris;t+=3){const i=[0,1,2].map(e=>A.pv[A.idx[t+e]]),[a,b,c]=i.map(v=>R[v]),u=[0,1,2].map(k=>b[k]-a[k]),w=[0,1,2].map(k=>c[k]-a[k]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];for(const v of i)for(let k=0;k<3;k++)N[v*3+k]+=n[k];}
+      const inn=v=>{let d=0;for(let k=0;k<3;k++)d+=N[v*3+k]*(bn[A.ia[v]*3+k]+bn[A.ib[v]*3+k]+bn[A.ic[v]*3+k]);return d<0;},I=new Uint8Array(pm.nv);let ni=0;for(let v=0;v<pm.nv;v++)ni+=I[v]=inn(v)?1:0;
+      if(ni>pm.nv*.03){D.fill(1e3);for(const [a,b] of E)if(I[a]!==I[b])D[I[a]?b:a]=0;for(let v=0;v<pm.nv;v++)if(I[v])D[v]=-1e6;}}
+    for(let it=0;it<14;it++){let ch=0;for(const [a,b,l] of E){if(D[a]>=0&&D[a]+l<D[b]){D[b]=D[a]+l;ch=1;}if(D[b]>=0&&D[b]+l<D[a]){D[a]=D[b]+l;ch=1;}}if(!ch)break;}
+    const o=new Float32Array(pm.n);for(let i=0;i<pm.n;i++)o[i]=D[A.pv[i]]<0?80:Math.max(0,80-D[A.pv[i]]);m.geometry.setAttribute('clEdge',new THREE.BufferAttribute(o,1));m.material.cloth.clHem.value=1;}
+  /* the joints the cloth shader pulls its creases from */
+  function creaseJoints(p){const U=p.m.material.cloth;if(!U||!U.clPit)return;const slot=slotOf(p),J=n=>Hd[boneIdx.get(n)],leg=slot==='bottom',cfg=(S.mat&&S.mat[slot])||{},soft=/skirt|dress|robe|kimono|gown/.test(p.id);
+    if(!['top','bottom','outer','suit'].includes(slot)||soft){U.clPit.value.w=0;return;}
+    const a=J(leg?'upperleg01.L':'upperarm01.L'),e=J('lowerarm01.L'),k=J('lowerleg01.L'),f=J('foot.L');
+    U.clPit.value.set(Math.abs(a.x)-(leg?0:.012),a.y-(leg?0:.07),a.z,(cfg.crease??1)*({leather:.8,cable:.35,knit:.5,wool:.55,denim:1.1,silk:1.1}[cfg.fabric]||(/^cut_jacket|sweater|cardigan|coat|hooded/.test(p.id)?.5:.95)));
+    U.clElb.value.set(Math.abs(e.x),e.y,e.z);U.clKne.value.set(Math.abs(k.x),k.y,k.z);U.clAnk.value.set(Math.abs(f.x),f.y,f.z,leg?1:0);}
   function proxyUpdate(p){
+    creaseJoints(p);
+    if(p.hem&&!p.m.geometry.attributes.clEdge)hemDistance(p);
     const {A,pm,m,tmp}=p,g=m.geometry,pos2=g.attributes.position.array;
     const sc=(k,c)=>{const e=pm.sc[k];if(!e)return 1;return Math.abs(P[e[0]*3+c]-P[e[1]*3+c])/e[2];},sx=sc('x',0),sy=sc('y',1),sz=sc('z',2);
     for(let k=0;k<pm.nv;k++){const a=A.ia[k]*3,b=A.ib[k]*3,c2=A.ic[k]*3,w0=A.w[k*3],w1=A.w[k*3+1],w2=A.w[k*3+2],o=k*3;
       tmp[o]=w0*P[a]+w1*P[b]+w2*P[c2]+A.off[o]*sx;tmp[o+1]=w0*P[a+1]+w1*P[b+1]+w2*P[c2+1]+A.off[o+1]*sy;tmp[o+2]=w0*P[a+2]+w1*P[b+2]+w2*P[c2+2]+A.off[o+2]*sz;}
-    const slot=slotOf(p),layered=slot==='suit'&&/suit/.test(p.id)/* shirt, tie and jacket in one: cut to lie on one another, so each stays exactly where it was cut */,hardWear=/armor|cyborg|helmet/.test(p.id);if(pm.kind==='clothes'&&FITTED.has(slot)&&!hardWear&&!layered)keepShape(p,tmp);
+    const slot=slotOf(p),layered=slot==='suit'&&/suit/.test(p.id)||/^cut_jacket/.test(p.id)/* shirt, tie and jacket in one: cut to lie on one another, so each stays exactly where it was cut */,hardWear=/armor|cyborg|helmet/.test(p.id);if(pm.kind==='clothes'&&FITTED.has(slot)&&!hardWear&&!layered)keepShape(p,tmp);
     if(!layered)relaxOpenings(p.bnd,tmp);
     for(let i=0;i<pm.n;i++){const k=A.pv[i]*3;pos2[i*3]=tmp[k]*.1;pos2[i*3+1]=(tmp[k+1]+yOff)*.1;pos2[i*3+2]=tmp[k+2]*.1;}
     if(active.get('glasses')===p){
@@ -518,7 +539,7 @@ export async function createHuman(c){
         pos2[i]*=scale;pos2[i+2]*=scale;
       }
     }
-    if((active.get('top')===p&&!active.get('outer')||active.get('outer')===p)&&!/(^|_)tucked_|_tucked|bodice|camisole|crop|tube|halter|bodysuit|swim|corset|spaghetti|lara/.test(p.id))hang(p,pos2);
+    if((active.get('top')===p&&!active.get('outer')||active.get('outer')===p)&&!/^cut_jacket|(^|_)tucked_|_tucked|bodice|camisole|crop|tube|halter|bodysuit|swim|corset|spaghetti|lara/.test(p.id))hang(p,pos2);
     if(pm.kind==='clothes'&&active.get('top')===p){
       // Taper long cuffs toward each fitted wrist, preserving the sleeve axis.
       for(const side of ['L','R']){
@@ -542,10 +563,19 @@ export async function createHuman(c){
     /* library garments are fitted to the rest body, then the body morphs/skin/pose push the collarbones, shoulders and arm roots out through the cloth, which showed as
        jagged skin triangles along the collar and sleeve openings. Lift the cloth along its normals by a small shell thickness (full at the opening, easing to 40% elsewhere). */
     if(pm.kind==='clothes'){const nm=g.attributes.normal.array,lf=(pm.inflate??.0042)*(active.get('top')===p&&active.get('outer')?0:1)+(active.get('outer')===p&&active.get('top')?.015:0),lt=p.bnd&&p.bnd.lift;for(let i=0;i<pm.n;i++){const k=lf*(1+(lt?lt[A.pv[i]]*.32:0));pos2[i*3]+=nm[i*3]*k;pos2[i*3+1]+=nm[i*3+1]*k;pos2[i*3+2]+=nm[i*3+2]*k;}}
+    if(active.get('shoes')===p&&active.get('bottom'))tuckShaft(pos2,active.get('bottom'));
     g.attributes.position.needsUpdate=true;g.computeBoundingSphere();
   }
   /* A loose top hangs in a straight line from the chest to the hip; it does not follow the waist in and flare out again. Round the body in 36 directions: the outline of the garment is drawn part of
      the way out to the taut line over it. */
+  /* A boot goes inside the trouser leg. Up each leg, in slices of 15 mm and 12 directions: how far out the trousers are, and the shaft is kept under that. */
+  function tuckShaft(X,pants){if(/skirt|dress|short/.test(pants.id))return;const Q=pants.m.geometry.attributes.position.array,A2=12,H2=.015;
+    for(const side of [-1,1]){let hem=1e9,top=-1e9;for(let i=0;i<X.length;i+=3)if(X[i]*side>0)top=Math.max(top,X[i+1]);for(let i=0;i<Q.length;i+=3)if(Q[i]*side>0)hem=Math.min(hem,Q[i+1]);const n=Math.ceil((top-hem)/H2)+3;if(n<4||n>60)continue;
+      const cx=new Float32Array(n),cz=new Float32Array(n),c=new Float32Array(n),R=new Float32Array(n*A2).fill(1e9),row=y=>Math.round((y-hem)/H2);
+      for(let i=0;i<Q.length;i+=3){const r=row(Q[i+1]);if(Q[i]*side<=0||r>=n)continue;for(let d=-1;d<=1;d++){const k=r+d;if(k>=0&&k<n){cx[k]+=Q[i];cz[k]+=Q[i+2];c[k]++;}}}
+      for(let k=0;k<n;k++)if(c[k]){cx[k]/=c[k];cz[k]/=c[k];}
+      for(let i=0;i<Q.length;i+=3){const r=row(Q[i+1]);if(Q[i]*side<=0||r>n)continue;for(let d=-1;d<=1;d++){const k=r+d;if(k<0||k>=n)continue;const x=Q[i]-cx[k],z=Q[i+2]-cz[k],a=Math.round((Math.atan2(x,z)/(2*Math.PI)+1)*A2)%A2;R[k*A2+a]=Math.min(R[k*A2+a],Math.hypot(x,z));}}
+      for(let i=0;i<X.length;i+=3){const y=X[i+1];if(X[i]*side<=0||y<hem+.004)continue;const k=Math.min(n-1,row(y));if(!c[k])continue;const x=X[i]-cx[k],z=X[i+2]-cz[k],l=Math.hypot(x,z),a=Math.round((Math.atan2(x,z)/(2*Math.PI)+1)*A2)%A2,m=Math.min(R[k*A2+a],R[k*A2+(a+1)%A2],R[k*A2+(a+A2-1)%A2]);if(m>1||l<.01)continue;const w=clampN((y-hem-.004)/.012,0,1),f=1-w+w*Math.min(1,Math.max(.02,m*.9-.007)/l);X[i]=cx[k]+x*f;X[i+2]=cz[k]+z*f;}}}
   const TORSO=/^(root|spine|pelvis|breast|clavicle|shoulder|neck)/;
   function hang(p,X){
     const nk=Hd[boneIdx.get('neck01')];if(!nk)return;const n=p.pm.n,{gi,gw}=p.data,on=p.torso||(p.torso=(()=>{const o=new Uint8Array(n);for(let i=0;i<n;i++){let t=0;for(let k=0;k<4;k++)if(TORSO.test(man.bones[gi[i*4+k]].n))t+=gw[i*4+k];else if(/^upperleg/.test(man.bones[gi[i*4+k]].n))t+=gw[i*4+k];o[i]=t>.6?1:0;}return o;})());
@@ -762,7 +792,7 @@ export async function createHuman(c){
       mat.roughness=cfg.rough!=null?cfg.rough:(f?f.rough:mat.roughness);
       const textile=!f&&['top','outer','bottom','suit'].includes(slot);
       const pat=f?(f.pat==='weave'&&cfg.fabric==='jersey'?'knit':f.pat):textile?(/jean|trouser/.test(m.name)?'twill':/tee|shirt|jumper|sweat|hood/i.test(m.name)?'knit':'weave'):null,drawn=mat.cloth&&(PL.on||pat==='cable')&&CLOTH_PATTERNS[pat]; /* thread the shader can draw needs no bump picture */
-      if(mat.cloth){const U=mat.cloth;U.clPat.value=drawn||0;U.clSize.value=(f?({denim:1.5,knit:3,rib:1.3,wool:1.8,canvas:1.5,cord:1.6,silk:.6}[cfg.fabric]||1):1)/(cfg.uv||1);U.clMM.value=mat.clothMM||(mat.clothMM=uvMillimetres(m.geometry));if(!mat.clothUp)U.clUp.value.set(...(mat.clothUp=uvUpright(m.geometry)));{const pt=cfg.print?printTexture(THREE,cfg.print,col):null;U.clPrintT.value=pt;U.clPrint.value=pt?PRINTS[cfg.print].tile*(cfg.printSize||1):0;}U.clFold.value=({leather:.4,denim:.8,canvas:.6,silk:1.5}[cfg.fabric]||1);U.clFuzz.value=({silk:.3,nylon:.2,knit:1.6,wool:1.8}[cfg.fabric]??1);}
+      if(mat.cloth){const U=mat.cloth;U.clPat.value=drawn||0;U.clSize.value=(f?({denim:1.5,knit:3,rib:1.3,wool:1.8,canvas:1.5,cord:1.6,silk:.6}[cfg.fabric]||1):1)/(cfg.uv||1);U.clMM.value=mat.clothMM||(mat.clothMM=uvMillimetres(m.geometry));if(!mat.clothUp)U.clUp.value.set(...(mat.clothUp=uvUpright(m.geometry)));{const pt=cfg.print?printTexture(THREE,cfg.print,col):null;U.clPrintT.value=pt;U.clPrint.value=pt?PRINTS[cfg.print].tile*(cfg.printSize||1):0;}U.clFold.value=({leather:.4,denim:.8,canvas:.6,silk:1.5}[cfg.fabric]||1);creaseJoints(active.get(slot));U.clFuzz.value=({silk:.3,nylon:.2,knit:1.6,wool:1.8}[cfg.fabric]??1);}
       const nm=drawn?null:f?fabricNormal(f.pat):textile?fabricNormal(/jean|trouser/.test(m.name)?'twill':'weave',true):null;if(nm!==mat.normalMap){mat.normalMap=nm;mat.needsUpdate=true;}
       if(nm&&textile){mat.normalScale.set(.085,.085);}else if(nm){const r=(f.rep||1)*(cfg.uv||1);nm.repeat.set(r,r);mat.normalScale.set(f.ns,f.ns);}
       const p=active.get(slot),base=p&&p.baseMap?p.baseMap:null;
