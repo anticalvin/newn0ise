@@ -65,3 +65,5 @@ Creator reports slow selections. Working tattoo path must remain. Source audit: 
 **Wardrobe expansion:** [source-verified intake manifest and modular separates roadmap](wardrobe-expansion-start-here.md). Reconcile asset-level licenses and fit before importing, not just metadata.
 
 **Cross-body garment fit:** [Neutral garment cut should follow actual body support, not baked anatomy](cross-body-garment-fit-rd.md). Real fitted mesh diagnostic and 48 baseline/48 age-only poses prove this asset-specific source/fit interaction; no gender gate or blanket shrink.
+
+**Skin finish visual quality:** [Smooth, Dewy and Detailed Pores art direction plus actual procedural pore measurement](skin-finish-pore-art-direction.md). Preserve current Natural and working skin, use fine relief/controlled pigment and local roughness; no black specks or uniformly glossy mannequin.
