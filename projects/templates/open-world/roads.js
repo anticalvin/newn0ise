@@ -307,15 +307,16 @@ export function* layRoads(tile, height, closed, decks, paved = null) {
     if (cls.car && cls.w >= 4) {
       // pavements only where no other carriageway crosses them, so a side street never has a grey strip across its asphalt
       if (info.sidewalk !== 'none' && (!bridge || deck)) { const sc = new THREE.Color(0x8e8a80), off = width / 2 + 0.9;
+        /* a crossing ends in an arc, so it is asked at the far side of the pavement and not in the middle of the road: the two meet along the whole width, kerb included */
         for (const side of [1, -1]) {
           const clear = (q, i, y) => { const [dx, dz] = tangent(sub, i);
-            return zone.outside(q[0], q[1]) >= 0 && !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id); }); };
+            return zone.outside(q[0] - dz * (off + .8) * side, q[1] + dx * (off + .8) * side) >= 0 && !inCircle(q[0] - dz * off * side, q[1] + dx * off * side) && [0, 0.8, -0.8].every(w => { const x = q[0] - dz * off * side, z = q[1] + dx * off * side; return deck ? !ix.coverSame(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id, 0, y) : !ix.cover(x + (-dz) * w * side, z + dx * w * side, 0.2, r.id); }); };
           for (const [run, levels] of clearRuns(sub, ys, clear)) {
             finish(a,FINISH.paver,()=>ribbon(a,run,levels,1.6,off*side,sc,.1+up,H,null,.065)); const own = a.bands?.at(-1); if (own?.[3] === FINISH.paver) { if (side < 0) own[4] = -1; own[5] = run.map((p, i) => { const [dx, dz] = tangent(run, i), o = (off + .8) * side; return ix.cover(p[0] - dz * o, p[1] + dx * o, 1.45, r.id); }); }   /* where it lies over the strip of another street, a traffic island for one, it has no far edge of its own */   /* metres across are counted from the kerb, on either side of the street */
             finish(a,FINISH.kerb,()=>ribbon(a,run,levels,.18,(off-.76)*side,new THREE.Color(0xa5a297),.118+up,H));
             finish(a,FINISH.kerb,()=>upstand(a,run,levels,(off-.85)*side,(off-.94)*side,.118+up,H));
             /* where a side street cuts it off, the kerb goes round the end */
-            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3 || zone.outside(end[0], end[1]) < .4) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; const tipped = [at(off - .84), at(off + .8)], out = -side * (e ? 1 : -1); ribbon(a, tipped, [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); upstand(a, tipped, [levels[e], levels[e]], out * .09, out * .17, .12 + up, H); }
+            if (!deck) for (const e of [0, run.length - 1]) { const end = run[e], tip = e ? sub.at(-1) : sub[0]; if (Math.hypot(end[0] - tip[0], end[1] - tip[1]) < .3 || (([dx, dz]) => zone.outside(end[0] - dz * (off + .8) * side, end[1] + dx * (off + .8) * side))(tangent(run, e)) < .4) continue; const [dx, dz] = tangent(run, e), at = o => [end[0] - dz * o * side, end[1] + dx * o * side]; const tipped = [at(off - .84), at(off + .8)], out = -side * (e ? 1 : -1); ribbon(a, tipped, [levels[e], levels[e]], .18, 0, new THREE.Color(0xb4b1a6), .12 + up, H); upstand(a, tipped, [levels[e], levels[e]], out * .09, out * .17, .12 + up, H); }
           }
         }
       }
