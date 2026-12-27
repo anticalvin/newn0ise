@@ -925,7 +925,7 @@ export class GeoWorld {
       { const n=(1-a.env.day)*(this.town||0), c=a.scene.fog.color; c.r+=.030*n; c.g+=.015*n; c.b+=.004*n; }   // town light hanging in the air
     }
     this.breathe(dt);
-    a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
+    if (a.bchars) a.bchars.soak = this.home || this.driving ? 0 : Math.max(this.climate.wet || 0, 0); a.bchars?.step(dt);   // the shared realistic people: you and the nearest pedestrians
     this.clutter?.update(dt); this.stage?.update(dt); this.fences?.update(); this.pylons.update(this.focus()); (this.trains ||= new Trains(this)).update(Math.min(dt, .1));
     if (this.flora.near.parent !== this.group) this.group.add(this.flora.near); this.flora.near.visible = this.floraOn !== false; { const f = this.focus(); this.flora.follow(f.x - this.origin.x, f.z - this.origin.z, this.origin); }
     windU.uTime.value += dt; windU.uWindy.value = 0.35 + a.env.p.wind * 1.6;

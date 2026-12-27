@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { createHuman, DEFAULT } from '../human.js';
+import { alive, SOAK } from './alive.js';
 import { MZANZI_PRESETS } from '../../ui/mzanzi-presets.js';
 import { gameProfile, read, CUSTOM } from '../../ui/mzanzi-state.js';
 import { prepareTemplate, instantiate } from './rigimport.js';
@@ -90,7 +91,7 @@ export class BuilderChars {
   attach(actor, T, user = false, over = false) {
     if (!actor || !actor.character || actor.modelAsset === 'builder' && !over || actor.trying) return false;
     const drv = instantiate(T, actor.character); drv.group.name = 'builderChar'; drv.group.userData.whole = true; const flash = [];
-    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
+    drv.group.traverse(n => { if (n.isMesh) { n.material = Array.isArray(n.material) ? n.material.map(x => x.clone()) : n.material.clone(); alive(n); n.castShadow = casts(n); if (/cornea/i.test(n.name)) (drv.shine ||= []).push(n); for (const mt of [].concat(n.material)) if (mt.emissive) flash.push({ m: mt, e: mt.emissive.clone() }); } });
     drv.flash = flash; actor.builderT = T; if (!user) this.dye(actor, drv.group, T); else drv.group.traverse(n => { if (n.isMesh && n.userData.kind === 'clothes') for (const m of [].concat(n.material)) if (m.color && m.map) { const v = Math.max(m.color.r, m.color.g, m.color.b, .001); if (v < .3) m.color.multiplyScalar(Math.min(4, Math.sqrt(.3 / v))); } });   /* the cloth has a colour of its own under the dye: twice dark is black */ actor.trying = { drv, user, t: this.t };
     if (this.a.shaderWarm?.on) drv.group.userData.ready = () => this.wear(actor, drv); else this.wear(actor, drv); return true;
   }
@@ -112,6 +113,7 @@ export class BuilderChars {
   nextLook() { const P = this.a.player.pos, open = i => i < this.want && !this.templates[i] && !this.tried.has(i); let best = -1, bd = 1e9; for (const ac of this.a.combat.actors) if (ac.face !== undefined && open(ac.face)) { const d = Math.hypot(ac.pos.x - P.x, ac.pos.z - P.z); if (d < bd) { bd = d; best = ac.face; } } if (best >= 0) return best; for (let i = 0; i < this.want; i++) if (open(i)) return i; return this.want - 1; }
   /** Called from the fixed step. Builds looks in the background, then dresses the nearest actors. */
   step(dt) {
+    SOAK.value += ((this.soak || 0) - SOAK.value) * Math.min(1, dt * .25);   // clothes take a few seconds to soak, and to dry
     if (!this.on || (window.__N0_PLAYER__ && !window.__N0_FILES__?.['assets/human/human.json'])) return; this.t += dt; const A = this.a, P = A.player; if (!P) return;
     if (!this.started) { if (this.t > 1.5) { this.started = true; this.init(); } return; }
     if (!this.h || this.busy) return;
