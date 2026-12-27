@@ -63,3 +63,5 @@ Creator reports slow selections. Working tattoo path must remain. Source audit: 
 **Eye and skin lighting:** [actual native shader audit: near-white unlit catchlight, stacked shell and builder/game material differences](eyes-skin-lighting-rd.md), with measured RGB and actual Three clone/tier checks. Preserve a natural wet edge, not artificially matte eyes.
 
 **Wardrobe expansion:** [source-verified intake manifest and modular separates roadmap](wardrobe-expansion-start-here.md). Reconcile asset-level licenses and fit before importing, not just metadata.
+
+**Cross-body garment fit:** [Neutral garment cut should follow actual body support, not baked anatomy](cross-body-garment-fit-rd.md). Real fitted mesh diagnostic and 48 baseline/48 age-only poses prove this asset-specific source/fit interaction; no gender gate or blanket shrink.
