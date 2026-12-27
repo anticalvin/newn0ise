@@ -473,8 +473,10 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [356-fix-share](packs/356-fix-share.zip) | Soweto community services, public market support, gathering shelter and repairs | 17 |
 | [357-koppie-break](packs/357-koppie-break.zip) | Free State/Northern Cape regional road-town public rest and service destination | 19 |
 | [358-lowveld-link](packs/358-lowveld-link.zip) | Eastern Cape/Mpumalanga smaller-city public transport and passenger fixtures | 17 |
+| [359-eishbank-wall-workshop](packs/359-eishbank-wall-workshop.zip) | EishBank wall-mounted and building-infill ATM visual modules | 16 |
+| [360-eishbank-standalone](packs/360-eishbank-standalone.zip) | EishBank freestanding, forecourt and mall ATM visual modules | 14 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10123 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10153 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -607,3 +609,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Mixed-Use Streets Wave 46](references/SA-MZANZI-MIXED-USE-WAVE46.md) ([model index](references/SA-WAVE46-MIXED-USE-INDEX.csv)): 103 unique original editable static candidates for detailed mixed-use street architecture, shop interiors and regional building density. Art only; runtime integration untested.
 
 [MZANZI Working Cities Wave 47](references/SA-MZANZI-WORKING-CITIES-WAVE47.md) ([model index](references/SA-WAVE47-WORKING-CITIES-INDEX.csv)): 106 unique original editable static candidates for urban services, public working environments, workshops and regional travel amenities. Art only; runtime integration untested.
+
+[MZANZI EishBank ATM kit](references/SA-MZANZI-EISHBANK-ATM-KIT.md) ([model index](references/SA-EISHBANK-ATM-INDEX.csv)): 30 original editable ATM art candidates for building retrofits and standalone public sites. Static art only; runtime integration untested.

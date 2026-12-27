@@ -67572,9 +67572,219 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "359-eishbank-wall-workshop",
+      "file": "packs/359-eishbank-wall-workshop.zip",
+      "source": "359-eishbank-wall-workshop.zip",
+      "description": "EishBank wall-mounted and building-infill ATM visual modules",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3912389,
+      "sha256": "ab51e41588a0a05264792a9792b1ddd082c0b8b92bb6fa703905583a9f6b9441",
+      "files": 93,
+      "glbCount": 16,
+      "glbs": [
+        {
+          "member": "models/01-woodstock-retrofit-wall-study.glb",
+          "sha256": "afc9d10a345d1f67a89c5f8315a6fa91165979c63eba2b4f1ddf10f364020964",
+          "bytes": 1228852,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-modern-shopfront-atm-study.glb",
+          "sha256": "7f31888923736b440e6279b193359287b4517cc98eae92edcb40ce60c33e2c31",
+          "bytes": 1228404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-teal-wall-atm-face.glb",
+          "sha256": "a6443434e18efeb5be34533ff2bb9411b89d9c29992972460499ee36c68f7b47",
+          "bytes": 554388,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-navy-wall-atm-face.glb",
+          "sha256": "989bc4f209dd6cb61b1f7a9c0a40d777c6cef07975ac826b63d592904329c0e6",
+          "bytes": 554264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-sage-wall-atm-face.glb",
+          "sha256": "8d6c2dc55521015e1845f6b53089aa7cebb7b22a4c45731033f7d9844d5abdd1",
+          "bytes": 554468,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-cream-wall-atm-face.glb",
+          "sha256": "791481897836d11c8230836b48c834508d85831909e470d50a19075772530fed",
+          "bytes": 554296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-teal-freestanding-atm.glb",
+          "sha256": "da51b816f21c81edbdaf666ce01ee0db644c52bda6bfdf3a9afb324c7c855fb3",
+          "bytes": 589936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-navy-freestanding-atm.glb",
+          "sha256": "33336c7278c2a24cbcb3d3f09317bc28f7451eff90710df253424bbafa243819",
+          "bytes": 589808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-sage-compact-atm.glb",
+          "sha256": "0d0abdb89066c6120842c918d2adf556cf13291530437a17e14389af6bed12e3",
+          "bytes": 590012,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-cream-freestanding-atm.glb",
+          "sha256": "84d7628a0b2b6fc8e3d14dcefa156a2910b3776e7103a66252509bb212d82ac2",
+          "bytes": 589812,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-stone-retrofit-surround.glb",
+          "sha256": "44886f83b812d2cdd50403a6a10ea0200797434c3eae4296bd421112c95785e8",
+          "bytes": 303180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-teal-retrofit-surround.glb",
+          "sha256": "f18f0fbf2df179d6005c87a9f683c29edb61cd560d15cc0df9685da4a3783581",
+          "bytes": 303180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-tile-retrofit-surround.glb",
+          "sha256": "9f8e0610861f5575f5584dc26a4de56c06d7f979146ae86eb054b3acc66554f5",
+          "bytes": 303184,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-charcoal-retrofit-surround.glb",
+          "sha256": "73c625da4439033670d3d933fc7cb2ac998732feb4d694d9e4609f5eb951c971",
+          "bytes": 303344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/15-wayfinding-blade-and-plaque.glb",
+          "sha256": "5c4398631ff9868c8abcbb29039bf9218d3df1e1802eaea007fb169a148d66de",
+          "bytes": 127284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/16-freestanding-bank-wayfinding-pylon.glb",
+          "sha256": "6f08f9f3d12577da493f5082abfac313a54fcdaab41395f1d97dd23d1ed12ccf",
+          "bytes": 284784,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "360-eishbank-standalone",
+      "file": "packs/360-eishbank-standalone.zip",
+      "source": "360-eishbank-standalone.zip",
+      "description": "EishBank freestanding, forecourt and mall ATM visual modules",
+      "validation": "Original editable static MZANZI game art; native CLI roundtrip, independent geometry and sampled support/clearance reported. Visual-only, runtime not integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3857851,
+      "sha256": "6ee2e04d44aef47d9355b9cf215d7f25063ef58f451df15714735fb5e4995e4b",
+      "files": 83,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "models/01-eishbank-forecourt-study.glb",
+          "sha256": "433416f2ea0457e5e9f9eb56228e2db05ce7f21d8cd3572bf6c72325f482ca53",
+          "bytes": 1344996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/02-eishbank-mall-study.glb",
+          "sha256": "8d20deb3efc0032351f036b0ff2face43a357a729b51cd68d5952d06ff1b4c14",
+          "bytes": 1847488,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/03-eishbank-urban-tall.glb",
+          "sha256": "1a58d9365480f3a92ad747f284bd8f84cee764470da9b9a8dc135837713d04ac",
+          "bytes": 642400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/04-eishbank-community-colour.glb",
+          "sha256": "340c20f87f3e42513a22ba8c12e5d9525b4b18a8aac1cd55a8eb319ec75096f1",
+          "bytes": 642464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/05-eishbank-slim-kiosk.glb",
+          "sha256": "b899b97d7afc1af5c503dcca291cc786ebb5f0bc93d290bf4f7d8973e3d37ed7",
+          "bytes": 642492,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-eishbank-forecourt-wide.glb",
+          "sha256": "7904a95f8ef234671361c30700969c2934e8bf9259a5a2153d503f3f8ff46539",
+          "bytes": 642428,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-freestanding-canopy.glb",
+          "sha256": "c5daf3ab216cb98ce61dbe5606b6c828289ed9e452c78883d830547c02c04078",
+          "bytes": 214704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-alcove-shelter.glb",
+          "sha256": "b9f90ad36c79292127db3cfccd54c177a84ec52f0aba84f576c035371ea4c1cd",
+          "bytes": 208988,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-tile-approach-pad.glb",
+          "sha256": "02d9fb1ea5940d78b66b60ddabbfc9f23e010f00f1a14d171b5d9978bbf92497",
+          "bytes": 91216,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/10-atm-monument-sign.glb",
+          "sha256": "fe8a6f9b2cd32fd840f65f04efd5159c03a9c0540bd7b992c2a45b2aa1c15075",
+          "bytes": 223116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-mall-direction-board.glb",
+          "sha256": "209451bf4481f50cdf532f67297c9f61d5834728c6fc473b5643ae69b7197bb7",
+          "bytes": 216420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-pavement-planter.glb",
+          "sha256": "d475f8407e5620668e2a72403d59e6459d3f3e5befd1fe2b0a8eee5892c8fd95",
+          "bytes": 87504,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-street-litter-bin.glb",
+          "sha256": "f4c5aa1046f17a19b89be76fce974d6fe6be2a231b01b75a2511d8bb7b29917d",
+          "bytes": 91296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-public-waiting-bench.glb",
+          "sha256": "b351704173700231e27d7f75df052c5af9c55b656fd09797aded3c0ffae06fab",
+          "bytes": 290740,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10123,
+  "glbTotal": 10153,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
