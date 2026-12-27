@@ -475,8 +475,14 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [358-lowveld-link](packs/358-lowveld-link.zip) | Eastern Cape/Mpumalanga smaller-city public transport and passenger fixtures | 17 |
 | [359-eishbank-wall-workshop](packs/359-eishbank-wall-workshop.zip) | EishBank wall-mounted and building-infill ATM visual modules | 16 |
 | [360-eishbank-standalone](packs/360-eishbank-standalone.zip) | EishBank freestanding, forecourt and mall ATM visual modules | 14 |
+| [361-skycourt](packs/361-skycourt.zip) | Multi-storey urban apartments, rooftop and terrace life | 16 |
+| [362-after-the-gale](packs/362-after-the-gale.zip) | Cape working streets, weathered public objects and original signage | 18 |
+| [363-ridgeline-edges](packs/363-ridgeline-edges.zip) | Gauteng pedestrian infrastructure and connected street edges | 17 |
+| [364-saltline-durban](packs/364-saltline-durban.zip) | Durban weathered coastal public frontages and shade | 18 |
+| [365-garden-studio](packs/365-garden-studio.zip) | Soweto residential additions, backyards and everyday home details | 19 |
+| [366-fernline-outfitters](packs/366-fernline-outfitters.zip) | Provincial independent public shop and stocked interior | 14 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10153 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10255 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -611,3 +617,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Working Cities Wave 47](references/SA-MZANZI-WORKING-CITIES-WAVE47.md) ([model index](references/SA-WAVE47-WORKING-CITIES-INDEX.csv)): 106 unique original editable static candidates for urban services, public working environments, workshops and regional travel amenities. Art only; runtime integration untested.
 
 [MZANZI EishBank ATM kit](references/SA-MZANZI-EISHBANK-ATM-KIT.md) ([model index](references/SA-EISHBANK-ATM-INDEX.csv)): 30 original editable ATM art candidates for building retrofits and standalone public sites. Static art only; runtime integration untested.
+
+[MZANZI Street Layers Wave 48](references/SA-MZANZI-STREET-LAYERS-WAVE48.md) ([model index](references/SA-WAVE48-STREET-LAYERS-INDEX.csv)): 102 unique original editable static candidates for regional domestic character, rooftops, worn street detail, public infrastructure, and public shop interiors. Art only; runtime integration untested.
