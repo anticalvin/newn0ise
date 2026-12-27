@@ -186,7 +186,7 @@ export class Police {
   }
   /* back to the car at a run, and in, before it moves off. Nobody is taken off the street while you can see them */
   board(u, dt, me) {
-    let left = 0; u.boardT += dt; for (const o of [...this.officers]) { if (o.u !== u || o.in || !o.alive) continue; const dx = u.x - o.who.x, dz = u.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (d < 2.7 || u.boardT > 9 || u.boardT > .4 && !this.shown(o.who, me)) { this.dismiss(o); u.seats = Math.min(2, (u.seats || 0) + 1); continue; } left++; o.ac.faceTarget = o.ac.wantBlock = false; o.ac.sentry = () => { const I = o.ac.intent; I.walk = false; I.run = true; I.mx = dx / d; I.mz = dz / d; }; }
+    let left = 0; u.boardT += dt; for (const o of [...this.officers]) { if (o.u !== u || o.in || !o.alive) continue; const dx = u.x - o.who.x, dz = u.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (d < 2.7 || u.boardT > 9 || u.boardT > .4 && !this.shown(o.who, me)) { this.dismiss(o); u.seats = Math.min(2, (u.seats || 0) + 1); continue; } left++; o.ac.goal = { x: u.x, z: u.z, t: this.w.sim.time }; o.ac.faceTarget = o.ac.wantBlock = false; o.ac.sentry = () => { const I = o.ac.intent; I.walk = false; I.run = true; I.mx = dx / d; I.mz = dz / d; }; }
     if (!left) { u.boardT = 0; u.arrived = 0; u.plan = -9; }
   }
   /* one more officer on the street, at a place in region metres */
@@ -223,7 +223,7 @@ export class Police {
   ground() { const F = this.fly; if (!F) return; this.g.remove(F.m, F.beam); F.beam.geometry.dispose(); F.beam.material.dispose(); this.fly = null; }
   /* it is over: they put it away, walk back to the car and drive off. Whoever is out of sight or takes too long is simply gone */
   standDown(dt = 0) {
-    const w = this.w, me = w.walker; for (const o of [...this.officers]) { if (o.in && w.indoors?.H && o.alive) continue; if (o.in || !o.alive) { if (o.in || (o.gone = (o.gone || 0) + dt) > 14) this.dismiss(o); continue; } const u = o.u && this.units.includes(o.u) ? o.u : null; if (o.kind) { o.kind = null; o.gun = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } o.gone = (o.gone || 0) + dt; const to = u || { x: o.who.x * 2 - me.x, z: o.who.z * 2 - me.z }, dx = to.x - o.who.x, dz = to.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (u) u.wait = this.t + .6;
+    const w = this.w, me = w.walker; for (const o of [...this.officers]) { if (o.in && w.indoors?.H && o.alive) continue; if (o.in || !o.alive) { if (o.in || (o.gone = (o.gone || 0) + dt) > 14) this.dismiss(o); continue; } const u = o.u && this.units.includes(o.u) ? o.u : null; if (o.kind) { o.kind = null; o.gun = null; o.ac.weaponPose = null; o.ac.character.setGun(null); } o.gone = (o.gone || 0) + dt; const to = u || { x: o.who.x * 2 - me.x, z: o.who.z * 2 - me.z }, dx = to.x - o.who.x, dz = to.z - o.who.z, d = Math.hypot(dx, dz) || 1; if (u) u.wait = this.t + .6; o.ac.goal = u ? { x: u.x, z: u.z, t: w.sim.time } : null;
       o.ac.faceTarget = false; if (o.ac.brain) o.ac.brain.aggro = false; o.ac.sentry = () => { const I = o.ac.intent; I.run = false; I.analog = I.walk = true; I.mx = dx / d; I.mz = dz / d; o.ac.wantBlock = false; }; const far = Math.hypot(o.who.x - me.x, o.who.z - me.z); if (u && d < 2.6 || o.gone > 16 || far > 60) this.dismiss(o); }
   }
   dismiss(o) { this.w.a.combat.remove(o.ac); this.officers.splice(this.officers.indexOf(o), 1); }

@@ -214,7 +214,15 @@ export class Life {
   fail(why) { if (this.quest.q.shift) { this.end(); return this.work.missed(why); } this.mood.did('fail'); const n = this.quest.q.name; this.end(); this.w.shell.card('Mission failed', why + ' · ' + n, true); }
   drop() { if (this.work.on) return this.work.stop(); if (this.quest) this.end(); }
   end() { for (const f of [...this.foes]) if (f.owner === 'quest') { this.w.a.combat.remove(f.ac); this.foes.splice(this.foes.indexOf(f), 1); } const p = this.quest?.s.parkedAs; if (p) this.w.sim.actors.delete(p); if (this.quest?.q.tale && this.w.sim) for (const k of [...this.w.sim.actors.keys()]) if (String(k).startsWith('tale#')) this.w.sim.actors.delete(k); this.quest = null; this.route = null; this.beacon.visible = false; }
+  /* something you have to bring (a step with load) travels in the car you put it in. Get into another one next to it and it comes along; drive off without it and it stays where it was. */
+  carry(dt) {
+    const w = this.w, C = this.quest?.cargo; if (!C) return; if (C.ll && C.frame !== w.frame) { C.frame = w.frame; Object.assign(C, w.frame.toLocal(C.ll.lat, C.ll.lon)); } if (!w.driving) { C.in = 0; return; } const c = w.car; if (!C.in) { C.in = Math.hypot(c.x - C.x, c.z - C.z) < 30 ? 1 : -1; if (C.in < 0) w.say('You left ' + C.n + ' in the other car', 3600); }
+    if (C.in > 0) { C.x = c.x; C.z = c.z; if ((C.t = (C.t || 0) - dt) < 0) { C.t = 1; C.ll = w.frame.toLatLon(c.x, c.z); C.frame = w.frame; } }
+  }
+  /* is it somewhere else than you are */
+  astray() { const C = this.quest?.cargo, me = this.w.driving ? this.w.car : this.w.walker; return !!C && Math.hypot(C.x - me.x, C.z - me.z) > 45; }
   stepQuest(dt) {
+    this.carry(dt);
     const w = this.w, Q = this.quest; if (!Q) { this.heard = []; return; } const st = Q.step, s = Q.s, me = w.driving ? w.car : w.walker, p = s.at; if (w.knocked && w.a.player.hp <= 1) return this.fail('You went down');
     if (p && !p.snapped && Math.hypot(p.x - me.x, p.z - me.z) < 420 && w.tileAt(p.x, p.z) && !w.tilePending(p.x, p.z)) { const n = w.graph.nearest(p.x, p.z, 140, st.do !== 'hold' && st.do !== 'fight' && st.do !== 'meet'); if (n) { const q = st.do === 'hold' || st.do === 'fight' || st.do === 'meet' ? this.aside(n) : n; p.x = q.x; p.z = q.z; p.yaw = q.yaw; } p.snapped = true; }
     const d = p ? Math.hypot(p.x - me.x, p.z - me.z) : 0;
@@ -223,7 +231,7 @@ export class Life {
     if (s.parkedAs) { const a = w.sim.actors.get(s.parkedAs); if (a && a.x) { s.at.x = a.x; s.at.z = a.z; } if (!a || a.gone) s.parkedAs = null; }
     if (st.van && this.van?.x) s.at = this.van; else if (st.do === 'loot' && this.van?.x) s.at = this.van; else if (st.do === 'rob') s.at = this.stalls.near(me.x, me.z, 1500, st.kind) || null; else if (st.do === 'buy') { const o = this.stalls.near(me.x, me.z, 900, 'spaza'); s.at = o ? this.stalls.front(o) : null; }
     if (st.do === 'in' && p && !p.id && p.snapped) this.building(st, p); if (st.find && (s.lookT = (s.lookT || 0) - dt) < 0) { s.lookT = 2; const o = this.stalls.near(me.x, me.z, REACH, st.find); s.at = o ? this.stalls.front(o) : null; }
-    const I = w.indoors, seen = { inside: !!I.H, here: I.H?.I.id ?? I.for?.I.id, mode: w.launch.root.visible ? 'boat' : w.driving ? 'car' : w.tour.mode === 'plane' ? 'air' : w.tour.mode || (w.walker.swimming ? 'swim' : 'foot'), x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out && !f.fled).length }, heard = this.heard?.length ? this.heard : [null]; let r; for (let i = 0; i < heard.length && r !== 'done' && r !== 'fail'; i++) r = tick(st, s, { ...seen, event: heard[i] }, i ? 0 : dt); this.event = null; s.word = r;
+    const I = w.indoors, seen = { inside: !!I.H, here: I.H?.I.id ?? I.for?.I.id, mode: w.launch.root.visible ? 'boat' : w.driving ? 'car' : w.tour.mode === 'plane' ? 'air' : w.tour.mode || (w.walker.swimming ? 'swim' : 'foot'), x: me.x, z: me.z, driving: w.driving, vc: w.driving ? w.car.clsId : null, speed: w.driving ? w.car.speed : 0, stars: w.police?.stars || 0, holding: this.holding && this.target?.kind === 'hold', foes: this.foes.filter(f => f.owner === 'quest' && !f.out && !f.fled).length }, heard = this.heard?.length ? this.heard : [null]; let r; for (let i = 0; i < heard.length && r !== 'done' && r !== 'fail'; i++) r = tick(st, s, { ...seen, event: heard[i] }, i ? 0 : dt); this.event = null; if (st.need && r === 'done' && this.astray()) r = 'cargo'; if (st.load && r === 'done') { const ll = w.frame.toLatLon(me.x, me.z); Q.cargo = { n: st.load, x: me.x, z: me.z, in: 1, ll, frame: w.frame }; } s.word = r;
     if (r === 'fail') return this.fail(s.why || 'Out of time'); if (r === 'done') { if (st.crime) w.brawl.report('theft', me.x, me.z, st.crime, 80, 25); s.parkedAs = null; w.a.hap?.(); this.next(); }
   }
   /* which building a job means: the nearest of its kind to the spot, that you can go into and that suits the job. Wider and wider, and in the end any house will do. */
@@ -245,7 +253,7 @@ export class Life {
     this.navLine = [{ x: me.x, z: me.z }, ...(bp ? [bp] : []), ...P.slice(bi + 1, bi + 260)]; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); this.nextUp = { turn: t.turn, far: far(into), name: t.turn === 'Arrive' ? N.n || 'your pin' : t.name }; this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + (N.n || 'your pin') : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' along ' : ' into ') + t.name;
   }
   guide(dt) {
-    const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 24000, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
+    const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.step.need && this.astray() ? Q.cargo : Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 24000, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
   }
 
   // ---------- what E does here ----------

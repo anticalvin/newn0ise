@@ -83,13 +83,13 @@ export const TALES = [
 
   { id: 'parcel', name: 'Payday parcel', pay: 1500, about: 'One brown parcel, nine people waiting for it, and a car that keeps turning up.', from: 'Auntie Fazlin', steps: [
     meet(N(80, 220), 'Auntie Fazlin', 'Runs the wages for nine cleaners', 'Meet Auntie Fazlin', ['It is a parcel. It is brown. Do not ask, do not shake it, do not leave it on the back seat.', 'My nephew was meant to take it. My nephew told somebody about it. My nephew is not allowed to speak any more.'], [{ t: 'I will not even look at it', trust: 2 }, { t: 'What is inside?', set: 'asked', say: 'Nine Decembers. That is what is inside.' }]),
-    car('Put the parcel in a car'), drive(N(400, 720), 'Drive it across town', { limit: 230, lines: ['The parcel slides when you turn left. You turn right a lot.', 'That white car was at the last robot too.'] }),
+    car('Put the parcel in a car', { load: 'the parcel' }), drive(N(400, 720), 'Drive it across town', { need: 1, limit: 230, lines: ['The parcel slides when you turn left. You turn right a lot.', 'That white car was at the last robot too.'] }),
     fight(N(420, 760), 3, 'Corner boys', 'The white car stops next to you'), hold(N(420, 760), 'Find out who told them', 1.6, { lines: ['A phone. The last message says: “auntie wont check”. The name on it is Nephew.'] }),
-    car('Back in the car, quickly', { limit: 60 }), drive(N(900, 1400), 'Get to the depot before they lock up', { limit: 260, lines: ['It has split at the corner. Envelopes. Small ones, with names, in a careful hand.', 'Patience. Gladys. Mrs September. Joy.'] }),
+    car('Back in the car, quickly', { limit: 60 }), drive(N(900, 1400), 'Get to the depot before they lock up', { need: 1, limit: 260, lines: ['It has split at the corner. Envelopes. Small ones, with names, in a careful hand.', 'Patience. Gladys. Mrs September. Joy.'] }),
     meet(N(920, 1420), 'Mrs September', 'Has been waiting since four', 'Nine people are standing at the gate', ['You are not the nephew. Good. We do not like the nephew.', 'Is it all there? You can say. We have been told before that it was all there.'], [
       { t: 'All of it. Count it', set: 'parcel:full', trust: 4, say: 'They count it twice. Then one of them gives you a naartjie, and it is the best naartjie you have ever had.' },
       { t: 'It is all there, and here is something for December', n: 'R 900', cost: 900, set: 'parcel:more', trust: 6, say: 'A hundred each. Nobody says anything. Mrs September takes her glasses off and cleans them for a long time.' },
-      { t: 'They took it. I am sorry', set: 'parcel:took', trust: -7, bonus: 5200, say: 'She nods. She has clearly nodded like that before. She picks up her bag and starts to walk.' }])],
+      { t: 'They took it. I am sorry', set: 'parcel:took', trust: -7, bonus: 5200, say: 'She nods. She has clearly nodded like that before. She picks up her bag and starts to walk.' }], { need: 1 })],
     ends: { 'parcel:full': ['Nine envelopes, nine people', 'Cash Confusers pays you 5% more'], 'parcel:more': ['Nine Decembers and a bit', 'Cash Confusers pays you 10% more'], 'parcel:took': ['R 5 200 richer. The gate is locked now', 'Cash Confusers pays you 10% less'] } },
 
   { id: 'envelope', name: 'The black envelope', pay: 3400, needs: 'debt', about: 'Three stops, one envelope, and one rule: do not open it.', from: 'Nomvula', steps: [

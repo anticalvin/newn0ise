@@ -142,12 +142,12 @@ export class Climb {
 export class Roofs {
   constructor(world) { this.w = world; this.map = new Map(); this.tick = 0; }
   read(rec) {
-    const w = this.w, t = w.tiles.get(rec.tile); if (!t?.bld?.length || t.jobs || w.landmarks?.has?.(rec.id)) return null; const m = 1.7, x0 = rec.x0 - t.ox - m, x1 = rec.x1 - t.ox + m, z0 = rec.z0 - t.oz - m, z1 = rec.z1 - t.oz + m, out = [], shop = t.shops?.get(rec.id)?.mesh;
+    const w = this.w, t = w.tiles.get(rec.tile); if (!t?.bld?.length || t.jobs) return undefined; if (w.landmarks?.has?.(rec.id)) return null;   /* undefined: still being built, ask again */ const m = 1.7, x0 = rec.x0 - t.ox - m, x1 = rec.x1 - t.ox + m, z0 = rec.z0 - t.oz - m, z1 = rec.z1 - t.oz + m, out = [], shop = t.shops?.get(rec.id)?.mesh;
     for (const M of shop ? [shop, ...t.bld] : t.bld) { const P = M.geometry.attributes.position.array, I = M.geometry.index.array, inside = i => P[i] > x0 && P[i] < x1 && P[i + 2] > z0 && P[i + 2] < z1; for (let k = 0; k < I.length; k += 3) { const a = I[k] * 3; if (!inside(a)) continue; const b = I[k + 1] * 3, c = I[k + 2] * 3; if (inside(b) && inside(c)) out.push(P[a] + t.ox, P[a + 1], P[a + 2] + t.oz, P[b] + t.ox, P[b + 1], P[b + 2] + t.oz, P[c] + t.ox, P[c + 1], P[c + 2] + t.oz); } }
     if (out.length < 72) return null; const s = new Skin(Float32Array.from(out)); s.rec = rec; let low = 1e9; const p = rec.pts, n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2] / n; cz += p[i * 2 + 1] / n; }
     for (let i = 0; i < n; i++) { const L = Math.hypot(cx - p[i * 2], cz - p[i * 2 + 1]) || 1, x = p[i * 2] + (cx - p[i * 2]) / L * .7, z = p[i * 2 + 1] + (cz - p[i * 2 + 1]) / L * .7, y = s.floor(x, z, 1e3); if (y > -1e3) low = Math.min(low, y); } s.low = low < 1e8 ? low : s.top; rec.low = s.low - .35; return s;
   }
-  get(rec) { let s = this.map.get(rec); if (s === undefined) this.map.set(rec, s = this.read(rec)); return s; }
+  get(rec) { let s = this.map.get(rec); if (s === undefined && (s = this.read(rec)) !== undefined) this.map.set(rec, s); return s; }
   near(x, z, r) { const out = []; for (const rec of this.w.bi.near(x, z, r)) if (x > rec.x0 - r && x < rec.x1 + r && z > rec.z0 - r && z < rec.z1 + r) out.push(rec); return out; }
   /* a wall to hold in this direction, or null */
   grip(x, y, z, dx, dz, reach) {
@@ -192,7 +192,7 @@ export class Roofs {
   at(x, z, y) { let best = -Infinity; for (const s of this.map.values()) { if (!s || x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue; const h = s.floor(x, z, y + .45); if (h > best) best = h; } return best; }
   /* walls, lift houses and parapets that stand on the roof */
   push(r, y, rad) { for (const s of this.map.values()) { if (!s || y < s.low - .35 || r.x < s.x0 - 1 || r.x > s.x1 + 1 || r.z < s.z0 - 1 || r.z > s.z1 + 1) continue; for (const lift of [.55, 1.2]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, dx = Math.sin(a), dz = Math.cos(a), h = s.ray(r.x, y + lift, r.z, dx, 0, dz, rad); if (h && Math.hypot(h.nx, h.nz) > .7) { const p = rad - h.t; r.x -= dx * p; r.z -= dz * p; r.moved = true; } } } }
-  update(dt) { const w = this.w.walker; if ((this.tick -= dt) > 0) return; this.tick = .12; const high = w.c || !w.onGround || w.y > this.w.heightAt(w.x, w.z) + 2; if (high) for (const rec of this.near(w.x, w.z, 9)) if (!this.map.has(rec)) { this.get(rec); break; } for (const [rec, s] of this.map) if (w.x < rec.x0 - 45 || w.x > rec.x1 + 45 || w.z < rec.z0 - 45 || w.z > rec.z1 + 45 || !this.w.tiles.has(rec.tile)) { delete rec.low; this.map.delete(rec); void s; } }
+  update(dt) { const w = this.w.walker; if ((this.tick -= dt) > 0) return; this.tick = .12; const high = w.c || !w.onGround || w.y > this.w.heightAt(w.x, w.z) + 2; if (high) for (const rec of this.near(w.x, w.z, 9)) if (!this.map.has(rec) && this.get(rec) !== undefined) break; for (const [rec, s] of this.map) if (w.x < rec.x0 - 45 || w.x > rec.x1 + 45 || w.z < rec.z0 - 45 || w.z > rec.z1 + 45 || !this.w.tiles.has(rec.tile)) { delete rec.low; this.map.delete(rec); void s; } }
 }
 
 /* hands and feet on the wall. Diagonal pairs move together: right hand with left foot, left hand with right foot. ch: the character; c: the Climb; ox, oz: the scene's origin */

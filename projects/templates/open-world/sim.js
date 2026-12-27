@@ -156,12 +156,12 @@ export class Sim {
   /* advance along the graph by dt seconds; false if the actor's edge is not loaded (it stays frozen) */
   advance(a, dt) {
     if (a.still) { if (a.panic > this.time && !a.still.stay) this.leave(a); else return true; }
-    if (a.trip && errand(a, dt, this.time)) return true;
+    if (a.trip && errand(a, dt, this.time, this.open ||= (x, z) => !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .12 && Math.abs(u * n + v * k) < c[3] + .12; }))) return true;
     if (a.buddy) { if (this.with(a)) return true; a.buddy = null; }
     let e = this.edgeOf(a); if (!e) return false;
     const T = this.time, react = (a.down > T || a.stopT > T || a.gawk > T && !a.leg?.go) ? 0 : a.panic > T ? a.kind === 'ped' ? 2.1 + (a.hue * 353) % 1 * 1.1 : 2.7 : 1, v = a.kind === 'car' ? this.carSpeed(a, e, dt) : a.speed * (a.panic>T?1:(jogs(a.hue,this.hour??12)&&!a.buddy?2.15:(a.pace??1)*(this.rain>.25?1.35:1))) * react * (a.injured ? hurtPace(a, T) : 1) * (a.slow ? 0.0 : a.rig && a.lag > .9 ? Math.max(0, 1.6 - a.lag) : 1) * (a.kind === 'ped' ? this.lanePace(a, e, dt) : 1);   // knocked down or stopped by a shot: still; panic: run; car speed has momentum (carSpeed)
     if (a.kind === 'ped') {
-      if (e.cls.car && !a.leg && a.panic <= T && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
+      if (e.cls.car && !a.leg && !(a.panic > T) && (a.tier === 'near' || a.tier === 'medium') && this.rng(a) < dt / 70) crossOver(this.graph, a, e);   // over the road now and then: a shop, a bus, a friend
       return stroll(this.graph, a, e, v, dt, (node, from) => { let opts = [...node.edges].filter(o => o !== from && onFoot(o) && !this.graph.closed.has(o.way) && walkable(this.graph, o)); const real = opts.filter(o => !stub(o, node)); if (real.length) opts = real; return opts.length ? towardHub(a, opts, node) || this.wander(a, opts) : null; }, leg => this.mayCross(a, leg), () => this.rng(a));
     }
     if (!a.nx && a.tier === 'near') { const to = a.dir > 0 ? a.bk : a.ak, room = (a.dir > 0 ? 1 - a.t : a.t) * e.len; if (room < 42) { const node = this.graph.nodes.get(to), pick = node && this.turn(a, e, node, to); a.nx = pick && pick !== e ? { e: pick, at: to } : null; if (a.nx) this.plan(a); } }
@@ -240,7 +240,7 @@ export class Sim {
   /* two friends walk side by side: one leads, the other keeps to their shoulder until something frightens either of them */
   /* a place of their own on the pavement; those further off only keep to their side */
   lanePace(a, e, dt) {
-    if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && a.panic <= this.time) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
+    if (a.tier !== 'near' && a.tier !== 'medium') return 1; const near = this.beside; near.length = 0; if (a.tier === 'near' && this.feet && !(a.panic > this.time)) { const i = Math.floor(a.x / 4), j = Math.floor(a.z / 4); for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) { const l = this.feet.get(cellOf(i + p, j + q)); if (l) for (const b of l) near.push(b); } }
     const T = this.time, still = a.gawk > T || a.down > T || a.stopT > T || a.leg?.road && !a.leg.go; return giveWay(a, berth(e), near, dt, still ? 0 : 1);
   }
   with(a) { const L = this.actors.get(a.buddy); if (!L || L.gone || L.dead || L.still || a.panic > this.time || L.panic > this.time || a.down > this.time || L.tier === 'far' || !L.x) return null; a.ak = L.ak; a.bk = L.bk; a.t = L.t; a.dir = L.dir; a.wside = L.wside; a.leg = L.leg ? { ...L.leg } : null; a.wx = L.wx; a.wz = L.wz; a.gawk = L.gawk; a.face = L.face; return L; }
@@ -390,13 +390,13 @@ export class Sim {
       if(this.scheduled&&a.kind==='ped'&&!a.flow&&!a.still&&tier!=='far'){
         const minute=Math.floor((this.hour??12)*60);
         if(a.minute!==minute){a.minute=minute;updateShift(a,this.hour??12);}
-        if(a.shift==='home'&&a.panic<=this.time&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
+        if(a.shift==='home'&&!(a.panic>this.time)&&!a.rig&&d>80&&!(a.tier!=='far'&&watched(a,d)))tier='far';
       }
       if (tier === 'far') { if(a.tier!=='far'||!a.frozenAt)a.frozenAt=this.time; a.tier='far';a.last=this.time;a.nap=this.time+.4+a.hue*.25; S.far++; continue; }
       if (a.tier === 'far' && a.frozenAt && this.edgeOf(a)) { const skip = Math.min(150, this.time - a.frozenAt); for (let s = 0; s < skip; s += 2) this.advance(a, Math.min(2,skip-s)); this.place(a); a.frozenAt = 0; a.px = a.x; a.pz = a.z; }
       a.tier = tier;
       if (a.kind === 'ped' && (tier === 'near' || tier === 'medium') && this.events.list.length) this.notice(a, this.time);
-      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values(), this.dry ||= (x, z) => this.graph.clearOfRoads(x, z, -.1) && !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .2 && Math.abs(u * n + v * k) < c[3] + .2; }));
+      if (a.kind === 'ped' && tier === 'near' && !a.still && !a.trip && this.rng(a) < dt / 9) decide(a, this.rng(a), this.doors?.(a.x, a.z), this.waiting, this.time, this.hour ?? 12, this.actors.values(), this.dry ||= (x, z) => this.graph.clearOfRoads(x, z, -.1) && !(this.carsNear?.(x, z) || []).some(c => { const u = x - c[0], v = z - c[1], n = Math.sin(c[2]), k = Math.cos(c[2]); return Math.abs(u * k - v * n) < c[4] + .2 && Math.abs(u * n + v * k) < c[3] + .2; }), this.open);
       if (tier === 'near') { a.slow = false; if (a.kind === 'car' && a.hail > this.time && a.v < .3) taxis.push(a); if (a.kind === 'car') { const k = cellAt(a.x, a.z); (cells.get(k) || cells.set(k, []).get(k)).push(a); }
         if (a.vx || a.vz || a.ox || a.oz) this.shove(a, dt);
         this.advance(a, dt); this.place(a); a.px = a.x; a.pz = a.z; a.acc = 0; S.near++; }
@@ -454,9 +454,11 @@ export class Sim {
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     let nc=0,np=0,ns=0;this.frame=(this.frame||0)+1;const seen=viewTest(camera);this.sight=(x,z,d)=>seen(x-ox,camera?camera.position.y-1:0,z-oz,d);
     for(const batch of Object.values(this.fleet))batch.count=0; const X=this.extras; if(X){X.tick();X.begin();}
-    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain)) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
-    for (const a of this.actors.values()) {
-      const away = far(a); if (!drawn(a) || away >= cut[a.kind === 'car' ? 'car' : 'ped']) continue;
+    const ring = { car: new Uint16Array(48), ped: new Uint16Array(48) }, drawn = a => !(a.gone || a.tier === 'far' || a.tier === 'unknown' || (a.x === 0 && a.z === 0)), far = a => Math.hypot(a.x - this.fx, a.z - this.fz); /* only what the camera can see counts against the budget: somebody behind you takes nobody's place */
+    for (const a of this.actors.values()) if (drawn(a) && (!a.rig || a.rig.plain) && seen(a.x - ox, camera ? camera.position.y - 1 : 0, a.z - oz, far(a))) ring[a.kind === 'car' ? 'car' : 'ped'][Math.min(47, Math.floor(far(a) / 20))]++; const cut = { car: reach(ring.car, 320), ped: reach(ring.ped, 640) };
+    /* nearest first: the last band only gets the places that are left, always for the same people */
+    for (const last of cut.car < Infinity || cut.ped < Infinity ? [false, true] : [false]) for (const a of this.actors.values()) {
+      const away = far(a), edge = cut[a.kind === 'car' ? 'car' : 'ped']; if (!drawn(a) || (last ? away < edge || away >= edge + 20 : away >= edge)) continue;
       const R = a.rig?.plain ? a.rig : null; let x = a.x, z = a.z; if (R) { x = R.rpos.x + ox; z = R.rpos.z + oz; } else if (a.tier === 'medium') { const k = Math.min(1, a.acc / 0.25); x = a.px + (a.x - a.px) * k; z = a.pz + (a.z - a.pz) * k; }
       p.set(x - ox, height(x, z, a) + (a.kind === 'car' ? 0.02 : 0), z - oz); if (!seen(p.x, p.y, p.z, away)) continue; if (a.kind === 'car' && away < 110) this.lean(a, x, z, height, q); else q.setFromAxisAngle(up, a.yaw); const LK = a.kind === 'car' ? this.look(a) : null; M.compose(p,q,s);
       if(LK){

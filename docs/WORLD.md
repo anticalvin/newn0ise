@@ -699,6 +699,16 @@ Checked with a scan of rendered ground against walked ground in central Cape Tow
 | Paved centres | `yardkit.js` | In the middle of a town the ground between pavement and shopfront is paved. No lawn or bare earth there |
 | Far ground at the edge of a square | `terrain.js` | Lowered a little so it does not cover a road, asked only along the shared edge so both squares agree. In the four fullest Cape Town squares 0.6% of road near an edge is still covered when seen from far away |
 | No black picture | `src/core/post.js`, `src/core/main.js`, `finish.js` | One broken pixel on a wall could turn the whole picture black from certain angles. Such a pixel now takes the colour of its neighbours, and the resolution never changes while the ground is swapped under a moving car |
+| Back to the car | `skirt.js`, `police.js` | Officers going back to their own car no longer walk round it for ever. The car they are heading for is not an obstacle |
+| People and what is parked | `habits.js`, `sim.js` | Somebody crossing the pavement waits when a car stops in the way, then turns back. Nobody sets off for a taxi behind a parked car |
+| The crowd | `sim.js`, `streetlife.js` | Only people the camera can see count against the drawing budget. Nobody who walked over to you is removed because their own corner is far away, and nobody exists twice |
+| Jail and money | `custody.js`, `cuff.js`, `rescue.js` | Police take your money only once they really reach you. An arrest that gets stuck goes dark instead of sliding you to the car |
+| Misses | `brawl.js`, `takedown.js` | A punch that misses makes a swing and nothing else |
+| Talks and jobs | `cases.js`, `tales.js`, `life.js` | Closing a talk after answering goes on from the answer. A chase with no road waits instead of being won. The parcel is in the car you put it in, and has to come along |
+| What you emptied | `dens.js`, `hideouts.js` | Cases and trunks already opened stay counted when you leave and come back |
+| Shops and bank | `resale.js`, `bank.js` | The second-hand shop never pays more for a thing than you gave them for it. An old bank slip cannot be paid again |
+| Talk camera | `talkcam.js` | Without a clear shot the view stays as it is, without black bars |
+| Pad | `src/core/input.js`, `geo-pad.mjs` | A button still held when a pad is plugged in again does nothing. The wheel opens in your own home |
 | Nothing lost | `life.js` | A job hears every event of a moment, not only the last |
 | One scene at a time | `happens.js`, `incidents.js` | Trouble does not start on top of a street scene close to you, or the other way round |
 

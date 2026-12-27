@@ -46,7 +46,7 @@ export function dressShop(s, kit, d, day) {
 export class Resale {
   constructor(life) { this.l = life; this.w = life.w; }
   /* what they give you: how the business with the guitar ended counts here */
-  gives(i, s) { return Math.round(offer(i, s.id, this.day) * (this.l.cases?.perks.sell || 1) / 5) * 5; }
+  gives(i, s) { if (i.by === 'bought' && i.place === s.name) return offer(i, s.id, this.day);   /* their own shelf: what you did for the chain does not count, so it can never be sold back for more than it cost */ return Math.round(offer(i, s.id, this.day) * (this.l.cases?.perks.sell || 1) / 5) * 5; }
   get day() { return Math.floor(this.l.daily.goods.d.clock / 24); }
   log(s) { const all = this.l.data.me.resale ||= {}, L = all[s.id]; if (L?.day === this.day) return L; for (const k in all) if (all[k].day !== this.day) delete all[k]; return all[s.id] = { day: this.day, got: [] }; }
   /* what they would take: what you carry, and what is in the car when it stands outside. Never what you wear, never food */
@@ -55,7 +55,7 @@ export class Resale {
   open(s, said) {
     this.s = s; const l = this.mine().sort((a, b) => this.gives(b, s) - this.gives(a, s)), sum = l.reduce((a, i) => a + this.gives(i, s), 0), far = !this.l.haul.nearCar(30) && this.l.daily.goods.in('car').length;
     this.page((said ? esc(said) + '. ' : '') + `Today we pay more for ${wants(s.id, this.day).toLowerCase()}. ` + (l.length ? 'Cash now, or list it on Stoep Market and wait for more.' : 'Bring us what you no longer need.') + (far ? ' Park outside and we can look in the boot too.' : ''),
-      l.map(i => `<button class="z-row" data-z="life:resale:sell:${i.id}"><span>${esc(title(i))}<small>${COND[i.cond]} · ${i.at === 'car' ? 'in the car' : 'in your bag'}${GOODS[i.def][1] === wants(s.id, this.day) ? ' · wanted today' : ''}</small></span><span>${rand(this.gives(i, s))}</span></button>`).join('') || '<div class="z-row"><span>Nothing to sell<small>Your bag is empty, and so is the car</small></span></div>',
+      l.map(i => `<button class="z-row" data-z="life:resale:sell:${i.id}"><span>${esc(title(i))}<small>${COND[i.cond]} · ${i.at === 'car' ? 'in the car' : 'in your bag'}${i.by === 'bought' && i.place === s.name ? ' · bought here' : ''}${GOODS[i.def][1] === wants(s.id, this.day) ? ' · wanted today' : ''}</small></span><span>${rand(this.gives(i, s))}</span></button>`).join('') || '<div class="z-row"><span>Nothing to sell<small>Your bag is empty, and so is the car</small></span></div>',
       [...(l.length > 1 ? [['life:resale:all', `Sell all ${l.length} · ${rand(sum)}`]] : []), ['life:resale:look', 'Look at the shelves'], ['close', 'Leave']]);
   }
   look(said) {

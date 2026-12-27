@@ -151,14 +151,14 @@ function route(w,pad,cur,edge,exported) {
       if(long(14,500))l?.daily?.key('x'); else if(tapped(14))l?.daily?.key('h');
       if(back&&!swim){if(w.sitting?.on)w.sitting.stand();else if(me?.c)me.letGo();else if(w.hug?.on)w.hug.leave();else w.duck?.();}
     }
-    if(edge(4)&&(!w.home||w.home.visit)){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
+    if(edge(4)){w.play?.show?.('wheel');if(w.play?.panel==='wheel')pad.wheelHeld=true;return {blocked:true};}
   }
   if(secondary){
     if(!w.driving&&w.summit?.nearCable?.()!=null)w.summit.startCable();
     else w.say(w.interact().msg,2200);
   }
   if(l){
-    const ready=l.ready()||w.home&&l.target?.kind==='home';
+    const ready=l.ready()||w.home&&(l.target?.kind==='home'||l.target?.kind==='eat'&&l.table?.());   /* what the hint offers is what the button does, also with food in your hand at home */
     if(ready&&l.target){if(cur[2]){l.holding=true;if(use)l.use();}else if(!a.input.keys.has('e'))l.holding=false;}
     else if(!a.input.keys.has('e'))l.holding=false;
     if(w.play?.contracts && w.play.job?.cases){w.play.contracts.held=!!cur[2];}
