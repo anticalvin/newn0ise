@@ -30,7 +30,7 @@ export const stock = kind => { const s = /^(shop|amenity):/.test(kind) && SHELF.
 export const COND = ['Worn', 'Fair', 'Good', 'Mint'], WORTH = [.55, .8, 1, 1.25];
 /* more bags: each one you carry holds 16 more. What the next costs, in the order you buy them */
 export const MORE = 16, BAGS = [['Gym bag', 900], ['Hiking pack', 2200], ['Travel duffel', 4500]];
-export const BAG = 24, SHELVES = 8, LISTINGS = 8;
+export const BAG = 36, SHELVES = 8, LISTINGS = 8;
 /* the boot of the car you drive: how much goes in it, and what takes more room than a shoebox */
 export const BULK = { tvset: 4, bicycle: 5, drum: 4, sewing: 2, guitar: 2, turntable: 2, painting: 2 }, bulk = def => BULK[def] || 1;
 const BOOT = { sports: 5, karoogt: 5, kewer: 5, metro: 6, citi: 6, hatch: 7, sedan: 9, exec: 9, police: 7, ouma: 8, suv: 13, cross: 11, estate: 14, mpv: 14, dcab: 16, bakkie: 20, taxi: 16, policevan: 16, courier: 26, van: 28, cashvan: 20, truck: 40 };
@@ -53,10 +53,12 @@ export class Goods {
   get room() { return this.size - this.in('bag').length; }
   /* what is in the boot, and whether one more thing goes in. cap: the car you have now (haul.js keeps it). It all moves with you to the next car, and what is too much for a small one stays until you take it out */
   get load() { return this.in('car').reduce((n, i) => n + bulk(i.def), 0); }
-  fits(def) { return this.load + bulk(def) <= (this.cap ?? bootOf()); }
+  fits(def) { return this.load + bulk(def) <= this.boot; }
+  /* the boot of the car you have right now, not of the one you last stood next to */
+  get boot() { return this.car?.() ?? this.cap ?? bootOf(); }
   /* a new thing. Food joins its stack. Null when the bag is full, and then nothing has changed. */
   add(def, o = {}) {
-    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 || at === 'car' && !this.fits(def)) return null;
+    const food = !!FOOD[def], at = o.at || 'bag'; if (!food && !GOODS[def]) return null; const have = food && this.d.items.find(i => i.def === def && i.at === at); if (have) { have.q += o.q || 1; return have; } if (at === 'bag' && this.room < 1 && !(food && o.keep) || at === 'car' && !this.fits(def)) return null;
     const it = { id: this.d.n++, def, at, q: food ? o.q || 1 : 1, by: o.by || 'found', t: +this.d.clock.toFixed(2) }; if (!food) { it.cond = o.cond ?? 2; if (o.place) it.place = o.place; } this.d.items.push(it); return it;
   }
   /* one of a stack, or the thing itself, is used up */
