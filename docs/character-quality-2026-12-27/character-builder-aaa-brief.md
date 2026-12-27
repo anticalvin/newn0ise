@@ -79,3 +79,6 @@ Reconcile with the four appearance/pose repair branches before implementation. T
 - [Visual QA status](character-visual-qa-status.md) and [eight-angle runner](character-eight-angle-qa.py). Runner is syntax checked but not successfully rendered here: the available software WebGL2 created a bare context but the full app failed/collapsed during navigation/inlining. Use an actual working GPU/browser and locally served pinned candidate, with requirements listed in the runner; adjust its displayed style/route hooks if the current source changed. This runner is a starting point for repeating the visual matrix, not an assertion that the images passed.
 
 The source and visual baseline predate the urgent repair branches. Keep the documented reproduction, reconcile what actually shipped, and deliver the next visible improvement with evidence rather than rerunning old symptoms blindly.
+
+
+**Latest follow-up:** [Visual critique V2: ear/sideburn, curl tips, lips, clothing, skin and responsiveness](2026-12-27-character-visual-critique-v2.md). See also current actual main; this initial brief predates #579 and #582.
