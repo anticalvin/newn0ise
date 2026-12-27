@@ -1,0 +1,250 @@
+{
+  "evidence": "actual skinDetailTex raw texels; exact source arithmetic without lighting/raster/model",
+  "results": [
+    {
+      "N": 512,
+      "tileMM": 45,
+      "poreSpacingMM": 1.05,
+      "texelsPerPoreSpacing": 11.946666666666667,
+      "lineFrequencyIndex": 7,
+      "bytes": 1048576,
+      "mipmap": true,
+      "anisotropy": 8,
+      "channels": {
+        "R": {
+          "min": 0,
+          "median": 0.49804,
+          "p90": 0.49804,
+          "p95": 0.49804,
+          "p99": 0.49804,
+          "max": 0.49804
+        },
+        "G": {
+          "min": 0.19608,
+          "median": 0.4549,
+          "p90": 0.51373,
+          "p95": 0.52549,
+          "p99": 0.5451,
+          "max": 0.55294
+        },
+        "B": {
+          "min": 0.02745,
+          "median": 0.49804,
+          "p90": 0.49804,
+          "p95": 0.49804,
+          "p99": 0.49804,
+          "max": 0.49804
+        },
+        "A": {
+          "min": 0,
+          "median": 0.00392,
+          "p90": 0.32549,
+          "p95": 0.48627,
+          "p99": 0.67059,
+          "max": 0.79608
+        }
+      },
+      "closeup": {
+        "cavity": {
+          "min": 0,
+          "median": 0.07,
+          "p90": 0.26098,
+          "p95": 0.35878,
+          "p99": 0.48663,
+          "max": 0.66459
+        },
+        "blueLinearAlbedoFractionLost": {
+          "min": 0,
+          "median": 0.042,
+          "p90": 0.15659,
+          "p95": 0.21527,
+          "p99": 0.29198,
+          "max": 0.39875
+        },
+        "specularColorCavityFractionLost": {
+          "min": 0,
+          "median": 0.042,
+          "p90": 0.15659,
+          "p95": 0.21527,
+          "p99": 0.29198,
+          "max": 0.39875
+        },
+        "localRoughnessTzoneNoiseNeutral": {
+          "min": 0.4256,
+          "median": 0.44943,
+          "p90": 0.51446,
+          "p95": 0.54776,
+          "p99": 0.59129,
+          "max": 0.65188
+        }
+      }
+    },
+    {
+      "N": 1024,
+      "tileMM": 45,
+      "poreSpacingMM": 1.05,
+      "texelsPerPoreSpacing": 23.893333333333334,
+      "lineFrequencyIndex": 15,
+      "bytes": 4194304,
+      "mipmap": true,
+      "anisotropy": 8,
+      "channels": {
+        "R": {
+          "min": 0,
+          "median": 0.49804,
+          "p90": 0.49804,
+          "p95": 0.49804,
+          "p99": 0.49804,
+          "max": 0.49804
+        },
+        "G": {
+          "min": 0.19216,
+          "median": 0.4549,
+          "p90": 0.51373,
+          "p95": 0.52549,
+          "p99": 0.5451,
+          "max": 0.55294
+        },
+        "B": {
+          "min": 0.03137,
+          "median": 0.49804,
+          "p90": 0.49804,
+          "p95": 0.49804,
+          "p99": 0.49804,
+          "max": 0.49804
+        },
+        "A": {
+          "min": 0,
+          "median": 0,
+          "p90": 0.32549,
+          "p95": 0.48627,
+          "p99": 0.67059,
+          "max": 0.79608
+        }
+      },
+      "closeup": {
+        "cavity": {
+          "min": 0,
+          "median": 0.07,
+          "p90": 0.26176,
+          "p95": 0.35933,
+          "p99": 0.48678,
+          "max": 0.68412
+        },
+        "blueLinearAlbedoFractionLost": {
+          "min": 0,
+          "median": 0.042,
+          "p90": 0.15706,
+          "p95": 0.2156,
+          "p99": 0.29207,
+          "max": 0.41047
+        },
+        "specularColorCavityFractionLost": {
+          "min": 0,
+          "median": 0.042,
+          "p90": 0.15706,
+          "p95": 0.2156,
+          "p99": 0.29207,
+          "max": 0.41047
+        },
+        "localRoughnessTzoneNoiseNeutral": {
+          "min": 0.4256,
+          "median": 0.44943,
+          "p90": 0.51473,
+          "p95": 0.54795,
+          "p99": 0.59134,
+          "max": 0.65853
+        }
+      }
+    }
+  ],
+  "footprintMM": [
+    {
+      "fp": 0,
+      "fade": [
+        1,
+        1,
+        1
+      ],
+      "poreGatesAllRelief": true
+    },
+    {
+      "fp": 0.2,
+      "fade": [
+        1,
+        1,
+        1
+      ],
+      "poreGatesAllRelief": true
+    },
+    {
+      "fp": 0.36,
+      "fade": [
+        1,
+        0.5,
+        1
+      ],
+      "poreGatesAllRelief": true
+    },
+    {
+      "fp": 0.5,
+      "fade": [
+        0.8578,
+        0.0112,
+        1
+      ],
+      "poreGatesAllRelief": true
+    },
+    {
+      "fp": 0.75,
+      "fade": [
+        0.2668,
+        0,
+        0.8685
+      ],
+      "poreGatesAllRelief": true
+    },
+    {
+      "fp": 0.95,
+      "fade": [
+        0,
+        0,
+        0.6349
+      ],
+      "poreGatesAllRelief": false
+    },
+    {
+      "fp": 1.1,
+      "fade": [
+        0,
+        0,
+        0.432
+      ],
+      "poreGatesAllRelief": false
+    },
+    {
+      "fp": 1.6,
+      "fade": [
+        0,
+        0,
+        0
+      ],
+      "poreGatesAllRelief": false
+    },
+    {
+      "fp": 2,
+      "fade": [
+        0,
+        0,
+        0
+      ],
+      "poreGatesAllRelief": false
+    }
+  ],
+  "smoothNonPoreRoughnessEnvelope": {
+    "TzoneMin": 0.353248,
+    "dryMax": 0.6552
+  },
+  "approxPoreReliefDepthMicronsSingleChannelAtMaximum": 130.2,
+  "limitations": "Single dominant triplanar projection and skStr=1; no mipmap sampling at distance, no base photographic albedo, no skin curvature/cavity vertex data, no full BRDF or real image."
+}
