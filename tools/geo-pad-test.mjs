@@ -78,3 +78,10 @@ test('struggle owns Square without sending an extra punch or interaction',()=>{
   frame(2);frame(2);frame();
   assert.deepEqual(events,['pad']);
 });
+
+test('what you held in the street is let go when a menu opens, and does nothing after it until pressed again',()=>{const {w,events,frame}=street();w.life.target={kind:'home'};w.life.ready=()=>true;w.life.use=()=>events.push('use');w.brawl.weapon='pistol';
+ frame(2,7,6);frame(2,7,6);assert.equal(w.life.holding,true);assert.equal(w.brawl.held,true);w.shell.paused=true;w.shell.pause=v=>{w.shell.paused=v;};w.shell.$={pause:null};frame(2,7,6);assert.equal(w.life.holding,false);assert.equal(w.brawl.held,false);assert.equal(w.brawl.aiming,false);
+ w.shell.paused=false;frame(2,7,6);frame(2,7,6);assert.equal(w.life.holding,false);assert.equal(w.brawl.held,false);frame();frame(2,7);assert.equal(w.life.holding,true);assert.equal(w.brawl.held,true);});
+test('every item can be reached in the wheel without a stick',()=>{const {events,frame}=street();frame(4);frame(4,13);frame(4);frame(4,12);assert.deepEqual(events,['show wheel','step 1','step -1']);});
+test('confirm presses what is picked, and a slider moves under left and right',()=>{const {w,events,frame}=setup(),was=globalThis.document,ev=globalThis.Event;const b={hidden:false,tagName:'BUTTON',getClientRects:()=>[1],click:()=>events.push('first button')},s={tagName:'INPUT',type:'range',stepUp:()=>events.push('up'),stepDown:()=>events.push('down'),dispatchEvent:e=>events.push(e.type)};
+ globalThis.document={activeElement:s};globalThis.Event=class{constructor(t){this.type=t}};try{w.shell.paused=true;w.shell.$={pause:{querySelectorAll:()=>[b],contains:q=>q===b||q===s}};frame();frame(0);frame();assert.deepEqual(events,[]);frame(15);frame();frame(14);assert.deepEqual(events,['up','input','change','down','input','change']);globalThis.document.activeElement=b;frame();frame(0);assert.equal(events.at(-1),'first button');}finally{globalThis.document=was;globalThis.Event=ev;}});

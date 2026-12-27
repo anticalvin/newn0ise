@@ -31,12 +31,14 @@ vec3 clPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);ve
  vec2 clM=clUv*clMM/max(clSize,.05);float clPx=max(length(dFdx(clM)),length(dFdy(clM))),clNear=clPat>.5?1.-smoothstep(.16,.42,clPx):0.,clMid=clPat>.5?1.-smoothstep(.5,1.8,clPx):0.;
  vec2 clT=clNear>.002?clThread(clM):vec2(.7,.3);
  float clSlub=clNoise(vec3(clM*vec2(.9,.12),2.))*.5+clNoise(vec3(clM*vec2(.11,.8),5.))*.5-.5,clDye=clNoise(clP*38.)-.5;
- if(clPat>.5){diffuseColor.rgb*=1.+clSlub*.16*clMid+clDye*.05;diffuseColor.rgb*=mix(1.,1.10-.42*clT.y,clNear);}`)
+ if(clPat>.5){diffuseColor.rgb*=1.+clSlub*.16*clMid+clDye*.05;diffuseColor.rgb*=mix(1.,1.10-.42*clT.y,clNear);}
+ /* even a white shirt gives back only some of the light; brighter than that and its folds burn out */
+ {float cl=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb*=mix(1.,.62,smoothstep(.25,.85,cl));}`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  if(clPat>.5){float hf=0.;if(clFold>.01){vec3 q=clP*vec3(17.,9.,17.);q+=1.6*vec3(clNoise(clP*7.),clNoise(clP*7.+9.),clNoise(clP*7.+5.));float w=clNoise(q),z=clNoise(q*2.1+3.);hf=(w*w*.0042+z*z*.0012)*clFold;}
   float th=clT.x*.00016*clNear+clSlub*.00009*clMid;vec2 dh=vec2(dFdx(hf)+dFdx(th),dFdy(hf)+dFdy(th));normal=clPerturb(-vViewPosition,normal,dh,faceDirection);}`)
       .replace('#include <aomap_fragment>',`#include <aomap_fragment>
  if(clPat>.5){float nv=saturate(dot(normal,normalize(vViewPosition)));float fz=pow(1.-nv,3.)*clFuzz;vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;reflectedLight.indirectDiffuse+=lit*fz*.55+vec3(dot(lit,vec3(.33)))*fz*.05;reflectedLight.directSpecular*=.55;reflectedLight.indirectSpecular*=.6;}`);
   };
-  mat.customProgramCacheKey=()=>'n0cloth-2'+(before?before.toString().length:0);
+  mat.customProgramCacheKey=()=>'n0cloth-3'+(before?before.toString().length:0);
 }

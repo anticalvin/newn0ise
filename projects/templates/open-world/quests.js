@@ -145,7 +145,7 @@ export function tick(step, s, c, dt) {
   }
   return 'fail';
 }
-export const WORD = { car: 'Get in the vehicle', foot: 'On foot', stop: 'Stop here', ready: 'Hold E', holding: 'Hold E', hot: 'Get out of sight', door: 'At the door' };
+export const WORD = { car: 'Get in the vehicle', foot: 'On foot', stop: 'Stop here', ready: 'Hold E', holding: 'Hold E', hot: 'Get out of sight', door: 'At the door', cargo: 'It is in the other car' };
 /* the next story mission of a city, or null when all are done */
 export const nextStory = (region, done) => (STORY[region] || []).find(q => !done[q.id]) || null;
 export const progress = (region, done) => { const l = STORY[region] || []; return { done: l.filter(q => done[q.id]).length, of: l.length }; };

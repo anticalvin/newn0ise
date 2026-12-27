@@ -16,21 +16,22 @@ export function meet(a, b, T, stay) {
 /* how somebody holds themselves while they stand somewhere on purpose */
 export const poseOf = a => a.still?.pose ?? (a.trip?.go === 0 ? a.trip.pose : undefined);
 /* one step. True while they are busy with it. A fright ends it and they go back to the pavement at a run. */
-export function step(a, dt, T) {
+export function step(a, dt, T, open = null) {
   const q = a.trip; if (!q) return false; const scared = a.panic > T || a.down > T; if (scared && q.go === 1) { q.go = -1; } if (a.down > T || a.stopT > T || a.gawk > T) return true;
   if (q.with && q.go >= 0 && q.with.trip?.with !== a) q.go = -1;   // the other one had to go
   if (q.go === 0) { if (T < q.until && !scared) return true; q.go = -1; if (q.kind === 'ride') { a.trip = null; return false; } }
   const V = (q.go > 0 || !scared) && (q.go > 0 ? q.via : q.back)?.[0], X = V ? V[0] : q.go > 0 ? q.tx : q.hx, Z = V ? V[1] : q.go > 0 ? q.tz : q.hz, dx = X - q.x, dz = Z - q.z, d = Math.hypot(dx, dz), v = (a.speed || WALK) * (scared ? 2.7 : 1) * dt;
   if (V && d <= v + .25) { (q.go > 0 ? q.via : q.back).shift(); if (q.go > 0) (q.was ||= []).unshift(V); return true; }   /* round a corner on the way: a gate, the back of a car */
   if (d <= v + .05) { q.x = X; q.z = Z; if (q.go < 0 || q.kind === 'step') { a.trip = null; return false; } q.go = 0; q.back = q.was; q.until = q.end ?? T + q.stay; if (q.kind === 'shop' || q.kind === 'ride' || q.kind === 'home') a.inside = q.until; if (q.look !== null) q.yaw = q.look; return true; }
+  if (open && open(q.x, q.z) && !open(q.x + dx / d * Math.min(d, .45), q.z + dz / d * Math.min(d, .45))) { q.held = (q.held || 0) + dt; if (q.go > 0 && q.held > 5) { q.go = -1; q.held = 0; q.back = q.was; } if (q.go > 0 || q.held < 25) return true; }   /* something was parked in the way: they wait for it, then think again. Nobody walks through a car */
   q.x += dx / d * v; q.z += dz / d * v; let turn = Math.atan2(dx, dz) - q.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); q.yaw += turn * Math.min(1, dt * 7); return true;
 }
 /* a straight walk that stays off the road and out of parked cars. dry(x, z): may somebody stand here? */
 export const way = (dry, ax, az, bx, bz) => { const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / .5)); for (let i = 1; i <= n; i++) if (!dry(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
 /* what somebody on the pavement decides to do now, if anything. doors: near ones; taxis: standing at the kerb with room; dry: see way() */
-export function decide(a, r, doors, taxis, T, hour, folk, dry = () => true) {
+export function decide(a, r, doors, taxis, T, hour, folk, dry = () => true, gap = null) {
   if (a.still || a.trip || a.buddy || a.leg || a.panic > T || a.shift === 'transit' && r > .5 || a.busyTill > T) return false;
-  for (const c of taxis || []) { const side = Math.cos(c.yaw), px = c.x + side * 1.5, pz = c.z - Math.sin(c.yaw) * 1.5; if (Math.hypot(px - a.x, pz - a.z) < 8.5 && c.hail - T > 3) { set(a, 'ride', px, pz, T, 90 + r * 60); a.busyTill = T + 260; return true; } }
+  for (const c of taxis || []) { const side = Math.cos(c.yaw), px = c.x + side * 1.5, pz = c.z - Math.sin(c.yaw) * 1.5; if (Math.hypot(px - a.x, pz - a.z) < 8.5 && c.hail - T > 3 && (!gap || way(gap, a.x, a.z, px, pz))) { set(a, 'ride', px, pz, T, 90 + r * 60); a.busyTill = T + 260; return true; } }
   if (r > .4 && r < .66 && folk) { let b = null, bd = 8; for (const o of folk) { if (o === a || o.kind !== 'ped' || !free(o, T) || Math.cos(o.yaw - a.yaw) > .2) continue; const d = Math.hypot(o.x - a.x, o.z - a.z); if (d > 1.6 && d < bd) { bd = d; b = o; } } if (!b || !way(dry, a.x, a.z, b.x, b.z)) return false; /* nobody stops for a chat in the road */ meet(a, b, T, 9 + (r - .4) * 110); return true; }
   if (r > .9) { if (!dry(a.x, a.z)) return false; set(a, 'call', a.x, a.z, T, 6 + (r - .9) * 160, a.yaw + (r > .95 ? .5 : -.5)); a.trip.pose = 'phone'; a.busyTill = T + 140; return true; }
   if (r > .4) return false; const d = doorFor(doors, a.x, a.z); if (!d || !way(dry, a.x, a.z, a.x + (d.x - a.x) * .8, a.z + (d.z - a.z) * .8)) return false; const open = hour >= 7 && hour < 21; if (!open) return false;

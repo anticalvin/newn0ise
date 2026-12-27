@@ -17,6 +17,7 @@ export const CRAFT = {
   trawler: { name: 'Fishing trawler', kind: 'boat', vmax: 6.4, accel: .2, turn: .3, lean: -.03, ride: .85, draft: 1.4, len: 14, seat: [0, 2.1, -2.2], dist: 22, note: 'Heavy. Rolls in a swell' },
   // boost multiplies power, grip and mass feed the shared car model
   moto: { name: 'Motocross bike', kind: 'bike', boost: 1.5, mass: 185, wb: 1.5, drive: 'rwd', len: 2.1, seat: [0, .39, -.15], dist: 5.4, note: 'Made to jump' },
+  cycle: { name: 'Bicycle', kind: 'bike', pedal: 1, boost: .55, mass: 90, wb: 1.06, drive: 'rwd', len: 1.75, seat: [0, 0, 0], dist: 4.6, out: .8, note: 'Your legs do the work' },
   quad: { name: 'Quad bike', kind: 'bike', boost: 1.12, mass: 360, wb: 1.32, drive: 'awd', len: 2, seat: [0, .36, -.2], dist: 5.6, flat: 1, note: 'Four wheels, planted' },
   superbike: { name: 'Track superbike', kind: 'bike', boost: 2.1, mass: 215, wb: 1.44, drive: 'rwd', len: 2.05, seat: [0, .3, -.2], dist: 5.4, note: 'Very fast on tar, nervous on dirt' }
 };
