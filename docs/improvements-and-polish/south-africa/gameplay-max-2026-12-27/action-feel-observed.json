@@ -1,0 +1,65 @@
+{
+  "ignored": {
+    "hits": 0,
+    "sounds": [
+      "punch"
+    ],
+    "sparks": [
+      {
+        "x": 0,
+        "y": 1.5,
+        "z": 1
+      }
+    ],
+    "shake": 0.17214159528501158,
+    "hitStop": 0.05500000000000001
+  },
+  "confirmed": {
+    "hits": 1,
+    "sounds": [
+      "punch"
+    ],
+    "sparks": [
+      {
+        "x": 0,
+        "y": 1.5,
+        "z": 1
+      }
+    ],
+    "shake": 0.17214159528501158,
+    "hitStop": 0.05500000000000001
+  },
+  "outcome": {
+    "accepted": true,
+    "core": "ignore",
+    "coreHp": 100,
+    "coreState": "free",
+    "streetDead": true,
+    "successes": 1
+  },
+  "facade": {
+    "pending": true,
+    "stillNull": true,
+    "frames": 180,
+    "freshTriangles": 10,
+    "height": 6
+  },
+  "clear": {
+    "claimed": true,
+    "bars": true,
+    "inside": false,
+    "fov": 38
+  },
+  "blocked": {
+    "claimed": true,
+    "bars": true,
+    "inside": true,
+    "fov": 36
+  },
+  "close": {
+    "claimed": false,
+    "bars": true,
+    "inside": false,
+    "fov": 65
+  }
+}

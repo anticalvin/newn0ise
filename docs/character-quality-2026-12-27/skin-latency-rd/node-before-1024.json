@@ -1,0 +1,399 @@
+{
+  "mode": "before",
+  "N": 1024,
+  "rig": {
+    "bodyVertices": 14517,
+    "triangles": 26756,
+    "fixture": "actual packed neutral base + rest landmark bones, deterministic decoded photograph and tattoo ink mask"
+  },
+  "rows": [
+    {
+      "label": "coldRose",
+      "elapsed": 2624.8,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "b0d0a617d557551638d9955e0e6ba512ff334ba86bf8ea0abaae39883b4c1e67"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 2624,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#c98f6a\",{\"lip\":\"#c9707a\",\"lipAmt\":0.7},[]]",
+          "t": 698.347821
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#c98f6a\",{\"lip\":\"#c9707a\",\"lipAmt\":0.7},[]]",
+          "t": 3322.543245,
+          "stat": {
+            "ms": 2624,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 576.9,
+        "p95": 130.3,
+        "n": 31
+      }
+    },
+    {
+      "label": "warmRed",
+      "elapsed": 1895.3,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "aec473aaf8f8568b1415affa5ce00f088d9612951cbca04fa87e2bb4424a42f4"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 1895,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 3347.514075
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 5242.794565,
+          "stat": {
+            "ms": 1895,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 299.7,
+        "p95": 93,
+        "n": 31
+      }
+    },
+    {
+      "label": "warmRedTattoo",
+      "elapsed": 1929.1,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "6ceb0f7a66a0c19b51ed7a7937df6c33c9d3fd2c6696a9cf5c764d30894b3868"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "2d8aaf6d7a8f6f9e16db4b583f75801ca154de0fc0ea51491721ce4282818bec"
+        ]
+      },
+      "stats": {
+        "ms": 1929,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+          "t": 5273.907153
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+          "t": 7202.904567,
+          "stat": {
+            "ms": 1929,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 394.4,
+        "p95": 91.4,
+        "n": 31
+      }
+    },
+    {
+      "label": "warmRedRemove",
+      "elapsed": 1667.8,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "aec473aaf8f8568b1415affa5ce00f088d9612951cbca04fa87e2bb4424a42f4"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 1668,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 7224.373331
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#c98f6a\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 8892.16551,
+          "stat": {
+            "ms": 1668,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 216.8,
+        "p95": 132.6,
+        "n": 31
+      }
+    },
+    {
+      "label": "newTone",
+      "elapsed": 1556.9,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "5ccc804394e8e721baa82aad2363e08719b1d7a1783d3e99cdeb76d64c384cb8"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 1557,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#967256\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 8920.396752
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#967256\",{\"lip\":\"#a3202e\",\"lipAmt\":0.7},[]]",
+          "t": 10477.265208,
+          "stat": {
+            "ms": 1557,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 221.5,
+        "p95": 86.3,
+        "n": 31
+      }
+    },
+    {
+      "label": "newToneWarmPlum",
+      "elapsed": 1524.7,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "93db2bbfa85a61850a68e0a73400c02e260d31627d2742a871578932190d8e3c"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 1525,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[]]",
+          "t": 10504.089549
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[]]",
+          "t": 12028.760758,
+          "stat": {
+            "ms": 1525,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 254.2,
+        "p95": 60.3,
+        "n": 31
+      }
+    },
+    {
+      "label": "geometryRevision",
+      "elapsed": 1402.9,
+      "hash": {
+        "albedo": [
+          1024,
+          1024,
+          "93db2bbfa85a61850a68e0a73400c02e260d31627d2742a871578932190d8e3c"
+        ],
+        "rough": [
+          1024,
+          1024,
+          "92651d7ecc44b69717c228ce9e38dff0f592832951d3d04dbfd931cdfd7b763c"
+        ]
+      },
+      "stats": {
+        "ms": 1403,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      },
+      "events": [
+        {
+          "kind": "start",
+          "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[]]",
+          "t": 12043.480156
+        },
+        {
+          "kind": "commit",
+          "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[]]",
+          "t": 13446.354086,
+          "stat": {
+            "ms": 1403,
+            "texels": 656038,
+            "n": 1024,
+            "nan": 0
+          }
+        }
+      ],
+      "gaps": {
+        "max": 184.4,
+        "p95": 75,
+        "n": 31
+      }
+    }
+  ],
+  "rapid": {
+    "lastRequested": 2723.9,
+    "overall": 2945.3,
+    "wanted": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+    "last": {
+      "kind": "commit",
+      "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+      "t": 16397.744904,
+      "stat": {
+        "ms": 1511,
+        "texels": 656038,
+        "n": 1024,
+        "nan": 0
+      }
+    },
+    "events": [
+      {
+        "kind": "start",
+        "key": "[\"#967256\",{\"lip\":\"#c9707a\",\"lipAmt\":0.7},[]]",
+        "t": 13455.759168
+      },
+      {
+        "kind": "commit",
+        "key": "[\"#967256\",{\"lip\":\"#c9707a\",\"lipAmt\":0.7},[]]",
+        "t": 14886.741774,
+        "stat": {
+          "ms": 1431,
+          "texels": 656038,
+          "n": 1024,
+          "nan": 0
+        }
+      },
+      {
+        "kind": "start",
+        "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+        "t": 14886.843788
+      },
+      {
+        "kind": "commit",
+        "key": "[\"#967256\",{\"lip\":\"#6b2a4a\",\"lipAmt\":0.7},[{\"place\":\"chest\",\"design\":\"star\",\"color\":\"#15171c\",\"opacity\":0.9,\"scale\":1,\"rot\":0,\"dx\":0,\"dy\":0}]]",
+        "t": 16397.744904,
+        "stat": {
+          "ms": 1511,
+          "texels": 656038,
+          "n": 1024,
+          "nan": 0
+        }
+      }
+    ],
+    "hash": {
+      "albedo": [
+        1024,
+        1024,
+        "1fce72a5f07803a9c4b6d3e3c77dce811b12b41e992eceef7c7af0e649e28c43"
+      ],
+      "rough": [
+        1024,
+        1024,
+        "2d8aaf6d7a8f6f9e16db4b583f75801ca154de0fc0ea51491721ce4282818bec"
+      ]
+    },
+    "gaps": {
+      "max": 235.7,
+      "p95": 73.3,
+      "n": 62
+    },
+    "stats": {
+      "ms": 1511,
+      "texels": 656038,
+      "n": 1024,
+      "nan": 0
+    }
+  }
+}

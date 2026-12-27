@@ -1,0 +1,1889 @@
+{
+  "name": "Sienna",
+  "rows": [
+    {
+      "label": "after outfit",
+      "selected": "none",
+      "actual": null,
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 0,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "none",
+      "actual": null,
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 0,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "none",
+      "actual": null,
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 0,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "none",
+      "actual": null,
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 0,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "none",
+      "actual": null,
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 2.2,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "none",
+      "actual": null,
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": -30.8,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "none",
+      "actual": null,
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 0.9,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "none",
+      "actual": null,
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 1.7,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "none",
+      "actual": null,
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": -12.1,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "none",
+      "actual": null,
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 2.2,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "none",
+      "actual": null,
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": -17.1,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "none",
+      "actual": null,
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": -0.9,
+      "shoeMin": null,
+      "shoeVertices": 0,
+      "shoe": {},
+      "valid": true
+    },
+    {
+      "label": "after outfit",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 179.1,
+      "shoeMin": -15.4,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -15.4,
+          "spanY": 245.2,
+          "lengthZ": 254,
+          "rearMin": 8,
+          "foreMin": -15.4,
+          "frontRearDiff": -23.4
+        },
+        "negativeX": {
+          "min": -12.5,
+          "spanY": 244.7,
+          "lengthZ": 254,
+          "rearMin": 10.1,
+          "foreMin": -12.5,
+          "frontRearDiff": -22.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 179.1,
+      "shoeMin": -15.4,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -15.4,
+          "spanY": 245.2,
+          "lengthZ": 254,
+          "rearMin": 8,
+          "foreMin": -15.4,
+          "frontRearDiff": -23.4
+        },
+        "negativeX": {
+          "min": -12.5,
+          "spanY": 244.7,
+          "lengthZ": 254,
+          "rearMin": 10.1,
+          "foreMin": -12.5,
+          "frontRearDiff": -22.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 175.2,
+      "shoeMin": -16,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -16,
+          "spanY": 237.6,
+          "lengthZ": 254.9,
+          "rearMin": 1,
+          "foreMin": -16,
+          "frontRearDiff": -17
+        },
+        "negativeX": {
+          "min": -16,
+          "spanY": 237.6,
+          "lengthZ": 254.9,
+          "rearMin": 1,
+          "foreMin": -16,
+          "frontRearDiff": -17
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 236.5,
+      "shoeMin": -18.4,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": 76.5,
+          "spanY": 213.5,
+          "lengthZ": 316.7,
+          "rearMin": 83.2,
+          "foreMin": 112.2,
+          "frontRearDiff": 29
+        },
+        "negativeX": {
+          "min": -18.4,
+          "spanY": 350.5,
+          "lengthZ": 191.3,
+          "rearMin": 100.8,
+          "foreMin": -17.2,
+          "frontRearDiff": -118
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 177.7,
+      "shoeMin": -2.4,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -2.4,
+          "spanY": 228.2,
+          "lengthZ": 258.4,
+          "rearMin": 5.4,
+          "foreMin": -1.7,
+          "frontRearDiff": -7.1
+        },
+        "negativeX": {
+          "min": 26,
+          "spanY": 298.2,
+          "lengthZ": 234.9,
+          "rearMin": 94.4,
+          "foreMin": 26,
+          "frontRearDiff": -68.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": 188.4,
+      "shoeMin": -48.3,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -48.3,
+          "spanY": 352.5,
+          "lengthZ": 195.7,
+          "rearMin": 67.1,
+          "foreMin": 182.7,
+          "frontRearDiff": 115.6
+        },
+        "negativeX": {
+          "min": -3.3,
+          "spanY": 228.8,
+          "lengthZ": 268.8,
+          "rearMin": 16.7,
+          "foreMin": -3.3,
+          "frontRearDiff": -20
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 171.1,
+      "shoeMin": -16.3,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": 65.8,
+          "spanY": 211.5,
+          "lengthZ": 303.7,
+          "rearMin": 66.2,
+          "foreMin": 86.8,
+          "frontRearDiff": 20.6
+        },
+        "negativeX": {
+          "min": -16.3,
+          "spanY": 245.7,
+          "lengthZ": 256.9,
+          "rearMin": 3.5,
+          "foreMin": -16.2,
+          "frontRearDiff": -19.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 177.6,
+      "shoeMin": -7.9,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -7.9,
+          "spanY": 230.1,
+          "lengthZ": 258.6,
+          "rearMin": 4.4,
+          "foreMin": -7.7,
+          "frontRearDiff": -12
+        },
+        "negativeX": {
+          "min": 18.5,
+          "spanY": 341.7,
+          "lengthZ": 199.6,
+          "rearMin": 134.3,
+          "foreMin": 20.2,
+          "frontRearDiff": -114.1
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": 202.8,
+      "shoeMin": -29.7,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -29.7,
+          "spanY": 311.8,
+          "lengthZ": 224.6,
+          "rearMin": 52.8,
+          "foreMin": -29.7,
+          "frontRearDiff": -82.5
+        },
+        "negativeX": {
+          "min": 64.8,
+          "spanY": 212.8,
+          "lengthZ": 313.1,
+          "rearMin": 65,
+          "foreMin": 90.9,
+          "frontRearDiff": 26
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 177.1,
+      "shoeMin": -3.1,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": 42.3,
+          "spanY": 252.1,
+          "lengthZ": 252.7,
+          "rearMin": 71.4,
+          "foreMin": 42.3,
+          "frontRearDiff": -29.1
+        },
+        "negativeX": {
+          "min": -3.1,
+          "spanY": 230,
+          "lengthZ": 258.8,
+          "rearMin": 5.3,
+          "foreMin": -2.2,
+          "frontRearDiff": -7.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": 181.2,
+      "shoeMin": -34.4,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -15.1,
+          "spanY": 237.9,
+          "lengthZ": 258.8,
+          "rearMin": 8.7,
+          "foreMin": -15.1,
+          "frontRearDiff": -23.9
+        },
+        "negativeX": {
+          "min": -34.4,
+          "spanY": 352.2,
+          "lengthZ": 199.2,
+          "rearMin": 71.8,
+          "foreMin": 194.6,
+          "frontRearDiff": 122.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "shoes05",
+      "actual": "shoes05",
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": 177.6,
+      "shoeMin": -16.3,
+      "shoeVertices": 1744,
+      "shoe": {
+        "positiveX": {
+          "min": -16.3,
+          "spanY": 257.4,
+          "lengthZ": 253.9,
+          "rearMin": 13.7,
+          "foreMin": -16.3,
+          "frontRearDiff": -30
+        },
+        "negativeX": {
+          "min": 68.8,
+          "spanY": 213.6,
+          "lengthZ": 313.7,
+          "rearMin": 69.1,
+          "foreMin": 99.8,
+          "frontRearDiff": 30.7
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "after outfit",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 24.7,
+      "shoeMin": -9.1,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -9.1,
+          "spanY": 70.4,
+          "lengthZ": 233.8,
+          "rearMin": -2.7,
+          "foreMin": -8.8,
+          "frontRearDiff": -6.1
+        },
+        "negativeX": {
+          "min": -5.3,
+          "spanY": 68.9,
+          "lengthZ": 233.8,
+          "rearMin": 0.7,
+          "foreMin": -5,
+          "frontRearDiff": -5.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 24.7,
+      "shoeMin": -9.1,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -9.1,
+          "spanY": 70.4,
+          "lengthZ": 233.8,
+          "rearMin": -2.7,
+          "foreMin": -8.8,
+          "frontRearDiff": -6.1
+        },
+        "negativeX": {
+          "min": -5.3,
+          "spanY": 68.9,
+          "lengthZ": 233.8,
+          "rearMin": 0.7,
+          "foreMin": -5,
+          "frontRearDiff": -5.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 26.1,
+      "shoeMin": -7.1,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -7.1,
+          "spanY": 60.8,
+          "lengthZ": 232.4,
+          "rearMin": -5.5,
+          "foreMin": -6.2,
+          "frontRearDiff": -0.7
+        },
+        "negativeX": {
+          "min": -7.1,
+          "spanY": 60.8,
+          "lengthZ": 232.4,
+          "rearMin": -5.5,
+          "foreMin": -6.2,
+          "frontRearDiff": -0.7
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 45.5,
+      "shoeMin": -10.9,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": 64.2,
+          "spanY": 111.8,
+          "lengthZ": 229.3,
+          "rearMin": 64.2,
+          "foreMin": 124.7,
+          "frontRearDiff": 60.5
+        },
+        "negativeX": {
+          "min": -10.9,
+          "spanY": 205,
+          "lengthZ": 162.2,
+          "rearMin": 106.9,
+          "foreMin": -10.9,
+          "frontRearDiff": -117.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 36,
+      "shoeMin": -5.5,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -5.5,
+          "spanY": 61.5,
+          "lengthZ": 234.8,
+          "rearMin": -5.5,
+          "foreMin": 6.5,
+          "frontRearDiff": 12
+        },
+        "negativeX": {
+          "min": 33,
+          "spanY": 127,
+          "lengthZ": 220.4,
+          "rearMin": 80.1,
+          "foreMin": 33,
+          "frontRearDiff": -47.1
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": 16.6,
+      "shoeMin": -40.5,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -40.5,
+          "spanY": 212.8,
+          "lengthZ": 147.3,
+          "rearMin": 84.9,
+          "foreMin": -40.5,
+          "frontRearDiff": -125.4
+        },
+        "negativeX": {
+          "min": 1,
+          "spanY": 64.4,
+          "lengthZ": 234.2,
+          "rearMin": 3.6,
+          "foreMin": 2.4,
+          "frontRearDiff": -1.3
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 24.9,
+      "shoeMin": -8.9,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": 51.2,
+          "spanY": 91.2,
+          "lengthZ": 234,
+          "rearMin": 51.2,
+          "foreMin": 97.7,
+          "frontRearDiff": 46.4
+        },
+        "negativeX": {
+          "min": -8.9,
+          "spanY": 64.4,
+          "lengthZ": 233,
+          "rearMin": -6.4,
+          "foreMin": -7.9,
+          "frontRearDiff": -1.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 30.2,
+      "shoeMin": -5.7,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -5.7,
+          "spanY": 60,
+          "lengthZ": 234.7,
+          "rearMin": -5.7,
+          "foreMin": -1,
+          "frontRearDiff": 4.7
+        },
+        "negativeX": {
+          "min": 26.6,
+          "spanY": 198.7,
+          "lengthZ": 170.9,
+          "rearMin": 135.7,
+          "foreMin": 26.6,
+          "frontRearDiff": -109.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": 24.7,
+      "shoeMin": -22.3,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -22.3,
+          "spanY": 144,
+          "lengthZ": 212.5,
+          "rearMin": 41.3,
+          "foreMin": -22.3,
+          "frontRearDiff": -63.6
+        },
+        "negativeX": {
+          "min": 51.4,
+          "spanY": 96.7,
+          "lengthZ": 232.7,
+          "rearMin": 51.4,
+          "foreMin": 102.2,
+          "frontRearDiff": 50.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 35.9,
+      "shoeMin": -5.5,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": 48.8,
+          "spanY": 76.7,
+          "lengthZ": 233.1,
+          "rearMin": 59.1,
+          "foreMin": 48.8,
+          "frontRearDiff": -10.3
+        },
+        "negativeX": {
+          "min": -5.5,
+          "spanY": 61.2,
+          "lengthZ": 234.6,
+          "rearMin": -5.5,
+          "foreMin": 6.4,
+          "frontRearDiff": 11.9
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": 24.4,
+      "shoeMin": -26.4,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -9.7,
+          "spanY": 70.2,
+          "lengthZ": 233.8,
+          "rearMin": -3.3,
+          "foreMin": -9.2,
+          "frontRearDiff": -5.9
+        },
+        "negativeX": {
+          "min": -26.4,
+          "spanY": 216.7,
+          "lengthZ": 138.8,
+          "rearMin": 103.4,
+          "foreMin": -26.4,
+          "frontRearDiff": -129.7
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "toigo_ballet_flats",
+      "actual": "toigo_ballet_flats",
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": 25.7,
+      "shoeMin": -8,
+      "shoeVertices": 5694,
+      "shoe": {
+        "positiveX": {
+          "min": -8,
+          "spanY": 76.1,
+          "lengthZ": 231.7,
+          "rearMin": 2.6,
+          "foreMin": -8,
+          "frontRearDiff": -10.6
+        },
+        "negativeX": {
+          "min": 55.8,
+          "spanY": 106.6,
+          "lengthZ": 230.8,
+          "rearMin": 55.8,
+          "foreMin": 113.2,
+          "frontRearDiff": 57.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "after outfit",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 119.1,
+      "shoeMin": -63.4,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -63.4,
+          "spanY": 202.6,
+          "lengthZ": 190.3,
+          "rearMin": -56.2,
+          "foreMin": -62.6,
+          "frontRearDiff": -6.4
+        },
+        "negativeX": {
+          "min": -60,
+          "spanY": 201.5,
+          "lengthZ": 190.6,
+          "rearMin": -54.1,
+          "foreMin": -59.3,
+          "frontRearDiff": -5.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 119.1,
+      "shoeMin": -63.4,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -63.4,
+          "spanY": 202.6,
+          "lengthZ": 190.3,
+          "rearMin": -56.2,
+          "foreMin": -62.6,
+          "frontRearDiff": -6.4
+        },
+        "negativeX": {
+          "min": -60,
+          "spanY": 201.5,
+          "lengthZ": 190.6,
+          "rearMin": -54.1,
+          "foreMin": -59.3,
+          "frontRearDiff": -5.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 115.6,
+      "shoeMin": -65,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -65,
+          "spanY": 196.3,
+          "lengthZ": 196.1,
+          "rearMin": -64.9,
+          "foreMin": -63.4,
+          "frontRearDiff": 1.6
+        },
+        "negativeX": {
+          "min": -65,
+          "spanY": 196.3,
+          "lengthZ": 196.1,
+          "rearMin": -64.9,
+          "foreMin": -63.4,
+          "frontRearDiff": 1.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 178.8,
+      "shoeMin": 0.5,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": 0.5,
+          "spanY": 210.7,
+          "lengthZ": 221.6,
+          "rearMin": 16.4,
+          "foreMin": 44.7,
+          "frontRearDiff": 28.3
+        },
+        "negativeX": {
+          "min": 1.4,
+          "spanY": 243.7,
+          "lengthZ": 202.8,
+          "rearMin": 76.9,
+          "foreMin": 109.5,
+          "frontRearDiff": 32.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 117,
+      "shoeMin": -66.2,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -66.2,
+          "spanY": 201.7,
+          "lengthZ": 204.6,
+          "rearMin": -66.2,
+          "foreMin": -56.3,
+          "frontRearDiff": 9.9
+        },
+        "negativeX": {
+          "min": 2.1,
+          "spanY": 230.1,
+          "lengthZ": 172.4,
+          "rearMin": 54.6,
+          "foreMin": 2.1,
+          "frontRearDiff": -52.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": 124.3,
+      "shoeMin": -56,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -21.1,
+          "spanY": 240.3,
+          "lengthZ": 206.8,
+          "rearMin": 48.2,
+          "foreMin": 86.8,
+          "frontRearDiff": 38.5
+        },
+        "negativeX": {
+          "min": -56,
+          "spanY": 197.7,
+          "lengthZ": 194.8,
+          "rearMin": -52.4,
+          "foreMin": -54.1,
+          "frontRearDiff": -1.7
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 113.5,
+      "shoeMin": -66,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -12.3,
+          "spanY": 208.5,
+          "lengthZ": 218.1,
+          "rearMin": -12.3,
+          "foreMin": 22.6,
+          "frontRearDiff": 34.9
+        },
+        "negativeX": {
+          "min": -66,
+          "spanY": 202.6,
+          "lengthZ": 195.5,
+          "rearMin": -63.5,
+          "foreMin": -64.4,
+          "frontRearDiff": -0.9
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 115.6,
+      "shoeMin": -64.9,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -64.9,
+          "spanY": 198.8,
+          "lengthZ": 200.2,
+          "rearMin": -64.9,
+          "foreMin": -60.3,
+          "frontRearDiff": 4.7
+        },
+        "negativeX": {
+          "min": 33.6,
+          "spanY": 243.9,
+          "lengthZ": 201.5,
+          "rearMin": 106.1,
+          "foreMin": 139.1,
+          "frontRearDiff": 33
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": 151.1,
+      "shoeMin": -45.9,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -45.9,
+          "spanY": 236.6,
+          "lengthZ": 171.8,
+          "rearMin": 21.4,
+          "foreMin": -45.9,
+          "frontRearDiff": -67.3
+        },
+        "negativeX": {
+          "min": -12.4,
+          "spanY": 209.8,
+          "lengthZ": 218.5,
+          "rearMin": -12.4,
+          "foreMin": 26,
+          "frontRearDiff": 38.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 117,
+      "shoeMin": -66.3,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -3,
+          "spanY": 206.1,
+          "lengthZ": 186.9,
+          "rearMin": 9,
+          "foreMin": -2.5,
+          "frontRearDiff": -11.4
+        },
+        "negativeX": {
+          "min": -66.3,
+          "spanY": 202.1,
+          "lengthZ": 204.6,
+          "rearMin": -66.3,
+          "foreMin": -56.3,
+          "frontRearDiff": 9.9
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": 118.5,
+      "shoeMin": -64.1,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -64.1,
+          "spanY": 200.6,
+          "lengthZ": 190.8,
+          "rearMin": -56.4,
+          "foreMin": -63,
+          "frontRearDiff": -6.6
+        },
+        "negativeX": {
+          "min": -3,
+          "spanY": 237.4,
+          "lengthZ": 208.6,
+          "rearMin": 60.8,
+          "foreMin": 106.3,
+          "frontRearDiff": 45.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "toigo_stiletto_booties",
+      "actual": "toigo_stiletto_booties",
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": 121.6,
+      "shoeMin": -59.8,
+      "shoeVertices": 27870,
+      "shoe": {
+        "positiveX": {
+          "min": -59.8,
+          "spanY": 207.7,
+          "lengthZ": 186.9,
+          "rearMin": -49.2,
+          "foreMin": -59.7,
+          "frontRearDiff": -10.5
+        },
+        "negativeX": {
+          "min": -8.3,
+          "spanY": 210.6,
+          "lengthZ": 220.9,
+          "rearMin": 0.8,
+          "foreMin": 35.2,
+          "frontRearDiff": 34.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "after outfit",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 469.2,
+      "shoeMin": -178.4,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -178.4,
+          "spanY": 702.1,
+          "lengthZ": 251.8,
+          "rearMin": -169.9,
+          "foreMin": -178.4,
+          "frontRearDiff": -8.5
+        },
+        "negativeX": {
+          "min": -168.9,
+          "spanY": 703.6,
+          "lengthZ": 253.8,
+          "rearMin": -161.1,
+          "foreMin": -168.5,
+          "frontRearDiff": -7.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 469.2,
+      "shoeMin": -178.4,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -178.4,
+          "spanY": 702.1,
+          "lengthZ": 251.8,
+          "rearMin": -169.9,
+          "foreMin": -178.4,
+          "frontRearDiff": -8.5
+        },
+        "negativeX": {
+          "min": -168.9,
+          "spanY": 703.6,
+          "lengthZ": 253.8,
+          "rearMin": -161.1,
+          "foreMin": -168.5,
+          "frontRearDiff": -7.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 461.5,
+      "shoeMin": -180.4,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -180.4,
+          "spanY": 699.5,
+          "lengthZ": 265.2,
+          "rearMin": -176.1,
+          "foreMin": -176.9,
+          "frontRearDiff": -0.8
+        },
+        "negativeX": {
+          "min": -173.5,
+          "spanY": 700.5,
+          "lengthZ": 264.9,
+          "rearMin": -169.9,
+          "foreMin": -170.3,
+          "frontRearDiff": -0.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 473.2,
+      "shoeMin": -136.2,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -94.1,
+          "spanY": 690.2,
+          "lengthZ": 468.4,
+          "rearMin": 262.8,
+          "foreMin": -54.4,
+          "frontRearDiff": -317.1
+        },
+        "negativeX": {
+          "min": -136.2,
+          "spanY": 688.7,
+          "lengthZ": 531.4,
+          "rearMin": -106,
+          "foreMin": 294.5,
+          "frontRearDiff": 400.4
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 467.1,
+      "shoeMin": -176.3,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -176.3,
+          "spanY": 696,
+          "lengthZ": 276.7,
+          "rearMin": -176.3,
+          "foreMin": -162,
+          "frontRearDiff": 14.3
+        },
+        "negativeX": {
+          "min": -130.7,
+          "spanY": 728.4,
+          "lengthZ": 342,
+          "rearMin": -82.7,
+          "foreMin": 306.7,
+          "frontRearDiff": 389.3
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": 440.1,
+      "shoeMin": -160.6,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -159.4,
+          "spanY": 659.1,
+          "lengthZ": 561.2,
+          "rearMin": -156.1,
+          "foreMin": 258.5,
+          "frontRearDiff": 414.7
+        },
+        "negativeX": {
+          "min": -160.6,
+          "spanY": 710.2,
+          "lengthZ": 290.4,
+          "rearMin": -158.9,
+          "foreMin": -159.4,
+          "frontRearDiff": -0.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 455.6,
+      "shoeMin": -172.6,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -113,
+          "spanY": 707.4,
+          "lengthZ": 410.6,
+          "rearMin": 215.8,
+          "foreMin": -75.3,
+          "frontRearDiff": -291.1
+        },
+        "negativeX": {
+          "min": -172.6,
+          "spanY": 696.3,
+          "lengthZ": 263.1,
+          "rearMin": -169.6,
+          "foreMin": -170.8,
+          "frontRearDiff": -1.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 464.9,
+      "shoeMin": -176.4,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -176.4,
+          "spanY": 702.3,
+          "lengthZ": 268.3,
+          "rearMin": -176.4,
+          "foreMin": -169.5,
+          "frontRearDiff": 6.9
+        },
+        "negativeX": {
+          "min": -106.4,
+          "spanY": 658.1,
+          "lengthZ": 542.3,
+          "rearMin": -74.4,
+          "foreMin": 310.4,
+          "frontRearDiff": 384.7
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": 465.7,
+      "shoeMin": -187.3,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -187.3,
+          "spanY": 719.3,
+          "lengthZ": 397.4,
+          "rearMin": -137.4,
+          "foreMin": 272.3,
+          "frontRearDiff": 409.7
+        },
+        "negativeX": {
+          "min": -104.2,
+          "spanY": 694.1,
+          "lengthZ": 450,
+          "rearMin": 259.2,
+          "foreMin": -69.1,
+          "frontRearDiff": -328.3
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 467.2,
+      "shoeMin": -169.7,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -121.6,
+          "spanY": 720.3,
+          "lengthZ": 247.5,
+          "rearMin": -105.9,
+          "foreMin": -121.6,
+          "frontRearDiff": -15.7
+        },
+        "negativeX": {
+          "min": -169.7,
+          "spanY": 695.8,
+          "lengthZ": 277,
+          "rearMin": -169.7,
+          "foreMin": -155.7,
+          "frontRearDiff": 14
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": 444.1,
+      "shoeMin": -178.2,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -178.2,
+          "spanY": 713.9,
+          "lengthZ": 258,
+          "rearMin": -170.4,
+          "foreMin": -178.2,
+          "frontRearDiff": -7.8
+        },
+        "negativeX": {
+          "min": -136.7,
+          "spanY": 642.6,
+          "lengthZ": 570.7,
+          "rearMin": -136.7,
+          "foreMin": 268.5,
+          "frontRearDiff": 405.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "elvs_knee_high_heel_boots1",
+      "actual": "elvs_knee_high_heel_boots1",
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": 457.9,
+      "shoeMin": -178.7,
+      "shoeVertices": 56980,
+      "shoe": {
+        "positiveX": {
+          "min": -178.7,
+          "spanY": 700.5,
+          "lengthZ": 250.8,
+          "rearMin": -163.4,
+          "foreMin": -178.7,
+          "frontRearDiff": -15.3
+        },
+        "negativeX": {
+          "min": -96.8,
+          "spanY": 693.2,
+          "lengthZ": 460,
+          "rearMin": 263.3,
+          "foreMin": -57.9,
+          "frontRearDiff": -321.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "after outfit",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 383,
+      "shoeMin": -114.1,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -114.1,
+          "spanY": 720.1,
+          "lengthZ": 215.4,
+          "rearMin": -105.9,
+          "foreMin": -105.9,
+          "frontRearDiff": 0.1
+        },
+        "negativeX": {
+          "min": -111.7,
+          "spanY": 717.9,
+          "lengthZ": 216.4,
+          "rearMin": -103.8,
+          "foreMin": -103.2,
+          "frontRearDiff": 0.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Normal",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 8,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 383,
+      "shoeMin": -114.1,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -114.1,
+          "spanY": 720.1,
+          "lengthZ": 215.4,
+          "rearMin": -105.9,
+          "foreMin": -105.9,
+          "frontRearDiff": 0.1
+        },
+        "negativeX": {
+          "min": -111.7,
+          "spanY": 717.9,
+          "lengthZ": 216.4,
+          "rearMin": -103.8,
+          "foreMin": -103.2,
+          "frontRearDiff": 0.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "A-pose",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -0.0,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 375.5,
+      "shoeMin": -118.1,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -118.1,
+          "spanY": 718.6,
+          "lengthZ": 214.7,
+          "rearMin": -112.2,
+          "foreMin": -113.9,
+          "frontRearDiff": -1.7
+        },
+        "negativeX": {
+          "min": -118.1,
+          "spanY": 718.6,
+          "lengthZ": 214.7,
+          "rearMin": -112.4,
+          "foreMin": -113.9,
+          "frontRearDiff": -1.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "Walk",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 12.3,
+      "bodyAllMin": 0,
+      "bodyVisibleMin": 403.1,
+      "shoeMin": -41.4,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -41.4,
+          "spanY": 723.8,
+          "lengthZ": 420.5,
+          "rearMin": 323.6,
+          "foreMin": -17.6,
+          "frontRearDiff": -341.2
+        },
+        "negativeX": {
+          "min": -20.9,
+          "spanY": 635,
+          "lengthZ": 533.8,
+          "rearMin": -20.9,
+          "foreMin": 352.2,
+          "frontRearDiff": 373.1
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.33",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 4.3,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 381.5,
+      "shoeMin": -113.2,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -113.2,
+          "spanY": 721.4,
+          "lengthZ": 212.3,
+          "rearMin": -113.2,
+          "foreMin": -106.4,
+          "frontRearDiff": 6.8
+        },
+        "negativeX": {
+          "min": -39,
+          "spanY": 719.1,
+          "lengthZ": 342.3,
+          "rearMin": -22.5,
+          "foreMin": 328.6,
+          "frontRearDiff": 351.1
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 0.67",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -20.1,
+      "bodyAllMin": -30.8,
+      "bodyVisibleMin": 367.8,
+      "shoeMin": -105.5,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -40.8,
+          "spanY": 617.7,
+          "lengthZ": 540.7,
+          "rearMin": -40.8,
+          "foreMin": 301.9,
+          "frontRearDiff": 342.7
+        },
+        "negativeX": {
+          "min": -105.5,
+          "spanY": 737.5,
+          "lengthZ": 269.9,
+          "rearMin": 229,
+          "foreMin": -104.1,
+          "frontRearDiff": -333.2
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.00",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -2.4,
+      "bodyAllMin": 0.9,
+      "bodyVisibleMin": 372.1,
+      "shoeMin": -117.2,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -56.1,
+          "spanY": 735.9,
+          "lengthZ": 368.6,
+          "rearMin": 316.6,
+          "foreMin": -33.1,
+          "frontRearDiff": -349.7
+        },
+        "negativeX": {
+          "min": -117.2,
+          "spanY": 708,
+          "lengthZ": 260.8,
+          "rearMin": -112,
+          "foreMin": -66.3,
+          "frontRearDiff": 45.8
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.33",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -5.8,
+      "bodyAllMin": 1.7,
+      "bodyVisibleMin": 382,
+      "shoeMin": -112.9,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -112.9,
+          "spanY": 727.7,
+          "lengthZ": 230.9,
+          "rearMin": -112.6,
+          "foreMin": -110.8,
+          "frontRearDiff": 1.8
+        },
+        "negativeX": {
+          "min": 8.5,
+          "spanY": 628,
+          "lengthZ": 519,
+          "rearMin": 8.5,
+          "foreMin": 335,
+          "frontRearDiff": 326.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 1.67",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 5.8,
+      "bodyAllMin": -12.1,
+      "bodyVisibleMin": 387.9,
+      "shoeMin": -83.6,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -83.6,
+          "spanY": 683.8,
+          "lengthZ": 419.9,
+          "rearMin": -74,
+          "foreMin": 338.5,
+          "frontRearDiff": 412.5
+        },
+        "negativeX": {
+          "min": -55.6,
+          "spanY": 726.5,
+          "lengthZ": 400.5,
+          "rearMin": 310.7,
+          "foreMin": -31.4,
+          "frontRearDiff": -342.1
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.00",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": 5.7,
+      "bodyAllMin": 2.2,
+      "bodyVisibleMin": 380.5,
+      "shoeMin": -113.3,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -52.5,
+          "spanY": 738.2,
+          "lengthZ": 212,
+          "rearMin": -42.3,
+          "foreMin": -43.5,
+          "frontRearDiff": -1.3
+        },
+        "negativeX": {
+          "min": -113.3,
+          "spanY": 718.5,
+          "lengthZ": 209,
+          "rearMin": -113.3,
+          "foreMin": -106.6,
+          "frontRearDiff": 6.6
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.33",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -19.5,
+      "bodyAllMin": -17.1,
+      "bodyVisibleMin": 372.5,
+      "shoeMin": -113.8,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -113.8,
+          "spanY": 738.4,
+          "lengthZ": 243.2,
+          "rearMin": -104.8,
+          "foreMin": -113.2,
+          "frontRearDiff": -8.4
+        },
+        "negativeX": {
+          "min": -20.8,
+          "spanY": 603.8,
+          "lengthZ": 549.3,
+          "rearMin": -20.8,
+          "foreMin": 302.7,
+          "frontRearDiff": 323.5
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "motion Walk 2.67",
+      "selected": "elvs_wedge_tall_boots1",
+      "actual": "elvs_wedge_tall_boots1",
+      "rootY": -0.7,
+      "bodyAllMin": -0.9,
+      "bodyVisibleMin": 375.7,
+      "shoeMin": -111.1,
+      "shoeVertices": 60367,
+      "shoe": {
+        "positiveX": {
+          "min": -111.1,
+          "spanY": 703.3,
+          "lengthZ": 290.8,
+          "rearMin": -99.9,
+          "foreMin": 343.1,
+          "frontRearDiff": 443
+        },
+        "negativeX": {
+          "min": -50.2,
+          "spanY": 726.8,
+          "lengthZ": 407.3,
+          "rearMin": 313.6,
+          "foreMin": -26.7,
+          "frontRearDiff": -340.2
+        }
+      },
+      "valid": true
+    }
+  ]
+}

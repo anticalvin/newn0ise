@@ -1,0 +1,42 @@
+/* Cloth, drawn per pixel. A garment's texture has about one texel per millimetre, far too coarse for thread, so the thread is computed in the shader from the garment's own UVs
+   (scaled to real millimetres once per garment) and fades out before it can shimmer. From further away what makes cloth read as cloth is left: soft folds, a slightly uneven dye,
+   and the light caught by loose fibres at a grazing angle. Our own code, no assets. */
+export const CLOTH_PATTERNS={none:0,weave:1,twill:2,knit:3,rib:4,linen:5};
+/* how many millimetres one unit of UV covers (median over the triangles; islands of one garment share a scale closely enough) */
+export function uvMillimetres(geo){
+  const p=geo.attributes.position.array,u=geo.attributes.uv.array,I=geo.index.array,r=[];
+  for(let t=0;t<I.length;t+=3*Math.max(1,Math.floor(I.length/3/700))){const a=I[t],b=I[t+1],c=I[t+2],x1=p[b*3]-p[a*3],y1=p[b*3+1]-p[a*3+1],z1=p[b*3+2]-p[a*3+2],x2=p[c*3]-p[a*3],y2=p[c*3+1]-p[a*3+1],z2=p[c*3+2]-p[a*3+2],
+      A=Math.hypot(y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2),B=Math.abs((u[b*2]-u[a*2])*(u[c*2+1]-u[a*2+1])-(u[c*2]-u[a*2])*(u[b*2+1]-u[a*2+1]));if(A>1e-9&&B>1e-9)r.push(Math.sqrt(A/B));}
+  r.sort((a,b)=>a-b);return r.length?r[r.length>>1]*1000:1000;
+}
+export const clothUniforms=()=>({clPat:{value:0},clMM:{value:1000},clSize:{value:1},clFold:{value:1},clFuzz:{value:1}});
+export function patchCloth(mat,U){
+  const before=Object.hasOwn(mat,'onBeforeCompile')?mat.onBeforeCompile:null;mat.clothBase=before;
+  mat.onBeforeCompile=(sh,r)=>{
+    before&&before.call(mat,sh,r);Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 clUv;varying vec3 clP;').replace('#include <begin_vertex>','#include <begin_vertex>\nclUv=uv;clP=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 clUv;varying vec3 clP;uniform float clPat,clMM,clSize,clFold,clFuzz;
+float clHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float clNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(clHash(i),clHash(i+vec3(1,0,0)),f.x),mix(clHash(i+vec3(0,1,0)),clHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(clHash(i+vec3(0,0,1)),clHash(i+vec3(1,0,1)),f.x),mix(clHash(i+vec3(0,1,1)),clHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
+/* x thread height 0..1, y how much of the thread is in shadow */
+vec2 clThread(vec2 m){
+ if(clPat<1.5){vec2 q=m/.52,i=floor(q),f=fract(q)-.5;float o=mod(i.x+i.y,2.);float a=o<.5?f.x:f.y,b=o<.5?f.y:f.x;float h=sqrt(max(0.,1.-3.4*a*a))*(1.-1.1*b*b);return vec2(h,1.-h);}
+ if(clPat<2.5){vec2 q=m/.62;float s=fract(q.x+q.y*.5)-.5,b=fract(q.y*2.)-.5;float h=sqrt(max(0.,1.-3.6*s*s))*(1.-.7*b*b);return vec2(h,1.-h);}
+ if(clPat<3.5){vec2 q=m/vec2(.95,.72);float cx=fract(q.x)-.5,v=fract(q.y+abs(cx)*1.25)-.5;float h=sqrt(max(0.,1.-3.3*v*v))*smoothstep(.0,.1,abs(cx))*(1.-smoothstep(.36,.5,abs(cx))*.75);return vec2(h,1.-h);}
+ if(clPat<4.5){float r=fract(m.x/2.6)-.5;vec2 q=m/vec2(1.3,.75);float v=fract(q.y+abs(fract(q.x)-.5))-.5;float h=sqrt(max(0.,1.-3.8*r*r))*.8+.2*(1.-3.*v*v);return vec2(h,1.-h);}
+ vec2 q=m/vec2(.8,.74);q+=.22*vec2(clNoise(vec3(m*.35,1.)),clNoise(vec3(m*.35,7.)));vec2 i=floor(q),f=fract(q)-.5;float o=mod(i.x+i.y,2.),t=.6+.4*clNoise(vec3(o<.5?vec2(m.x*.1,i.y):vec2(i.x,m.y*.1),3.));float a=o<.5?f.y:f.x;float h=sqrt(max(0.,1.-3.6*a*a/t));return vec2(h*t,1.-h);}
+vec3 clPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 clM=clUv*clMM/max(clSize,.05);float clPx=max(length(dFdx(clM)),length(dFdy(clM))),clNear=clPat>.5?1.-smoothstep(.16,.42,clPx):0.,clMid=clPat>.5?1.-smoothstep(.5,1.8,clPx):0.;
+ vec2 clT=clNear>.002?clThread(clM):vec2(.7,.3);
+ float clSlub=clNoise(vec3(clM*vec2(.9,.12),2.))*.5+clNoise(vec3(clM*vec2(.11,.8),5.))*.5-.5,clDye=clNoise(clP*38.)-.5;
+ if(clPat>.5){diffuseColor.rgb*=1.+clSlub*.16*clMid+clDye*.05;diffuseColor.rgb*=mix(1.,1.10-.42*clT.y,clNear);}`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ if(clPat>.5){float hf=0.;if(clFold>.01){vec3 q=clP*vec3(17.,9.,17.);q+=1.6*vec3(clNoise(clP*7.),clNoise(clP*7.+9.),clNoise(clP*7.+5.));float w=clNoise(q),z=clNoise(q*2.1+3.);hf=(w*w*.0042+z*z*.0012)*clFold;}
+  float th=clT.x*.00016*clNear+clSlub*.00009*clMid;vec2 dh=vec2(dFdx(hf)+dFdx(th),dFdy(hf)+dFdy(th));normal=clPerturb(-vViewPosition,normal,dh,faceDirection);}`)
+      .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ if(clPat>.5){float nv=saturate(dot(normal,normalize(vViewPosition)));float fz=pow(1.-nv,3.)*clFuzz;vec3 lit=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;reflectedLight.indirectDiffuse+=lit*fz*.55+vec3(dot(lit,vec3(.33)))*fz*.05;reflectedLight.directSpecular*=.55;reflectedLight.indirectSpecular*=.6;}`);
+  };
+  mat.customProgramCacheKey=()=>'n0cloth-2'+(before?before.toString().length:0);
+}
