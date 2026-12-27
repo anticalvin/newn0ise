@@ -21,7 +21,7 @@ export class Sitting {
   look(S, q) {
     const v = []; for (const C of S.cells.values()) for (const T of C.things) { const dx = q.x - T[1], dz = q.z - T[3]; if (Math.abs(dx) > 1.6 || Math.abs(dz) > 1.6) continue; const m = this.w.stage.kit.get(T[0]); if (!m) continue; const s = Math.sin(T[4] || 0), c = Math.cos(T[4] || 0), p = m.full.p, k = T[8] || 1; if (p.length > 9e4) continue; for (let i = 0; i < p.length; i += 3) { const X = p[i] * k, Z = p[i + 2]; v.push(X * c + Z * s - dx, p[i + 1] + T[2], -X * s + Z * c - dz); } } return facing(v, q.y);
   }
-  aim() { const s = this.street(); return s && { kind: 'seat', s, text: 'Sit down' }; }
+  aim() { if (this.w.threat?.hot) return null; const s = this.street(); return s && { kind: 'seat', s, text: 'Sit down' }; }
   /* seats of the room you are in, as spots for indoors.js: [u, v, how close, text, id] */
   spots(P, own = false) { return P.things.flatMap((T, i) => { const q = SEAT[T.k]; if (!q || own && /bed|single/.test(T.k)) return []; const d = (T.d || .6) / 2 + .3; return [[T.x + Math.sin(T.yaw) * d, T.z + Math.cos(T.yaw) * d, T.k === 'sofa' || T.k === 'bed' ? 1 : .8, T.k === 'loo' ? 'Take a seat' : 'Sit down', 'sit:' + i]]; }); }
   room(T, H, y) { const q = SEAT[T.k]; if (!q) return false; const p = toWorld(H, T.x + Math.sin(T.yaw) * q[1], T.z + Math.cos(T.yaw) * q[1]); return this.sit({ ...p, y: y + q[0], h: q[0], yaw: H.angle + T.yaw, home: H }); }

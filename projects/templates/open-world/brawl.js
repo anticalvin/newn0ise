@@ -58,6 +58,7 @@ export class Brawl {
     const ok = () => this.canAttack();
     addEventListener('keydown', e => {
       if (!ok() || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return; const k = e.key.toLowerCase();
+      if (this.w.folk?.on && /^[123]$/.test(k)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.w.folk.act(+k - 1); return; }   /* talking to somebody: these choose what you say */
       if (this.weapon === 'spray' && W_(this).key(k)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if ((k === '[' || k === ']') && this.gunOut) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.variant(k === ']' ? 1 : -1); return; }
       const hit = k === '1' || k === '7' || k === '8' || GUN_KEYS[k] || k === 'j' || k === 'b' || (k === 'r' && this.weapon !== 'fists'); if (!hit) return; e.preventDefault(); e.stopImmediatePropagation();   // 1-6 would otherwise pick an editor tool
@@ -309,8 +310,8 @@ export class Brawl {
       const A = this.move; this.actT += dt * slow;
       if (this.lock && this.actT < 0.12) { const p = W.walker, dx = this.lock.x - p.x, dz = this.lock.z - p.z, d = Math.hypot(dx, dz); if (d > A.reach * 0.8) { const step = Math.min(d - A.reach * 0.7, A.lunge * dt); const r = this.room(p.x + dx / d * step, p.z + dz / d * step); p.x = r.x; p.z = r.z; } }
       if (!this.hitDone && this.actT >= A.hit[0]) { this.hitDone = true; W.smash?.hit(Math.min(1.7, .7 + A.trauma * 2)); const p = W.walker, tg = this.target(A.reach + 0.6, 0.35, p.yaw);
-        if (tg) { const r = this.punched(tg, A, p.yaw); if (r !== 'block' && r !== 'parry' && r !== 'dodge' && r !== 'ignore') this.stats.hits++; this.stop = r === 'block' ? .04 : (A.hs || .05) * (r === 'knock' ? 1.6 : 1.1); W.a.fx?.play?.(r === 'block' ? 'block' : r === 'parry' ? 'parry' : A.snd || 'punch', 1);
-          const ox = W.origin.x, oz = W.origin.z; this.spark(tg.x - ox, W.heightAt(tg.x, tg.z) + 1.5, tg.z - oz, 0xfff0d0); W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + A.trauma; this.panic(p.x, p.z, 20); } }
+        if (tg) { const r = this.punched(tg, A, p.yaw), miss = r === 'dodge' || r === 'ignore', guard = r === 'block' || r === 'parry'; if (!miss && !guard) this.stats.hits++; this.stop = miss ? 0 : guard ? .04 : (A.hs || .05) * (r === 'knock' ? 1.6 : 1.1); W.a.fx?.play?.(miss ? 'swing' : r === 'block' ? 'block' : r === 'parry' ? 'parry' : A.snd || 'punch', miss ? .5 : 1);   /* only a blow that lands looks and sounds like one */
+          const ox = W.origin.x, oz = W.origin.z; if (!miss) { this.spark(tg.x - ox, (tg.rig?.rpos?.y ?? tg.rig?.pos?.y ?? W.actorFloor(tg.x, tg.z, tg)) + 1.4, tg.z - oz, 0xfff0d0); W.a.camera.userData.shake = (W.a.camera.userData.shake || 0) + A.trauma * (guard ? .5 : 1); } this.panic(p.x, p.z, 20); } }
       if (this.actT >= A.dur) this.act = null; else if (this.next && this.actT >= A.cancel) this.punch();
     }
     this.stepEffects(dt);
