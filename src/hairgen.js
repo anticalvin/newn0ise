@@ -170,7 +170,7 @@ export function faceDensityAt(s,x,y,z,ear=9){
     const join=ss(.32,.45,ax)*(1-ss(.61,.79,ax))*ss(-1.56,-1.30,y)*(1-ss(-.99,-.89,y))*rear;
     d=Math.max(s.chin*chin,s.cheek*cheek,s.lip*mous,join,burn,soul*.55);
   }
-  if(s.id==='goatee')d=Math.max(chin*(1-ss(.4,.56,ax)),mous*.9,strap,soul*.7);
+  if(s.id==='goatee')d=Math.max(chin*(1-ss(.4,.56,ax)),mous*.9,strap,soul*.7)*ss(-.62,-.36,z); /* the chin, not the front of the neck behind it */
   if(s.id==='chinstrap')d=Math.max(jaw*(1-ss(-1.42,-1.2,y+wob2-.55*ss(-.2,-.9,z))),chin*(1-ss(-1.66,-1.5,y)),side);
   if(s.id==='mutton')d=Math.max(side,jaw*ss(.62,.78,ax));
   if(s.lip&&!s.jaw&&!s.chin&&!s.cheek)d=mous*(1-ss(.36,.54,ax+wob2*.5));if(s.id==='soul')d=soul;
