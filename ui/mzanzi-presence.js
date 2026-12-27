@@ -71,9 +71,9 @@ export function createMzanziPresence({
   strictId(sessionId); strictId(userId);
   if (!validBuild(build) || typeof client?.rpc !== 'function' || typeof sample !== 'function') throw Error('Presence configuration invalid.');
   let state='idle',timer=null,flight=null,generation=0,seq=safeSeq(initialSeq)?initialSeq:-1,lastRequest=-Infinity,position=null,needsHidden=false;
-  let peers=new Map();
+  let peers=new Map(), acknowledged=null;
   const clearTimer=()=>{if(timer!==null)cancel(timer);timer=null;};
-  const clearPeers=()=>{peers=new Map();};
+  const clearPeers=()=>{peers=new Map();acknowledged=null;};
   function report(message) { try { onError(message); } catch (_) {} }
   function nextSeq() {
     // Use timestamp-based base to recover cleanly on ordinary same-device
@@ -116,8 +116,8 @@ export function createMzanziPresence({
       // Ignore delayed per-member values until their current sample expires.
       // Server normally guarantees ordering; this guards against regressions.
       for(const [id,p] of incoming){const previous=peers.get(id);if(previous&&previous.seq>p.seq&&previous.age+Math.max(0,now()-previous.receivedAt)<PRESENCE_STALE_MS)incoming.set(id,previous);}
-      peers=incoming;
-    } catch (_) { if(token===generation && state==='active')report('Presence connection interrupted.'); }
+      peers=incoming;acknowledged={x:params.p_x,z:params.p_z,sentAt:lastRequest};
+    } catch (_) { if(token===generation && state==='active'){acknowledged=null;report('Presence connection interrupted.');} }
     finally {
       if(pending.timeout!==null)cancel(pending.timeout);
       if(flight===pending)flight=null;
@@ -134,6 +134,7 @@ export function createMzanziPresence({
       // also leaves membership; stop never sends another network request.
     },
     get state(){return state;},
+    getAcknowledged(){if(state!=='active'||!acknowledged||now()-acknowledged.sentAt>=PRESENCE_STALE_MS)return null;return {x:acknowledged.x,z:acknowledged.z};},
     getPeers(origin) {
       if(state!=='active')return [];
       const current=now(),result=[];

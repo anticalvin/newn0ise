@@ -194,5 +194,46 @@ try{
   const online=await b.eval('JSON.parse(sessionStorage.getItem("n0.mzanzi.online.v1"))');
   assert.equal(online.city,'cape-town');assert.match(online.build,/^[a-f0-9]{10}$/);assert.match(online.bundle,/^[a-f0-9]{8}$/);
   assert.equal(await b.eval('JSON.parse(sessionStorage.getItem("n0.mzanzi.launch.v1")).mode'),'online');
-  console.log('PASS: portrait/desktop launcher; touch and gamepad selection; custom name/builder draft and return; local launch/resume parameters; account guest/cancel/sign-in; private host roster and leave (mock transport/destination harness).');
+  // The intercepted Core destination keeps this browser suite light. Exercise
+  // the actual native authorizer/HUD on that launched URL with a synthetic
+  // outdoor world and RPC server (the four-client scene test covers markers).
+  await b.eval(`(async()=>{
+    const ticket=JSON.parse(sessionStorage.getItem('n0.mzanzi.online.v1')), friend='00000000-0000-0000-0000-000000000002';
+    const run='00000000-0000-0000-0000-000000000008', members=[{user_id:ticket.user,display_name:'Host'},{user_id:friend,display_name:'Friend with a deliberately lengthy name'}];
+    const target={label:'Rally the crew',x:-1197,z:4358,radius:20};
+    let mission={run:null}, sequence=1;
+    const client={rpc:async(method,p)=>{
+      if(method==='mzanzi_lobby')return {data:{id:ticket.id,city:ticket.city,host_id:ticket.user,members}};
+      if(method==='mzanzi_heartbeat')return {data:null};
+      if(method==='mzanzi_presence')return {data:{server_time:new Date().toISOString(),peers:[{...members[1],x:target.x,z:target.z,yaw:0,updated_at:new Date().toISOString(),seq:sequence++}]}};
+      if(method==='mzanzi_mission'){
+        if(p.p_action==='start')mission={run,kind:'market-run',status:'active',revision:1,stage:1,stages:3,host_id:ticket.user,objective:target,roster:members.map(m=>({...m,checked:false}))};
+        if(p.p_action==='checkin')mission.roster[0].checked=true;
+        return {data:structuredClone(mission)};
+      }
+      return {data:null};
+    }};
+    const world={active:true,ready:true,mode:'play',regionKey:'capetown',walker:{...target,y:3,yaw:0},origin:{x:-1000,z:4000},groundAt:()=>3,tilePending:()=>false};
+    const {authorizeOnlineWorld}=await import('/ui/mzanzi-world.js');
+    const s=await authorizeOnlineWorld({client,auth:{getAccountSession:async()=>({user:{id:ticket.user}})},build:async()=>ticket.build,loadedBundle:()=>ticket.bundle});
+    s.attach(world);window.fixtureMissionSession=s;window.fixtureMissionTimer=setInterval(()=>s.update(),40);
+    window.fixtureAdvance=()=>{mission.revision=2;mission.stage=2;mission.objective={label:'Collect market supplies',x:-1252,z:4360,radius:20};mission.roster.forEach(m=>m.checked=false);};
+    return true;
+  })()`);
+  await wait('document.querySelector("#mzanzi-mission button")?.textContent==="Start mission"&&!document.querySelector("#mzanzi-mission button").disabled');
+  const panelRect=await b.eval('(()=>{const r=document.querySelector("#mzanzi-online-status").getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight}})()');
+  assert.ok(panelRect.left>=0&&panelRect.right<=panelRect.w&&panelRect.top>=58&&panelRect.bottom<=panelRect.h,'Compact mission panel overflows or obscures top HUD');
+  await click('#mzanzi-mission button');await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("MARKET RUN · 1 / 3")');
+  await wait('document.querySelector("#mzanzi-mission button")?.textContent==="Check in"&&!document.querySelector("#mzanzi-mission button").disabled');
+  // A real keyboard event uses the same explicit mission action, not an underlying punch.
+  await b.send('Input.dispatchKeyEvent',{type:'keyDown',key:'u',code:'KeyU',windowsVirtualKeyCode:85});
+  await b.send('Input.dispatchKeyEvent',{type:'keyUp',key:'u',code:'KeyU',windowsVirtualKeyCode:85});
+  await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("1/2 confirmed")');
+  await b.shot('tools/out/mzanzi/mission-checked-in.png');
+  await b.eval('window.fixtureAdvance()');await wait('document.querySelector("#mzanzi-mission")?.textContent.includes("MARKET RUN · 2 / 3")');
+  assert.equal(await b.eval('document.querySelector("#mzanzi-mission button").disabled'),true);
+  await b.eval('clearInterval(window.fixtureMissionTimer);window.fixtureMissionSession.destroy()');
+  assert.equal(await b.eval('Boolean(document.querySelector("#mzanzi-online-status"))'),false);
+  console.log('PASS: launcher, touch/keyboard mission HUD and shared stage transitions on the authorized synthetic-world destination; no live account or full streamed GPU scene.');
+
 }catch(e){mkdirSync('tools/out/mzanzi',{recursive:true});await b.shot('tools/out/mzanzi/failure.png');console.error('Visible UI:',await b.eval('document.body.innerText.slice(0,1500)'),b.errors.slice(-6));throw e}finally{b.close()}
