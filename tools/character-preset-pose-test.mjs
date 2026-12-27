@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {createMotion} from '../src/hx/motion-live.js';
 import {STARTERS} from '../src/starters.js';
+import {draftStore,KEYS} from '../src/character-draft.js';
 import {MZANZI_PRESETS} from '../ui/mzanzi-presets.js';
 const figure=readFileSync(new URL('../src/figure.js',import.meta.url),'utf8');
 const segment=(a,b)=>figure.slice(figure.indexOf(a),figure.indexOf(b,figure.indexOf(a)+a.length));
@@ -13,7 +14,7 @@ test('every appearance selection starts with a calm neutral pose, including the 
   assert.equal(presets.Sienna.base,'female');assert.equal(presets.Jules.base,'male');
 });
 function fixture(){
- const H={S:{base:'female',pose:'Flex'},bones:[new THREE.Bone(),new THREE.Bone()],root:new THREE.Group(),measure:{version:0},hooks:{},calls:[]};
+ const H={S:{base:'female',hair:{style:'short01'},pose:'Flex'},bones:[new THREE.Bone(),new THREE.Bone()],root:new THREE.Group(),measure:{version:0},hooks:{},calls:[]};
  let rest=.5;
  H.pose=function(name){
    this.S.pose=name;
@@ -31,11 +32,13 @@ function fixture(){
  H.hooks.pose=()=>MO.onPose();
  const preview={release(){}};const WR={onBody(){},refresh(){}};const ST={onBody(){}},GR={onBody(){}};
  const noop=()=>{},stopAnim=()=>MO.play(null),saved=[];
- const create=Function('H','MO','preview','WR','ST','GR','stopAnim','touch','bump','show','save','tab',
+ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)||null,setItem(k,v){m.set(k,v);if(k===KEYS.look)saved.push(JSON.parse(v))},removeItem:k=>m.delete(k)}};
+ const drafts=draftStore(storage(),storage());
+ const create=Function('H','MO','preview','WR','ST','GR','stopAnim','touch','bump','show','save','tab','drafts','ownedDraft','draftWarning','publishCore','storageWarning','cur','setLookBusy',
    segment('let replacingLook=0','\n$(\'#frand\')')+
    '\n'+segment('H.hooks.body=()=>{',';H.hooks.pose=')+
    ';return {setState,waiting:()=>replacingLook,queue:()=>lookQueue};');
- const ui=create(H,MO,preview,WR,ST,GR,stopAnim,noop,noop,noop,()=>saved.push(structuredClone(H.S)),0);
+ const ui=create(H,MO,preview,WR,ST,GR,stopAnim,noop,noop,noop,noop,0,drafts,null,false,noop,noop,()=>H.S,noop);
  return {H,MO,ui,saved};
 }
 function matchesSolved(h,m){
@@ -51,7 +54,7 @@ test('switching between multiple actual appearance presets serializes body refit
  assert.equal(ui.waiting(),3);await Promise.all([a,b,c]);
  assert.equal(ui.waiting(),0);assert.equal(MO.active,null);assert.equal(MO.busy,false);
  assert.equal(H.S.base,'female');assert.equal(H.S.pose,'Normal');assert.equal(H.S.stature,presets.Runner.stature);
- assert.deepEqual(saved.map(x=>x.base),['female','male','female']);matchesSolved(H,MO);
+ assert.deepEqual(H.calls.filter(x=>x[0]==='load').map(x=>x[1]),['female','male','female']);assert.deepEqual(saved.map(x=>x.base),['female']);matchesSolved(H,MO);
 });
 test('a direct body refit re-solves unchanged explicit intent; saved and custom poses are not normalized',async()=>{
  const {H,MO,ui,saved}=fixture();
