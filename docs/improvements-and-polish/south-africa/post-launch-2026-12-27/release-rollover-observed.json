@@ -1,0 +1,33 @@
+{
+  "fixture": "private synthetic accounts; disposable Postgres, actual launcher transport and RPC migration source",
+  "beforeRelease": {
+    "status": "active",
+    "stage": 1,
+    "crew": 2,
+    "confirmed": 1
+  },
+  "rejoinedExisting": {
+    "sameRoom": true,
+    "sameInvite": true,
+    "roster": 2
+  },
+  "newReleaseFailures": {
+    "host": "Game versions differ or this account is already in the game. Refresh both players and rejoin.",
+    "guest": "Game versions differ or this account is already in the game. Refresh both players and rejoin."
+  },
+  "heartbeatAfterMismatch": {
+    "ok": true,
+    "roomStillOldBuild": true,
+    "oldRunUnchanged": true
+  },
+  "existingRecovery": {
+    "hostExplicitLeave": true,
+    "newRoom": true,
+    "newInvite": true,
+    "oldInviteRejected": true,
+    "bothNewBuildConfirmed": true,
+    "newMissionStateEmpty": true,
+    "oldMissionProgressNotCopied": true
+  },
+  "result": "REPRODUCED: refreshing and rejoining preserves the old pin; the current actual recovery is explicit host leave and fresh lobby/invite."
+}
