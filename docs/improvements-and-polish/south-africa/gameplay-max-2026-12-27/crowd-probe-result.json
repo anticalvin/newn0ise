@@ -1,0 +1,71 @@
+{
+  "approach": {
+    "taxiBlocked": {
+      "admitted": true,
+      "dryQueries": 0,
+      "intersectingSamples": 89,
+      "arrived": true
+    },
+    "shopBlocked": {
+      "admitted": false,
+      "dryQueries": 5,
+      "intersectingSamples": 0,
+      "arrived": false
+    },
+    "taxiClear": {
+      "admitted": true,
+      "dryQueries": 0,
+      "intersectingSamples": 0,
+      "arrived": true
+    }
+  },
+  "castOwnership": {
+    "unrigged": {
+      "retainedWhileBesideCamera": false,
+      "sameRecordWhenAnchorReturns": false,
+      "sameContinuityMarker": false
+    },
+    "rigged": {
+      "retainedWhileBesideCamera": true,
+      "sameRecordWhenAnchorReturns": false,
+      "sameContinuityMarker": false
+    }
+  },
+  "streamRetry": {
+    "markedGoneAfterFirstPass": true,
+    "afterValidGraph": 0,
+    "validGraphFromStart": 1,
+    "forbiddenFallbackAnchor": "deckA"
+  },
+  "workday": {
+    "noPanicProperty": {
+      "shift": "home",
+      "tier": "near",
+      "nearCount": 1
+    },
+    "zero": {
+      "shift": "home",
+      "tier": "far",
+      "nearCount": 0
+    },
+    "activePanic": {
+      "shift": "home",
+      "tier": "near",
+      "nearCount": 1
+    }
+  },
+  "visibility": {
+    "before": {
+      "distanceCut": null,
+      "visibleEligible": 640
+    },
+    "oneMoreBehindCamera": {
+      "distanceCut": 200,
+      "visibleEligible": 600
+    }
+  },
+  "gaitControl": {
+    "phaseChangeWhenStationary": 0,
+    "amplitudeAfterTwoSeconds": 0
+  }
+}
