@@ -126,6 +126,10 @@ function cardTexture(THREE,kind,seed){
   }else if(kind==='braid'){ /* three plies: staggered ovals */
     for(let y=-20;y<Hh;y+=34){for(let p=0;p<3;p++){const cx=W*(.25+.25*p)+(y/34%2?6:-6),sh=Math.round(150+70*r());g.fillStyle=`rgb(${sh},${sh},${sh})`;g.beginPath();g.ellipse(cx,y+p*11,W*.17,22,.0,0,Math.PI*2);g.fill();g.strokeStyle='rgba(60,60,60,.9)';g.lineWidth=1.4;g.stroke();}}
     const m=g.getImageData(0,0,W,Hh),d=m.data;for(let y=0;y<Hh;y++){const t=y/Hh,tp=t>.9?1-(t-.9)*10:1;for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]>0&&(x<W*.12||x>W*.88||tp<1))d[i+3]*=Math.max(0,tp);}}g.putImageData(m,0,0);
+  }else if(kind==='beard'){ /* a tuft: a dozen or so coarse, kinked hairs of different lengths with skin between their ends */
+    /* every hair starts and ends somewhere else, so neither end of the card shows as an edge */
+    for(let i=0;i<15;i++){const u=(i+.5)/15,c=1-Math.abs(u-.5)*2,x0=W*(.07+.86*u)+(r()-.5)*6,y0=Hh*(.02+(.34-.22*c)*r()),y1=Hh*(.5+.5*Math.pow(r(),.8)*(.55+.45*c)),am=2+r()*4,ph=r()*6.28,fr=8+r()*11,wd=3.6+r()*2.4,sh=.62+.38*r(),lean=(u-.5)*W*.1+(r()-.5)*16;g.lineCap='round';let px=null,py;
+      for(let k=0;k<=40;k++){const t=k/40,y=lerp(y0,y1,t),x=x0+lean*t+am*Math.sin(t*fr+ph),v=Math.round(255*sh*(.8+.2*Math.cos(t*8+ph)));if(px!==null){g.strokeStyle=`rgb(${v},${v},${v})`;g.lineWidth=wd*(1-.7*Math.pow(t,3));g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke();}px=x;py=y;}}
   }else{
     for(let i=0;i<lines;i++){const x0=(i+.5)/lines*W+(r()-.5)*W/lines*1.4,sway=(r()-.5)*W*.22,tip=Hh*(.82+.18*r()),amp=kind==='coil'?4+r()*7:kind==='wavy'?2+r()*2.5:.8+r()*1.2,fr=kind==='coil'?60+r()*30:kind==='wavy'?10+r()*4:5+r()*3;
       line(x0,x0+sway,tip,kind==='coil'?2.6+r()*2:kind==='short'?4.2+r()*3:2+r()*2.4,kind==='short'?.9:.55+.45*r(),.72+.28*r(),amp,r()*6.28,fr);}
@@ -234,6 +238,8 @@ export function lenAt(x,y,z,s,rnd){
   return Math.max(0,L*(.92+.16*rnd()));
 }
 
+/* a beard card is a tuft of hairs, not one hair: this wide, in cm */
+const tuftW=s=>.42+.05*s.len;
 export function createHairGen({THREE,H,bump=()=>{}}){
   const V=THREE.Vector3;
   const texCache={};const tex=k=>texCache[k]||(texCache[k]=cardTexture(THREE,k,7));
@@ -305,7 +311,8 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     let acc0=0;for(let g=0;g<500;g++){const t=pickP();let r1=rnd(),r2=rnd();if(r1+r2>1){r1=1-r1;r2=1-r2;}const w0=1-r1-r2,i0=B.I[t],i1=B.I[t+1],i2=B.I[t+2];const px=w0*B.P[i0*3]+r1*B.P[i1*3]+r2*B.P[i2*3],py=w0*B.P[i0*3+1]+r1*B.P[i1*3+1]+r2*B.P[i2*3+1],pz=w0*B.P[i0*3+2]+r1*B.P[i1*3+2]+r2*B.P[i2*3+2];const q=Q([px,py,pz]);acc0+=region(q[0],q[1],q[2],0,0,1);}
     const scalpArea=tot*acc0/500,area=scalpArea;
     let nCards;
-    if(beard)nCards=Math.min(16000,Math.round(area/(sw*Math.max(spec.len*cm,.004)*.6)*(spec.dens||1)*densK*(spec.len<.5?.45:1.6)));
+    if(beard&&spec.len>=.5)nCards=Math.min(opt.tier==='Low'?4200:6500,Math.round(area/(tuftW(spec)*cm*spec.len*cm*.6)*13*(spec.dens||1)*densK));
+    else if(beard)nCards=Math.min(16000,Math.round(area/(sw*Math.max(spec.len*cm,.004)*.6)*(spec.dens||1)*densK*(spec.len<.5?.45:1.6)));
     else{nCards=Math.round(scalpArea/(sw*sw*.6)*2.1*spec.dens*densK);nCards=Math.max(300,Math.min(opt.tier==='Low'?1800:6500,nCards));}
     const pick=()=>{const r=rnd()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return tris[lo];};
     const roots=[],grid=new Map(),sp=Math.sqrt(area/Math.max(nCards,1))*.45,gk=(x,y,z)=>Math.floor(x/sp)+','+Math.floor(y/sp)+','+Math.floor(z/sp);
@@ -341,14 +348,14 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
       const m=pts.length;if(m<2)return;const w0=wid;
       const base=vc;let totalLen=0;for(let i=1;i<m;i++)totalLen+=pts[i].distanceTo(pts[i-1]);
       const jit=.78+.3*rnd(),isHl=rnd()<hlAmt,isGrey=rnd()<grey;let acc=0;
-      const cardCol=(t)=>{let c=mix3(col.root,col.base,ss(0,Math.max(.05,rootAmt),t));c=mix3(c,col.tip,ss(.55,1,t)*(opt.tip?1:0));if(isHl)c=mix3(c,col.hl,.8*ss(.1,.5,t)+.1);if(isGrey)c=mix3(c,[.5,.5,.5],.8);return c;};
+      const cardCol=(t)=>{let c=mix3(col.root,col.base,ss(0,Math.max(.05,rootAmt),t));c=mix3(c,col.tip,ss(.55,1,t)*(opt.tip?1:0));if(isHl)c=mix3(c,col.hl,.8*ss(.1,.5,t)+.1);if(grey>0)c=mix3(c,[.5,.5,.5],beard?grey*(isGrey?.75:.4):isGrey?.5:grey*.42);return c;};
       for(let i=0;i<m;i++){
         const t=acc/Math.max(totalLen,1e-6);
         const pm=pts[Math.max(0,i-1)],pn=pts[Math.min(m-1,i+1)];T.subVectors(pn,pm);if(T.lengthSq()<1e-12)T.set(0,-1,0);T.normalize();
         const out=opts.out||new V(pts[i].x-C.x,0,pts[i].z-C.z);if(!opts.out){if(pts[i].y>C.y+.06)out.set(pts[i].x-C.x,pts[i].y-C.y,pts[i].z-C.z);}
         if(out.lengthSq()<1e-8)out.set(0,0,1);out.normalize();
         Sd.crossVectors(T,out);if(Sd.lengthSq()<1e-8)Sd.set(1,0,0);Sd.normalize();Nn.crossVectors(Sd,T).normalize();
-        const taper=beard?1-.85*t:(1-.45*Math.pow(t,2.2)),ww=w0*taper*(opts.wk||1)*.5;
+        const taper=beard?(spec.len>=.5?1-.3*t:1-.85*t):(1-.45*Math.pow(t,2.2)),ww=w0*taper*(opts.wk||1)*.5;
         const sk=skinAt(pts[i],opt.noBody?0:ss(hj.y-.01,hj.y-.14,pts[i].y)*(beard?0:1));
         const c=cardCol(t),cc=[Math.min(1,c[0]*jit*(opts.shade||1)),Math.min(1,c[1]*jit*(opts.shade||1)),Math.min(1,c[2]*jit*(opts.shade||1))];
         for(const sgn of [-1,1]){
@@ -423,7 +430,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
           standoff(q,.0008+(shaped&&spec.len<.5?0:(spec.lift||0)*cm*(shaped?.35:.5)));pts.push(q);
           if(shaped)p.copy(q);
         }
-        addCard(pts,Math.max(shaped&&spec.len<.5?.065:.09,spec.w*.22)*cm*(.8+.4*rnd()),r.q,{shade:.8+.25*rnd(),out:n.clone()});
+        addCard(pts,(spec.len>=.5?Math.max(.13,Math.min(tuftW(spec),L/cm*.5))*(beardLipRoot(r.q)?.75:1):Math.max(shaped&&spec.len<.5?.065:.09,spec.w*.22))*cm*(.8+.4*rnd()),r.q,{shade:.8+.25*rnd(),out:n.clone()});
         if((ri&255)===0)yield;}
     }else if(sw==='cornrows'){
       /* rows from the hairline to the nape, plaited along the scalp, tails hang */
@@ -513,7 +520,7 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     g.setAttribute('position',new THREE.Float32BufferAttribute(D2.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(D2.nrm,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(D2.uv,2));
     g.setAttribute('color',new THREE.Float32BufferAttribute(D2.colr.map(v=>v),3));g.setAttribute('stan',new THREE.Float32BufferAttribute(D2.tan,3));
     g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(D2.sI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(D2.sW,4));g.setIndex(D2.idx);
-    const m=new THREE.SkinnedMesh(g,material(spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;
+    const m=new THREE.SkinnedMesh(g,material(kind==='beard'&&spec.len>=.5?'beard':spec.tex||'strand'));m.name=kind==='beard'?'BeardGroom':'HairGroom';m.userData.kind=kind==='beard'?'beard':'groom';m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;
     m.bind(H.skeleton,new THREE.Matrix4());
     if(kind==='hair'){const line=lineOf(opt.fx?.line||'Natural',H.S.base),capSpec={...spec,ln:[line[0]+(opt.fx?.lineH||0)*.18,...line.slice(1)],sb:Math.max(spec.sb||0,opt.fx?.sideburn||0)};m.userData.cap=buildCap(capSpec,opt);}
     stats.cards=D2.cards;stats.tris=D2.idx.length/3;stats.ms=Math.round(performance.now()-t0);return m;
@@ -527,21 +534,21 @@ const bp=n=>new V().setFromMatrixPosition(H.skeleton.boneInverses[H.skeleton.bon
     const sig=JSON.stringify([hs,bs,H.measure&&H.measure.version,S.seed]);
     if(!force&&sig===last.sig)return stats;
     if(busy){pending=true;return stats;}busy=true;
-    try{do{pending=false;
+    try{do{pending=false;const hs=H.S.hair||{},S=H.S;   /* read again every round: the look may have changed while the last one was being made */
       const hsig=JSON.stringify([hs,H.measure&&H.measure.version,S.seed]);
       if(force||hsig!==last.h){last.h=hsig;
         const id=isGroom(hs.style)?hs.style.slice(2):null;
         if(!id){dropMesh('hair');dropMesh('cap');}else{const spec={...STYLE_BY_ID[id],partSide:S.seed%2?1:-1},m=await make('hair',spec,{...hs,seed:S.seed||1,tier:H.portrait.tier});dropMesh('hair');dropMesh('cap');if(m){meshes.hair=m;H.root.add(m);if(m.userData.cap){meshes.cap=m.userData.cap;H.root.add(meshes.cap);}}}}
-      const chosen=H.S.beard||{style:'none'},bsig=JSON.stringify([chosen,H.measure&&H.measure.version,H.S.seed]);
+      const own=H.S.beard||{style:'none'},chosen={...own,grey:own.grey??((H.S.hair&&H.S.hair.grey)||0)*.85},bsig=JSON.stringify([chosen,H.measure&&H.measure.version,H.S.seed]);
       if(force||bsig!==last.b){last.b=bsig;
         const id=isBeard(chosen.style)?chosen.style.slice(2):null;
         if(!id)dropMesh('beard');else{
           const m=await make('beard',{...BEARD_BY_ID[id]},{...chosen,seed:H.S.seed||1,tier:H.portrait.tier});
-          if(bsig!==JSON.stringify([H.S.beard||{style:'none'},H.measure&&H.measure.version,H.S.seed])){
+          if(JSON.stringify(own)!==JSON.stringify(H.S.beard||{style:'none'})||bsig!==JSON.stringify([chosen,H.measure&&H.measure.version,H.S.seed])){
             if(m)m.geometry.dispose();pending=true;
           }else if(m){dropMesh('beard');meshes.beard=m;H.root.add(m);}
         }}
-      last.sig=JSON.stringify([hs,chosen,H.measure&&H.measure.version,H.S.seed]);
+      last.sig=JSON.stringify([hs,own,H.measure&&H.measure.version,H.S.seed]);
     }while(pending);}finally{busy=false;}
     bump();return stats;
   }

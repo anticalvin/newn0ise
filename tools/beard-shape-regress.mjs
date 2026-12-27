@@ -67,6 +67,11 @@ await t('matched GPU and fallback card generators work for full, short, none',as
   for(const id of ['full','short','stubble']){set(id);await cards.settled();const m=cards.meshes().beard;assert.ok(m,'missing cards '+id);assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));console.log('CARD',id,cards.stats().cards);}
   set('none');await cards.settled();assert.equal(cards.meshes().beard,null);assert.equal(gpu.beard,null);assert.equal(H.root.getObjectByName('BeardGroom'),undefined);assert.equal(scene.getObjectByName('GpuBeard'),undefined);
 });
+await t('a hairstyle picked while the last one is still being made is the one you get',async()=>{
+  const was=H.S.hair;set('none');H.S.hair={style:'g:afro',color:'#15100d'};const first=cards.update(true);H.S.hair={style:'g:crew',color:'#15100d'};await cards.update();await first;
+  const quick=cards.meshes().hair.geometry.attributes.position.array.slice();await cards.update(true);
+  const again=cards.meshes().hair.geometry.attributes.position.array;assert.ok(quick.length===again.length&&quick.every((v,i)=>v===again[i]),"the hair on the head is the earlier style");H.S.hair=was;await cards.update(true);
+});
 await t('rapid Classic full to None does not leave stale face cards',async()=>{
   set('full');const inFlight=cards.update(true);set('none');await cards.update(true);await inFlight;
   assert.equal(cards.meshes().beard,null);
