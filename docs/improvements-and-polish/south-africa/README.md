@@ -4,7 +4,17 @@ A living, additive design and engineering handoff for agents working on the open
 
 ## Start here
 
-**P1 — CREATOR PLAYTEST BLOCKER (27 Dec 15:31 SAST):** [Actual mapped EishBank ATMs, discoverable Cash Confusers, and indoor cash HUD clearance](2026-12-27-urgent-banking-resale-hud.md). The creator still cannot find ATMs or resale branches and the indoor menu obscures the rand balance. Source audit against #562: banking runtime missing, resale exists but is sparse/stream-limited, layout seam needs visible proof. Fix these first, do not close on art or docs alone.
+**Character visual R&D V2 (27 Dec evening):** [Creator critique and measured visual acceptance](../../character-quality-2026-12-27/2026-12-27-character-visual-critique-v2.md), with [curl-tip](../../character-quality-2026-12-27/hair-tip-rd.md) and [garment fit](../../character-quality-2026-12-27/garment-fit-handoff.md) follow-ups. Coordinate with the local implementing agent; prototypes are optional evidence, not active runtime code.
+
+**Taxi ride continuity (27 Dec evening):** [Paid trip arrival, save, cancellation and city-life pilot](taxi-trip-2026-12-27/taxi-trip-continuity.md) — source-method tests reproduce an incorrect final player position and three async/payment failures. Fix these before expanding shared taxi careers.
+
+**Character Builder (27 Dec evening):** [AAA quality, real eight-angle review and repair handoff](../../character-quality-2026-12-27/character-builder-aaa-brief.md) — applies to standalone and MZANZI builder; preserve current assets, prioritize hair coverage, beard/clean-shaven, lips, brows, neck and sane preset poses.
+
+**P1 — CREATOR PLAYTEST BLOCKER (27 Dec 15:31 SAST):** [Actual mapped EishBank ATMs, discoverable Cash Confusers, and indoor cash HUD clearance](2026-12-27-urgent-banking-resale-hud.md). The creator still cannot find ATMs or resale branches and the indoor menu obscures the rand balance. Source audit against #562: banking runtime missing, resale exists but is sparse/stream-limited, layout seam needs visible proof. Implementation merged in #567 and release marker verified; actual mapped destinations, transactions and indoor HUD still need playable proof. Do not close on art or docs alone.
+
+**Astra Max post-leap audit (27 Dec evening):** [Six coordinated gameplay lanes and four release jumps](2026-12-27-mzanzi-gameplay-max.md) — current merged #567 source, reproducible state failures, six companion briefs and runnable probes. Start here for implementation priorities.
+
+**Gameplay overhaul (27 Dec evening):** [MZANZI: next-generation gameplay direction and four release jumps](2026-12-27-mzanzi-gameplay-overhaul.md). Start with the playable payday loop; then cinematic action/continuity, meaningful businesses/life, and verified co-op. Companion [Rockstar Online feature matrix](gameplay-overhaul-2026-12-27/rockstar-feature-matrix.md), [RP systems catalogue](gameplay-overhaul-2026-12-27/2026-12-27-roleplay-systems-catalogue.md), [controller-first input and feel](gameplay-overhaul-2026-12-27/2026-12-27-mzanzi-input-and-feel-overhaul.md), and [engine/system integration audit](gameplay-overhaul-2026-12-27/2026-12-27-system-integration-audit.md). Source-tested input ownership and event-state issues; no runtime changes. Reconciled against merged #567 in the post-leap audit above; compare current main before editing.
 
 **After Midnight (27 Dec):** [24 new action, nightlife, possession and income missions; typed fictional consumables and safe recovery](2026-12-27-after-midnight-action-and-consumables.md) — source audit of current FOOD/shop/clock/health/recovery seams, distinct accessible visual profiles, physical rewards and game consequences. Build after the urgent banking/resale/HUD fixes and shared state integrity.
 

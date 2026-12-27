@@ -1,0 +1,3 @@
+observed scalar buy mood observed ["street:helped","buy"]
+happens permitted despite live incident and foreground dispatch? true
+incident permitted despite live happens and foreground dispatch? true

@@ -487,8 +487,15 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [370-salt-sprint](packs/370-salt-sprint.zip) | Durban coastal recreation and rental goods | 16 |
 | [371-after-school-soweto](packs/371-after-school-soweto.zip) | Soweto lived-in room and household personality | 17 |
 | [372-ink-acre](packs/372-ink-acre.zip) | Provincial public learning and craft spaces | 16 |
+| [373-low-tide-cape-part01](packs/373-low-tide-cape-part01.zip) | Cape public nightlife foyer and social event art | 8 |
+| [373-low-tide-cape-part02](packs/373-low-tide-cape-part02.zip) | Cape public nightlife foyer and social event art | 9 |
+| [374-ridewell-cape](packs/374-ridewell-cape.zip) | Taxi business public service and everyday management | 16 |
+| [375-parcel-pop](packs/375-parcel-pop.zip) | Legitimate small courier collection and packaging | 17 |
+| [376-small-treasures-cape](packs/376-small-treasures-cape.zip) | Everyday personal possessions and lawful trade-in | 16 |
+| [377-civic-common-durban](packs/377-civic-common-durban.zip) | Public civic information and community service | 16 |
+| [378-skein-stoep-karoo](packs/378-skein-stoep-karoo.zip) | Small-town regional retail and social workspace | 16 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10353 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10451 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -627,3 +634,5 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Street Layers Wave 48](references/SA-MZANZI-STREET-LAYERS-WAVE48.md) ([model index](references/SA-WAVE48-STREET-LAYERS-INDEX.csv)): 102 unique original editable static candidates for regional domestic character, rooftops, worn street detail, public infrastructure, and public shop interiors. Art only; runtime integration untested.
 
 [MZANZI Daily Journeys Wave 49](references/SA-MZANZI-DAILY-JOURNEYS-WAVE49.md) ([model index](references/SA-WAVE49-DAILY-JOURNEYS-INDEX.csv)): 98 unique original editable static candidates for cycling, regional food, travel goods, coastal recreation, domestic character and community learning spaces. Art only; runtime integration untested.
+
+[MZANZI Local Enterprise Wave 50](references/SA-MZANZI-LOCAL-ENTERPRISE-WAVE50.md) ([model index](references/SA-WAVE50-LOCAL-ENTERPRISE-INDEX.csv)): 98 unique original editable static candidates for public nightlife, taxi business, ordinary couriers, personal possessions, civic service and small-town commerce. Art only; runtime integration untested.
