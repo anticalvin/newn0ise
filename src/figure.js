@@ -1,3 +1,7 @@
+import {PRINTS} from './prints.js';
+import {bakeCloth} from './clothbake.js';
+import {CHAINS,LENGTHS,PENDANTS} from './chain.js';
+import {createCinema,createSets} from './cinema.js';
 import {draftStore,editable} from './character-draft.js';
 import {MZANZI_PRESETS} from '../ui/mzanzi-presets.js';
 import {createPreview} from './hx/creator-preview.js';
@@ -59,7 +63,7 @@ const BGS={Portrait:[0x161617,0x232325],Dark:[0x0b0b0c,0x1c1c1f],Light:[0xeceae6
 const cycTex=(()=>{const c=document.createElement('canvas');c.width=16;c.height=512;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#3c3c3e');gr.addColorStop(.28,'#76767a');gr.addColorStop(.62,'#8e8e91');gr.addColorStop(1,'#4a4a4c');g.fillStyle=gr;g.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const floorStd=floor.material,floorShadow=new THREE.ShadowMaterial({opacity:.42,color:0x050506});
 let duskBackdrop;
-function theme(){const b=BGS[bgName]||BGS.Dark,cyc=bgName==='Cyc';scene.background=cyc?cycTex:bgName==='Portrait'&&lightName==='Dusk'?(duskBackdrop??=portraitBackground(THREE)):pool(b[0],b[1]);floor.material=cyc?floorShadow:floorStd;floor.scale.setScalar(cyc?5:1.7);if(!cyc)floor.material.color.set(b[1]);document.documentElement.dataset.t=bgName==='Light'?'l':'d';}theme();
+function theme(){const b=BGS[bgName]||BGS.Dark,cyc=bgName==='Cyc';const place=bgName==='Scene'&&setLight.place;scene.background=place?place.background:cyc?cycTex:bgName==='Portrait'&&lightName==='Dusk'?(duskBackdrop??=portraitBackground(THREE)):pool(b[0],b[1]);floor.material=cyc||place?floorShadow:floorStd;floor.scale.setScalar(cyc||place?5:1.7);if(!cyc&&!place)floor.material.color.set(b[1]);document.documentElement.dataset.t=bgName==='Light'?'l':'d';}theme();
 /* lighting: direct studio lights with a room environment (default), a softbox look driven almost only by the environment, and a procedural outdoor sky. Nothing is downloaded. */
 const sky=(()=>{const s=new THREE.Scene(),m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;void main(){float h=p.y;vec3 top=vec3(.28,.5,.9),hor=vec3(1.,.93,.82),gr=vec3(.18,.17,.15);vec3 c=h>0.?mix(hor,top,pow(h,.5)):mix(hor,gr,pow(-h,.4));float sun=pow(max(dot(p,normalize(vec3(.5,.55,.65))),0.),180.)*14.;gl_FragColor=vec4(c*1.6+vec3(1.,.9,.7)*sun,1.);}'});s.add(new THREE.Mesh(new THREE.SphereGeometry(20,32,16),m));return s;})();
 const envRoom=scene.environment,envSky=pm.fromScene(sky,.02).texture;
@@ -83,7 +87,15 @@ const LIGHTS={Studio:{env:envRoom,ei:.55,key:2.6,rim:1.6,fill:.5},Softbox:{env:e
   Dusk:{env:envRoom,ei:.19,key:1.7,rim:1.4,fill:.18,soft:3.8,kp:[-1.5,.75,.5],sp:[-1.3,.52,1.2],strip:[1.2,.4,-.9,3],rp:[1.1,.6,-1.4],fp:[1,-.25,1.6],tm:THREE.NeutralToneMapping,ex:1.02,bg:[0x33251f,0x50382b],head:true},
   Showroom:{env:envRoom,hdr:1,ei:.66,key:2.0,rim:1.8,fill:.5,soft:10,kp:[1.2,1.7,1.9],sp:[-1.0,.35,1.7],strip:[1.5,.2,-.6,3],rp:[-1.4,.5,-1.8],fp:[1.5,-.15,1.6],tm:THREE.NeutralToneMapping,ex:1.04,cyc:1,head:true},
   Grazing:{env:envRoom,hdr:1,ei:.14,key:3.2,rim:.0,fill:.05,soft:0,kp:[2.2,.15,.55],rp:[-1.3,.5,-1.7],fp:[-1.4,0,1.6],tm:THREE.NeutralToneMapping,ex:1.3,bg:[0x101011,0x1b1b1d],head:true}};
-let lightName='Dusk';try{const l=localStorage.getItem('n0.figlight');if(LIGHTS[l])lightName=l;}catch(e){}
+/* Lit sets: a place, its light and its film stock together (cinema.js draws the place and lights the skin with it) */
+Object.assign(LIGHTS,{
+  'Golden hour':{set:'Golden',sun:[.27,.13,-.95],env:envRoom,ei:1.15,key:4.6,rim:9,fill:.35,soft:1.2,kp:[1.75,.62,.45],sp:[-1.1,.05,1.5],rp:[1.1,.75,-1.7],fp:[-1.6,.1,1.2],strip:[-1.3,.5,-1.2,2],kc:0xffbe7c,rc:0xffc98a,fc:0x9fc0e6,sc:0xffe6cf,tc:0xbcd4f2,tm:THREE.ACESFilmicToneMapping,ex:.80,head:true,ap:.010,film:{bloom:.09,halo:[1,.80,.55],vig:.32,grain:.020,sat:.90,con:.18,lift:[0,.003,.007],gain:[1.05,1.01,.95]}},
+  Club:{set:'Club',sun:[.35,.3,-.9],env:envRoom,ei:1.5,key:3.0,rim:7,fill:.7,soft:3.0,kp:[1.7,.75,.7],sp:[-1.2,.35,1.4],rp:[-1.35,.7,-1.4],fp:[-1.4,-.2,1.3],strip:[1.5,.3,-1.0,9],kc:0xffb3b0,rc:0xff4f86,fc:0xa58bff,sc:0xe6d2ff,tc:0xff5a86,tm:THREE.ACESFilmicToneMapping,ex:.92,head:true,ap:.011,film:{bloom:.13,halo:[1,.55,.7],vig:.38,grain:.030,sat:.94,con:.18,lift:[.012,.0,.016],gain:[1.03,.97,1.03]}},
+  Poolside:{set:'Pool',sun:[.45,.8,.4],env:envRoom,ei:.72,key:7.0,rim:1.6,fill:.3,soft:0,kp:[1.0,1.75,.95],rp:[-1.3,.9,-1.5],fp:[-1.2,-.9,1.1],strip:[-1.4,-.5,.6,1.5],kc:0xfff0d8,rc:0xdcefff,fc:0x9fd6ff,sc:0xffffff,tc:0x8fd0ff,tm:THREE.ACESFilmicToneMapping,ex:.74,head:true,ap:.007,film:{bloom:.05,halo:[1,.97,.92],vig:.20,grain:.016,sat:1.04,con:.15,lift:[0,.003,.008],gain:[1.02,1.0,.98]}},
+  Downtown:{set:'Downtown',sun:[-.5,.4,-.75],env:envRoom,ei:1.5,key:3.0,rim:6,fill:.5,soft:2.2,kp:[-1.6,.9,.75],sp:[1.2,.1,1.4],rp:[1.3,.65,-1.5],fp:[1.4,-.2,1.2],strip:[-1.4,.3,-1.1,8],kc:0xaecbff,rc:0x6fa0ff,fc:0xffb27a,sc:0xffc79a,tc:0x7fb0ff,tm:THREE.ACESFilmicToneMapping,ex:.95,head:true,ap:.011,film:{bloom:.11,halo:[.85,.9,1],vig:.36,grain:.030,sat:.98,con:.18,lift:[0,.004,.014],gain:[.97,1.0,1.05]}}});
+const CINE=createCinema({THREE,renderer,scene,camera}),getSet=createSets(THREE,renderer,pm);{let on=null;try{on=localStorage.getItem('n0.figcam');}catch(e){}CINE.on=on!=='0';}
+const FILM={bloom:.035,vig:.10,grain:.010,ao:.75};
+let lightName='Golden hour';try{const l=localStorage.getItem('n0.figlight');if(LIGHTS[l])lightName=l;if(l==='Dusk'&&!localStorage.getItem('n0.figsets')){lightName='Golden hour';}localStorage.setItem('n0.figsets','1');}catch(e){} /* Dusk was the old default, stored for everybody whether they chose it or not */
 const tmDefault=THREE.ACESFilmicToneMapping;
 function rigHead(){const L=LIGHTS[lightName];if(!L||!L.head||!H)return;const a=H.root.getObjectByName('Eye.L'),b=H.root.getObjectByName('Eye.R');if(!a||!b)return;const p=a.getWorldPosition(new THREE.Vector3()).add(b.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
   if(rigHead.k!==lightName||Math.abs(rigHead.y-p.y)>.015){rigHead.k=lightName;rigHead.y=p.y;
@@ -91,10 +103,11 @@ function rigHead(){const L=LIGHTS[lightName];if(!L||!L.head||!H)return;const a=H
   if(L.sp)soft.position.set(p.x+L.sp[0],p.y+L.sp[1],p.z+L.sp[2]);soft.lookAt(p.x,p.y-.05,p.z);
   if(L.strip){strip.position.set(p.x+L.strip[0],p.y+L.strip[1],p.z+L.strip[2]);strip.lookAt(p.x,p.y-.05,p.z);}
   rim.position.set(p.x+L.rp[0],p.y+L.rp[1],p.z+L.rp[2]);fill.position.set(p.x+L.fp[0],p.y+L.fp[1],p.z+L.fp[2]);bump();}}
-function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage.setItem('n0.figlight',n);}catch(e){}scene.environment=(L.hdr&&TIER==='Cinematic'&&envHdr)||L.env;scene.environmentIntensity=L.ei*((L.hdr&&TIER==='Cinematic'&&envHdr)?1.5:1);key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;soft.intensity=L.soft||0;strip.intensity=TIER==='Cinematic'?(L.strip?L.strip[3]:0):0;
-  key.color.set(n==='Dusk'?0xffdfbf:0xfff2e6);
-  rim.color.set(n==='Dusk'?0xffe0bc:0xe6edff);
+function setLight(n){const L=LIGHTS[n];if(!L)return;lightName=n;try{localStorage.setItem('n0.figlight',n);}catch(e){}const place=L.set?getSet(L.set,L.sun,touchy?512:1024):null;setLight.place=place;CINE.look=L.film?{ao:.8,...L.film}:FILM;scene.environment=place?place.env:(L.hdr&&TIER==='Cinematic'&&envHdr)||L.env;scene.environmentIntensity=L.ei*((L.hdr&&TIER==='Cinematic'&&envHdr)?1.5:1);key.intensity=L.key;rim.intensity=L.rim;fill.intensity=L.fill;soft.intensity=L.soft||0;strip.intensity=TIER==='Cinematic'||(L.set&&TIER!=='Low')?(L.strip?L.strip[3]:0):0;
+  key.color.set(L.kc??(n==='Dusk'?0xffdfbf:0xfff2e6));fill.color.set(L.fc??0xffffff);soft.color.set(L.sc??0xfff1e4);strip.color.set(L.tc??0xcfe0ff);
+  rim.color.set(L.rc??(n==='Dusk'?0xffe0bc:0xe6edff));
   renderer.toneMapping=L.tm||tmDefault;renderer.toneMappingExposure=L.ex||1;
+  if(L.set){bgName='Scene';}else if(bgName==='Scene')bgName='Portrait';
   if(L.cyc){bgName='Cyc';}else if(bgName==='Cyc')bgName=night?'Dark':'Light';
   if(L.bg){BGS.Portrait=L.bg;if(bgName==='Dark'||bgName==='Portrait')bgName='Portrait';}else if(bgName==='Portrait')bgName='Dark';
   if(!L.head){key.position.set(2.5,4,3.5);key.target.position.set(0,0,0);key.target.updateMatrixWorld();Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:2.4,bottom:-.5});key.shadow.camera.updateProjectionMatrix();rim.position.set(-3,2.5,-3);fill.position.set(-3,1,3);}
@@ -514,9 +527,19 @@ const TABS=[
     {const old=el('details','personal'),choose=n=>{delete H.S.liveHair;H.S.hair.style=n;refit().then(()=>show(2,true));};old.append(el('summary','','Library hairstyles'));
       tiles(old,'Studio',libItems('hair',id=>!id.startsWith('elvs_')),()=>H.S.hair.style,choose);tiles(old,'Elvaerwyn',libItems('hair',id=>id.startsWith('elvs_')),()=>H.S.hair.style,choose);
       old.append(el('p','note','Elvaerwyn hair collection · CC BY · Credit the artist when sharing.'));p.append(old);}
+    head(p,'Neck chains');{const L=()=>H.S.chains||(H.S.chains=[]),put=()=>{H.applyMaterials();save();bump();show(tab,true);},lab=(o,v)=>Object.keys(o).find(k=>o[k]===v);
+      L().forEach((c,i)=>{const n=L().length>1?' '+(i+1):'';chips(p,'Chain'+n,[...Object.values(CHAINS),'Remove'],()=>CHAINS[c.style],v=>{touch();if(v==='Remove')L().splice(i,1);else c.style=lab(CHAINS,v);put();});
+        chips(p,'Length'+n,Object.values(LENGTHS),()=>LENGTHS[c.length]||LENGTHS.mid,v=>{touch();c.length=lab(LENGTHS,v);put();});
+        chips(p,'Metal'+n,['Gold','Silver','Rose gold','Black steel'],()=>({gold:'Gold',silver:'Silver',rose:'Rose gold',black:'Black steel'}[c.metal]||'Gold'),v=>{touch();c.metal={Gold:'gold',Silver:'silver','Rose gold':'rose','Black steel':'black'}[v];put();});
+        chips(p,'Pendant'+n,Object.values(PENDANTS),()=>PENDANTS[c.pendant]||'None',v=>{touch();c.pendant=lab(PENDANTS,v);put();});
+        chips(p,'Worn'+n,['Under the top','Over the top'],()=>c.over?'Over the top':'Under the top',v=>{touch();c.over=v==='Over the top';put();});
+        slider(p,'Thickness'+n,()=>c.size||1,v=>{c.size=v;H.applyMaterials();bump();},.6,1.8,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});});
+      if(L().length<3){const a=el('button','chip','Add a chain');a.type='button';a.addEventListener('click',()=>{touch();L().push({style:'cuban',length:['mid','short','long'][L().length],metal:'gold',pendant:'none',over:false});put();});p.append(a);}}
     head(p,'Skin, tattoos, makeup');
     sw(p,'Skin tone',SKIN,()=>H.S.skinFit?H.S.skin:'',c=>{touch();H.S.skin=c;H.S.skinFit=1;H.applySkin();H.skinLayers.schedule(100);save();bump();});
     slider(p,'Freckles',()=>(H.S.skinx||{}).freckles||0,v=>{H.S.skinx={...H.S.skinx,freckles:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
+    {const X=(k,l,d,ms=0)=>slider(p,l,()=>{const v=(H.S.skinx||{})[k];return v==null||v==='auto'?d():v;},v=>{H.S.skinx={...H.S.skinx,[k]:v};if(k==='wrinkles')H.skinLayers.schedule(500);H.applySkin();},0,1,null,{def:0});
+      X('wrinkles','Lines and folds',()=>H.skinLife()[0]);X('sun','Sun damage',()=>0);X('sweat','Sweat',()=>0);}
     slider(p,'Body hair',()=>(H.S.skinx||{}).bodyHair||0,v=>{H.S.skinx={...H.S.skinx,bodyHair:v};H.skinLayers.schedule(300);},0,1,null,{def:0});
     chips(p,'Lips',['Natural','Rose','Red','Plum'],()=>({'':'Natural','#c9707a':'Rose','#a3202e':'Red','#6b2a4a':'Plum'}[((H.S.skinx||{}).makeup||{}).lip||'']||'Natural'),n=>{touch();const c={Natural:'',Rose:'#c9707a',Red:'#a3202e',Plum:'#6b2a4a'}[n];H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),lip:c||undefined,lipAmt:c?.7:0}};H.skinLayers.schedule(100);save();});
     chips(p,'Eyes',['None','Liner','Winged liner'],()=>{const m=(H.S.skinx||{}).makeup||{};return m.liner?(m.wing?'Winged liner':'Liner'):'None';},n=>{touch();H.S.skinx={...H.S.skinx,makeup:{...((H.S.skinx||{}).makeup||{}),liner:n!=='None'?1:0,wing:n==='Winged liner'?1:0}};H.skinLayers.schedule(100);save();});
@@ -562,6 +585,8 @@ const TABS=[
     chips(p,'Fabric',Object.keys(H.FABRICS),()=>cfg().fabric||'',n=>{touch();cfg().fabric=n;delete cfg().rough;mat();});
     slider(p,'Roughness',()=>cfg().rough!=null?cfg().rough:((H.FABRICS[cfg().fabric]||{}).rough??.85),v=>{touch();cfg().rough=v;mat();},0,1,null,{def:.85});
     slider(p,'Weave scale',()=>cfg().uv||1,v=>{cfg().uv=v;mat();},.25,4,null,{def:1,to:v=>Math.round(v*100)});
+    head(p,'Print');chips(p,'Print',Object.values(PRINTS).map(x=>x.label),()=>(PRINTS[cfg().print]||PRINTS.none).label,n=>{touch();const k=Object.keys(PRINTS).find(q=>PRINTS[q].label===n);if(k==='none')delete cfg().print;else cfg().print=k;mat();show(3,true);});
+    if(cfg().print){slider(p,'Print size',()=>cfg().printSize||1,v=>{cfg().printSize=v;mat();},.4,2.5,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});}
     head(p,'Logo or graphic');p.appendChild(el('p','note','Add a PNG, JPEG or WebP from this device. It is placed on the chest of the Top or Outfit and saved with the look.'));
     let ds=H.S.decal&&H.S.decal.slot||'top';chips(p,'Put on',['Top','Outfit'],()=>ds==='suit'?'Outfit':'Top',n=>{ds=n==='Outfit'?'suit':'top';if(H.S.decal){H.S.decal.slot=ds;mat();}});
     const f=el('input');f.type='file';f.accept='image/png,image/jpeg,image/webp';f.setAttribute('aria-label','Choose a logo image');
@@ -600,11 +625,11 @@ const TABS=[
     const g1=el('button','chip','Export .glb (rest pose)');g1.type='button';g1.addEventListener('click',()=>dl(true));p.appendChild(g1);const g2=el('button','chip','Export .glb (current pose)');g2.type='button';g2.addEventListener('click',()=>dl(false));p.appendChild(g2);},
   p=>{head(p,'Camera');chips(p,'View',['Full','Front','Face','Profile','Back'],()=>'',n=>frame(n==='Full'?'body':n.toLowerCase()));
     const rb=el('button','chip','A-pose (technical)');rb.type='button';rb.addEventListener('click',()=>{stopAnim();delete H.S.customPose;H.pose('A-pose');bump();});p.appendChild(rb);
-    head(p,'Light');chips(p,'Preset',Object.keys(LIGHTS),()=>lightName,n=>setLight(n));
+    head(p,'Light');chips(p,'Preset',Object.keys(LIGHTS),()=>lightName,n=>{setLight(n);show(6,true);});chips(p,'Camera',['Film','Plain'],()=>CINE.on?'Film':'Plain',n=>{CINE.on=n==='Film';try{localStorage.setItem('n0.figcam',CINE.on?'1':'0');}catch(e){}if(!CINE.on)CINE.free();bump();});
     chips(p,'Quality',['Low','High','Cinematic'],()=>TIER,n=>{applyTier(n);show(6,true);});
     p.appendChild(el('p','note',GH&&GH.stats.strands?GH.stats.strands.toLocaleString()+' simulated hair strands. '+(LC.stats.particles||0).toLocaleString()+' cloth points.':'Low uses hair cards and lighter cloth.'));p.appendChild(el('p','note',TIER==='Cinematic'?(hdrState==='ready'?'Cinematic: 1024 px skin detail, studio HDRI (Poly Haven, CC0), strip light, 2048 shadows.':hdrState==='failed'?'Cinematic, but the studio HDRI could not be fetched, so the built-in room lighting is used.':'Cinematic: loading the studio HDRI…'):TIER==='High'?'High: pores, scattering and parallax eyes. Phones default to this.':'Low: the plain look, lightest on the battery.'));p.appendChild(el('p','note','Skin pores and a soft subsurface glow, and wet eyes. Off shows the previous look for comparison. Grazing light shows the skin detail best.'));
     slider(p,'Exposure',()=>renderer.toneMappingExposure,v=>{renderer.toneMappingExposure=v;bump();},.3,2.5,null,{def:1,to:v=>Math.round(v*100),from:x=>x/100});
-    chips(p,'Background',['Cyc','Portrait','Dark','Light','Grey'],()=>bgName,n=>{bgName=n;theme();bump();});
+    chips(p,'Background',[...(LIGHTS[lightName]?.set?['Scene']:[]),'Cyc','Portrait','Dark','Light','Grey'],()=>bgName,n=>{bgName=n;theme();bump();});
     head(p,'Experimental');p.appendChild(el('p','note','Strand hair and cloth are experiments. They run on the CPU, reset when you change the pose or the body, and your normal hair and clothes stay as the fallback.'));
     const st=EXP.state;let lod=st.hair?st.hair.lod:'medium';
     chips(p,'Strand ponytail',['Off','On'],()=>st.hair?'On':'Off',n=>{if(n==='On'){if(!EXP.startHair(lod))toast('Could not find a scalp to grow hair from on this look.',3600);}else EXP.stopHair();show(6,true);});
@@ -684,7 +709,7 @@ addEventListener('keydown',e=>{if(motion||replacingLook)return;if((e.ctrlKey||e.
 /* ---- export ---- */
 /* export: the rig is rebuilt from the rest pose by default (neutral, with baked morphology); a posed portrait is an explicit choice */
 async function glb(neutral=true){await lookQueue;await H.groom().settled();save();exporting=true;preview.release();preview.clear();hairLiveOff();if(H.portrait.on){H.bakeFull=true;try{await H.skinLayers.bake();}finally{H.bakeFull=false;}}/* a file has no shader of ours: lips, freckles and beard shadow go into its picture */const keep=H.S.pose,was=MO&&MO.active;stopAnim();MO.snap();const sv=H.eyeShells.map(m=>m.visible);H.eyeShells.forEach(m=>m.visible=false); /* the additive cornea shell is a viewport effect and would export as an opaque black blend */if(neutral){H.pose('A-pose');MO.snap();}const ex=new GLTFExporter();H.root.updateMatrixWorld(true);
-  try{const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
+  let undoCloth=()=>{};try{undoCloth=bakeCloth(THREE,['top','bottom','outer','suit'].map(k=>{const c=(H.S.mat||{})[k]||{};return {mesh:H.slotMesh(k),print:c.print,size:c.printSize,knit:c.fabric==='cable',color:(H.S[k]||{}).color};}));const run=()=>new Promise((ok,no)=>ex.parse(H.root,ok,no,{binary:true,onlyVisible:true,maxTextureSize:2048}));const all=()=>GH.asCards(()=>ST?ST.asCards(run):run());return await (LC?LC.exporting(all):all());}finally{undoCloth();exporting=false;H.eyeShells.forEach((m,i)=>m.visible=sv[i]);if(neutral){H.pose(keep);}H.skinLayers.schedule(0);if(was)startAnim(was);MO.snap();}}
 async function dl(neutral){try{const b=await glb(neutral),u=URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'})),a=el('a');a.href=u;a.download='character.glb';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Saved character.glb ('+(b.byteLength/1048576).toFixed(1)+' MB, '+(neutral?'rest pose':'current pose')+').',3600);}catch(e){toast('Could not export: '+(e.message||e),4200);}}
 /* animation preview: a short walk cycle driven through the same rest-world-axis convention FIRST LIGHT uses */
 let motion=null;
@@ -836,9 +861,14 @@ let loopLast=0;
 const PACE={t:0,ms:16,step:0,wait:3};
 function pace(dt){if(!H||document.hidden||dt>.09)return;PACE.wait-=dt;PACE.ms+=(dt*1000-PACE.ms)*.04;if(PACE.wait>0||PACE.ms<23||PACE.step>3)return;PACE.step++;PACE.wait=2;PACE.ms=17;
   const base=Math.min(TIER==='Low'?1.5:2,devicePixelRatio);renderer.setPixelRatio(Math.max(1,base*[1,.8,.7,.6,.55][PACE.step]));if(GH)GH.setLod([1,.85,.6,.45,.35][PACE.step]);size();}
-window.__pace=PACE;window.__setLight=setLight;let gustT=0;const gust=()=>{gustT=1.6;};
+const _ea=new THREE.Vector3(),_eb=new THREE.Vector3();
+/* the lens focuses on the nearer eye; once you look at something else on the body, it focuses there */
+function draw(now){if(!CINE.on||TIER==='Low'){renderer.render(scene,camera);return;}
+  let f=camera.position.distanceTo(controls.target);const a=H&&H.root.getObjectByName('Eye.L'),b=H&&H.root.getObjectByName('Eye.R');if(a&&b){a.getWorldPosition(_ea);b.getWorldPosition(_eb);const m=_ea.clone().add(_eb).multiplyScalar(.5);if(m.distanceTo(controls.target)<.3){const v=camera.getWorldDirection(new THREE.Vector3());f=Math.min(_ea.sub(camera.position).dot(v),_eb.sub(camera.position).dot(v))-.012;}}
+  const sculpt=(FS&&FS.on)||(BS&&BS.on),L=LIGHTS[lightName]||{};CINE.render({samples:touchy?2:4,focus:f,aperture:sculpt?0:L.ap??(L.head?.006:0),time:now*.001});}
+window.__cine=CINE;window.__pace=PACE;window.__setLight=setLight;let gustT=0;const gust=()=>{gustT=1.6;};
 (function loop(now=performance.now()){requestAnimationFrame(loop);const dt=loopLast?Math.min(.1,Math.max(0,(now-loopLast)/1000)):1/60;loopLast=now;pace(dt);if(gustT>0){gustT=Math.max(0,gustT-dt);const g=2.6*Math.sin(Math.PI*Math.min(1,gustT/1.6));LC.gust=g;GH.gust=g;}
   if(motion){if(preview){preview.release();preview.clear();}motion.update(now,+$('#motionRate').value);bump();}
   else if(preview&&!exporting&&!replacingLook){const sculpt=(FS&&FS.on)||(BS&&BS.on),still=sculpt||H.S.pose==='A-pose'||H.S.pose==='T-pose'||H.S.pose==='Bind'||H.S.living===false;
     if(MO.active||MO.busy)bump();MO.begin(dt);const live=MO.quiet(()=>preview.tick(now,!still,TIER,!!MO.active));if(live)bump();MO.end(dt);}
-  expTick(now);clothTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0&&painted){renderer.render(scene,camera);dirty--;}})();
+  expTick(now);clothTick(now);hairLiveTick(now);rigHead();pupilTick();stepCam();if(FS)FS.tick();controls.update();if(dirty>0&&painted){draw(now);dirty--;}})();

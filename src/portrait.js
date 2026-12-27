@@ -98,19 +98,19 @@ export function skinZones(THREE,geo,eyeL,eyeR,vmap,FB){
    Uniforms: uDetail 0/1, uTile (1/m), uDepth (m), uTexN, uSp (pore spacing in texels), uDet (texture), uSss, uScalp, uScalpCol; uLipCol + uLip (natural amount, makeup amount,
    gloss, 0), uFreckCol + uFreck, uMole[10] (canonical centre, radius mm) + uMoleN, uBeardCol + uBeardK (shadow, follicles). */
 export const skinUniforms=THREE=>({uLipCol:{value:new THREE.Color('#b2605f')},uLip:{value:new THREE.Vector4(.5,0,0,0)},uFreckCol:{value:new THREE.Color('#8a4a2a')},uFreck:{value:0},
-  uMole:{value:Array.from({length:10},()=>new THREE.Vector4(0,99,0,1))},uMoleN:{value:0},uBeardCol:{value:new THREE.Color('#20140e')},uBeardK:{value:new THREE.Vector2()}});
+  uMole:{value:Array.from({length:10},()=>new THREE.Vector4(0,99,0,1))},uMoleN:{value:0},uBeardCol:{value:new THREE.Color('#20140e')},uBeardK:{value:new THREE.Vector2()},uLife:{value:new THREE.Vector4()},uMove:{value:new THREE.Vector4()},uHero:{value:0}});
 export function patchSkinShader(THREE,mat,U){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 faceCoord;attribute vec3 faceBase;attribute float beardMask;attribute vec4 skinZone;attribute float skCav;attribute float clothUnder;attribute float skTuck;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFaceCoord=faceCoord;vFB=faceBase;vBeard=beardMask;vZone=skinZone;vSP=position;vSN=normal;vCav=skCav;transformed-=objectNormal*(clothUnder+skTuck);vUnder=clothUnder;');
     const pars=`#include <common>
-uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp,uFreck;uniform vec2 uPart,uBeardK;uniform vec3 uFade;uniform vec3 uScalpCol,uLipCol,uFreckCol,uBeardCol;uniform vec4 uLip,uMole[10];uniform int uMoleN;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
+uniform float uCav;uniform float uDetail,uTile,uDepth,uTexN,uSp,uScalp,uFreck;uniform vec2 uPart,uBeardK;uniform vec3 uFade;uniform vec3 uScalpCol,uLipCol,uFreckCol,uBeardCol;uniform float uHero;uniform vec4 uLife,uMove;uniform vec4 uLip,uMole[10];uniform int uMoleN;uniform sampler2D uDet;varying float vCav;varying float vUnder;varying float vBeard;varying vec3 vFaceCoord;varying vec3 vFB;varying vec4 vZone;varying vec3 vSP;varying vec3 vSN;
 ${HAIRLINE_GLSL}${FACE_GLSL}
 vec3 skFade(vec2 c){float fp=max(length(dFdx(c)),length(dFdy(c)))*${(TILE_M*1000).toFixed(1)};return vec3(1.-smoothstep(.36,.95,fp),1.-smoothstep(.2,.52,fp),1.-smoothstep(.5,1.6,fp));}
 float skH(vec2 c,vec3 f){vec4 t=texture2D(uDet,c);return (t.r-.5)*f.x*.62+(t.g-.5)*f.y*.34+(t.b-.5)*f.z*.22;}
 vec3 skPerturb(vec3 sp,vec3 sn,vec2 dh,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 R1=cross(sy,sn),R2=cross(sn,sx);float det=dot(sx,R1)*fd;vec3 g=sign(det)*(dh.x*R1+dh.y*R2);return normalize(abs(det)*sn-g);}`;
     const colorBlock=`#include <color_fragment>
-float skStr=vZone.x*uDetail*mix(.7,1.,smoothstep(.3,.7,skNoise(vSP*85.))),skCav=0.,skHt=0.,skLip=0.,skWet=0.,skinOil=0.,skDark=0.;
+float skStr=vZone.x*uDetail*mix(.7,1.,smoothstep(.3,.7,skNoise(vSP*85.))),skCav=0.,skHt=0.,skLip=0.,skWet=0.,skinOil=0.,skDark=0.,skSweat=0.;
 vec3 skN=normalize(vSN);vec2 skCF=vSP.xy*uTile*vZone.y,skCS=vSP.zy*uTile*vZone.y,skCT=vSP.xz*uTile*vZone.y;vec3 skW=pow(abs(skN.zxy),vec3(7.))+.0001;skW/=skW.x+skW.y+skW.z;
 if(uDetail>.5){
  float px=length(fwidth(vSP))*1000.; // millimetres of skin under one pixel
@@ -142,6 +142,20 @@ if(uDetail>.5){
  // the shadow of a beard on the skin: soft under the hair, single follicles close up
  if(uBeardK.x>.001&&vBeard>.004){float b=vBeard*vBeard*(3.-2.*vBeard),nr=1.-smoothstep(.12,.42,px),dt=nr>.01?skMarks(mm,.85,.07,.17,.92*b,.35):0.;
   base=mix(base,mix(base,uBeardCol,.94),clamp(b*uBeardK.x*(.82+.36*mott),0.,.96));base=mix(base,uBeardCol,mix(b*uBeardK.y*.34,dt*uBeardK.y,nr));skinOil*=1.-.7*b;}
+ // a lived-in face: creases (x: depth in metres, y: how dark), sun, sweat
+ if(uLife.x+uMove.x+uMove.y+uMove.z>.01&&c.y>-4.6&&vUnder<.0005){vec2 cr=skCrease(c,uLife.x,uMove)*(1.-.75*vBeard);float cw=1.-smoothstep(1.1,3.4,px);skHt-=cr.x*mix(.35,1.,cw);base*=1.-vec3(.40,.55,.58)*clamp(cr.y,0.,1.)*mix(.6,1.,cw);skCav=max(skCav,cr.y*.5);
+  // old skin is leathery: fine crossing lines everywhere, and the colour goes uneven
+  float hide=uLife.x*uLife.x*(1.-smoothstep(.35,1.3,px));if(hide>.01){float g=abs(skNoise(vec3(mm.x*.85+mm.y*.4,mm.y*1.1,mm.z*.6))*2.-1.)*.6+abs(skNoise(vec3(mm.x*1.5-mm.y*.7,mm.y*1.7,mm.z)+9.)*2.-1.)*.4;skHt+=.00016*hide*smoothstep(0.,.5,g)*front;}
+  base*=1.+vec3(.10,.0,-.06)*uLife.x*(slow-.55);}
+ if(uLife.y>.01){ // sun: burnt where a face sticks out and where a collar is open, and the brown spots that stay
+  float nk=exp(-pow(ax/.9,2.))*smoothstep(-6.6,-4.6,c.y)*(1.-smoothstep(-2.6,-1.9,c.y)),bu=clamp(max(max(noseR,cheekR*.9),max(brow*.95,.5*front))+nk*.9,0.,1.)*(.55+.75*mott);
+  if(c.y<-6.)bu=.35*(.5+.8*mott);base*=mix(vec3(1.),mix(vec3(.98,.68,.62),vec3(.90,.74,.68),dark),clamp(bu*uLife.y*.55,0.,1.));
+  float sp=skMarks(mm+53.,8.5,.8,2.6,.30*uLife.y,.45)*(1.-smoothstep(1.2,4.,px));base*=1.-vec3(.22,.36,.44)*sp;
+  float th=1.-smoothstep(0.,.10,abs(skNoise(vec3(c.xy*9.,c.z*6.)+3.)*2.-1.));base*=1.-vec3(.0,.22,.20)*th*(noseR+cheekR*.6)*uLife.y*(1.-smoothstep(.3,1.,px));}
+ if(uLife.z>.01){ // sweat: a wet film first, then beads that hold their own highlight
+  float zn=clamp(max(max(brow*1.1,noseR),max(cheekR*.65,socket*.6))+.45*(1.-front)+.35*front,0.,1.),fl=zn*(.55+.9*slow);skSweat=clamp(uLife.z*fl*1.25,0.,1.);
+  float nr=1.-smoothstep(.25,.9,px),D=clamp((uLife.z-.35)*1.3,0.,1.)*zn;if(nr>.01&&D>.02){float b=max(skMarks(mm+11.,1.9,.22,.62,D*.8,.25),skMarks(mm+5.,4.2,.45,1.15,D*.5,.22));skHt+=.00042*sqrt(clamp(b,0.,1.))*nr;skSweat=max(skSweat,b*nr);}
+  base*=1.-.10*skSweat;}
  // lips
  float sd=lipSD(c)+(skNoise(vec3(c.xy*21.,1.))-.5)*.02+(skNoise(vec3(c.xy*70.,4.))-.5)*.010;
  if(ax<.56&&sd>-.12&&c.z>-.4){
@@ -174,6 +188,7 @@ diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.64,.58),clamp(vCav*uCav,0.,1.));`;
     const rough=`#include <roughnessmap_fragment>
 roughnessFactor=clamp(roughnessFactor*(1.-.24*skinOil)*(1.+clamp(skCav,0.,1.)*skStr*.8)*(1.+uDetail*.34*(skNoise(vSP*46.)-.5)),0.,1.);
 roughnessFactor=mix(roughnessFactor,mix(.44,.2,max(uLip.z,0.))*(1.+.25*(1.-skWet)),skLip*uDetail);
+roughnessFactor=mix(roughnessFactor,.30,skSweat*.72);
 roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.88),rootCover); // roots are matte, not the glossy skin underneath`;
     const nrm=`#include <normal_fragment_maps>
 if(uDetail>.5){vec2 dh=vec2(0.);vec3 sf=skFade(skCF);
@@ -190,9 +205,9 @@ if(uDetail>.5){vec2 dh=vec2(0.);vec3 sf=skFade(skCF);
 	  float wrapNL = saturate( ( rawNL + wrapW ) / ( 1.0 + wrapW ) ); float scat = max( wrapNL - dotNL, 0.0 );
 	  vec3 sc = material.diffuseContribution * mix( vec3( 1.05, 0.36, 0.22 ), vec3( 0.82, 0.5, 0.36 ), 1.0 - smoothstep( 0.05, 0.26, dot( material.diffuseContribution, vec3( .3, .59, .11 ) ) ) );
 	  reflectedLight.directDiffuse += directLight.color * scat * BRDF_Lambert( sc ) * uSss * ( 1.0 - F ); }`);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\n if(uDetail>.5)clearcoatNormal=normalize(mix(clearcoatNormal,normal,.8));\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-clamp(skCav,0.,1.)*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-clamp(skCav,0.,1.)*skStr*.6)*mix(.55,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_CLEARCOAT\n\tif(uDetail>.5){material.clearcoat*=mix(1.,.5,skDark)*(.35+1.1*skinOil+2.4*skWet*(1.+2.*uLip.z))*(1.-clamp(skCav,0.,1.)*skStr)*(1.-rootCover);material.clearcoatRoughness=mix(material.clearcoatRoughness,.24,skWet);}\n#endif\nmaterial.roughness=min(1.,material.roughness+.07*skDark*(1.-skWet));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',pars).replace('#include <clearcoat_normal_fragment_maps>','#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\n if(uDetail>.5)clearcoatNormal=normalize(mix(clearcoatNormal,normal,.8));\n#endif').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n\tmaterial.specularF90*=(1.-clamp(skCav,0.,1.)*skStr*.7)*(1.-.85*smoothstep(.2,.9,rootCover));material.specularColor*=(1.-clamp(skCav,0.,1.)*skStr*.6)*mix(.55,1.,smoothstep(.03,.36,dot(diffuseColor.rgb,vec3(.3,.59,.11))));\n#ifdef USE_CLEARCOAT\n\tif(uDetail>.5){material.clearcoat*=mix(1.,.5,skDark)*(.35+1.1*skinOil+2.4*skWet*(1.+2.*uLip.z))*(1.-clamp(skCav,0.,1.)*skStr)*(1.-rootCover);material.clearcoat=max(material.clearcoat,skSweat*.62*(1.-rootCover));material.clearcoatRoughness=mix(material.clearcoatRoughness,.16,max(skWet*.5,skSweat));}\n#endif\nmaterial.roughness=min(1.,material.roughness+.07*skDark*(1.-skWet));\n#ifdef USE_SHEEN\n\tmaterial.sheenColor*=clamp(diffuseColor.rgb*2.4,0.,1.)*(1.-.9*smoothstep(.2,.9,rootCover));\n#endif').replace('#include <color_fragment>',colorBlock).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',nrm).replace('#include <lights_physical_pars_fragment>',chunk).replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t/* out in a world a face turned from the sun still has to read: lift what the surroundings give it, most where it faces the viewer, more for deep skin */\n\tif(uHero>.001){float hv=saturate(dot(normal,normalize(vViewPosition)));reflectedLight.indirectDiffuse*=1.+uHero*(.45+.85*hv)*(1.+.9*skDark);reflectedLight.indirectSpecular*=1.+uHero*(.5+.9*skDark);}\n\t{float cv=clamp(vCav*uCav,0.,1.);reflectedLight.indirectDiffuse*=1.-cv*.9;reflectedLight.indirectSpecular*=1.-cv*.9;reflectedLight.directDiffuse*=1.-cv*.5;reflectedLight.directSpecular*=1.-cv*.7;}');
   };
-  mat.skinU=U;mat.customProgramCacheKey=()=>'n0skin-p32';
+  mat.skinU=U;mat.customProgramCacheKey=()=>'n0skin-p34';
 }
 
 /* Eye shader: the iris is refracted through the cornea and sits behind it (parallax), the pupil follows uEye.z (the editor sets it from the light level). uEye = (iris radius px, base pupil radius px, pupil scale). */
