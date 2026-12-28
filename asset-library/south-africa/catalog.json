@@ -70953,9 +70953,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-stoep-post-commuter",
+      "file": "packs/hero-stoep-post-commuter.zip",
+      "source": "STOEP-POST-COMMUTER-REPO-SANITIZED.zip",
+      "description": "STOEP POST original upright commuter parcel bicycle, curved enamel livery, separate spokes, saddle stitch and perforated metal rack (static hero art)",
+      "validation": "150 named parts, 497132 triangle references, 64 spokes and 64 nipple shapes, 25 true carrier openings, 75 closed stitched shapes, exact full native re-export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 11261666,
+      "sha256": "9b68220fd07c59977f9def10809adcf4f772c24394deb98a243def3a1c5b84ec",
+      "files": 14,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/stoep-post-commuter.glb",
+          "sha256": "ffa4203282dac1664f4fdc59be1332cb27002798ff4f28e3765f1f93bc81acab",
+          "bytes": 20283220,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10569,
+  "glbTotal": 10570,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
