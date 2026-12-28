@@ -72663,9 +72663,738 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "397-veld-letter",
+      "file": "packs/397-veld-letter.zip",
+      "source": "397-veld-letter-catalog-ready.zip",
+      "description": "Eastern Free State correspondence and letter-writing public amenity",
+      "validation": "14 reusable GLBs; 192 independent geometry/placement checks, actual render-only assembly; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 9399501,
+      "sha256": "204c2d220ac1bdef785ae2343535253b5ca36fd7b59a3c97c68dbe2a2e0b5fe6",
+      "files": 115,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "glb/01-veld-letter-standing-information-sign.glb",
+          "sha256": "dd8d09b946f11bbd7ea3c8cf99b695c5ab4590d7141f252173ccbcd011982ddc",
+          "bytes": 1110660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-sandstone-fascia-correspondence-plaque.glb",
+          "sha256": "7da116d9522f2858067ddd7d5459bcda5f004f516d24579ca9d572d90bed557b",
+          "bytes": 774032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-lowered-letter-writing-ledge.glb",
+          "sha256": "08a14529ce2d3c8f2b13f2772a22ed476e5bd31d9bec7cdcad15fc04473b7ccb",
+          "bytes": 1227044,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-open-tiered-postcard-showcase.glb",
+          "sha256": "3843be4cbe777664fbbb339c8fb453267ea6588a7a5bdd538357d3db49aa3b52",
+          "bytes": 2133048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-open-letter-sample-caddy.glb",
+          "sha256": "6a3e800448318754cf29408f21dcedec1987842f6a42752dd7f8f2c96b7a23b6",
+          "bytes": 1016964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-original-veld-landscape-postcard-trio.glb",
+          "sha256": "dcb1e140ff958885c07061f716424d8f8f45221a40bca397ac8bef1cbce93a47",
+          "bytes": 422208,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-blank-paper-envelope-folio.glb",
+          "sha256": "0babd13bff8a969da7ccd995a98b49082bc8d47af6b0464c5e996c1d6feee81c",
+          "bytes": 447756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-padded-sample-sleeves.glb",
+          "sha256": "c992b5e74a104a9d2dbb0e61a82a3855d90e889e28cd71b1af4225a7ab327429",
+          "bytes": 787116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-sealed-counter-sample-scale-visual.glb",
+          "sha256": "9358cc6c1bd1687a4b2d525f6fd1569ae30816c7b39e6c95277c0338e15fc6f7",
+          "bytes": 965412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-public-pencil-and-open-cup-rest.glb",
+          "sha256": "5c15dd8e026739aabc963261c86de706ce303783fcab586385ab7d02ca444fb0",
+          "bytes": 554656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-public-correspondence-information-board.glb",
+          "sha256": "0c6e2fb650e3e5726f2ad40dca3fa2efc9ec3b5fc8188e756c7b8b85cb70f434",
+          "bytes": 1147032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-dual-height-public-ledge.glb",
+          "sha256": "3cbdf4b4cd2f7f7efa31dd78128442ec9eb6a5d432a23dd51cc1f8b963f46144",
+          "bytes": 1164320,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-open-greeting-card-reader-rest.glb",
+          "sha256": "8766201f474d9e583551ca981b2c4d560dbc3ec3dc2551ef9d8bd4d6abb177f3",
+          "bytes": 532976,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-original-souvenir-relief-tile-display.glb",
+          "sha256": "0cda78e41891548de3bfa8f200f24e4aac6d56a6b7e917f7f2bc3324d7a2c904",
+          "bytes": 844896,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "398-veld-rain",
+      "file": "packs/398-veld-rain.zip",
+      "source": "398-veld-rain-part01.zip",
+      "description": "Mpumalanga Lowveld rain garden public visual furniture and planting",
+      "validation": "14 reusable GLBs; 117 real openings and measured substrate supports, actual render-only study; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 8074067,
+      "sha256": "851147d6270aa09e278e5d9d05a0fd7c52d7faf34548c0164277468a2df7ada7",
+      "files": 115,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "glb/01-undulating-lowveld-rain-garden-terrain.glb",
+          "sha256": "91364f2cbe134c69ccd30ea6006355e35bfc15a6289339c51b125ebf9befb1ea",
+          "bytes": 805708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-crescent-stone-planted-surround.glb",
+          "sha256": "3a50197fdccccecaf1a74600f095b669286d60a274c1c62a94ba8ac08dd7855e",
+          "bytes": 948400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-irregular-pebble-wash-surface.glb",
+          "sha256": "941a88e44ad4bd033a66dcb0bb3f84d44f397c037d4505bb46ba23284220ea35",
+          "bytes": 920248,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-open-square-pattern-garden-grille.glb",
+          "sha256": "7549b166817abb620effa4d64243e0c266ed3c7b3a53c55edce0fcd2b67daf50",
+          "bytes": 599016,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-staggered-oval-garden-screen.glb",
+          "sha256": "77adf73f16884348fa1848df80eedd2f7ced96ddad2e2345bbcbf49322b72691",
+          "bytes": 1085900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-short-garden-crossing-boardwalk-art.glb",
+          "sha256": "2a8581fa3b8b2d7f3d1e16d6565a4ddae90eb564be1bde7b633bdcc9be424720",
+          "bytes": 1852076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-three-slat-interpretive-rest-seat.glb",
+          "sha256": "7317f96824a0b7a502ef38a6ca59d10da8f7654bc9e0a8dd7604c21b40fd58ed",
+          "bytes": 1100776,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-undulating-raised-stone-border-segment.glb",
+          "sha256": "3a56de4ee58ebf5fb4239ca207105e3276fa484b65298c907665725921314542",
+          "bytes": 515336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-lowveld-inspired-broadleaf-floral-island.glb",
+          "sha256": "49a1922b9c5c52efe9a6e24c0a08b37a8906b68dfd6d7ced7da0c555df265a90",
+          "bytes": 508408,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-summer-sedge-and-straw-cluster.glb",
+          "sha256": "0bb64d2e9c586181049d623fa043065ec9d525667d1e91bf1c83fa6e5947bd5b",
+          "bytes": 500844,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-veld-rain-original-wayfinding-panel.glb",
+          "sha256": "3c22ff63a9cf6c543fc000e96fd491a4ca6f8e43b323983d28de91d383c6b326",
+          "bytes": 838956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-offset-stone-path-paving-patch.glb",
+          "sha256": "009673f348ad9a483b95cd02af6d9c3b80576c7689356b2f6bbc3311904d71b6",
+          "bytes": 1366240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-raised-olive-green-garden-container.glb",
+          "sha256": "fdd301ed83d51845600597c8fdff14305b2a41c9ae55f1e10c2ca2f8c7c2ed66",
+          "bytes": 904820,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-rounded-stone-season-marker.glb",
+          "sha256": "a82324fbfab7ddf6b9a49a72da4657db199201c46321a637e32aa77a6d99fdfa",
+          "bytes": 856020,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "399-turn-tile-part01",
+      "file": "packs/399-turn-tile-part01.zip",
+      "source": "399-turn-tile-part01.zip",
+      "description": "Tshwane community tabletop recreation and portable game-day furniture (part 1/3)",
+      "validation": "15 GLBs inc study; 423 actual rays, 18 valid check groups; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 8723112,
+      "sha256": "9d3c00e9b7896c2949a9d0f7e988d0c7b63e35620c5363eb926d5473ca00d327",
+      "files": 60,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/01-folding-mosaic-chess-board.glb",
+          "sha256": "da4e69bc90d95cf892e083de383ffd4eb4c41654363872d8224c42c139056581",
+          "bytes": 2535808,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-tactile-lesson-board.glb",
+          "sha256": "9bb3b13ef3acaf378858bb755641d119b84fdb0c64daf656259cf41c6595801f",
+          "bytes": 2930460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-upright-chess-teaching-easel.glb",
+          "sha256": "341d345893f15172094313f2bafadaf3aaef75e3f09125c44a59f29448ea1712",
+          "bytes": 2301908,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-carved-chess-piece-silhouette-set.glb",
+          "sha256": "c44e965d60c0fb14832b24bd60bac1cc2d6c6376ad51ede879b4d3330ec82905",
+          "bytes": 1964420,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-open-draughts-counter-organiser.glb",
+          "sha256": "13a71f2a7df812468f7f99850b1e143afdb1471f2ee61d45e6c04fb5e4ae07cd",
+          "bytes": 2170040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-upright-domino-hand-rack.glb",
+          "sha256": "85a6c1ef2ebf34dde6c66843d33ceff6b0ee05e187812510b0aed7a8e822b3a4",
+          "bytes": 1313180,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-open-knee-draughts-park-table.glb",
+          "sha256": "a2053fde8ead48a023e6dacc5b2760e1ba4d5a0bce62aacf4ac41d819beaf8be",
+          "bytes": 2986220,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "399-turn-tile-part02",
+      "file": "packs/399-turn-tile-part02.zip",
+      "source": "399-turn-tile-part02.zip",
+      "description": "Tshwane community tabletop recreation and portable game-day furniture (part 2/3)",
+      "validation": "15 GLBs inc study; 423 actual rays, 18 valid check groups; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 6576329,
+      "sha256": "5738ac57f19f3748e926134e22d7b2081ea6b9c9c19a2708a33d5f5851fa8a0b",
+      "files": 60,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/08-next-round-generic-notice-stand.glb",
+          "sha256": "0aaf68ce1dffb5c40c3578f3f98ee8287f92654bb0330dfae73346d8a35d563d",
+          "bytes": 1350660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-twin-dial-visual-game-clock.glb",
+          "sha256": "5889ad689ebeadb93ac0f8a9df5e75d3c398c007e04515944db61d6d107488f2",
+          "bytes": 1439856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-open-slat-game-day-shade.glb",
+          "sha256": "7565a4786e9515f562f7b222bf2b51a846030cd72663b70bab5a0c5e84d72acf",
+          "bytes": 2001232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-movable-slat-spectator-seat.glb",
+          "sha256": "f0994cf7b409b6f3f4f567e35ef3aa30af0c48dfa0ae5c21be6dc415518a2193",
+          "bytes": 1458056,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-open-quilt-lined-game-folio.glb",
+          "sha256": "15f6d5710bb619e61e09ca5f38dc6d7f0d0dbe6b6b19777fd7dfc1a640b35a15",
+          "bytes": 1963316,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-generic-round-notes-clipboard.glb",
+          "sha256": "c52b2b0fafb7bf232e70d501dfb87522ac2e57a09dfb1832a6ca7c594ba03427",
+          "bytes": 1265596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-turn-tile-public-invitation-sign.glb",
+          "sha256": "fb5ca748eb62f7d1edabd7fd9503c9485d94a16c3dc868637fb2660e3dee6a0b",
+          "bytes": 998592,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "399-turn-tile-part03",
+      "file": "packs/399-turn-tile-part03.zip",
+      "source": "399-turn-tile-part03.zip",
+      "description": "Tshwane community tabletop recreation and portable game-day furniture (part 3/3)",
+      "validation": "15 GLBs inc study; 423 actual rays, 18 valid check groups; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 4808460,
+      "sha256": "586be8e47ebbad85569fc24e2a8d986c3c3e9748561bb1649fa0c8ce241e9994",
+      "files": 18,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "glb/15-turn-tile-community-game-day-study.glb",
+          "sha256": "78dc04d8ad1b53822eebeeefc9b7c84a5b62f86e50cdc8e062e02249858d1868",
+          "bytes": 12994896,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "400-paw-stoep-part01",
+      "file": "packs/400-paw-stoep-part01.zip",
+      "source": "400-paw-stoep-part01.zip",
+      "description": "Gauteng public animal welfare visitor and volunteer venue scenery (part 1/3)",
+      "validation": "16 GLBs inc study; 274 contact rays and 294 actual openings; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 10209892,
+      "sha256": "12226befc892d38fb74058da3ea1aab6cbe4ef361c6a4c489fba17b3966ff768",
+      "files": 60,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/01-adoption-story-board.glb",
+          "sha256": "4c618ef5619c99068605f2125fccd72c571183dfcaceb7c92cc48360fd9bc960",
+          "bytes": 2071268,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-welcome-leaflet-stand.glb",
+          "sha256": "352795a9faabaf1b7d2bef0678e09d7220d3781deb2a14147c8a243f3160a589",
+          "bytes": 2300336,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-meeting-bench.glb",
+          "sha256": "c215fb8f18d477e59556efdb2ba65038108802db8c3ec593ebf7ff8b3d2f0b8e",
+          "bytes": 1363548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-donation-sort-island.glb",
+          "sha256": "2e5bfd8a54d9d1a376ff3afe2580f31fb5300e9cac651845290b1a900e6da299",
+          "bytes": 2648096,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-fresh-linen-cubby.glb",
+          "sha256": "2a6dcc13fff2fd1f601927643dce4056421ca50ddba42addc7304b2937500e0f",
+          "bytes": 3616964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-folded-soft-travel-tote.glb",
+          "sha256": "6d99664d227f140b1b07975971ca5b48d6a84c5e7e7eda6f7bafd9994a28bfb9",
+          "bytes": 1446356,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-walking-essentials-display.glb",
+          "sha256": "f89f63e211a361a01de006b5d7bf584dd182a032a2402e695d6a14f0273f1eaf",
+          "bytes": 1988312,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "400-paw-stoep-part02",
+      "file": "packs/400-paw-stoep-part02.zip",
+      "source": "400-paw-stoep-part02.zip",
+      "description": "Gauteng public animal welfare visitor and volunteer venue scenery (part 2/3)",
+      "validation": "16 GLBs inc study; 274 contact rays and 294 actual openings; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 7884414,
+      "sha256": "871b34a4d76acdf40cfaee455a7626398a9f0a283646c2bdf05e3fc7e5bb55da",
+      "files": 56,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "glb/08-greeting-door-mat.glb",
+          "sha256": "c47109a61fc59ae4e22c64fa824d8576c08aa59e013c9d094264f91c1b242bc7",
+          "bytes": 1095828,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-public-water-share-ledge.glb",
+          "sha256": "01c5934fc5acad4358d5a8dee576b66e4edfc8fcfda1e1c4b8d4628ba2704b82",
+          "bytes": 1302424,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-closed-donation-supply-tubs.glb",
+          "sha256": "d575b5f5dba726af3b732e57f1e7b042d4c068cbe1b35e1e84485087ef6fc946",
+          "bytes": 1038144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-open-meet-shade.glb",
+          "sha256": "d5db19a53f9e5407fa62fce98c61fd352e7645d4aca175ba970d6b2fdc1a7e5b",
+          "bytes": 1319060,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-groom-brush-tray.glb",
+          "sha256": "7d673b3a0572bb59278eccb83c60cde05e678172b113e6ab2b3f643698d891eb",
+          "bytes": 1596756,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-community-notice-rail.glb",
+          "sha256": "996f088c1cb4f626473d76cdf9c2a419ae96fe3ce5b173a7bde716d7ae1128d2",
+          "bytes": 2408512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-kindness-activity-table.glb",
+          "sha256": "bf609f55d4a9fb707f2fae7f9b08f511c3b812508c32f981ca457dd1c2d18e20",
+          "bytes": 2004692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/15-volunteer-apron-ready-rail.glb",
+          "sha256": "2edcd9a04dcd8c05a8520430ba0417158acf5839b37987129aa5801c72260ce7",
+          "bytes": 1470120,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "400-paw-stoep-part03",
+      "file": "packs/400-paw-stoep-part03.zip",
+      "source": "400-paw-stoep-part03.zip",
+      "description": "Gauteng public animal welfare visitor and volunteer venue scenery (part 3/3)",
+      "validation": "16 GLBs inc study; 274 contact rays and 294 actual openings; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 2792516,
+      "sha256": "b729b1e8b8cdc05414eb8047809c167c68461d22270a7b98030c394af87bc15d",
+      "files": 7,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "glb/16-paw-stoep-public-visitor-study.glb",
+          "sha256": "84e02dac7c6dcf27bd40e1947a09570ea39afccf9c80fb91ceec7c3fffe14d89",
+          "bytes": 6690584,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "401-tide-note-part01",
+      "file": "packs/401-tide-note-part01.zip",
+      "source": "401-tide-note-part01.zip",
+      "description": "Eastern Cape public coastal leisure promenade scenery (part 1/3)",
+      "validation": "15 GLBs inc study; 168 actual holes and 145 clear visual walk rays; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 7841268,
+      "sha256": "a2ff4358f7a87dbc257e3b2e80e15b1a10b4a0db8171100297398a23ed2c8f5b",
+      "files": 68,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "TIDE-NOTE-401/glb/01-bay-walk-paver-tactile-edge.glb",
+          "sha256": "55537ef1c63e7043304ac326af91661e5dfcc12402681c360d95188130a6d1f3",
+          "bytes": 2264656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/02-crescent-view-seat.glb",
+          "sha256": "e5373b81ca779586daae0b8b47a35857379c5fb3170ab68cc8c1876184c23688",
+          "bytes": 1881136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/03-bay-courtesy-board.glb",
+          "sha256": "3e2b6aa97e229cafd2a036bb3258e8ca1621eee1941a70b49843bc26fc8c0352",
+          "bytes": 1557376,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/04-coastal-rinse-basin-art.glb",
+          "sha256": "5c71b6cb300f9af2ab83fc3885068040d87456573c82218c3846f2cf50fbf5ea",
+          "bytes": 701296,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/05-tidepool-relief-discovery-lectern.glb",
+          "sha256": "be11afe8ecd834de53119cbc31025b52a8e6932bce312d28a170048a0bfbdffd",
+          "bytes": 1394284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/06-open-coastal-kit-crate.glb",
+          "sha256": "426dc750817b20d0c6cedee46bbc0d25de6daba38c04dd3b4c05683c6254707d",
+          "bytes": 1694596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/07-folded-woven-shore-blanket.glb",
+          "sha256": "dc8403133c5317ee7b82f41ddefb7fcde66d33390e84eae8e0c7917828fa5c31",
+          "bytes": 959400,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/08-sealed-picnic-cooler.glb",
+          "sha256": "5681eeb637f925764b7e78a05dfbf233a60b9e969692606e7c6ce99c6d5709e7",
+          "bytes": 1069548,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "401-tide-note-part02",
+      "file": "packs/401-tide-note-part02.zip",
+      "source": "401-tide-note-part02.zip",
+      "description": "Eastern Cape public coastal leisure promenade scenery (part 2/3)",
+      "validation": "15 GLBs inc study; 168 actual holes and 145 clear visual walk rays; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 5748467,
+      "sha256": "f3aa328bc6bd4c054431c7fabba065c59f70d9b20bbf6cf7adb601eb974c53eb",
+      "files": 54,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "TIDE-NOTE-401/glb/09-driftline-decorative-cord-display.glb",
+          "sha256": "d114ee341dfbff90ca117d0f893006329b87c3a39cee6724835838b63ef352f9",
+          "bytes": 907008,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/10-seabreeze-open-slat-screen.glb",
+          "sha256": "9a73828d3b4b7ac3abdfbbd106397449db8c4f3adc17b7d45f87595b9fe90d3a",
+          "bytes": 2229964,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/11-overlook-leaning-perch.glb",
+          "sha256": "3c841131bf5e1c0f5572eef9e6d59b68d7c6b44a9fad12e1e7115a393564ac44",
+          "bytes": 1210724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/12-rockpool-shoreline-insert.glb",
+          "sha256": "126ddec4e2a3a0c020fed9376379b980becaec50e6a2b4f6d3831da674fe5410",
+          "bytes": 1392048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/13-small-tide-marker-art-post.glb",
+          "sha256": "2eb8699659cf5dcc0b5e5cb7ffa4e6a44b032fdcd1f30b334bbb83f772145cfb",
+          "bytes": 729396,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "TIDE-NOTE-401/glb/14-coastal-display-table.glb",
+          "sha256": "efa32291f8b9a1989f6f6d7d019c563e64e8e86bf6cbaadce2f24e80e88e10ab",
+          "bytes": 1472112,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "401-tide-note-part03",
+      "file": "packs/401-tide-note-part03.zip",
+      "source": "401-tide-note-part03.zip",
+      "description": "Eastern Cape public coastal leisure promenade scenery (part 3/3)",
+      "validation": "15 GLBs inc study; 168 actual holes and 145 clear visual walk rays; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 6570656,
+      "sha256": "05626c11aa10f683f4d6105220909fcb290731aecfa3a8e41f6c47a66666e6eb",
+      "files": 19,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "TIDE-NOTE-401/glb/15-tide-note-coastal-walk-study.glb",
+          "sha256": "d68ee0dfc6f909f500430bee39e9341603f1adf7d764ade46aca14ef065fd81d",
+          "bytes": 14993412,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "402-second-bell-part01",
+      "file": "packs/402-second-bell-part01.zip",
+      "source": "402-second-bell-part01.zip",
+      "description": "Northern Cape anonymous uniform exchange and volunteer support furnishings (part 1/2)",
+      "validation": "15 GLBs inc study; 60 actual geometry check groups, 40 grid holes and 9 open-tote rays; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 9869349,
+      "sha256": "a0ec00cbb333f2b9dca40ea5e1bb34b34e0273a35d048598d677c55a62d3314e",
+      "files": 106,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "glb/01-intake-counter.glb",
+          "sha256": "ca986cde81d8a0548fc2c4e8fa4c6b2a98a3a78ce4f4970c3a99e2357cd8e361",
+          "bytes": 1566936,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-open-uniform-shelf.glb",
+          "sha256": "1f16c9450384a9249e6c61a8b48e4279b59d703be009782e56d5677f67103394",
+          "bytes": 4206580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-hanging-exchange-rail.glb",
+          "sha256": "f20f6a5280e4008bfbd66ee87e44cd3919c548c0501ef390ee435fb482b749e8",
+          "bytes": 1837816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-folded-knit-jerseys.glb",
+          "sha256": "dbc6860c13a1ff30fb3b91fe7ed98e3813386c9cd58b22c871eb456c48ca72e7",
+          "bytes": 1282956,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-folded-cotton-shirts.glb",
+          "sha256": "b7d6467d28c4c8db8a84abc4caf45f3359871780daad593a1aebf5a3f1dc9021",
+          "bytes": 1131624,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-folded-grey-trousers.glb",
+          "sha256": "6561e7cf495ed83df9f98bff664a5f20fb8f55f7b253fc0ea7f1802e08c327d6",
+          "bytes": 1276884,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-sock-pair-card.glb",
+          "sha256": "f3bb1416cd11abadc219af0935ed32cf3c1d71f74cfd89d3c2ac6334e3ae8a1d",
+          "bytes": 1201792,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-canvas-pencil-pouch.glb",
+          "sha256": "697fcec7358341bd663eab8798591485b8e43db39d951104e47877db7632b44e",
+          "bytes": 2035040,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-paper-wrap-board.glb",
+          "sha256": "74addec2ea0ad6997ba629cb2e69f9945b8ac79bf0129fa47102ade67a4bc785",
+          "bytes": 904256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-vented-return-crate.glb",
+          "sha256": "ab1f558263fb12075bcac58910f1bee4ce165aecc8e0cee616629218546a38ea",
+          "bytes": 818284,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-full-length-display-mirror.glb",
+          "sha256": "81b3da260723c7f2abcacebfc57ed1953ebd67af9f30271ca574de1615dcbcf9",
+          "bytes": 702232,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-second-bell-sign.glb",
+          "sha256": "306db5814b80c45fa698dcae82d881a53e56458d2418d60ceadefcd84af8e50c",
+          "bytes": 1314920,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-open-cloth-tote.glb",
+          "sha256": "bf968492baebbba4e43f803673d4c76be960fdf2a07e634fe04da759f95ec6d8",
+          "bytes": 764452,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-welcome-floor-mat.glb",
+          "sha256": "ba7713c4a71a88e7dcd2f836578c4a5373cebd55af848f85deeda728bc3d5ed9",
+          "bytes": 842228,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "402-second-bell-part02",
+      "file": "packs/402-second-bell-part02.zip",
+      "source": "402-second-bell-part02.zip",
+      "description": "Northern Cape anonymous uniform exchange and volunteer support furnishings (part 2/2)",
+      "validation": "15 GLBs inc study; 60 actual geometry check groups, 40 grid holes and 9 open-tote rays; exact repeat export, static art only; review findings disclosed",
+      "provenance": "Original n0ise native models; public context source/rights ledger in each pack",
+      "bytes": 4026804,
+      "sha256": "9df0f4ae5c1142a43ab86b4b2b3880d492dd7b43c252e729659b5885cbfebead",
+      "files": 7,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "glb/15-second-bell-community-study.glb",
+          "sha256": "fac86a54c38c9ef80c812201b7b2c30ed4374e86f1bfa8970f4d595c46136ae4",
+          "bytes": 9565996,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10749,
+  "glbTotal": 10838,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
