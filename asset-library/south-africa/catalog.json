@@ -70848,9 +70848,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-next-stop-rank-info",
+      "file": "packs/hero-next-stop-rank-info.zip",
+      "source": "next-stop-rank-info.zip",
+      "description": "NEXT STOP original fictional rank-information kiosk, fare board, stocked open service counter, bench and continuous trim (static hero)",
+      "validation": "110 closed meshes, 276700 triangles; 5995 BVH pairs, 116 reviewed decorative contacts; actual window opening and repeatable native export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7763890,
+      "sha256": "f26ab303c1495fc26a3929378ff5574d322c537978cabae66afbea24d29ab04c",
+      "files": 11,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "next-stop-rank-info.glb",
+          "sha256": "cd0ea107514a8bd4716a8b1c28b65b7fcff44a07d307698d4b3d663c345b1bb9",
+          "bytes": 10862364,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10564,
+  "glbTotal": 10565,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
