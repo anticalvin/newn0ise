@@ -70659,9 +70659,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-koppie-run-scooter",
+      "file": "packs/hero-koppie-run-scooter.zip",
+      "source": "KOPPIE-RUN-REPO.zip",
+      "description": "Original high-detail Koppie Run urban delivery scooter with genuine wheel and grille apertures, sewn seat, curved panels and ornamental geometric dashboard",
+      "validation": "142 parts,305764 triangles,22 materials,35 images,36 real grille apertures,56 wheel-disc openings; independent geometry and exact native reexport on #615 plus phase4 candidate. Static artwork only, not runtime-integrated.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8400059,
+      "sha256": "5c97db671a2899987ca1b16ff7ed793f32b92255464ed2ff866dbfd9e02b43e6",
+      "files": 12,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/koppie-run-hero-scooter.glb",
+          "sha256": "fb8b7e89b887115124d306f8c2ef827ccf959754062a18061a5670a7a2f6e948",
+          "bytes": 14188960,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10555,
+  "glbTotal": 10556,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
