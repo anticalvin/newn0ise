@@ -1,4 +1,6 @@
 // Written by tools/world/brands.py: brands that do not exist. [name, line, paper, ink, id], in the order of the cells of assets/world/brands.webp.
+import { BRANDS_EXTRA } from "./brands-extra.js";
+export const BRAND_BASE_COUNT = 40;
 export const BRANDS = [
   ["Eish Energy", "Wide awake. Mostly.", "#e8b21f", "#16150f", "energy.eish"],
   ["Izzit Mobile", "Can you hear me? Izzit?", "#173f5f", "#f6f2e7", "mobile.izzit"],
@@ -39,5 +41,6 @@ export const BRANDS = [
   ["Fizzle", "Just enough chaos.", "#e7753d", "#171d1d", "beverage.fizzle"],
   ["Fast-ish Freight", "Speed is a matter of opinion.", "#273a54", "#dfab42", "delivery.fastish"],
   ["Showlag", "Enjoy our loading screen.", "#74508e", "#f1ebd8", "media.showlag"],
-  ["Sheet Happens", "Make your bed a personality.", "#eadfc9", "#171d1d", "home.sheethappens"]
+  ["Sheet Happens", "Make your bed a personality.", "#eadfc9", "#171d1d", "home.sheethappens"],
+  ...BRANDS_EXTRA
 ];
