@@ -4,7 +4,7 @@
 import { bbox } from './geom.js';
 import { UNIT_M } from './export.js';
 import { inspectionReport } from './inspection.js';
-import { photo, PHOTO_MODES, VIEWS } from './photo.js';
+import { photo, PHOTO_VIEW_MODES, VIEWS } from './photo.js';
 
 export const INSPECT_PAGE=24, INSPECT_TRI_LIMIT=250000, MACRO_TRI_LIMIT=50000, MACRO_SIZE=384;
 const nfmt=n=>Number.isFinite(n)?String(+n.toPrecision(5)):'—';
@@ -29,7 +29,7 @@ export function inspectOne(result,index){
 }
 export function macroPlan(result,index,{context=false,triangle=null,mode='lit',view='hero',size=MACRO_SIZE}={}){
   if(!validPart(result,index))throw new Error('Build a valid part first.');
-  if(!PHOTO_MODES.includes(mode)||!Object.hasOwn(VIEWS,view))throw new Error('Choose a valid view and diagnostic channel.');
+  if(!PHOTO_VIEW_MODES.includes(mode)||!Object.hasOwn(VIEWS,view))throw new Error('Choose a valid view and diagnostic channel.');
   if(!Number.isInteger(size)||size<96||size>MACRO_SIZE)throw new Error('Macro image needs 96–384 pixels.');
   const part=result.parts[index],scope=context?result:{...result,parts:[part]},count=scope.parts.reduce((n,p)=>n+tris(p),0);
   if(count>MACRO_TRI_LIMIT)throw new Error('This '+(context?'context':'part')+' has '+count.toLocaleString()+' triangles. Use 3D Detail or the headless model view for more than '+MACRO_TRI_LIMIT.toLocaleString()+'.');
@@ -42,7 +42,7 @@ export function macroPlan(result,index,{context=false,triangle=null,mode='lit',v
     const edge=(a,b)=>Math.hypot(...xyz[a].map((v,k)=>v-xyz[b][k]));
     span=Math.max(1e-9,Math.min(span,Math.max(diagonal*.015,Math.max(edge(0,1),edge(1,2),edge(2,0))*2.5)));
   }
-  return {scope,count,part:part.name,triangle,options:{view,mode,target,span,orthographic:true,width:size,height:size,aa:1,floor:false,transparent:true},span_m:span*scaleOf(result)};
+  return {scope,count,part:part.name,triangle,options:{view,mode,target,span,orthographic:true,width:size,height:size,aa:mode==='matte'?2:1,floor:false,transparent:mode!=='matte',...(mode==='matte'?{matte:[part.name]}:{})},span_m:span*scaleOf(result)};
 }
 export function renderMacro(result,index,opts){
   const plan=macroPlan(result,index,opts),picture=photo(plan.scope,plan.options);
@@ -96,8 +96,8 @@ export function createScriptInspector(host,{el,btn,toast=()=>{}}){
   for(const v of ['hero','front','back','right','left','top','bottom'])view.append(option(v,v[0].toUpperCase()+v.slice(1)));
   view.setAttribute('aria-label','Macro angle');target.setAttribute('aria-label','Macro target');target.append(option('','Whole part'));
   for(const [label,control] of [['Angle',view],['Target',target]]){const l=el('label','',label);l.append(control);controls.append(l);}controls.append(scope,worst);
-  const modeNames={lit:'Lit',clay:'Clay',parts:'Parts',normal:'Normals',wire:'Wire',albedo:'Albedo',roughness:'Roughness',metallic:'Metallic',uv:'UV',depth:'Depth'};
-  for(const mode of PHOTO_MODES){const b=el('button','',modeNames[mode]);b.type='button';b.dataset.mode=mode;b.setAttribute('aria-label','Macro '+modeNames[mode]);b.setAttribute('aria-pressed',mode===state.mode);b.addEventListener('click',()=>{state.mode=mode;clearPicture();paintControls();});modeRow.append(b);}
+  const modeNames={lit:'Lit',clay:'Clay',parts:'Parts',normal:'Normals',wire:'Wire',albedo:'Albedo',roughness:'Roughness',metallic:'Metallic',uv:'UV',depth:'Depth',matte:'Part matte'};
+  for(const mode of PHOTO_VIEW_MODES){const b=el('button','',modeNames[mode]);b.type='button';b.dataset.mode=mode;b.setAttribute('aria-label','Macro '+modeNames[mode]);b.setAttribute('aria-pressed',mode===state.mode);b.addEventListener('click',()=>{state.mode=mode;clearPicture();paintControls();});modeRow.append(b);}
   const render=btn('Render macro','pri',()=>performRender());render.type='button';render.classList.add('mk-i-render');
   controls.addEventListener('change',()=>{clearPicture();paintControls();});
   body.append(intro,query,count,list,nav,actions,status,report,materials,matNav,controls,modeRow,render,image,caption);
@@ -156,7 +156,9 @@ export function createScriptInspector(host,{el,btn,toast=()=>{}}){
     status.textContent='Rendering diagnostic crop…';paintControls();
     afterPaint(()=>{if(gen!==state.generation)return;try{
       const {picture,plan}=renderMacro(state.result,state.index,opts);const c=image.getContext('2d');image.width=picture.width;image.height=picture.height;
-      c.putImageData(new ImageData(new Uint8ClampedArray(picture.rgba),picture.width,picture.height),0,0);
+      const rgba=picture.rgba?new Uint8ClampedArray(picture.rgba):new Uint8ClampedArray(picture.width*picture.height*4);
+      if(!picture.rgba)for(let i=0,j=0;i<picture.rgb.length;i+=3,j+=4){rgba[j]=picture.rgb[i];rgba[j+1]=picture.rgb[i+1];rgba[j+2]=picture.rgb[i+2];rgba[j+3]=255;}
+      c.putImageData(new ImageData(rgba,picture.width,picture.height),0,0);
       state.picture={part:plan.part,span_m:plan.span_m,camera:picture.camera,mode:opts.mode,triangle:plan.triangle,renderedParts:picture.renderedParts};
       image.dataset.spanM=String(plan.span_m);image.dataset.part=plan.part;image.hidden=false;caption.hidden=false;caption.textContent=plan.part+' · '+modeNames[opts.mode]+' · '+metric(plan.span_m)+' vertical span · '+picture.renderedParts.length+' part(s)'+(plan.triangle!=null?' · triangle '+plan.triangle+' location (may be occluded; change angle)':'');status.textContent='Orthographic diagnostic ready.';
     }catch(e){status.textContent=e.message;toast(e.message,4000);}finally{if(gen===state.generation){state.busy=false;paintControls();}}});

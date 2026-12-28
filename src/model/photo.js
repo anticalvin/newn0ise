@@ -12,6 +12,8 @@ import { bbox, triNormal } from './geom.js';
 
 export const VIEWS = { hero: [35, 22], front: [0, 4], back: [180, 4], right: [90, 4], left: [-90, 4], top: [0, 89.5], bottom: [0, -89.5], low: [30, -8], high: [40, 48], hero_left: [-35, 22], hero_back: [145, 22] };
 export const PHOTO_MODES = ['lit', 'clay', 'parts', 'normal', 'wire', 'albedo', 'roughness', 'metallic', 'uv', 'depth'];
+// Selected-part matte is distinct from ordinary material channels: it needs a selector.
+export const PHOTO_VIEW_MODES = [...PHOTO_MODES, 'matte'];
 const CHANNELS = new Set(['albedo', 'roughness', 'metallic', 'uv', 'depth']);
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const LIN = Float32Array.from({ length: 1025 }, (_, i) => { const c = i / 1024; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }), lin = v => LIN[Math.round(cl(v) * 1024)];
@@ -34,7 +36,7 @@ export function createPhotoRegionRenderer(result, o = {}) {
   if (![width, height].every(v => Number.isInteger(v) && v >= 96 && v <= 8192)) throw new Error('Regional photo frame axes need integer sizes from 96 to 8192.');
   if (['depth', 'wire'].includes(mode) || o.labels || o.caption) throw new Error('Regional photo supports surface modes, not global depth ranges, wire overlays, labels or captions.');
   const options = { ...o, aa: o.aa ?? (width * height > 1.2e6 ? 1 : 2) }, cache = {};
-  for (const k of ['target', 'focus', 'only', 'hide', 'section']) if (Array.isArray(options[k])) options[k] = options[k].slice();
+  for (const k of ['target', 'focus', 'only', 'hide', 'section', 'matte']) if (Array.isArray(options[k])) options[k] = options[k].slice();
   return region => { if (!region || typeof region !== 'object') throw new Error('A photo region rectangle is required.'); return renderPhoto(result, options, region, cache); };
 }
 
@@ -45,10 +47,16 @@ function renderPhoto(result, o, region, cache) {
   const W = region ? region.width : FW, H = region ? region.height : FH, AA = o.aa ?? (FW * FH > 1.2e6 ? 1 : 2), w = W * AA, h = H * AA, fw = FW * AA, fh = FH * AA, ox = (region?.x || 0) * AA, oy = (region?.y || 0) * AA, mode = o.mode || 'lit', scaleM = UNIT_M[result.unit] || 1;
   // Keep memory predictable even for large, user-selected AA. Existing defaults use at most 4.8M samples.
   if (!Number.isInteger(AA) || AA < 1 || AA > 3 || w * h > 6e6) throw new Error('Photo antialiasing needs 1, 2, or 3 samples per side, at most 6 million samples total. Lower size or AA.');
-  if (!PHOTO_MODES.includes(mode)) throw new Error('Unknown photo mode: ' + mode);
+  if (!PHOTO_VIEW_MODES.includes(mode)) throw new Error('Unknown photo mode: ' + mode);
   for (const [name, v] of [['span', o.span], ['zoom', o.zoom], ['fov', o.fov]]) if (v != null && (!Number.isFinite(v) || v <= 0 || (name === 'fov' && v >= 180))) throw new Error(name + ' needs a positive finite value' + (name === 'fov' ? ' below 180 degrees' : '') + '.');
   if (o.target != null && (!Array.isArray(o.target) || o.target.length !== 3 || o.target.some(v => !Number.isFinite(v)))) throw new Error('target needs three finite scene coordinates.');
   const has = (list, n) => list && list.some(x => n === x || n.startsWith(x + '.')), all = result.parts.filter(p => !(o.only && o.only.length && !has(o.only, p.name)) && !has(o.hide, p.name)); if (!all.length) throw new Error('No part matches. Parts: ' + result.parts.map(p => p.name).join(', '));
+  const matte = mode === 'matte';
+  if (matte && (!Array.isArray(o.matte) || !o.matte.length || o.matte.some(n => typeof n !== 'string' || !n.trim()))) throw new Error('Matte needs one or more part or branch names.');
+  if (!matte && o.matte != null) throw new Error('Matte selectors require mode matte.');
+  if (matte && (o.transparent || o.labels || o.caption)) throw new Error('Matte is a data plate: no transparent, labels or caption options.');
+  if (matte) for (const n of o.matte) if (!all.some(p => has([n], p.name))) throw new Error('No rendered part matches matte selector: ' + n);
+  const matteParts = matte ? all.filter(p => has(o.matte, p.name)).map(p => p.name) : null;
   const box = list => { const mn = [1e18, 1e18, 1e18], mx = [-1e18, -1e18, -1e18]; for (const p of list) { const b = bbox(p.mesh); for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], b.min[k]); mx[k] = Math.max(mx[k], b.max[k]); } } return { mn, mx, c: mn.map((v, k) => (v + mx[k]) / 2), r: Math.max(1e-9, Math.hypot(...mx.map((v, k) => v - mn[k])) / 2) }; };
   const F = o.focus && o.focus.length ? all.filter(p => has(o.focus, p.name)) : all; if (!F.length) throw new Error('No part matches the focus. Parts: ' + result.parts.map(p => p.name).join(', ')); const B = box(F), S = box(all);
   const [paz, pel] = VIEWS[o.view] || VIEWS.hero, az = (o.az == null ? paz : o.az) * Math.PI / 180, el = Math.max(-89.9, Math.min(89.9, o.el == null ? pel : o.el)) * Math.PI / 180, fov = (o.fov || 28) * Math.PI / 180, dir = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], fz = dir.map(v => -v), rx = unit(cr(fz, [0, 1, 0])), uy = cr(rx, fz);
@@ -87,7 +95,7 @@ function renderPhoto(result, o, region, cache) {
     }
     return poly;
   };
-  const depth = new Float32Array(w * h).fill(Infinity), hit = new Int32Array(w * h).fill(-1), b1 = new Float32Array(w * h), b2 = new Float32Array(w * h), withGlass = !region || mode === 'lit', gd = withGlass ? new Float32Array(w * h).fill(Infinity) : null, gh = withGlass ? new Int32Array(w * h).fill(-1) : null, g1 = withGlass ? new Float32Array(w * h) : null, g2 = withGlass ? new Float32Array(w * h) : null;
+  const depth = new Float32Array(w * h).fill(Infinity), hit = new Int32Array(w * h).fill(-1), b1 = new Float32Array(w * h), b2 = new Float32Array(w * h), withGlass = !matte && (!region || mode === 'lit'), gd = withGlass ? new Float32Array(w * h).fill(Infinity) : null, gh = withGlass ? new Int32Array(w * h).fill(-1) : null, g1 = withGlass ? new Float32Array(w * h) : null, g2 = withGlass ? new Float32Array(w * h) : null;
   const T = cache?.T || [];
   if (!cache?.T) {
     const projected = p => {
@@ -99,7 +107,7 @@ function renderPhoto(result, o, region, cache) {
     all.forEach((p, pi) => {
       const CN = cornerNormals(p.mesh, 38), nt = p.mesh.idx.length / 3, local = p.local || p.mesh;
       let atlas = null;
-      if (local.mat.some(i => result.materials[i]?.pattern?.weather?.atlas)) {
+      if (!matte && local.mat.some(i => result.materials[i]?.pattern?.weather?.atlas)) {
         const b = bbox(local), axes = new Uint8Array(nt);
         for (let t = 0; t < nt; t++) if (result.materials[local.mat[t]]?.pattern?.weather?.atlas) axes[t] = faceAxis(triNormal(local,t));
         atlas = { mesh: local, axes, long: longAxis(b.size), center: b.center.map(v => v * scaleM), frames: new Map() };
@@ -107,7 +115,7 @@ function renderPhoto(result, o, region, cache) {
       // Directional finish uses the exact local render-geometry tangent seam
       // split as the browser and GLB. Preserve raster corner order on mirrors.
       let directional=null;
-      if (local.mat.some(i=>result.materials[i]?.anisotropy>0||result.materials[i]?.pattern?.coatMicro) && !['clay','parts','depth','wire'].includes(mode)) {
+      if (local.mat.some(i=>result.materials[i]?.anisotropy>0||result.materials[i]?.pattern?.coatMicro) && !['clay','parts','depth','wire','matte'].includes(mode)) {
         const g=renderGeometry(local,38,{materials:result.materials,unit:result.unit}), tangent=makeSurfaceTangents(g,result.materials,true),
           groups=new Map(g.groups.map(gr=>[gr.material,{ix:gr.indices,at:0}]));
         directional={frames:new Float32Array(nt*12),uvs:new Float32Array(nt*6)};
@@ -156,6 +164,22 @@ function renderPhoto(result, o, region, cache) {
       }
     }
   } }
+  // Coverage follows the actual z-buffer, not shaded colours or an isolated render.
+  // The matte is geometric: nearest glass/transparent geometry owns the sample too.
+  // Do not gamma-encode, tone-map or label data values.
+  if (matte) {
+    const chosen = new Set(matteParts), selected = T.map(q => chosen.has(q.p.name)), rgb = new Uint8Array(W * H * 3);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let count = 0;
+      for (let j = 0; j < AA; j++) for (let i = 0; i < AA; i++) {
+        const g = hit[(y * AA + j) * w + x * AA + i];
+        if (g >= 0 && selected[owner(g).pi]) count++;
+      }
+      const value = Math.round(255 * count / (AA * AA)), d = (y * W + x) * 3;
+      rgb[d] = rgb[d + 1] = rgb[d + 2] = value;
+    }
+    return { rgb, width: W, height: H, camera, renderedParts: all.map(p => p.name), matteParts, mattePolicy: 'nearest-geometric-surface' };
+  }
   // shadow map from the key light
   const SM = 900, lx = unit(cr([0, 0, 1], KEY)), ly = cr(KEY, lx), sm = cache?.sm || new Float32Array(SM * SM).fill(-Infinity), sk = SM / 2 / (S.r * 1.05), toL = p => { const d = [p[0] - S.c[0], p[1] - S.c[1], p[2] - S.c[2]]; return [SM / 2 + dot3(d, lx) * sk, SM / 2 + dot3(d, ly) * sk, dot3(d, KEY)]; };
   if (!cache?.sm && (mode === 'lit' || mode === 'clay')) for (const q of T) for (let t = 0; t < q.nt; t++) { const mt = result.materials[q.p.mesh.mat[t]]; if (mode === 'lit' && mt && mt.glass) continue; const P = [0, 1, 2].map(k => V(q.p.mesh, t, k)); if (P.every(gone)) continue; const s = P.map(toL), ax = s[1][0] - s[0][0], ay = s[1][1] - s[0][1], bx = s[2][0] - s[0][0], by = s[2][1] - s[0][1], a = ax * by - ay * bx; if (Math.abs(a) < 1e-12) continue; const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0]))), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1]))); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - s[0][0], py = y + 0.5 - s[0][1], w1 = (px * by - py * bx) / a, w2 = (ax * py - ay * px) / a; if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue; if (cut && ((1 - w1 - w2) * P[0][cut.k] + w1 * P[1][cut.k] + w2 * P[2][cut.k] - cut.v) * cut.s > 0) continue; const z = s[0][2] + w1 * (s[1][2] - s[0][2]) + w2 * (s[2][2] - s[0][2]), i = y * SM + x; if (z > sm[i]) sm[i] = z; } }
@@ -342,6 +366,11 @@ function label(rgb, W, H, ids, w, AA, names) {   // names in the margins, a line
 export function photoSheet(result, views, o = {}) {
   if (!Array.isArray(views) || !views.length || views.length > 16) throw new Error('Photo sheet needs 1 to 16 camera views.');
   if (o.cols != null && (!Number.isInteger(o.cols) || o.cols < 1 || o.cols > 16)) throw new Error('Photo sheet columns need an integer from 1 to 16.');
+  if (views.some(v => (v.mode ?? o.mode) === 'matte')) {
+    if (views.length !== 1 || o.cols != null && o.cols !== 1) throw new Error('Matte plates need one camera view per file.');
+    const v = views[0], s = photo(result, { ...o, ...v, width: o.width || 1000, height: o.height ?? Math.round((o.width || 1000) * .78) });
+    return { png: encodePNG(s.rgb, s.width, s.height, o.deflate), width: s.width, height: s.height, views: [v.view], cameraFrames: [s.camera], renderedParts: [s.renderedParts], matteParts: s.matteParts, mattePolicy: s.mattePolicy };
+  }
   if (views.length === 1 && o.transparent) { const W = o.width || 1000, s = photo(result, { ...o, ...views[0], width: W }); return { png: encodePNG(s.rgba, s.width, s.height, o.deflate, 4), width: s.width, height: s.height, views: [views[0].view], cameraFrames: [s.camera], renderedParts: [s.renderedParts], ...(s.depthRange !== undefined ? { depthRanges: [s.depthRange] } : {}) }; }
   const n = views.length, cols = o.cols || (n === 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4), rows = Math.ceil(n / cols), W = Math.max(96, Math.min(2400, Math.round((o.width || (n === 1 ? 1000 : 1280)) / cols))), H = Math.max(96, Math.min(2400, Math.round(o.height ? o.height / rows : W * 0.78)));
   if (W * cols * H * rows > 6e6) throw new Error('Photo sheet exceeds 6 million output pixels. Lower size, columns or view count.');

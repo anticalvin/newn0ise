@@ -7,12 +7,12 @@ import { randomUUID } from 'node:crypto';
 import { Readable, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import zlib from 'node:zlib';
-import { createPhotoRegionRenderer, PHOTO_MODES, PHOTO_TILE_HALO } from '../src/model/photo.js';
+import { createPhotoRegionRenderer, PHOTO_VIEW_MODES, PHOTO_TILE_HALO } from '../src/model/photo.js';
 
 export const MAX_TILE_SAMPLES = 1_800_000;
 export const MAX_FRAME_SAMPLES = 72_000_000;
 export const MAX_TILE_FRAME = 8192;
-const TILE_MODES = PHOTO_MODES.filter(m => !['wire', 'depth'].includes(m));
+const TILE_MODES = PHOTO_VIEW_MODES.filter(m => !['wire', 'depth'].includes(m));
 
 // The halo only serves screen-space AO. Unlit/normal outputs never use that
 // neighbourhood, so their tiles can be larger without seams. All lit camera,
@@ -23,7 +23,8 @@ export function planPhotoTiles(opts = {}) {
   const aa = opts.aa ?? (width * height > 1.2e6 ? 1 : 2), halo = ['lit', 'clay', 'parts'].includes(mode) ? PHOTO_TILE_HALO : 0;
   if (![width, height].every(v => Number.isInteger(v) && v >= 96 && v <= MAX_TILE_FRAME)) throw new Error('Tiled photo axes need integer sizes from 96 to 8192.');
   if (!Number.isInteger(aa) || aa < 1 || aa > 3) throw new Error('Tiled photo --aa needs 1, 2, or 3 samples per side.');
-  if (!TILE_MODES.includes(mode) || opts.labels || opts.caption) throw new Error('Tiled photos support lit/clay/parts/normal/albedo/roughness/metallic/uv, not global wire, depth ranges, labels or captions.');
+  if (mode === 'matte' && transparent) throw new Error('Matte plate is RGB coverage data, not transparent.');
+  if (!TILE_MODES.includes(mode) || opts.labels || opts.caption) throw new Error('Tiled photos support lit/clay/parts/normal/albedo/roughness/metallic/uv/matte, not global wire, depth ranges, labels or captions.');
   const frameSamples = width * height * aa * aa;
   if (frameSamples > MAX_FRAME_SAMPLES) throw new Error('Tiled photo exceeds 72 million core samples. Reduce frame size or --aa (use --aa 1 for 8K square).');
   const maxTile = Math.min(1280, Math.floor(Math.sqrt(MAX_TILE_SAMPLES) / aa) - 2 * halo);
@@ -57,7 +58,7 @@ function* renderBands(result, opts, plan, record) {
     for (let x = 0; x < width; x += tileSize) {
       const bw = Math.min(tileSize, width - x), rx = Math.max(0, x - halo), ry = Math.max(0, y - halo), rw = Math.min(width, x + bw + halo) - rx, rh = Math.min(height, y + bh + halo) - ry;
       let s = render({ x: rx, y: ry, width: rw, height: rh });
-      if (!record.camera) { record.camera = s.camera; record.renderedParts = s.renderedParts; }
+      if (!record.camera) { record.camera = s.camera; record.renderedParts = s.renderedParts; if(s.matteParts) { record.matteParts = s.matteParts; record.mattePolicy = s.mattePolicy; } }
       const bytes = channels === 4 ? s.rgba : s.rgb;
       for (let j = 0; j < bh; j++) { const from = ((y - ry + j) * rw + x - rx) * channels; band.set(bytes.subarray(from, from + bw * channels), j * stride + 1 + x * channels); }
       record.done++;
@@ -83,7 +84,7 @@ export async function writeTiledPhoto(result, out, opts = {}) {
     writeAll(fd, chunk('IEND'));
     fs.closeSync(fd); fd = null;
     fs.renameSync(temp, final);
-    return { width: plan.width, height: plan.height, views: [opts.view || 'hero'], cameraFrames: [record.camera], renderedParts: [record.renderedParts], tiled: { ...plan, completedTiles: record.done } };
+    return { width: plan.width, height: plan.height, views: [opts.view || 'hero'], cameraFrames: [record.camera], renderedParts: [record.renderedParts], ...(record.matteParts ? { matteParts: record.matteParts, mattePolicy: record.mattePolicy } : {}), tiled: { ...plan, completedTiles: record.done } };
   } catch (e) {
     try { if (fd !== null) fs.closeSync(fd); } catch { /* preserve the original failure */ }
     try { if (fs.existsSync(temp)) fs.unlinkSync(temp); } catch { /* only partial file; prior destination remains */ }
