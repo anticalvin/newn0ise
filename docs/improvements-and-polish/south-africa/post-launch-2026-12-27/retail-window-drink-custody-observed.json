@@ -1,0 +1,338 @@
+{
+  "scope": "Real Daily.take/give/hold/eat/stepFood/swap/away, actual Goods constructor and JSON state, synthetic scene/player/save; native room classifier/paint function executed with mocked Canvas calls and actual package helpers. No live or GPU. No user state.",
+  "windowArt": {
+    "cats": [
+      {
+        "k": "amenity:pharmacy",
+        "cell": 3,
+        "shaderRoom": 3,
+        "foreground": "stagesixcandles",
+        "menu": [
+          "First aid kit",
+          "Water"
+        ]
+      },
+      {
+        "k": "shop:chemist",
+        "cell": 3,
+        "shaderRoom": 3,
+        "foreground": "stagesixcandles",
+        "menu": [
+          "First aid kit",
+          "Water"
+        ]
+      },
+      {
+        "k": "shop:supermarket",
+        "cell": 3,
+        "shaderRoom": 3,
+        "foreground": "stagesixcandles",
+        "menu": [
+          "Loaf of bread",
+          "Apple",
+          "Naartjie",
+          "Biltong",
+          "Maas",
+          "Cold drink",
+          "Corner smokes",
+          "First aid kit"
+        ]
+      },
+      {
+        "k": "shop:convenience",
+        "cell": 3,
+        "shaderRoom": 3,
+        "foreground": "stagesixcandles",
+        "menu": [
+          "Loaf of bread",
+          "Apple",
+          "Naartjie",
+          "Biltong",
+          "Maas",
+          "Cold drink",
+          "Corner smokes",
+          "First aid kit"
+        ]
+      },
+      {
+        "k": "amenity:clinic",
+        "cell": 6,
+        "shaderRoom": 6,
+        "foreground": null,
+        "menu": null
+      },
+      {
+        "k": "shop:clothes",
+        "cell": 4,
+        "shaderRoom": 4,
+        "foreground": null,
+        "menu": null
+      }
+    ],
+    "labels": 183,
+    "distinct": 28,
+    "counts": {
+      "barofday": 4,
+      "breadbetter": 6,
+      "chisashake": 2,
+      "droogdaar": 7,
+      "dunkoclock": 4,
+      "fizzytaxi": 8,
+      "fizzytaxibottle": 7,
+      "fruitydetour": 12,
+      "goldenturn": 9,
+      "grainvalley": 9,
+      "harbour9": 3,
+      "kloofleaf": 8,
+      "kloofspring": 9,
+      "krakkrak": 10,
+      "krakkrakcorn": 2,
+      "mealiemoon": 2,
+      "morningfold": 8,
+      "morningfoldmilk": 8,
+      "morningfoldspread": 9,
+      "potparty": 3,
+      "potpartysauce": 8,
+      "spincity": 4,
+      "stagesixcandles": 3,
+      "stoeporchard": 10,
+      "sudssisters": 7,
+      "sundayspoon": 6,
+      "sweetcircuit": 7,
+      "vibekoffietin": 8
+    }
+  },
+  "drinks": {
+    "fresh": {
+      "left": 3,
+      "items": [
+        {
+          "id": 1,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 86,
+      "part": null
+    },
+    "sip": {
+      "left": 2,
+      "items": [
+        {
+          "id": 1,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 86,
+      "part": null
+    },
+    "stowed": {
+      "left": null,
+      "items": [
+        {
+          "id": 2,
+          "def": "Cold drink",
+          "at": "bag",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 86,
+      "part": {
+        "Cold drink": 2
+      }
+    },
+    "second": {
+      "left": 2,
+      "items": [
+        {
+          "id": 2,
+          "def": "Cold drink",
+          "at": "bag",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        },
+        {
+          "id": 3,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 72,
+      "part": {}
+    },
+    "old": {
+      "left": 3,
+      "items": [
+        {
+          "id": 4,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 72,
+      "part": {}
+    },
+    "afterReload": {
+      "left": 3,
+      "items": [
+        {
+          "id": 2,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 100,
+      "part": null
+    },
+    "fullNext": {
+      "left": 3,
+      "items": [
+        {
+          "id": 2,
+          "def": "Cold drink",
+          "at": "bag",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        },
+        {
+          "id": 3,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 72,
+      "part": null
+    },
+    "fullOriginal": {
+      "left": 3,
+      "items": [
+        {
+          "id": 4,
+          "def": "Cold drink",
+          "at": "hand",
+          "q": 1,
+          "by": "bought",
+          "t": 0
+        }
+      ],
+      "credits": 72,
+      "part": null
+    }
+  },
+  "files": {
+    "assets/core/kenney/car-kit/traffic.json": "38d24785adb62d6d33c328834740412e501b0e44",
+    "projects/templates/open-world/armed.js": "3df75cf61116b7e878d4e370dfa099a2c5ed57da",
+    "projects/templates/open-world/belongings.js": "d02783b9324203f14060440d475259754d01a6d8",
+    "projects/templates/open-world/blocks.js": "4213dbb6ced5887899d064fa66b2a86f8da5b9bc",
+    "projects/templates/open-world/body.js": "d1c55595102146c484c0580de37bd416d9a616af",
+    "projects/templates/open-world/buildings.js": "c3c166615033e364ce243a1b622529f4bd64b218",
+    "projects/templates/open-world/business-names.js": "918a7cead0a4bb5eaa27c7052f20ec7b0a81f848",
+    "projects/templates/open-world/cage.js": "25c53b0c6392c85e34b714d789f4c9a258d11ef6",
+    "projects/templates/open-world/calls.js": "884e165bb507ef7b82b6ef7f471e24425fa1898a",
+    "projects/templates/open-world/can-brand-material.js": "eb56ff886cf78212051e33bada839b83ba8d5d3e",
+    "projects/templates/open-world/carfinish.js": "6c7bef9f9eedb9481514cd603194130fffed1ad7",
+    "projects/templates/open-world/cash-confusers-brand.js": "eda8d57c3141709138dc417f89155bc45ad861cc",
+    "projects/templates/open-world/chase.js": "92aba883fa226e1a14325719ed6ca71a2fc4bdf2",
+    "projects/templates/open-world/climate.js": "7cfcae19dc43bf489fa54cad125a350d5d9fd482",
+    "projects/templates/open-world/counters.js": "f8615739ab3b0bee38dec6afebca78b70f980083",
+    "projects/templates/open-world/cover.js": "da20cd4e533358e20d63f3195c92d8be6a7e8f11",
+    "projects/templates/open-world/cracks.js": "4aebf36da447e3b5d58eff6572d20a3365c50dce",
+    "projects/templates/open-world/craftmodels.js": "ab79ef642c2bcb15ca71be3c1a4501786434bde1",
+    "projects/templates/open-world/cuff.js": "720853851bd6b7f09ba1c36d629255da70b25bd2",
+    "projects/templates/open-world/custody.js": "4fb9e965c12e224e7dfab6eec88df7c71c5beda8",
+    "projects/templates/open-world/cycle.js": "ad913156ab35a7c5c0fc1f7c8aa8dd588bc6767a",
+    "projects/templates/open-world/daily-rules.js": "a76f8b2164c25098d62a0f45d09ad7e53cd709a2",
+    "projects/templates/open-world/daily.js": "7d4b1c9265fb4acb100e3e7563e1b0518bd3c2db",
+    "projects/templates/open-world/debris.js": "3b18a26cdd8d4095d15f71fd9a7e07dbdaa0775f",
+    "projects/templates/open-world/dust.js": "f828df6f633ad3689abbcc05d0b3f6cbfaf465cd",
+    "projects/templates/open-world/errands.js": "409ce68e99df3344762685f2424d8dbd7c39208d",
+    "projects/templates/open-world/faces.js": "8a58043b7925f0192bf6cc0691713bce569ef31c",
+    "projects/templates/open-world/finish.js": "48fc99ca18344883c1e5e9cf8b55c907e8a2ede7",
+    "projects/templates/open-world/garage.js": "5a2b9aee3541a3366b7c503e182d6d0bc40a612d",
+    "projects/templates/open-world/garden.js": "9b405fdc8398a73d5383f938270203afa7283084",
+    "projects/templates/open-world/goods.js": "aaa4a5fdb8a88731ed2e3e2d0d1ea04816cea694",
+    "projects/templates/open-world/graffiti.js": "a1ca31a1035e69623fb2187fef34a4cdf4c37074",
+    "projects/templates/open-world/ground.js": "5a999b53d3f6479c130047ace3d23b0e580ac423",
+    "projects/templates/open-world/grounds.js": "172a1c3c6658c06cce522c3debb3d3601f2652d4",
+    "projects/templates/open-world/guards.js": "07cbf2ba55b293de3e5325400f8bc7cd7c482ec9",
+    "projects/templates/open-world/gym.js": "089e9e1f9aab94d3a67747f089cf7cdb48416962",
+    "projects/templates/open-world/habits.js": "12a0f72f2809cdde45be91bf316c782aabcb2fcb",
+    "projects/templates/open-world/hallwall.js": "4e61f9b9fe215c7d2ab05a4bee0db4d252f4d36a",
+    "projects/templates/open-world/homeplan.js": "10793eb4930d71d5d35a40896a6d83c0cc17764b",
+    "projects/templates/open-world/invented.js": "ff766c698a077b6a542440a810106e74c5cc2520",
+    "projects/templates/open-world/junctions.js": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9",
+    "projects/templates/open-world/kitmore.js": "bb81b82fd485d48498a92587c42c592a6e9e0736",
+    "projects/templates/open-world/leafy.js": "d0de99badf3ca31a792769f0bafc530dd9e337a3",
+    "projects/templates/open-world/leisure.js": "b1887dcae72ccbc52bae579298a001d97cf3c31d",
+    "projects/templates/open-world/lighting.js": "b04a6d3005fb875dd167d147a1a933cbf6d460ee",
+    "projects/templates/open-world/locale.js": "294bad76a8e1e72f58fe4a6c5d5443063641f27c",
+    "projects/templates/open-world/looks.js": "33f4ffcf7852840eaaf6f2f4930c4c8e991909c8",
+    "projects/templates/open-world/lots.js": "9d4a42a448c9dff37166f9630f19d215c82b1a58",
+    "projects/templates/open-world/market.js": "c62847d9edd552670a24637c8d4bb01ef9f73b6d",
+    "projects/templates/open-world/mood.js": "81281afd096120e4d70ae77610b7b60cf331ca65",
+    "projects/templates/open-world/native-package-surfaces.js": "5fb8f38cfb958eb9ad0c9ba98a2e10f927585dac",
+    "projects/templates/open-world/package-art.js": "a8c320974ff7a95304d67d2a2da04268f63709c1",
+    "projects/templates/open-world/patrolcar.js": "9d8e4d4975d9076a018bb1c702da7e0c8b292a18",
+    "projects/templates/open-world/penthouse.js": "9391ded16eb6a723e9f2987938cd8ab4a7aacb7e",
+    "projects/templates/open-world/places.js": "d170196d7193b0b496703abd14802f3d0585e5f7",
+    "projects/templates/open-world/police.js": "ede14b9eb5451206d68bd1738e59790899c77699",
+    "projects/templates/open-world/quests.js": "a48854731ffbf7ef7d26e7cc1b1a4d08de8eff54",
+    "projects/templates/open-world/resale.js": "11da4cd0380ef3c08db92d2c6d86e1878758ce55",
+    "projects/templates/open-world/roads.js": "26ad0acd08897acfdb84d6eafa57d72a6573e22d",
+    "projects/templates/open-world/scenes.js": "a4236b2a11bd6dbdbfa543cf9e0e26fcae56d0fc",
+    "projects/templates/open-world/seats.js": "57928a7b466a25e83c31914f4fb9076048a464c6",
+    "projects/templates/open-world/settle.js": "3c2d498500a3eabcead21c747de65aa482dd6af7",
+    "projects/templates/open-world/shopdepth.js": "94693b80252633a6a7138d3219b250fca3aa10ba",
+    "projects/templates/open-world/smash.js": "6a22117bd5f9e3a8b5dce760bc57880be00e22c3",
+    "projects/templates/open-world/squad.js": "dd362dd928030a10b0fb496230478371979fa01a",
+    "projects/templates/open-world/stage.js": "e7431d3527d2deebcbdd3814ad7b7e7ee1c9f623",
+    "projects/templates/open-world/stalls.js": "902ebe7f26990ce33a8d7e67e8569b388bc2c2fa",
+    "projects/templates/open-world/streetlife.js": "830c76c07882abbf9a8f464ec0d61a8e0f09c2b2",
+    "projects/templates/open-world/struggle.js": "fde05baafd1e21adcde05c5246822927168ba507",
+    "projects/templates/open-world/style.js": "607629502b91301968bbb69fbfa8b87d5167879b",
+    "projects/templates/open-world/suite-garden.js": "a8257e4be6dedfd069fe1ffbc6fc65fda9db55d3",
+    "projects/templates/open-world/suite-props.js": "448e3efdad5732d6a66cd440fd5200e45d164094",
+    "projects/templates/open-world/suite-rooms.js": "713cd0f26348fb0ede77d232af7604ad322d6991",
+    "projects/templates/open-world/surface.js": "20b54bd73314de3edc4593f9087ba0f67e4dc475",
+    "projects/templates/open-world/tempo.js": "7ef8d4e3945cbba1e5da9de24e1a86a8506d2357",
+    "projects/templates/open-world/traffic-models.js": "17331d16164bf1ffb62721ad3b627d15104a6781",
+    "projects/templates/open-world/variants.js": "fd2b513ca601fec66e84050a9b20e30001e5844e",
+    "projects/templates/open-world/wanted.js": "c60de5304e15c60c2789f12aace8058ac8ab5358",
+    "projects/templates/open-world/wear.js": "045e1328a13c65365e77cb69f40de49800b5b1a8",
+    "projects/templates/open-world/yardkit.js": "1eebaa2c9b0e4d2373234ed6168273e2e8e25817",
+    "projects/templates/open-world/yardpacks.js": "8c84084c91e56e468a56a26c59f427d739a37d19",
+    "src/core/carlivery.js": "c81a7339c4ef90f279197468e4d38dbae2dfb713",
+    "src/core/carmodel.js": "cc3d2f2152708fccf6d6e2e3ccd51192398144f5",
+    "src/core/carmodern.js": "492347e590626febd6bf58dc145c3ebf499a512c",
+    "src/core/game-storage.js": "4d328540a406e86a154157158739096b86ddfd41",
+    "src/core/gunmodels.js": "8ea16f17e5bafc1f99eb8ab42e35a599302e53ea",
+    "src/core/moves.js": "8d1d8bd8312a0ea04cb7e947db826335372a639b",
+    "src/core/plates.js": "71ca1a07d7e7fb8db6b133b4556608b938f1c6a1",
+    "src/core/soma/gait.js": "e75c5e2dad569a1c846e255184f1fb1d9f4abdea",
+    "src/core/soma/limbs.js": "8dc3468b5d8dbddcc0e0a2a0f44ad627cfc77c66",
+    "src/core/vehclasses.js": "7b6a91843ecfced94b795cbbe84379ded7649946"
+  }
+}
