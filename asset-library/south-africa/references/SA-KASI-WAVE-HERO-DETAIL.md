@@ -1,0 +1,3 @@
+# KASI WAVE KW-88 hero radio visual study
+
+An original South African-inspired retro portable radio, static art only. The [pack](../packs/hero-kasi-wave-radio.zip) includes editable native source, independent mesh proofs, and a compact GLB. All 68 named parts and 162,172 triangle references are preserved in the compact texture version; there are 900 actual grille openings, not a painted texture. The Phase 2 shared SVG panel and face-art functions are necessary for native rebuild, alongside the first-phase curved geometry and PBR weathering tools. No actual music, radio broadcasting/electronics, or game interaction is included. Use as authoring/hero detail reference; runtime integration and LODs are separate.

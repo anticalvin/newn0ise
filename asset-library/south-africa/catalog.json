@@ -70638,9 +70638,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-kasi-wave-radio",
+      "file": "packs/hero-kasi-wave-radio.zip",
+      "source": "KASI-WAVE-KW88-COMPACT.zip",
+      "description": "Original high-detail KASI WAVE retro radio, real perforated speaker grilles, acrylic dial and engraved art panel",
+      "validation": "68 named parts,162172 tris, 900 physical grille holes, 1688 bar tests; all source meshes watertight, zero degenerate coordinates and byte-exact native reexport; static artwork only, no radio or audio functionality.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3061725,
+      "sha256": "75d5e2aecbe1b1c2804520839fef983589c7174922a446e65c52cead21527e90",
+      "files": 9,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "out/KASI-WAVE-KW88-256.glb",
+          "sha256": "e27907522ba30fc7a844fe10a3639e72fa3d86b8c3a1bebb1cbc03f034537c40",
+          "bytes": 7395744,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10554,
+  "glbTotal": 10555,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
