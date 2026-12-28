@@ -17,6 +17,7 @@ import { fictionalBrandStyle } from './fictional-brand-style.js';
 import { drawFinancialIdentitySign } from './financial-sign-style.js';
 import { retailIdentityStyle, drawRetailIdentity } from './retail-identity-art.js';
 import { wave2RetailIdentityStyle, drawWave2RetailIdentity } from './retail-identity-wave2.js';
+import { wave3RetailIdentityStyle, drawWave3RetailIdentity } from './retail-identity-wave3.js';
 
 const h2 = (x, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const STYLE = {
@@ -32,7 +33,7 @@ const generic = k => ({ bg: k.startsWith('shop:') ? '#26282c' : '#30343a', fg: '
 
 function drawSign(g, x, y, text, st, W = 256, Hh = 48) {
   if (st.financialArt && drawFinancialIdentitySign(g, x, y, text, st, W, Hh)) return;
-  if (st.retailArt && (drawRetailIdentity(g, x, y, text, W, Hh) || drawWave2RetailIdentity(g, x, y, text, W, Hh))) return;
+  if (st.retailArt && (drawRetailIdentity(g, x, y, text, W, Hh) || drawWave2RetailIdentity(g, x, y, text, W, Hh) || drawWave3RetailIdentity(g, x, y, text, W, Hh))) return;
   g.fillStyle = st.bg; g.fillRect(x, y, W, Hh); g.strokeStyle = st.fg; g.globalAlpha = 0.35; g.lineWidth = 2; g.strokeRect(x + 3, y + 3, W - 6, Hh - 6); g.globalAlpha = 1;
   let fs = 30; g.font = `700 ${fs}px Helvetica, Arial, sans-serif`; while (g.measureText(text).width > W - 18 && fs > 11) { fs -= 2; g.font = `700 ${fs}px Helvetica, Arial, sans-serif`; }
   g.fillStyle = st.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x + W / 2, y + Hh / 2 + 1);
@@ -188,7 +189,7 @@ export class Places {
       if (/^shop:/.test(k) && t.stations?.some(s => s.shop && Math.hypot(s.shop.x - x, s.shop.z - z) < Math.max(s.shop.hx, s.shop.hz) + 3)) continue;   // the station's own shop carries its name board
       const f = shopWall(data, cent, x, z, 34, free, roadNear, Math.min(9, 4.2 + poi.n.length * 0.2), taken, access, clear, k === 'amenity:place_of_worship'); if (!f) continue;
       t.doors.push({ id: poi.id, k, n: poi.n, x: t.ox + f.px + f.nx * 1.4, z: t.oz + f.pz + f.nz * 1.4, yaw: Math.atan2(f.nx, f.nz), w: k === 'amenity:place_of_worship' || treats(poi) ? 0 : f.w }); if (k === 'amenity:place_of_worship' || treats(poi)) { n++; continue; }   // a door you can be sent to, not a shopfront
-      const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), art = retailIdentityStyle(poi.n,k) || wave2RetailIdentityStyle(poi.n,k), st = brand || art ? { ...fallback, ...brand, ...art, awn: fallback.awn == null ? null : art?.awn ?? brand?.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
+      const fallback = isBankKind(k) ? bankStyle(poi.n) : STYLE[k] || generic(k), brand = fictionalBrandStyle(poi.n), art = retailIdentityStyle(poi.n,k) || wave2RetailIdentityStyle(poi.n,k) || wave3RetailIdentityStyle(poi.n,k), st = brand || art ? { ...fallback, ...brand, ...art, awn: fallback.awn == null ? null : art?.awn ?? brand?.awn ?? fallback.awn } : fallback, w = f.w, H1 = e => H(f.px + f.nx * 1.2 + f.ux * e * w / 2, f.pz + f.nz * 1.2 + f.uz * e * w / 2), y0 = Math.max(H1(-1), H1(0), H1(1)), low = y0 - Math.min(H1(-1), H1(0), H1(1)) + .25;
       // sign: its own cell of the atlas, a quad on the facade facing out (u runs left to right as seen from the street)
       const col = slot % COLS, row = Math.floor(slot / COLS), px = col * AW, py = row * AH; slot++;
       drawSign(ctx, px, py, poi.n, st);
