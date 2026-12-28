@@ -127,6 +127,10 @@ export const facadeFinish = `
     float weather=texture2D(uGrain,vec2(uv.x*.5,height*.022)).r, streak=texture2D(uGrain,vec2(uv.x*2.3,height*.012+sd)).r;
     diffuseColor.rgb*=1.-.20*smoothstep(.45,.8,streak)*smoothstep(4.5,0.,top)-.12*weather;
 ${WEAR_GLSL}
+    if(st!=1&&px<.3){   // the stuff it is made of: plaster, fired brick, cast concrete or sheet, under its own paint
+      vec2 m3=vec2(uv.x*BW,height)+floor(sd*41.)*vec2(1.7,.9); float kind=brick?1.:st==7?3.:st==0||st==4||(st==5&&sd>.5)?2.:0.; vec3 tx=cityAt(kind,m3,kind<.5?3.1:kind<1.5?1.5:kind<2.5?3.3:2.6); float seenT=1.-smoothstep(.03,.16,px), gone=1.-smoothstep(.16,.3,px), rough2=.55+.45*smoothstep(0.,.5,wr);
+      diffuseColor.rgb*=mix(1.,tx.z,(kind<.5?.72:.85)*rough2*mix(.45,1.,seenT)*gone); if(st==7) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.088,.04)*(.6+tx.z*.7),smoothstep(.72,.52,tx.z)*(.35+.6*wr)*seenT);
+      bumpW=(along*tx.x+vec3(0.,tx.y,0.))*(kind<.5?.62:.8)*seenT; }
     float closeW=1.-smoothstep(.006,.04,px); if(closeW>0.&&st!=1){ vec2 m2=vec2(uv.x*BW,height); float hb=texture2D(uGrain,m2*.9).r*.0045+texture2D(uGrain,m2*.21+sd).r*.010; if(brick){ vec2 b=m2*vec2(4.4,12.5); b.x+=.5*mod(floor(b.y),2.); vec2 bf=abs(fract(b)-.5); hb=hb*.6+.009*(1.-smoothstep(.38,.48,max(bf.x*.92,bf.y)))+.004*gh(floor(b)); } else if(st==7) hb+=.02*sin(uv.x*BW*31.); rockUp=.2+hb*closeW; }   // trowel marks, brick joints and sheeting that the low sun picks out
     vec3 wall=diffuseColor.rgb; float settle=smoothstep(.16,.62,px);
     vec3 farC=wall, farT=vec3(0.); vec2 farG=vec2(0.); float farL=0.; bool windowed=height>=0. && abs(vFacade.w)>.5;
@@ -166,7 +170,7 @@ ${WEAR_GLSL}
       if(shop&&p.y>H-.94){ vec3 band=seed2>.5||st==1?mix(vec3(.035,.05,.055),vec3(.16,.10,.06),sd):mix(vec3(.30,.07,.05),vec3(.06,.16,.22),fract(sd*7.)); float b2=step(p.y,H-.30); diffuseColor.rgb=mix(wall*.9,band,b2); if(p.y>H-.34&&p.y<H-.26) diffuseColor.rgb=trim; }
       if(shop&&p.y<.34&&!door) diffuseColor.rgb=mix(vec3(.09,.09,.085),wall*.5,.4);
       vec2 e=vec2(hw-abs(p.x),min(p.y-lo,hi-p.y)); float inn=min(e.x,e.y); if(st==8&&!door&&p.y>hi-hw) inn=hw-length(vec2(p.x,p.y-hi+hw));
-      if(open&&inn>0.){
+      if(open&&inn>0.){ bumpW=vec3(0.);
         float fr=door||shop?.055:st==1?.032:.045; vec3 frame=st==1||st==0?vec3(.11,.115,.12):st==2||st==6?mix(vec3(.80,.78,.72),vec3(.17,.12,.08),step(.7,sd)):mix(vec3(.62,.62,.60),vec3(.12,.11,.10),step(.45,sd));
         // where the reveal's own shadow falls on the glass: shift the opening along the sun by its depth
         vec2 q=p+thrown*deep; float shade=1.; if(hw<5.) shade*=smoothstep(-.02,.03,hw-abs(q.x)); shade*=smoothstep(-.02,.03,hi-q.y); shade=mix(.42,1.,shade);
@@ -210,7 +214,7 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
   } else if(vWN.y>.985) {   // a flat roof: strips of bitumen or silver paint, seams, patches, and a tide line where the rain stands
     vec2 q=vLocal.xz, r2=vStyle.y>.5?q:q.yx; float w=max(fwidth(q.x),fwidth(q.y)), near=1.-smoothstep(.02,.16,w); vec4 g1=texture2D(uGrain,q*.021), g2=texture2D(uGrain,q*.11+.37); float strip=floor(r2.x), t=fract(sin(strip*12.9898+floor(vStyle.y*91.))*43758.5453), seam=1.-smoothstep(.0,.045+w,abs(fract(r2.x)-.5)*-1.+.5);
     vec3 felt=vStyle.y<.34?vec3(.30,.31,.32):vStyle.y<.6?vec3(.13,.13,.135):vStyle.y<.8?vec3(.24,.17,.14):vec3(.36,.34,.30); float pond=smoothstep(.52,.60,g1.r), tide=pond*(1.-smoothstep(.60,.66,g1.r)), patchy=step(.93,fract(sin(dot(floor(r2*vec2(1.,.42)),vec2(39.3,71.7)))*4375.5));
-    diffuseColor.rgb=mix(diffuseColor.rgb*.5,felt,.78)*(1.+(t-.5)*.16*near+(g2.r-.5)*.5+(texture2D(uGrain,q*.9).r-.5)*.3*near); diffuseColor.rgb*=1.-.34*seam*near-.20*pond; diffuseColor.rgb+=vec3(.07,.06,.045)*tide; diffuseColor.rgb=mix(diffuseColor.rgb,felt*.55,patchy*.7*near);
+    diffuseColor.rgb=mix(diffuseColor.rgb*.5,felt,.78)*(1.+(t-.5)*.16*near+(g2.r-.5)*.5+(texture2D(uGrain,q*.9).r-.5)*.3*near); diffuseColor.rgb*=1.-.34*seam*near-.20*pond; diffuseColor.rgb+=vec3(.07,.06,.045)*tide; diffuseColor.rgb=mix(diffuseColor.rgb,felt*.55,patchy*.7*near); if(w<.3){ vec3 tx=cityAt(2.,q,3.7); float s2=1.-smoothstep(.05,.3,w); diffuseColor.rgb*=mix(1.,tx.z,.7*s2); bumpW=vec3(tx.x,0.,tx.y)*.5*s2; }
   } else if(vWN.y>.2) {   // a pitched roof, by the building's own number: clay pans, flat concrete tiles, corrugated iron or ribbed sheet, laid up the slope with a shape the sun can catch
     vec2 dn=normalize(vWN.xz+1e-5), rq=vec2(dot(vLocal.xz,vec2(-dn.y,dn.x)), dot(vLocal.xz,dn)/max(.25,vWN.y)); float w=max(fwidth(rq.x),fwidth(rq.y)), near=1.-smoothstep(.03,.15,w), mid=1.-smoothstep(.2,1.1,w), kind=vStyle.x>6.5?.9:fract(vStyle.y*17.3), own=gn(rq*.31+vStyle.y*50.), moss=smoothstep(.52,.8,gn(rq*.8+9.)*.6+gn(rq*3.7)*.4); vec3 c=diffuseColor.rgb;
     if(kind<.62){   // tiles: every one fired a little differently, each course lying over the one below
@@ -219,7 +223,8 @@ ${BOARD_GLSL} if(side&&st!=1){ diffuseColor.rgb=wall*(g.y>hi?.46:g.y<lo?1.02:.68
     } else {   // sheets: ribs down the slope, a lap and a line of screws every couple of metres, rust where they were cut
       bool wavy=kind<.8; float rib=rq.x/(wavy?.076:.18), sheetX=floor(rq.x/.76), up=rq.y/2.4+gh(vec2(sheetX,3.)), h=wavy?.5+.5*cos(rib*6.2832):smoothstep(.30,.40,abs(fract(rib)-.5)), fineR=1.-smoothstep(.02,.07,w); float t=gh(vec2(sheetX,floor(up))), end=abs(fract(up)-.5)*2.;
       c*=(.86+.24*t*mid)*mix(1.,.80+.26*h,fineR); c*=1.-.35*near*smoothstep(.982,.995,end); float rust=smoothstep(.62,.95,gn(vec2(rq.x*2.6,rq.y*.35)+t*7.)*.55+gn(rq*4.1)*.25+smoothstep(.6,1.,end)*.28); c=mix(c,vec3(.26,.115,.05)*(.7+.6*gn(rq*9.)),rust*.75*step(.35,fract(vStyle.y*7.7))); rockUp=.2+fineR*h*(wavy?.012:.03); }
-    c*=.84+.32*own; c=mix(c,vec3(.13,.135,.075)*(.7+.6*gn(rq*6.)),moss*(kind<.62?.42:.1)); c*=1.-.22*smoothstep(.55,.9,gn(vec2(rq.x*1.7,rq.y*.13)+3.)); diffuseColor.rgb=c*(1.+.2*grain);
+    c*=.84+.32*own; c=mix(c,vec3(.13,.135,.075)*(.7+.6*gn(rq*6.)),moss*(kind<.62?.42:.1)); c*=1.-.22*smoothstep(.55,.9,gn(vec2(rq.x*1.7,rq.y*.13)+3.)); if(w<.22){ float iron=step(.62,kind); vec3 tx=cityAt(iron>.5?3.:2.,rq,iron>.5?2.6:1.9); float s2=1.-smoothstep(.04,.22,w); c*=mix(1.,tx.z,.7*s2); if(iron>.5) c=mix(c,vec3(.23,.10,.045)*(.6+.7*tx.z),smoothstep(.72,.5,tx.z)*.7*s2); bumpW=(vec3(-dn.y,0.,dn.x)*tx.x+vec3(dn.x*vWN.y,-sqrt(max(0.,1.-vWN.y*vWN.y)),dn.y*vWN.y)*tx.y)*.55*s2; }
+    diffuseColor.rgb=c*(1.+.2*grain);
   } else {
     diffuseColor.rgb *= .9+.28*grain;
   }

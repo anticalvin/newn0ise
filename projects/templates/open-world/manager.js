@@ -396,7 +396,7 @@ export class GeoWorld {
     if (this.surfaceOn && !this.surface.vegetationOk(x, z, 0.35)) return 0; const L = t.land; if (!L) return 0; const k = L.g[Math.min(L.n - 1, Math.floor((z - t.oz) / LAND_CELL)) * L.n + Math.min(L.n - 1, Math.floor((x - t.ox) / LAND_CELL))];
     if (k === KIND.beach || k === KIND.water || k === KIND.rock) return 0; if (Math.abs(this.heightAt(x + 1.5, z) - h) + Math.abs(this.heightAt(x, z + 1.5) - h) > 1.7) return 0;
     const yard = this.stage?.yardAt(x, z); if (yard) { const s = (yard.l.seed || 1) % 97 / 97; return s < .1 ? .62 : s < .5 ? .14 : .3; }   /* people mow their yards. One in ten does not */
-    return k === KIND.built ? 0.18 : k === KIND.pitch ? 0.45 : k === KIND.park ? 0.49 : k === KIND.residential ? 0.42 : k === KIND.wood ? 0.6 : 1;
+    return k === KIND.built ? 0.18 : k === KIND.pitch ? 0.45 : k === KIND.park ? 0.49 : k === KIND.residential ? 0.42 : 1;
   }
   street() {
     this.shell.computer.close(false); this.shell.tv.stand(false);

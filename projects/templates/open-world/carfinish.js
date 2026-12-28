@@ -36,15 +36,16 @@ export function finishCar(m, kind = 'fleet', lamps = false) {
         ${fleet ? 'float paint=step(.5,vCarP), lum=dot(vCarC,vec3(.333)), pane=(1.-paint)*step(vCarC.r,.03)*step(vCarC.r*1.25,vCarC.b), bright=(1.-paint)*step(.3,lum)*(1.-step(vCarC.b*3.,vCarC.r));' : kind === 'glass' ? 'float paint=0., pane=1., bright=0.;' : 'float paint=1., pane=0., bright=0.;'}
         float low=${fleet ? 'smoothstep(.62,.12,vCarO.y)' : 'smoothstep(.1,-.35,vCarO.y)'}*(1.-pane)*(1.-uCarWet);
         outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.333))*vec3(1.12,1.,.84)+uCarLand*.08,low*.38*paint);   // road dust along the sills
-        float fr=paint*(.085+.915*pow(1.-nv,5.))*(1.-.7*low)*(1.+.35*uCarWet)+pane*(.1+.9*pow(1.-nv,5.))+bright*.22; fr=min(fr,.96);
-        vec3 seen=carStreet(cr,clamp(length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.95,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*7.+pow(sd,60.)*.28)*(paint+pane)*(1.-low);
+        outgoingLight*=mix(1.,.62+.5*nv,paint*(1.-low));   // colour lies under lacquer: full where you look straight in, deep where you look along it
+        float fr=paint*(.15+.85*pow(1.-nv,4.))*(1.-.7*low)*(1.+.35*uCarWet)+pane*(.1+.9*pow(1.-nv,5.))+bright*.22; fr=min(fr,.96);
+        vec3 seen=carStreet(cr,clamp(length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.6,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*9.+pow(sd,60.)*.34)*(paint+pane)*(1.-low);
         outgoingLight=outgoingLight*(1.-fr)+seen*fr;
         ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(5.,4.4,3.4)+red*vec3(2.2,.09,.05));' : ''}
         ${kind === 'glass' ? 'diffuseColor.a=max(diffuseColor.a,fr);' : ''}
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (key ? key() : '') + 'car-3-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => (key ? key() : '') + 'car-4-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
 /* the car you drive is built from many meshes: only its paint and its glass change */
 export function finishOwnCar(root) { const u = root.userData, seen = new Set(); root.traverse(o => { for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m); if (!m.isMeshPhysicalMaterial) continue; finishCar(m, m.transparent ? 'glass' : 'paint'); } }); return u; }
