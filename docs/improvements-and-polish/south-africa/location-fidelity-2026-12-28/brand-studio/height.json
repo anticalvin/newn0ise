@@ -1,0 +1,14 @@
+{
+  "size": [
+    512,
+    512
+  ],
+  "seed": 203,
+  "steps": [
+    {
+      "id": "art",
+      "frames": 1,
+      "sketch": "function setup(){createCanvas(512,512); noLoop()} function draw(){randomSeed(72);background(128);strokeWeight(1);for(let i=0;i<3800;i++){stroke(random(120,136));point(random(width),random(height))}for(let j=0;j<20;j++){let x=j*24;stroke(113);line(x,8,x+3,27);line(x,482,x+3,501);stroke(142);line(x+2,8,x+5,27);line(x+2,482,x+5,501)}}"
+    }
+  ]
+}
