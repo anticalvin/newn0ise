@@ -15,9 +15,18 @@ permissions: { contents: read }
 jobs:
   detail-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4.2.2
+        with:
+          # The browser test serves only the built editor and its local UI.
+          # Avoid fetching gigabytes of unrelated world/asset archives.
+          sparse-checkout: |
+            tools
+            ui
+            assets/brand
+            assets/engine
+            src/model
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
