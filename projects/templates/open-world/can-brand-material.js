@@ -8,7 +8,7 @@ export const CAN_MODEL_ID='01-cooldrink-can-upright';
 export const PACKET_MODEL_ID='13-discarded-chip-packet';
 export const propLabelKind=id=>id===CAN_MODEL_ID?1:id===PACKET_MODEL_ID?2:0;
 export function isPacketTopTriangle(geo,a,b,c){return [a,b,c].every(i=>geo.n[i*3+1]>.7&&geo.p[i*3+1]>.017&&geo.p[i*3+1]<.026);}
-export function packetLabelUV(x,z){const u=Math.max(0,Math.min(1,(x+.058)/.116)),v=Math.max(0,Math.min(1,(z+.084448)/.168896));return [(789.5+212*u)/1024,1-(262.5+243*(1-v))/2048];}
+export function packetLabelUV(x,z){const u=Math.max(0,Math.min(1,(x+.058)/.116)),v=Math.max(0,Math.min(1,(z+.084448)/.168896));return [(789.5+212*u)/1024,1-(262.5+243*v)/2048];}
 export const CAN_LABEL_BOTTOM=.009,CAN_LABEL_TOP=.097;
 export function isCanSideTriangle(geo,a,b,c) {
   for(const i of [a,b,c]){
@@ -50,8 +50,8 @@ if(vPackLocal.w<1.5&&uCanWrapReady>.5){
   diffuseColor.rgb=textureGrad(uCanWrap,canUV,canDX,canDY).rgb;
 }else if(vPackLocal.w>1.5&&uFrontLabelsReady>.5){
   vec2 q=clamp((vPackLocal.xz+vec2(.058,.084448))/vec2(.116,.168896),0.,1.);
-  vec2 uv=vec2((789.5+212.*q.x)/1024.,1.-(262.5+243.*(1.-q.y))/2048.);
-  vec2 scale=vec2(212./(.116*1024.),243./(.168896*2048.));
+  vec2 uv=vec2((789.5+212.*q.x)/1024.,1.-(262.5+243.*q.y)/2048.);
+  vec2 scale=vec2(212./(.116*1024.),-243./(.168896*2048.));
   diffuseColor.rgb=textureGrad(uFrontLabels,uv,dx.xz*scale,dy.xz*scale).rgb;
 }`);
   };

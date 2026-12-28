@@ -12,5 +12,5 @@ function fixture(id){
 }
 const files={'/brand-qa.html':['text/html','<!doctype html><html><body style="background:#222;color:white;margin:0"><pre>running</pre><script type="module" src="/brand-qa.js"></script></body></html>'],'/browser/can.json':['application/json',fixture(CAN_MODEL_ID)],'/browser/packet.json':['application/json',fixture(PACKET_MODEL_ID)]};
 const compiled=await build({entryPoints:[new URL('./brand-gpu-harness.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',platform:'browser'});files['/brand-qa.js']=['text/javascript',compiled.outputFiles[0].contents];
-const b=await launch({width:1000,height:900,request:(q,r)=>{const f=files[q.url];if(!f)return false;r.writeHead(200,{'content-type':f[0]});r.end(f[1]);return true;}});
+const b=await launch({width:1000,height:1350,request:(q,r)=>{const f=files[q.url];if(!f)return false;r.writeHead(200,{'content-type':f[0]});r.end(f[1]);return true;}});
 try{await b.open('/brand-qa.html',"document.body.dataset.done==='1'");const text=await b.eval("document.querySelector('pre').textContent");const result=JSON.parse(text);console.log(JSON.stringify(result));fs.mkdirSync('tools/out/brand',{recursive:true});await b.shot('tools/out/brand/qa.png');assert.equal(result.pass,true,JSON.stringify(result));assert.equal(b.errors.length,0,b.errors.join('\n'));}finally{b.close();}
