@@ -74121,9 +74121,327 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "408-fynbos-stone-part01",
+      "file": "packs/408-fynbos-stone-part01.zip",
+      "source": "408-fynbos-stone-part01.zip",
+      "description": "FYNBOS & STONE \u2014 South African mountain fynbos and understory vegetation",
+      "validation": "12 unique GLBs, 721,744 decoded triangles, 614 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9735202,
+      "sha256": "0a46639672e6a9f762b32f9364d46c66832c80ae7831cbc7043dcaa214edaa75",
+      "files": 58,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/01-common-sunshine-conebush.glb",
+          "sha256": "9e4c3ed14702889b55d684b6ab5ae7836a27a10bf37f41d6004102c23348bd4e",
+          "bytes": 3898576,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-sandveld-spiderhead.glb",
+          "sha256": "56a539ecd5916dee601d143e9085a9934c644928536c29011000981c0a4130d1",
+          "bytes": 6785308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-red-pagoda.glb",
+          "sha256": "bb0a214ea926897989018ccc5954c98382fd5b897c1a97fb3c5d31cb8095e23c",
+          "bytes": 2219772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-pride-table-mountain.glb",
+          "sha256": "c104e1a0353a39f6addc398287822b41935bb5cf6451725cde3c9015c1976284",
+          "bytes": 456324,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-rose-bugle-lily.glb",
+          "sha256": "59cbb586ef31166882c3442dcc92c5c3f7d312859ff056c55c42decc2e024810",
+          "bytes": 1563220,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-blue-aris-fan.glb",
+          "sha256": "a5a02b7f586c7a6ae3a1e5015943328f84784d918a05dc59f691bc83c3686b7d",
+          "bytes": 3914000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-blood-flower-autumn.glb",
+          "sha256": "d86dfba9641fadcd90c2fa1ae298ad0bf8e16f3483f04c48d3cbc21d637f108a",
+          "bytes": 2081396,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "408-fynbos-stone-part02",
+      "file": "packs/408-fynbos-stone-part02.zip",
+      "source": "408-fynbos-stone-part02.zip",
+      "description": "FYNBOS & STONE \u2014 South African mountain fynbos and understory vegetation",
+      "validation": "12 unique GLBs, 721,744 decoded triangles, 614 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 4137675,
+      "sha256": "23ee73442c9ad7070b28c65182ac53db6089a95d9d4a9341fab44f06182cc521",
+      "files": 30,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "glb/08-purple-oxalis-floor.glb",
+          "sha256": "5a802a80a7d33d25224c0c68ad0c28fe215ab2a21b8d0a749b04daf9cf3bca01",
+          "bytes": 1409100,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-stalked-bulbine-orange.glb",
+          "sha256": "e0ddc850309c35aa4884cfc54100413c4144b015d5553008d511cc4bd01070e1",
+          "bytes": 2925064,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-crassula-bead-mat.glb",
+          "sha256": "ebd764d8155129062c009bbb880b9022b33a9a61bff37b6282ad72c24586610e",
+          "bytes": 1406344,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-haworthia-window-rosettes.glb",
+          "sha256": "a4babbdd438c1c9b248233bc0475e9bc1d7e254d2d579daa71df809029cab4d3",
+          "bytes": 542656,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-prostrate-pincushion.glb",
+          "sha256": "aa1f24084da6fc0c6d6af097a581451294d97b76af70625eeb7a303efdd2b594",
+          "bytes": 3466984,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "409-corner-carry-part01",
+      "file": "packs/409-corner-carry-part01.zip",
+      "source": "409-corner-carry-part01.zip",
+      "description": "CORNER & CARRY \u2014 detailed South African everyday street commerce props",
+      "validation": "12 unique GLBs, 168,708 decoded triangles, 322 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9738963,
+      "sha256": "486841f43877ebe1b6b1bdd795473c3003ad75d69d1c565b46a4ae5a28d94795",
+      "files": 58,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "glb/01-daily-price-a-frame.glb",
+          "sha256": "269d94e6c43c84579eec2169a1d3cb98c954f7ce6d370865c76249071eeae962",
+          "bytes": 1802036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-cast-bracket-storefront.glb",
+          "sha256": "cc439a25048ac51b35a27a80001a909d355b0c3258c8c9dd54849b65865206c4",
+          "bytes": 950636,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-nested-produce-crates.glb",
+          "sha256": "b0f6f53a4760c19549e4e874a5f599f8fc715fbc25338309500abaa5875424f0",
+          "bytes": 751212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-folding-trestle-counter.glb",
+          "sha256": "ede70149f5b4dfa0cca75c88615635bd40124088cbb38da8714ef076fd04facf",
+          "bytes": 1167460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-market-counter-scale.glb",
+          "sha256": "ae000bcb2aac964bb4b31a40fc37a4b38dfefc2577453b7d7d166c0c102285e9",
+          "bytes": 1704204,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-sealed-pantry-jar-trio.glb",
+          "sha256": "02381a668a23e9a2129089de2e44fd53b0cb4bb8b748b4700efacfa1c1c64f9c",
+          "bytes": 2517716,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-tabletop-price-cards.glb",
+          "sha256": "9f96c38e286eb2e4a0f2af6b0291c07e6b76296f75374ad010cd7265f64f5c14",
+          "bytes": 1162500,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-insulated-market-cooler.glb",
+          "sha256": "a0a31ac3d33bff0c9c0e11d93cc5f973d193a127ba66dda55725ff86db58a5be",
+          "bytes": 1314044,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "409-corner-carry-part02",
+      "file": "packs/409-corner-carry-part02.zip",
+      "source": "409-corner-carry-part02.zip",
+      "description": "CORNER & CARRY \u2014 detailed South African everyday street commerce props",
+      "validation": "12 unique GLBs, 168,708 decoded triangles, 322 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 3704427,
+      "sha256": "172660ff5dd1267b429501493e949ab8de8f23477810dfb531d4782142e0c9cc",
+      "files": 24,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "glb/09-small-display-tree.glb",
+          "sha256": "8e7b406255ec5e9a6d64aacba54798a27609a311851871a34b9c4fb98d1ffb1d",
+          "bytes": 1224132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-receipt-and-pencil-tray.glb",
+          "sha256": "42bdd335d7015a95ad59fdb51edfb761529b9cc0628dd8ea03151275b5937bce",
+          "bytes": 1169912,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-shallow-slat-market-basket.glb",
+          "sha256": "b56a01564ddd611dc8ef44bb1dde91f037d748cd44adb6c244fdcaf7f505e88f",
+          "bytes": 804392,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-folded-market-cover.glb",
+          "sha256": "a72210639b69caf08a1e0a6604016eabdcbb87fb6b189b46632cbbd2ef585c32",
+          "bytes": 972056,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "410-poort-plek-part01",
+      "file": "packs/410-poort-plek-part01.zip",
+      "source": "410-poort-plek-part01.zip",
+      "description": "POORT & PLEK \u2014 regional stone and small-town scenic roadside rest assets",
+      "validation": "14 unique GLBs, 178,656 decoded triangles, 307 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 9802124,
+      "sha256": "cee65a8f85f170ad82174d625d467da66ab70c1f90768b375da8d258de38dab7",
+      "files": 88,
+      "glbCount": 13,
+      "glbs": [
+        {
+          "member": "glb/01-poort-drywall-step.glb",
+          "sha256": "1a9ed417ad28883bbd76843ab69d4c2428764bbb1cee9dc606d172e5ce175739",
+          "bytes": 716772,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-stone-wire-basket.glb",
+          "sha256": "ad15e9d6f12cabfd08d0f08ddb99fd707abbeee6671625bb30b618d61917f989",
+          "bytes": 1327688,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-sandstone-overlook-treads.glb",
+          "sha256": "ca94ed8ac47508e1c4517e08dee9dc239889f9f59b49b6bf472930b9fec46583",
+          "bytes": 649252,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-kloof-sunbreak.glb",
+          "sha256": "eb3e09c1da61cca6172f0b82f863988bc8b8385a6c0dba074f839782df1d2e1e",
+          "bytes": 1177116,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-ledge-lamella-seat.glb",
+          "sha256": "5c20b17d407e3771af43da997c3d33936e79355d479c4e5b50291d33ff4de42f",
+          "bytes": 775444,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-sandstone-trail-board.glb",
+          "sha256": "49f3c962a16450de7d1dfe065d635e207150bf89ffd4edd9d7fd580decd271b6",
+          "bytes": 866556,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-low-poort-name-marker.glb",
+          "sha256": "7af466f29a5cdb6a826516ec3a0f2c0e03279017e8b6be1b7c47897f25dd2ded",
+          "bytes": 559084,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-rough-timber-verge-rail.glb",
+          "sha256": "18c4fd4bf11619d5d35732cab95df00fc574ce86f95d985971cd214eebcf7bf9",
+          "bytes": 491736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-tabletop-horizon-dial.glb",
+          "sha256": "e796ab067736ce05a3100e538a16014ecbe01587bc41881a0541e1e5dc165e17",
+          "bytes": 1079840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-graded-shale-stock.glb",
+          "sha256": "e73b5d1ef5ec6524790091398e84a8861d9e10128ff747f8c7a6b11e6445ab5e",
+          "bytes": 766212,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-slat-overlook-screen.glb",
+          "sha256": "a3dfd94f05d32aef52c58454c769fe74d4f6c9ab3bbc0b0213bfef08dca8ec17",
+          "bytes": 1067144,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-stone-picnic-plinth.glb",
+          "sha256": "4bf9eb0284e7c3a945ef0e5dd9c9430394ee4d54e7afa4aa2c6d62e36b2efb1a",
+          "bytes": 831724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-round-stone-rest-table.glb",
+          "sha256": "c6e75ac39bc89e4c59cf39f896e49b4db4011ed55925bb4ecdc268c35f694419",
+          "bytes": 687188,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "410-poort-plek-part02",
+      "file": "packs/410-poort-plek-part02.zip",
+      "source": "410-poort-plek-part02.zip",
+      "description": "POORT & PLEK \u2014 regional stone and small-town scenic roadside rest assets",
+      "validation": "14 unique GLBs, 178,656 decoded triangles, 307 parts; actual native renders, exact repeat export, grounded independent geometry, warnings disclosed; static art only.",
+      "provenance": "Original n0ise native art; public context source rights and model evidence in complementary packs",
+      "bytes": 774909,
+      "sha256": "9b4c63db47b218adb62ed411d728a5358b03eed33c405631839368300429ff1f",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "glb/14-picnic-notice-frame.glb",
+          "sha256": "597b125e8640961e56770dd15149041ff21c45547cc14813a0abbf9a220ff96b",
+          "bytes": 1033624,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10912,
+  "glbTotal": 10950,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
