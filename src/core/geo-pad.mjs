@@ -100,7 +100,7 @@ function route(w,pad,cur,edge,exported) {
   if(w.play?.panel){if(back)w.play.close();else focusMenu(w.play.panel==='talk'?sh?.$?.talk:w.play.modal||w.play.el,menu);return {blocked:true};}
   if(a.map?.el?.classList.contains('on')){if(back||edge(13))a.map.toggle(false);
     else {const z=Number(!!cur[7])-Number(!!cur[6]);a.map.steer?.(dt,dead(pad.lx)||dead(pad.rx),dead(pad.ly)||dead(pad.ry),z);
-      if(use)a.map.card?.querySelector('[data-z=route]')?.click(); else if(confirm&&!a.map.el.contains(document.activeElement?.closest?.('button')||null))a.map.pick?.({clientX:innerWidth/2,clientY:innerHeight/2}); else if(!edge(13))focusMenu(a.map.el,edge);}
+      if(use)a.map.card?.querySelector('[data-z=route],[data-z=clear]')?.click(); else if(confirm&&!a.map.el.contains(document.activeElement?.closest?.('button')||null))(a.map.pickCenter?a.map.pickCenter():a.map.pick?.({clientX:innerWidth/2,clientY:innerHeight/2})); else if(!edge(13))focusMenu(a.map.el,edge);}
     return {blocked:true};}
   if(a.phone?.open){if(back)a.phone.toggle?.(); else focusMenu(a.phone.el,menu);return {blocked:true};}
   if(w.ko?.down){if(use||confirm||secondary)w.ko.wake();return {blocked:true};}

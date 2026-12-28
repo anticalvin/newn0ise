@@ -10,7 +10,7 @@ import { Cases } from './cases.js';
 import { Night } from './night.js';
 import { Gyms } from './gym.js';
 import { Garages } from './garage.js';
-import { Guide } from './guide.js';
+import { Guide, roadGround } from './guide.js';
 import { HOMES } from './homeplan.js';
 import { SAFE } from './map.js';
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ import { Rides } from './rides.js';
 import { HUBS, STORY, SIDE, TOWNS, WORD, tick, nextStory, sideFor, sidesFrom, fair, till, RESTOCK, VAN_CASH } from './quests.js';
 import { carriageWidth } from './roads.js';
 import { Daily } from './daily.js';
-import { nextTurn, far } from './router.js';
+import { nextTurn, far, roadEnd } from './router.js';
 import { GIVES, placeJob } from './daily-rules.js';
 import { palette } from './rig.js';
 import { boxPush } from './solid.js';
@@ -91,7 +91,7 @@ export class Life {
   clear() { this.w.folk?.clear(); this.work.clearAll(); this.incidents.clear(); this.nemesis.on = null; this.happens.clear(); this.dens.clear(); this.hideouts.clear(); this.guards.clear(); this.gyms.stop(true); this.gyms.drop(); for (const p of this.people.values()) this.unpeople(p); this.people.clear(); for (const f of this.foes) this.w.a.combat.remove(f.ac); this.foes.length = 0; this.turf?.clear(); this.finds?.clear(); this.stalls.clear(); this.w.hospitals?.clear(); this.fauna.clear(); this.van = null; this.vanT = 6; this.target = null; this.route = null; this.arrows.clear(); }
   setFrame() { this.clear(); const q = this.quest; if (q) { q.s.at = null; q.s.parked = q.s.spawned = false; q.points.forEach(p => { if (p) Object.assign(p, this.w.frame.toLocal(p.lat, p.lon), { snapped: false }); }); } }
   hub() { return HUBS[this.w.regionKey] || null; }
-  boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...this.bank.boxes(x, z), ...(this.w.clutter?.boxes(x, z) || []), ...(this.w.stage?.boxes(x, z) || []), ...(this.turf?.haunts.boxes(x, z) || []), ...(this.w.police?.boxes(x, z) || []), ...(this.w.ko?.rescue.boxes(x, z) || []), ...(this.w.hospitals?.boxes(x, z) || []), ...(this.finds?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.homes?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
+  boxes(x, z) { const l = this.stalls.boxes(x, z), t = this.w.tileAt(x, z); l.push(...this.bank.boxes(x, z), ...(this.w.flora?.rockBoxes?.(this.w, x, z) || []), ...(this.w.clutter?.boxes(x, z) || []), ...(this.w.stage?.boxes(x, z) || []), ...(this.turf?.haunts.boxes(x, z) || []), ...(this.w.police?.boxes(x, z) || []), ...(this.w.ko?.rescue.boxes(x, z) || []), ...(this.w.hospitals?.boxes(x, z) || []), ...(this.finds?.boxes(x, z) || []), ...(this.w.streetlife?.boxes(x, z) || []), ...(this.w.homes?.boxes(x, z) || []), ...(this.w.venues?.moor.boxes(x, z) || [])); if (t?.pumps) for (const p of t.pumps) if (Math.abs(p.x - x) < 14 && Math.abs(p.z - z) < 14) l.push(...p.solids); return l; }
   /* cars that stand still or crawl: traffic at a robot, a taxi with its doors open, the one you left. What comes at speed is no wall, it knocks you over (sim.trafficHits) */
   cars(x, z) {
     const w = this.w, out = [], C = w.sim.cells, i0 = Math.floor(x / 14), j0 = Math.floor(z / 14), put = (o, long, y) => { const hy = .72, b = o.solid ||= { c: [0, 0, 0], h: [.88, hy, 2.1], q: [0, 0, 0, 1], of: ['car'], car: true }; b.c[0] = o.x; b.c[1] = y + hy; b.c[2] = o.z; b.h[2] = long / 2 - .08; b.q[1] = Math.sin(o.yaw / 2); b.q[3] = Math.cos(o.yaw / 2); out.push(b); };
@@ -244,18 +244,20 @@ export class Life {
   /* the line from you to the objective along real streets, refreshed every few seconds */
   /* a destination you picked on the map: { lat, lon, n } or null. Finds the way on real roads; resolves with { ...place, r } (r is null when no road goes there). */
   async setNav(p) {
-    const w = this.w, id = this.navId = (this.navId || 0) + 1; if (!p) { this.nav = null; return null; } const m = w.a.map; await m.load(); const me = w.latLon(); let r = null; try { r = await m.router.route(me, p, { alive: () => id === this.navId }); } catch (e) { console.warn('route', e.message); } if (id !== this.navId) return this.nav; this.navT = 0; this.navI = 0; return this.nav = { ...p, r, frame: null };
+    const w = this.w, id = this.navId = (this.navId || 0) + 1; if (!p) { this.nav = this.navLine = null; return null; } const m = w.a.map; await m.load(); const me = w.latLon(); let r = null; try { r = await m.router.route(me, p, { alive: () => id === this.navId }); } catch (e) { console.warn('route', e.message); } if (id !== this.navId) return this.nav; this.navT = 0; this.navI = 0; return this.nav = { ...p, r, end: roadEnd(r,p), frame: null };
   }
   /* where you are on that route: trims what is behind you, finds a new way when you leave it, and ends it when you arrive */
   stepNav(dt) {
-    const N = this.nav, w = this.w; this.turn = this.nextUp = null; if (!N) return; const me = w.driving ? w.car : w.walker; if (N.frame !== w.frame) { N.frame = w.frame; Object.assign(N, w.frame.toLocal(N.lat, N.lon)); N.xz = N.r?.points.map(([lon, lat]) => w.frame.toLocal(lat, lon)); this.navI = 0; }
-    const d = Math.hypot(N.x - me.x, N.z - me.z); if (d < 28) { w.say('You are there · ' + (N.n || 'destination'), 3600); w.a.hap?.(); this.nav = null; this.navId++; return; } if (!N.xz) { this.navLine = [{ x: me.x, z: me.z }, N]; return; }
+    const N = this.nav, w = this.w; this.turn = this.nextUp = null; this.navLine = null; if (!N) return; const me = w.driving ? w.car : w.walker; if (N.frame !== w.frame) { N.frame = w.frame; Object.assign(N, w.frame.toLocal(N.lat, N.lon)); N.xz = N.r?.points.map(([lon, lat]) => w.frame.toLocal(lat, lon)); N.roadPin = N.xz?.at(-1); N.end ||= roadEnd(N.r,N); this.navI = 0; }
+    const d = Math.hypot(N.x - me.x, N.z - me.z); if (d < 28 && (!w.driving || (N.end && N.end.offset < 28))) { w.say('You are there · ' + (N.n || 'destination'), 3600); w.a.hap?.(); this.nav = null; this.navId++; return; } if (!N.xz?.length) { this.nextUp = { turn:'Approach', far:'No road route', name:'Pin kept · find your own approach' }; this.turn='No mapped road route'; return; }
+    const remaining = Math.hypot(N.roadPin.x-me.x,N.roadPin.z-me.z);
+    if ((remaining < 18 && N.end?.offset >= 28) || N.xz.length < 2) { this.nextUp = { turn:'Approach', far:'Road end', name:far(d)+' to pin · find a walking approach' }; this.turn='Road end · '+far(d)+' to pin'; return; }
     let best = 1e9, bi = this.navI; const P = N.xz, from = Math.max(0, this.navI - 3), to = this.navT > 0 ? Math.min(P.length - 1, this.navI + 60) : P.length - 1; this.navT = (this.navT || 0) - dt; if (this.navT <= 0) this.navT = 2.5; let bp = null; for (let i = from; i < to; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((me.x - a.x) * dx + (me.z - a.z) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(me.x - a.x - dx * u, me.z - a.z - dz * u); if (q < best) { best = q; bi = i; bp = { x: a.x + dx * u, z: a.z + dz * u }; } } this.navI = bi;
     if (best > 140 && to === P.length - 1 && !this.rerouting) { this.rerouting = true; this.setNav({ lat: N.lat, lon: N.lon, n: N.n }).finally(() => { setTimeout(() => { this.rerouting = false; }, 5000); }); }
-    this.navLine = [{ x: me.x, z: me.z }, ...(bp ? [bp] : []), ...P.slice(bi + 1, bi + 260)]; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); this.nextUp = { turn: t.turn, far: far(into), name: t.turn === 'Arrive' ? N.n || 'your pin' : t.name }; this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + (N.n || 'your pin') : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' along ' : ' into ') + t.name;
+    this.navLine = bp && best <= 140 ? [bp, ...P.slice(bi + 1, bi + 260)] : null; const t = nextTurn(N.r, bi), into = Math.max(0, t.d - (bp ? Math.hypot(bp.x - P[bi].x, bp.z - P[bi].z) : 0)); const arriving = N.end?.offset >= 28 ? 'road end · '+far(N.end.offset)+' from pin' : N.n || 'your pin'; this.nextUp = { turn: t.turn, far: far(into), name: t.turn === 'Arrive' ? arriving : t.name }; this.turn = t.turn === 'Arrive' ? far(into) + ' to ' + arriving : far(into) + ' · ' + t.turn + (t.turn === 'Straight on' ? ' along ' : ' into ') + t.name;
   }
   guide(dt) {
-    const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.step.need && this.astray() ? Q.cargo : Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 24000, walk: !w.driving }); this.route = r && r.length > 1 ? r : [{ x: me.x, z: me.z }, { x: p.x, z: p.z }]; }
+    const Q = this.quest, w = this.w; this.stepNav(dt); if (!Q?.s.at) { this.route = this.nav ? this.navLine : null; return; } this.routeT -= dt; const p = Q.step.need && this.astray() ? Q.cargo : Q.s.at, me = w.driving ? w.car : w.walker; if (this.routeT <= 0) { this.routeT = 3.5; const d = Math.hypot(p.x - me.x, p.z - me.z); const r = w.region && d > 40 && w.graph.route({ x: me.x, z: me.z }, p, { maxNodes: 24000, walk: !w.driving }); this.route = r && r.length > 1 ? r : null; }
   }
 
   // ---------- what E does here ----------
@@ -283,7 +285,7 @@ export class Life {
     if ((this.slow = (this.slow || 0) - dt) < 0) { this.slow = 0.5; this.stalls.update(f.x, f.z); this.bank.update(); this.plan(); this.arrive(); w.indoors.deeds.plan(); } this.daily.update(dt); this.gyms.update(dt); this.incidents.update(dt); this.nemesis.update(dt); this.squads.update(dt); this.longway.update(dt); this.happens.update(dt); this.garages.update(dt); this.fauna.update(dt); this.stepFoes(dt); this.turf.update(dt); this.dens.update(dt); this.hideouts.update(dt); this.mood.update(dt); this.guards.update(dt); this.finds.update(dt); this.stepVan(dt); this.haul.update(dt); this.work.update(dt); this.cases.update(dt); this.night.update(dt); this.stepQuest(dt); this.guide(dt); this.aim();
     if (this.target?.kind === 'loot' && this.holding) { this.lootT = (this.lootT || 0) + dt; if (this.lootT > 2.4) { this.lootT = 0; this.loot(); } } else this.lootT = 0;
     for (const o of this.people.values()) if (o.dot) { const a = o.ac.pos; o.dot.position.set(a.x, a.y + 2.15 + Math.sin(this.t * 2) * 0.03, a.z); o.dot.visible = !!this.offer(o) && o.ac.state !== 'dead'; if (o.ac.state === 'free' && !o.ac.fall) { o.ac.yaw = o.yaw; o.ac.intent.mx = o.ac.intent.mz = 0; } }
-    this.arrows.update(dt, this.route, w.dark || 0); const pin = this.quest?.s.at ? null : this.nav?.x !== undefined && Math.hypot(this.nav.x - f.x, this.nav.z - f.z) < 1500 ? this.nav : null, at = this.quest?.s.at || pin, b = this.beacon; b.visible = !!at; if (at) { this.beam.material.uniforms.k.value = Math.max(0, Math.min(1, (Math.hypot(at.x - f.x, at.z - f.z) - 9) / 30));   /* a light to steer by from afar, gone when you are there */ const k = pin ? 4 : Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, w.groundAt(at.x, at.z) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
+    this.arrows.update(dt, this.route, w.dark || 0); const end = this.nav?.roadPin, pin = this.quest?.s.at || !end || Math.hypot(end.x - f.x,end.z - f.z) >= 1500 ? null : roadGround(w,end.x,end.z,undefined,1.2,f.y), at = this.quest?.s.at || pin, b = this.beacon; b.visible = !!at; if (at) { this.beam.material.uniforms.k.value = Math.max(0, Math.min(1, (Math.hypot(at.x - f.x, at.z - f.z) - 9) / 30));   /* a light to steer by from afar, gone when you are there */ const k = pin ? 1 : Math.min(9, this.quest.step.r || 5), pulse = 1 + 0.05 * Math.sin(this.t * 3); b.position.set(at.x - w.origin.x, (pin?.h ?? w.groundAt(at.x, at.z)) + 0.18, at.z - w.origin.z); this.ring.scale.setScalar(k * pulse); }
   }
   /* what the minimap adds: spaza shops as dots, jewellers as diamonds, people with work as three dots, the cash van and anyone after you */
   marks(c, scale) {

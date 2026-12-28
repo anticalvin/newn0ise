@@ -28,7 +28,7 @@ export const HTML = `<div class="za-card2 za-ride" hidden role="status"><b></b><
 /* what the card says about a vehicle. own: yours, hired, or somebody else's */
 export function rideCard({ name, own, fuel, hp }) { return { title: name, line: own, fuel: fuel == null ? null : Math.round(fuel * 100), body: hp == null ? null : Math.round(hp) }; }
 /* 'x · Left into Bree Street' as the parts of a turn card; both words and the distance come from the route itself */
-export function turnCard(t) { return t && { far: t.far, kind: t.turn, icon: ICON[t.turn] ? t.turn : 'Straight on', text: t.turn === 'Arrive' ? 'to ' + t.name : (t.turn === 'Straight on' ? 'Straight on' : 'Turn ' + t.turn.toLowerCase()) + (t.name ? ', ' + t.name : '') }; }
+export function turnCard(t) { return t && { far: t.far, kind: t.turn, icon: ICON[t.turn] ? t.turn : 'Straight on', text: t.turn === 'Approach' ? t.name : t.turn === 'Arrive' ? 'to ' + t.name : (t.turn === 'Straight on' ? 'Straight on' : 'Turn ' + t.turn.toLowerCase()) + (t.name ? ', ' + t.name : '') }; }
 
 /* What somebody indoors, or asleep behind the yard wall, makes of you. speed m/s, stir 0..1 how sure the nearest of them is. Returns { loud 0..1, word, stir } */
 export function hush(speed, duck, stir = 0, look = false) { const v = duck ? Math.min(speed, 1.1) : speed, loud = v < .3 ? 0 : v < 1.2 ? .18 : v < 2.6 ? .5 : 1; return { loud, stir: stir > .45, word: look ? 'Searching' : stir > .45 ? 'Heard' : loud < .1 ? 'Silent' : loud < .6 ? 'Quiet' : 'Loud' }; }

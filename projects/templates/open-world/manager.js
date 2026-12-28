@@ -289,6 +289,14 @@ export class GeoWorld {
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
     const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best) return r; } return best;
   }
+  // Outdoor pedestrian support only: use actual shallow authored pavement top triangles,
+  // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
+  walkGroundAt(x, z, last) {
+    const h=this.groundAt(x,z,last),raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
+    const t=this.tileAt(x,z); if(!t?.roadMeshes?.length)return h;
+    if(t.walkFloorSource!==t.roadMeshes){t.walkFloorSource=t.roadMeshes;t.walkFloors=t.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}
+    return Math.max(h,...t.walkFloors.map(f=>f.at(x-t.ox,z-t.oz,raw,h)));
+  }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
