@@ -1,0 +1,4661 @@
+{
+  "scope": "Exact source takeApart + actual bodyHide index removal on real packed source asset arrays, no render or runtime edit",
+  "sourceBlobs": {
+    "src/separates.js": "1e01324f5c72ac1eff59766d37636e7eee971cb0",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85"
+  },
+  "assetBlobs": {
+    "human.json": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "human.bin": "c68deb961132cb4aefaf6d63aa2cafee730cba4e",
+    "library.json": "2ff2546c79d7896ca303b30a98710a2b4aec401a",
+    "a/toigo_male_suit_3.json": "b17e6ee2ece831676ed1acf272ee9aa888ae0728",
+    "a/toigo_male_suit_3.bin": "94660af5a9b28540e494051b2941abefa0cee95c",
+    "a/toigo_male_double-breasted_suit.json": "3b358b08a9bc3a5636b6a2048339fafe5ceafb17",
+    "a/toigo_male_double-breasted_suit.bin": "bb8fcd2e39b0b0df4e657638e91e2a016118ddec",
+    "a/toigo_male_suit_tie_and_jacket.json": "1738f60f92416e88dbc06fc6ed48ab4eca880d05",
+    "a/toigo_male_suit_tie_and_jacket.bin": "c4a51da25432e79d99e90b1be89936fc739256a9",
+    "a/toigo_suit_with_dinner_jacket.json": "098d913a192ff1b73894431328a9974b41624711",
+    "a/toigo_suit_with_dinner_jacket.bin": "480bd13052f655186d75be59dcdeedfc963011ce",
+    "a/toigo_suit_with_jacket_and_bowtie.json": "75d00b303a5f2469c3bec52a299d3a0e3c92d2e4",
+    "a/toigo_suit_with_jacket_and_bowtie.bin": "e61bee4df56c8c5c429e73234545a55d8b77eea6",
+    "a/male_elegantsuit01.json": "8514d9923e7851f5d5c283c286308aa849d14c5c",
+    "a/male_elegantsuit01.bin": "29f592292d17250fa6cc3a2e87407558df6b2dbe",
+    "a/mindfront_m_suit_01.json": "cfdbafd6e3322f99a719c5a498817040a29c3164",
+    "a/mindfront_m_suit_01.bin": "3d6f33ad73f4e2620323738a86ce00d6eb8b58c0",
+    "a/toigo_female_double-breasted_suit.json": "ee999dd1e2dd3eb77dc93b0ea2a4d4e5b1aad353",
+    "a/toigo_female_double-breasted_suit.bin": "861d1ac16fcf5d9facb4f27b46bdf8da25ebb83c",
+    "a/toigo_female_suit.json": "3c2d074c77f1f1da1a11a0c34fef3f735a4210ad",
+    "a/toigo_female_suit.bin": "6f254923405daf32119e49ef5645411eb04562bd",
+    "a/male_casualsuit05.json": "03d4f153266471dfa914e9a1d34fdbdc2dbe33e9",
+    "a/male_casualsuit05.bin": "5a8694a13f9303e1098d3309f179ff380bbf4fad",
+    "a/male_casualsuit06.json": "6b4109b44fe63a203b527743caeb0e18a94d6944",
+    "a/male_casualsuit06.bin": "7fa37cfc53ede6569e703f4193cd74876e93d2c9",
+    "a/female_casualsuit01.json": "0e5042d15511dc75dec9311d8795e3a04aa8ec92",
+    "a/female_casualsuit01.bin": "19da694790aa644c1753682a0f6d1a491b9d7e2f",
+    "a/male_casualsuit02.json": "a68efbe9b53ee2cfe668e16ea5c6672cc80b291b",
+    "a/male_casualsuit02.bin": "ae4ddb3c031c58131d03bb7bba8433e8139c4ffc",
+    "a/male_casualsuit03.json": "de6786d3b327a366f1fdf0c362bfe92b97e14f06",
+    "a/male_casualsuit03.bin": "548494444cc4c7f8b294e4d27b73a383000944a1",
+    "a/female_elegantsuit01.json": "78180f5fbe2bf0b03acaa8384b45643984e656a5",
+    "a/female_elegantsuit01.bin": "f49fcdf01c57e484ce9da20f840012a5382b9eeb"
+  },
+  "summary": {
+    "sourceOutfits": 15,
+    "aliases": 27,
+    "pairCount": 12,
+    "matchingPairMaskDeltas": [
+      {
+        "source": "female_casualsuit01",
+        "aliases": [
+          "cut_tee_fitted",
+          "cut_jeans_slim"
+        ],
+        "triangles": 748,
+        "rawMaskGap": 97,
+        "maxTuckMM": 6.6
+      },
+      {
+        "source": "male_casualsuit03",
+        "aliases": [
+          "cut_shirt_stripe",
+          "cut_jeans_faded"
+        ],
+        "triangles": 762,
+        "rawMaskGap": 100,
+        "maxTuckMM": 6.6
+      },
+      {
+        "source": "female_elegantsuit01",
+        "aliases": [
+          "cut_blouse_stripe",
+          "cut_skirt_olive"
+        ],
+        "triangles": 740,
+        "rawMaskGap": 92,
+        "maxTuckMM": 6.6
+      }
+    ],
+    "bottomArmDeletion": []
+  },
+  "rows": [
+    {
+      "id": "toigo_male_suit_3",
+      "triangles": 16250,
+      "components": [
+        {
+          "id": 6040,
+          "nv": 4256,
+          "triangles": 8242,
+          "owner": "top",
+          "bindY": [
+            -0.992,
+            5.97
+          ],
+          "bounds": [
+            [
+              -4.568,
+              -0.98,
+              -1.33
+            ],
+            [
+              4.614,
+              5.966,
+              2.074
+            ]
+          ]
+        },
+        {
+          "id": 6286,
+          "nv": 2053,
+          "triangles": 4016,
+          "owner": "bottom",
+          "bindY": [
+            -7.504,
+            1.23
+          ],
+          "bounds": [
+            [
+              -2.769,
+              -7.475,
+              -1.149
+            ],
+            [
+              2.769,
+              1.245,
+              1.437
+            ]
+          ]
+        },
+        {
+          "id": 1541,
+          "nv": 766,
+          "triangles": 1392,
+          "owner": "top",
+          "bindY": [
+            3.036,
+            6.152
+          ],
+          "bounds": [
+            [
+              -0.79,
+              3.033,
+              -0.398
+            ],
+            [
+              0.795,
+              6.147,
+              1.936
+            ]
+          ]
+        },
+        {
+          "id": 683,
+          "nv": 675,
+          "triangles": 1232,
+          "owner": "top",
+          "bindY": [
+            3.679,
+            5.847
+          ],
+          "bounds": [
+            [
+              -0.218,
+              3.703,
+              0.68
+            ],
+            [
+              0.17,
+              5.856,
+              1.956
+            ]
+          ]
+        },
+        {
+          "id": 8368,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.188,
+            2.812
+          ],
+          "bounds": [
+            [
+              3.766,
+              2.103,
+              1.162
+            ],
+            [
+              4.522,
+              2.822,
+              1.948
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 3.429
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 254.467
+          }
+        },
+        {
+          "id": 8416,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.108,
+            2.771
+          ],
+          "bounds": [
+            [
+              -4.547,
+              2.068,
+              1.246
+            ],
+            [
+              -3.753,
+              2.795,
+              2.111
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 3.484
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 255.826
+          }
+        },
+        {
+          "id": 5,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.499,
+            2.606
+          ],
+          "bounds": [
+            [
+              4.426,
+              2.455,
+              1.281
+            ],
+            [
+              4.522,
+              2.587,
+              1.411
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 10.189
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 310.226
+          }
+        },
+        {
+          "id": 70,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.413,
+            2.52
+          ],
+          "bounds": [
+            [
+              4.508,
+              2.365,
+              1.401
+            ],
+            [
+              4.604,
+              2.497,
+              1.531
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 0.834
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 316.666
+          }
+        },
+        {
+          "id": 135,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.585,
+            2.692
+          ],
+          "bounds": [
+            [
+              4.344,
+              2.545,
+              1.161
+            ],
+            [
+              4.44,
+              2.677,
+              1.291
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 0.521
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 304.611
+          }
+        },
+        {
+          "id": 200,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.468,
+            2.575
+          ],
+          "bounds": [
+            [
+              -4.466,
+              2.448,
+              1.343
+            ],
+            [
+              -4.374,
+              2.58,
+              1.474
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 3.747
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 307.024
+          }
+        },
+        {
+          "id": 265,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.378,
+            2.486
+          ],
+          "bounds": [
+            [
+              -4.542,
+              2.357,
+              1.467
+            ],
+            [
+              -4.449,
+              2.488,
+              1.598
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 0.509
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 313.155
+          }
+        },
+        {
+          "id": 330,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.557,
+            2.665
+          ],
+          "bounds": [
+            [
+              -4.391,
+              2.539,
+              1.219
+            ],
+            [
+              -4.298,
+              2.671,
+              1.35
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 1.105
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 301.662
+          }
+        },
+        {
+          "id": 5846,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.877,
+            3.092
+          ],
+          "bounds": [
+            [
+              -0.162,
+              2.873,
+              1.939
+            ],
+            [
+              0.013,
+              3.089,
+              1.998
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 2.541
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 213.16
+          }
+        },
+        {
+          "id": 5911,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.126,
+            2.324
+          ],
+          "bounds": [
+            [
+              -0.158,
+              2.1,
+              1.902
+            ],
+            [
+              0.012,
+              2.298,
+              1.974
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 2.108
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 139.34
+          }
+        },
+        {
+          "id": 5976,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            1.356,
+            1.577
+          ],
+          "bounds": [
+            [
+              -0.184,
+              1.377,
+              1.727
+            ],
+            [
+              0.014,
+              1.596,
+              1.818
+            ]
+          ],
+          "nearestTop": {
+            "component": 6040,
+            "mm": 0.582
+          },
+          "nearestBottom": {
+            "component": 6286,
+            "mm": 65.491
+          }
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3848,
+        "removed": {
+          "triangles": 6842,
+          "armTriangles": 1600,
+          "forearmHandTriangles": 556,
+          "lowerLegFootTriangles": 500,
+          "armLeft": 780,
+          "armRight": 820
+        },
+        "armUniqueVertices": 848,
+        "forearmUniqueVertices": 320,
+        "forearmBones": {
+          "lowerarm01.R": 136,
+          "lowerarm02.R": 34,
+          "lowerarm01.L": 133,
+          "lowerarm02.L": 17
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1733",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_navy",
+          "slot": "top",
+          "triangles": 12234,
+          "components": 14,
+          "coverage": {
+            "inputMask": 2612,
+            "removed": {
+              "triangles": 4331,
+              "armTriangles": 1600,
+              "forearmHandTriangles": 556,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 780,
+              "armRight": 820
+            },
+            "armUniqueVertices": 848,
+            "forearmUniqueVertices": 320,
+            "forearmBones": {
+              "lowerarm01.R": 136,
+              "lowerarm02.R": 34,
+              "lowerarm01.L": 133,
+              "lowerarm02.L": 17
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_navy",
+          "slot": "bottom",
+          "triangles": 4016,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1322,
+            "removed": {
+              "triangles": 2054,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 500,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 16250,
+        "wholeTriangles": 16250,
+        "wholeRawMask": 3848,
+        "pairedRawMask": 3848,
+        "wholeRemovedTriangles": 6842,
+        "pairedRemovedTriangles": 6842,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_male_double-breasted_suit",
+      "triangles": 10062,
+      "components": [
+        {
+          "id": 18,
+          "nv": 1717,
+          "triangles": 3344,
+          "owner": "bottom",
+          "bindY": [
+            -7.484,
+            1.582
+          ],
+          "bounds": [
+            [
+              -2.751,
+              -7.428,
+              -1.112
+            ],
+            [
+              2.751,
+              1.578,
+              1.446
+            ]
+          ]
+        },
+        {
+          "id": 3714,
+          "nv": 1694,
+          "triangles": 3202,
+          "owner": "top",
+          "bindY": [
+            -0.262,
+            5.943
+          ],
+          "bounds": [
+            [
+              -4.442,
+              -0.316,
+              -1.309
+            ],
+            [
+              4.443,
+              5.93,
+              2.016
+            ]
+          ]
+        },
+        {
+          "id": 4907,
+          "nv": 530,
+          "triangles": 948,
+          "owner": "top",
+          "bindY": [
+            5.207,
+            5.966
+          ],
+          "bounds": [
+            [
+              -0.843,
+              5.246,
+              -0.341
+            ],
+            [
+              0.772,
+              5.963,
+              1.096
+            ]
+          ]
+        },
+        {
+          "id": 4354,
+          "nv": 480,
+          "triangles": 872,
+          "owner": "top",
+          "bindY": [
+            4.489,
+            5.657
+          ],
+          "bounds": [
+            [
+              -0.291,
+              4.472,
+              0.703
+            ],
+            [
+              0.135,
+              5.659,
+              1.428
+            ]
+          ]
+        },
+        {
+          "id": 4607,
+          "nv": 130,
+          "triangles": 208,
+          "owner": "top",
+          "bindY": [
+            4.71,
+            5.666
+          ],
+          "bounds": [
+            [
+              -0.901,
+              4.723,
+              0.332
+            ],
+            [
+              0.909,
+              5.66,
+              1.233
+            ]
+          ]
+        },
+        {
+          "id": 5212,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.275,
+            2.728
+          ],
+          "bounds": [
+            [
+              3.86,
+              2.314,
+              1.363
+            ],
+            [
+              4.466,
+              2.725,
+              1.816
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 2.506
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 257.199
+          }
+        },
+        {
+          "id": 5308,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.287,
+            2.748
+          ],
+          "bounds": [
+            [
+              -4.431,
+              2.33,
+              1.355
+            ],
+            [
+              -3.818,
+              2.745,
+              1.822
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 3.217
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 253.527
+          }
+        },
+        {
+          "id": 1722,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.624,
+            2.764
+          ],
+          "bounds": [
+            [
+              4.186,
+              2.623,
+              1.147
+            ],
+            [
+              4.285,
+              2.763,
+              1.254
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 9.368
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 286.02
+          }
+        },
+        {
+          "id": 1787,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.539,
+            2.679
+          ],
+          "bounds": [
+            [
+              4.262,
+              2.539,
+              1.259
+            ],
+            [
+              4.361,
+              2.679,
+              1.366
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 0.675
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 291.48
+          }
+        },
+        {
+          "id": 1852,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.709,
+            2.849
+          ],
+          "bounds": [
+            [
+              4.11,
+              2.708,
+              1.034
+            ],
+            [
+              4.208,
+              2.847,
+              1.141
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.757
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 281.271
+          }
+        },
+        {
+          "id": 1917,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.624,
+            2.764
+          ],
+          "bounds": [
+            [
+              -4.285,
+              2.623,
+              1.147
+            ],
+            [
+              -4.186,
+              2.763,
+              1.254
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 9.115
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 283.927
+          }
+        },
+        {
+          "id": 1982,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.539,
+            2.679
+          ],
+          "bounds": [
+            [
+              -4.361,
+              2.539,
+              1.259
+            ],
+            [
+              -4.262,
+              2.679,
+              1.366
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 0.59
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 289.694
+          }
+        },
+        {
+          "id": 2047,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.709,
+            2.849
+          ],
+          "bounds": [
+            [
+              -4.208,
+              2.708,
+              1.034
+            ],
+            [
+              -4.11,
+              2.847,
+              1.141
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.389
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 278.951
+          }
+        },
+        {
+          "id": 2112,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            1.438,
+            1.659
+          ],
+          "bounds": [
+            [
+              -0.64,
+              1.44,
+              1.469
+            ],
+            [
+              -0.374,
+              1.66,
+              1.576
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 5.07
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 23.841
+          }
+        },
+        {
+          "id": 2177,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            1.456,
+            1.662
+          ],
+          "bounds": [
+            [
+              0.233,
+              1.463,
+              1.509
+            ],
+            [
+              0.496,
+              1.667,
+              1.633
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.024
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 28.642
+          }
+        },
+        {
+          "id": 2242,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.606,
+            2.832
+          ],
+          "bounds": [
+            [
+              0.216,
+              2.602,
+              1.698
+            ],
+            [
+              0.434,
+              2.828,
+              1.839
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 7.754
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 143.154
+          }
+        },
+        {
+          "id": 2307,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.605,
+            2.833
+          ],
+          "bounds": [
+            [
+              -0.577,
+              2.599,
+              1.583
+            ],
+            [
+              -0.36,
+              2.83,
+              1.724
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.329
+          },
+          "nearestBottom": {
+            "component": 18,
+            "mm": 138.817
+          }
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3596,
+        "removed": {
+          "triangles": 6316,
+          "armTriangles": 1400,
+          "forearmHandTriangles": 356,
+          "lowerLegFootTriangles": 380,
+          "armLeft": 700,
+          "armRight": 700
+        },
+        "armUniqueVertices": 748,
+        "forearmUniqueVertices": 220,
+        "forearmBones": {
+          "lowerarm01.R": 110,
+          "lowerarm01.L": 110
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1740",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_pinstripe",
+          "slot": "top",
+          "triangles": 6718,
+          "components": 16,
+          "coverage": {
+            "inputMask": 2374,
+            "removed": {
+              "triangles": 3829,
+              "armTriangles": 1400,
+              "forearmHandTriangles": 356,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 700,
+              "armRight": 700
+            },
+            "armUniqueVertices": 748,
+            "forearmUniqueVertices": 220,
+            "forearmBones": {
+              "lowerarm01.R": 110,
+              "lowerarm01.L": 110
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_pinstripe",
+          "slot": "bottom",
+          "triangles": 3344,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1310,
+            "removed": {
+              "triangles": 2024,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 380,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 10062,
+        "wholeTriangles": 10062,
+        "wholeRawMask": 3596,
+        "pairedRawMask": 3596,
+        "wholeRemovedTriangles": 6316,
+        "pairedRemovedTriangles": 6316,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_male_suit_tie_and_jacket",
+      "triangles": 19202,
+      "components": [
+        {
+          "id": 4680,
+          "nv": 6425,
+          "triangles": 12534,
+          "owner": "top",
+          "bindY": [
+            -0.883,
+            5.958
+          ],
+          "bounds": [
+            [
+              -4.61,
+              -0.879,
+              -1.505
+            ],
+            [
+              4.61,
+              6.012,
+              2.033
+            ]
+          ]
+        },
+        {
+          "id": 763,
+          "nv": 1129,
+          "triangles": 2188,
+          "owner": "bottom",
+          "bindY": [
+            -7.492,
+            2.108
+          ],
+          "bounds": [
+            [
+              -2.745,
+              -7.476,
+              -1.219
+            ],
+            [
+              2.753,
+              2.109,
+              1.632
+            ]
+          ]
+        },
+        {
+          "id": 2183,
+          "nv": 731,
+          "triangles": 1356,
+          "owner": "top",
+          "bindY": [
+            2.855,
+            5.426
+          ],
+          "bounds": [
+            [
+              -0.22,
+              2.85,
+              0.96
+            ],
+            [
+              0.22,
+              5.489,
+              1.811
+            ]
+          ]
+        },
+        {
+          "id": 2762,
+          "nv": 691,
+          "triangles": 1256,
+          "owner": "top",
+          "bindY": [
+            3.034,
+            6.148
+          ],
+          "bounds": [
+            [
+              -0.85,
+              3.033,
+              -0.372
+            ],
+            [
+              0.852,
+              6.139,
+              1.74
+            ]
+          ]
+        },
+        {
+          "id": 1972,
+          "nv": 426,
+          "triangles": 764,
+          "owner": "top",
+          "bindY": [
+            5.351,
+            5.821
+          ],
+          "bounds": [
+            [
+              -0.191,
+              5.432,
+              0.662
+            ],
+            [
+              0.187,
+              5.826,
+              1.076
+            ]
+          ]
+        },
+        {
+          "id": 3045,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.01,
+            1.237
+          ],
+          "bounds": [
+            [
+              -0.195,
+              1.005,
+              1.661
+            ],
+            [
+              -0.019,
+              1.223,
+              1.723
+            ]
+          ]
+        },
+        {
+          "id": 3114,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.793,
+            1.969
+          ],
+          "bounds": [
+            [
+              -0.176,
+              1.805,
+              1.765
+            ],
+            [
+              -0.016,
+              1.98,
+              1.862
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3552,
+        "removed": {
+          "triangles": 6256,
+          "armTriangles": 1400,
+          "forearmHandTriangles": 356,
+          "lowerLegFootTriangles": 260,
+          "armLeft": 700,
+          "armRight": 700
+        },
+        "armUniqueVertices": 748,
+        "forearmUniqueVertices": 220,
+        "forearmBones": {
+          "lowerarm01.R": 110,
+          "lowerarm01.L": 110
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1265",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_charcoal",
+          "slot": "top",
+          "triangles": 17014,
+          "components": 6,
+          "coverage": {
+            "inputMask": 2311,
+            "removed": {
+              "triangles": 3730,
+              "armTriangles": 1400,
+              "forearmHandTriangles": 356,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 700,
+              "armRight": 700
+            },
+            "armUniqueVertices": 748,
+            "forearmUniqueVertices": 220,
+            "forearmBones": {
+              "lowerarm01.R": 110,
+              "lowerarm01.L": 110
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_charcoal",
+          "slot": "bottom",
+          "triangles": 2188,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1375,
+            "removed": {
+              "triangles": 2146,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 260,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 19202,
+        "wholeTriangles": 19202,
+        "wholeRawMask": 3552,
+        "pairedRawMask": 3552,
+        "wholeRemovedTriangles": 6256,
+        "pairedRemovedTriangles": 6256,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_suit_with_dinner_jacket",
+      "triangles": 15300,
+      "components": [
+        {
+          "id": 7800,
+          "nv": 2775,
+          "triangles": 5332,
+          "owner": "top",
+          "bindY": [
+            0.122,
+            5.965
+          ],
+          "bounds": [
+            [
+              -4.548,
+              0.046,
+              -1.271
+            ],
+            [
+              4.521,
+              5.938,
+              1.937
+            ]
+          ]
+        },
+        {
+          "id": 4789,
+          "nv": 1021,
+          "triangles": 1972,
+          "owner": "bottom",
+          "bindY": [
+            -7.248,
+            1.568
+          ],
+          "bounds": [
+            [
+              -2.68,
+              -7.203,
+              -1.171
+            ],
+            [
+              2.68,
+              1.568,
+              1.443
+            ]
+          ]
+        },
+        {
+          "id": 2257,
+          "nv": 625,
+          "triangles": 1160,
+          "owner": "top",
+          "bindY": [
+            5.365,
+            5.725
+          ],
+          "bounds": [
+            [
+              0.05,
+              5.43,
+              0.746
+            ],
+            [
+              0.459,
+              5.705,
+              1.103
+            ]
+          ]
+        },
+        {
+          "id": 2927,
+          "nv": 625,
+          "triangles": 1160,
+          "owner": "top",
+          "bindY": [
+            5.345,
+            5.736
+          ],
+          "bounds": [
+            [
+              -0.485,
+              5.428,
+              0.795
+            ],
+            [
+              -0.06,
+              5.732,
+              1.177
+            ]
+          ]
+        },
+        {
+          "id": 3753,
+          "nv": 535,
+          "triangles": 948,
+          "owner": "top",
+          "bindY": [
+            5.28,
+            6.108
+          ],
+          "bounds": [
+            [
+              -0.673,
+              5.322,
+              -0.342
+            ],
+            [
+              0.673,
+              6.116,
+              1.063
+            ]
+          ]
+        },
+        {
+          "id": 3007,
+          "nv": 349,
+          "triangles": 632,
+          "owner": "top",
+          "bindY": [
+            5.483,
+            5.675
+          ],
+          "bounds": [
+            [
+              -0.083,
+              5.536,
+              0.779
+            ],
+            [
+              0.08,
+              5.652,
+              0.969
+            ]
+          ]
+        },
+        {
+          "id": 71,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.428,
+            2.504
+          ],
+          "bounds": [
+            [
+              4.404,
+              2.404,
+              1.366
+            ],
+            [
+              4.454,
+              2.488,
+              1.445
+            ]
+          ]
+        },
+        {
+          "id": 284,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.474,
+            2.55
+          ],
+          "bounds": [
+            [
+              4.358,
+              2.451,
+              1.293
+            ],
+            [
+              4.41,
+              2.535,
+              1.371
+            ]
+          ]
+        },
+        {
+          "id": 497,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.524,
+            2.599
+          ],
+          "bounds": [
+            [
+              4.319,
+              2.5,
+              1.221
+            ],
+            [
+              4.369,
+              2.584,
+              1.3
+            ]
+          ]
+        },
+        {
+          "id": 710,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.572,
+            2.647
+          ],
+          "bounds": [
+            [
+              4.277,
+              2.547,
+              1.146
+            ],
+            [
+              4.327,
+              2.631,
+              1.225
+            ]
+          ]
+        },
+        {
+          "id": 923,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.428,
+            2.504
+          ],
+          "bounds": [
+            [
+              -4.454,
+              2.404,
+              1.366
+            ],
+            [
+              -4.404,
+              2.488,
+              1.445
+            ]
+          ]
+        },
+        {
+          "id": 1136,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.474,
+            2.55
+          ],
+          "bounds": [
+            [
+              -4.41,
+              2.451,
+              1.293
+            ],
+            [
+              -4.358,
+              2.535,
+              1.371
+            ]
+          ]
+        },
+        {
+          "id": 1349,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.524,
+            2.6
+          ],
+          "bounds": [
+            [
+              -4.371,
+              2.5,
+              1.221
+            ],
+            [
+              -4.318,
+              2.584,
+              1.299
+            ]
+          ]
+        },
+        {
+          "id": 1562,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.571,
+            2.648
+          ],
+          "bounds": [
+            [
+              -4.33,
+              2.548,
+              1.147
+            ],
+            [
+              -4.274,
+              2.631,
+              1.223
+            ]
+          ]
+        },
+        {
+          "id": 5152,
+          "nv": 213,
+          "triangles": 412,
+          "owner": "top",
+          "bindY": [
+            2.183,
+            2.373
+          ],
+          "bounds": [
+            [
+              -0.168,
+              2.171,
+              1.714
+            ],
+            [
+              -0.01,
+              2.361,
+              1.835
+            ]
+          ]
+        },
+        {
+          "id": 3662,
+          "nv": 222,
+          "triangles": 388,
+          "owner": "top",
+          "bindY": [
+            3.403,
+            5.753
+          ],
+          "bounds": [
+            [
+              -0.876,
+              3.404,
+              0.314
+            ],
+            [
+              0.876,
+              5.763,
+              1.742
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3550,
+        "removed": {
+          "triangles": 6252,
+          "armTriangles": 1480,
+          "forearmHandTriangles": 436,
+          "lowerLegFootTriangles": 260,
+          "armLeft": 740,
+          "armRight": 740
+        },
+        "armUniqueVertices": 788,
+        "forearmUniqueVertices": 260,
+        "forearmBones": {
+          "lowerarm01.R": 130,
+          "lowerarm01.L": 130
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1746",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_dinner",
+          "slot": "top",
+          "triangles": 13328,
+          "components": 15,
+          "coverage": {
+            "inputMask": 2388,
+            "removed": {
+              "triangles": 3885,
+              "armTriangles": 1480,
+              "forearmHandTriangles": 436,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 740,
+              "armRight": 740
+            },
+            "armUniqueVertices": 788,
+            "forearmUniqueVertices": 260,
+            "forearmBones": {
+              "lowerarm01.R": 130,
+              "lowerarm01.L": 130
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_dinner",
+          "slot": "bottom",
+          "triangles": 1972,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1250,
+            "removed": {
+              "triangles": 1904,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 260,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 15300,
+        "wholeTriangles": 15300,
+        "wholeRawMask": 3550,
+        "pairedRawMask": 3550,
+        "wholeRemovedTriangles": 6252,
+        "pairedRemovedTriangles": 6252,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_suit_with_jacket_and_bowtie",
+      "triangles": 24654,
+      "components": [
+        {
+          "id": 3511,
+          "nv": 6425,
+          "triangles": 12534,
+          "owner": "top",
+          "bindY": [
+            -0.883,
+            5.958
+          ],
+          "bounds": [
+            [
+              -4.628,
+              -0.879,
+              -1.45
+            ],
+            [
+              4.628,
+              6.013,
+              2.029
+            ]
+          ]
+        },
+        {
+          "id": 763,
+          "nv": 1129,
+          "triangles": 2188,
+          "owner": "bottom",
+          "bindY": [
+            -7.492,
+            2.108
+          ],
+          "bounds": [
+            [
+              -2.771,
+              -7.475,
+              -1.202
+            ],
+            [
+              2.78,
+              2.109,
+              1.625
+            ]
+          ]
+        },
+        {
+          "id": 1254,
+          "nv": 806,
+          "triangles": 1460,
+          "owner": "top",
+          "bindY": [
+            2.821,
+            6.148
+          ],
+          "bounds": [
+            [
+              -0.853,
+              2.813,
+              -0.369
+            ],
+            [
+              0.854,
+              6.139,
+              1.747
+            ]
+          ]
+        },
+        {
+          "id": 11803,
+          "nv": 625,
+          "triangles": 1160,
+          "owner": "top",
+          "bindY": [
+            5.407,
+            5.893
+          ],
+          "bounds": [
+            [
+              0.061,
+              5.494,
+              0.599
+            ],
+            [
+              0.529,
+              5.878,
+              1.11
+            ]
+          ]
+        },
+        {
+          "id": 12473,
+          "nv": 625,
+          "triangles": 1160,
+          "owner": "top",
+          "bindY": [
+            5.379,
+            5.933
+          ],
+          "bounds": [
+            [
+              -0.558,
+              5.504,
+              0.741
+            ],
+            [
+              -0.076,
+              5.906,
+              1.206
+            ]
+          ]
+        },
+        {
+          "id": 12553,
+          "nv": 349,
+          "triangles": 632,
+          "owner": "top",
+          "bindY": [
+            5.622,
+            5.812
+          ],
+          "bounds": [
+            [
+              -0.102,
+              5.609,
+              0.733
+            ],
+            [
+              0.106,
+              5.805,
+              0.896
+            ]
+          ]
+        },
+        {
+          "id": 1876,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.01,
+            1.237
+          ],
+          "bounds": [
+            [
+              -0.195,
+              1.005,
+              1.642
+            ],
+            [
+              -0.021,
+              1.223,
+              1.7
+            ]
+          ]
+        },
+        {
+          "id": 1945,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.793,
+            1.969
+          ],
+          "bounds": [
+            [
+              -0.178,
+              1.805,
+              1.744
+            ],
+            [
+              -0.007,
+              1.98,
+              1.833
+            ]
+          ]
+        },
+        {
+          "id": 9000,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            5.478,
+            5.586
+          ],
+          "bounds": [
+            [
+              -0.054,
+              5.5,
+              0.777
+            ],
+            [
+              0.038,
+              5.581,
+              0.87
+            ]
+          ]
+        },
+        {
+          "id": 9289,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            5.245,
+            5.323
+          ],
+          "bounds": [
+            [
+              -0.055,
+              5.255,
+              0.964
+            ],
+            [
+              0.038,
+              5.342,
+              1.005
+            ]
+          ]
+        },
+        {
+          "id": 9578,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            5.002,
+            5.085
+          ],
+          "bounds": [
+            [
+              -0.047,
+              5.009,
+              1.055
+            ],
+            [
+              0.034,
+              5.091,
+              1.101
+            ]
+          ]
+        },
+        {
+          "id": 9867,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            4.765,
+            4.847
+          ],
+          "bounds": [
+            [
+              -0.046,
+              4.775,
+              1.158
+            ],
+            [
+              0.033,
+              4.856,
+              1.205
+            ]
+          ]
+        },
+        {
+          "id": 10156,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            4.41,
+            4.539
+          ],
+          "bounds": [
+            [
+              -0.038,
+              4.428,
+              1.359
+            ],
+            [
+              0.026,
+              4.549,
+              1.461
+            ]
+          ]
+        },
+        {
+          "id": 10445,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.908,
+            4.048
+          ],
+          "bounds": [
+            [
+              -0.025,
+              3.925,
+              1.671
+            ],
+            [
+              0.021,
+              4.062,
+              1.74
+            ]
+          ]
+        },
+        {
+          "id": 10734,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.52,
+            3.618
+          ],
+          "bounds": [
+            [
+              -0.043,
+              3.52,
+              1.701
+            ],
+            [
+              0.031,
+              3.626,
+              1.73
+            ]
+          ]
+        },
+        {
+          "id": 11023,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.183,
+            3.279
+          ],
+          "bounds": [
+            [
+              -0.038,
+              3.182,
+              1.708
+            ],
+            [
+              0.044,
+              3.279,
+              1.727
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3592,
+        "removed": {
+          "triangles": 6336,
+          "armTriangles": 1400,
+          "forearmHandTriangles": 356,
+          "lowerLegFootTriangles": 340,
+          "armLeft": 700,
+          "armRight": 700
+        },
+        "armUniqueVertices": 748,
+        "forearmUniqueVertices": 220,
+        "forearmBones": {
+          "lowerarm01.R": 110,
+          "lowerarm01.L": 110
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1317",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_bowtie",
+          "slot": "top",
+          "triangles": 22466,
+          "components": 15,
+          "coverage": {
+            "inputMask": 2311,
+            "removed": {
+              "triangles": 3730,
+              "armTriangles": 1400,
+              "forearmHandTriangles": 356,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 700,
+              "armRight": 700
+            },
+            "armUniqueVertices": 748,
+            "forearmUniqueVertices": 220,
+            "forearmBones": {
+              "lowerarm01.R": 110,
+              "lowerarm01.L": 110
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_tweed",
+          "slot": "bottom",
+          "triangles": 2188,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1415,
+            "removed": {
+              "triangles": 2226,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 340,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 24654,
+        "wholeTriangles": 24654,
+        "wholeRawMask": 3592,
+        "pairedRawMask": 3592,
+        "wholeRemovedTriangles": 6336,
+        "pairedRemovedTriangles": 6336,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "male_elegantsuit01",
+      "triangles": 14956,
+      "components": [
+        {
+          "id": 7262,
+          "nv": 6256,
+          "triangles": 12330,
+          "owner": "top",
+          "bindY": [
+            -0.333,
+            6.079
+          ],
+          "bounds": [
+            [
+              -4.587,
+              -0.344,
+              -1.286
+            ],
+            [
+              4.633,
+              6.061,
+              2.002
+            ]
+          ]
+        },
+        {
+          "id": 309,
+          "nv": 1357,
+          "triangles": 2626,
+          "owner": "bottom",
+          "bindY": [
+            -7.583,
+            1.567
+          ],
+          "bounds": [
+            [
+              -2.805,
+              -7.544,
+              -1.147
+            ],
+            [
+              2.744,
+              1.572,
+              1.546
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 6410,
+        "removed": {
+          "triangles": 6016,
+          "armTriangles": 1240,
+          "forearmHandTriangles": 196,
+          "lowerLegFootTriangles": 180,
+          "armLeft": 620,
+          "armRight": 620
+        },
+        "armUniqueVertices": 668,
+        "forearmUniqueVertices": 140,
+        "forearmBones": {
+          "lowerarm01.R": 70,
+          "lowerarm01.L": 70
+        }
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_jacket_black",
+          "slot": "top",
+          "triangles": 12330,
+          "components": 1,
+          "coverage": {
+            "inputMask": 3823,
+            "removed": {
+              "triangles": 3729,
+              "armTriangles": 1240,
+              "forearmHandTriangles": 196,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 620,
+              "armRight": 620
+            },
+            "armUniqueVertices": 668,
+            "forearmUniqueVertices": 140,
+            "forearmBones": {
+              "lowerarm01.R": 70,
+              "lowerarm01.L": 70
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_black",
+          "slot": "bottom",
+          "triangles": 2626,
+          "components": 1,
+          "coverage": {
+            "inputMask": 2791,
+            "removed": {
+              "triangles": 1822,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 180,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 14956,
+        "wholeTriangles": 14956,
+        "wholeRawMask": 6410,
+        "pairedRawMask": 6410,
+        "wholeRemovedTriangles": 6016,
+        "pairedRemovedTriangles": 6016,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "mindfront_m_suit_01",
+      "triangles": 9170,
+      "components": [
+        {
+          "id": 3076,
+          "nv": 1994,
+          "triangles": 3824,
+          "owner": "top",
+          "bindY": [
+            -0.128,
+            6.325
+          ],
+          "bounds": [
+            [
+              -4.657,
+              -0.1,
+              -1.209
+            ],
+            [
+              4.648,
+              6.335,
+              2.023
+            ]
+          ]
+        },
+        {
+          "id": 4136,
+          "nv": 1537,
+          "triangles": 3000,
+          "owner": "bottom",
+          "bindY": [
+            -7.399,
+            1.481
+          ],
+          "bounds": [
+            [
+              -2.73,
+              -7.387,
+              -1.026
+            ],
+            [
+              2.73,
+              1.485,
+              1.476
+            ]
+          ]
+        },
+        {
+          "id": 1189,
+          "nv": 379,
+          "triangles": 672,
+          "owner": "top",
+          "bindY": [
+            2.178,
+            6.481
+          ],
+          "bounds": [
+            [
+              -0.839,
+              2.175,
+              -0.248
+            ],
+            [
+              0.839,
+              6.484,
+              1.693
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            0.92,
+            1.074
+          ],
+          "bounds": [
+            [
+              -0.307,
+              0.923,
+              1.44
+            ],
+            [
+              -0.177,
+              1.067,
+              1.492
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 15.308
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 9.294
+          }
+        },
+        {
+          "id": 69,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.587,
+            2.781
+          ],
+          "bounds": [
+            [
+              -0.063,
+              2.563,
+              1.685
+            ],
+            [
+              0.074,
+              2.759,
+              1.729
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 1.476
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 144.771
+          }
+        },
+        {
+          "id": 145,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            1.872,
+            2.053
+          ],
+          "bounds": [
+            [
+              -0.089,
+              1.836,
+              1.644
+            ],
+            [
+              0.057,
+              2.021,
+              1.673
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 1.466
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 72.948
+          }
+        },
+        {
+          "id": 233,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.448,
+            2.535
+          ],
+          "bounds": [
+            [
+              -4.56,
+              2.255,
+              1.155
+            ],
+            [
+              -4.49,
+              2.375,
+              1.258
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 3.69
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 306.877
+          }
+        },
+        {
+          "id": 309,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.511,
+            2.594
+          ],
+          "bounds": [
+            [
+              -4.487,
+              2.327,
+              1.06
+            ],
+            [
+              -4.407,
+              2.446,
+              1.154
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 0.601
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 299.463
+          }
+        },
+        {
+          "id": 385,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.569,
+            2.657
+          ],
+          "bounds": [
+            [
+              -4.4,
+              2.406,
+              0.966
+            ],
+            [
+              -4.317,
+              2.526,
+              1.06
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 10.373
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 292.076
+          }
+        },
+        {
+          "id": 461,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.626,
+            2.715
+          ],
+          "bounds": [
+            [
+              -4.314,
+              2.477,
+              0.868
+            ],
+            [
+              -4.231,
+              2.597,
+              0.96
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 1.838
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 285.378
+          }
+        },
+        {
+          "id": 537,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.448,
+            2.534
+          ],
+          "bounds": [
+            [
+              4.49,
+              2.255,
+              1.157
+            ],
+            [
+              4.559,
+              2.375,
+              1.26
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 3.826
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 306.919
+          }
+        },
+        {
+          "id": 613,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.512,
+            2.595
+          ],
+          "bounds": [
+            [
+              4.41,
+              2.327,
+              1.06
+            ],
+            [
+              4.49,
+              2.446,
+              1.153
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 0.618
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 299.733
+          }
+        },
+        {
+          "id": 689,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.57,
+            2.658
+          ],
+          "bounds": [
+            [
+              4.32,
+              2.406,
+              0.966
+            ],
+            [
+              4.403,
+              2.526,
+              1.06
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 10.477
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 292.343
+          }
+        },
+        {
+          "id": 765,
+          "nv": 76,
+          "triangles": 138,
+          "owner": "top",
+          "bindY": [
+            2.627,
+            2.716
+          ],
+          "bounds": [
+            [
+              4.234,
+              2.477,
+              0.868
+            ],
+            [
+              4.317,
+              2.597,
+              0.96
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 1.986
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 285.644
+          }
+        },
+        {
+          "id": 846,
+          "nv": 57,
+          "triangles": 76,
+          "owner": "top",
+          "bindY": [
+            2.693,
+            5.987
+          ],
+          "bounds": [
+            [
+              -0.202,
+              2.69,
+              0.668
+            ],
+            [
+              0.208,
+              5.977,
+              1.713
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 1.829
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 156.851
+          }
+        },
+        {
+          "id": 897,
+          "nv": 40,
+          "triangles": 40,
+          "owner": "top",
+          "bindY": [
+            2.078,
+            2.86
+          ],
+          "bounds": [
+            [
+              3.848,
+              1.977,
+              1.059
+            ],
+            [
+              4.594,
+              2.835,
+              2.066
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 8
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 263.311
+          }
+        },
+        {
+          "id": 937,
+          "nv": 40,
+          "triangles": 40,
+          "owner": "top",
+          "bindY": [
+            2.078,
+            2.86
+          ],
+          "bounds": [
+            [
+              -4.594,
+              1.977,
+              1.059
+            ],
+            [
+              -3.848,
+              2.835,
+              2.066
+            ]
+          ],
+          "nearestTop": {
+            "component": 3076,
+            "mm": 5.141
+          },
+          "nearestBottom": {
+            "component": 4136,
+            "mm": 263.311
+          }
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3554,
+        "removed": {
+          "triangles": 6260,
+          "armTriangles": 1240,
+          "forearmHandTriangles": 196,
+          "lowerLegFootTriangles": 340,
+          "armLeft": 620,
+          "armRight": 620
+        },
+        "armUniqueVertices": 668,
+        "forearmUniqueVertices": 140,
+        "forearmBones": {
+          "lowerarm01.R": 70,
+          "lowerarm01.L": 70
+        }
+      },
+      "credit": {
+        "author": "Mindfront",
+        "source": "http://www.makehumancommunity.org/node/390",
+        "license": "CC-BY"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_open",
+          "slot": "top",
+          "triangles": 6170,
+          "components": 16,
+          "coverage": {
+            "inputMask": 2358,
+            "removed": {
+              "triangles": 3829,
+              "armTriangles": 1240,
+              "forearmHandTriangles": 196,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 620,
+              "armRight": 620
+            },
+            "armUniqueVertices": 668,
+            "forearmUniqueVertices": 140,
+            "forearmBones": {
+              "lowerarm01.R": 70,
+              "lowerarm01.L": 70
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_midnight",
+          "slot": "bottom",
+          "triangles": 3000,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1281,
+            "removed": {
+              "triangles": 1978,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 340,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 9170,
+        "wholeTriangles": 9170,
+        "wholeRawMask": 3554,
+        "pairedRawMask": 3554,
+        "wholeRemovedTriangles": 6260,
+        "pairedRemovedTriangles": 6260,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_female_double-breasted_suit",
+      "triangles": 10062,
+      "components": [
+        {
+          "id": 408,
+          "nv": 1717,
+          "triangles": 3344,
+          "owner": "bottom",
+          "bindY": [
+            -7.524,
+            1.61
+          ],
+          "bounds": [
+            [
+              -2.826,
+              -7.518,
+              -1.135
+            ],
+            [
+              2.818,
+              1.628,
+              1.546
+            ]
+          ]
+        },
+        {
+          "id": 3714,
+          "nv": 1694,
+          "triangles": 3202,
+          "owner": "top",
+          "bindY": [
+            -0.194,
+            5.918
+          ],
+          "bounds": [
+            [
+              -4.55,
+              -0.204,
+              -1.324
+            ],
+            [
+              4.514,
+              5.916,
+              2.126
+            ]
+          ]
+        },
+        {
+          "id": 4907,
+          "nv": 530,
+          "triangles": 948,
+          "owner": "top",
+          "bindY": [
+            4.977,
+            5.931
+          ],
+          "bounds": [
+            [
+              -0.855,
+              5.03,
+              -0.483
+            ],
+            [
+              0.892,
+              5.929,
+              1.197
+            ]
+          ]
+        },
+        {
+          "id": 4354,
+          "nv": 480,
+          "triangles": 872,
+          "owner": "top",
+          "bindY": [
+            4.197,
+            5.516
+          ],
+          "bounds": [
+            [
+              -0.266,
+              4.204,
+              0.795
+            ],
+            [
+              0.157,
+              5.513,
+              1.692
+            ]
+          ]
+        },
+        {
+          "id": 4607,
+          "nv": 130,
+          "triangles": 208,
+          "owner": "top",
+          "bindY": [
+            4.355,
+            5.683
+          ],
+          "bounds": [
+            [
+              -0.991,
+              4.401,
+              0.287
+            ],
+            [
+              1.021,
+              5.641,
+              1.561
+            ]
+          ]
+        },
+        {
+          "id": 5212,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.205,
+            2.745
+          ],
+          "bounds": [
+            [
+              3.854,
+              2.24,
+              1.452
+            ],
+            [
+              4.53,
+              2.78,
+              1.884
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.696
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 259.586
+          }
+        },
+        {
+          "id": 5308,
+          "nv": 96,
+          "triangles": 144,
+          "owner": "top",
+          "bindY": [
+            2.203,
+            2.709
+          ],
+          "bounds": [
+            [
+              -4.533,
+              2.208,
+              1.418
+            ],
+            [
+              -3.818,
+              2.764,
+              1.931
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 2.254
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 252.457
+          }
+        },
+        {
+          "id": 5,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.633,
+            2.826
+          ],
+          "bounds": [
+            [
+              4.208,
+              2.642,
+              1.073
+            ],
+            [
+              4.321,
+              2.839,
+              1.207
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 9.608
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 292.516
+          }
+        },
+        {
+          "id": 70,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.539,
+            2.734
+          ],
+          "bounds": [
+            [
+              4.3,
+              2.551,
+              1.21
+            ],
+            [
+              4.407,
+              2.747,
+              1.345
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 2.168
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 297.669
+          }
+        },
+        {
+          "id": 135,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.728,
+            2.918
+          ],
+          "bounds": [
+            [
+              4.108,
+              2.732,
+              0.931
+            ],
+            [
+              4.223,
+              2.929,
+              1.064
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.564
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 286.975
+          }
+        },
+        {
+          "id": 200,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.627,
+            2.814
+          ],
+          "bounds": [
+            [
+              -4.344,
+              2.64,
+              1.064
+            ],
+            [
+              -4.218,
+              2.83,
+              1.191
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 11.524
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 288.686
+          }
+        },
+        {
+          "id": 265,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.529,
+            2.723
+          ],
+          "bounds": [
+            [
+              -4.44,
+              2.547,
+              1.198
+            ],
+            [
+              -4.334,
+              2.744,
+              1.333
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 0.69
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 296.45
+          }
+        },
+        {
+          "id": 330,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.725,
+            2.915
+          ],
+          "bounds": [
+            [
+              -4.233,
+              2.732,
+              0.929
+            ],
+            [
+              -4.11,
+              2.926,
+              1.059
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 2.368
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 282.591
+          }
+        },
+        {
+          "id": 2112,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            1.405,
+            1.603
+          ],
+          "bounds": [
+            [
+              -0.659,
+              1.411,
+              1.475
+            ],
+            [
+              -0.424,
+              1.607,
+              1.57
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 3.909
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 19.13
+          }
+        },
+        {
+          "id": 2177,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            1.393,
+            1.589
+          ],
+          "bounds": [
+            [
+              0.254,
+              1.396,
+              1.493
+            ],
+            [
+              0.487,
+              1.59,
+              1.584
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 1.54
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 20.786
+          }
+        },
+        {
+          "id": 2242,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.496,
+            2.739
+          ],
+          "bounds": [
+            [
+              0.302,
+              2.486,
+              1.67
+            ],
+            [
+              0.494,
+              2.728,
+              1.786
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 7.736
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 129.39
+          }
+        },
+        {
+          "id": 2307,
+          "nv": 65,
+          "triangles": 120,
+          "owner": "top",
+          "bindY": [
+            2.513,
+            2.746
+          ],
+          "bounds": [
+            [
+              -0.618,
+              2.494,
+              1.641
+            ],
+            [
+              -0.409,
+              2.727,
+              1.744
+            ]
+          ],
+          "nearestTop": {
+            "component": 3714,
+            "mm": 2.265
+          },
+          "nearestBottom": {
+            "component": 408,
+            "mm": 127.846
+          }
+        }
+      ],
+      "fullMask": {
+        "inputMask": 3608,
+        "removed": {
+          "triangles": 6336,
+          "armTriangles": 1400,
+          "forearmHandTriangles": 356,
+          "lowerLegFootTriangles": 486,
+          "armLeft": 700,
+          "armRight": 700
+        },
+        "armUniqueVertices": 748,
+        "forearmUniqueVertices": 220,
+        "forearmBones": {
+          "lowerarm01.R": 110,
+          "lowerarm01.L": 110
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1742",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_plum",
+          "slot": "top",
+          "triangles": 6718,
+          "components": 16,
+          "coverage": {
+            "inputMask": 2328,
+            "removed": {
+              "triangles": 3737,
+              "armTriangles": 1400,
+              "forearmHandTriangles": 356,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 700,
+              "armRight": 700
+            },
+            "armUniqueVertices": 748,
+            "forearmUniqueVertices": 220,
+            "forearmBones": {
+              "lowerarm01.R": 110,
+              "lowerarm01.L": 110
+            }
+          }
+        },
+        {
+          "id": "cut_trousers_plum",
+          "slot": "bottom",
+          "triangles": 3344,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1370,
+            "removed": {
+              "triangles": 2138,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 486,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 10062,
+        "wholeTriangles": 10062,
+        "wholeRawMask": 3608,
+        "pairedRawMask": 3608,
+        "wholeRemovedTriangles": 6336,
+        "pairedRemovedTriangles": 6336,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "toigo_female_suit",
+      "triangles": 27938,
+      "components": [
+        {
+          "id": 6946,
+          "nv": 6425,
+          "triangles": 12534,
+          "owner": "top",
+          "bindY": [
+            -0.532,
+            5.999
+          ],
+          "bounds": [
+            [
+              -4.585,
+              -0.49,
+              -1.439
+            ],
+            [
+              4.568,
+              6.057,
+              1.935
+            ]
+          ]
+        },
+        {
+          "id": 878,
+          "nv": 3549,
+          "triangles": 7032,
+          "owner": "top",
+          "bindY": [
+            5.462,
+            5.781
+          ],
+          "bounds": [
+            [
+              -0.114,
+              5.441,
+              0.794
+            ],
+            [
+              0.114,
+              5.769,
+              0.957
+            ]
+          ]
+        },
+        {
+          "id": 3554,
+          "nv": 1015,
+          "triangles": 1944,
+          "owner": "bottom",
+          "bindY": [
+            -3.277,
+            1.867
+          ],
+          "bounds": [
+            [
+              -2.337,
+              -3.278,
+              -1.189
+            ],
+            [
+              2.349,
+              1.879,
+              1.57
+            ]
+          ]
+        },
+        {
+          "id": 4689,
+          "nv": 806,
+          "triangles": 1460,
+          "owner": "top",
+          "bindY": [
+            2.941,
+            6.182
+          ],
+          "bounds": [
+            [
+              -0.813,
+              2.94,
+              -0.341
+            ],
+            [
+              0.807,
+              6.169,
+              1.728
+            ]
+          ]
+        },
+        {
+          "id": 5311,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.365,
+            1.532
+          ],
+          "bounds": [
+            [
+              -0.163,
+              1.331,
+              1.662
+            ],
+            [
+              -0.014,
+              1.5,
+              1.689
+            ]
+          ]
+        },
+        {
+          "id": 5380,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            1.96,
+            2.106
+          ],
+          "bounds": [
+            [
+              -0.165,
+              1.963,
+              1.805
+            ],
+            [
+              -0.001,
+              2.109,
+              1.843
+            ]
+          ]
+        },
+        {
+          "id": 12435,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            5.161,
+            5.256
+          ],
+          "bounds": [
+            [
+              -0.051,
+              5.161,
+              1.023
+            ],
+            [
+              0.032,
+              5.256,
+              1.086
+            ]
+          ]
+        },
+        {
+          "id": 12724,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            4.896,
+            4.983
+          ],
+          "bounds": [
+            [
+              -0.051,
+              4.896,
+              1.177
+            ],
+            [
+              0.033,
+              4.983,
+              1.221
+            ]
+          ]
+        },
+        {
+          "id": 13013,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            4.604,
+            4.697
+          ],
+          "bounds": [
+            [
+              -0.051,
+              4.604,
+              1.322
+            ],
+            [
+              0.033,
+              4.697,
+              1.376
+            ]
+          ]
+        },
+        {
+          "id": 13302,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            4.306,
+            4.399
+          ],
+          "bounds": [
+            [
+              -0.051,
+              4.306,
+              1.475
+            ],
+            [
+              0.033,
+              4.399,
+              1.523
+            ]
+          ]
+        },
+        {
+          "id": 13591,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.988,
+            4.08
+          ],
+          "bounds": [
+            [
+              -0.054,
+              3.988,
+              1.607
+            ],
+            [
+              0.033,
+              4.08,
+              1.638
+            ]
+          ]
+        },
+        {
+          "id": 13880,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.644,
+            3.733
+          ],
+          "bounds": [
+            [
+              -0.056,
+              3.644,
+              1.686
+            ],
+            [
+              0.032,
+              3.733,
+              1.703
+            ]
+          ]
+        },
+        {
+          "id": 14169,
+          "nv": 289,
+          "triangles": 552,
+          "owner": "top",
+          "bindY": [
+            3.337,
+            3.426
+          ],
+          "bounds": [
+            [
+              -0.043,
+              3.337,
+              1.724
+            ],
+            [
+              0.043,
+              3.426,
+              1.738
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 2874,
+        "removed": {
+          "triangles": 4900,
+          "armTriangles": 1400,
+          "forearmHandTriangles": 356,
+          "lowerLegFootTriangles": 0,
+          "armLeft": 700,
+          "armRight": 700
+        },
+        "armUniqueVertices": 748,
+        "forearmUniqueVertices": 220,
+        "forearmBones": {
+          "lowerarm01.R": 110,
+          "lowerarm01.L": 110
+        }
+      },
+      "credit": {
+        "author": "MargaretToigo",
+        "source": "http://www.makehumancommunity.org/node/1324",
+        "license": "CC0"
+      },
+      "aliases": [
+        {
+          "id": "cut_jacket_office",
+          "slot": "top",
+          "triangles": 25994,
+          "components": 12,
+          "coverage": {
+            "inputMask": 2390,
+            "removed": {
+              "triangles": 3876,
+              "armTriangles": 1400,
+              "forearmHandTriangles": 356,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 700,
+              "armRight": 700
+            },
+            "armUniqueVertices": 748,
+            "forearmUniqueVertices": 220,
+            "forearmBones": {
+              "lowerarm01.R": 110,
+              "lowerarm01.L": 110
+            }
+          }
+        },
+        {
+          "id": "cut_skirt_office",
+          "slot": "bottom",
+          "triangles": 1944,
+          "components": 1,
+          "coverage": {
+            "inputMask": 595,
+            "removed": {
+              "triangles": 594,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 27938,
+        "wholeTriangles": 27938,
+        "wholeRawMask": 2874,
+        "pairedRawMask": 2874,
+        "wholeRemovedTriangles": 4900,
+        "pairedRemovedTriangles": 4900,
+        "newlyVisibleTriangles": 0,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 0,
+        "maxTuckMM": 0,
+        "newlyVisibleBodyY": {
+          "min": null,
+          "p10": null,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "male_casualsuit05",
+      "triangles": 5996,
+      "components": [
+        {
+          "id": 917,
+          "nv": 1659,
+          "triangles": 3200,
+          "owner": "top",
+          "bindY": [
+            -0.231,
+            5.817
+          ],
+          "bounds": [
+            [
+              -4.713,
+              -0.172,
+              -1.364
+            ],
+            [
+              4.713,
+              5.911,
+              2.019
+            ]
+          ]
+        },
+        {
+          "id": 2564,
+          "nv": 886,
+          "triangles": 1712,
+          "owner": "bottom",
+          "bindY": [
+            -7.539,
+            1.371
+          ],
+          "bounds": [
+            [
+              -2.718,
+              -7.479,
+              -1.126
+            ],
+            [
+              2.762,
+              1.357,
+              1.438
+            ]
+          ]
+        },
+        {
+          "id": 1630,
+          "nv": 373,
+          "triangles": 616,
+          "owner": "top",
+          "bindY": [
+            0.237,
+            6.002
+          ],
+          "bounds": [
+            [
+              -1.655,
+              0.194,
+              -0.501
+            ],
+            [
+              1.593,
+              6.046,
+              1.84
+            ]
+          ]
+        },
+        {
+          "id": 1350,
+          "nv": 277,
+          "triangles": 468,
+          "owner": "top",
+          "bindY": [
+            3.547,
+            5.99
+          ],
+          "bounds": [
+            [
+              -1.23,
+              3.547,
+              -0.735
+            ],
+            [
+              1.23,
+              6.111,
+              1.982
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 6058,
+        "removed": {
+          "triangles": 5640,
+          "armTriangles": 1318,
+          "forearmHandTriangles": 276,
+          "lowerLegFootTriangles": 100,
+          "armLeft": 659,
+          "armRight": 659
+        },
+        "armUniqueVertices": 706,
+        "forearmUniqueVertices": 180,
+        "forearmBones": {
+          "lowerarm01.R": 90,
+          "lowerarm01.L": 90
+        }
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_jacket_field",
+          "slot": "top",
+          "triangles": 4284,
+          "components": 3,
+          "coverage": {
+            "inputMask": 3519,
+            "removed": {
+              "triangles": 3513,
+              "armTriangles": 1318,
+              "forearmHandTriangles": 276,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 659,
+              "armRight": 659
+            },
+            "armUniqueVertices": 706,
+            "forearmUniqueVertices": 180,
+            "forearmBones": {
+              "lowerarm01.R": 90,
+              "lowerarm01.L": 90
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "male_casualsuit06",
+      "triangles": 7168,
+      "components": [
+        {
+          "id": 1342,
+          "nv": 2822,
+          "triangles": 5456,
+          "owner": "top",
+          "bindY": [
+            0.125,
+            5.89
+          ],
+          "bounds": [
+            [
+              -2.912,
+              0.081,
+              -1.159
+            ],
+            [
+              2.796,
+              5.858,
+              1.887
+            ]
+          ]
+        },
+        {
+          "id": 3468,
+          "nv": 886,
+          "triangles": 1712,
+          "owner": "bottom",
+          "bindY": [
+            -7.539,
+            1.371
+          ],
+          "bounds": [
+            [
+              -2.718,
+              -7.479,
+              -1.126
+            ],
+            [
+              2.762,
+              1.357,
+              1.438
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 5026,
+        "removed": {
+          "triangles": 4182,
+          "armTriangles": 18,
+          "forearmHandTriangles": 0,
+          "lowerLegFootTriangles": 100,
+          "armLeft": 9,
+          "armRight": 9
+        },
+        "armUniqueVertices": 22,
+        "forearmUniqueVertices": 0,
+        "forearmBones": {}
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_tee_crew",
+          "slot": "top",
+          "triangles": 5456,
+          "components": 1,
+          "coverage": {
+            "inputMask": 2205,
+            "removed": {
+              "triangles": 1750,
+              "armTriangles": 18,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 9,
+              "armRight": 9
+            },
+            "armUniqueVertices": 22,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "female_casualsuit01",
+      "triangles": 4236,
+      "components": [
+        {
+          "id": 1092,
+          "nv": 1311,
+          "triangles": 2524,
+          "owner": "top",
+          "bindY": [
+            0.781,
+            5.851
+          ],
+          "bounds": [
+            [
+              -2.699,
+              0.778,
+              -0.885
+            ],
+            [
+              2.668,
+              5.803,
+              1.755
+            ]
+          ]
+        },
+        {
+          "id": 1957,
+          "nv": 886,
+          "triangles": 1712,
+          "owner": "bottom",
+          "bindY": [
+            -7.333,
+            1.336
+          ],
+          "bounds": [
+            [
+              -2.617,
+              -7.337,
+              -1.045
+            ],
+            [
+              2.631,
+              1.293,
+              1.333
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 5372,
+        "removed": {
+          "triangles": 4610,
+          "armTriangles": 20,
+          "forearmHandTriangles": 0,
+          "lowerLegFootTriangles": 420,
+          "armLeft": 10,
+          "armRight": 10
+        },
+        "armUniqueVertices": 24,
+        "forearmUniqueVertices": 0,
+        "forearmBones": {}
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_tee_fitted",
+          "slot": "top",
+          "triangles": 2524,
+          "components": 1,
+          "coverage": {
+            "inputMask": 2259,
+            "removed": {
+              "triangles": 1878,
+              "armTriangles": 20,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 10,
+              "armRight": 10
+            },
+            "armUniqueVertices": 24,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        },
+        {
+          "id": "cut_jeans_slim",
+          "slot": "bottom",
+          "triangles": 1712,
+          "components": 1,
+          "coverage": {
+            "inputMask": 3016,
+            "removed": {
+              "triangles": 1984,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 420,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 4236,
+        "wholeTriangles": 4236,
+        "wholeRawMask": 5372,
+        "pairedRawMask": 5275,
+        "wholeRemovedTriangles": 4610,
+        "pairedRemovedTriangles": 3862,
+        "newlyVisibleTriangles": 748,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 748,
+        "maxTuckMM": 6.6,
+        "newlyVisibleBodyY": {
+          "min": -0.055,
+          "p10": 0.265,
+          "median": 1.219,
+          "p90": 1.946,
+          "max": 2.157
+        }
+      }
+    },
+    {
+      "id": "male_casualsuit02",
+      "triangles": 4120,
+      "components": [
+        {
+          "id": 1583,
+          "nv": 1250,
+          "triangles": 2408,
+          "owner": "top",
+          "bindY": [
+            0.074,
+            5.925
+          ],
+          "bounds": [
+            [
+              -4.551,
+              0.021,
+              -1.241
+            ],
+            [
+              4.551,
+              5.928,
+              1.958
+            ]
+          ]
+        },
+        {
+          "id": 646,
+          "nv": 886,
+          "triangles": 1712,
+          "owner": "bottom",
+          "bindY": [
+            -7.522,
+            1.371
+          ],
+          "bounds": [
+            [
+              -2.773,
+              -7.475,
+              -1.126
+            ],
+            [
+              2.762,
+              1.357,
+              1.438
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 6058,
+        "removed": {
+          "triangles": 5640,
+          "armTriangles": 1318,
+          "forearmHandTriangles": 276,
+          "lowerLegFootTriangles": 100,
+          "armLeft": 659,
+          "armRight": 659
+        },
+        "armUniqueVertices": 706,
+        "forearmUniqueVertices": 180,
+        "forearmBones": {
+          "lowerarm01.R": 90,
+          "lowerarm01.L": 90
+        }
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_tee_long",
+          "slot": "top",
+          "triangles": 2408,
+          "components": 1,
+          "coverage": {
+            "inputMask": 3237,
+            "removed": {
+              "triangles": 3208,
+              "armTriangles": 1318,
+              "forearmHandTriangles": 276,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 659,
+              "armRight": 659
+            },
+            "armUniqueVertices": 706,
+            "forearmUniqueVertices": 180,
+            "forearmBones": {
+              "lowerarm01.R": 90,
+              "lowerarm01.L": 90
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "male_casualsuit03",
+      "triangles": 4800,
+      "components": [
+        {
+          "id": 385,
+          "nv": 1613,
+          "triangles": 3088,
+          "owner": "top",
+          "bindY": [
+            0.237,
+            6.002
+          ],
+          "bounds": [
+            [
+              -4.465,
+              0.194,
+              -1.306
+            ],
+            [
+              4.583,
+              6.046,
+              2.057
+            ]
+          ]
+        },
+        {
+          "id": 2259,
+          "nv": 886,
+          "triangles": 1712,
+          "owner": "bottom",
+          "bindY": [
+            -7.539,
+            1.371
+          ],
+          "bounds": [
+            [
+              -2.718,
+              -7.479,
+              -1.126
+            ],
+            [
+              2.762,
+              1.357,
+              1.438
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 6058,
+        "removed": {
+          "triangles": 5640,
+          "armTriangles": 1318,
+          "forearmHandTriangles": 276,
+          "lowerLegFootTriangles": 100,
+          "armLeft": 659,
+          "armRight": 659
+        },
+        "armUniqueVertices": 706,
+        "forearmUniqueVertices": 180,
+        "forearmBones": {
+          "lowerarm01.R": 90,
+          "lowerarm01.L": 90
+        }
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_shirt_stripe",
+          "slot": "top",
+          "triangles": 3088,
+          "components": 1,
+          "coverage": {
+            "inputMask": 3237,
+            "removed": {
+              "triangles": 3208,
+              "armTriangles": 1318,
+              "forearmHandTriangles": 276,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 659,
+              "armRight": 659
+            },
+            "armUniqueVertices": 706,
+            "forearmUniqueVertices": 180,
+            "forearmBones": {
+              "lowerarm01.R": 90,
+              "lowerarm01.L": 90
+            }
+          }
+        },
+        {
+          "id": "cut_jeans_faded",
+          "slot": "bottom",
+          "triangles": 1712,
+          "components": 1,
+          "coverage": {
+            "inputMask": 2721,
+            "removed": {
+              "triangles": 1670,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 100,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 4800,
+        "wholeTriangles": 4800,
+        "wholeRawMask": 6058,
+        "pairedRawMask": 5958,
+        "wholeRemovedTriangles": 5640,
+        "pairedRemovedTriangles": 4878,
+        "newlyVisibleTriangles": 762,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 756,
+        "maxTuckMM": 6.6,
+        "newlyVisibleBodyY": {
+          "min": -0.055,
+          "p10": 0.268,
+          "median": 1.248,
+          "p90": 1.967,
+          "max": 2.172
+        }
+      }
+    },
+    {
+      "id": "female_elegantsuit01",
+      "triangles": 4192,
+      "components": [
+        {
+          "id": 430,
+          "nv": 1810,
+          "triangles": 3464,
+          "owner": "top",
+          "bindY": [
+            0.937,
+            5.891
+          ],
+          "bounds": [
+            [
+              -4.463,
+              0.93,
+              -0.929
+            ],
+            [
+              4.439,
+              5.918,
+              1.915
+            ]
+          ]
+        },
+        {
+          "id": 240,
+          "nv": 395,
+          "triangles": 728,
+          "owner": "bottom",
+          "bindY": [
+            -3.08,
+            1.882
+          ],
+          "bounds": [
+            [
+              -2.191,
+              -3.086,
+              -1.245
+            ],
+            [
+              2.191,
+              1.858,
+              1.563
+            ]
+          ]
+        }
+      ],
+      "fullMask": {
+        "inputMask": 4136,
+        "removed": {
+          "triangles": 4114,
+          "armTriangles": 1240,
+          "forearmHandTriangles": 196,
+          "lowerLegFootTriangles": 0,
+          "armLeft": 620,
+          "armRight": 620
+        },
+        "armUniqueVertices": 668,
+        "forearmUniqueVertices": 140,
+        "forearmBones": {
+          "lowerarm01.R": 70,
+          "lowerarm01.L": 70
+        }
+      },
+      "credit": {},
+      "aliases": [
+        {
+          "id": "cut_blouse_stripe",
+          "slot": "top",
+          "triangles": 3464,
+          "components": 1,
+          "coverage": {
+            "inputMask": 3010,
+            "removed": {
+              "triangles": 2814,
+              "armTriangles": 1240,
+              "forearmHandTriangles": 196,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 620,
+              "armRight": 620
+            },
+            "armUniqueVertices": 668,
+            "forearmUniqueVertices": 140,
+            "forearmBones": {
+              "lowerarm01.R": 70,
+              "lowerarm01.L": 70
+            }
+          }
+        },
+        {
+          "id": "cut_skirt_olive",
+          "slot": "bottom",
+          "triangles": 728,
+          "components": 1,
+          "coverage": {
+            "inputMask": 1034,
+            "removed": {
+              "triangles": 560,
+              "armTriangles": 0,
+              "forearmHandTriangles": 0,
+              "lowerLegFootTriangles": 0,
+              "armLeft": 0,
+              "armRight": 0
+            },
+            "armUniqueVertices": 0,
+            "forearmUniqueVertices": 0,
+            "forearmBones": {}
+          }
+        }
+      ],
+      "pair": {
+        "combinedTriangles": 4192,
+        "wholeTriangles": 4192,
+        "wholeRawMask": 4136,
+        "pairedRawMask": 4044,
+        "wholeRemovedTriangles": 4114,
+        "pairedRemovedTriangles": 3374,
+        "newlyVisibleTriangles": 740,
+        "newlyHiddenTriangles": 0,
+        "matchedOriginalMaskParity": true,
+        "additionalRetainedWithTuck": 718,
+        "maxTuckMM": 6.6,
+        "newlyVisibleBodyY": {
+          "min": 0.417,
+          "p10": 1.007,
+          "median": 1.795,
+          "p90": 2.324,
+          "max": 2.599
+        }
+      }
+    }
+  ]
+}
