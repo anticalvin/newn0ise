@@ -1,0 +1,1445 @@
+{
+  "scope": "Native booking, payment, reception, floor/room generation and bed-spot lookup, actual day/log and Belongings.update/Goods elapsed clock. Isolated synthetic fictional hotel, display-hour updates supplied by fixture, UI and ride callback instrumented; no real persistence, rendering, travel, actual hotel or user data.",
+  "rows": [
+    {
+      "seed": 2,
+      "scenario": "early-boundary",
+      "fee": 860,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": null,
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 0,
+      "canRide": false,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": {
+          "level": 5,
+          "id": 6,
+          "seed": 766
+        },
+        "credit": 2280,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 507 is yours until the morning. Take the lift to floor 5",
+        "booked": 2,
+        "paidSaveCount": 2
+      }
+    },
+    {
+      "seed": 2,
+      "scenario": "early-control",
+      "fee": 860,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 2,
+      "scenario": "overnight-late",
+      "fee": 860,
+      "before": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 3,
+          "id": 6,
+          "seed": 504
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 307 is yours until the morning. Take the lift to floor 3",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 2,
+      "scenario": "insufficient",
+      "refused": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 1,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Not enough money",
+        "booked": 0,
+        "paidSaveCount": 0
+      }
+    },
+    {
+      "seed": 13,
+      "scenario": "early-boundary",
+      "fee": 760,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": null,
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 0,
+      "canRide": false,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": {
+          "level": 5,
+          "id": 3,
+          "seed": 726
+        },
+        "credit": 2480,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 504 is yours until the morning. Take the lift to floor 5",
+        "booked": 2,
+        "paidSaveCount": 2
+      }
+    },
+    {
+      "seed": 13,
+      "scenario": "early-control",
+      "fee": 760,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 13,
+      "scenario": "overnight-late",
+      "fee": 760,
+      "before": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 2,
+          "id": 0,
+          "seed": 282
+        },
+        "credit": 3240,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 201 is yours until the morning. Take the lift to floor 2",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 13,
+      "scenario": "insufficient",
+      "refused": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 1,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Not enough money",
+        "booked": 0,
+        "paidSaveCount": 0
+      }
+    },
+    {
+      "seed": 54,
+      "scenario": "early-boundary",
+      "fee": 860,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": null,
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 0,
+      "canRide": false,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 24.25,
+        "day": 1,
+        "room": {
+          "level": 4,
+          "id": 1,
+          "seed": 602
+        },
+        "credit": 2280,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 402 is yours until the morning. Take the lift to floor 4",
+        "booked": 2,
+        "paidSaveCount": 2
+      }
+    },
+    {
+      "seed": 54,
+      "scenario": "early-control",
+      "fee": 860,
+      "before": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 20.5,
+        "elapsedGoodsHours": 1.5,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 54,
+      "scenario": "overnight-late",
+      "fee": 860,
+      "before": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": null,
+        "credit": 4000,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": null,
+        "booked": 0,
+        "paidSaveCount": 0
+      },
+      "booked": {
+        "displayHour": 23.5,
+        "elapsedGoodsHours": 1,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "after": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      },
+      "bedBefore": 1,
+      "bedAfter": 1,
+      "canRide": true,
+      "rebooked": {
+        "displayHour": 12,
+        "elapsedGoodsHours": 13.5,
+        "day": 0,
+        "room": {
+          "level": 5,
+          "id": 4,
+          "seed": 784
+        },
+        "credit": 3140,
+        "deskActions": [
+          "life:in:desk:up",
+          "close"
+        ],
+        "lastNote": "Room 505 is yours until the morning. Take the lift to floor 5",
+        "booked": 1,
+        "paidSaveCount": 1
+      }
+    },
+    {
+      "seed": 54,
+      "scenario": "insufficient",
+      "refused": {
+        "displayHour": 20,
+        "elapsedGoodsHours": 23.75,
+        "day": 0,
+        "room": null,
+        "credit": 1,
+        "deskActions": [
+          "life:in:desk:book",
+          "close"
+        ],
+        "lastNote": "Not enough money",
+        "booked": 0,
+        "paidSaveCount": 0
+      }
+    }
+  ],
+  "source": [
+    {
+      "path": "assets/core/kenney/car-kit/traffic.json",
+      "blob": "38d24785adb62d6d33c328834740412e501b0e44"
+    },
+    {
+      "path": "projects/templates/open-world/armed.js",
+      "blob": "3df75cf61116b7e878d4e370dfa099a2c5ed57da"
+    },
+    {
+      "path": "projects/templates/open-world/arrange.js",
+      "blob": "cc2f9f87c177589dfe7d414b558ce2b23af3b517"
+    },
+    {
+      "path": "projects/templates/open-world/arrival.js",
+      "blob": "1cd2cf29e8d32fae99187dd68ddc496b87ecf385"
+    },
+    {
+      "path": "projects/templates/open-world/bank.js",
+      "blob": "8035637e556a763659f3a5e1688bc1ef05672ca0"
+    },
+    {
+      "path": "projects/templates/open-world/bankjob.js",
+      "blob": "30489b2acf3665ad47db7f92f6f104484f50a0c0"
+    },
+    {
+      "path": "projects/templates/open-world/belongings.js",
+      "blob": "d02783b9324203f14060440d475259754d01a6d8"
+    },
+    {
+      "path": "projects/templates/open-world/blocks.js",
+      "blob": "4213dbb6ced5887899d064fa66b2a86f8da5b9bc"
+    },
+    {
+      "path": "projects/templates/open-world/body.js",
+      "blob": "d1c55595102146c484c0580de37bd416d9a616af"
+    },
+    {
+      "path": "projects/templates/open-world/buildings.js",
+      "blob": "c3c166615033e364ce243a1b622529f4bd64b218"
+    },
+    {
+      "path": "projects/templates/open-world/business-display.js",
+      "blob": "c4586f9cf52922dc83b0e6c23f779ec05bdac534"
+    },
+    {
+      "path": "projects/templates/open-world/business-names.js",
+      "blob": "918a7cead0a4bb5eaa27c7052f20ec7b0a81f848"
+    },
+    {
+      "path": "projects/templates/open-world/cage.js",
+      "blob": "25c53b0c6392c85e34b714d789f4c9a258d11ef6"
+    },
+    {
+      "path": "projects/templates/open-world/callouts.js",
+      "blob": "4f0a76bef2e856572f33676abaddb0b0e6266baa"
+    },
+    {
+      "path": "projects/templates/open-world/calls.js",
+      "blob": "884e165bb507ef7b82b6ef7f471e24425fa1898a"
+    },
+    {
+      "path": "projects/templates/open-world/can-brand-material.js",
+      "blob": "eb56ff886cf78212051e33bada839b83ba8d5d3e"
+    },
+    {
+      "path": "projects/templates/open-world/carfinish.js",
+      "blob": "6c7bef9f9eedb9481514cd603194130fffed1ad7"
+    },
+    {
+      "path": "projects/templates/open-world/cases.js",
+      "blob": "b64cc1f03aab8fba9286a5edc5766caac1a6af58"
+    },
+    {
+      "path": "projects/templates/open-world/cash-confusers-brand.js",
+      "blob": "eda8d57c3141709138dc417f89155bc45ad861cc"
+    },
+    {
+      "path": "projects/templates/open-world/chapters.js",
+      "blob": "949aee2fb61c5402fc97dea632d492c56c1d110b"
+    },
+    {
+      "path": "projects/templates/open-world/chase.js",
+      "blob": "92aba883fa226e1a14325719ed6ca71a2fc4bdf2"
+    },
+    {
+      "path": "projects/templates/open-world/circles.js",
+      "blob": "820de181e44603bfba2b74e90cecd9cefc6e0b7d"
+    },
+    {
+      "path": "projects/templates/open-world/climate.js",
+      "blob": "7cfcae19dc43bf489fa54cad125a350d5d9fd482"
+    },
+    {
+      "path": "projects/templates/open-world/contacts.js",
+      "blob": "3cf214a559787daa3eea2a5a4be357ddc2554f70"
+    },
+    {
+      "path": "projects/templates/open-world/counters.js",
+      "blob": "f8615739ab3b0bee38dec6afebca78b70f980083"
+    },
+    {
+      "path": "projects/templates/open-world/country.js",
+      "blob": "3d842935787b6130c80fc8ef25d7e49c784a09d3"
+    },
+    {
+      "path": "projects/templates/open-world/cover.js",
+      "blob": "da20cd4e533358e20d63f3195c92d8be6a7e8f11"
+    },
+    {
+      "path": "projects/templates/open-world/cracks.js",
+      "blob": "4aebf36da447e3b5d58eff6572d20a3365c50dce"
+    },
+    {
+      "path": "projects/templates/open-world/craftmodels.js",
+      "blob": "ab79ef642c2bcb15ca71be3c1a4501786434bde1"
+    },
+    {
+      "path": "projects/templates/open-world/cuff.js",
+      "blob": "720853851bd6b7f09ba1c36d629255da70b25bd2"
+    },
+    {
+      "path": "projects/templates/open-world/custody.js",
+      "blob": "4fb9e965c12e224e7dfab6eec88df7c71c5beda8"
+    },
+    {
+      "path": "projects/templates/open-world/cycle.js",
+      "blob": "ad913156ab35a7c5c0fc1f7c8aa8dd588bc6767a"
+    },
+    {
+      "path": "projects/templates/open-world/daily-rules.js",
+      "blob": "a76f8b2164c25098d62a0f45d09ad7e53cd709a2"
+    },
+    {
+      "path": "projects/templates/open-world/daily.js",
+      "blob": "7d4b1c9265fb4acb100e3e7563e1b0518bd3c2db"
+    },
+    {
+      "path": "projects/templates/open-world/debris.js",
+      "blob": "3b18a26cdd8d4095d15f71fd9a7e07dbdaa0775f"
+    },
+    {
+      "path": "projects/templates/open-world/deeds.js",
+      "blob": "93dc66403ee212d2bc20655125b194b4a3b0658b"
+    },
+    {
+      "path": "projects/templates/open-world/dens.js",
+      "blob": "5bf43283ae8149d8d2af68f086303116f6a3f4e8"
+    },
+    {
+      "path": "projects/templates/open-world/detour.js",
+      "blob": "abeac9236db1547a7010c65a61254688de0ca7a2"
+    },
+    {
+      "path": "projects/templates/open-world/dispatch.js",
+      "blob": "2c43c0408e207a19abde5550a33a38590d6fb504"
+    },
+    {
+      "path": "projects/templates/open-world/dust.js",
+      "blob": "f828df6f633ad3689abbcc05d0b3f6cbfaf465cd"
+    },
+    {
+      "path": "projects/templates/open-world/errands.js",
+      "blob": "409ce68e99df3344762685f2424d8dbd7c39208d"
+    },
+    {
+      "path": "projects/templates/open-world/faces.js",
+      "blob": "8a58043b7925f0192bf6cc0691713bce569ef31c"
+    },
+    {
+      "path": "projects/templates/open-world/fauna.js",
+      "blob": "c5de42771fa2940c036fc4219fb91dc27be98c5c"
+    },
+    {
+      "path": "projects/templates/open-world/finds.js",
+      "blob": "14a5d7f315b832ef7739cf7c3c9716df33af19ef"
+    },
+    {
+      "path": "projects/templates/open-world/finish.js",
+      "blob": "48fc99ca18344883c1e5e9cf8b55c907e8a2ede7"
+    },
+    {
+      "path": "projects/templates/open-world/garage.js",
+      "blob": "5a2b9aee3541a3366b7c503e182d6d0bc40a612d"
+    },
+    {
+      "path": "projects/templates/open-world/garden.js",
+      "blob": "9b405fdc8398a73d5383f938270203afa7283084"
+    },
+    {
+      "path": "projects/templates/open-world/georef.js",
+      "blob": "d7f10e6cef351746b0b1e2a30dc195f600ad5ae9"
+    },
+    {
+      "path": "projects/templates/open-world/goods.js",
+      "blob": "aaa4a5fdb8a88731ed2e3e2d0d1ea04816cea694"
+    },
+    {
+      "path": "projects/templates/open-world/graffiti.js",
+      "blob": "a1ca31a1035e69623fb2187fef34a4cdf4c37074"
+    },
+    {
+      "path": "projects/templates/open-world/ground.js",
+      "blob": "5a999b53d3f6479c130047ace3d23b0e580ac423"
+    },
+    {
+      "path": "projects/templates/open-world/grounds.js",
+      "blob": "172a1c3c6658c06cce522c3debb3d3601f2652d4"
+    },
+    {
+      "path": "projects/templates/open-world/guards.js",
+      "blob": "07cbf2ba55b293de3e5325400f8bc7cd7c482ec9"
+    },
+    {
+      "path": "projects/templates/open-world/guide.js",
+      "blob": "3e2e3eff8610c14f630115e8e80c12e0f177921e"
+    },
+    {
+      "path": "projects/templates/open-world/gunkit.js",
+      "blob": "d7b75e0dcb852d62774a1760054d710de8f9c215"
+    },
+    {
+      "path": "projects/templates/open-world/gunsmith.js",
+      "blob": "2a601087a75c87ffa3fe22c9438cc4ca00807941"
+    },
+    {
+      "path": "projects/templates/open-world/gym.js",
+      "blob": "089e9e1f9aab94d3a67747f089cf7cdb48416962"
+    },
+    {
+      "path": "projects/templates/open-world/habits.js",
+      "blob": "12a0f72f2809cdde45be91bf316c782aabcb2fcb"
+    },
+    {
+      "path": "projects/templates/open-world/hallwall.js",
+      "blob": "4e61f9b9fe215c7d2ab05a4bee0db4d252f4d36a"
+    },
+    {
+      "path": "projects/templates/open-world/happens.js",
+      "blob": "c5ce5a5f4c9bf1f563753a2f0ab22042baed6068"
+    },
+    {
+      "path": "projects/templates/open-world/haul.js",
+      "blob": "3734bb5b70cda1e7a71c0e21deeefa56983c27a4"
+    },
+    {
+      "path": "projects/templates/open-world/hideouts.js",
+      "blob": "a65c010baa99d4f69b5cb3970d0e9e9ffd626c77"
+    },
+    {
+      "path": "projects/templates/open-world/homeplan.js",
+      "blob": "10793eb4930d71d5d35a40896a6d83c0cc17764b"
+    },
+    {
+      "path": "projects/templates/open-world/homes.js",
+      "blob": "1a89f1c99b7de60de419f95f9c16076937989f07"
+    },
+    {
+      "path": "projects/templates/open-world/hospitals.js",
+      "blob": "46b280196b1257a46fefb6370bfcdb0631f89884"
+    },
+    {
+      "path": "projects/templates/open-world/hotel.js",
+      "blob": "127b3eadfe67af2b4489a6ac348b2504169aa3ca"
+    },
+    {
+      "path": "projects/templates/open-world/household.js",
+      "blob": "2a8d36126bcba668e514f38bcc0de0551edf7ca3"
+    },
+    {
+      "path": "projects/templates/open-world/hunch.js",
+      "blob": "c8b253e4c4c1a316dbe4c58e82f87eaf294afee9"
+    },
+    {
+      "path": "projects/templates/open-world/incidents.js",
+      "blob": "be94d7c3c331911fd41ff12778c01bfba1d30f6d"
+    },
+    {
+      "path": "projects/templates/open-world/indoors.js",
+      "blob": "601b95195a268fe96bb43d6c15cc5ca247738f69"
+    },
+    {
+      "path": "projects/templates/open-world/insides.js",
+      "blob": "de821c5a8e391b9a55f72b7242d6e1da8fe57d6b"
+    },
+    {
+      "path": "projects/templates/open-world/invented.js",
+      "blob": "ff766c698a077b6a542440a810106e74c5cc2520"
+    },
+    {
+      "path": "projects/templates/open-world/junctions.js",
+      "blob": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9"
+    },
+    {
+      "path": "projects/templates/open-world/kitmore.js",
+      "blob": "bb81b82fd485d48498a92587c42c592a6e9e0736"
+    },
+    {
+      "path": "projects/templates/open-world/leafy.js",
+      "blob": "d0de99badf3ca31a792769f0bafc530dd9e337a3"
+    },
+    {
+      "path": "projects/templates/open-world/leisure.js",
+      "blob": "b1887dcae72ccbc52bae579298a001d97cf3c31d"
+    },
+    {
+      "path": "projects/templates/open-world/life.js",
+      "blob": "444c2c0b8130b7307dc928948c17cc83c9f20db1"
+    },
+    {
+      "path": "projects/templates/open-world/lighting.js",
+      "blob": "b04a6d3005fb875dd167d147a1a933cbf6d460ee"
+    },
+    {
+      "path": "projects/templates/open-world/lives.js",
+      "blob": "1171091ff94f8737d5b1c4ff77cc901fa918c4e9"
+    },
+    {
+      "path": "projects/templates/open-world/locale.js",
+      "blob": "294bad76a8e1e72f58fe4a6c5d5443063641f27c"
+    },
+    {
+      "path": "projects/templates/open-world/lod.js",
+      "blob": "12334a552a9973c12e23fc8edbc624a828566c46"
+    },
+    {
+      "path": "projects/templates/open-world/longway.js",
+      "blob": "67f58d927c9e9c51d32a54a843009d2e139b6fb8"
+    },
+    {
+      "path": "projects/templates/open-world/looks.js",
+      "blob": "33f4ffcf7852840eaaf6f2f4930c4c8e991909c8"
+    },
+    {
+      "path": "projects/templates/open-world/lots.js",
+      "blob": "9d4a42a448c9dff37166f9630f19d215c82b1a58"
+    },
+    {
+      "path": "projects/templates/open-world/map.js",
+      "blob": "3131e8b45d2bfc99c428d47c094c724d9385a913"
+    },
+    {
+      "path": "projects/templates/open-world/mapink.js",
+      "blob": "87d71eaf2f4b6b169094be775b113097147dd5e0"
+    },
+    {
+      "path": "projects/templates/open-world/market.js",
+      "blob": "c62847d9edd552670a24637c8d4bb01ef9f73b6d"
+    },
+    {
+      "path": "projects/templates/open-world/mood.js",
+      "blob": "81281afd096120e4d70ae77610b7b60cf331ca65"
+    },
+    {
+      "path": "projects/templates/open-world/native-package-surfaces.js",
+      "blob": "5fb8f38cfb958eb9ad0c9ba98a2e10f927585dac"
+    },
+    {
+      "path": "projects/templates/open-world/nemesis.js",
+      "blob": "065bdf9ffae8071c7fb306a0978538a0b71900c6"
+    },
+    {
+      "path": "projects/templates/open-world/night.js",
+      "blob": "ac08d54e7503f02bb805f2bbcf447454fc384647"
+    },
+    {
+      "path": "projects/templates/open-world/oddities.js",
+      "blob": "d4cb419cda82d037c97d15d5269c98a4c218b877"
+    },
+    {
+      "path": "projects/templates/open-world/package-art.js",
+      "blob": "a8c320974ff7a95304d67d2a2da04268f63709c1"
+    },
+    {
+      "path": "projects/templates/open-world/parking.js",
+      "blob": "be0a83e05e9f63bf617b509f6c4a25ded2029732"
+    },
+    {
+      "path": "projects/templates/open-world/patrolcar.js",
+      "blob": "9d8e4d4975d9076a018bb1c702da7e0c8b292a18"
+    },
+    {
+      "path": "projects/templates/open-world/penthouse.js",
+      "blob": "9391ded16eb6a723e9f2987938cd8ab4a7aacb7e"
+    },
+    {
+      "path": "projects/templates/open-world/police.js",
+      "blob": "ede14b9eb5451206d68bd1738e59790899c77699"
+    },
+    {
+      "path": "projects/templates/open-world/press.js",
+      "blob": "2803b2dadd15bd256ff8f4bcdaa720f2da692dc3"
+    },
+    {
+      "path": "projects/templates/open-world/property-display.js",
+      "blob": "fcfbe2c0212658464b92620d8dc3e83bbd19f89e"
+    },
+    {
+      "path": "projects/templates/open-world/prowl.js",
+      "blob": "a4f55412dac73be4f7916f5c4cef3b5916bcb1cd"
+    },
+    {
+      "path": "projects/templates/open-world/quests.js",
+      "blob": "a48854731ffbf7ef7d26e7cc1b1a4d08de8eff54"
+    },
+    {
+      "path": "projects/templates/open-world/railbridges.js",
+      "blob": "29c0a9994beca73d60aaea231ecccd6535e7eeda"
+    },
+    {
+      "path": "projects/templates/open-world/resale.js",
+      "blob": "11da4cd0380ef3c08db92d2c6d86e1878758ce55"
+    },
+    {
+      "path": "projects/templates/open-world/rescue.js",
+      "blob": "0bfaf0850f2872393f60a7666697968bcfa8f0c2"
+    },
+    {
+      "path": "projects/templates/open-world/rides.js",
+      "blob": "34bc5302cd4cdb35d4c2d3b52115cd140799f843"
+    },
+    {
+      "path": "projects/templates/open-world/rig.js",
+      "blob": "fb6b5a7e95c43898722c04f09549fee1947cbc3b"
+    },
+    {
+      "path": "projects/templates/open-world/roadkit.js",
+      "blob": "c8788a3be1592f9083b0d1090189502294d48137"
+    },
+    {
+      "path": "projects/templates/open-world/roads.js",
+      "blob": "26ad0acd08897acfdb84d6eafa57d72a6573e22d"
+    },
+    {
+      "path": "projects/templates/open-world/roomlight.js",
+      "blob": "92b003e71ea779c9a9f3178c73288c1e5e00a906"
+    },
+    {
+      "path": "projects/templates/open-world/roomstyle.js",
+      "blob": "5c5ea163323c8d519466bd65306e0d1db698fa9e"
+    },
+    {
+      "path": "projects/templates/open-world/roomthings.js",
+      "blob": "1649921820c0da79fe8d7cff78a7c02579a5f406"
+    },
+    {
+      "path": "projects/templates/open-world/rounds.js",
+      "blob": "835d3aa4f398bc61fa57fafceb81a5ad2119d574"
+    },
+    {
+      "path": "projects/templates/open-world/router.js",
+      "blob": "e20fd1808209216dea06ec950c214200536e9b3e"
+    },
+    {
+      "path": "projects/templates/open-world/scenes.js",
+      "blob": "a4236b2a11bd6dbdbfa543cf9e0e26fcae56d0fc"
+    },
+    {
+      "path": "projects/templates/open-world/seats.js",
+      "blob": "57928a7b466a25e83c31914f4fb9076048a464c6"
+    },
+    {
+      "path": "projects/templates/open-world/settle.js",
+      "blob": "3c2d498500a3eabcead21c747de65aa482dd6af7"
+    },
+    {
+      "path": "projects/templates/open-world/shifts.js",
+      "blob": "cc368592b2cd8bde01f9ca2a50bbc781a23888e5"
+    },
+    {
+      "path": "projects/templates/open-world/shopdepth.js",
+      "blob": "94693b80252633a6a7138d3219b250fca3aa10ba"
+    },
+    {
+      "path": "projects/templates/open-world/sim.js",
+      "blob": "c0b2dc49ac0e0d9b8c71d5ce2fe74cebc85215c9"
+    },
+    {
+      "path": "projects/templates/open-world/skirt.js",
+      "blob": "ba63b467cba5d43edc80c8a23814402d5ea89a04"
+    },
+    {
+      "path": "projects/templates/open-world/smash.js",
+      "blob": "6a22117bd5f9e3a8b5dce760bc57880be00e22c3"
+    },
+    {
+      "path": "projects/templates/open-world/solid.js",
+      "blob": "56e8192f7d2fe670f8d28f172e7dcabb33001108"
+    },
+    {
+      "path": "projects/templates/open-world/solids.js",
+      "blob": "e93c08b08665dd3ccc61833fa1fa69d1f35c2306"
+    },
+    {
+      "path": "projects/templates/open-world/squad.js",
+      "blob": "dd362dd928030a10b0fb496230478371979fa01a"
+    },
+    {
+      "path": "projects/templates/open-world/stage.js",
+      "blob": "e7431d3527d2deebcbdd3814ad7b7e7ee1c9f623"
+    },
+    {
+      "path": "projects/templates/open-world/stalls.js",
+      "blob": "902ebe7f26990ce33a8d7e67e8569b388bc2c2fa"
+    },
+    {
+      "path": "projects/templates/open-world/stand.js",
+      "blob": "d7be2cbd9c82d8bd7cf68c8fb53627b31cdcc05d"
+    },
+    {
+      "path": "projects/templates/open-world/station.js",
+      "blob": "1e75fff8f508d6ccaf0834a6b909bc6f10233e3a"
+    },
+    {
+      "path": "projects/templates/open-world/stationplan.js",
+      "blob": "16c814921e0b2ed122959995781b0cad6626f447"
+    },
+    {
+      "path": "projects/templates/open-world/stops.js",
+      "blob": "48a704d4617366cfc05472e0b52c6fd3df0d0e5b"
+    },
+    {
+      "path": "projects/templates/open-world/streetlife.js",
+      "blob": "830c76c07882abbf9a8f464ec0d61a8e0f09c2b2"
+    },
+    {
+      "path": "projects/templates/open-world/struggle.js",
+      "blob": "fde05baafd1e21adcde05c5246822927168ba507"
+    },
+    {
+      "path": "projects/templates/open-world/style.js",
+      "blob": "607629502b91301968bbb69fbfa8b87d5167879b"
+    },
+    {
+      "path": "projects/templates/open-world/suite-garden.js",
+      "blob": "a8257e4be6dedfd069fe1ffbc6fc65fda9db55d3"
+    },
+    {
+      "path": "projects/templates/open-world/suite-props.js",
+      "blob": "448e3efdad5732d6a66cd440fd5200e45d164094"
+    },
+    {
+      "path": "projects/templates/open-world/suite-rooms.js",
+      "blob": "713cd0f26348fb0ede77d232af7604ad322d6991"
+    },
+    {
+      "path": "projects/templates/open-world/sunshaft.js",
+      "blob": "d9edc27520481dfca9595a7b9be2c070dd044ecf"
+    },
+    {
+      "path": "projects/templates/open-world/surface.js",
+      "blob": "20b54bd73314de3edc4593f9087ba0f67e4dc475"
+    },
+    {
+      "path": "projects/templates/open-world/tales.js",
+      "blob": "73d748d1cedf8a257fdd96d448e73eef08e83393"
+    },
+    {
+      "path": "projects/templates/open-world/tempo.js",
+      "blob": "7ef8d4e3945cbba1e5da9de24e1a86a8506d2357"
+    },
+    {
+      "path": "projects/templates/open-world/traffic-models.js",
+      "blob": "17331d16164bf1ffb62721ad3b627d15104a6781"
+    },
+    {
+      "path": "projects/templates/open-world/turf.js",
+      "blob": "692d415481ac0027416e53d3ebc41abd97268445"
+    },
+    {
+      "path": "projects/templates/open-world/variants.js",
+      "blob": "fd2b513ca601fec66e84050a9b20e30001e5844e"
+    },
+    {
+      "path": "projects/templates/open-world/vitals.js",
+      "blob": "190e54096b9f012347b531ebb0d98662c88f7dfc"
+    },
+    {
+      "path": "projects/templates/open-world/walkway.js",
+      "blob": "620b992e0c12ba09ec5eebb9b52a66b666df5b13"
+    },
+    {
+      "path": "projects/templates/open-world/wanted.js",
+      "blob": "c60de5304e15c60c2789f12aace8058ac8ab5358"
+    },
+    {
+      "path": "projects/templates/open-world/ward.js",
+      "blob": "2906c14f9614874de6184eed189d69c605f09935"
+    },
+    {
+      "path": "projects/templates/open-world/wardplan.js",
+      "blob": "a883fce09af312b8859081ae5b7da87f57b6a727"
+    },
+    {
+      "path": "projects/templates/open-world/wear.js",
+      "blob": "045e1328a13c65365e77cb69f40de49800b5b1a8"
+    },
+    {
+      "path": "projects/templates/open-world/wits.js",
+      "blob": "09bfe155b0940211d62e18215fd2cb53968dda77"
+    },
+    {
+      "path": "projects/templates/open-world/work.js",
+      "blob": "df8089f6c79253c6780c9a14ed5856301dc1e074"
+    },
+    {
+      "path": "projects/templates/open-world/yardkit.js",
+      "blob": "1eebaa2c9b0e4d2373234ed6168273e2e8e25817"
+    },
+    {
+      "path": "projects/templates/open-world/yardpacks.js",
+      "blob": "8c84084c91e56e468a56a26c59f427d739a37d19"
+    },
+    {
+      "path": "src/core/carlivery.js",
+      "blob": "c81a7339c4ef90f279197468e4d38dbae2dfb713"
+    },
+    {
+      "path": "src/core/carmodel.js",
+      "blob": "cc3d2f2152708fccf6d6e2e3ccd51192398144f5"
+    },
+    {
+      "path": "src/core/carmodern.js",
+      "blob": "492347e590626febd6bf58dc145c3ebf499a512c"
+    },
+    {
+      "path": "src/core/city/events.js",
+      "blob": "0d43e7f9024a562c30f47d60df430006818d73af"
+    },
+    {
+      "path": "src/core/city/signals.js",
+      "blob": "e902f922f6a2c65dcf9085ce83261a10f9e6519f"
+    },
+    {
+      "path": "src/core/economy.js",
+      "blob": "97d2b9e83f4d84fd98f54855d49dd8b5a9771d68"
+    },
+    {
+      "path": "src/core/game-storage.js",
+      "blob": "4d328540a406e86a154157158739096b86ddfd41"
+    },
+    {
+      "path": "src/core/gunmodels.js",
+      "blob": "8ea16f17e5bafc1f99eb8ab42e35a599302e53ea"
+    },
+    {
+      "path": "src/core/handling.js",
+      "blob": "416482910f50cbe7c78d7270be98398faab3c7c0"
+    },
+    {
+      "path": "src/core/locomotion.js",
+      "blob": "b7ea56f634bd86661ea0d241e81e877fb591bdb1"
+    },
+    {
+      "path": "src/core/moves.js",
+      "blob": "8d1d8bd8312a0ea04cb7e947db826335372a639b"
+    },
+    {
+      "path": "src/core/plates.js",
+      "blob": "71ca1a07d7e7fb8db6b133b4556608b938f1c6a1"
+    },
+    {
+      "path": "src/core/rng.js",
+      "blob": "fc452d03c331a90466ab4986971ff8788edd5359"
+    },
+    {
+      "path": "src/core/soma/fall.js",
+      "blob": "9d2a34769eb5b0c3ce7206ffbfaf968397904111"
+    },
+    {
+      "path": "src/core/soma/gait.js",
+      "blob": "e75c5e2dad569a1c846e255184f1fb1d9f4abdea"
+    },
+    {
+      "path": "src/core/soma/limbs.js",
+      "blob": "8dc3468b5d8dbddcc0e0a2a0f44ad627cfc77c66"
+    },
+    {
+      "path": "src/core/soma/limp.js",
+      "blob": "aeeae379552a35dfee28ed02a0133ce98fedccfd"
+    },
+    {
+      "path": "src/core/soma/rig.js",
+      "blob": "74ad87e357d1cc7c3482bf0b54bde47e13f1ed87"
+    },
+    {
+      "path": "src/core/subtreeskip.js",
+      "blob": "fad8a6536e0d4aa9ac9ec6009affb9dbd235bafc"
+    },
+    {
+      "path": "src/core/tune.js",
+      "blob": "83876d3e68ba6ee977ea43632bf605b727bd9b9b"
+    },
+    {
+      "path": "src/core/util.js",
+      "blob": "930fd1906f4e2a022381a0c40a130d82162793ce"
+    },
+    {
+      "path": "src/core/vcrash.js",
+      "blob": "7189a1f2d112bf648dfeb85649ee520cd8e6b279"
+    },
+    {
+      "path": "src/core/vehclasses.js",
+      "blob": "7b6a91843ecfced94b795cbbe84379ded7649946"
+    },
+    {
+      "path": "src/core/vehicle-detail.js",
+      "blob": "0c4203901ba685513ac053985f28440721e267d7"
+    },
+    {
+      "path": "src/core/vehicle.js",
+      "blob": "6ed7cc1e0924ece48bc6c0f29b477a5cbf46729e"
+    }
+  ]
+}
