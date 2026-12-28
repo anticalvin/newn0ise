@@ -333,7 +333,7 @@ try{const bc=new BroadcastChannel('n0ise-lab-mesh');bc.onmessage=e=>{if(e.data&&
 function buildModelKit(){
   let prev=null;
   const sel=()=>{const o=objById(S.sel);return o&&o.meta&&o.meta.modelkit!=null?{id:o.id,name:o.name,script:o.meta.modelkit,meshes:o.meta.modelmeshes}:null;};
-  const P=createModelPanel(paneEls.model,{THREE,el,btn,sec,toast,
+  const P=createModelPanel(paneEls.model,{THREE,el,btn,sec,toast,inspect:true,
     getEditing:sel,
     preview:g=>{if(prev){scene.remove(prev);prev.traverse(n=>{if(n.isMesh)n.geometry.dispose();});prev=null;}if(!g)return;prev=g;g.position.set(0,0,0);scene.add(g);const b=new THREE.Box3().setFromObject(g);if(!b.isEmpty())g.position.y-=b.min.y;g.visible=S.tab==='model';S.needFrame=!S._mkFramed;S._mkFramed=true;},
     pullLabMesh:labMeshRecord,

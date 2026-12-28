@@ -13,6 +13,7 @@ import { writeTiledPhoto } from './model-tile-png.mjs';
 import { modelDiff, renderModelComparison } from './model-diff.mjs';
 import { lodReview, writeLODReview, LOD_REVIEW_LIMITS } from './model-lod-review.mjs';
 import { writeLODPack, LOD_PACK_LIMITS } from './model-lod-pack.mjs';
+import { reviewTextureFile, TEXTURE_REVIEW_LIMITS } from './model-texture-review.mjs';
 import { SHOTS_SCHEMA, SHOT_LIMITS, readShotPlan, runShotAudit } from './model-shots.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
@@ -59,6 +60,8 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     diff old.pipe new.pipe --out compare.png --view hero,front --size 1800x1000
                                              matched orthographic before/after/absolute difference sheet
                                              use --only/--focus/--target/--span for specific details
+    texture-review asset.glb --sizes 128,256,512,1024 --target-density 1024 --json
+      exact embedded image/material/channel reuse, approximate GPU mip bytes and actual transformed UV density
     lod-pack model.pipe --lods .5,.2 --out NEW_FOLDER [--collision]
       independent compact GLBs per level, hashes and named source-part manifest; optional separate hull candidate
     lod-review model.pipe --lods .5,.2 --budget 40000 --out NEW_FOLDER
@@ -145,14 +148,14 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review', 'lod-pack', 'texture-review'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
   const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size', 'sizes', 'target-density'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
@@ -176,6 +179,7 @@ export async function modelMain(argv) {
   try {
     if (opt.tiled && cmd !== 'view') stop('--tiled is a single-view export option: n0 model view script.pipe --tiled --size 3840x2160.');
     if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
+    if (cmd !== 'texture-review' && ['sizes','target-density'].some(k=>one(k)!=null)) stop('--sizes and --target-density are texture-review options.');
     if (cmd !== 'lod-review' && ['budget','deviation','samples','mask-size'].some(k=>one(k)!=null)) stop('--budget, --deviation, --samples and --mask-size are lod-review options.');
     if (opt.details && cmd !== 'diff') stop('--details is a diff option. Use inspect --json for the part inventory.');
     if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
@@ -189,7 +193,7 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, lodPack: {command:'lod-pack',schema:'n0ise.model-lod-pack.v1',limits:LOD_PACK_LIMITS}, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, textureReview: {command:'texture-review',schema:'n0ise.model-texture-review.v1',limits:TEXTURE_REVIEW_LIMITS}, lodPack: {command:'lod-pack',schema:'n0ise.model-lod-pack.v1',limits:LOD_PACK_LIMITS}, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
@@ -207,6 +211,18 @@ export async function modelMain(argv) {
       const plan=readShotPlan(pos[1]),src=read(pos[0]),m=model(src,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
       const report=runShotAudit(m._result,plan,one('out'),src);
       say(report,`wrote ${report.totalImages} native images and ${report.contactPages.length} contact pages to ${one('out')}\nReplay: locked-shots.json • Details: report.json\n${report.shots.map(x=>x.id+': '+x.channels.map(c=>c.mode+' '+c.visiblePixels+' px covered').join(', ')).join('\n')}`);
+      return 0;
+    }
+    if (cmd === 'texture-review') {
+      if(pos.length!==1)stop('Use: n0 model texture-review native.glb [--sizes 128,256,512,1024] [--target-density 1024] [--out NEW.json]');
+      const unexpected=Object.keys(opt).find(k=>!['json','sizes','target-density','out','limit'].includes(k));if(unexpected)stop('texture-review does not accept --'+unexpected+'.');
+      if(opt.out?.length>1)stop('texture-review writes one new JSON report.');
+      const out=one('out');if(out&&(path.extname(out).toLowerCase()!=='.json'||fs.existsSync(out)))stop('texture-review --out needs a new .json file.');
+      const limit=num('limit')??8;if(!Number.isInteger(limit)||limit<1||limit>40)stop('--limit needs an integer 1–40 text rows.');
+      const r=reviewTextureFile(pos[0],{sizes:many('sizes')?.map(Number),targetDensity:num('target-density')});
+      if(out){fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});fs.writeFileSync(out,JSON.stringify(r,null,2)+'\n',{flag:'wx'});}
+      const mib=x=>(x/1048576).toFixed(2)+' MiB',i=r.inventory;
+      say(r,i.images+' images ('+i.uniqueImagePayloads+' exact payloads), '+i.activeMaterialBindings+' active channel bindings, '+i.activeAuthoredResourceGroups+' estimated resources.\nEmbedded '+mib(i.encodedImageBytes)+', estimated RGBA8 with sampler mips '+mib(i.estimatedRGBA8BytesAsAuthored)+'. Compatible dedup opportunity '+mib(i.potentialCompatibleRGBA8Bytes)+' GPU estimate / '+i.redundantExactEncodedBytes+' redundant exact encoded bytes.\n'+r.materials.filter(m=>m.activeBindingCount).slice(0,limit).map(m=>m.name+': '+mib(m.estimatedReferencedRGBA8Bytes)+' referenced, UV density p10 '+(m.uvDensity.p10??'unknown')+' repeats/m'+(m.smallestListedAtTargetP10?' (first listed size at target: '+m.smallestListedAtTargetP10+')':'')).join('\n')+(out?'\nReport: '+out:''));
       return 0;
     }
     if (cmd === 'lod-pack') {
