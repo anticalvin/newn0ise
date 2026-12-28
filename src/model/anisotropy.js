@@ -5,8 +5,8 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1
   unit=a=>{const l=Math.hypot(...a);return l>1e-20?a.map(v=>v/l):null;};
 const v3=(a,i)=>[a[3*i],a[3*i+1],a[3*i+2]];
 const projected=(v,n)=>{const d=dot(v,n);return unit(v.map((x,k)=>x-d*n[k]));};
-export function makeSurfaceTangents(g,materials) {
-  if (!g.groups.some(gr=>materials[gr.material]?.anisotropy>0)) return null;
+export function makeSurfaceTangents(g,materials,includeCoat=false) {
+  if (!g.groups.some(gr=>materials[gr.material]?.anisotropy>0 || includeCoat&&materials[gr.material]?.pattern?.coatMicro)) return null;
   // Render geometry already splits UV seams by material and dominant local face.
   // Accumulate actual texture-space triangle directions in that indexed topology.
   const N=g.positions.length/3,T=new Float64Array(N*3),B=new Float64Array(N*3),out=new Float32Array(N*4),uv=g.uvs;

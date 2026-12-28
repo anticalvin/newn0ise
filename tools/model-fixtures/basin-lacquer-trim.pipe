@@ -1,0 +1,18 @@
+# Static vintage wooden cabinet drawer front: stop the close-up on the clear lacquer,
+# not the real brass rim, inset enamel badge or fine wood pigment below it.
+# Layer is visual only; no physical wood or coating engineering.
+units("mm")
+lacquer=material("warm sapele lacquer","#8f5935",pattern="wood",color2="#4e291b",scale=240,bump=.012,roughness=.48,coat=.96,coat_rough=.035,grain="x",coat_micro=[84,80],coat_micro_depth=.15,coat_micro_seed=37)
+trim=material("antique warm brass","#b4945f",metallic=1,roughness=.29,pattern="brushed",scale=14,bump=.018)
+dark=material("cabinet shadow","#30261c",roughness=.74)
+label=material("cream ceramic plaque","#ede0c2",roughness=.22,coat=.46,coat_rough=.12)
+ink=material("dark printed letters","#254743",roughness=.7)
+front=rbox(280,168,18,7,segs=9)|mat(lacquer)
+back=rbox(288,176,8,3,segs=8)|move(0,0,-11)|mat(dark)
+upper=rbox(262,3.2,2.8,1.1,segs=8)|move(0,77,9)|mat(trim)
+lower=rbox(262,3.2,2.8,1.1,segs=8)|move(0,-77,9)|mat(trim)
+plate=rbox(72,24,4,2,segs=9)|move(0,-49,10)|mat(label)
+edition=text3d("BASIN",8,.4,weight=.12,style="round",quality=3)|move(0,-51,12)|mat(ink)
+left_pull=cyl(7,18,segs=48)|rot(90,0,0)|move(-78,0,17)|mat(trim)
+right_pull=cyl(7,18,segs=48)|rot(90,0,0)|move(78,0,17)|mat(trim)
+handle=rbox(168,12,15,5.5,segs=9)|move(0,0,30)|mat(trim)

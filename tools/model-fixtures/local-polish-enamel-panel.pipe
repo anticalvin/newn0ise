@@ -1,0 +1,15 @@
+# Original pressed enamel sign backplate, with a controlled noisy left patch
+# and deliberate rounded ridge on the right. Real geometric local brush.
+units("mm")
+fn ideal(x,z)=12*(1-pow(x/180,2))*(1-pow(z/120,2))+2.3*pow(max(0,1-pow((x-96)/26,2)-pow((z+23)/35,2)),2)
+fn defect(x,z)=0.95*pow(max(0,1-pow((x+54)/68,2)-pow((z-5)/57,2)),2)*(sin(x*41)*cos(z*49)+0.36*sin(x*66+z*38))
+fn skin(x,z)=ideal(x,z)+defect(x,z)
+raw=terrain(skin,360,240,nx=90,nz=60,base=6)|rot(90,0,0)
+panel=raw|polish_region([[-54,-5,skin(-54,5)]],112,rounds=24,strength=0.95,max_move=2.1,direction=[0,0,1],crease=80,preserve=true)|surface_normals("angle",crease=45)|mat("Lagoon kiln enamel","#3c7176",metallic=.58,roughness=.23,coat=.65,coat_rough=.17)
+frame=rbox(376,256,6,2,segs=8)|move(0,0,-8.8)|mat("dark oxide surround","#384147",metallic=.72,roughness=.45)
+fn screw(x,y)=cyl(5.2,2.7,segs=32)|rot(90,0,0)|move(x,y,2.1)|mat("brass rivet","#b58c51",metallic=.84,roughness=.35)
+studs=join(screw(-166,106),screw(166,106),screw(-166,-106),screw(166,-106))
+badge=text3d("28",23,.9,style="block",quality=3)|face_art(panel,at=[99,-54],detail=2,lift=-.03)|mat("warm ivory","#e6d9ba",roughness=.52)
+fixed_to("frame","panel",tol=.3)
+fixed_to("studs","panel",tol=.5)
+fixed_to("badge","panel",tol=.15)

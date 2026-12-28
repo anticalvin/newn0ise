@@ -144,7 +144,7 @@ export function makeLODPack(result,source,o={}) {
   const selected=selectResult(result,o),parts=selected.parts,total=parts.reduce((s,p)=>s+p.mesh.idx.length/3,0);
   if(parts.length>L.parts||total>L.sourceTriangles||total*(lods.length+1)>L.maxSourceLevelReferences)throw new Error('LOD pack exceeds source/level work bounds. Select fewer parts or levels.');
   if(!total)throw new Error('LOD pack needs nonempty source meshes.');
-  const used=new Set(parts.flatMap(p=>[...new Set(p.mesh.mat)])),mapEstimate=[...used].reduce((n,id)=>{const m=result.materials[id];return n+(textures&&hasPattern(m)?(3+(m.coat&&m.pattern.weather?1:0)):0);},0);
+  const used=new Set(parts.flatMap(p=>[...new Set(p.mesh.mat)])),mapEstimate=[...used].reduce((n,id)=>{const m=result.materials[id];return n+(textures&&hasPattern(m)?(3+(m.coat&&m.pattern.weather?1:0)+(m.pattern.coatMicro?1:0)):0);},0);
   const texturePlan=resolveTexturePlan(selected,o.texturePlan,{baseSize:textures||512,textures:textures!==0});
   if((texturePlan?.mapTexels??mapEstimate*textures*textures)>L.maxTextureTexels)throw new Error('LOD pack texture work cap exceeded. Lower textures or select fewer parts.');
   // Export once privately to guarantee the exact same decimation, original

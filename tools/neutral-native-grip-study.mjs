@@ -64,10 +64,10 @@ function ownedWithRestCoordinates(source){
 
 /** Native-size visual study of a single ordinary handset grip. Restorable
  * material/attribute/group mapping is proved without mutating mesh sources. */
-export function createNativeGripStudy(model){
-  const nativeLength=stockHandLength(model),factor=nativeLength/NOMINAL,pivot=new THREE.Vector3(...GRIP.knuckle);
+export function createNativeGripStudy(model,pose=GRIP){
+  const nativeLength=stockHandLength(model),factor=nativeLength/NOMINAL,pivot=new THREE.Vector3(...pose.knuckle);
   insist(Number.isFinite(factor)&&factor>.5&&factor<1.7,'unexpected stock rig dimensions');
-  const g=gripHand(model,'R');insist(g,'existing phone grip extraction failed');
+  const g=gripHand(model,'R',pose);insist(g,'existing phone grip extraction failed');
   const parts=[];
   for(const o of g.children){
     const name=o.name.slice('grip.'.length),matches=[];model.traverse(m=>{if(m.isSkinnedMesh&&m.name===name)matches.push(m);});insist(matches.length===1,'ambiguous source mesh '+name);
@@ -99,6 +99,15 @@ export function createNativeGripStudy(model){
     insist(returned.every(a=>a.sourceExact),'attribute copy failed: '+name);
     old.clearGroups();for(const r of map.ranges){insist(r.materialIndex<mats.length,'source material slot out of range');old.addGroup(r.start,r.count,r.materialIndex);}
     insist(map.ranges.reduce((n,r)=>n+r.count,0)===old.index.count,'cut group coverage mismatch');
+    // Diagnostic only: skin-weight dominance labels each retained vertex
+    // by source digit (1 thumb, 2 index ... 5 little; 0 palm/forearm).
+    const fields=source.geometry.attributes,labels=new Uint8Array(map.sourceIndices.length),segments=new Uint8Array(labels.length);
+    for(let i=0;i<labels.length;i++){
+      const j=map.sourceIndices[i],w=new Float64Array(6),seg=new Float64Array(24);
+      for(let k=0;k<4;k++){const bone=source.skeleton.bones[fields.skinIndex.getComponent(j,k)],m=/^(?:finger|metacarpal)([1-5])(?:-|\.)/.exec(bone?.name||'');const digit=m?+m[1]:0,weight=fields.skinWeight.getComponent(j,k),joint=/^finger[1-5]-([1-3])\./.exec(bone?.name||'');w[digit]+=weight;seg[digit*4+(joint?+joint[1]:0)]+=weight;}
+      labels[i]=w.indexOf(Math.max(...w));const a=seg.slice(labels[i]*4,labels[i]*4+4);segments[i]=a.indexOf(Math.max(...a));
+    }
+    o.userData.studyDigitLabels=labels;o.userData.studySegmentLabels=segments;
     const p=old.attributes.position;
     for(let i=0;i<p.count;i++)p.setXYZ(i,pivot.x+(p.getX(i)-pivot.x)*factor,pivot.y+(p.getY(i)-pivot.y)*factor,pivot.z+(p.getZ(i)-pivot.z)*factor);
     p.needsUpdate=true;old.computeBoundingBox();old.computeBoundingSphere();

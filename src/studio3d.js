@@ -73,6 +73,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createN0} from './studio-adapter.js';
 import {createSceneKit} from './scenekit.js';
 import {createModelPanel} from './model/panel.js';
+import {createRecipeComparison} from './model/compare-panel.js';
 import {createRender} from './render3d.js';
 import {planDetailPng,flipPngRows} from './detail-png.js';
 import {spinPlan,spinPosition,fitSpinPose,renderSpin} from './turntable-video.js';
@@ -333,7 +334,7 @@ try{const bc=new BroadcastChannel('n0ise-lab-mesh');bc.onmessage=e=>{if(e.data&&
 function buildModelKit(){
   let prev=null;
   const sel=()=>{const o=objById(S.sel);return o&&o.meta&&o.meta.modelkit!=null?{id:o.id,name:o.name,script:o.meta.modelkit,meshes:o.meta.modelmeshes}:null;};
-  const P=createModelPanel(paneEls.model,{THREE,el,btn,sec,toast,inspect:true,
+  const P=createModelPanel(paneEls.model,{THREE,el,btn,sec,toast,inspect:true,createComparisonPanel:createRecipeComparison,
     getEditing:sel,
     preview:g=>{if(prev){scene.remove(prev);prev.traverse(n=>{if(n.isMesh)n.geometry.dispose();});prev=null;}if(!g)return;prev=g;g.position.set(0,0,0);scene.add(g);const b=new THREE.Box3().setFromObject(g);if(!b.isEmpty())g.position.y-=b.min.y;g.visible=S.tab==='model';S.needFrame=!S._mkFramed;S._mkFramed=true;},
     pullLabMesh:labMeshRecord,
