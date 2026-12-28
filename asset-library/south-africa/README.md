@@ -576,8 +576,13 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [401-tide-note-part03](packs/401-tide-note-part03.zip) | Eastern Cape public coastal leisure promenade scenery (part 3/3) | 1 |
 | [402-second-bell-part01](packs/402-second-bell-part01.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 1/2) | 14 |
 | [402-second-bell-part02](packs/402-second-bell-part02.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 2/2) | 1 |
+| [403-sheet-service-part01](packs/403-sheet-service-part01.zip) | SHEET & SERVICE — corrugated zinc roof, yard utilities, recycling and refuse objects | 15 |
+| [404-veld-lines-part01](packs/404-veld-lines-part01.zip) | VELD LINES — original native South African trees and shrub forms (1/4) | 3 |
+| [404-veld-lines-part02](packs/404-veld-lines-part02.zip) | VELD LINES — original native South African trees and shrub forms (2/4) | 2 |
+| [404-veld-lines-part03](packs/404-veld-lines-part03.zip) | VELD LINES — original native South African trees and shrub forms (3/4) | 4 |
+| [404-veld-lines-part04](packs/404-veld-lines-part04.zip) | VELD LINES — original native South African trees and shrub forms (4/4) | 5 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10838 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10867 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

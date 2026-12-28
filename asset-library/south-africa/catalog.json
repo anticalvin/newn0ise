@@ -73392,9 +73392,258 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "403-sheet-service-part01",
+      "file": "packs/403-sheet-service-part01.zip",
+      "source": "403-sheet-service-part01.zip",
+      "description": "SHEET & SERVICE \u2014 corrugated zinc roof, yard utilities, recycling and refuse objects",
+      "validation": "14 reusable + 1 visual study; 90 seated cap rays, finite topology and exact repeat exports; static art only, strict warnings disclosed",
+      "provenance": "Original n0ise native models from public context; provenance and rights ledgers in pack",
+      "bytes": 10539659,
+      "sha256": "f68685e20f16e6958f73b3b28a808dafca5767bcb0f4607492ccc3ab368a863c",
+      "files": 116,
+      "glbCount": 15,
+      "glbs": [
+        {
+          "member": "glb/01-lapped-rollformed-wall-seam.glb",
+          "sha256": "2a1ea838ea26f59e5da5558010d58115a630a2910b9d603d37a064ba8321b502",
+          "bytes": 692364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-three-tone-sheet-renewal-wall.glb",
+          "sha256": "9d07cea6c8124074d1ef44f9ef200dfa4b0017ac962007d7f8e1583c81aa331d",
+          "bytes": 764264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-offset-two-colour-roof-overlap.glb",
+          "sha256": "f2bee2f0f009e8fc70c4d6dd11d550d541dc9b84b2ec555d49ed5508639eeaac",
+          "bytes": 765484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-folded-ridge-cap-material-study.glb",
+          "sha256": "2f17fad4c8549879b427d3b7d4c6b5c671911101ac4be62da2c5c86c8569afe4",
+          "bytes": 539944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-roof-wall-painted-eave-return.glb",
+          "sha256": "204a9f1021afa49046375da5e435a2b8c0b94b3364b9869a65634bae1bb8fcd6",
+          "bytes": 664996,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-painted-sheet-aperture-and-sill.glb",
+          "sha256": "6386250dc109c183eb92e1761e51e396285f16c585e7c49acebd64b6af1210de",
+          "bytes": 871824,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-green-sheet-yard-equipment-store.glb",
+          "sha256": "6f5938efb74ef0b4701df130ffb01ceaf5e84baf9633677d1fdbff04b0c4c7c0",
+          "bytes": 995020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-blue-sheet-long-utility-box.glb",
+          "sha256": "9de0b059f12aee5798c2941e631f83ba0af627d8fe2dc473444689e1cf1f18bd",
+          "bytes": 1519724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-clean-reusable-sheet-offcuts-on-pallet.glb",
+          "sha256": "d3b7de590afa8d5cd0bdfbab01a2c086c563db50fd267b6c416cf9e84a9f8439",
+          "bytes": 741512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-refurbished-charcoal-bin-green-lid.glb",
+          "sha256": "7a7603cc8cf8aaf18f9890b6143df4cf9b69ac42963a54065ff6a63d89c7483f",
+          "bytes": 770264,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-multi-colour-renewal-lid-stack.glb",
+          "sha256": "1b7bca60c2295ead11f2a4493236ffb69881423c364f65d9398fe55ec4c2da50",
+          "bytes": 562780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-small-bin-setout-rail-and-pad.glb",
+          "sha256": "e9fab4f81ba7da4832d92e3cda6fc6090a2faafbb069c4dc0f12836267a15fbe",
+          "bytes": 809924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-open-metal-trade-sort-crate.glb",
+          "sha256": "1684229263d396c4c364a5d7f457d55b5289c0de716b15b80bb202791f8eceb7",
+          "bytes": 797132,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-three-flattened-drink-can-recovery-art.glb",
+          "sha256": "d84f121c143a44e1f8017312b5f165725bbb6df888e8fa7e6e0ea7e6036980f5",
+          "bytes": 923192,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/study.glb",
+          "sha256": "66cb8a6c9d91792022c56d0827b4b34f7fbb77e725fd0488128c6d80576401a3",
+          "bytes": 6482576,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "404-veld-lines-part01",
+      "file": "packs/404-veld-lines-part01.zip",
+      "source": "404-veld-lines-part01.zip",
+      "description": "VELD LINES \u2014 original native South African trees and shrub forms (1/4)",
+      "validation": "14 family models, 9,476 individual solid leaf blades, 629 actual exported branch-axis checks across family; exact repeats; static art only, strict warnings disclosed",
+      "provenance": "Original n0ise native models from public context; provenance and rights ledgers in pack",
+      "bytes": 6432813,
+      "sha256": "2907bd722e185e8c875bffcb2fbbb968804297558b10e50408b05c9ce0ca14e3",
+      "files": 28,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "glb/01-cape-milkwood-wind-sculpted.glb",
+          "sha256": "d4e5d2d13589d6a6664cdb408165c4d7aaf2c5fe4449bfb86a6a2aac369ad531",
+          "bytes": 3492020,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-cape-silvertree-upright.glb",
+          "sha256": "5dbe94a20981ffc211061b118dbf848e3f1deeedb25cf3e63f01cb9364b2eae8",
+          "bytes": 2501708,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-highveld-karee-trifoliate.glb",
+          "sha256": "74ff614864ec38eb13dce6162bbca2dfe26c91c49bb6e780420ba7bead16fb3c",
+          "bytes": 3545508,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "404-veld-lines-part02",
+      "file": "packs/404-veld-lines-part02.zip",
+      "source": "404-veld-lines-part02.zip",
+      "description": "VELD LINES \u2014 original native South African trees and shrub forms (2/4)",
+      "validation": "14 family models, 9,476 individual solid leaf blades, 629 actual exported branch-axis checks across family; exact repeats; static art only, strict warnings disclosed",
+      "provenance": "Original n0ise native models from public context; provenance and rights ledgers in pack",
+      "bytes": 7916042,
+      "sha256": "53adca85f2c12f4d3960c9231cade1ea5680018a1afaf33980b14288b2ea2cea",
+      "files": 22,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "glb/04-interior-sweet-thorn-spreading.glb",
+          "sha256": "c37abba5838cae818eb4aa292ef8c5df2070233a4c521da91a5e2fe6c914664e",
+          "bytes": 6806924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-lowveld-fever-tree-powdery.glb",
+          "sha256": "ad20230e195457b43cab20796e3c5641cbb47b8c2adbcc59a275816151bfe8b5",
+          "bytes": 6549752,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "404-veld-lines-part03",
+      "file": "packs/404-veld-lines-part03.zip",
+      "source": "404-veld-lines-part03.zip",
+      "description": "VELD LINES \u2014 original native South African trees and shrub forms (3/4)",
+      "validation": "14 family models, 9,476 individual solid leaf blades, 629 actual exported branch-axis checks across family; exact repeats; static art only, strict warnings disclosed",
+      "provenance": "Original n0ise native models from public context; provenance and rights ledgers in pack",
+      "bytes": 7513067,
+      "sha256": "cba18bcbc3452da89cb01b180981e0bc9d4754e287dc13d9c51577a847bfcee5",
+      "files": 34,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "glb/06-coral-tree-early-bloom.glb",
+          "sha256": "005d9b40523d0174c60a8c78aac6c1cc8263712547bd1eeb932ab73c0fa2ed12",
+          "bytes": 2102128,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-coral-tree-leafy-crown.glb",
+          "sha256": "4378230441420a24991cd0749da68fbe220d343ff69d7bb9f9147310de22ac10",
+          "bytes": 2956464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/08-eastern-cape-spekboom-shrub.glb",
+          "sha256": "e468e3f4cd29dc50379289c1a14bb51644652c16df31aa7dd017bd4e0a1bebd8",
+          "bytes": 4063924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-northern-cape-quiver-tree-mature.glb",
+          "sha256": "a8b9266b625fa57ba9624a5ce71d01f45a6d2f0d201472d47f415ef2a9db2b1a",
+          "bytes": 1770880,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "404-veld-lines-part04",
+      "file": "packs/404-veld-lines-part04.zip",
+      "source": "404-veld-lines-part04.zip",
+      "description": "VELD LINES \u2014 original native South African trees and shrub forms (4/4)",
+      "validation": "14 family models, 9,476 individual solid leaf blades, 629 actual exported branch-axis checks across family; exact repeats; static art only, strict warnings disclosed",
+      "provenance": "Original n0ise native models from public context; provenance and rights ledgers in pack",
+      "bytes": 8399492,
+      "sha256": "e80e7c3bc961a07486761315fe2a51b38a668924b6269e108081447147365cd9",
+      "files": 40,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "glb/10-northern-cape-quiver-tree-young.glb",
+          "sha256": "691312dd3e9e683baf8bff093df32aedc07b8555bf760ce6cea52210b9c5b63a",
+          "bytes": 834832,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-coastal-tree-aloe-forked.glb",
+          "sha256": "d227c2fdadba9272479a6a63b73ca34b2558b51bd56cdf90b77790036e7fc555",
+          "bytes": 1813140,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-southeast-coastal-coral-tree.glb",
+          "sha256": "6fa8e2d7cbe555696819f4d0cb1bd51612d34bc6957425353b73e0501d799964",
+          "bytes": 3681532,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-cape-milkwood-young.glb",
+          "sha256": "b25f44cead6e9b852c98620f99c7b807cf43d3bb7f77c9b4834861dc022561d5",
+          "bytes": 2612856,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-highveld-karee-street-young.glb",
+          "sha256": "2a1e0067f39e8224b7c32af24bab20cf4ad0337795af880f074e1f2a22ff7528",
+          "bytes": 2940652,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10838,
+  "glbTotal": 10867,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
