@@ -1,0 +1,151 @@
+{
+  "scope": "Native Router.route, country.decode, roadEnd, nextTurn, far and clock. Synthetic minimal packed quarter-degree cell; no user data, real route extraction, browser, network or GPU. Road midpoint inputs are mathematical exact points on the one test road. UI behavior inferred separately from exact Life.stepNav and Map.routeTo source.",
+  "measurements": [
+    {
+      "scenario": "same-nearest-vertex",
+      "physicalStraightSameRoadM": 282.025,
+      "vertices": 2,
+      "oneWay": false,
+      "points": 1,
+      "routeM": 0,
+      "estimatedSeconds": 0,
+      "roadEndOffsetM": 317.278,
+      "firstTurn": {
+        "d": 0,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "10 m by road · 1 min"
+    },
+    {
+      "scenario": "opposite-vertices",
+      "physicalStraightSameRoadM": 35.253,
+      "vertices": 2,
+      "oneWay": false,
+      "points": 2,
+      "routeM": 705.063,
+      "estimatedSeconds": 79.32,
+      "roadEndOffsetM": 334.905,
+      "firstTurn": {
+        "d": 705.0630604790385,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "710 m by road · 1 min"
+    },
+    {
+      "scenario": "true-full-edge",
+      "physicalStraightSameRoadM": 705.063,
+      "vertices": 2,
+      "oneWay": false,
+      "points": 2,
+      "routeM": 705.063,
+      "estimatedSeconds": 79.32,
+      "roadEndOffsetM": 0,
+      "firstTurn": {
+        "d": 705.0630604790385,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "710 m by road · 1 min"
+    },
+    {
+      "scenario": "dense-control",
+      "physicalStraightSameRoadM": 282.025,
+      "vertices": 21,
+      "oneWay": false,
+      "points": 9,
+      "routeM": 282.025,
+      "estimatedSeconds": 31.728,
+      "roadEndOffsetM": 0,
+      "firstTurn": {
+        "d": 282.02522419161545,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "280 m by road · 1 min"
+    },
+    {
+      "scenario": "one-way-forward",
+      "physicalStraightSameRoadM": 282.025,
+      "vertices": 2,
+      "oneWay": true,
+      "points": 1,
+      "routeM": 0,
+      "estimatedSeconds": 0,
+      "roadEndOffsetM": 317.278,
+      "firstTurn": {
+        "d": 0,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "10 m by road · 1 min"
+    },
+    {
+      "scenario": "one-way-reversed",
+      "physicalStraightSameRoadM": 282.025,
+      "vertices": 2,
+      "oneWay": true,
+      "points": 1,
+      "routeM": 0,
+      "estimatedSeconds": 0,
+      "roadEndOffsetM": 35.253,
+      "firstTurn": {
+        "d": 0,
+        "turn": "Arrive",
+        "name": ""
+      },
+      "mapSummary": "10 m by road · 1 min"
+    },
+    {
+      "scenario": "one-way-full-reversed-control",
+      "physicalStraightSameRoadM": 705.063,
+      "vertices": 2,
+      "oneWay": true,
+      "points": 0,
+      "routeM": null,
+      "estimatedSeconds": null,
+      "roadEndOffsetM": null,
+      "firstTurn": null,
+      "mapSummary": "No mapped road route"
+    }
+  ],
+  "source": [
+    {
+      "path": "projects/templates/open-world/business-display.js",
+      "blob": "c4586f9cf52922dc83b0e6c23f779ec05bdac534"
+    },
+    {
+      "path": "projects/templates/open-world/business-names.js",
+      "blob": "918a7cead0a4bb5eaa27c7052f20ec7b0a81f848"
+    },
+    {
+      "path": "projects/templates/open-world/cash-confusers-brand.js",
+      "blob": "eda8d57c3141709138dc417f89155bc45ad861cc"
+    },
+    {
+      "path": "projects/templates/open-world/country.js",
+      "blob": "3d842935787b6130c80fc8ef25d7e49c784a09d3"
+    },
+    {
+      "path": "projects/templates/open-world/invented.js",
+      "blob": "ff766c698a077b6a542440a810106e74c5cc2520"
+    },
+    {
+      "path": "projects/templates/open-world/junctions.js",
+      "blob": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9"
+    },
+    {
+      "path": "projects/templates/open-world/railbridges.js",
+      "blob": "29c0a9994beca73d60aaea231ecccd6535e7eeda"
+    },
+    {
+      "path": "projects/templates/open-world/roads.js",
+      "blob": "26ad0acd08897acfdb84d6eafa57d72a6573e22d"
+    },
+    {
+      "path": "projects/templates/open-world/router.js",
+      "blob": "e20fd1808209216dea06ec950c214200536e9b3e"
+    }
+  ]
+}
