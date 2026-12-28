@@ -71808,9 +71808,864 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-391-vlei-line-part01",
+      "file": "packs/wave53-391-vlei-line-part01.zip",
+      "source": "391-vlei-line-part01.zip",
+      "description": "VLEI LINE, North West original community football caretaker fixtures (part 01)",
+      "validation": "Exact native strict reexports and independent closed mesh/aperture/support validation, actual composed Cycles studies; static visual art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6834861,
+      "sha256": "6ad548d0ba056676f003a87a721df34f492c08447ee7fd554334e758eff2980c",
+      "files": 51,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/01-worn-touchline-grass-soil-edge-insert.glb",
+          "sha256": "fa82c63d54d23eb13ebfe617e52797cf9ee0bfbc207e9f5aae25dd9624ed5a66",
+          "bytes": 1220960,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/02-compacted-sideline-footpath-repair-insert.glb",
+          "sha256": "83920b83a2fa3df7dd798aa6efb18a45385d0e588eab1a26244dc5822de94205",
+          "bytes": 1117752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/03-sealed-dusty-field-line-cart.glb",
+          "sha256": "5929fe89b60ae064f8cd9cba0cdbb575e4cf0e57bc5df34cdc09bdc6e6527777",
+          "bytes": 1272124,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/04-portable-layered-field-cord-reel.glb",
+          "sha256": "bc435afdbd0b3b47a091717ce5c95260273c875141591c5ed5995ecff0e9e68a",
+          "bytes": 2474048,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/05-foldout-volunteer-practice-field-board.glb",
+          "sha256": "690719f1ca37ecae0b24075920c8f678b5bb3f4ac3443e572ea5bbaacc122004",
+          "bytes": 1143364,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/06-painted-portable-rebound-panel-visual.glb",
+          "sha256": "a80f3dc716483d4987652d207583010b9c1486710cd7cc8592cdb39e3a76f42a",
+          "bytes": 982944,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/07-open-field-textile-repair-screen.glb",
+          "sha256": "ca7e4cae0e302996057229e99e4204d32785413d60b76a1dd26555e706a5bfab",
+          "bytes": 723296,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-391-vlei-line-part02",
+      "file": "packs/wave53-391-vlei-line-part02.zip",
+      "source": "391-vlei-line-part02.zip",
+      "description": "VLEI LINE, North West original community football caretaker fixtures (part 02)",
+      "validation": "Exact native strict reexports and independent closed mesh/aperture/support validation, actual composed Cycles studies; static visual art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6946582,
+      "sha256": "415041436609116c631cc655f218aea9b33f9d2a3b5d353e4c97c71a8e0d63fa",
+      "files": 51,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "glb/08-vented-repair-tray-with-folded-open-net.glb",
+          "sha256": "92b283972594a581a5d2feee32b40a3038a8fd58d782e06a7c76792873e18402",
+          "bytes": 1214484,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/09-cast-side-open-boot-drip-tray.glb",
+          "sha256": "39688fcb2f366d1638eb1118c2c9eedd4807f67f8a6c81f62c94fba59ad97f39",
+          "bytes": 1316888,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/10-field-water-jug-and-open-cup-shelf.glb",
+          "sha256": "8535a738f3a0eda0c94bf829b08a1b708e5aec07c4891a32fae3099af8ae877b",
+          "bytes": 1327580,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/11-foldout-volunteer-repair-worktable.glb",
+          "sha256": "ed15fbe253a10b12e83e936fdd5b5593bec562a54ede8b9a7160fee17d65940b",
+          "bytes": 1344836,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/12-portable-field-notes-record-caddy.glb",
+          "sha256": "4f28df20af66a5ba7c7f9088c5fc05bfd2ece7847788153226ee2bc5f186e302",
+          "bytes": 1436000,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/13-open-bin-field-kit-storage-seat.glb",
+          "sha256": "f46bef16022f527dec4c58192b196d031982e413a01fc23c5d47edd0f81cc00f",
+          "bytes": 1758724,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "glb/14-ground-caretaker-rake-broom-rest-display.glb",
+          "sha256": "a90263deb028562e8999965aa145b644986c0b500bb92444e6fe36f1cc1d8532",
+          "bytes": 1731412,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-392-grain-shade-modules",
+      "file": "packs/wave53-392-grain-shade-modules.zip",
+      "source": "SA-GRAIN-SHADE-WAVE53-392-part01-modules.zip",
+      "description": "GRAIN & SHADE, Limpopo Vhembe-inspired 14 carved timber craft and public visitor furnishing modules",
+      "validation": "Exact native reexports and independent geometry, real relief/opening/surface support; see pack notice for macro material limitations",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 10741174,
+      "sha256": "e3b3acc06e314e772e45012d764762fe7e6acdd2c775c62d424e08c1b49532e7",
+      "files": 60,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "GRAIN-SHADE/glb/01-curved-timber-slat-canopy.glb",
+          "sha256": "2c8870560ec3bc56fe147d5181fe3b4bfa05ec4a906c2d3829b9e411936aac1d",
+          "bytes": 2305136,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/02-splayed-decorative-wood-screen.glb",
+          "sha256": "ad52085154196a85754836aaf82375ffd8f67ed587d1cdec2196fb8bb2302f32",
+          "bytes": 1075840,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/03-grain-trestle-display-table.glb",
+          "sha256": "fe08e762f32e5dd115599e557496d0956e6202ba92199f00f42fcfc2515e520b",
+          "bytes": 1098548,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/04-arched-open-craft-shelving.glb",
+          "sha256": "606a7870e1ba331d6a049b9f1cae8485845422a4aa45f4a48ce048ea25a981fe",
+          "bytes": 1279588,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/05-crescent-carved-visiting-seat.glb",
+          "sha256": "6763072b91bc5fa6503288f58ab096d84722e3ff5ad20afaa5bd2cbd19fd3839",
+          "bytes": 868412,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/06-three-leg-wood-sculpted-stool.glb",
+          "sha256": "a473a94b3a4a84ddbca1ecbce03e264a0b6e7c2c8b5174ae83a23451723fe96a",
+          "bytes": 689328,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/07-hollow-carved-oval-wood-bowl.glb",
+          "sha256": "043b4f2df8ccbdd731a37ae9b107ef1f40f40653a02c28fa4adfa69033e9acfe",
+          "bytes": 678680,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/08-recessed-wood-serving-tray-art.glb",
+          "sha256": "a4c61337a55ed7a9926a47bf903c70f4f8a137932dbfffad62cacd52b1140c36",
+          "bytes": 438036,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/09-open-loop-wood-sculpture.glb",
+          "sha256": "784626eac6d4fb77ce047082e8b7137d4f0d638ee7033f2cb37479a2a8199045",
+          "bytes": 562512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/10-sculpted-grain-relief-sample.glb",
+          "sha256": "26a17fdf79ef6148b18091b79fec0300a91e51b52eecd43d7c523a20080da476",
+          "bytes": 1128112,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/11-original-craft-interpretive-board.glb",
+          "sha256": "4be64583681fa2da330a59363300678beb81138ff337eb493a97137e34a9aee9",
+          "bytes": 900940,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/12-tiered-round-craft-display.glb",
+          "sha256": "feacc4c458966c6147b9d824a178f41810b6e7bfc46d9ad3741eae5c847467cd",
+          "bytes": 739704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/13-three-abstract-carved-seed-forms.glb",
+          "sha256": "44a0e48845aecf8d66b1582f37cc1107392006cac57802aaf231372f697f50b1",
+          "bytes": 723104,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/14-open-wood-specimen-caddy.glb",
+          "sha256": "083a2233ccc7bcd740f68a3759e66b065c8e1551f0924639a4362e505c320c8b",
+          "bytes": 715928,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-392-grain-shade-studies",
+      "file": "packs/wave53-392-grain-shade-studies.zip",
+      "source": "SA-GRAIN-SHADE-WAVE53-392-part02-studies.zip",
+      "description": "GRAIN & SHADE, two original composed visitor studies with open curved shades and craft surfaces",
+      "validation": "Exact native reexports/independent raw geometry, real footholds/support/opening probes; static art only",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8796171,
+      "sha256": "3036e3184584a19f8be71dbaa29efa762d8529c64c2b6bed355302c81a0742a7",
+      "files": 24,
+      "glbCount": 2,
+      "glbs": [
+        {
+          "member": "GRAIN-SHADE/glb/15-grain-and-shade-craft-visitor-study.glb",
+          "sha256": "4e3a8333e8f4f50318b0c596e99dc495510cc73d5e3561c2ac5dae197f7a5d6f",
+          "bytes": 7762972,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "GRAIN-SHADE/glb/16-open-craft-rest-court-study.glb",
+          "sha256": "282b89f6602e6868c4a10503644d9f270a11b9eed1c807da60dfb8a1d7137947",
+          "bytes": 6271512,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-393-fold-makhanda-a",
+      "file": "packs/wave53-393-fold-makhanda-a.zip",
+      "source": "SA-FOLD-393-WAVE53-A-HANDOFF-TEXTILES.zip",
+      "description": "FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part a)",
+      "validation": "Exact native strict reexports; independent finite/index/degenerate closed geometry, 2969 aperture/gap/support probes and 258 decoded maps across pack; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4313893,
+      "sha256": "62d3bb570849f5487af00055024e4eb6a83b22fad7c24d84b95e2b7e98592ca2",
+      "files": 32,
+      "glbCount": 6,
+      "glbs": [
+        {
+          "member": "FOLD-393/glb/01-feld-fold-projecting-sign.glb",
+          "sha256": "962acccd0889ad87db8ce793cd07f46144913602b8a7e3ce2592a876984bd11b",
+          "bytes": 1075612,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/02-service-ticket-spine.glb",
+          "sha256": "5bb24c8f9eea20b9c57827e9f9a666ae1869f8002fb0d5926259d915cec07569",
+          "bytes": 1315640,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/03-open-docket-folio.glb",
+          "sha256": "b3387938bc2b943a60438bf6591eabbe09d98251375c3c6bdc0ee1947e30a4e5",
+          "bytes": 960460,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/04-pressed-collar-shirt.glb",
+          "sha256": "12fa0b0535ec22b8f83fda3199fb4119856a7b09b2f5498111e210c6cc11b28b",
+          "bytes": 502464,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/05-rolled-quilt-bands.glb",
+          "sha256": "11842a57433ce1a045a759b8b7ac0eae54b9b55cb895bf584db7b54bf16a1e85",
+          "bytes": 707604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/06-hung-garment-return-sleeve.glb",
+          "sha256": "975771ef237bee5dbd4f76625ee6fadfa1c827ab612811dea43d0cddbdd6c6cf",
+          "bytes": 560588,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-393-fold-makhanda-b",
+      "file": "packs/wave53-393-fold-makhanda-b.zip",
+      "source": "SA-FOLD-393-WAVE53-B-FINISHING-UTILITY.zip",
+      "description": "FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part b)",
+      "validation": "Exact native strict reexports; independent finite/index/degenerate closed geometry, 2969 aperture/gap/support probes and 258 decoded maps across pack; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7062580,
+      "sha256": "b22e977b3da952c663ba032ddb255a5c1be1d212b5c994a0e60894587a5e75ce",
+      "files": 35,
+      "glbCount": 7,
+      "glbs": [
+        {
+          "member": "FOLD-393/glb/07-linen-mesh-pouch.glb",
+          "sha256": "104f3be8b03044468053fba367b97715818f62e84d5ea8a720dc56bce8fcd8f4",
+          "bytes": 2221032,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/08-open-sling-sorting-hamper.glb",
+          "sha256": "584c86ae955bcff717a535c8b24e9df974e78420406ca8d33f5c4ca442882b67",
+          "bytes": 1189704,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/09-sleeve-buck-bench-pad.glb",
+          "sha256": "ae18e206c8cd0b9e63738e872b336cebba88325e3a865e4ed19bcdb6d8d7bb9b",
+          "bytes": 877512,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/10-open-finish-press-art.glb",
+          "sha256": "918430686988d6f7c846288e5208fe6b1e1960491b298ccb1e6622430c412432",
+          "bytes": 1697620,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/11-lint-and-brush-station.glb",
+          "sha256": "e7f743e9c032958757e27bfe5f64493460bf9b532c4508829e1ea042c2247e86",
+          "bytes": 1097544,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/12-wash-cotton-swatch-fan.glb",
+          "sha256": "f5bd9436f7690a0767e499a07616b7d7fe48bcbd143c418255d3ae113675a98b",
+          "bytes": 1472780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "FOLD-393/glb/13-open-kraft-return-parcel.glb",
+          "sha256": "f2af03ca1c378d0980e90c3d7447cd4cc0897e680c6981b17693ebf6530f2833",
+          "bytes": 1152776,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-393-fold-makhanda-c",
+      "file": "packs/wave53-393-fold-makhanda-c.zip",
+      "source": "SA-FOLD-393-WAVE53-C-LAUNDRETTE-STUDY.zip",
+      "description": "FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part c)",
+      "validation": "Exact native strict reexports; independent finite/index/degenerate closed geometry, 2969 aperture/gap/support probes and 258 decoded maps across pack; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5428942,
+      "sha256": "f0993ce4d8d652a5d6a98fae62dff9a429d82c3547f6fd192e5fb8747050f853",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "FOLD-393/glb/14-fold-393-laundrette-study.glb",
+          "sha256": "f12df5e0a3dfafc8427a0bbf4db06149d668c3e758b5fbb97ffc79c33becddc9",
+          "bytes": 11403552,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part01",
+      "file": "packs/wave53-394-story-lab-part01.zip",
+      "source": "394-story-lab-durban-part01.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 01)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3552902,
+      "sha256": "818cf6b0b6b66069a9ed1b292e7c964e805ae30ff33d53033b43d431c915a2bf",
+      "files": 8,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/01-story-sequence-station.glb",
+          "sha256": "98ee73051c25e602dc10e6e194053ecf6dd52c8c3cc98cafc95fa2c716964acc",
+          "bytes": 2325424,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part02",
+      "file": "packs/wave53-394-story-lab-part02.zip",
+      "source": "394-story-lab-durban-part02.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 02)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3351716,
+      "sha256": "1aea568cabe27a4edbdfa59b5c557ae412f5f9493eb59d15e19d35a705c1a883",
+      "files": 21,
+      "glbCount": 3,
+      "glbs": [
+        {
+          "member": "models/02-picture-story-theatre.glb",
+          "sha256": "19fa2febdca8b2a586eee880c80cb69f0e0c3914154dfacb8027bb43f384af1a",
+          "bytes": 1763752,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/07-coastal-relief-story-table.glb",
+          "sha256": "0b671ba7fb49ad6a4fdf656ec05667c5a7e9e8311ffd71c43d24fa8a2b917aee",
+          "bytes": 2036496,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/12-book-care-station.glb",
+          "sha256": "58d70476397d6679fdc1ff609892825432b547a95d0cb2850e0c26e116d03077",
+          "bytes": 1899904,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part03",
+      "file": "packs/wave53-394-story-lab-part03.zip",
+      "source": "394-story-lab-durban-part03.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 03)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3548977,
+      "sha256": "4af72e195f0ff6b04f8f34ec3551cdb258c65451959cce5bc435ba22f247491e",
+      "files": 7,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/03-zine-fold-share-station.glb",
+          "sha256": "8c16fd5dd0099136f6cbb2ec226f7ffa3c5a7fa5eb10842eec09b9076ef6d7d5",
+          "bytes": 2552344,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part04",
+      "file": "packs/wave53-394-story-lab-part04.zip",
+      "source": "394-story-lab-durban-part04.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 04)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 2265052,
+      "sha256": "6a3a80bdf6ba7a0c29ebfa1dd2a73a0eabd6cd76afd75277daa057572609ba02",
+      "files": 8,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/04-felt-scene-board.glb",
+          "sha256": "f0b271da6753d729c23425b81751286353c155655f92fb8457a4f0a950dd943f",
+          "bytes": 698168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/09-light-and-shape-theatre.glb",
+          "sha256": "246d9d55d7853c17a6142656450ba0b8c47275323018ea5ec9a6cdf381f93e74",
+          "bytes": 761660,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/13-story-lab-programme-sign.glb",
+          "sha256": "67b75f620e5a01b1f1fd4a95116f8b2875e91fc1e365e3aed6c493d8e1c5b444",
+          "bytes": 1279904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/14-large-picture-story-rest.glb",
+          "sha256": "6295512bfd6ae2c521873e2a5e6b1c15c5632093a6be558b0999e397f734462c",
+          "bytes": 888632,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part05",
+      "file": "packs/wave53-394-story-lab-part05.zip",
+      "source": "394-story-lab-durban-part05.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 05)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3331011,
+      "sha256": "42bc7dac801f22d2b9e3c11ea08636d6653e673436a1ae6fdfb30e0157e22ed6",
+      "files": 8,
+      "glbCount": 4,
+      "glbs": [
+        {
+          "member": "models/05-reading-circle-seat.glb",
+          "sha256": "edc3ced8582b47384be702110ac837317e287bed36d0b896cbe60a12c2c875c1",
+          "bytes": 1238004,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/06-thread-and-pattern-board.glb",
+          "sha256": "9407cb6196b9ad25e0cd8e4a45ae53fa0e8cc07b7a7751bb70779c1e35927f88",
+          "bytes": 1799052,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/08-portable-story-kit.glb",
+          "sha256": "12702f782c0878f1ba0dd5347b69926bebb1985caaa4298cbf35be22b12c41f9",
+          "bytes": 1984604,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "models/11-three-face-story-prompt-display.glb",
+          "sha256": "8b1d5f562d257d28ccc06e1c74b36109e306e59951f1ba53761be117546d8024",
+          "bytes": 1467688,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part06",
+      "file": "packs/wave53-394-story-lab-part06.zip",
+      "source": "394-story-lab-durban-part06.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 06)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3548285,
+      "sha256": "5dd1441122bceee971630c0b0cb2527ae0adf6c90cf032c454a9a8b577b1dae5",
+      "files": 26,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/10-letter-piece-activity-cabinet.glb",
+          "sha256": "8ecb18e410ebdcd7d4580a8a4801271f11b758c1dda63deb003fd1537e609e01",
+          "bytes": 2447796,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part07",
+      "file": "packs/wave53-394-story-lab-part07.zip",
+      "source": "394-story-lab-durban-part07.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 07)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3555749,
+      "sha256": "a7c011678133543014e322cdcf46adb2247c426648686779dd8a541f9f18ee9c",
+      "files": 6,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/15-community-library-story-room.glb",
+          "sha256": "b39484cead504de0577686d4cd85ddff65ed1ff6bd90eb68aa1b3e03abf58ede",
+          "bytes": 9851308,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-394-story-lab-part08",
+      "file": "packs/wave53-394-story-lab-part08.zip",
+      "source": "394-story-lab-durban-part08.zip",
+      "description": "STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 08)",
+      "validation": "Exact native reexports; independent finite/index/degenerate validation and 169 seating/join/clearance/opening probes across pack; intentional thin artwork/cord/contacts advisories listed",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 3549572,
+      "sha256": "fba0336df8cc4eae46f2361b60871d98539f89224a3aac6ce9aee766663ba7ce",
+      "files": 8,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/16-creative-literacy-workshop.glb",
+          "sha256": "366b66dd56491f6759d30efebfbe8da7c08eccbddcd7aa1bcf5c721323f44eba",
+          "bytes": 4632452,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-395-second-step-part01",
+      "file": "packs/wave53-395-second-step-part01.zip",
+      "source": "SA-SECOND-STEP-WAVE53-395-part01-footwear-and-care.zip",
+      "description": "SECOND STEP Gauteng original footwear care and service furnishings (part 01)",
+      "validation": "Exact native reexports; 1,143,044 independently decoded refs across pack, 6 true collars, 240 openings, 822 internal support hits and composed clearance; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 5728927,
+      "sha256": "527749b3084387fd939fb33123993acfffaf85ca8a3b062569ac3afdc982b67f",
+      "files": 31,
+      "glbCount": 5,
+      "glbs": [
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/01-rewelted-brown-formal-pair.glb",
+          "sha256": "bcf43390315e168d04a9d25ee9c3775fd36b33fdffba4a66c06f8995d889532b",
+          "bytes": 2466024,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/02-tagged-work-ankle-boot-pair.glb",
+          "sha256": "fa101b5a3baa1468d9a97547dc2d278676e046c32bd3af3cef6bf2246d18c8d5",
+          "bytes": 3326780,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/03-unbranded-sneaker-care-tray.glb",
+          "sha256": "2b05fb7676e050603dd943e8c37ce98d81a6b7a921d6665592b883a01c26e6e6",
+          "bytes": 1790480,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/04-rubber-sole-and-heel-sampler.glb",
+          "sha256": "9b4995fd4141461f5c14307d37b8bbfea4920c0bd992f9da7f8d57a6865bcc10",
+          "bytes": 968352,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/05-shoe-care-brush-and-tin-set.glb",
+          "sha256": "9b0eb0ed700234ad3e8cf3a4cd6fd5ee0234faf603dc754043753687a5d6e4a9",
+          "bytes": 1438808,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-395-second-step-part02",
+      "file": "packs/wave53-395-second-step-part02.zip",
+      "source": "SA-SECOND-STEP-WAVE53-395-part02-service-fixtures.zip",
+      "description": "SECOND STEP Gauteng original footwear care and service furnishings (part 02)",
+      "validation": "Exact native reexports; 1,143,044 independently decoded refs across pack, 6 true collars, 240 openings, 822 internal support hits and composed clearance; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4118643,
+      "sha256": "c23ea5a2c42897b42221632b14f2e9c41287b0e63e1631ae6c7cf0b8abead3de",
+      "files": 37,
+      "glbCount": 8,
+      "glbs": [
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/06-shoe-shine-customer-seat-and-rest.glb",
+          "sha256": "4ee39e3b8a47670147f410d277e81920133969c0693d98b775f51d190cc968b8",
+          "bytes": 1139924,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/07-leather-canvas-swatch-board.glb",
+          "sha256": "7497251d28915f15c0623a2ea6a98a3e1bd4c36872de6c8891b9496ca4792af2",
+          "bytes": 1392308,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/08-numbered-footwear-collection-rack.glb",
+          "sha256": "2bde2f1f5a4bc38a1d7b73f367a638a9a748ca0c05152ad279a2b6a98fd57e4f",
+          "bytes": 1395900,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/09-open-mesh-footwear-airing-rack.glb",
+          "sha256": "4cb9050de3eb6076e51ea77d7d29b4816b2d6bc8d5705817cd521fead7f433ea",
+          "bytes": 675692,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/10-coloured-lace-card-display.glb",
+          "sha256": "e50c3066f7da11e680de7e82c2ea3811f1c441fc4c06747f372b7d26c2b526d3",
+          "bytes": 1316076,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/11-second-step-service-counter.glb",
+          "sha256": "df1a9800935f471aba7b093cb53bf3ab65b3d4bc213031df778ef54d9b480971",
+          "bytes": 747404,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/12-tagged-patched-canvas-satchel.glb",
+          "sha256": "74124cbd06a489ffad17e85880811e30affc9b3cd0c0a38f2ef565c0a6f825e4",
+          "bytes": 862648,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/13-second-step-hanging-service-sign.glb",
+          "sha256": "b658cb34790cbdc9b5197018c96f2f9d719f9c0bb1de25485e670af78087bb2e",
+          "bytes": 538240,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-395-second-step-part03",
+      "file": "packs/wave53-395-second-step-part03.zip",
+      "source": "SA-SECOND-STEP-WAVE53-395-part03-indoor-study.zip",
+      "description": "SECOND STEP Gauteng original footwear care and service furnishings (part 03)",
+      "validation": "Exact native reexports; 1,143,044 independently decoded refs across pack, 6 true collars, 240 openings, 822 internal support hits and composed clearance; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6311734,
+      "sha256": "5e8592edb3dbee9c46efc94d36092d25875489caba8ef50d892d3a60ec2b3a9a",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/14-community-footwear-care-collection-study.glb",
+          "sha256": "32ab4d51b73d53d0dc463b35d9af1968c70bc877ea3b62f6b5f0ac7b99e9464e",
+          "bytes": 14845248,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-395-second-step-part04",
+      "file": "packs/wave53-395-second-step-part04.zip",
+      "source": "SA-SECOND-STEP-WAVE53-395-part04-streetfront-study.zip",
+      "description": "SECOND STEP Gauteng original footwear care and service furnishings (part 04)",
+      "validation": "Exact native reexports; 1,143,044 independently decoded refs across pack, 6 true collars, 240 openings, 822 internal support hits and composed clearance; static art",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6772316,
+      "sha256": "87d59485cc543fa37b0b55958d64c97faa0fefa1cdf4c7da0a695e9e48d6d2aa",
+      "files": 17,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "SA-SECOND-STEP-WAVE53-395/models/15-streetfront-second-step-renewal-study.glb",
+          "sha256": "687a38ea6b6909516ffa7a73df70a223c921250488363e600f8b16160a31a23a",
+          "bytes": 15542080,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-396-sterpad-part01",
+      "file": "packs/wave53-396-sterpad-part01.zip",
+      "source": "SA-STERPAD-WAVE53-396-part01-modules.zip",
+      "description": "STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 01)",
+      "validation": "Exact native reexports; independently validated 479 footing, 214 support and 271 opening probes, warning-only authored layer contacts; inert nonfunctional visitor display",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7465612,
+      "sha256": "17b1ffd523a980ac75a58498ad3845b80ea8576811e81d0e4c958cae65ffe2ec",
+      "files": 57,
+      "glbCount": 14,
+      "glbs": [
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/01-sterpad-large-astronomy-display.glb",
+          "sha256": "a65e91e312f631b0b2fd9bbea52d18c07608f31cb19881e86d993f4e53b52757",
+          "bytes": 1066240,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/02-sterpad-tripod-sky-display.glb",
+          "sha256": "65f098803a998e5b0b939e5f2c4f16c852af756db12bead9df54a6ed76b82cec",
+          "bytes": 433816,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/03-folding-observing-chair.glb",
+          "sha256": "acccebaef597fc22374e8fe3b18031251550d69322887c348d07e28c9e244413",
+          "bytes": 802720,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/04-open-visitor-instrument-case.glb",
+          "sha256": "17487806b53680f4d63e31e4e0b034b33a8271870033f2f17d8d5c7a996041b7",
+          "bytes": 727120,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/05-planisphere-teaching-display.glb",
+          "sha256": "e4d8fea90a2833161e34dfa95c42a7385e28699825237716e02865edaa481efe",
+          "bytes": 1096596,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/06-horizon-orientation-table.glb",
+          "sha256": "894deee138d9554172d2ad368c3d63f022592ace98749f69fb916cdd4020aeb2",
+          "bytes": 756848,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/07-sterpad-visitor-programme-board.glb",
+          "sha256": "3263eeeabdc5e438df560d6b1c96c376ce5cb6a026b4546b3ecc18811bcb7199",
+          "bytes": 1045256,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/08-low-shielded-path-marker.glb",
+          "sha256": "0524b00389f749adfb5ccb2b87e673b754fee91cc8161462ab1dbf1b27a1b099",
+          "bytes": 327200,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/09-hooded-reading-light-stand.glb",
+          "sha256": "09dce1ed6f52caa18a633c9e4957e05c89bea88370caab51432ee18d563b5372",
+          "bytes": 251904,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/10-low-glare-visitor-louver-screen.glb",
+          "sha256": "6631faf3bab7579f4aad302d922dda4fe52eebdf898e9a52c37dc1d840dea98f",
+          "bytes": 1077168,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/11-shale-curve-windbreak-seat.glb",
+          "sha256": "6b836c9a145beaea97bee35af8a6afd30b56dcd9542df1cee69c616bf42ca7db",
+          "bytes": 1662728,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/12-radial-observing-pad.glb",
+          "sha256": "5089df73b633617fcdc91356084328d7845e830e3881b7acdf6f3325592cc9b8",
+          "bytes": 517564,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/13-cold-night-blanket-loan-rack.glb",
+          "sha256": "0a38880b744faed249d2f010f4ccd2221c8e00574fc4f8643c7faaf87d9686cc",
+          "bytes": 882736,
+          "status": "candidate-not-integrated"
+        },
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/14-visitor-welcome-lectern.glb",
+          "sha256": "a3b0590f6047b23cf10eef7a5fbd74b5ea964ec9a594618be25f38d47f2226ad",
+          "bytes": 1072072,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "wave53-396-sterpad-part02",
+      "file": "packs/wave53-396-sterpad-part02.zip",
+      "source": "SA-STERPAD-WAVE53-396-part02-study.zip",
+      "description": "STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 02)",
+      "validation": "Exact native reexports; independently validated 479 footing, 214 support and 271 opening probes, warning-only authored layer contacts; inert nonfunctional visitor display",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 4959797,
+      "sha256": "d57b424538f4d95f1d69692cfb9d7923dc67b62d552c88726b4e9d43469ee31a",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "STERPAD-WAVE53-396/pack/models/15-sterpad-visitor-observing-courtyard-study.glb",
+          "sha256": "1acded78d78f76a695232b7f877162aa636f2c2674348d5b80c1bc1ffb011572",
+          "bytes": 11254324,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10659,
+  "glbTotal": 10749,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
