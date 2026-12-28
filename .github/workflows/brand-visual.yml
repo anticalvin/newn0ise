@@ -6,6 +6,10 @@ on:
       - 'projects/templates/open-world/shopdepth.js'
       - 'projects/templates/open-world/can-brand-material.js'
       - 'projects/templates/open-world/stage.js'
+      - 'projects/templates/open-world/native-package-surfaces.js'
+      - 'projects/templates/open-world/stalls.js'
+      - 'projects/templates/open-world/streetlife.js'
+      - 'tools/native-package-surfaces-test.mjs'
       - 'assets/world/packaging-*.png'
       - 'assets/world/packaging-labels/**'
       - 'tools/world-brand-browser.mjs'
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with: { node-version: 22 }
       - run: npm ci
-      - run: node --test tools/foreground-package-label-test.mjs tools/packed-can-label-test.mjs
+      - run: node --test tools/foreground-package-label-test.mjs tools/packed-can-label-test.mjs tools/native-package-surfaces-test.mjs
       - run: node tools/world-brand-browser.mjs
       - uses: actions/upload-artifact@v4.6.2
         if: always()

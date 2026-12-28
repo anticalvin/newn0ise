@@ -47,3 +47,6 @@ export function foregroundShelfUV(room,lane,product,layer,seed,u,v) {
 
 /* The exact places.js room UV cell (bottom-origin texture row). */
 export function shelfRoomFromCell(cu,cv){return Math.floor(cu*4+.1)+(cv>=.25?0:4);}
+
+// Exact existing pantry cell for native product surfaces. No product identity or stock change.
+export function nativeLabelRect(id){return SHELF.find(a=>a.id===id)?.rect||null;}
