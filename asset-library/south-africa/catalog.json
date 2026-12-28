@@ -70974,9 +70974,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-stoep-tea-kettle",
+      "file": "packs/hero-stoep-tea-kettle.zip",
+      "source": "stoep-tea-full.zip",
+      "description": "STOEP TEA original lagoon enamel home kettle visual prop with rolled metal trim, curved art and independent subtle clearcoat finish",
+      "validation": "22 watertight meshes, 66422 triangle references, 231 pair checks with 30 reviewed contacts, 95 unchanged accessor and 22 original maps versus matched no-micro control, exact native phase10 export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6100097,
+      "sha256": "43042c62ca609abe45e5c87f34a551ca13d99cd5ee22bc79c65444acf116e4ab",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "stoep-tea.glb",
+          "sha256": "9d48b344470afc22c529b577a3eeb219a02e65a67095f746a9ef5e41fa69afa1",
+          "bytes": 4360212,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10570,
+  "glbTotal": 10571,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
