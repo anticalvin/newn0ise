@@ -11,6 +11,7 @@ import { PHOTO_MODES } from '../src/model/photo.js';
 import { inspectionReport } from '../src/model/inspection.js';
 import { writeTiledPhoto } from './model-tile-png.mjs';
 import { modelDiff, renderModelComparison } from './model-diff.mjs';
+import { lodReview, writeLODReview, LOD_REVIEW_LIMITS } from './model-lod-review.mjs';
 import { SHOTS_SCHEMA, SHOT_LIMITS, readShotPlan, runShotAudit } from './model-shots.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
@@ -57,6 +58,8 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     diff old.pipe new.pipe --out compare.png --view hero,front --size 1800x1000
                                              matched orthographic before/after/absolute difference sheet
                                              use --only/--focus/--target/--span for specific details
+    lod-review model.pipe --lods .5,.2 --budget 40000 --out NEW_FOLDER
+      inspect actual achieved LOD counts, topology, material seams, sampled deviation and projected aperture coverage
     build … --lods 0.5,0.2 --collision --textures 1024      for games: LOD parts, UCX_ hulls, texture size (0 for none)
 
   - reads the script from standard input. --json answers in JSON. Other n0ise tools: node tools/n0.mjs`;
@@ -139,14 +142,14 @@ joint("body", "feet")
 joint("body", "label")
 `;
 
-export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots'];
+export const COMMANDS = ['help', 'new', 'build', 'view', 'review', 'watch', 'fn', 'looks', 'patterns', 'examples', 'show', 'guide', 'tools', 'measure', 'diff', 'inspect', 'shots', 'lod-review'];
 class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
   const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled', 'details'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size', 'budget', 'deviation', 'samples', 'mask-size'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
@@ -170,6 +173,7 @@ export async function modelMain(argv) {
   try {
     if (opt.tiled && cmd !== 'view') stop('--tiled is a single-view export option: n0 model view script.pipe --tiled --size 3840x2160.');
     if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
+    if (cmd !== 'lod-review' && ['budget','deviation','samples','mask-size'].some(k=>one(k)!=null)) stop('--budget, --deviation, --samples and --mask-size are lod-review options.');
     if (opt.details && cmd !== 'diff') stop('--details is a diff option. Use inspect --json for the part inventory.');
     if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
     if (cmd === 'guide') { console.log(GUIDE); return 0; }
@@ -182,7 +186,7 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, lodReview: { command: 'lod-review', schema: 'n0ise.model-lod-review.v1', limits:LOD_REVIEW_LIMITS }, namedShots: { command: 'shots', schema: SHOTS_SCHEMA, limits: SHOT_LIMITS, replayManifest: 'locked-shots.json' }, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
     if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
@@ -200,6 +204,23 @@ export async function modelMain(argv) {
       const plan=readShotPlan(pos[1]),src=read(pos[0]),m=model(src,{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
       const report=runShotAudit(m._result,plan,one('out'),src);
       say(report,`wrote ${report.totalImages} native images and ${report.contactPages.length} contact pages to ${one('out')}\nReplay: locked-shots.json • Details: report.json\n${report.shots.map(x=>x.id+': '+x.channels.map(c=>c.mode+' '+c.visiblePixels+' px covered').join(', ')).join('\n')}`);
+      return 0;
+    }
+    if (cmd === 'lod-review') {
+      if(pos.length!==1)stop('Use: n0 model lod-review model.pipe [--lods .5,.2] [--budget 40000] [--deviation .001] [--out NEW_FOLDER]');
+      const allowed=['json','out','lods','budget','deviation','samples','mask-size','only','hide','limit','view'],unexpected=Object.keys(opt).find(k=>!allowed.includes(k));
+      if(unexpected)stop('lod-review does not accept --'+unexpected+'.');
+      if(opt.out?.length>1)stop('lod-review writes one new output folder.');
+      const views=many('view')||['hero'];if(views.length>3||views.some(v=>!VIEWS[v]))stop('lod-review takes one to three known views.');
+      if(one('out')==null&&one('view')!=null)stop('--view needs --out for the matched comparison images.');
+      const m=model(read(pos[0]),{render:false,svg:false,lint:false});if(!m.ok)return fail(m);
+      const options={lods:many('lods')?.map(Number),budget:num('budget'),deviation:num('deviation'),samples:num('samples'),maskSize:num('mask-size'),only:many('only'),hide:many('hide'),limit:num('limit'),views};
+      const r=one('out')?writeLODReview(m._result,options,one('out')):lodReview(m._result,options).report;
+      const brief=r.levels.map(l=> {
+        const focus=l.parts.filter(p=>p.risks.length).sort((a,b)=>b.risks.length-a.risks.length||b.before.triangles-a.before.triangles).slice(0,options.limit??6);
+        return 'LOD'+l.level+' requested '+Math.round(l.requestedShare*100)+'%, actual '+l.triangles+' tris ('+(l.actualShare*100).toFixed(1)+'%), '+l.missedTargets+' missed part targets, '+l.topologyChanges+' topology changes, '+l.lostMaterialParts+' material slot losses, '+l.changedSeamParts+' seam changes, '+l.changedMaterialAreaParts+' material area shifts, '+l.projectionChangedParts+' projection drift'+(l.budgetPass===null?'':' • budget '+(l.budgetPass?'PASS':'MISS'))+(focus.length?'\n'+focus.map(p=>'  '+p.name+': '+p.actualTriangles+'/'+p.requestedTriangles+' tris, '+p.risks.join(', ')).join('\n'):'');
+      }).join('\n');
+      say(r,r.source.parts+' named parts • '+r.source.triangles+' source triangles\n'+brief+'\nAll levels simultaneously: '+r.totalTriangleReferencesIfAllLevelsVisible+' triangle references (switching is a separate runtime concern).'+(one('out')?'\nWrote report and matched evidence to '+one('out'):''));
       return 0;
     }
     if (cmd === 'inspect') {
