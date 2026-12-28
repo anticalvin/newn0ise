@@ -1,0 +1,3917 @@
+{
+  "sources": {
+    "src/figure.js": "adcd340663f5f8f79f477ddfbc22a76b83f85140",
+    "src/human.js": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "src/hx/poses.js": "fdf2332e4cd2c51b00ca56514175bdb09debdf6e",
+    "src/hx/hands.js": "27bdc4326c3fe87386c6d8af4d64d745f0734ba4",
+    "src/hx/joints.js": "a21b1a125be9d54528434d48180b2091f7fd21f2",
+    "src/hx/pose-props.js": "507cea263d3e24ec4275180c9f2e1a52f9619549",
+    "src/identity.js": "e5f310a77b9c90cf79b03d4e418bf1595ddc075d"
+  },
+  "packed": {
+    "humanJson": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "humanBin": "c68deb961132cb4aefaf6d63aa2cafee730cba4e",
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b"
+  },
+  "fingerSamples": {
+    "L": 920,
+    "R": 920
+  },
+  "scope": "Actual native Figure refine/mirror callbacks, native Human.applySpec/pose/ground, native PoseProps with synthetic six-body CPU skinning. Renderer and editor persistence not exercised. Diagnostic metadata copy is source-isolated, not production.",
+  "rows": [
+    {
+      "fixture": "male-25",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 107.802
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 107.802
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 45.191
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 45.191
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 73.838
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 73.838
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 73.176
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 73.176
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "male-25",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 544,
+            "maxMm": 14.987
+          },
+          "R": {
+            "countOver1mm": 544,
+            "maxMm": 14.987
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 544,
+            "maxMm": 14.987
+          },
+          "R": {
+            "countOver1mm": 544,
+            "maxMm": 14.987
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 103.089
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 103.089
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 43.223
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 43.223
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 70.594
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 70.594
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 69.985
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 69.985
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "male-45",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 544,
+            "maxMm": 14.398
+          },
+          "R": {
+            "countOver1mm": 544,
+            "maxMm": 14.398
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 544,
+            "maxMm": 14.398
+          },
+          "R": {
+            "countOver1mm": 544,
+            "maxMm": 14.398
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 98.377
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 98.377
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 41.256
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 41.256
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 67.35
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 67.35
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 66.795
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 66.795
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "male-65",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 543,
+            "maxMm": 13.81
+          },
+          "R": {
+            "countOver1mm": 543,
+            "maxMm": 13.81
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 543,
+            "maxMm": 13.81
+          },
+          "R": {
+            "countOver1mm": 543,
+            "maxMm": 13.81
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 90.036
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 90.036
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 37.528
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 37.528
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 61.427
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 61.427
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 61.032
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 61.032
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "female-25",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.208
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.208
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.208
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.208
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 90.297
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 90.297
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 37.772
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 37.772
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 61.701
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 61.701
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 61.257
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 61.257
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "female-45",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.38
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.38
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.38
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.38
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Normal",
+      "metadataLost": [],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Point",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 90.618
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 90.618
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "point",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Reach",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 919,
+            "maxMm": 38.033
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 919,
+            "maxMm": 38.033
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "soft"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Wave",
+      "metadataLost": [
+        "handR"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 62.013
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 62.013
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Seated",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Thinker",
+      "metadataLost": [
+        "prop",
+        "handR"
+      ],
+      "originalProp": true,
+      "originalPropParts": 6,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 920,
+            "maxMm": 61.523
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 920,
+            "maxMm": 61.523
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 6
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "relaxed"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Lean on wall",
+      "metadataLost": [
+        "prop"
+      ],
+      "originalProp": true,
+      "originalPropParts": 1,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": true,
+        "actualParts": 0,
+        "expectedParts": 1
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        },
+        {
+          "curl": 1.32,
+          "thumb": 1.05
+        }
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Superhero",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -160,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "fist",
+        "fist"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Jump",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -340,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "open",
+        "open"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Run",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -30,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "grip",
+        "grip"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Sprint",
+      "metadataLost": [
+        "lift"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          },
+          "R": {
+            "countOver1mm": 0,
+            "maxMm": 0
+          }
+        },
+        "rootDeltaMm": -40,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        "flat",
+        "flat"
+      ]
+    },
+    {
+      "fixture": "female-65",
+      "name": "Bind",
+      "metadataLost": [
+        "technical"
+      ],
+      "originalProp": false,
+      "originalPropParts": 0,
+      "nativeRefinedKeys": [
+        "j",
+        "root",
+        "hand"
+      ],
+      "refine": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.55
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.55
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "mirror": {
+        "hand": {
+          "L": {
+            "countOver1mm": 541,
+            "maxMm": 12.55
+          },
+          "R": {
+            "countOver1mm": 541,
+            "maxMm": 12.55
+          }
+        },
+        "rootDeltaMm": 0,
+        "actualProp": false,
+        "expectedProp": false,
+        "actualParts": 0,
+        "expectedParts": 0
+      },
+      "expectedMirroredHands": [
+        {
+          "curl": 0,
+          "thumb": 0
+        },
+        {
+          "curl": 0,
+          "thumb": 0
+        }
+      ]
+    }
+  ]
+}
