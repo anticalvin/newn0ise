@@ -70680,9 +70680,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-stoeplight-field-camera",
+      "file": "packs/hero-stoeplight-field-camera.zip",
+      "source": "STOEPLIGHT-FIELD-REPO.zip",
+      "description": "Original sealed STOEPLIGHT FIELD 01 camera collectible: decorative lens ring, knurled trim, stitched leather and static vector status screen",
+      "validation": "59 parts,223576 triangles,23 materials,18 images; 172 closed supported thread strokes, zero invalid/degenerate/open/nonmanifold edges; exact native reexport #621 and phase5 candidate; static artwork, no recording or functionality.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 6799617,
+      "sha256": "36a4c1bc8b883c03bdaa334c63233158bdf5b1d2665229820559dfbeaf5bf050",
+      "files": 11,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/stoep-light-field-camera.glb",
+          "sha256": "5bc61d19385680bd10493fa59657188be872501a72f7f221a391a441ace7aacc",
+          "bytes": 11548300,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10556,
+  "glbTotal": 10557,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
