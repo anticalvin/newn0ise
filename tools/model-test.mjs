@@ -129,7 +129,8 @@ test('lint: size, watertight, thin walls, overlap, floating, gaps', () => {
 });
 
 test('every worked example evaluates, is watertight and has no warnings', () => {
-  assert.equal(EXAMPLES.length, 15);
+  assert.deepEqual(EXAMPLES.slice(0, 15).map(e => e.id), ['flange', 'bracket', 'table', 'lamp', 'crate', 'door', 'window', 'pipe', 'gear', 'building', 'chair', 'desk_lamp', 'gear_set', 'tower', 'kitchen']);
+  assert.equal(new Set(EXAMPLES.map(e => e.id)).size, EXAMPLES.length);
   for (const e of EXAMPLES) {
     const t = Date.now(), r = evaluate(e.script); assert.ok(r.ok, `${e.id}: ${r.errors.map(x => x.message).join('; ')}`);
     assert.ok(r.parts.length >= 1, e.id); for (const p of r.parts) assert.ok(analyze(p.mesh).watertight, `${e.id}/${p.name}`);

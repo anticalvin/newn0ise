@@ -20,9 +20,28 @@ function env(d, r) { const s = 0.05 + r * 0.55, soft = (c, w) => { const k = (do
 const irradiance = n => 0.34 + 0.30 * (0.5 + 0.5 * n[1]) + 0.05 * n[0];
 const KEY = unit([-0.45, 0.86, 0.5]);
 
-export function photo(result, o = {}) {
+export function photo(result, o = {}) { return renderPhoto(result, o, null, null); }
+
+// Shared full-frame camera/shadow/normal context for rectangular output regions.
+// Region coordinates are *output* pixels, before AA, with origin at frame top-left.
+// Pixel neighbourhood effects (AO) require a 72-pixel halo around the requested
+// core rectangle, cropped by the frame; the headless tiled writer manages this.
+// A renderer is valid for one immutable evaluated scene and one set of options.
+export const PHOTO_TILE_HALO = 72;
+export function createPhotoRegionRenderer(result, o = {}) {
+  const mode = o.mode || 'lit', width = o.width, height = o.height;
+  if (![width, height].every(v => Number.isInteger(v) && v >= 96 && v <= 8192)) throw new Error('Regional photo frame axes need integer sizes from 96 to 8192.');
+  if (['depth', 'wire'].includes(mode) || o.labels || o.caption) throw new Error('Regional photo supports surface modes, not global depth ranges, wire overlays, labels or captions.');
+  const options = { ...o, aa: o.aa ?? (width * height > 1.2e6 ? 1 : 2) }, cache = {};
+  for (const k of ['target', 'focus', 'only', 'hide', 'section']) if (Array.isArray(options[k])) options[k] = options[k].slice();
+  return region => { if (!region || typeof region !== 'object') throw new Error('A photo region rectangle is required.'); return renderPhoto(result, options, region, cache); };
+}
+
+function renderPhoto(result, o, region, cache) {
   for (const [name, v] of [['width', o.width], ['height', o.height]]) if (v != null && (!Number.isInteger(v) || v < 1)) throw new Error('Photo ' + name + ' needs a positive integer.');
-  const W = Math.max(96, Math.min(2400, o.width || 900)), H = Math.max(96, Math.min(2400, o.height || Math.round(W * 0.75))), AA = o.aa || (W * H > 1.2e6 ? 1 : 2), w = W * AA, h = H * AA, mode = o.mode || 'lit', scaleM = UNIT_M[result.unit] || 1;
+  const FW = region ? o.width : Math.max(96, Math.min(2400, o.width || 900)), FH = region ? o.height : Math.max(96, Math.min(2400, o.height || Math.round(FW * 0.75)));
+  if (region && (!['x', 'y', 'width', 'height'].every(k => Number.isInteger(region[k])) || region.x < 0 || region.y < 0 || region.width < 1 || region.height < 1 || region.x + region.width > FW || region.y + region.height > FH)) throw new Error('Photo region must be a positive integer rectangle inside the full frame.');
+  const W = region ? region.width : FW, H = region ? region.height : FH, AA = o.aa ?? (FW * FH > 1.2e6 ? 1 : 2), w = W * AA, h = H * AA, fw = FW * AA, fh = FH * AA, ox = (region?.x || 0) * AA, oy = (region?.y || 0) * AA, mode = o.mode || 'lit', scaleM = UNIT_M[result.unit] || 1;
   // Keep memory predictable even for large, user-selected AA. Existing defaults use at most 4.8M samples.
   if (!Number.isInteger(AA) || AA < 1 || AA > 3 || w * h > 6e6) throw new Error('Photo antialiasing needs 1, 2, or 3 samples per side, at most 6 million samples total. Lower size or AA.');
   if (!PHOTO_MODES.includes(mode)) throw new Error('Unknown photo mode: ' + mode);
@@ -34,12 +53,12 @@ export function photo(result, o = {}) {
   const [paz, pel] = VIEWS[o.view] || VIEWS.hero, az = (o.az == null ? paz : o.az) * Math.PI / 180, el = Math.max(-89.9, Math.min(89.9, o.el == null ? pel : o.el)) * Math.PI / 180, fov = (o.fov || 28) * Math.PI / 180, dir = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], fz = dir.map(v => -v), rx = unit(cr(fz, [0, 1, 0])), uy = cr(rx, fz);
   // Fit the complete focused box by default. A scene coordinate target and a vertical span allow
   // inspecting a region of one big object without first splitting or changing its geometry.
-  const ortho = !!o.orthographic, centre = o.target || B.c, tY = Math.tan(fov / 2), tX = tY * w / h, zoom = o.zoom || 1;
+  const ortho = !!o.orthographic, centre = o.target || B.c, tY = Math.tan(fov / 2), tX = tY * fw / fh, zoom = o.zoom || 1;
   let D = 0, orthoHalf = 0;
   for (let i = 0; i < 8; i++) {
     const q = [0, 1, 2].map(k => (i >> k & 1 ? B.mx[k] : B.mn[k]) - centre[k]), z = dot3(q, fz);
     D = Math.max(D, Math.abs(dot3(q, rx)) / tX - z, Math.abs(dot3(q, uy)) / tY - z);
-    orthoHalf = Math.max(orthoHalf, Math.abs(dot3(q, rx)) * h / w, Math.abs(dot3(q, uy)));
+    orthoHalf = Math.max(orthoHalf, Math.abs(dot3(q, rx)) * fh / fw, Math.abs(dot3(q, uy)));
   }
   let span = o.span ?? (ortho ? Math.max(1e-9, orthoHalf * 2.24) : D * 2.24 * tY);
   span /= zoom;
@@ -50,12 +69,12 @@ export function photo(result, o = {}) {
     D = Math.max(D, S.r * 0.01);
   } else D = o.span == null ? D * 1.12 / zoom : span / (2 * tY);
   D = Math.max(1e-12, D);
-  const eye = centre.map((v, k) => v + dir[k] * D), f = h / 2 / tY, os = h / span, near = ortho ? Math.max(1e-12, S.r * 1e-6) : D * 0.01;
-  const camera = { projection: ortho ? 'orthographic' : 'perspective', target: [...centre], verticalSpan: span, horizontalSpan: span * W / H, unit: result.unit || 'm', eye };
+  const eye = centre.map((v, k) => v + dir[k] * D), f = fh / 2 / tY, os = fh / span, near = ortho ? Math.max(1e-12, S.r * 1e-6) : D * 0.01;
+  const camera = { projection: ortho ? 'orthographic' : 'perspective', target: [...centre], verticalSpan: span, horizontalSpan: span * FW / FH, unit: result.unit || 'm', eye };
   const cam = p => { const d = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]]; return [dot3(d, rx), dot3(d, uy), dot3(d, fz)]; };
   // Project screen coordinates and depth; the third term is a perspective reciprocal
   // (ortho interpolates linearly). Near clipping preserves original triangle barycentrics.
-  const screen = c => [w / 2 + (ortho ? c[0] * os : c[0] / c[2] * f), h / 2 - (ortho ? c[1] * os : c[1] / c[2] * f), ortho ? c[2] : 1 / c[2]];
+  const screen = c => [fw / 2 + (ortho ? c[0] * os : c[0] / c[2] * f), fh / 2 - (ortho ? c[1] * os : c[1] / c[2] * f), ortho ? c[2] : 1 / c[2]];
   const lerp3 = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
   const clipNear = tri => {
     if (tri.every(v => v.c[2] >= near)) return tri;
@@ -67,11 +86,24 @@ export function photo(result, o = {}) {
     }
     return poly;
   };
-  const depth = new Float32Array(w * h).fill(Infinity), hit = new Int32Array(w * h).fill(-1), b1 = new Float32Array(w * h), b2 = new Float32Array(w * h), gd = new Float32Array(w * h).fill(Infinity), gh = new Int32Array(w * h).fill(-1), g1 = new Float32Array(w * h), g2 = new Float32Array(w * h);
-  const T = []; all.forEach((p, pi) => { const CN = cornerNormals(p.mesh, 38), nt = p.mesh.idx.length / 3; T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0 }); });
+  const depth = new Float32Array(w * h).fill(Infinity), hit = new Int32Array(w * h).fill(-1), b1 = new Float32Array(w * h), b2 = new Float32Array(w * h), withGlass = !region || mode === 'lit', gd = withGlass ? new Float32Array(w * h).fill(Infinity) : null, gh = withGlass ? new Int32Array(w * h).fill(-1) : null, g1 = withGlass ? new Float32Array(w * h) : null, g2 = withGlass ? new Float32Array(w * h) : null;
+  const T = cache?.T || [];
+  if (!cache?.T) {
+    const projected = p => {
+      const B = bbox(p.mesh), C = Array.from({ length: 8 }, (_, i) => cam(B.min.map((v, k) => (i >> k & 1) ? B.max[k] : v)));
+      if (C.every(c => c[2] < near)) return { empty: true };
+      if (C.some(c => c[2] < near)) return null; // crosses near plane; cannot bound from only original corners
+      const P = C.map(screen); return { minX: Math.min(...P.map(c => c[0])), maxX: Math.max(...P.map(c => c[0])), minY: Math.min(...P.map(c => c[1])), maxY: Math.max(...P.map(c => c[1])) };
+    };
+    all.forEach((p, pi) => { const CN = cornerNormals(p.mesh, 38), nt = p.mesh.idx.length / 3; T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0, screenBounds: region ? projected(p) : null }); });
+    if (cache) cache.T = T;
+  }
   const cut = o.section ? { k: 'xyz'.indexOf(o.section[0]), v: +o.section[1], s: o.section[2] === '-' ? -1 : 1 } : null, gone = P => cut && (P[cut.k] - cut.v) * cut.s > 0;
   const owner = g => { let a = 0, b = T.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (T[c].off <= g) a = c; else b = c - 1; } return T[a]; }, V = (m, t, k) => { const i = m.idx[t * 3 + k] * 3; return [m.pos[i], m.pos[i + 1], m.pos[i + 2]]; };
-  for (const q of T) { const m = q.p.mesh; for (let t = 0; t < q.nt; t++) {
+  for (const q of T) {
+    const b = q.screenBounds;
+    if (b && (b.empty || b.maxX < ox - 1 || b.minX > ox + w + 1 || b.maxY < oy - 1 || b.minY > oy + h + 1)) continue;
+    const m = q.p.mesh; for (let t = 0; t < q.nt; t++) {
     const P = [0, 1, 2].map(k => V(m, t, k)), Cc = P.map(cam);
     const poly = clipNear(Cc.map((c, j) => ({ c, b: [j === 0 ? 1 : 0, j === 1 ? 1 : 0, j === 2 ? 1 : 0] })));
     if (poly.length < 3) continue;
@@ -80,9 +112,9 @@ export function photo(result, o = {}) {
       const tri = [poly[0], poly[fan], poly[fan + 1]], s = tri.map(v => screen(v.c));
       const ax = s[1][0] - s[0][0], ay = s[1][1] - s[0][1], bx = s[2][0] - s[0][0], by = s[2][1] - s[0][1], area = ax * by - ay * bx;
       if (Math.abs(area) < 1e-9) continue;
-      const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(w - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0]))), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1])));
+      const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0])) - ox), x1 = Math.min(w - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0])) - ox), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1])) - oy), y1 = Math.min(h - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1])) - oy);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        const px = x + 0.5 - s[0][0], py = y + 0.5 - s[0][1], w1 = (px * by - py * bx) / area, w2 = (ax * py - ay * px) / area, w0 = 1 - w1 - w2;
+        const px = x + ox + 0.5 - s[0][0], py = y + oy + 0.5 - s[0][1], w1 = (px * by - py * bx) / area, w2 = (ax * py - ay * px) / area, w0 = 1 - w1 - w2;
         if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
         const iz = w0 * s[0][2] + w1 * s[1][2] + w2 * s[2][2], z = ortho ? iz : 1 / iz, i = y * w + x;
         if (z >= dd[i]) continue;
@@ -94,14 +126,15 @@ export function photo(result, o = {}) {
     }
   } }
   // shadow map from the key light
-  const SM = 900, lx = unit(cr([0, 0, 1], KEY)), ly = cr(KEY, lx), sm = new Float32Array(SM * SM).fill(-Infinity), sk = SM / 2 / (S.r * 1.05), toL = p => { const d = [p[0] - S.c[0], p[1] - S.c[1], p[2] - S.c[2]]; return [SM / 2 + dot3(d, lx) * sk, SM / 2 + dot3(d, ly) * sk, dot3(d, KEY)]; };
-  if (mode === 'lit' || mode === 'clay') for (const q of T) for (let t = 0; t < q.nt; t++) { const mt = result.materials[q.p.mesh.mat[t]]; if (mode === 'lit' && mt && mt.glass) continue; const P = [0, 1, 2].map(k => V(q.p.mesh, t, k)); if (P.every(gone)) continue; const s = P.map(toL), ax = s[1][0] - s[0][0], ay = s[1][1] - s[0][1], bx = s[2][0] - s[0][0], by = s[2][1] - s[0][1], a = ax * by - ay * bx; if (Math.abs(a) < 1e-12) continue; const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0]))), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1]))); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - s[0][0], py = y + 0.5 - s[0][1], w1 = (px * by - py * bx) / a, w2 = (ax * py - ay * px) / a; if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue; if (cut && ((1 - w1 - w2) * P[0][cut.k] + w1 * P[1][cut.k] + w2 * P[2][cut.k] - cut.v) * cut.s > 0) continue; const z = s[0][2] + w1 * (s[1][2] - s[0][2]) + w2 * (s[2][2] - s[0][2]), i = y * SM + x; if (z > sm[i]) sm[i] = z; } }
+  const SM = 900, lx = unit(cr([0, 0, 1], KEY)), ly = cr(KEY, lx), sm = cache?.sm || new Float32Array(SM * SM).fill(-Infinity), sk = SM / 2 / (S.r * 1.05), toL = p => { const d = [p[0] - S.c[0], p[1] - S.c[1], p[2] - S.c[2]]; return [SM / 2 + dot3(d, lx) * sk, SM / 2 + dot3(d, ly) * sk, dot3(d, KEY)]; };
+  if (!cache?.sm && (mode === 'lit' || mode === 'clay')) for (const q of T) for (let t = 0; t < q.nt; t++) { const mt = result.materials[q.p.mesh.mat[t]]; if (mode === 'lit' && mt && mt.glass) continue; const P = [0, 1, 2].map(k => V(q.p.mesh, t, k)); if (P.every(gone)) continue; const s = P.map(toL), ax = s[1][0] - s[0][0], ay = s[1][1] - s[0][1], bx = s[2][0] - s[0][0], by = s[2][1] - s[0][1], a = ax * by - ay * bx; if (Math.abs(a) < 1e-12) continue; const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0]))), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(SM - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1]))); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5 - s[0][0], py = y + 0.5 - s[0][1], w1 = (px * by - py * bx) / a, w2 = (ax * py - ay * px) / a; if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue; if (cut && ((1 - w1 - w2) * P[0][cut.k] + w1 * P[1][cut.k] + w2 * P[2][cut.k] - cut.v) * cut.s > 0) continue; const z = s[0][2] + w1 * (s[1][2] - s[0][2]) + w2 * (s[2][2] - s[0][2]), i = y * SM + x; if (z > sm[i]) sm[i] = z; } }
+  if (cache) cache.sm = sm;
   const TAPS = Array.from({ length: 12 }, (_, i) => { const r = Math.sqrt((i + 0.5) / 12), a = i * 2.39996; return [Math.cos(a) * r, Math.sin(a) * r]; }), lit = (P, n, spread, j) => { const off = S.r * 0.006, [x, y, z] = toL([P[0] + n[0] * off, P[1] + n[1] * off, P[2] + n[2] * off]), c = Math.cos(j * 6.283), s = Math.sin(j * 6.283); let l = 0; for (const [a, b] of TAPS) { const i = Math.round(x + (a * c - b * s) * spread), k = Math.round(y + (a * s + b * c) * spread); if (i < 0 || k < 0 || i >= SM || k >= SM || sm[k * SM + i] <= z + S.r * 0.004) l++; } return l / 12; };
   const floorY = S.mn[1], floor = !CHANNELS.has(mode) && o.floor !== false && el > 0.02 && !o.only, pxW = z => ortho ? 1 / os : z / f;
   // contact shade: how much of the neighbourhood sits in front of this pixel
-  const ao = (x, y, z, P, n) => { const R = S.r * 0.09, pr = Math.min(70 * AA, Math.max(3, R / pxW(z))), j = fract(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453); let k = 0; for (let i = 0; i < 10; i++) { const a = (i + j) * 2.39996, r = pr * Math.sqrt((i + 0.6) / 10), xx = Math.round(x + Math.cos(a) * r), yy = Math.round(y + Math.sin(a) * r); if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const zz = depth[yy * w + xx]; if (zz === Infinity) continue; const cx = ortho ? (xx + 0.5 - w / 2) / os : (xx + 0.5 - w / 2) / f * zz, cy = ortho ? -(yy + 0.5 - h / 2) / os : -(yy + 0.5 - h / 2) / f * zz, q = [eye[0] + rx[0] * cx + uy[0] * cy + fz[0] * zz - P[0], eye[1] + rx[1] * cx + uy[1] * cy + fz[1] * zz - P[1], eye[2] + rx[2] * cx + uy[2] * cy + fz[2] * zz - P[2]], l = Math.hypot(...q); if (l < R * 0.02 || l > R * 1.6) continue; k += Math.max(0, dot3(q, n) / l - 0.12) * (1 - l / (R * 1.6)); } return 1 - Math.min(0.85, k * 0.34); };
-  const fract = v => v - Math.floor(v), pal = i => { const a = fract(i * 0.61803) * 6.283; return [0.55 + 0.35 * Math.cos(a), 0.55 + 0.35 * Math.cos(a + 2.1), 0.55 + 0.35 * Math.cos(a + 4.2)]; }, out = new Float32Array(w * h * 3), ids = new Int16Array(w * h).fill(-1), cover = o.transparent ? new Uint8Array(w * h) : null;
-  const ray = (x, y) => ortho ? fz : unit([rx[0] * (x + 0.5 - w / 2) / f - uy[0] * (y + 0.5 - h / 2) / f + fz[0], rx[1] * (x + 0.5 - w / 2) / f - uy[1] * (y + 0.5 - h / 2) / f + fz[1], rx[2] * (x + 0.5 - w / 2) / f - uy[2] * (y + 0.5 - h / 2) / f + fz[2]]);
+  const ao = (x, y, z, P, n) => { const R = S.r * 0.09, pr = Math.min(70 * AA, Math.max(3, R / pxW(z))), j = fract(Math.sin((x + ox) * 12.9898 + (y + oy) * 78.233) * 43758.5453); let k = 0; for (let i = 0; i < 10; i++) { const a = (i + j) * 2.39996, r = pr * Math.sqrt((i + 0.6) / 10), xx = Math.round(x + ox + Math.cos(a) * r) - ox, yy = Math.round(y + oy + Math.sin(a) * r) - oy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const zz = depth[yy * w + xx]; if (zz === Infinity) continue; const cx = ortho ? (xx + ox + 0.5 - fw / 2) / os : (xx + ox + 0.5 - fw / 2) / f * zz, cy = ortho ? -(yy + oy + 0.5 - fh / 2) / os : -(yy + oy + 0.5 - fh / 2) / f * zz, q = [eye[0] + rx[0] * cx + uy[0] * cy + fz[0] * zz - P[0], eye[1] + rx[1] * cx + uy[1] * cy + fz[1] * zz - P[1], eye[2] + rx[2] * cx + uy[2] * cy + fz[2] * zz - P[2]], l = Math.hypot(...q); if (l < R * 0.02 || l > R * 1.6) continue; k += Math.max(0, dot3(q, n) / l - 0.12) * (1 - l / (R * 1.6)); } return 1 - Math.min(0.85, k * 0.34); };
+  const fract = v => v - Math.floor(v), pal = i => { const a = fract(i * 0.61803) * 6.283; return [0.55 + 0.35 * Math.cos(a), 0.55 + 0.35 * Math.cos(a + 2.1), 0.55 + 0.35 * Math.cos(a + 4.2)]; }, out = new Float32Array(w * h * 3), ids = !region || o.labels ? new Int16Array(w * h).fill(-1) : null, cover = o.transparent ? new Uint8Array(w * h) : null;
+  const ray = (x, y) => ortho ? fz : unit([rx[0] * (x + ox + 0.5 - fw / 2) / f - uy[0] * (y + oy + 0.5 - fh / 2) / f + fz[0], rx[1] * (x + ox + 0.5 - fw / 2) / f - uy[1] * (y + oy + 0.5 - fh / 2) / f + fz[1], rx[2] * (x + ox + 0.5 - fw / 2) / f - uy[2] * (y + oy + 0.5 - fh / 2) / f + fz[2]]);
   // Near = white; far = black, using actual visible surfaces, not floor/background.
   let depthMin = Infinity, depthMax = -Infinity;
   if (mode === 'depth') for (const z of depth) if (Number.isFinite(z)) { depthMin = Math.min(depthMin, z); depthMax = Math.max(depthMax, z); }
@@ -134,15 +167,15 @@ export function photo(result, o = {}) {
     }
     if (mode === 'albedo') return { rgb: col, q, P, n };
     if (mode === 'roughness' || mode === 'metallic') { const v = mode === 'roughness' ? rough : metal; return { rgb: [v, v, v], q, P, n }; }
-    if (mode === 'normal') return { rgb: n.map(v => Math.pow(v * 0.5 + 0.5, 2.2)), q, P, n }; col = col.map(lin); const nv = Math.max(0.02, -dot3(n, vd)), R = [0, 1, 2].map(k => vd[k] + 2 * nv * n[k]), j = fract(Math.sin(x * 91.7 + y * 37.3) * 9301.1), nl = Math.max(0, dot3(n, KEY)), sh = nl > 0 ? lit(P, n, 5, j) : 0, a = ao(x, y, z, P, n), F0 = [0, 1, 2].map(k => 0.04 + (col[k] - 0.04) * metal), fr5 = Math.pow(1 - nv, 5), Hh = unit([0, 1, 2].map(k => KEY[k] - vd[k])), nh = Math.max(0, dot3(n, Hh)), a2 = Math.max(0.0025, rough ** 4), Dg = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), spec = Math.min(6, Dg / (4 * Math.max(0.15, nv * 0.5 + nl * 0.5)) * nl * sh), e = env(R, rough), ir = irradiance(n) * a, Fc = coat * (0.04 + 0.96 * fr5), ec = coat ? env(R, coatRoughness) : 0, sheen = (mt.sheen || 0) * Math.pow(1 - nv, 3) * 0.6;
+    if (mode === 'normal') return { rgb: n.map(v => Math.pow(v * 0.5 + 0.5, 2.2)), q, P, n }; col = col.map(lin); const nv = Math.max(0.02, -dot3(n, vd)), R = [0, 1, 2].map(k => vd[k] + 2 * nv * n[k]), j = fract(Math.sin((x + ox) * 91.7 + (y + oy) * 37.3) * 9301.1), nl = Math.max(0, dot3(n, KEY)), sh = nl > 0 ? lit(P, n, 5, j) : 0, a = ao(x, y, z, P, n), F0 = [0, 1, 2].map(k => 0.04 + (col[k] - 0.04) * metal), fr5 = Math.pow(1 - nv, 5), Hh = unit([0, 1, 2].map(k => KEY[k] - vd[k])), nh = Math.max(0, dot3(n, Hh)), a2 = Math.max(0.0025, rough ** 4), Dg = a2 / (Math.PI * (nh * nh * (a2 - 1) + 1) ** 2), spec = Math.min(6, Dg / (4 * Math.max(0.15, nv * 0.5 + nl * 0.5)) * nl * sh), e = env(R, rough), ir = irradiance(n) * a, Fc = coat * (0.04 + 0.96 * fr5), ec = coat ? env(R, coatRoughness) : 0, sheen = (mt.sheen || 0) * Math.pow(1 - nv, 3) * 0.6;
     return { q, P, n, nv, e, fr5, mt, col, rgb: [0, 1, 2].map(k => { const Fk = F0[k] + (Math.max(1 - rough, F0[k]) - F0[k]) * fr5; let v = col[k] * (1 - metal) * (ir + 0.85 * nl * sh) + Fk * e * (0.35 + 0.65 * a) + F0[k] * spec + col[k] * sheen; if (mt.iridescence) v += Fk * 0 + mt.iridescence * 0.18 * (0.5 + 0.5 * Math.cos(6.283 * (1.4 * (1 - nv) + k / 3))); v = v * (1 - Fc) + Fc * ec; return v + lin(Math.min(1, mt.emissive ? mt.emissive[k] : 0)) * 1.1; }) };
   }
-  const bgAt = y => { const t = y / h; return 0.86 - 0.14 * t; };
+  const bgAt = y => { const t = (y + oy) / fh; return 0.86 - 0.14 * t; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, vd = ray(x, y); let c; if (hit[i] >= 0) { const s = shade(hit[i], b1[i], b2[i], x, y, depth[i], vd); ids[i] = s.q.pi; if (s.cap) { const st = fract((s.P[0] + s.P[1] + s.P[2]) / S.r * 14 + (x + y) / (AA * 9)) < 0.5, p = pal(s.q.pi + 1); c = st ? p.map(v => v * 0.55 + 0.25) : p.map(v => v * 0.75 + 0.2); } else c = s.rgb; }
-    else { let v = CHANNELS.has(mode) ? 0.44 : bgAt(y); if (floor && vd[1] < -1e-4) { const e = ortho ? eye.map((p, k) => p + rx[k] * (x + 0.5 - w / 2) / os - uy[k] * (y + 0.5 - h / 2) / os) : eye, t = (floorY - e[1]) / vd[1], P = [e[0] + vd[0] * t, floorY, e[2] + vd[2] * t], d = Math.hypot(P[0] - S.c[0], P[2] - S.c[2]) / S.r, near2 = cl(1.9 - d * 0.75); if (near2 > 0) { const j = fract(Math.sin(x * 91.7 + y * 37.3) * 9301.1), s = mode === 'normal' || mode === 'parts' ? 1 : lit(P, [0, 1, 0], 16, j); v *= 1 - (1 - s) * 0.42 * near2; } } c = [v, v, v * 0.995]; }
-    if (gh[i] >= 0 && gd[i] < depth[i]) { const s = shade(gh[i], g1[i], g2[i], x, y, gd[i], vd); if (s.cap) c = [0.55, 0.7, 0.8]; else { ids[i] = s.q.pi; const g = s.mt.glass || 0, F = 0.04 + 0.96 * s.fr5, thr = g ? 0.94 * g : 1 - s.mt.opacity, haze = g ? s.mt.roughness * 0.55 : 0; c = [0, 1, 2].map(k => { const through = c[k] * (g ? 0.35 + 0.65 * s.col[k] : 1) * (1 - haze) + haze * (0.35 + 0.5 * s.col[k]); return (g ? through * thr * (1 - F) * (0.72 + 0.28 * s.nv) + F * s.e + (1 - thr) * s.rgb[k] : through * thr + s.rgb[k] * (1 - thr)); }); } }
-    if (cover) cover[i] = hit[i] >= 0 || gh[i] >= 0 ? 255 : 0;
+    const i = y * w + x, vd = ray(x, y); let c; if (hit[i] >= 0) { const s = shade(hit[i], b1[i], b2[i], x, y, depth[i], vd); if (ids) ids[i] = s.q.pi; if (s.cap) { const st = fract((s.P[0] + s.P[1] + s.P[2]) / S.r * 14 + (x + ox + y + oy) / (AA * 9)) < 0.5, p = pal(s.q.pi + 1); c = st ? p.map(v => v * 0.55 + 0.25) : p.map(v => v * 0.75 + 0.2); } else c = s.rgb; }
+    else { let v = CHANNELS.has(mode) ? 0.44 : bgAt(y); if (floor && vd[1] < -1e-4) { const e = ortho ? eye.map((p, k) => p + rx[k] * (x + ox + 0.5 - fw / 2) / os - uy[k] * (y + oy + 0.5 - fh / 2) / os) : eye, t = (floorY - e[1]) / vd[1], P = [e[0] + vd[0] * t, floorY, e[2] + vd[2] * t], d = Math.hypot(P[0] - S.c[0], P[2] - S.c[2]) / S.r, near2 = cl(1.9 - d * 0.75); if (near2 > 0) { const j = fract(Math.sin((x + ox) * 91.7 + (y + oy) * 37.3) * 9301.1), s = mode === 'normal' || mode === 'parts' ? 1 : lit(P, [0, 1, 0], 16, j); v *= 1 - (1 - s) * 0.42 * near2; } } c = [v, v, v * 0.995]; }
+    if (gh && gh[i] >= 0 && gd[i] < depth[i]) { const s = shade(gh[i], g1[i], g2[i], x, y, gd[i], vd); if (s.cap) c = [0.55, 0.7, 0.8]; else { if (ids) ids[i] = s.q.pi; const g = s.mt.glass || 0, F = 0.04 + 0.96 * s.fr5, thr = g ? 0.94 * g : 1 - s.mt.opacity, haze = g ? s.mt.roughness * 0.55 : 0; c = [0, 1, 2].map(k => { const through = c[k] * (g ? 0.35 + 0.65 * s.col[k] : 1) * (1 - haze) + haze * (0.35 + 0.5 * s.col[k]); return (g ? through * thr * (1 - F) * (0.72 + 0.28 * s.nv) + F * s.e + (1 - thr) * s.rgb[k] : through * thr + s.rgb[k] * (1 - thr)); }); } }
+    if (cover) cover[i] = hit[i] >= 0 || (gh && gh[i] >= 0) ? 255 : 0;
     out[i * 3] = c[0]; out[i * 3 + 1] = c[1]; out[i * 3 + 2] = c[2];
   }
   const rgb = new Uint8Array(W * H * 3); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) { let s = 0; for (let j = 0; j < AA; j++) for (let i = 0; i < AA; i++) s += encode(out[((y * AA + j) * w + x * AA + i) * 3 + k]); rgb[(y * W + x) * 3 + k] = s / AA / AA; }

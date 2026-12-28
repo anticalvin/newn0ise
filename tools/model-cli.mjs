@@ -9,6 +9,7 @@ import { buildBVH, closestDist } from '../src/model/bvh.js';
 import { insideMesh } from '../src/model/bvh.js';
 import { PHOTO_MODES } from '../src/model/photo.js';
 import { inspectionReport } from '../src/model/inspection.js';
+import { writeTiledPhoto } from './model-tile-png.mjs';
 
 const HELP = `n0 model: build detailed 3D models from a short script. Y is up, sizes in metres unless units() says otherwise.
 
@@ -31,6 +32,9 @@ const HELP = `n0 model: build detailed 3D models from a short script. Y is up, s
     depth: near white / far black, visible depth range in --json
     --labels names every part      --transparent for a poster
     --size 1200x900 --aa 2                    AA samples per side, 1-3 (max 6M total)
+    --tiled --size 3840x2160                  full-resolution single-view PNG (up to 8192 axes / 72M core samples)
+    --tile-size 768                          optional core side; bounded automatically for AA and contact-shade halos
+      Tiled supports surface modes and transparency; not labels, wire, depth ranges or multi-view sheets.
 
   finding things
     fn [word]            every operation, or those matching a word:  fn round
@@ -73,6 +77,8 @@ METHOD
   6  Add the small things: screws, seams, buttons, vents, stitching, cables, labels, wear only if asked for.
   7  view --view hero,front,right,top, then --focus on each area. For one large continuous surface,
      use --target x,y,z --span <vertical scene units> --ortho to inspect seam, edge or engraving at a known scale.
+     For an entire assembled model at 4K/8K, view --tiled --size 7680x4320 --aa 1 streams one full-camera PNG
+     with bounded render tiles, not an upscaled thumbnail. Use one view per large image.
   8  inspect --json gives triangle metrics, bounds and material channels per part. inspect --out details writes isolated
      contact sheets (page them with --offset N --limit N); compare --mode roughness, uv, normal, wire. Fix and repeat.
 
@@ -128,16 +134,16 @@ class Stop extends Error {}
 const stop = m => { throw new Stop(m); };
 
 export async function modelMain(argv) {
-  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho'];
+  const cmd = argv[0], opt = {}, pos = [], BOOL = ['json', 'labels', 'collision', 'strict', 'transparent', 'no-floor', 'force', 'ortho', 'tiled'];
   for (let i = 1; i < argv.length; i++) { const x = argv[i]; if (!x.startsWith('--')) { pos.push(x); continue; } const [k, inl] = x.slice(2).split(/=(.*)/s); if (BOOL.includes(k)) opt[k] = true; else { const v = inl ?? argv[++i]; if (v === undefined) { console.error(`--${k} needs a value.`); return 1; } (opt[k] ??= []).push(v); } }
-  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
+  const KNOWN = [...BOOL, 'out', 'from', 'view', 'az', 'el', 'zoom', 'fov', 'focus', 'only', 'hide', 'section', 'mode', 'size', 'lods', 'textures', 'once', 'target', 'span', 'aa', 'limit', 'offset', 'tile-size'], bad = Object.keys(opt).find(k => !KNOWN.includes(k)); if (bad) { console.error(`There is no option --${bad}. See: n0 model help`); return 1; }
   const one = k => opt[k]?.at(-1), many = k => opt[k]?.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean), num = k => { const v = one(k); if (v === undefined) return undefined; if (!Number.isFinite(+v)) stop(`--${k} must be a number.`); return +v; }, say = (data, text) => console.log(opt.json ? JSON.stringify(data, null, 1) : text), deflate = b => zlib.deflateSync(b);
   const read = f => { if (!f) stop(`Which script? n0 model ${cmd} chair.pipe`); if (f === '-') return fs.readFileSync(0, 'utf8'); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); const e = [...EXAMPLES, ...REGISTRY].find(x => x.id === f); if (e) return e.script; if (/[(|\n]/.test(f)) return f; stop(`There is no file or example called ${f}.`); };
   const fail = m => { const text = m.errors.map(e => `line ${e.line}:${e.col}  ${e.message}${e.hint ? ' ' + e.hint : ''}${e.snippet ? '\n' + e.snippet : ''}${e.suggestion ? `\nfix: replace "${e.suggestion.replace}" with "${e.suggestion.with}"` : ''}${e.signature ? '\nuse: ' + e.signature : ''}`).join('\n\n'); if (opt.json) console.log(JSON.stringify({ ok: false, errors: m.errors })); else console.error(text); return 1; };
   const photoOptions = (defaultViews = ['hero']) => {
     const mode = one('mode'), views = many('view') || defaultViews; if (mode && !PHOTO_MODES.includes(mode)) stop(`--mode is one of ${PHOTO_MODES.join(', ')}.`); for (const v of views) if (!VIEWS[v]) stop(`There is no view called ${v}. Views: ${Object.keys(VIEWS).join(', ')}`);
     let section; if (one('section')) { const m = /^([xyz])\s*=?\s*(-?[\d.]+)([+-])?$/.exec(one('section')); if (!m || !Number.isFinite(+m[2])) stop('--section is written x=0, y=0.4 or z=0-.'); section = [m[1], +m[2], m[3] || '+']; }
-    const s = one('size'), dim = s ? s.split('x').map(Number) : []; if (s && (!/^\d+(x\d+)?$/.test(s) || !dim.every(v => v >= 96 && v <= 2400))) stop('--size is a width, or 1200x900, up to 2400.');
+    const s = one('size'), dim = s ? s.split('x').map(Number) : [], max = opt.tiled ? 8192 : 2400; if (s && (!/^\d+(x\d+)?$/.test(s) || !dim.every(v => v >= 96 && v <= max))) stop(`--size is a width, or WxH, from 96 to ${max}. Use --tiled for a large single image.`);
     const target = one('target')?.split(',').map(v => v.trim() === '' ? NaN : Number(v)); if (target && (target.length !== 3 || !target.every(Number.isFinite))) stop('--target needs x,y,z in script units, e.g. 0.2,1.1,-0.5.');
     const aa = num('aa'), span = num('span'), zoom = num('zoom'), fov = num('fov'); if (aa != null && ![1, 2, 3].includes(aa)) stop('--aa needs 1, 2 or 3 samples per side.');
     if (span != null && span <= 0) stop('--span must be positive.'); if (zoom != null && zoom <= 0) stop('--zoom must be positive.'); if (fov != null && !(fov > 0 && fov < 180)) stop('--fov must be between 0 and 180 degrees.');
@@ -152,6 +158,8 @@ export async function modelMain(argv) {
   const buildOnce = file => { const src = read(file), c = check(src, { render: false, svg: false }); if (!c.ok) return fail(c); const m = model(src, { render: false, svg: false }), outs = (opt.out || []).map(o => save(m._result, o)), f = c.findings.filter(x => x.level === 'warn'), n = c.findings.length - f.length; say({ ok: true, summary: c.summary, wrote: opt.out || [], findings: c.findings, review: review(m._result) }, `${summary(m)}${outs.length ? '\nwrote ' + outs.join(', ') : ''}${f.map(x => `\ncheck ${x.part || ''}: ${x.message}${x.fix ? '\n  fix: ' + x.fix : ''}`).join('')}${n ? `\n${n} smaller note${n === 1 ? '' : 's'} (--json lists them)` : ''}`); return f.length && opt.strict ? 2 : 0; };
 
   try {
+    if (opt.tiled && cmd !== 'view') stop('--tiled is a single-view export option: n0 model view script.pipe --tiled --size 3840x2160.');
+    if (!opt.tiled && one('tile-size') != null) stop('--tile-size needs --tiled.');
     if (cmd === 'help') { if (pos[0]) return modelMain(['fn', ...pos]); console.log(HELP); return 0; }
     if (cmd === 'guide') { console.log(GUIDE); return 0; }
     if (cmd === 'fn') { const w = pos.join(' ').toLowerCase(), all = functions(), exact = all.filter(f => f.name === w), hits = exact.length ? exact : all.filter(f => !w || (f.name + ' ' + f.doc + ' ' + f.group).toLowerCase().includes(w)); if (!hits.length) stop(`Nothing matches "${w}". Try a plain word: round, repeat, text, hole.`); if (opt.json) { console.log(JSON.stringify(hits)); return 0; } if (!w) { const g = {}; for (const f of hits) (g[f.group] ??= []).push(f.name); for (const [k, l] of Object.entries(g)) console.log(`${k.padEnd(14)}${l.join(' ')}`); console.log('\nfn <name> shows how to call one; fn <word> searches the descriptions.'); } else for (const f of hits) console.log(`${f.signature}\n    ${f.doc}`); return 0; }
@@ -163,10 +171,17 @@ export async function modelMain(argv) {
     }
     if (cmd === 'examples') { const L = [...EXAMPLES.map(e => ({ ...e, kind: 'example' })), ...REGISTRY].filter(e => !pos[0] || (e.id + ' ' + e.about).toLowerCase().includes(pos[0].toLowerCase())); say(L.map(e => ({ id: e.id, kind: e.kind, about: e.about })), L.map(e => `${e.id.padEnd(22)}${e.about}`).join('\n')); return 0; }
     if (cmd === 'show') { console.log(read(pos[0])); return 0; }
-    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
+    if (cmd === 'tools') { const t = { commands: COMMANDS, photoModes: PHOTO_MODES, tiledPhoto: { command: 'view', flag: '--tiled', largestAxis: 8192, maxCoreSamples: 72_000_000, maxRegionSamples: 1_800_000, unsupported: ['depth', 'wire', 'labels', 'multi-view'] }, operations: functions(), looks: Object.keys(LOOKS), patterns: PATTERNS, views: VIEWS, examples: [...EXAMPLES, ...REGISTRY].map(e => e.id) }; console.log(opt.json ? JSON.stringify(t) : `${t.operations.length} operations, ${t.looks.length} looks, ${Object.keys(PATTERNS).length} patterns, ${t.examples.length} examples. Add --json for all of it.`); return 0; }
     if (cmd === 'new') { const f = pos[0] || 'model.pipe'; if (fs.existsSync(f) && !opt.force) stop(`${f} already exists. Pick another name, or add --force to replace it.`); const s = one('from') ? read(one('from')) : STARTER.replace('{NAME}', path.basename(f).replace(/\.\w+$/, '')); fs.writeFileSync(f, s); console.log(`wrote ${f}\nnext: n0 model view ${f} --out look.png`); return 0; }
     if (cmd === 'build') return buildOnce(pos[0]);
-    if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png', p = shoot(m._result, out); say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, cameraFrames: p.cameraFrames, renderedParts: p.renderedParts, ...(p.depthRanges ? { depthRanges: p.depthRanges, depthUnit: m.unit } : {}), parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
+    if (cmd === 'view') { const m = model(read(pos[0]), { lint: false }); if (!m.ok) return fail(m); const out = one('out') || (pos[0] === '-' || !fs.existsSync(pos[0]) ? 'model' : pos[0].replace(/\.\w+$/, '')) + '.png'; let p;
+      if (opt.tiled) {
+        const { views, renderOpts } = photoOptions();
+        if (views.length !== 1) stop('--tiled needs one camera view (render each large image separately).');
+        if (path.extname(out).toLowerCase() !== '.png') stop('--tiled writes a .png file.');
+        p = await writeTiledPhoto(m._result, out, { ...renderOpts, view: views[0], tileSize: num('tile-size'), onProgress: opt.json ? undefined : (done, total) => console.error(`rendered ${done}/${total} tiles`) });
+      } else p = shoot(m._result, out);
+      say({ ok: true, file: out, width: p.width, height: p.height, views: p.views, cameraFrames: p.cameraFrames, renderedParts: p.renderedParts, ...(p.tiled ? { tiled: p.tiled } : {}), ...(p.depthRanges ? { depthRanges: p.depthRanges, depthUnit: m.unit } : {}), parts: m.meshes.map(x => x.name) }, `wrote ${out} (${p.width}×${p.height}; ${p.views.join(', ')})\n${summary(m)}: ${m.meshes.slice(0, 24).map(x => x.name).join(', ')}${m.meshes.length > 24 ? '…' : ''}`); return 0; }
     if (cmd === 'review') { const m = model(read(pos[0]), { render: false, svg: false }); if (!m.ok) return fail(m); const v = review(m._result); say(v, `${v.score}/100  ${v.stats.parts} parts, ${v.stats.materials} materials, ${v.stats.triangles} triangles, ${v.stats.size_m.join(' × ')} m\n${v.notes.map(n => `- ${n.message}\n    try: ${n.try}`).join('\n') || 'No quick fixes left. That is not a verdict on the design: look closer with view --focus <part> --zoom 2'}`); return 0; }
     if (cmd === 'inspect') {
       const m = model(read(pos[0]), { render: false, svg: false, lint: false }); if (!m.ok) return fail(m);
