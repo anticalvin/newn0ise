@@ -1,0 +1,3800 @@
+{
+  "baseline": "4197200",
+  "filesByRegion": {
+    "capetown": 1092,
+    "country": 2101,
+    "durban": 483,
+    "johannesburg": 506,
+    "robben": 30
+  },
+  "missing": 0,
+  "namedOccurrences": 75534,
+  "namedCommercialOccurrences": 38605,
+  "renamedCommercialOccurrences": 17127,
+  "nonCommercialUnchanged": 36929,
+  "registeredDisplayIdentities": 317,
+  "observedIdentities": 317,
+  "renamedByRegion": {
+    "capetown": 884,
+    "country": 14572,
+    "durban": 465,
+    "johannesburg": 1206
+  },
+  "chains": [
+    {
+      "displayName": "Tank You",
+      "count": 1197,
+      "regions": {
+        "capetown": 51,
+        "country": 1040,
+        "durban": 41,
+        "johannesburg": 65
+      },
+      "categories": {
+        "amenity:fuel": 1197
+      }
+    },
+    {
+      "displayName": "Orbit & Out",
+      "count": 816,
+      "regions": {
+        "capetown": 45,
+        "country": 706,
+        "durban": 24,
+        "johannesburg": 41
+      },
+      "categories": {
+        "amenity:fuel": 816
+      }
+    },
+    {
+      "displayName": "Mollusk Motors",
+      "count": 685,
+      "regions": {
+        "capetown": 40,
+        "country": 578,
+        "durban": 23,
+        "johannesburg": 44
+      },
+      "categories": {
+        "amenity:fuel": 647,
+        "shop:yes": 38
+      }
+    },
+    {
+      "displayName": "Dash & Draad",
+      "count": 679,
+      "regions": {
+        "capetown": 19,
+        "country": 584,
+        "durban": 31,
+        "johannesburg": 45
+      },
+      "categories": {
+        "shop:convenience": 679
+      }
+    },
+    {
+      "displayName": "Entirely Energy",
+      "count": 622,
+      "regions": {
+        "capetown": 16,
+        "country": 564,
+        "durban": 15,
+        "johannesburg": 27
+      },
+      "categories": {
+        "amenity:fuel": 622
+      }
+    },
+    {
+      "displayName": "Big Pump",
+      "count": 585,
+      "regions": {
+        "capetown": 39,
+        "country": 479,
+        "durban": 23,
+        "johannesburg": 44
+      },
+      "categories": {
+        "amenity:fuel": 585
+      }
+    },
+    {
+      "displayName": "Krisp Fried Co.",
+      "count": 565,
+      "regions": {
+        "capetown": 21,
+        "country": 495,
+        "durban": 18,
+        "johannesburg": 31
+      },
+      "categories": {
+        "amenity:fast_food": 565
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi",
+      "count": 481,
+      "regions": {
+        "capetown": 33,
+        "country": 400,
+        "durban": 10,
+        "johannesburg": 38
+      },
+      "categories": {
+        "shop:supermarket": 479,
+        "shop:convenience": 2
+      }
+    },
+    {
+      "displayName": "Spare Grocer",
+      "count": 460,
+      "regions": {
+        "capetown": 22,
+        "country": 403,
+        "durban": 11,
+        "johannesburg": 24
+      },
+      "categories": {
+        "shop:supermarket": 367,
+        "shop:convenience": 93
+      }
+    },
+    {
+      "displayName": "Braai & Sons",
+      "count": 448,
+      "regions": {
+        "capetown": 21,
+        "country": 383,
+        "durban": 17,
+        "johannesburg": 27
+      },
+      "categories": {
+        "amenity:fast_food": 446,
+        "amenity:restaurant": 2
+      }
+    },
+    {
+      "displayName": "VeldVolt Fuel",
+      "count": 443,
+      "regions": {
+        "capetown": 6,
+        "country": 397,
+        "durban": 10,
+        "johannesburg": 30
+      },
+      "categories": {
+        "amenity:fuel": 443
+      }
+    },
+    {
+      "displayName": "Wool & Worthless",
+      "count": 431,
+      "regions": {
+        "capetown": 42,
+        "country": 332,
+        "durban": 14,
+        "johannesburg": 43
+      },
+      "categories": {
+        "shop:supermarket": 224,
+        "shop:clothes": 166,
+        "shop:convenience": 41
+      }
+    },
+    {
+      "displayName": "TickBox Chemist",
+      "count": 374,
+      "regions": {
+        "capetown": 33,
+        "country": 303,
+        "durban": 7,
+        "johannesburg": 31
+      },
+      "categories": {
+        "shop:chemist": 35,
+        "amenity:pharmacy": 339
+      }
+    },
+    {
+      "displayName": "Trolley Proper",
+      "count": 335,
+      "regions": {
+        "capetown": 14,
+        "country": 300,
+        "durban": 9,
+        "johannesburg": 12
+      },
+      "categories": {
+        "shop:supermarket": 335
+      }
+    },
+    {
+      "displayName": "Peep Clothing",
+      "count": 303,
+      "regions": {
+        "capetown": 6,
+        "country": 279,
+        "durban": 6,
+        "johannesburg": 12
+      },
+      "categories": {
+        "shop:clothes": 303
+      }
+    },
+    {
+      "displayName": "Wakey Breakfast Club",
+      "count": 299,
+      "regions": {
+        "capetown": 14,
+        "country": 259,
+        "durban": 8,
+        "johannesburg": 18
+      },
+      "categories": {
+        "amenity:fast_food": 205,
+        "amenity:restaurant": 94
+      }
+    },
+    {
+      "displayName": "Daybreak Deli",
+      "count": 291,
+      "regions": {
+        "capetown": 6,
+        "country": 259,
+        "durban": 11,
+        "johannesburg": 15
+      },
+      "categories": {
+        "shop:convenience": 291
+      }
+    },
+    {
+      "displayName": "Mollusk Market",
+      "count": 290,
+      "regions": {
+        "capetown": 18,
+        "country": 237,
+        "durban": 18,
+        "johannesburg": 17
+      },
+      "categories": {
+        "shop:convenience": 290
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi Express",
+      "count": 285,
+      "regions": {
+        "capetown": 15,
+        "country": 236,
+        "durban": 12,
+        "johannesburg": 22
+      },
+      "categories": {
+        "shop:convenience": 282,
+        "shop:supermarket": 3
+      }
+    },
+    {
+      "displayName": "Patty Parade",
+      "count": 265,
+      "regions": {
+        "capetown": 13,
+        "country": 227,
+        "durban": 5,
+        "johannesburg": 20
+      },
+      "categories": {
+        "amenity:fast_food": 263,
+        "amenity:restaurant": 2
+      }
+    },
+    {
+      "displayName": "Check Yourself",
+      "count": 228,
+      "regions": {
+        "capetown": 14,
+        "country": 200,
+        "durban": 6,
+        "johannesburg": 8
+      },
+      "categories": {
+        "shop:supermarket": 228
+      }
+    },
+    {
+      "displayName": "Peri Panic",
+      "count": 187,
+      "regions": {
+        "capetown": 12,
+        "country": 147,
+        "durban": 6,
+        "johannesburg": 22
+      },
+      "categories": {
+        "amenity:restaurant": 185,
+        "amenity:fast_food": 2
+      }
+    },
+    {
+      "displayName": "Dough-not-Air",
+      "count": 173,
+      "regions": {
+        "capetown": 10,
+        "country": 151,
+        "durban": 7,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:fast_food": 165,
+        "amenity:restaurant": 8
+      }
+    },
+    {
+      "displayName": "Mr. Change",
+      "count": 164,
+      "regions": {
+        "capetown": 6,
+        "country": 138,
+        "durban": 9,
+        "johannesburg": 11
+      },
+      "categories": {
+        "shop:clothes": 164
+      }
+    },
+    {
+      "displayName": "Spare Top Shelf",
+      "count": 164,
+      "regions": {
+        "capetown": 6,
+        "country": 150,
+        "durban": 1,
+        "johannesburg": 7
+      },
+      "categories": {
+        "shop:alcohol": 164
+      }
+    },
+    {
+      "displayName": "Ackergrams",
+      "count": 152,
+      "regions": {
+        "capetown": 3,
+        "country": 134,
+        "durban": 3,
+        "johannesburg": 12
+      },
+      "categories": {
+        "shop:clothes": 152
+      }
+    },
+    {
+      "displayName": "Spare Grocer Big",
+      "count": 139,
+      "regions": {
+        "capetown": 5,
+        "country": 126,
+        "durban": 2,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:supermarket": 139
+      }
+    },
+    {
+      "displayName": "Edge of Town",
+      "count": 137,
+      "regions": {
+        "capetown": 6,
+        "country": 118,
+        "durban": 6,
+        "johannesburg": 7
+      },
+      "categories": {
+        "shop:department_store": 69,
+        "shop:clothes": 68
+      }
+    },
+    {
+      "displayName": "Truly Worth-ish",
+      "count": 129,
+      "regions": {
+        "capetown": 5,
+        "country": 102,
+        "durban": 5,
+        "johannesburg": 17
+      },
+      "categories": {
+        "shop:clothes": 129
+      }
+    },
+    {
+      "displayName": "Bootlog Coffee",
+      "count": 125,
+      "regions": {
+        "capetown": 33,
+        "country": 81,
+        "durban": 1,
+        "johannesburg": 10
+      },
+      "categories": {
+        "amenity:cafe": 125
+      }
+    },
+    {
+      "displayName": "Discount Chemistry",
+      "count": 119,
+      "regions": {
+        "capetown": 6,
+        "country": 96,
+        "durban": 4,
+        "johannesburg": 13
+      },
+      "categories": {
+        "amenity:pharmacy": 111,
+        "shop:chemist": 8
+      }
+    },
+    {
+      "displayName": "Mugged by Beans",
+      "count": 107,
+      "regions": {
+        "capetown": 5,
+        "country": 91,
+        "durban": 3,
+        "johannesburg": 8
+      },
+      "categories": {
+        "amenity:cafe": 76,
+        "amenity:restaurant": 31
+      }
+    },
+    {
+      "displayName": "Jetlag Fashion",
+      "count": 104,
+      "regions": {
+        "capetown": 3,
+        "country": 95,
+        "durban": 1,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:clothes": 104
+      }
+    },
+    {
+      "displayName": "Fish Often",
+      "count": 100,
+      "regions": {
+        "capetown": 4,
+        "country": 84,
+        "durban": 4,
+        "johannesburg": 8
+      },
+      "categories": {
+        "amenity:fast_food": 98,
+        "amenity:restaurant": 2
+      }
+    },
+    {
+      "displayName": "Vibe & Koffie",
+      "count": 98,
+      "regions": {
+        "capetown": 23,
+        "country": 68,
+        "johannesburg": 7
+      },
+      "categories": {
+        "amenity:cafe": 98
+      }
+    },
+    {
+      "displayName": "Oceans Few",
+      "count": 97,
+      "regions": {
+        "capetown": 8,
+        "country": 80,
+        "durban": 4,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:restaurant": 97
+      }
+    },
+    {
+      "displayName": "Four-Star Filling",
+      "count": 90,
+      "regions": {
+        "country": 88,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fuel": 90
+      }
+    },
+    {
+      "displayName": "Rome wasn’t Dough",
+      "count": 82,
+      "regions": {
+        "capetown": 3,
+        "country": 72,
+        "durban": 1,
+        "johannesburg": 6
+      },
+      "categories": {
+        "amenity:fast_food": 70,
+        "amenity:restaurant": 12
+      }
+    },
+    {
+      "displayName": "Fo-shine",
+      "count": 79,
+      "regions": {
+        "capetown": 3,
+        "country": 69,
+        "durban": 1,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:clothes": 79
+      }
+    },
+    {
+      "displayName": "Game Over Goods",
+      "count": 75,
+      "regions": {
+        "capetown": 3,
+        "country": 65,
+        "durban": 3,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:supermarket": 69,
+        "shop:department_store": 6
+      }
+    },
+    {
+      "displayName": "Chick N’ Lick",
+      "count": 73,
+      "regions": {
+        "capetown": 3,
+        "country": 63,
+        "durban": 2,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:fast_food": 70,
+        "amenity:restaurant": 3
+      }
+    },
+    {
+      "displayName": "Izzit Mobile",
+      "count": 64,
+      "regions": {
+        "capetown": 3,
+        "country": 54,
+        "durban": 1,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:mobile_phone": 61,
+        "shop:electronics": 3
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi Bottle Shop",
+      "count": 63,
+      "regions": {
+        "capetown": 6,
+        "country": 54,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:alcohol": 63
+      }
+    },
+    {
+      "displayName": "Burger Bureau",
+      "count": 62,
+      "regions": {
+        "capetown": 4,
+        "country": 54,
+        "johannesburg": 4
+      },
+      "categories": {
+        "amenity:fast_food": 62
+      }
+    },
+    {
+      "displayName": "Builders of Sorts",
+      "count": 60,
+      "regions": {
+        "capetown": 2,
+        "country": 50,
+        "durban": 2,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:doityourself": 38,
+        "shop:hardware": 22
+      }
+    },
+    {
+      "displayName": "The Reasonably Weird Store",
+      "count": 58,
+      "regions": {
+        "capetown": 1,
+        "country": 55,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:variety_store": 41,
+        "shop:toys": 10,
+        "shop:convenience": 7
+      }
+    },
+    {
+      "displayName": "Seat-Late Coffee",
+      "count": 56,
+      "regions": {
+        "capetown": 5,
+        "country": 45,
+        "durban": 2,
+        "johannesburg": 4
+      },
+      "categories": {
+        "amenity:cafe": 55,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "Uspend",
+      "count": 56,
+      "regions": {
+        "country": 54,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:supermarket": 54,
+        "shop:convenience": 2
+      }
+    },
+    {
+      "displayName": "Boxed In Grocer",
+      "count": 55,
+      "regions": {
+        "country": 52,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:supermarket": 55
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi Clothing",
+      "count": 52,
+      "regions": {
+        "capetown": 3,
+        "country": 46,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:clothes": 52
+      }
+    },
+    {
+      "displayName": "Check Yourself Bottle Shop",
+      "count": 50,
+      "regions": {
+        "capetown": 4,
+        "country": 44,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:alcohol": 50
+      }
+    },
+    {
+      "displayName": "Skyf Cellular",
+      "count": 50,
+      "regions": {
+        "capetown": 2,
+        "country": 43,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:mobile_phone": 50
+      }
+    },
+    {
+      "displayName": "Food Flirt Market",
+      "count": 49,
+      "regions": {
+        "capetown": 4,
+        "country": 40,
+        "durban": 2,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:supermarket": 44,
+        "shop:greengrocer": 5
+      }
+    },
+    {
+      "displayName": "NCA Stationery",
+      "count": 48,
+      "regions": {
+        "capetown": 1,
+        "country": 39,
+        "durban": 2,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:books": 13,
+        "shop:newsagent": 18,
+        "shop:stationery": 17
+      }
+    },
+    {
+      "displayName": "Mark it Down",
+      "count": 46,
+      "regions": {
+        "capetown": 2,
+        "country": 39,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:clothes": 46
+      }
+    },
+    {
+      "displayName": "Pizza Almost Perfect",
+      "count": 46,
+      "regions": {
+        "capetown": 1,
+        "country": 37,
+        "durban": 1,
+        "johannesburg": 7
+      },
+      "categories": {
+        "amenity:fast_food": 28,
+        "amenity:restaurant": 18
+      }
+    },
+    {
+      "displayName": "Bottle Borough",
+      "count": 45,
+      "regions": {
+        "country": 42,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:alcohol": 45
+      }
+    },
+    {
+      "displayName": "Cashbricks",
+      "count": 45,
+      "regions": {
+        "country": 42,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:hardware": 12,
+        "shop:doityourself": 33
+      }
+    },
+    {
+      "displayName": "Mr. Change Home",
+      "count": 43,
+      "regions": {
+        "capetown": 2,
+        "country": 36,
+        "durban": 1,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:houseware": 31,
+        "shop:furniture": 7,
+        "shop:interior_decoration": 2,
+        "shop:supermarket": 3
+      }
+    },
+    {
+      "displayName": "Fresh-ish Stop",
+      "count": 42,
+      "regions": {
+        "capetown": 3,
+        "country": 37,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:convenience": 42
+      }
+    },
+    {
+      "displayName": "My-ladies & More",
+      "count": 42,
+      "regions": {
+        "country": 33,
+        "durban": 3,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:clothes": 42
+      }
+    },
+    {
+      "displayName": "A-OK-ish Foods",
+      "count": 40,
+      "regions": {
+        "country": 40
+      },
+      "categories": {
+        "shop:convenience": 6,
+        "shop:supermarket": 34
+      }
+    },
+    {
+      "displayName": "Ka-why Bowl",
+      "count": 40,
+      "regions": {
+        "capetown": 4,
+        "country": 30,
+        "durban": 1,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:restaurant": 40
+      }
+    },
+    {
+      "displayName": "Tackie World",
+      "count": 40,
+      "regions": {
+        "capetown": 1,
+        "country": 35,
+        "durban": 1,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:shoes": 39,
+        "shop:clothes": 1
+      }
+    },
+    {
+      "displayName": "Buildish",
+      "count": 39,
+      "regions": {
+        "country": 39
+      },
+      "categories": {
+        "shop:doityourself": 32,
+        "shop:hardware": 7
+      }
+    },
+    {
+      "displayName": "Ruckus Mamas",
+      "count": 39,
+      "regions": {
+        "capetown": 2,
+        "country": 31,
+        "durban": 3,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 30,
+        "amenity:fast_food": 9
+      }
+    },
+    {
+      "displayName": "Mica-ish Materials",
+      "count": 38,
+      "regions": {
+        "capetown": 1,
+        "country": 32,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:hardware": 22,
+        "shop:doityourself": 16
+      }
+    },
+    {
+      "displayName": "Cape Trail Trade",
+      "count": 37,
+      "regions": {
+        "capetown": 3,
+        "country": 29,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:outdoor": 28,
+        "shop:clothes": 9
+      }
+    },
+    {
+      "displayName": "Specs Considered",
+      "count": 37,
+      "regions": {
+        "capetown": 2,
+        "country": 33,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:optician": 37
+      }
+    },
+    {
+      "displayName": "Bra Vusi’s Tyres",
+      "count": 36,
+      "regions": {
+        "capetown": 2,
+        "country": 33,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:tyres": 28,
+        "shop:car_repair": 8
+      }
+    },
+    {
+      "displayName": "Paper Not Applicable",
+      "count": 36,
+      "regions": {
+        "capetown": 7,
+        "country": 26,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:stationery": 32,
+        "shop:books": 4
+      }
+    },
+    {
+      "displayName": "Slightly Exclusive Books",
+      "count": 36,
+      "regions": {
+        "capetown": 3,
+        "country": 26,
+        "johannesburg": 7
+      },
+      "categories": {
+        "shop:books": 36
+      }
+    },
+    {
+      "displayName": "ID Crisis Clothing",
+      "count": 35,
+      "regions": {
+        "capetown": 1,
+        "country": 29,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:clothes": 35
+      }
+    },
+    {
+      "displayName": "Simply-ish Noodles",
+      "count": 35,
+      "regions": {
+        "capetown": 9,
+        "country": 23,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 32,
+        "amenity:fast_food": 3
+      }
+    },
+    {
+      "displayName": "Toyo-ish Motors",
+      "count": 35,
+      "regions": {
+        "country": 33,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car": 26,
+        "shop:car_repair": 9
+      }
+    },
+    {
+      "displayName": "Fossil & Future Jewels",
+      "count": 34,
+      "regions": {
+        "country": 29,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:jewelry": 34
+      }
+    },
+    {
+      "displayName": "Peckish Panther",
+      "count": 34,
+      "regions": {
+        "capetown": 2,
+        "country": 29,
+        "durban": 2,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 31,
+        "amenity:restaurant": 3
+      }
+    },
+    {
+      "displayName": "Check Yourself Hyper",
+      "count": 33,
+      "regions": {
+        "capetown": 2,
+        "country": 28,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:supermarket": 33
+      }
+    },
+    {
+      "displayName": "Louise Furniture",
+      "count": 33,
+      "regions": {
+        "country": 32,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:furniture": 33
+      }
+    },
+    {
+      "displayName": "Middas Auto",
+      "count": 33,
+      "regions": {
+        "capetown": 1,
+        "country": 32
+      },
+      "categories": {
+        "shop:doityourself": 6,
+        "shop:car_parts": 10,
+        "shop:car_repair": 17
+      }
+    },
+    {
+      "displayName": "Okay-ish Furniture",
+      "count": 33,
+      "regions": {
+        "capetown": 1,
+        "country": 29,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:furniture": 33
+      }
+    },
+    {
+      "displayName": "Total Trainwreck",
+      "count": 33,
+      "regions": {
+        "capetown": 1,
+        "country": 28,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:clothes": 24,
+        "shop:sports": 9
+      }
+    },
+    {
+      "displayName": "Sherbet Studio",
+      "count": 32,
+      "regions": {
+        "capetown": 2,
+        "country": 25,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:beauty": 31,
+        "shop:hairdresser": 1
+      }
+    },
+    {
+      "displayName": "Supa-ish Quick",
+      "count": 32,
+      "regions": {
+        "capetown": 1,
+        "country": 28,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car_repair": 18,
+        "shop:tyres": 14
+      }
+    },
+    {
+      "displayName": "Pavement Panther",
+      "count": 31,
+      "regions": {
+        "capetown": 1,
+        "country": 28,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:fuel": 31
+      }
+    },
+    {
+      "displayName": "Peep Home",
+      "count": 31,
+      "regions": {
+        "capetown": 1,
+        "country": 28,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:houseware": 31
+      }
+    },
+    {
+      "displayName": "Moch-muchachos",
+      "count": 30,
+      "regions": {
+        "capetown": 1,
+        "country": 24,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:fast_food": 25,
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi Big",
+      "count": 29,
+      "regions": {
+        "capetown": 1,
+        "country": 25,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:supermarket": 29
+      }
+    },
+    {
+      "displayName": "Mr. Change Sport",
+      "count": 29,
+      "regions": {
+        "capetown": 2,
+        "country": 25,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 22,
+        "shop:sports": 7
+      }
+    },
+    {
+      "displayName": "Legit-ish",
+      "count": 27,
+      "regions": {
+        "country": 24,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 27
+      }
+    },
+    {
+      "displayName": "Pana-trolley",
+      "count": 27,
+      "regions": {
+        "capetown": 1,
+        "country": 23,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 27
+      }
+    },
+    {
+      "displayName": "Scoot Your Slice",
+      "count": 27,
+      "regions": {
+        "capetown": 1,
+        "country": 23,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:fast_food": 26,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "VeldVolt Delight",
+      "count": 27,
+      "regions": {
+        "country": 25,
+        "durban": 2
+      },
+      "categories": {
+        "shop:convenience": 27
+      }
+    },
+    {
+      "displayName": "Autotone Parts",
+      "count": 25,
+      "regions": {
+        "country": 24,
+        "durban": 1
+      },
+      "categories": {
+        "shop:car_parts": 16,
+        "shop:car_repair": 9
+      }
+    },
+    {
+      "displayName": "Brad-lows-ish",
+      "count": 25,
+      "regions": {
+        "country": 21,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:furniture": 25
+      }
+    },
+    {
+      "displayName": "Pie Monarchy",
+      "count": 25,
+      "regions": {
+        "country": 23,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:fast_food": 24,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "Rib & Reason",
+      "count": 25,
+      "regions": {
+        "capetown": 2,
+        "country": 22,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 24,
+        "amenity:fast_food": 1
+      }
+    },
+    {
+      "displayName": "Sheet Happens",
+      "count": 25,
+      "regions": {
+        "country": 22,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:houseware": 19,
+        "shop:bed": 6
+      }
+    },
+    {
+      "displayName": "Sport Scene-ish",
+      "count": 25,
+      "regions": {
+        "capetown": 2,
+        "country": 20,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:clothes": 25
+      }
+    },
+    {
+      "displayName": "Take-Off Centre",
+      "count": 25,
+      "regions": {
+        "capetown": 2,
+        "country": 19,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:travel_agency": 25
+      }
+    },
+    {
+      "displayName": "Ellie Lines",
+      "count": 24,
+      "regions": {
+        "country": 23,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:furniture": 24
+      }
+    },
+    {
+      "displayName": "Plato-ish Coffee",
+      "count": 24,
+      "regions": {
+        "country": 19,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:cafe": 24
+      }
+    },
+    {
+      "displayName": "All Sport, No Plan",
+      "count": 23,
+      "regions": {
+        "capetown": 3,
+        "country": 16,
+        "durban": 3,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:sports": 23
+      }
+    },
+    {
+      "displayName": "@somewhere",
+      "count": 22,
+      "regions": {
+        "capetown": 3,
+        "country": 18,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:houseware": 19,
+        "shop:interior_decoration": 2,
+        "shop:furniture": 1
+      }
+    },
+    {
+      "displayName": "Dros-ish Grill",
+      "count": 22,
+      "regions": {
+        "capetown": 1,
+        "country": 18,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 21,
+        "amenity:fast_food": 1
+      }
+    },
+    {
+      "displayName": "Stars-ish Jewels",
+      "count": 22,
+      "regions": {
+        "country": 18,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:jewelry": 22
+      }
+    },
+    {
+      "displayName": "Tel-ish",
+      "count": 21,
+      "regions": {
+        "capetown": 1,
+        "country": 17,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:mobile_phone": 21
+      }
+    },
+    {
+      "displayName": "Big Trolley Warehouse",
+      "count": 20,
+      "regions": {
+        "country": 18,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:wholesale": 15,
+        "shop:supermarket": 5
+      }
+    },
+    {
+      "displayName": "Credible Connection",
+      "count": 20,
+      "regions": {
+        "capetown": 1,
+        "country": 18,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:electronics": 9,
+        "shop:computer": 11
+      }
+    },
+    {
+      "displayName": "Foot Fuel",
+      "count": 20,
+      "regions": {
+        "capetown": 4,
+        "country": 15,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:shoes": 20
+      }
+    },
+    {
+      "displayName": "Hi-Fi-ish Corporation",
+      "count": 20,
+      "regions": {
+        "capetown": 1,
+        "country": 14,
+        "durban": 2,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:electronics": 9,
+        "shop:hifi": 11
+      }
+    },
+    {
+      "displayName": "Kea Motors",
+      "count": 20,
+      "regions": {
+        "country": 18,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:car": 20
+      }
+    },
+    {
+      "displayName": "Peri Pedal",
+      "count": 20,
+      "regions": {
+        "capetown": 3,
+        "country": 14,
+        "durban": 2,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 20
+      }
+    },
+    {
+      "displayName": "Starcups",
+      "count": 20,
+      "regions": {
+        "capetown": 4,
+        "country": 13,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:cafe": 20
+      }
+    },
+    {
+      "displayName": "Approximate Fit",
+      "count": 19,
+      "regions": {
+        "country": 18,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 19
+      }
+    },
+    {
+      "displayName": "Cozy Cacchio",
+      "count": 19,
+      "regions": {
+        "capetown": 5,
+        "country": 14
+      },
+      "categories": {
+        "amenity:restaurant": 18,
+        "amenity:fast_food": 1
+      }
+    },
+    {
+      "displayName": "Galito Gooi",
+      "count": 19,
+      "regions": {
+        "country": 17,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:fast_food": 17,
+        "amenity:restaurant": 2
+      }
+    },
+    {
+      "displayName": "Mr. Replay",
+      "count": 19,
+      "regions": {
+        "capetown": 1,
+        "country": 16,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:video": 19
+      }
+    },
+    {
+      "displayName": "News-ish Café",
+      "count": 19,
+      "regions": {
+        "capetown": 1,
+        "country": 13,
+        "durban": 1,
+        "johannesburg": 4
+      },
+      "categories": {
+        "amenity:cafe": 7,
+        "amenity:restaurant": 12
+      }
+    },
+    {
+      "displayName": "Rage-ish Shoes",
+      "count": 19,
+      "regions": {
+        "country": 16,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:shoes": 10,
+        "shop:clothes": 9
+      }
+    },
+    {
+      "displayName": "Russell-ish Rooms",
+      "count": 19,
+      "regions": {
+        "country": 16,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:furniture": 19
+      }
+    },
+    {
+      "displayName": "Spitz-ish",
+      "count": 19,
+      "regions": {
+        "country": 13,
+        "johannesburg": 6
+      },
+      "categories": {
+        "shop:shoes": 19
+      }
+    },
+    {
+      "displayName": "Toys Aren’t Us",
+      "count": 19,
+      "regions": {
+        "country": 16,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:toys": 19
+      }
+    },
+    {
+      "displayName": "Alphabet Pharma",
+      "count": 18,
+      "regions": {
+        "capetown": 1,
+        "country": 14,
+        "durban": 2,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:pharmacy": 18
+      }
+    },
+    {
+      "displayName": "Dory Not Sorry",
+      "count": 18,
+      "regions": {
+        "capetown": 2,
+        "country": 15,
+        "durban": 1
+      },
+      "categories": {
+        "amenity:restaurant": 18
+      }
+    },
+    {
+      "displayName": "People’s Wagon",
+      "count": 18,
+      "regions": {
+        "country": 17,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:car": 18
+      }
+    },
+    {
+      "displayName": "Queensparking",
+      "count": 18,
+      "regions": {
+        "capetown": 1,
+        "country": 12,
+        "durban": 1,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:clothes": 18
+      }
+    },
+    {
+      "displayName": "Shoe Suburb",
+      "count": 18,
+      "regions": {
+        "country": 17,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:shoes": 18
+      }
+    },
+    {
+      "displayName": "Absolute Paws",
+      "count": 17,
+      "regions": {
+        "capetown": 2,
+        "country": 13,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:pet": 17
+      }
+    },
+    {
+      "displayName": "Dial a Nap",
+      "count": 17,
+      "regions": {
+        "country": 15,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:furniture": 9,
+        "shop:bed": 8
+      }
+    },
+    {
+      "displayName": "Excel-ish Fuel",
+      "count": 17,
+      "regions": {
+        "country": 17
+      },
+      "categories": {
+        "amenity:fuel": 17
+      }
+    },
+    {
+      "displayName": "Hyundai-ish Motors",
+      "count": 17,
+      "regions": {
+        "country": 15,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car": 17
+      }
+    },
+    {
+      "displayName": "Link-ish Pharmacy",
+      "count": 17,
+      "regions": {
+        "country": 15,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:pharmacy": 17
+      }
+    },
+    {
+      "displayName": "Pita Pocket Bureau",
+      "count": 17,
+      "regions": {
+        "capetown": 1,
+        "country": 11,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:fast_food": 16,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "Pizza Shack",
+      "count": 17,
+      "regions": {
+        "capetown": 1,
+        "country": 13,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 13,
+        "amenity:fast_food": 4
+      }
+    },
+    {
+      "displayName": "Tile Atlas",
+      "count": 17,
+      "regions": {
+        "country": 13,
+        "durban": 3,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:tiles": 8,
+        "shop:hardware": 3,
+        "shop:doityourself": 6
+      }
+    },
+    {
+      "displayName": "Bargain-ish Books",
+      "count": 16,
+      "regions": {
+        "capetown": 1,
+        "country": 15
+      },
+      "categories": {
+        "shop:books": 16
+      }
+    },
+    {
+      "displayName": "Hi-Queue Tyres",
+      "count": 16,
+      "regions": {
+        "capetown": 1,
+        "country": 15
+      },
+      "categories": {
+        "shop:tyres": 8,
+        "shop:car_repair": 8
+      }
+    },
+    {
+      "displayName": "Huzzah Grill",
+      "count": 16,
+      "regions": {
+        "capetown": 4,
+        "country": 12
+      },
+      "categories": {
+        "amenity:restaurant": 16
+      }
+    },
+    {
+      "displayName": "Now With Jewellery",
+      "count": 16,
+      "regions": {
+        "country": 12,
+        "durban": 1,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:jewelry": 16
+      }
+    },
+    {
+      "displayName": "Trolley Proper Bottle Shop",
+      "count": 16,
+      "regions": {
+        "country": 15,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:alcohol": 16
+      }
+    },
+    {
+      "displayName": "Dockside Fish Hall",
+      "count": 15,
+      "regions": {
+        "capetown": 3,
+        "country": 9,
+        "durban": 2,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 15
+      }
+    },
+    {
+      "displayName": "Dunn & Dusted",
+      "count": 15,
+      "regions": {
+        "country": 14,
+        "durban": 1
+      },
+      "categories": {
+        "shop:clothes": 15
+      }
+    },
+    {
+      "displayName": "Food Orbit",
+      "count": 15,
+      "regions": {
+        "country": 15
+      },
+      "categories": {
+        "shop:supermarket": 12,
+        "shop:convenience": 3
+      }
+    },
+    {
+      "displayName": "Max-ish Diner",
+      "count": 15,
+      "regions": {
+        "country": 14,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 6,
+        "amenity:restaurant": 9
+      }
+    },
+    {
+      "displayName": "Quirky Craft",
+      "count": 15,
+      "regions": {
+        "capetown": 1,
+        "country": 12,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:furniture": 15
+      }
+    },
+    {
+      "displayName": "Studio 89",
+      "count": 15,
+      "regions": {
+        "country": 14,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 15
+      }
+    },
+    {
+      "displayName": "Tyre Cart",
+      "count": 15,
+      "regions": {
+        "country": 15
+      },
+      "categories": {
+        "shop:tyres": 15
+      }
+    },
+    {
+      "displayName": "Ultra-ish Liquors",
+      "count": 15,
+      "regions": {
+        "capetown": 1,
+        "country": 11,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:alcohol": 15
+      }
+    },
+    {
+      "displayName": "Veg Out City",
+      "count": 15,
+      "regions": {
+        "capetown": 1,
+        "country": 13,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:greengrocer": 10,
+        "shop:supermarket": 5
+      }
+    },
+    {
+      "displayName": "BU-KO Materials",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 13
+      },
+      "categories": {
+        "shop:hardware": 13,
+        "shop:doityourself": 1
+      }
+    },
+    {
+      "displayName": "First-ish Plates",
+      "count": 14,
+      "regions": {
+        "capetown": 3,
+        "country": 9,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 14
+      }
+    },
+    {
+      "displayName": "Gold Wagon Parts",
+      "count": 14,
+      "regions": {
+        "country": 12,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car_parts": 14
+      }
+    },
+    {
+      "displayName": "Homeground Coffee",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 8,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:cafe": 14
+      }
+    },
+    {
+      "displayName": "House-ish Home",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 13
+      },
+      "categories": {
+        "shop:furniture": 14
+      }
+    },
+    {
+      "displayName": "Meltdown",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 10,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 14
+      }
+    },
+    {
+      "displayName": "Mercurial Motors",
+      "count": 14,
+      "regions": {
+        "country": 14
+      },
+      "categories": {
+        "shop:car": 14
+      }
+    },
+    {
+      "displayName": "Mozam-Bite",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 12,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 14
+      }
+    },
+    {
+      "displayName": "Shade Shanty",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 12,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:optician": 14
+      }
+    },
+    {
+      "displayName": "Tash-ish Tables",
+      "count": 14,
+      "regions": {
+        "capetown": 1,
+        "country": 9,
+        "johannesburg": 4
+      },
+      "categories": {
+        "amenity:restaurant": 9,
+        "amenity:cafe": 5
+      }
+    },
+    {
+      "displayName": "B M Trouble",
+      "count": 13,
+      "regions": {
+        "country": 11,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car": 13
+      }
+    },
+    {
+      "displayName": "Barce-loco",
+      "count": 13,
+      "regions": {
+        "country": 12,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 4,
+        "amenity:restaurant": 9
+      }
+    },
+    {
+      "displayName": "Baron of Braai",
+      "count": 13,
+      "regions": {
+        "capetown": 3,
+        "country": 9,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 13
+      }
+    },
+    {
+      "displayName": "Betterdrive Tyres",
+      "count": 13,
+      "regions": {
+        "capetown": 1,
+        "country": 11,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:tyres": 6,
+        "shop:car_repair": 7
+      }
+    },
+    {
+      "displayName": "Big Smoke Pie",
+      "count": 13,
+      "regions": {
+        "country": 8,
+        "johannesburg": 5
+      },
+      "categories": {
+        "amenity:fast_food": 13
+      }
+    },
+    {
+      "displayName": "Cell Sea",
+      "count": 13,
+      "regions": {
+        "capetown": 1,
+        "country": 11,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:mobile_phone": 13
+      }
+    },
+    {
+      "displayName": "Farmark",
+      "count": 13,
+      "regions": {
+        "country": 13
+      },
+      "categories": {
+        "shop:hardware": 4,
+        "shop:agrarian": 8,
+        "shop:doityourself": 1
+      }
+    },
+    {
+      "displayName": "Outdoors-ish Warehouse",
+      "count": 13,
+      "regions": {
+        "country": 12,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:outdoor": 13
+      }
+    },
+    {
+      "displayName": "Paw Lab",
+      "count": 13,
+      "regions": {
+        "country": 11,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:pet": 13
+      }
+    },
+    {
+      "displayName": "Peep Cellular",
+      "count": 13,
+      "regions": {
+        "country": 11,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:mobile_phone": 13
+      }
+    },
+    {
+      "displayName": "Reggie-ish Toys",
+      "count": 13,
+      "regions": {
+        "capetown": 2,
+        "country": 8,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:toys": 13
+      }
+    },
+    {
+      "displayName": "Ren-Oh Motors",
+      "count": 13,
+      "regions": {
+        "country": 11,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:car": 13
+      }
+    },
+    {
+      "displayName": "Skedonk Motors",
+      "count": 13,
+      "regions": {
+        "country": 13
+      },
+      "categories": {
+        "shop:car": 13
+      }
+    },
+    {
+      "displayName": "Unruly Bean",
+      "count": 13,
+      "regions": {
+        "capetown": 1,
+        "country": 10,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:cafe": 13
+      }
+    },
+    {
+      "displayName": "Brown-ish Gold",
+      "count": 12,
+      "regions": {
+        "country": 9,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:jewelry": 12
+      }
+    },
+    {
+      "displayName": "Four-no Bakery",
+      "count": 12,
+      "regions": {
+        "country": 7,
+        "johannesburg": 5
+      },
+      "categories": {
+        "shop:bakery": 4,
+        "amenity:restaurant": 8
+      }
+    },
+    {
+      "displayName": "JAM Tomorrow",
+      "count": 12,
+      "regions": {
+        "capetown": 1,
+        "country": 9,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 12
+      }
+    },
+    {
+      "displayName": "Medi-Carefully",
+      "count": 12,
+      "regions": {
+        "country": 8,
+        "johannesburg": 4
+      },
+      "categories": {
+        "amenity:pharmacy": 12
+      }
+    },
+    {
+      "displayName": "Nino-ish Plates",
+      "count": 12,
+      "regions": {
+        "capetown": 1,
+        "country": 7,
+        "durban": 2,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 10,
+        "amenity:cafe": 2
+      }
+    },
+    {
+      "displayName": "Oven Anyway",
+      "count": 12,
+      "regions": {
+        "country": 10,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 11,
+        "amenity:fast_food": 1
+      }
+    },
+    {
+      "displayName": "Stutter Forth",
+      "count": 12,
+      "regions": {
+        "capetown": 1,
+        "country": 8,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 9,
+        "shop:department_store": 3
+      }
+    },
+    {
+      "displayName": "Water-ish Oasis",
+      "count": 12,
+      "regions": {
+        "capetown": 1,
+        "country": 11
+      },
+      "categories": {
+        "shop:water": 12
+      }
+    },
+    {
+      "displayName": "Add A Dash Sports",
+      "count": 11,
+      "regions": {
+        "capetown": 2,
+        "country": 8,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:sports": 10,
+        "shop:shoes": 1
+      }
+    },
+    {
+      "displayName": "Audi-ish Motors",
+      "count": 11,
+      "regions": {
+        "country": 9,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:car": 11
+      }
+    },
+    {
+      "displayName": "Cappuccino-ish",
+      "count": 11,
+      "regions": {
+        "country": 10,
+        "durban": 1
+      },
+      "categories": {
+        "amenity:restaurant": 8,
+        "amenity:cafe": 3
+      }
+    },
+    {
+      "displayName": "Car Service Suburb",
+      "count": 11,
+      "regions": {
+        "capetown": 1,
+        "country": 7,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:car_repair": 11
+      }
+    },
+    {
+      "displayName": "Cradle City",
+      "count": 11,
+      "regions": {
+        "capetown": 2,
+        "country": 7,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:baby_goods": 11
+      }
+    },
+    {
+      "displayName": "Cut Tile Maybe",
+      "count": 11,
+      "regions": {
+        "country": 11
+      },
+      "categories": {
+        "shop:doityourself": 3,
+        "shop:tiles": 8
+      }
+    },
+    {
+      "displayName": "Domini-Dough",
+      "count": 11,
+      "regions": {
+        "capetown": 1,
+        "country": 9,
+        "durban": 1
+      },
+      "categories": {
+        "amenity:fast_food": 11
+      }
+    },
+    {
+      "displayName": "Doppio Something",
+      "count": 11,
+      "regions": {
+        "country": 9,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 10,
+        "amenity:cafe": 1
+      }
+    },
+    {
+      "displayName": "Guess-ish",
+      "count": 11,
+      "regions": {
+        "country": 9,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 11
+      }
+    },
+    {
+      "displayName": "Hon-day Motors",
+      "count": 11,
+      "regions": {
+        "capetown": 2,
+        "country": 9
+      },
+      "categories": {
+        "shop:car": 11
+      }
+    },
+    {
+      "displayName": "Kitchen-ish Diner",
+      "count": 11,
+      "regions": {
+        "country": 10,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 11
+      }
+    },
+    {
+      "displayName": "Mimmo-ish Pasta",
+      "count": 11,
+      "regions": {
+        "country": 9,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 11
+      }
+    },
+    {
+      "displayName": "Nissun Motors",
+      "count": 11,
+      "regions": {
+        "country": 11
+      },
+      "categories": {
+        "shop:car": 11
+      }
+    },
+    {
+      "displayName": "Quest-ish Fuel",
+      "count": 11,
+      "regions": {
+        "country": 11
+      },
+      "categories": {
+        "amenity:fuel": 11
+      }
+    },
+    {
+      "displayName": "Van Shelf Books",
+      "count": 11,
+      "regions": {
+        "capetown": 1,
+        "country": 9,
+        "durban": 1
+      },
+      "categories": {
+        "shop:books": 11
+      }
+    },
+    {
+      "displayName": "Wors Works",
+      "count": 11,
+      "regions": {
+        "capetown": 1,
+        "country": 10
+      },
+      "categories": {
+        "amenity:fast_food": 11
+      }
+    },
+    {
+      "displayName": "Bata Later",
+      "count": 10,
+      "regions": {
+        "country": 8,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:shoes": 10
+      }
+    },
+    {
+      "displayName": "Big Pump Express",
+      "count": 10,
+      "regions": {
+        "capetown": 1,
+        "country": 8,
+        "durban": 1
+      },
+      "categories": {
+        "shop:convenience": 10
+      }
+    },
+    {
+      "displayName": "Contemporary-ish",
+      "count": 10,
+      "regions": {
+        "country": 9,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 10
+      }
+    },
+    {
+      "displayName": "Cotton Off",
+      "count": 10,
+      "regions": {
+        "country": 10
+      },
+      "categories": {
+        "shop:clothes": 10
+      }
+    },
+    {
+      "displayName": "Doore-ish Décor",
+      "count": 10,
+      "regions": {
+        "capetown": 1,
+        "country": 9
+      },
+      "categories": {
+        "shop:furniture": 10
+      }
+    },
+    {
+      "displayName": "Furniture Village",
+      "count": 10,
+      "regions": {
+        "country": 7,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:furniture": 10
+      }
+    },
+    {
+      "displayName": "iShelf",
+      "count": 10,
+      "regions": {
+        "capetown": 2,
+        "country": 8
+      },
+      "categories": {
+        "shop:electronics": 5,
+        "shop:mobile_phone": 2,
+        "shop:computer": 3
+      }
+    },
+    {
+      "displayName": "Just Do-ish Sports",
+      "count": 10,
+      "regions": {
+        "capetown": 1,
+        "country": 7,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 10
+      }
+    },
+    {
+      "displayName": "Kung Fu Chow",
+      "count": 10,
+      "regions": {
+        "country": 8,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 6,
+        "amenity:fast_food": 4
+      }
+    },
+    {
+      "displayName": "Leven Steam",
+      "count": 10,
+      "regions": {
+        "country": 8,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:dry_cleaning": 10
+      }
+    },
+    {
+      "displayName": "Pie Borough",
+      "count": 10,
+      "regions": {
+        "capetown": 3,
+        "country": 7
+      },
+      "categories": {
+        "amenity:fast_food": 10
+      }
+    },
+    {
+      "displayName": "Spare Grocer Pharmacy",
+      "count": 10,
+      "regions": {
+        "country": 10
+      },
+      "categories": {
+        "amenity:pharmacy": 10
+      }
+    },
+    {
+      "displayName": "Suzook Motors",
+      "count": 10,
+      "regions": {
+        "country": 10
+      },
+      "categories": {
+        "shop:car": 10
+      }
+    },
+    {
+      "displayName": "The Body-ish Shop",
+      "count": 10,
+      "regions": {
+        "capetown": 1,
+        "country": 7,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:cosmetics": 10
+      }
+    },
+    {
+      "displayName": "Tor-gaze Optics",
+      "count": 10,
+      "regions": {
+        "country": 9,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:optician": 10
+      }
+    },
+    {
+      "displayName": "All the Chips & Fin",
+      "count": 9,
+      "regions": {
+        "country": 9
+      },
+      "categories": {
+        "amenity:fast_food": 9
+      }
+    },
+    {
+      "displayName": "Bigger Blue",
+      "count": 9,
+      "regions": {
+        "country": 5,
+        "johannesburg": 4
+      },
+      "categories": {
+        "shop:clothes": 9
+      }
+    },
+    {
+      "displayName": "Donna-ish",
+      "count": 9,
+      "regions": {
+        "country": 7,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 9
+      }
+    },
+    {
+      "displayName": "Fashion-ish World",
+      "count": 9,
+      "regions": {
+        "country": 9
+      },
+      "categories": {
+        "shop:clothes": 9
+      }
+    },
+    {
+      "displayName": "Fort-ish Motors",
+      "count": 9,
+      "regions": {
+        "country": 9
+      },
+      "categories": {
+        "shop:car": 9
+      }
+    },
+    {
+      "displayName": "Love-ish Silver",
+      "count": 9,
+      "regions": {
+        "country": 8,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:jewelry": 9
+      }
+    },
+    {
+      "displayName": "Nu-ish Cafe",
+      "count": 9,
+      "regions": {
+        "capetown": 3,
+        "country": 5,
+        "durban": 1
+      },
+      "categories": {
+        "amenity:cafe": 9
+      }
+    },
+    {
+      "displayName": "Seven-ish Eleven",
+      "count": 9,
+      "regions": {
+        "capetown": 1,
+        "country": 8
+      },
+      "categories": {
+        "shop:convenience": 9
+      }
+    },
+    {
+      "displayName": "Something Finny",
+      "count": 9,
+      "regions": {
+        "country": 7,
+        "durban": 2
+      },
+      "categories": {
+        "amenity:fast_food": 9
+      }
+    },
+    {
+      "displayName": "Turn ’n Tender-ish",
+      "count": 9,
+      "regions": {
+        "country": 6,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 9
+      }
+    },
+    {
+      "displayName": "Vovo To Go",
+      "count": 9,
+      "regions": {
+        "capetown": 1,
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:cafe": 8,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "Whole-ish Warehouse",
+      "count": 9,
+      "regions": {
+        "capetown": 2,
+        "country": 5,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:supermarket": 6,
+        "shop:health_food": 3
+      }
+    },
+    {
+      "displayName": "Worthy Cafe",
+      "count": 9,
+      "regions": {
+        "country": 6,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:cafe": 3,
+        "amenity:restaurant": 6
+      }
+    },
+    {
+      "displayName": "A-OK-ish Express",
+      "count": 8,
+      "regions": {
+        "capetown": 1,
+        "country": 7
+      },
+      "categories": {
+        "shop:convenience": 8
+      }
+    },
+    {
+      "displayName": "Add-a-Dega",
+      "count": 8,
+      "regions": {
+        "country": 5,
+        "johannesburg": 3
+      },
+      "categories": {
+        "amenity:restaurant": 8
+      }
+    },
+    {
+      "displayName": "Aldo-ish Shoes",
+      "count": 8,
+      "regions": {
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:shoes": 8
+      }
+    },
+    {
+      "displayName": "Bear-ish Furniture",
+      "count": 8,
+      "regions": {
+        "country": 8
+      },
+      "categories": {
+        "shop:furniture": 8
+      }
+    },
+    {
+      "displayName": "Bill-a-Bong-ish",
+      "count": 8,
+      "regions": {
+        "capetown": 1,
+        "country": 6,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "Curl-ish Surf",
+      "count": 8,
+      "regions": {
+        "capetown": 2,
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "De-Joggers",
+      "count": 8,
+      "regions": {
+        "country": 8
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "Fat Cake Borough",
+      "count": 8,
+      "regions": {
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 8
+      }
+    },
+    {
+      "displayName": "Fix-ish Fashion",
+      "count": 8,
+      "regions": {
+        "country": 8
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "Galaxy-ish Jewels",
+      "count": 8,
+      "regions": {
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:jewelry": 8
+      }
+    },
+    {
+      "displayName": "Krispy-ish Rings",
+      "count": 8,
+      "regions": {
+        "capetown": 1,
+        "country": 5,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:fast_food": 8
+      }
+    },
+    {
+      "displayName": "Meat Planet",
+      "count": 8,
+      "regions": {
+        "country": 6,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:butcher": 8
+      }
+    },
+    {
+      "displayName": "Mus-ish Records",
+      "count": 8,
+      "regions": {
+        "capetown": 1,
+        "country": 7
+      },
+      "categories": {
+        "shop:music": 8
+      }
+    },
+    {
+      "displayName": "Press-ish in Time",
+      "count": 8,
+      "regions": {
+        "country": 6,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:dry_cleaning": 8
+      }
+    },
+    {
+      "displayName": "Preston-ish Liquor",
+      "count": 8,
+      "regions": {
+        "country": 8
+      },
+      "categories": {
+        "shop:alcohol": 8
+      }
+    },
+    {
+      "displayName": "Senqu-ish Outdoor",
+      "count": 8,
+      "regions": {
+        "country": 8
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "Shift Happens Espresso",
+      "count": 8,
+      "regions": {
+        "capetown": 3,
+        "country": 4,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:cafe": 8
+      }
+    },
+    {
+      "displayName": "Step Sideways",
+      "count": 8,
+      "regions": {
+        "country": 5,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:shoes": 8
+      }
+    },
+    {
+      "displayName": "The Cleaning Cousins",
+      "count": 8,
+      "regions": {
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:dry_cleaning": 8
+      }
+    },
+    {
+      "displayName": "The Hub-ish",
+      "count": 8,
+      "regions": {
+        "country": 6,
+        "durban": 2
+      },
+      "categories": {
+        "shop:clothes": 8
+      }
+    },
+    {
+      "displayName": "Tiger’s Mild",
+      "count": 8,
+      "regions": {
+        "capetown": 2,
+        "country": 6
+      },
+      "categories": {
+        "amenity:restaurant": 8
+      }
+    },
+    {
+      "displayName": "Watt-ish Roadstop",
+      "count": 8,
+      "regions": {
+        "country": 7,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fuel": 8
+      }
+    },
+    {
+      "displayName": "A-OK-ish Liquor",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "shop:alcohol": 7
+      }
+    },
+    {
+      "displayName": "Akhona-ish Furnishings",
+      "count": 7,
+      "regions": {
+        "country": 5,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:furniture": 7
+      }
+    },
+    {
+      "displayName": "Blue Bottle-ish Liquor",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "shop:alcohol": 7
+      }
+    },
+    {
+      "displayName": "Bossa Nova-ish",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "amenity:restaurant": 7
+      }
+    },
+    {
+      "displayName": "Cass-eh Takeaway",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "amenity:fast_food": 7
+      }
+    },
+    {
+      "displayName": "Glass Fit-ish",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "shop:car_repair": 7
+      }
+    },
+    {
+      "displayName": "H and Maybe",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Hang Eleven",
+      "count": 7,
+      "regions": {
+        "country": 5,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Jay Tomorrow",
+      "count": 7,
+      "regions": {
+        "country": 5,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "La Pa-ra-da-ish",
+      "count": 7,
+      "regions": {
+        "capetown": 2,
+        "country": 3,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 7
+      }
+    },
+    {
+      "displayName": "Late Fashion Express",
+      "count": 7,
+      "regions": {
+        "country": 5,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Levee Jeans",
+      "count": 7,
+      "regions": {
+        "country": 6,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "M-B-Tank",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "amenity:fuel": 7
+      }
+    },
+    {
+      "displayName": "Metro-ish Wholesale",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "shop:wholesale": 7
+      }
+    },
+    {
+      "displayName": "Off-Road-ish Clothing",
+      "count": 7,
+      "regions": {
+        "country": 4,
+        "durban": 1,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Old-ish Khaki",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Plate-ish",
+      "count": 7,
+      "regions": {
+        "country": 5,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 7
+      }
+    },
+    {
+      "displayName": "Prose-ish",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "Rebel Bottle Shop",
+      "count": 7,
+      "regions": {
+        "country": 6,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:alcohol": 7
+      }
+    },
+    {
+      "displayName": "Tongue-in-Cheek Noodles",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 6,
+        "amenity:restaurant": 1
+      }
+    },
+    {
+      "displayName": "Torra-door Coffee",
+      "count": 7,
+      "regions": {
+        "capetown": 1,
+        "country": 6
+      },
+      "categories": {
+        "amenity:cafe": 7
+      }
+    },
+    {
+      "displayName": "Video Dot",
+      "count": 7,
+      "regions": {
+        "country": 4,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:video": 7
+      }
+    },
+    {
+      "displayName": "Waltons-ish Paper",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "shop:stationery": 7
+      }
+    },
+    {
+      "displayName": "Weather-ish Rooms",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "shop:furniture": 7
+      }
+    },
+    {
+      "displayName": "Web-ish Wear",
+      "count": 7,
+      "regions": {
+        "country": 7
+      },
+      "categories": {
+        "shop:clothes": 7
+      }
+    },
+    {
+      "displayName": "3 at-ish 1",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 4,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:copyshop": 6
+      }
+    },
+    {
+      "displayName": "Bath Bazaar",
+      "count": 6,
+      "regions": {
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:bathroom_furnishing": 6
+      }
+    },
+    {
+      "displayName": "Books With Purpose",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 5
+      },
+      "categories": {
+        "shop:books": 6
+      }
+    },
+    {
+      "displayName": "Cap-a-Platter",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 4,
+        "durban": 1
+      },
+      "categories": {
+        "amenity:restaurant": 6
+      }
+    },
+    {
+      "displayName": "Cellini-ish Carry",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:bag": 6
+      }
+    },
+    {
+      "displayName": "Check Yourself Outdoors",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 5
+      },
+      "categories": {
+        "shop:outdoor": 6
+      }
+    },
+    {
+      "displayName": "Chop & Trolley",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:supermarket": 6
+      }
+    },
+    {
+      "displayName": "City Signal",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 4,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:mobile_phone": 6
+      }
+    },
+    {
+      "displayName": "Clover Footwear",
+      "count": 6,
+      "regions": {
+        "country": 4,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:shoes": 6
+      }
+    },
+    {
+      "displayName": "Disco Discount",
+      "count": 6,
+      "regions": {
+        "country": 5,
+        "durban": 1
+      },
+      "categories": {
+        "shop:supermarket": 6
+      }
+    },
+    {
+      "displayName": "Execu-Squints",
+      "count": 6,
+      "regions": {
+        "country": 4,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:optician": 6
+      }
+    },
+    {
+      "displayName": "Great-ish Wall Motors",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:car": 6
+      }
+    },
+    {
+      "displayName": "Jet Late Printing",
+      "count": 6,
+      "regions": {
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:copyshop": 6
+      }
+    },
+    {
+      "displayName": "Klein Snack Club",
+      "count": 6,
+      "regions": {
+        "capetown": 2,
+        "country": 3,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 6
+      }
+    },
+    {
+      "displayName": "More-Kell Furniture",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:furniture": 6
+      }
+    },
+    {
+      "displayName": "Pane Gain Glass",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:car_repair": 6
+      }
+    },
+    {
+      "displayName": "Perfect 9 Studio",
+      "count": 6,
+      "regions": {
+        "country": 4,
+        "johannesburg": 2
+      },
+      "categories": {
+        "shop:beauty": 6
+      }
+    },
+    {
+      "displayName": "Pew-go Motors",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 4,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:car": 6
+      }
+    },
+    {
+      "displayName": "Prawn Ruckus",
+      "count": 6,
+      "regions": {
+        "country": 4,
+        "johannesburg": 2
+      },
+      "categories": {
+        "amenity:restaurant": 6
+      }
+    },
+    {
+      "displayName": "Rooted Cuts",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:butcher": 6
+      }
+    },
+    {
+      "displayName": "Sandwich Aristocrat",
+      "count": 6,
+      "regions": {
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:fast_food": 6
+      }
+    },
+    {
+      "displayName": "Save Less",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:supermarket": 6
+      }
+    },
+    {
+      "displayName": "Sketch-it Shoes",
+      "count": 6,
+      "regions": {
+        "country": 3,
+        "johannesburg": 3
+      },
+      "categories": {
+        "shop:shoes": 6
+      }
+    },
+    {
+      "displayName": "Snoek Around",
+      "count": 6,
+      "regions": {
+        "capetown": 3,
+        "country": 3
+      },
+      "categories": {
+        "amenity:fast_food": 6
+      }
+    },
+    {
+      "displayName": "Stoep Seeds",
+      "count": 6,
+      "regions": {
+        "capetown": 2,
+        "country": 4
+      },
+      "categories": {
+        "shop:garden_centre": 6
+      }
+    },
+    {
+      "displayName": "Superdamp",
+      "count": 6,
+      "regions": {
+        "capetown": 2,
+        "country": 4
+      },
+      "categories": {
+        "shop:clothes": 6
+      }
+    },
+    {
+      "displayName": "Unrefined Clothing",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "shop:clothes": 6
+      }
+    },
+    {
+      "displayName": "Uzzwear",
+      "count": 6,
+      "regions": {
+        "country": 5,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:clothes": 6
+      }
+    },
+    {
+      "displayName": "Vigour & Verb",
+      "count": 6,
+      "regions": {
+        "capetown": 1,
+        "country": 3,
+        "durban": 1,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 6
+      }
+    },
+    {
+      "displayName": "Zebra’s Braai",
+      "count": 6,
+      "regions": {
+        "country": 6
+      },
+      "categories": {
+        "amenity:fast_food": 6
+      }
+    },
+    {
+      "displayName": "Baby Boomer",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "shop:baby_goods": 5
+      }
+    },
+    {
+      "displayName": "Braza-ish Grill",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Butler Forgot",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 3,
+        "johannesburg": 1
+      },
+      "categories": {
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Circuit Frenzy",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "shop:computer": 5
+      }
+    },
+    {
+      "displayName": "Citrus Kids",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "shop:clothes": 5
+      }
+    },
+    {
+      "displayName": "Cooks’ Stockroom",
+      "count": 5,
+      "regions": {
+        "capetown": 2,
+        "country": 3
+      },
+      "categories": {
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Fabulous-ish",
+      "count": 5,
+      "regions": {
+        "capetown": 2,
+        "country": 3
+      },
+      "categories": {
+        "shop:clothes": 5
+      }
+    },
+    {
+      "displayName": "Hudson-ish Burgers",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Myth-ish Plates",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "amenity:restaurant": 5
+      }
+    },
+    {
+      "displayName": "Shimanshine",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 3,
+        "johannesburg": 1
+      },
+      "categories": {
+        "shop:jewelry": 5
+      }
+    },
+    {
+      "displayName": "Toy Republic",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "shop:toys": 5
+      }
+    },
+    {
+      "displayName": "Underway Subs",
+      "count": 5,
+      "regions": {
+        "capetown": 1,
+        "country": 4
+      },
+      "categories": {
+        "amenity:fast_food": 5
+      }
+    },
+    {
+      "displayName": "Grab ’n Gooi Pharmacy",
+      "count": 2,
+      "regions": {
+        "country": 2
+      },
+      "categories": {
+        "amenity:pharmacy": 2
+      }
+    },
+    {
+      "displayName": "Mr. Change Cellular",
+      "count": 2,
+      "regions": {
+        "country": 2
+      },
+      "categories": {
+        "shop:mobile_phone": 2
+      }
+    }
+  ],
+  "notes": "Counts are mapped occurrences in datasets including overlap between national and detailed city data, not unique real branches. No POI IDs, addresses, or incidental names exported."
+}

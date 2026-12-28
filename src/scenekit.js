@@ -5,6 +5,7 @@
    - Layers: every node of an imported model as a list: select, show or hide, isolate, rename, move/turn/scale one part, edit its materials.
    - Models: the Sketchfab model browser, mounted inline as a tab. */
 import {mountModelBrowser} from './sketchfab.js';
+import {layerRecords,searchLayers,visibleLayerRecords,bindLayerActivation} from './layer-search.js';
 
 const AX=['x','y','z'],MIN_S=.001,MAX_S=1000;
 const clampS=v=>Math.min(MAX_S,Math.max(MIN_S,v));
@@ -28,6 +29,16 @@ export function scaleAxis(cur,axis,v,locked){
 export function lockedFromDrag(start,now){
   let best=1,mag=0;for(let i=0;i<3;i++){const r=now[i]/(start[i]||1),m=Math.abs(Math.log(Math.max(1e-9,r)));if(m>mag){mag=m;best=r;}}
   return start.map(x=>clampS(x*best));
+}
+
+/* Editor-only reset baselines must never become exported glTF extras or native metadata. */
+export function createLayerBaselines(THREE){
+  const nodes=new WeakMap(),materials=new WeakMap();
+  return {
+    node(n){if(!nodes.has(n))nodes.set(n,{name:n.name,vis:n.visible,p:n.position.toArray(),q:n.quaternion.toArray(),s:n.scale.toArray()});return nodes.get(n);},
+    material(m){if(!materials.has(m))materials.set(m,{c:m.color?m.color.getHex():null,e:m.emissive?m.emissive.getHex():null,r:m.roughness,m:m.metalness,o:m.opacity,t:m.transparent,ds:m.side===THREE.DoubleSide,w:!!m.wireframe});return materials.get(m);},
+    nodePeek:n=>nodes.get(n),materialPeek:m=>materials.get(m)
+  };
 }
 
 export function createSceneKit(ctx){
@@ -115,10 +126,13 @@ export function createSceneKit(ctx){
   })();
 
   /* ================= LAYERS ================= */
-  const lay={sel:null,iso:null,open:new Set(),host:null,o:null,matIdx:0,boxH:null};
+  const inspection=ctx.inspection;
+  const lay={sel:null,open:new Set(),host:null,o:null,matIdx:0,boxH:null,query:'',page:0,treePage:0,root:null};
+  // Opening/choosing a layer is inspection, not a change to glTF extras.
+  const baselines=createLayerBaselines(THREE);
   const L=o=>{o.meta=o.meta||{};return o.meta.layers||(o.meta.layers={});};
   const E=(o,p)=>{const l=L(o);return l[p]||(l[p]={});};
-  function zero(n){if(!n.userData._l0)n.userData._l0={name:n.name,vis:n.visible,p:n.position.toArray(),q:n.quaternion.toArray(),s:n.scale.toArray()};return n.userData._l0;}
+  const zero=baselines.node;
   const matOf=n=>{const m=n.userData&&n.userData._mat||n.material;return Array.isArray(m)?m:m?[m]:[];};
   const isBone=n=>n.isBone;
   const hasLayers=o=>o&&o.kind==='mesh'&&o.root&&!(o.meta&&(o.meta.build||o.meta.garm||o.meta.form||o.meta.sigil||o.meta.n0w));
@@ -128,13 +142,11 @@ export function createSceneKit(ctx){
   const meshCount=o=>{let k=0;o.root.traverse(n=>{if(n.isMesh)k++;});return k;};
   function materialCount(o){const s=new Set();o.root.traverse(n=>{if(n.isMesh)matOf(n).forEach(m=>s.add(m));});return s.size;}
 
-  /* visibility = your eye toggle, and (when a part is isolated) only that part with its parents and children */
+  /* Eye state is document state; part solo is an independent render scope. */
   function applyVis(o){
-    const iso=lay.iso&&lay.iso.oid===o.id?nodeAt(o.root,lay.iso.path):null;
-    const rel=n=>{if(!iso)return true;let a=n;while(a){if(a===iso)return true;a=a.parent;}a=iso;while(a){if(a===n)return true;a=a.parent;}return false;};
     const walk=n=>{const p=pathOf(o.root,n),e=L(o)[p];if(n.userData._base==null)n.userData._base=n.visible;
-      n.visible=(e&&e.vis===false?false:n.userData._base!==false)&&rel(n);n.children.forEach(walk);};
-    walk(o.root);bump();
+      n.visible=(e&&e.vis===false?false:n.userData._base!==false);n.children.forEach(walk);};
+    walk(o.root);inspection.prune(S.objs);bump();
   }
   function setNodeVis(o,n,v){const p=pathOf(o.root,n);zero(n);const e=E(o,p);if(v){delete e.vis;}else e.vis=false;if(n.userData._base==null)n.userData._base=true;applyVis(o);markDirty();}
 
@@ -142,14 +154,14 @@ export function createSceneKit(ctx){
   function saveTransform(o,n){const e=E(o,pathOf(o.root,n));zero(n);e.p=n.position.toArray();e.r=[n.rotation.x,n.rotation.y,n.rotation.z];e.s=n.scale.toArray();n.updateMatrixWorld(true);bump();markDirty();updateBox();}
 
   /* materials */
-  function m0(m){if(!m.userData._l0)m.userData._l0={c:m.color?m.color.getHex():null,e:m.emissive?m.emissive.getHex():null,r:m.roughness,m:m.metalness,o:m.opacity,t:m.transparent,ds:m.side===THREE.DoubleSide,w:!!m.wireframe};return m.userData._l0;}
+  const m0=baselines.material;
   function applyMatEdit(n,idx,e){
     let arr=matOf(n);let m=arr[idx];if(!m)return;
-    if(e.u&&!m.userData._unique){const c=m.clone();c.userData={...m.userData,_unique:true,_l0:null};if(Array.isArray(n.userData._mat||n.material)){const a=(n.userData._mat||n.material).slice();a[idx]=c;n.userData._mat=a;}else n.userData._mat=c;if(S.view==='shaded')n.material=n.userData._mat;m=c;}
+    if(e.u&&!m.userData._unique){const c=m.clone();c.userData={...m.userData,_unique:true};if(Array.isArray(n.userData._mat||n.material)){const a=(n.userData._mat||n.material).slice();a[idx]=c;n.userData._mat=a;}else n.userData._mat=c;if(S.view==='shaded')n.material=n.userData._mat;m=c;}
     m0(m);
     if(e.c!=null&&m.color)m.color.setHex(e.c);if(e.e!=null&&m.emissive)m.emissive.setHex(e.e);
     if(e.r!=null&&'roughness' in m)m.roughness=e.r;if(e.m!=null&&'metalness' in m)m.metalness=e.m;
-    if(e.o!=null){m.opacity=e.o;m.transparent=e.o<1||m.userData._l0.t;m.depthWrite=e.o>=1;}
+    if(e.o!=null){m.opacity=e.o;m.transparent=e.o<1||m0(m).t;m.depthWrite=e.o>=1;}
     if(e.ds!=null)m.side=e.ds?THREE.DoubleSide:THREE.FrontSide;if(e.w!=null)m.wireframe=!!e.w;
     m.needsUpdate=true;
   }
@@ -165,62 +177,103 @@ export function createSceneKit(ctx){
     applyVis(o);
   }
   function resetAll(o){
-    o.root.traverse(n=>{const z=n.userData._l0;if(z){n.name=z.name;n.position.fromArray(z.p);n.quaternion.fromArray(z.q);n.scale.fromArray(z.s);n.userData._base=z.vis;n.visible=z.vis;}
-      matOf(n).forEach(m=>{const z0=m.userData._l0;if(!z0)return;if(m.color&&z0.c!=null)m.color.setHex(z0.c);if(m.emissive&&z0.e!=null)m.emissive.setHex(z0.e);if(z0.r!=null)m.roughness=z0.r;if(z0.m!=null)m.metalness=z0.m;m.opacity=z0.o;m.transparent=z0.t;m.depthWrite=true;m.side=z0.ds?THREE.DoubleSide:THREE.FrontSide;m.wireframe=z0.w;m.needsUpdate=true;});});
-    delete o.meta.layers;lay.iso=null;bump();markDirty();
+    o.root.traverse(n=>{const z=baselines.nodePeek(n);if(z){n.name=z.name;n.position.fromArray(z.p);n.quaternion.fromArray(z.q);n.scale.fromArray(z.s);n.userData._base=z.vis;n.visible=z.vis;}
+      matOf(n).forEach(m=>{const z0=baselines.materialPeek(m);if(!z0)return;if(m.color&&z0.c!=null)m.color.setHex(z0.c);if(m.emissive&&z0.e!=null)m.emissive.setHex(z0.e);if(z0.r!=null)m.roughness=z0.r;if(z0.m!=null)m.metalness=z0.m;m.opacity=z0.o;m.transparent=z0.t;m.depthWrite=true;m.side=z0.ds?THREE.DoubleSide:THREE.FrontSide;m.wireframe=z0.w;m.needsUpdate=true;});});
+    delete o.meta.layers;inspection.clearPart();bump();markDirty();
   }
 
   /* selection box for the chosen part, drawn on top like the object's own */
-  function dropIso(){if(lay.iso){const po=objById(lay.iso.oid);lay.iso=null;if(po)applyVis(po);}}
-  function clearSel(){dropIso();lay.o=null;lay.sel=null;updateBox();}
+  function dropIso(){if(inspection.clearPart())bump();}
+  function clearSel(){dropIso();lay.o=null;lay.sel=null;lay.query='';lay.page=lay.treePage=0;lay.root=null;updateBox();}
   function updateBox(){
     if(lay.boxH){overlay.remove(lay.boxH);lay.boxH.geometry.dispose();lay.boxH=null;}
     const o=lay.o&&objById(lay.o.id);if(!o||!lay.sel)return;const n=nodeAt(o.root,lay.sel);if(!n||n===o.root&&!n.isMesh)return;
     const b=new THREE.BoxHelper(n,0xe9dfcb);b.material.depthTest=false;b.material.transparent=true;b.userData.noView=true;b.renderOrder=999;lay.boxH=b;overlay.add(b);
   }
-  function tick(){if(lay.boxH){const o=lay.o&&objById(lay.o.id),n=o&&lay.sel!=null?nodeAt(o.root,lay.sel):null;if(!n){updateBox();return;}lay.boxH.visible=!S.exporting&&!S.walk&&n.visible;lay.boxH.update();}}
+  function tick(){if(lay.boxH){const o=lay.o&&objById(lay.o.id),n=o&&lay.sel!=null?nodeAt(o.root,lay.sel):null;if(!n){updateBox();return;}lay.boxH.visible=!S.exporting&&!S.walk&&inspection.nodeVisible(o,n);lay.boxH.update();}}
 
   /* ---------- the panel ---------- */
   function layersPanel(parent,o){
     if(!hasLayers(o)){if(lay.o&&lay.o.id===o.id)updateBox();return null;}
-    if(!lay.o||lay.o.id!==o.id){dropIso();lay.sel=null;lay.o=o;lay.matIdx=0;lay.open=new Set();{const all=nodesOf(o);all.forEach(x=>{if(all.length<=60||x.d<3)lay.open.add(x.path);});}}
+    if(lay.o!==o||lay.root!==o.root){dropIso();lay.sel=null;lay.o=o;lay.root=o.root;lay.matIdx=0;lay.query='';lay.page=lay.treePage=0;lay.open=new Set();{const all=nodesOf(o);all.forEach(x=>{if(all.length<=60||x.d<3)lay.open.add(x.path);});}}
     const nodes=nodesOf(o),mc=meshCount(o);
     const s=sec(parent,'Layers',mc+' part'+(mc===1?'':'s')+' · '+materialCount(o)+' material'+(materialCount(o)===1?'':'s'));s.classList.add('layersec');
-    const listHost=el('div','lhost'),edHost=el('div','led');s.append(listHost,edHost);
-    s.appendChild(el('div','note',o.meta&&o.meta.src&&o.meta.src.ext==='glb'?'Edits are saved with the project.':'Edits last while this scene is open. Import a .glb to keep them in the project.'));
-    lay.host={list:listHost,ed:edHost,o};
+    const listHost=el('div','lhost'),edHost=el('div','led');
+    const search=el('div','lsearch'),input=document.createElement('input');
+    input.type='search';input.value=lay.query;input.placeholder='Find parts or materials';input.autocomplete='off';input.setAttribute('aria-label','Find parts or materials');
+    const clear=btn('Clear','',()=>{input.value='';lay.query='';lay.page=0;renderList(o);input.focus();});clear.type='button';clear.setAttribute('aria-label','Clear part search');
+    const status=el('div','note lsearch-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    search.append(input,clear);s.append(search,status,listHost,edHost);
+    input.addEventListener('input',()=>{lay.query=input.value;lay.page=0;renderList(o);});
+    input.addEventListener('keydown',ev=>{
+      ev.stopPropagation();
+      if(ev.key==='Escape'&&lay.query){ev.preventDefault();input.value='';lay.query='';lay.page=0;renderList(o);}
+      if(ev.key==='Enter'){ev.preventDefault();listHost.querySelector('.lrow .ln')?.focus();}
+    });
+    s.appendChild(el('div','note',(o.meta&&o.meta.src&&o.meta.src.ext==='glb'?'Edits are saved with the project.':'Edits last while this scene is open. Import a .glb to keep them in the project.')+' Inspecting a part is view only; eye toggles change the saved model.'));
+    lay.host={list:listHost,ed:edHost,input,status,clear,o};
     renderList(o);renderEditor(o);updateBox();
     return s;
   }
   const isOpen=p=>lay.open.has(p);
   function renderList(o){
-    const host=lay.host.list;host.innerHTML='';
+    const {list:host,status,clear,input}=lay.host,active=document.activeElement,oldList=host.querySelector('.llist'),scroll=oldList?.scrollTop||0;
+    const activeRow=active?.closest?.('.lrow'),focusPath=activeRow?.dataset.path,focusClass=activeRow&&['lc','le','ln','li'].find(c=>active.classList.contains(c));
+    const focusPage=active?.dataset?.layerPage;
+    host.innerHTML='';
     const list=el('div','llist');list.setAttribute('role','tree');list.setAttribute('aria-label','Layers of '+o.name);
-    const hidden=new Set();
-    nodesOf(o).forEach(({n,d,path})=>{
-      if(n!==o.root){let a=n.parent;while(a&&a!==o.root){if(!isOpen(pathOf(o.root,a))){hidden.add(path);break;}a=a.parent;}}
-      if(hidden.has(path))return;
-      const e=(L(o)[path]||{}),off=e.vis===false;
-      const row=el('div','lrow');row.style.setProperty('--d',d);row.setAttribute('role','treeitem');row.setAttribute('aria-selected',lay.sel===path);row.dataset.path=path;
-      const k=kids(n);
-      const car=el('button','lc',k.length?(isOpen(path)?'▾':'▸'):'');car.type='button';car.tabIndex=k.length?0:-1;car.setAttribute('aria-label',k.length?(isOpen(path)?'Collapse':'Expand'):'');
-      if(k.length)car.addEventListener('click',()=>{isOpen(path)?lay.open.delete(path):lay.open.add(path);renderList(o);});else car.disabled=true;
+    const all=layerRecords(o.root,o.name,matOf),searching=!!lay.query.trim();
+    const visible=searching?all:visibleLayerRecords(all,lay.open);
+    // The ordinary expanded tree is also bounded for wide imports (e.g. thousands
+    // of seam/rivet meshes); searching never relies on the visible tree page.
+    const page=searchLayers(visible,searching?lay.query:'',searching?lay.page:lay.treePage);
+    if(searching)lay.page=page.page;else lay.treePage=page.page;
+    clear.disabled=!lay.query;
+    status.textContent=searching?(page.total?('Showing '+page.first+'–'+page.last+' of '+page.total+' parts and nodes'):'No matching parts or materials'):(page.pages>1?'Showing '+page.first+'–'+page.last+' of '+page.total+' expanded nodes. ':'')+'Search all names, materials and nested parts. Use # followed by a tree path for an exact match.';
+    page.rows.forEach(({n,d,path,name,kind,crumb,materials})=>{
+      const e=(o.meta?.layers?.[path]||{}),off=e.vis===false;
+      const row=el('div','lrow'+(searching?' lmatch':''));row.style.setProperty('--d',searching?0:d);row.setAttribute('role','treeitem');row.setAttribute('aria-level',searching?1:d+1);row.setAttribute('aria-selected',lay.sel===path);row.dataset.path=path;
+      const k=kids(n),fold=!searching&&k.length>0;
+      const car=el('button','lc',fold?(isOpen(path)?'▾':'▸'):'');car.type='button';car.tabIndex=fold?0:-1;car.setAttribute('aria-label',fold?(isOpen(path)?'Collapse':'Expand'):'');
+      if(fold)car.addEventListener('click',()=>{isOpen(path)?lay.open.delete(path):lay.open.add(path);renderList(o);});else car.disabled=true;
       const eye=el('button','le',off?'○':'◉');eye.type='button';eye.title=off?'Show':'Hide';eye.setAttribute('aria-label',(off?'Show ':'Hide ')+(n.name||'part'));eye.addEventListener('click',()=>{setNodeVis(o,n,off);renderList(o);});
-      const kind=n.isSkinnedMesh?'skinned':n.isMesh?'mesh':n.isLight?'light':n.isCamera?'camera':k.length?'group':'node';
-      const nm=el('button','ln');nm.type='button';nm.innerHTML='<span></span><small></small>';nm.querySelector('span').textContent=n===o.root&&/^(AuxScene|Scene|RootNode|Sketchfab_Scene|)$/.test(n.name||'')?o.name:(n.name||'(unnamed '+kind+')');nm.querySelector('small').textContent=kind;
-      nm.addEventListener('click',()=>{lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
-      const iso=el('button','li'+(lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path?' on':''),'◎');iso.type='button';iso.title='Isolate this part';iso.setAttribute('aria-label','Isolate '+(n.name||'part'));iso.setAttribute('aria-pressed',!!(lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path));
-      iso.addEventListener('click',()=>{const on=lay.iso&&lay.iso.oid===o.id&&lay.iso.path===path;lay.iso=on?null:{oid:o.id,path};applyVis(o);renderList(o);});
+      const nm=el('button','ln');nm.type='button';nm.innerHTML='<span></span><small></small>';nm.querySelector('span').textContent=name;nm.querySelector('small').textContent=kind;
+      if(searching){
+        let authored=o.vis!==false;for(let a=n;a&&authored;a=a.parent){authored=a.visible!==false;if(a===o.holder)break;}
+        const detail=el('span','lcrumb',[crumb,'#'+path,materials.join(', '),authored?'':'Hidden in model'].filter(Boolean).join(' · '));nm.append(detail);
+        nm.title=[crumb,name,'#'+path,...materials,authored?'':'Hidden in model'].filter(Boolean).join(' / ');
+        nm.setAttribute('aria-label','Select '+name+', '+(crumb?crumb+', ':'')+'tree path '+(path||'root')+(materials.length?', materials '+materials.join(', '):'')+(authored?'':', hidden in model'));
+      }
+      bindLayerActivation(nm,()=>{if(inspection.part?.object===o&&!inspection.nodeVisible(o,n)){inspection.clearPart();bump();}lay.sel=lay.sel===path?null:path;lay.matIdx=0;renderList(o);renderEditor(o);updateBox();});
+      const isolated=inspection.part?.object===o&&inspection.part?.node===n;
+      const iso=el('button','li'+(isolated?' on':''),'◎');iso.type='button';iso.title='Temporarily inspect this part (model exports unchanged)';iso.setAttribute('aria-label','Isolate '+(n.name||'part')+(searching?', tree path '+(path||'root'):''));iso.setAttribute('aria-pressed',isolated);
+      iso.addEventListener('click',()=>{if(isolated)inspection.clearPart();else if(!inspection.soloPart(o,n)){toast('Show the part and its parents before inspecting it.');return;}bump();renderList(o);});
       row.append(car,eye,nm,iso);list.appendChild(row);
     });
     host.appendChild(list);
+    if(page.pages>1){
+      const nav=el('div','chips lsearch-nav'),go=(d)=>{if(searching)lay.page+=d;else lay.treePage+=d;renderList(o);listHostScroll();};
+      const listHostScroll=()=>{host.querySelector('.llist').scrollTop=0;};
+      const prev=btn('Previous','',()=>go(-1)),next=btn('Next','',()=>go(1));
+      prev.type=next.type='button';prev.disabled=page.page===0;next.disabled=page.page===page.pages-1;prev.dataset.layerPage='prev';next.dataset.layerPage='next';
+      prev.setAttribute('aria-label',searching?'Previous matching parts':'Previous layers');next.setAttribute('aria-label',searching?'Next matching parts':'Next layers');
+      nav.append(prev,el('span','note',(page.page+1)+' / '+page.pages),next);host.appendChild(nav);
+    }
     const a=el('div','chips');
-    a.append(btn('Show all','',()=>{const l=L(o);Object.values(l).forEach(e=>delete e.vis);lay.iso=null;applyVis(o);renderList(o);markDirty();}),
-      btn('Expand all','',()=>{nodesOf(o).forEach(x=>lay.open.add(x.path));renderList(o);}),
-      btn('Collapse','',()=>{lay.open=new Set();renderList(o);}),
+    a.append(btn('Show all','',()=>{const l=L(o);Object.values(l).forEach(e=>delete e.vis);inspection.clearPart();applyVis(o);renderList(o);markDirty();}),
+      btn('Expand all','',()=>{nodesOf(o).forEach(x=>lay.open.add(x.path));lay.treePage=0;renderList(o);}),
+      btn('Collapse','',()=>{lay.open=new Set();lay.treePage=0;renderList(o);}),
       btn('Reset layers','',()=>{resetAll(o);renderList(o);renderEditor(o);updateBox();}));
-    if(lay.iso&&lay.iso.oid===o.id)a.prepend(btn('Show everything','pri',()=>{lay.iso=null;applyVis(o);renderList(o);}));
-    host.appendChild(a);
+    if(inspection.part?.object===o)a.prepend(btn('Show everything','pri',()=>{inspection.clearPart();bump();renderList(o);}));
+    host.appendChild(a);list.scrollTop=scroll;
+    // Re-rendering after keyboard activation must not strand focus on <body>.
+    if(focusClass){
+      const row=[...list.children].find(r=>r.dataset.path===focusPath),control=row?.querySelector('.'+focusClass);
+      if(control&&!control.disabled)control.focus({preventScroll:true});else input.focus({preventScroll:true});
+    }else if(focusPage){
+      const control=host.querySelector('[data-layer-page="'+focusPage+'"]');
+      if(control&&!control.disabled)control.focus({preventScroll:true});else host.querySelector('.lrow .ln')?.focus({preventScroll:true});
+    }
   }
   function renderEditor(o){
     const host=lay.host.ed;host.innerHTML='';if(lay.sel==null)return;
@@ -229,7 +282,7 @@ export function createSceneKit(ctx){
     const head=el('div','lhead');head.appendChild(el('b','','Selected part'));host.appendChild(head);
     const nameRow=el('label','nf wide');nameRow.append(el('span','','Name'));const ni=document.createElement('input');ni.type='text';ni.value=n.name||'';ni.placeholder='Name';ni.setAttribute('aria-label','Layer name');
     ni.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')ni.blur();});
-    ni.addEventListener('change',()=>{n.name=ni.value.trim();E(o,p).name=n.name;markDirty();const s=lay.host.list.querySelector('.lrow[aria-selected=true] .ln span');if(s)s.textContent=n.name||'(unnamed)';});
+    ni.addEventListener('change',()=>{n.name=ni.value.trim();E(o,p).name=n.name;markDirty();renderList(o);});
     nameRow.appendChild(ni);host.appendChild(nameRow);
     const t=el('div','nf-group');host.appendChild(t);
     const lk=lockButton(false);t.appendChild(lk);
@@ -239,7 +292,7 @@ export function createSceneKit(ctx){
     triple(t,'Turn',rotF);
     const sF=AX.map(a=>numField(a.toUpperCase(),()=>n.scale[a],(v)=>{if(v<=0)return;const ns=scaleAxis(n.scale.toArray(),a,v,S.scaleLock);n.scale.set(ns[0],ns[1],ns[2]);saveTransform(o,n);sF.forEach(x=>x.sync());},{step:.01,min:MIN_S,unit:'×'}));
     triple(t,'Scale',sF);
-    const qa=el('div','chips');qa.append(btn('Reset part','',()=>{const z=n.userData._l0;n.position.fromArray(z.p);n.quaternion.fromArray(z.q);n.scale.fromArray(z.s);const e=E(o,p);delete e.p;delete e.r;delete e.s;n.updateMatrixWorld(true);bump();markDirty();updateBox();renderEditor(o);}),
+    const qa=el('div','chips');qa.append(btn('Reset part','',()=>{const z=zero(n);n.position.fromArray(z.p);n.quaternion.fromArray(z.q);n.scale.fromArray(z.s);const e=E(o,p);delete e.p;delete e.r;delete e.s;n.updateMatrixWorld(true);bump();markDirty();updateBox();renderEditor(o);}),
       btn('Fit view to part','',()=>{if(ctx.frameBox){const b=new THREE.Box3().setFromObject(n);if(!b.isEmpty())ctx.frameBox(b);}}));host.appendChild(qa);
     if(n.isMesh)materialEditor(host,o,n);
   }

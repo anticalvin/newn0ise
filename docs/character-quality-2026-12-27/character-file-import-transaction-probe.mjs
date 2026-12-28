@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const root=resolve(process.argv[2]||'.'), packed=resolve(process.argv[3]||root+'/assets/human');
+const read=p=>readFileSync(resolve(root,p),'utf8'), imp=p=>import(pathToFileURL(resolve(root,p)).href);
+const human=read('src/human.js'), figure=read('src/figure.js'), html=read('character.html');
+const {DEFAULT,ageYears,ageFromYears}=await imp('src/human.js');
+const {migrateWardrobe,defaultOutfit,WARDROBE_V}=await imp('src/hx/wardrobe-migrate.js');
+const {isGroom}=await imp('src/hairgen.js');
+const {addSeparates}=await imp('src/separates.js');
+const {draftStore,KEYS}=await imp('src/character-draft.js');
+const man=JSON.parse(readFileSync(resolve(packed,'human.json'),'utf8')),lib=addSeparates(JSON.parse(readFileSync(resolve(packed,'library.json'),'utf8')));
+lib.hair=lib.hair.filter(h=>h.id!=='o4saken_chinesebob01');
+const part=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);assert.ok(i>=0&&j>i,a);return s.slice(i,j);};
+const humanBlock=part(human,'  const MIGRATE=','  /* runtime gate');
+const isLib=human.split('\n').find(s=>s.includes('const isLib='));
+const writeBlock=part(figure,'function writeLook(){','/* the character you');
+const fileHandler=part(figure,"im.addEventListener('change',async()=>{const f=im.files",';p.appendChild(im);');
+const saveHandler=figure.split('\n').find(s=>s.includes("$('#fjson').addEventListener"));
+assert.ok(saveHandler.includes('character.n0human.json'));
+assert.match(html,/id="fjson"[^>]*>Save look<\/button>/);
+const state=(seed,age)=>({...structuredClone(DEFAULT),seed,age:ageFromYears(age),hair:{style:seed===111?'short01':'braid01',color:'#402310'}});
+const A=state(111,25), B=state(222,45);
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
+const calls=()=>({apply:0,outfit:0,pose:0,expr:0});
+function HFor(S,mode='ok'){
+ const c=calls(),hooks={}, measure={stature:1.71},bones=man.bones;
+ let release;const gate=new Promise(r=>release=r);
+ const deps={S,DEFAULT,lib,man,measure,bones,hooks,migrateWardrobe,defaultOutfit,WARDROBE_V,isGroom,ageYears,
+  applySkin(){},setEye(){},apply(){c.apply++;return mode==='reject'?Promise.reject(Error('fixture refit failure')):mode==='gate'?gate:Promise.resolve();},outfit(){c.outfit++;return Promise.resolve();},pose(){c.pose++;},expr(){c.expr++;}};
+ const H=Function(...Object.keys(deps),isLib+'\n'+humanBlock+';return {S,load:load2,exportCharacter,validateCharacter,importCharacter};')(...Object.values(deps));
+ return {H,c,release};
+}
+function rig(initial,mode){
+ const l=storage(),ss=storage();l.setItem(KEYS.look,JSON.stringify(initial));const drafts=draftStore(l,ss),{H,c,release}=HFor(structuredClone(initial),mode);
+ let pagehide,handle;const messages=[];const env={H,drafts,cur:()=>H.S,storageWarning(){},publishCore(){},addEventListener(k,f){assert.equal(k,'pagehide');pagehide=f;}};
+ const {save}=Function(...Object.keys(env),'let draftReady=true,replacingLook=0,exporting=false,ownedDraft=null,draftWarning=false;'+writeBlock+';return {save};')(...Object.values(env));
+ const im={files:[],value:'',addEventListener(k,f){assert.equal(k,'change');handle=f;}};
+ const fenv={im,H,touch(){},show(){},tab:5,save,bump(){},toast:m=>messages.push(m)};
+ Function(...Object.keys(fenv),fileHandler)(...Object.values(fenv));
+ const open=(name,payload)=>{im.files=[{name,text:async()=>JSON.stringify(payload)}];return handle();};
+ const summarize=()=>({stateSeed:H.S.seed,head:H.S.head===null?'null':H.S.head?.style,primarySeed:drafts.primary()?.seed,primaryHead:drafts.primary()?.head===null?'null':drafts.primary()?.head?.style,startupSeed:drafts.startup()?.look.seed,pending:!!drafts.current(),backup:!!l.getItem(KEYS.backup),...c,toast:messages.at(-1)||null});
+ return {H,save,open,summarize,pagehide:()=>pagehide(),release,drafts,messages};
+}
+const native=HFor(structuredClone(B)).H.exportCharacter();
+assert.equal(native.look.seed,222);assert.equal(native.format,'n0character');assert.equal(native.version,3);assert.equal(native.base.sha,man.sha);
+const rawFixture=rig(B);let blob,clickedName;
+const url={createObjectURL:b=>(blob=b,'blob:fixture'),revokeObjectURL(){}};
+const el=()=>({set download(v){clickedName=v;},click(){}});
+let rawClick;const senv={$:id=>({addEventListener(k,cb){assert.equal(id,'#fjson');assert.equal(k,'click');rawClick=cb;}}),lookQueue:Promise.resolve(),save:rawFixture.save,URL:url,Blob,cur:()=>rawFixture.H.S,el,setTimeout(){},toast(){}};
+Function(...Object.keys(senv),saveHandler)(...Object.values(senv));await rawClick();
+const raw=JSON.parse(await blob.text());assert.equal(clickedName,'character.n0human.json');assert.equal(raw.seed,222);assert.equal(raw.format,undefined);
+const outcome={};
+let f=rig(A);await f.open(clickedName,raw); outcome.rawSaveOpen=f.summarize();assert.equal(outcome.rawSaveOpen.stateSeed,111);assert.match(outcome.rawSaveOpen.toast,/Not an n0ise/);
+f=rig(A);await f.open('character.n0character.json',native);outcome.nativeSuccess=f.summarize();assert.equal(outcome.nativeSuccess.primarySeed,222);assert.match(outcome.nativeSuccess.toast,/^Loaded /);assert.equal(outcome.nativeSuccess.outfit,1);
+f=rig(A);const damaged=structuredClone(native);damaged.look.head=null;assert.deepEqual(f.H.validateCharacter(damaged),[]);await f.open('damaged.n0character.json',damaged);outcome.damagedBeforePagehide=f.summarize();assert.equal(outcome.damagedBeforePagehide.primarySeed,111);assert.equal(outcome.damagedBeforePagehide.stateSeed,222);assert.equal(outcome.damagedBeforePagehide.apply,0);assert.match(outcome.damagedBeforePagehide.toast,/Could not load/);f.pagehide();outcome.damagedAfterPagehide=f.summarize();assert.equal(outcome.damagedAfterPagehide.primarySeed,222);assert.equal(outcome.damagedAfterPagehide.primaryHead,'null');assert.equal(outcome.damagedAfterPagehide.startupSeed,222);assert.equal(outcome.damagedAfterPagehide.backup,false);
+f=rig(A,'reject');await f.open('character.n0character.json',native);outcome.validRefitRejectedBeforePagehide=f.summarize();assert.equal(outcome.validRefitRejectedBeforePagehide.primarySeed,111);assert.equal(outcome.validRefitRejectedBeforePagehide.outfit,0);f.pagehide();outcome.validRefitRejectedAfterPagehide=f.summarize();assert.equal(outcome.validRefitRejectedAfterPagehide.primarySeed,222);
+f=rig(A,'gate');const task=f.open('character.n0character.json',native);await new Promise(r=>setImmediate(r));outcome.validMidRefitBeforePagehide=f.summarize();assert.equal(outcome.validMidRefitBeforePagehide.apply,1);assert.equal(outcome.validMidRefitBeforePagehide.outfit,0);assert.equal(outcome.validMidRefitBeforePagehide.primarySeed,111);f.pagehide();outcome.validMidRefitAfterPagehide=f.summarize();assert.equal(outcome.validMidRefitAfterPagehide.primarySeed,222);assert.equal(outcome.validMidRefitAfterPagehide.pending,false);f.release();await task;
+f=rig(A);await f.open('wrong-version.json',{...native,version:99});f.pagehide();outcome.wrongVersion=f.summarize();assert.equal(outcome.wrongVersion.primarySeed,111);assert.equal(outcome.wrongVersion.apply,0);
+console.log(JSON.stringify({schema:'character-file-import-transaction-rd/v1',fixture:{oldSeed:111,incomingSeed:222,adultAgeYears:[25,45],nativeVersion:native.version,rawFile:clickedName,baseAssetHash:man.sha,bones:man.bones.length},outcome},null,2));

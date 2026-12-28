@@ -1,0 +1,621 @@
+{
+  "fixture": "Actual native peer stand-in CPU Three scene, exact source inputs; synthetic constant-speed peer path sampled 1 Hz; zero transport jitter; ground=2m, label canvas stub, no live multiplayer/GPU.",
+  "threeRevision": "187",
+  "blobs": {
+    "src/core/online-peers.js": "057bb195eb7be281413de28638f74f31d364c5ae",
+    "ui/mzanzi-presence.js": "f4aaca5677b483ea9e0cb5e309cb0fd4e4808ae4",
+    "package.json": "68f73e6a3ece4a93015a4c3fcb9a5a7609b67d0b",
+    "version.json": "449e22ef650f337d606157f3eee23989bd2759a3"
+  },
+  "build": "20ab9b2041",
+  "intervalMs": 1000,
+  "walking": [
+    {
+      "fps": 30,
+      "speed": 2,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.0063,
+          "max": 14.0048,
+          "mean": 2,
+          "rms": 3.9825
+        },
+        "fractionBelow25Percent": 0.5667,
+        "fractionAboveTwiceNominal": 0.1667
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 4.4661,
+          "v": 14.0048,
+          "hipRad": 0.0571
+        },
+        {
+          "t": 3.1,
+          "x": 5.3088,
+          "v": 6.311,
+          "hipRad": 0.3554
+        },
+        {
+          "t": 3.2,
+          "x": 5.6885,
+          "v": 2.8439,
+          "hipRad": 0.0042
+        },
+        {
+          "t": 3.5,
+          "x": 5.9715,
+          "v": 0.2602,
+          "hipRad": -0.1889
+        },
+        {
+          "t": 3.8,
+          "x": 5.9974,
+          "v": 0.0238,
+          "hipRad": -0.0313
+        },
+        {
+          "t": 3.9,
+          "x": 5.9988,
+          "v": 0.0107,
+          "hipRad": -0.0162
+        },
+        {
+          "t": 4,
+          "x": 6.4661,
+          "v": 14.0048,
+          "hipRad": -0.1242
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 2,
+        "max": 2,
+        "mean": 2,
+        "rms": 2
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 60,
+      "speed": 2,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.0093,
+          "max": 14.0082,
+          "mean": 2,
+          "rms": 3.8581
+        },
+        "fractionBelow25Percent": 0.55,
+        "fractionAboveTwiceNominal": 0.1833
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 4.2323,
+          "v": 14.0082,
+          "hipRad": -0.0472
+        },
+        {
+          "t": 3.1,
+          "x": 5.1602,
+          "v": 6.6547,
+          "hipRad": 0.2895
+        },
+        {
+          "t": 3.2,
+          "x": 5.6011,
+          "v": 3.1614,
+          "hipRad": -0.3887
+        },
+        {
+          "t": 3.5,
+          "x": 5.9572,
+          "v": 0.3389,
+          "hipRad": -0.0683
+        },
+        {
+          "t": 3.8,
+          "x": 5.9954,
+          "v": 0.0363,
+          "hipRad": -0.0047
+        },
+        {
+          "t": 3.9,
+          "x": 5.9978,
+          "v": 0.0173,
+          "hipRad": -0.0023
+        },
+        {
+          "t": 4,
+          "x": 6.2323,
+          "v": 14.0082,
+          "hipRad": 0.0277
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 2,
+        "max": 2,
+        "mean": 2,
+        "rms": 2
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 120,
+      "speed": 2,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.011,
+          "max": 14.0103,
+          "mean": 2,
+          "rms": 3.8002
+        },
+        "fractionBelow25Percent": 0.5333,
+        "fractionAboveTwiceNominal": 0.175
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 4.1153,
+          "v": 14.0103,
+          "hipRad": -0.0383
+        },
+        {
+          "t": 3.1,
+          "x": 5.0838,
+          "v": 6.8111,
+          "hipRad": 0.2099
+        },
+        {
+          "t": 3.2,
+          "x": 5.5546,
+          "v": 3.3112,
+          "hipRad": -0.4314
+        },
+        {
+          "t": 3.5,
+          "x": 5.9488,
+          "v": 0.3804,
+          "hipRad": 0.1079
+        },
+        {
+          "t": 3.8,
+          "x": 5.9941,
+          "v": 0.0437,
+          "hipRad": 0.0336
+        },
+        {
+          "t": 3.9,
+          "x": 5.9971,
+          "v": 0.0212,
+          "hipRad": 0.0192
+        },
+        {
+          "t": 4,
+          "x": 6.1153,
+          "v": 14.0103,
+          "hipRad": 0.0442
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 2,
+        "max": 2,
+        "mean": 2,
+        "rms": 2
+      },
+      "cleanup": true
+    }
+  ],
+  "stationary": [
+    {
+      "fps": 30,
+      "speed": 0,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0,
+          "max": 0,
+          "mean": 0,
+          "rms": 0
+        },
+        "fractionBelow25Percent": 0,
+        "fractionAboveTwiceNominal": 0
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.1,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.2,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.5,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.8,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.9,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 4,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "rms": 0
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 60,
+      "speed": 0,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0,
+          "max": 0,
+          "mean": 0,
+          "rms": 0
+        },
+        "fractionBelow25Percent": 0,
+        "fractionAboveTwiceNominal": 0
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.1,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.2,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.5,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.8,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.9,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 4,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "rms": 0
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 120,
+      "speed": 0,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0,
+          "max": 0,
+          "mean": 0,
+          "rms": 0
+        },
+        "fractionBelow25Percent": 0,
+        "fractionAboveTwiceNominal": 0
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.1,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.2,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.5,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.8,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 3.9,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        },
+        {
+          "t": 4,
+          "x": 0,
+          "v": 0,
+          "hipRad": 0
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 0,
+        "max": 0,
+        "mean": 0,
+        "rms": 0
+      },
+      "cleanup": true
+    }
+  ],
+  "faster": [
+    {
+      "fps": 30,
+      "speed": 4,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.0126,
+          "max": 28.0097,
+          "mean": 4,
+          "rms": 7.9649
+        },
+        "fractionBelow25Percent": 0.5667,
+        "fractionAboveTwiceNominal": 0.1667
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 8.9323,
+          "v": 28.0097,
+          "hipRad": 0.0515
+        },
+        {
+          "t": 3.1,
+          "x": 10.6176,
+          "v": 12.622,
+          "hipRad": -0.3045
+        },
+        {
+          "t": 3.2,
+          "x": 11.377,
+          "v": 5.6878,
+          "hipRad": -0.3387
+        },
+        {
+          "t": 3.5,
+          "x": 11.943,
+          "v": 0.5205,
+          "hipRad": 0.3039
+        },
+        {
+          "t": 3.8,
+          "x": 11.9948,
+          "v": 0.0476,
+          "hipRad": 0.0525
+        },
+        {
+          "t": 3.9,
+          "x": 11.9976,
+          "v": 0.0215,
+          "hipRad": 0.0274
+        },
+        {
+          "t": 4,
+          "x": 12.9323,
+          "v": 28.0097,
+          "hipRad": 0.1002
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 4,
+        "max": 4,
+        "mean": 4,
+        "rms": 4
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 60,
+      "speed": 4,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.0186,
+          "max": 28.0164,
+          "mean": 4,
+          "rms": 7.7161
+        },
+        "fractionBelow25Percent": 0.55,
+        "fractionAboveTwiceNominal": 0.1833
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 8.4646,
+          "v": 28.0164,
+          "hipRad": -0.083
+        },
+        {
+          "t": 3.1,
+          "x": 10.3205,
+          "v": 13.3094,
+          "hipRad": 0.2328
+        },
+        {
+          "t": 3.2,
+          "x": 11.2021,
+          "v": 6.3228,
+          "hipRad": -0.1485
+        },
+        {
+          "t": 3.5,
+          "x": 11.9145,
+          "v": 0.6779,
+          "hipRad": 0.247
+        },
+        {
+          "t": 3.8,
+          "x": 11.9908,
+          "v": 0.0727,
+          "hipRad": 0.0732
+        },
+        {
+          "t": 3.9,
+          "x": 11.9956,
+          "v": 0.0345,
+          "hipRad": 0.0412
+        },
+        {
+          "t": 4,
+          "x": 12.4646,
+          "v": 28.0164,
+          "hipRad": 0.0882
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 4,
+        "max": 4,
+        "mean": 4,
+        "rms": 4
+      },
+      "cleanup": true
+    },
+    {
+      "fps": 120,
+      "speed": 4,
+      "teleport": false,
+      "motion": {
+        "speedMps": {
+          "min": 0.0219,
+          "max": 28.0207,
+          "mean": 4,
+          "rms": 7.6005
+        },
+        "fractionBelow25Percent": 0.5333,
+        "fractionAboveTwiceNominal": 0.175
+      },
+      "fixedPhase": [
+        {
+          "t": 3,
+          "x": 8.2306,
+          "v": 28.0207,
+          "hipRad": 0.06
+        },
+        {
+          "t": 3.1,
+          "x": 10.1675,
+          "v": 13.6221,
+          "hipRad": 0.2561
+        },
+        {
+          "t": 3.2,
+          "x": 11.1091,
+          "v": 6.6223,
+          "hipRad": -0.3051
+        },
+        {
+          "t": 3.5,
+          "x": 11.8976,
+          "v": 0.7609,
+          "hipRad": -0.0091
+        },
+        {
+          "t": 3.8,
+          "x": 11.9882,
+          "v": 0.0874,
+          "hipRad": -0.0438
+        },
+        {
+          "t": 3.9,
+          "x": 11.9943,
+          "v": 0.0425,
+          "hipRad": -0.0265
+        },
+        {
+          "t": 4,
+          "x": 12.2306,
+          "v": 28.0207,
+          "hipRad": -0.0514
+        }
+      ],
+      "teleportFrame": null,
+      "delayedIdealSpeedMps": {
+        "min": 4,
+        "max": 4,
+        "mean": 4,
+        "rms": 4
+      },
+      "cleanup": true
+    }
+  ]
+}

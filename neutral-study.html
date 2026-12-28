@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="description" content="A local, neutral prop pose and motion study. Preview and edit independent cloned fixtures.">
+<title>n0ise · neutral study</title>
+<link rel="stylesheet" href="ui/neutral-study-preview.css">
+
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="3d.html" aria-label="Back to n0ise 3D">n0ise<span> / 3D</span></a>
+  <span class="tag">LOCAL MOTION STUDY</span>
+  <div class="files"><button id="import">Import JSON</button><button id="export" class="accent">Export</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+</header>
+<main>
+  <div class="intro"><div><p class="eyebrow">POSE LAB / NEUTRAL OBJECTS</p><h1>Motion study<span>.</span></h1></div><p class="sub">Author a neutral object motion on a separate rig. Scrub exact time, inspect support markers and keep your editable clip as JSON.</p></div>
+  <div class="objects" role="group" aria-label="Neutral study object">
+    <button data-kind="phone" aria-pressed="true">01 <strong>Phone</strong></button>
+    <button data-kind="camera" aria-pressed="false">02 <strong>Camera</strong></button>
+    <button data-kind="parcel" aria-pressed="false">03 <strong>Parcel</strong></button>
+  </div>
+  <div id="notice" class="notice" role="status" aria-live="polite">Local fixture only. Nothing is uploaded.</div>
+  <div class="workspace">
+    <section class="stage-panel" aria-label="3D preview and timeline">
+      <div class="stage-head"><span class="eyebrow">LIVE PREVIEW</span><span id="render-state" class="muted">Initializing renderer…</span></div>
+      <div id="viewport" aria-label="Independent 3D preview">
+        <div id="render-error" role="status" hidden></div>
+        <div class="viewport-note"><span id="view-name">HERO / ORTHOGRAPHIC</span><span>Drag to orbit · pinch to zoom</span></div>
+      </div>
+      <div class="views" role="group" aria-label="Camera views">
+        <button data-view="hero" aria-pressed="true">Hero</button><button data-view="front" aria-pressed="false">Front</button><button data-view="right" aria-pressed="false">Side</button><button data-view="back" aria-pressed="false">Back</button><button data-view="top" aria-pressed="false">Top</button>
+        <button id="grip-focus">Grip macro</button><button id="frame-all">Frame all</button>
+      </div>
+      <div class="transport">
+        <div class="time-head"><div><span id="time-label" class="time-code">0.000</span><span class="muted"> / <span id="duration">1.800</span> s</span></div><span id="key-label" class="eyebrow">27 KEYS</span></div>
+        <div class="timeline"><input id="time" aria-label="Clip time in milliseconds" type="range" min="0" max="1800" step="1" value="0"><div id="key-ticks" aria-hidden="true"></div></div>
+        <div class="transport-buttons">
+          <button id="play" class="accent">Play</button><button id="previous-key" aria-label="Previous key">‹ Key</button><button id="next-key" aria-label="Next key">Key ›</button>
+          <label class="rate">Speed <select id="rate"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+          <label class="switch"><input id="loop" type="checkbox"> Loop</label>
+        </div>
+      </div>
+    </section>
+    <aside class="inspector" aria-label="Pose and contact inspector">
+      <div class="card">
+        <div class="section-head"><h2>Support markers</h2><button id="markers" aria-pressed="true">On</button></div>
+        <div id="contact-readouts"></div>
+        <p class="fine">Marker distances, not a full collision or hand-fit test. Peak samples 121 points over the clip.</p>
+      </div>
+      <div class="card editor">
+        <div class="section-head"><h2>Key editor</h2><span id="edit-time" class="eyebrow">0 MS</span></div>
+        <label class="group-label">Prop position <span>mm, study space</span></label>
+        <div class="axis-grid">
+          <label>X<input id="px" aria-label="Prop position in millimetres, X" type="number" step="1" min="-10000" max="10000"></label>
+          <label>Y<input id="py" aria-label="Prop position in millimetres, Y" type="number" step="1" min="-10000" max="10000"></label>
+          <label>Z<input id="pz" aria-label="Prop position in millimetres, Z" type="number" step="1" min="-10000" max="10000"></label>
+        </div>
+        <label class="group-label">Prop rotation <span>deg, XYZ</span></label>
+        <div class="axis-grid">
+          <label>X<input id="rx" aria-label="Prop rotation in degrees, X" type="number" step="1"></label>
+          <label>Y<input id="ry" aria-label="Prop rotation in degrees, Y" type="number" step="1"></label>
+          <label>Z<input id="rz" aria-label="Prop rotation in degrees, Z" type="number" step="1"></label>
+        </div>
+        <label for="bone" class="group-label">Named bone rotation <span>local deg</span></label>
+        <select id="bone"></select>
+        <div class="axis-grid">
+          <label>X<input id="bx" aria-label="Bone rotation in degrees, X" type="number" step="1"></label>
+          <label>Y<input id="by" aria-label="Bone rotation in degrees, Y" type="number" step="1"></label>
+          <label>Z<input id="bz" aria-label="Bone rotation in degrees, Z" type="number" step="1"></label>
+        </div>
+        <div class="edit-actions"><button id="write-key" class="accent">Write key</button><button id="delete-key">Remove key</button></div>
+        <div class="edit-actions secondary"><button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset study</button></div>
+        <p class="fine">Changes apply at the current time when you write the key. Undo and redo stay in this tab.</p>
+      </div>
+    </aside>
+  </div>
+  <footer><span>Export editable study JSON to keep your work.</span><span>Preview-only · no gameplay or saved projects</span></footer>
+</main>
+<script type="module" src="assets/neutral-study-preview.js?v=3fe79ae7"></script>
+</body>
+</html>

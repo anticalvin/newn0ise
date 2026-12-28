@@ -176,3 +176,20 @@ test('Clip to layer: stable id links, hidden or deleted targets, refusals and no
   const proj = D.create('square'); proj.layers = [{...D.layer('adjustment',{id:'a',adj:{kind:'grain'}}),clip:'a'},{...D.layer('adjustment',{id:'b',adj:{kind:'grain'}}),clip:'a'},{...D.layer('shape',{id:'c',shape:'rectangle',width:10,height:10}),clip:'a'}];
   const back = D.normalize(JSON.parse(JSON.stringify(proj))); assert.equal(back.layers[0].clip,undefined); assert.equal(back.layers[1].clip,'a'); assert.equal(back.layers[2].clip,undefined);
 });
+
+test('Selective HSL wraps through red and protects neutrals, blue and alpha',()=>{
+  const px=new Uint8ClampedArray([255,0,4,45,121,121,121,99,0,0,255,17]);
+  A.apply('hueband',px,{target:'#ff0400',rotate:120,width:12});
+  assert(px[1]>250 && px[0]<6);
+  assert.deepEqual([...px.slice(3)],[45,121,121,121,99,0,0,255,17]);
+});
+test('Selective grades match across Graph and Layers',()=>{
+  for (const [kind,p] of [['hueband',{rotate:-60,width:80}],['tritonegrade',{strength:45,pivot:30}]]) {
+    const data=photo(24,18), original=[...data];
+    assert.deepEqual([...A.apply(kind,data,{})],original);
+    const direct=A.apply(kind,data,p);
+    assert.notDeepEqual([...direct],original);
+    assert.deepEqual([...viaGraph(kind,p)],[...direct]);
+    for(let i=3;i<data.length;i+=4) assert.equal(data[i],original[i]);
+  }
+});

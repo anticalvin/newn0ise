@@ -10,6 +10,8 @@ import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {join,resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {startServer} from './server.mjs';
+import {enforceCliAccess} from '../cli-access.mjs';
+await enforceCliAccess();
 const root = resolve(dirname(fileURLToPath(import.meta.url)),'..','..'), tdir = join(root,'studio-app','starter','templates');
 const [cmd,...rest] = process.argv.slice(2);
 const flags = {}, pos = []; for (let i = 0; i < rest.length; i++) { const a = rest[i]; if (a.startsWith('--')) { const k = a.slice(2); (flags[k] ||= []).push(k === 'port' || k === 'out' ? rest[++i] : rest[++i]); } else pos.push(a); }

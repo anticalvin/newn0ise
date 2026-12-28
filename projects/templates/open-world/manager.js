@@ -1,5 +1,5 @@
 import { FILM } from '../../../src/core/filmtone.js';
-import { dub } from './invented.js';
+import { mappedBusinessFields, sourceBusinessName, displayBuildingName } from './business-display.js';
 import { meltIntoSky } from '../../../src/core/glsl.js';
 import { CAST as EVERYBODY } from './looks.js';
 // a phone keeps four of the eight styled people: each one is a body and its textures in memory
@@ -193,8 +193,8 @@ export class GeoWorld {
     this.edits = { roads: {}, assets: [] }; this.store = null; this.storeActive = false; this.storeStates={}; this.broken={}; this.door=null; this.storeState = null; this.coarse = new Map();
     this.stats = { loaded: 0, built: 0, unloaded: 0, cancelled: 0, lodSwaps: 0, rebases: 0, popIns: 0 }; this.t = { stream: 0, save: 0, env: 0, hud: 0 }; this.hidden = [];
     this.pitU = { uPit: { value: new THREE.Vector4(0, 0, 0, 0) }, uPitYaw: { value: 0 } }; this.msg = ''; this.dayRate = 1 / 2880;   /* a day lasts 48 minutes (it was 90 seconds: dusk arrived mid-walk). The Edit toggle still fast-forwards. */ this.lastYaw = 0; this.props = new THREE.Group(); this.group.add(this.props); this.propMeshes = new Map();
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b4552, roughness: 0.06, metalness: 0.25 }));
-    sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;'); meltIntoSky(sh, app.env.shared); };   // only out where the real sea ends: nearer in it showed through at the tide line
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x03202c, roughness: 0.3, metalness: 0 }));
+    sea.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSea = position.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSea;').replace('void main() {', 'void main() {\nif (dot(vSea, vSea) < 2.6e6) discard;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec2 q = vSea + uSeaOrg; float g = n0fbm(q * .0021) * .6 + n0fbm(q * .0007 + 4.) * .5; totalEmissiveRadiance += uDeep * (.62 + .6 * g) * smoothstep(-.10, .28, uSun.y); }').replace('varying vec2 vSea;', 'varying vec2 vSea; uniform vec2 uSeaOrg; uniform vec3 uDeep;'); sh.uniforms.uSeaOrg = this.seaOrg ||= { value: new THREE.Vector2() }; sh.uniforms.uDeep = this.ocean?.water.u.uDeep || { value: new THREE.Vector3(.004, .062, .115) }; meltIntoSky(sh, app.env.shared); };   // only out where the real sea ends: nearer in it showed through at the tide line
     sea.position.y = -0.4; sea.receiveShadow = false; this.sea = sea; this.group.add(sea);   // cheap far water, under the Gerstner ocean
     this.ocean = new GeoOcean(this); this.afloat = new Afloat(this); this.summit = new Summit(this); this.ranger = new Ranger(this); this.play = new StreetPlay(this); this.life = new Life(this); this.shell = new Shell(this); this.cape=new CapeLife(this); this.landmarks = new Set([...ICONS.keys(), ...hidden()]);   // OSM building ids replaced by authored assets (T4); the footprint and coordinates stay untouched
   }
@@ -291,6 +291,14 @@ export class GeoWorld {
     const dk = Number.isFinite(last) ? this.deckAt(x,z,h,last) : h, rp = this.ramps.list.length ? this.ramps.at(x, z, Number.isFinite(last) ? last : h) : null;
     const vd = this.venues.deckAt(x, z, Number.isFinite(last) ? last : undefined), top = rp != null && rp > dk ? rp : dk, best = vd != null && vd > top ? vd : top; if (this.roofs.map.size && last > best + 1) { const r = this.roofs.at(x, z, last); if (r > best) return r; } return best;
   }
+  // Outdoor pedestrian support only: use actual shallow authored pavement top triangles,
+  // not guardrail sides, elevated decks, roofs, shops or the vehicle floor.
+  walkGroundAt(x, z, last) {
+    const h=this.groundAt(x,z,last),raw=this.heightAt(x,z); if(this.home||this.storeActive||!Number.isFinite(last)||last<raw-.3||Math.abs(h-raw)>.02)return h;
+    const t=this.tileAt(x,z); if(!t?.roadMeshes?.length)return h;
+    if(t.walkFloorSource!==t.roadMeshes){t.walkFloorSource=t.roadMeshes;t.walkFloors=t.roadMeshes.map(m=>new StreetFloor(m.geometry,true));}
+    return Math.max(h,...t.walkFloors.map(f=>f.at(x-t.ox,z-t.oz,raw,h)));
+  }
   roadAt(x, z) { return this.graph.nearest(x, z, 30, true) || this.wilds.roadAt(x, z, 30); }
   /* the solid things round a spot, asked for many times a frame: kept until you have moved */
   near(x, z) { const k = this.nearK; if (k && k.n === this.nearN && Math.abs(k.x - x) < 1.5 && Math.abs(k.z - z) < 1.5) return k.list; return (this.nearK = { x, z, n: this.nearN, list: this.life.boxes(x, z) }).list; }
@@ -385,8 +393,9 @@ export class GeoWorld {
     const A = this.air ||= { sun: new THREE.Vector3(), light: [0, 0, 0], haze: [0, 0, 0], density: 0, floor: 0, height: 120, shafts: 0 }, e = this.a.env, up = e.shared.uSun.value.y, day = e.day, f = this.focus(), t = e.p.time, wet = this.climate.fog(), tint = this.look?.air?.color || [1, 1, 1];
     A.sun.copy(e.shared.uSun.value).normalize(); const gold = Math.exp(-((up / .24) ** 2)) * smooth01((up + .1) / .12), dawn = t > 4.5 && t < 9.5 ? Math.sin((t - 4.5) / 5 * Math.PI) : 0, clear = clamp(1.6 - wet * .6, 0, 1);
     const g = this.groundAt(f.x, f.z); if (Number.isFinite(g)) { const want = Math.max(0, g - 12); A.floor += Math.abs(want - A.floor) > 400 ? want - A.floor : (want - A.floor) * Math.min(1, dt * .25); }
-    A.density = (.00007 + .00024 * gold + .00034 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
-    const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .34 * k + .26 * gold, .028 + .42 * k + .15 * gold, .05 + .52 * k + .1 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
+    A.density = (.000105 + .00024 * gold + .00034 * dawn) * (.55 + .45 * wet) * (this.look?.air?.density ?? 1); A.height = 170 - 70 * gold - 60 * dawn;
+    const k = day * (1 - gold * .55), L = [1.3 * gold + .34 * k, .56 * gold + .33 * k, .15 * gold + .3 * k], H = [.02 + .25 * k + .25 * gold, .028 + .38 * k + .16 * gold, .05 + .56 * k + .12 * gold]; for (let i = 0; i < 3; i++) { A.light[i] = L[i] * tint[i] * clear; A.haze[i] = H[i] * tint[i] * (1 - .42 * (e.gloom || 0) * day); }
+    { const t2 = 1.05 + .75 * day * (1 - gold); if (Math.abs(t2 - P.threshold) > .02) P.set({ threshold: t2 }); }   // at noon a white wall is white, not a lamp
     A.shafts = clear * (.25 * day + .75 * gold) * smooth01((up + .04) / .1); P.air = A; P.mirror = this.mirrorOff ? 0 : Math.max(this.climate.wet || 0, smooth01((.35 - day) / .3)) > .03 ? 1 : 0;
   }
   applyGrade() { const P = this.a.post; if (!P) return; P.set({ on: true, strength: 0.3, threshold: 1.05, radius: 0.72, vignette: 0.2, grain: 0.01, bounce: 1, crisp: .45, grade: gradeAt(this.look, this.a.env.day, this.film ||= {}), ao: 0.85 }); }
@@ -569,10 +578,10 @@ export class GeoWorld {
     const T=d.size,ox=d.tx*T,oz=d.tz*T,out=new Map();
     const cand = new Map();
     /* only real shops and places to eat are drawn as walk-in buildings. Offices, warehouses, flats and houses all have an inside of their own behind their front door (indoors.js), with a reception, a lift and rooms, not an empty hall */
-    for(const b of d.buildings){ const kind=eats(b.am,b.n||''); if(kind)cand.set(b.id,{b,name:b.n,kind}); }
-     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(b.n)) cand.set(b.id, { b, name: b.n });
-      for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(p.n)) continue;
-        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || b.n,kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
+    for(const b of d.buildings){ const kind=eats(b.am,sourceBusinessName(b)); if(kind)cand.set(b.id,{b,name:displayBuildingName(b,'amenity:'+kind),kind}); }
+     for (const b of d.buildings) if (b.shop && /supermarket|convenience|general|kiosk|clothes|bakery/.test(b.shop) || b.am === 'marketplace' || b.am === 'fuel' || /\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(b))) cand.set(b.id, { b, name: displayBuildingName(b,'shop:convenience') });
+      for (const p of d.pois) { if (!/^(shop:(supermarket|convenience|general|kiosk|bakery|clothes)|amenity:(fuel|restaurant|cafe))/.test(p.k) && !/\b(?:kwik|super)?spar\b/i.test(sourceBusinessName(p))) continue;
+        const px = ox + p.x / 10, pz = oz + p.z / 10; for (const b of d.buildings) { if (!pointIn(px - ox, pz - oz, b.p)) continue; cand.set(b.id, { b, name: p.n || displayBuildingName(b,p.k),kind:/^amenity:(restaurant|cafe|fast_food)$/.test(p.k)?eats(p.k.split(':')[1]):null }); } }
       for (const { b, name, kind } of cand.values()) { const pts = b.p.map(v => v / 10), n = pts.length / 2; if (n < 4) continue; let cx = 0, cz = 0; for (let k = 0; k < n; k++) { cx += pts[k * 2]; cz += pts[k * 2 + 1]; } cx = cx / n + ox; cz = cz / n + oz;
         const area = polyArea(pts); if (area < 60 || area > 1500 || b.k==='roof' || b.h>13 || this.landmarks.has(b.id)) continue; let lo = 1e9, hi = -1e9; for (let k = 0; k < n; k++) { const hh = hf.at(Math.min(T, Math.max(0, pts[k * 2])), Math.min(T, Math.max(0, pts[k * 2 + 1]))); lo = Math.min(lo, hh); hi = Math.max(hi, hh); }
         if(hi-lo>2.8)continue;
@@ -716,7 +725,7 @@ export class GeoWorld {
     if (data.quay) data = { ...data, hard: { bands: data.hard?.bands || [], polys: [...(data.hard?.polys || []), data.quay.map(v => v / 10)] } };
     t.mask = landMask(data); yield;
     this.surface.T = this.T; this.surface.addTile(t.key, { ...data, hard: join(this.venues.hard(t.ox, t.oz, this.T), data.hard) }, t.ox, t.oz); yield;
-    for (const p of data.pois || []) Object.assign(p, dub(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
+    for (const p of data.pois || []) if (p.sourceName===undefined) Object.assign(p, mappedBusinessFields(p.k, p.n || '')); t.data = data; t.hf = hf; t.prep = null; this.heightGen++; t.state = 'building'; t.latency = performance.now() - t.t0; this.stats.loaded++;
     t.group = new THREE.Group(); t.group.position.set(t.ox - this.origin.x, 0, t.oz - this.origin.z); this.group.add(t.group);
     this.graph.addTile(t.key, data, t.ox, t.oz);
     if(this.rectDist(t,this.walker.x,this.walker.z)<135)this.rig.fc=null;
@@ -1079,7 +1088,7 @@ export class GeoWorld {
     if(!this.driving&&!this.god&&this.eyes.place(cam))own=this.eyes.k>.35; this.eyes.bare(own); if (this.talkcam.place(cam, dt)) { own = false; this.eyes.bare(false); } else this.life.night.lean(cam);
     this.life.daily.inFront();
     if(!this.shell.tv.focused)this.play.camera(cam,dt,inp);
-    this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
+    this.sea.position.set(cam.position.x, -0.4, cam.position.z); this.seaOrg?.value.set(cam.position.x + this.origin.x, cam.position.z + this.origin.z); this.afloat.update(Math.min(dt, .05)); this.ocean.update(dt, cam);
     if (this.ready && !this.god) { this.brawl.update(dt); this.graffiti.update(dt); this.ball.update(dt); (this.smash ||= new Smash(this)).update(Math.min(dt, .05)); (this.cover ||= new Cover(this)).update(Math.min(dt, .05)); (this.panes ||= new Glass(this)).update(dt); }
     this.brawl.closeView(cam);
     a.env.update(dt, cam, c.target); this.summit.late(); a.entities.tick(dt);

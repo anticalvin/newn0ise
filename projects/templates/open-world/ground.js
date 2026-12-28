@@ -141,7 +141,7 @@ uniform sampler2DArray uSurfC, uSurfR; vec3 bumpW = vec3(0.);
 export const SURFACE_GLSL = `
 precision highp sampler2DArray;
 uniform sampler2DArray uSurfC, uSurfR; uniform vec4 uRock; uniform vec2 uHigh; uniform float uFlood;
-vec3 bumpW = vec3(0.), gX, gY; float hG = .5;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
+vec3 bumpW = vec3(0.), gX, gY; float hG = .5, awayG = 0.;   // gX, gY: how far the ground moves per pixel, taken once outside every branch
 float sh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sh1(i), sh1(i + vec2(1., 0.)), f.x), mix(sh1(i + vec2(0., 1.)), sh1(i + 1.), f.x), f.y); }
 float lum(vec3 c){ return dot(c, vec3(.3, .55, .15)); }
@@ -158,6 +158,10 @@ vec3 wall(vec3 P, vec3 N, out vec3 b){
   if (w.y > .03) { vec3 T = vec3(1., 0., 0.); vec3 d = wallAt(vec2(P.x + 13., y), 26., T, w.y, b); vec3 e = wallAt(vec2(P.x, y), 171., T, w.y * 1.1, b); float g = sn(vec2(P.x * .021 + 7., y * .0035)) * .6 + sn(vec2(P.x * .075, y * .009)) * .4; c += w.y * e * mix(1., clamp(lum(d) / .2, .3, 2.), .75) * (1. - .5 * smoothstep(.5, .78, g)); }
   return c * 1.12 * uRock.rgb;
 }
+/* bushes and trees seen from too far off to plant: round, lit on one side by their own bump, dark at the foot. s the spacing in metres, more 0..1 how many. Smaller than a pixel they become the shade they would add up to */
+void clumps(vec2 p, float s, float more, vec3 leaf, float k, inout vec3 c, inout vec3 b){
+  vec2 q = p / s, i = floor(q); float a = sh1(i), e = sh1(i + 17.), here = step(1. - more, sh1(i + 5.)), r = .24 + .2 * a; vec2 d = fract(q) - vec2(mix(r, 1. - r, a), mix(r, 1. - r, e)); float l = length(d) * (1. + .22 * (sn(p * 3.1 / s * 2.) - .5)), px = max(length(gX.xz), length(gY.xz)) / s, w = clamp(px, .02, .5), in1 = here * (1. - smoothstep(r - w, r + w, l)), foot = here * (1. - smoothstep(r, r * 1.7 + w, l)), lost = smoothstep(.35, .9, px);
+  vec3 g = leaf * (.7 + .6 * e) * (.72 + .56 * sn(p * 1.9)); c *= 1. - .42 * k * foot * (1. - in1) * (1. - lost); c = mix(c, g, k * mix(in1, more * .3, lost) * .94); b += vec3(d.x, 0., d.y) / r * 1.15 * in1 * k * (1. - lost); }
 /* dress a piece of land. P region metres, N world normal, base the mapped ground colour; k 0..1 fades the whole thing out (towns, sand) */
 vec3 dress(vec3 P, vec3 N, vec3 base, float k){
   float shut = enclosed(P.xz), n1 = sn(P.xz * .031), n2 = sn(P.xz * .0083 + 3.), n3 = sn(P.xz * .11 + 9.), high = max(smoothstep(uHigh.x, uHigh.y, P.y + (n1 - .5) * 60.), step(9e4, uHigh.x) * smoothstep(.012, .075, 1. - N.y + (n1 - .5) * .03 + (n2 - .5) * .03)), ny = N.y + (n1 - .5) * .1 + (n3 - .5) * .07;
@@ -171,6 +175,7 @@ vec3 dress(vec3 P, vec3 N, vec3 base, float k){
       c = mix(c, f, high); b = mix(b, bf, high);
     }
   }
+  { float grows = k * (1. - cliff) * (1. - smoothstep(620., 900., P.y)) * smoothstep(.007, .035, 1. - N.y) * smoothstep(-.03, .03, base.g * 1.02 - base.r) * smoothstep(60., 150., awayG); if (grows > .01) { float damp = smoothstep(.3, .72, n2 * .6 + n1 * .25 + shut * .5); vec3 leaf = mix(vec3(.060, .078, .026), vec3(.024, .050, .017), damp) * mix(1., 1.25, 1. - uRock.w); clumps(P.xz, 4.6, .35 + .4 * damp, leaf * 1.25, grows, c, b); clumps(P.xz * mat2(.8, .6, -.6, .8) + 31., 10.5, .12 + .75 * damp * damp, leaf, grows, c, b); } }
   if (cliff > .005) { vec3 bw, r = wall(P, N, bw); float moss = smoothstep(.55, .75, n3 * .5 + n1 * .5 + shut * .25) * smoothstep(.42, .66, ny) * high; r = mix(r, vec3(.075, .085, .035) * (.6 + n3), moss * .75); float t = smoothstep(.15, .7, cliff + (lum(r) - .18) * .8); c = mix(c, r, t); b = mix(b, bw, t); }
   c *= 1. - .62 * smoothstep(.12, .85, shut); bumpW += b * k; return mix(base, c, k);
 }

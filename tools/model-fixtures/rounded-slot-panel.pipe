@@ -1,0 +1,2 @@
+# Original decorative rounded-slot furniture/lighting insert.
+panel = perforated_panel(.24,.15,12,9,rrect(.010,.005,.002,segs=5),.002,border=.008,stagger=true) | mat("satin terracotta","#b77955",metallic=.14,roughness=.45,coat=.46,coat_rough=.15)

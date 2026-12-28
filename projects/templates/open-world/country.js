@@ -2,7 +2,7 @@
 // cells near you and turns each square kilometre into the same tile record the cities use, so roads, traffic, people, shops, police and missions work in Upington exactly as they do in
 // Cape Town. Streets, footprints, names and land use are mapped data. Ground height comes from the national relief, storeys are inferred where nobody mapped them, and houses are filled in
 // (hs: 'infill') along streets whose houses nobody has drawn yet. No three.js here, so node can test it.
-import { dub } from './invented.js';
+import { mappedBusinessFields, sourceBusinessName } from './business-display.js';
 import { CLASSES, resample, markTight } from './roads.js';
 import { span } from './railbridges.js';
 
@@ -45,7 +45,7 @@ export class Cell {
     const B = this.blds = raw.blds; if (B.n) { B.p = place(B.x, B.y, B.n); B.x = B.y = null; } for (let i = 0; i < B.n; i++) tile(Math.floor(B.p[i * 2] / S), Math.floor(B.p[i * 2 + 1] / S)).blds.push(i);
     // the grid turns slightly between longitude and the frame's north: footprint angles turn with it
     const o = [0, 0], e = [0, 0]; at(0, 32768, o); at(65535, 32768, e); this.turn = Math.atan2(e[1] - o[1], e[0] - o[0]);
-    this.pois = raw.pois.map((p, i) => { at(p[2], p[3], q); const r = { id: this.base + 9e6 + i, ...dub(p[0], p[1] || ''), x: q[0], z: q[1], e: p[4] || '' }; tile(Math.floor(q[0] / S), Math.floor(q[1] / S)).pois.push(r); return r; });
+    this.pois = raw.pois.map((p, i) => { at(p[2], p[3], q); const r = { id: this.base + 9e6 + i, ...mappedBusinessFields(p[0], p[1] || ''), x: q[0], z: q[1], e: p[4] || '' }; tile(Math.floor(q[0] / S), Math.floor(q[1] / S)).pois.push(r); return r; });
   }
 }
 /* Sutherland-Hodgman against one square; flat [x, z, ...] in and out, frame metres */
@@ -184,7 +184,7 @@ export function infill(roads, blds, areas, clear, tx, tz) {
   return out;
 }
 /* a mapped name belongs to the building it stands in */
-function nameThem(blds, pois) { for (const p of pois) { if (!p.n && !/fuel|worship/.test(p.k)) continue; const x = p.x / 10, z = p.z / 10; for (const b of blds) { if (Math.abs(b.cx - x) > b.r || Math.abs(b.cz - z) > b.r || !inPoly(b.p, p.x, p.z)) continue; const [g, v] = p.k.split(':'); if (!b.n && p.n) b.n = p.n; if (g === 'shop' && !b.shop) b.shop = v; if (g === 'amenity' && !b.am) b.am = v; if (v === 'place_of_worship' && b.k === 'yes') b.k = p.e && p.e !== 'christian' ? 'mosque' : 'church'; break; } } }
+function nameThem(blds, pois) { for (const p of pois) { if (!p.n && !/fuel|worship/.test(p.k)) continue; const x = p.x / 10, z = p.z / 10; for (const b of blds) { if (Math.abs(b.cx - x) > b.r || Math.abs(b.cz - z) > b.r || !inPoly(b.p, p.x, p.z)) continue; const [g, v] = p.k.split(':'); if (!b.n && p.n) { b.n = p.n; const source=sourceBusinessName(p); if (source!==p.n) b.sourceName=source; } if (g === 'shop' && !b.shop) b.shop = v; if (g === 'amenity' && !b.am) b.am = v; if (v === 'place_of_worship' && b.k === 'yes') b.k = p.e && p.e !== 'christian' ? 'mosque' : 'church'; break; } } }
 /* what stands where a road really stops: a turning circle on a street, a gate on a farm road (the format bake_decks.mjs writes for the cities) */
 export function ends(roads, blds, near, ox, oz) {
   const deg = new Map(), key = (x, z) => Math.round(x) + ',' + Math.round(z), out = []; for (const w of near) for (let i = 0; i < w.p.length; i += 2) { const k = key(w.p[i] * 10, w.p[i + 1] * 10), e = i === 0 || i === w.p.length - 2 ? 1 : 2; deg.set(k, (deg.get(k) || 0) + e); }

@@ -1,0 +1,10 @@
+eligibility gap: named/honest and den fixtures both can()=true
+purchase debits once, owned key: capetown:71
+capacity gap: at limit, listed/view still advertise offer even though buy rejects
+hotel: room entitlement { level: 3, id: 1, seed: 426 } night price 740 deed unchanged
+mapped lodging opens an R420 rest menu without debiting; not a lease
+map bed filter includes three kinds with no Daily.counter lodging rule
+interaction/back E Esc
+interaction/back □ ○
+interaction/back X B
+all probe assertions passed

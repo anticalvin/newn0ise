@@ -504,8 +504,115 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [384-sunday-table-soweto-part01](packs/384-sunday-table-soweto-part01.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 01) | 16 |
 | [384-sunday-table-soweto-part02](packs/384-sunday-table-soweto-part02.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 02) | 1 |
 | [384-sunday-table-soweto-part03](packs/384-sunday-table-soweto-part03.zip) | Sunday Table Soweto family/social courtyard art (extract all three parts together; part 03) | 1 |
+| [hero-karoo-link-detail](packs/hero-karoo-link-detail.zip) | High-detail original Karoo Link minibus benchmark with actual metallic grille, galvanized mesh luggage shelf, drilled wheels and complete cabin | 1 |
+| [hero-kasi-wave-radio](packs/hero-kasi-wave-radio.zip) | Original high-detail KASI WAVE retro radio, real perforated speaker grilles, acrylic dial and engraved art panel | 1 |
+| [hero-koppie-run-scooter](packs/hero-koppie-run-scooter.zip) | Original high-detail Koppie Run urban delivery scooter with genuine wheel and grille apertures, sewn seat, curved panels and ornamental geometric dashboard | 1 |
+| [hero-stoeplight-field-camera](packs/hero-stoeplight-field-camera.zip) | Original sealed STOEPLIGHT FIELD 01 camera collectible: decorative lens ring, knurled trim, stitched leather and static vector status screen | 1 |
+| [hero-blue-route-passenger-bench](packs/hero-blue-route-passenger-bench.zip) | Original South African minibus-style Blue Route three-place passenger bench with quilted blue weave, charcoal vinyl, individual raised threads and worn cosmetic supports | 1 |
+| [hero-koppie-run-scooter-rev-b](packs/hero-koppie-run-scooter-rev-b.zip) | Optional Koppie Run hero scooter revision: precision lettering only, original #620 retained | 1 |
+| [hero-block-line-barber-station](packs/hero-block-line-barber-station.zip) | Original South African-inspired BLOCK LINE barbershop hero station, furniture, quilted chair, signage and grooming props | 1 |
+| [hero-field-note-14-open](packs/hero-field-note-14-open.zip) | Original FIELD NOTE 14 open notebook display with molded keys and static vector status art | 1 |
+| [hero-field-note-14-closed](packs/hero-field-note-14-closed.zip) | Matching closed FIELD NOTE 14 notebook collectible and original labels | 1 |
+| [hero-field-note-14-sleeve](packs/hero-field-note-14-sleeve.zip) | Matching FIELD NOTE 14 padded textile carry sleeve with decorative stitched seam | 1 |
+| [hero-kleinwerk-city-care-van](packs/hero-kleinwerk-city-care-van.zip) | Original KLEINWERK City Care municipal service van with open service-bay art, actual metallic cargo grids, detailed cabin and livery | 1 |
+| [hero-next-stop-rank-info](packs/hero-next-stop-rank-info.zip) | NEXT STOP original fictional rank-information kiosk, fare board, stocked open service counter, bench and continuous trim (static hero) | 1 |
+| [hero-groundline-hall-12](packs/hero-groundline-hall-12.zip) | GROUNDLINE HALL 12 original community-hall PA speaker and compact amplifier, detailed perforated metal face and used carpet finish (static hero art) | 1 |
+| [hero-dorp-run-body-exterior](packs/hero-dorp-run-body-exterior.zip) | DORP RUN original delivery bakkie, common-origin full-detail exterior/body (part 1 of 2, static art) | 1 |
+| [hero-dorp-run-cab-cargo](packs/hero-dorp-run-cab-cargo.zip) | DORP RUN original delivery bakkie, common-origin full-detail cabin and cargo (part 2 of 2, static art) | 1 |
+| [hero-chomi-cold](packs/hero-chomi-cold.zip) | CHOMI COLD original South African corner-shop drinks cabinet with real glass, four stocked shelves and individually editable curved-art goods (static visual hero) | 1 |
+| [hero-stoep-post-commuter](packs/hero-stoep-post-commuter.zip) | STOEP POST original upright commuter parcel bicycle, curved enamel livery, separate spokes, saddle stitch and perforated metal rack (static hero art) | 1 |
+| [hero-stoep-tea-kettle](packs/hero-stoep-tea-kettle.zip) | STOEP TEA original lagoon enamel home kettle visual prop with rolled metal trim, curved art and independent subtle clearcoat finish | 1 |
+| [385-stoep-line-neighborhood-thresholds](packs/385-stoep-line-neighborhood-thresholds.zip) | STOEP LINE: 14 original open door surrounds and sheltered threshold modules with two visual studies | 14 |
+| [386-upperline-jozi-roof-edge-part01](packs/386-upperline-jozi-roof-edge-part01.zip) | UPPERLINE: 14 original Jozi-inspired parapet, coping, cornice, stair and terrace detail modules | 14 |
+| [386-upperline-jozi-roof-edge-part02](packs/386-upperline-jozi-roof-edge-part02.zip) | UPPERLINE: 2 composed rooftop silhouette/finish studies, not complete routes or buildings | 2 |
+| [387-bay-387-garage-part01](packs/387-bay-387-garage-part01.zip) | BAY 387: 8 distinct parking stops, utility mats, catch tray, storage crates and boxes | 8 |
+| [387-bay-387-garage-part02](packs/387-bay-387-garage-part02.zip) | BAY 387: 5 garage storage/work modules: louvre bins, open shelves, pegboard, sorter and sewn cushion | 5 |
+| [387-bay-387-garage-part03](packs/387-bay-387-garage-part03.zip) | BAY 387: detailed composed garage corner art, restrained material palette | 1 |
+| [388-glassline-stoep-part01](packs/388-glassline-stoep-part01.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 3 |
+| [388-glassline-stoep-part02](packs/388-glassline-stoep-part02.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 5 |
+| [388-glassline-stoep-part03](packs/388-glassline-stoep-part03.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part04](packs/388-glassline-stoep-part04.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part05](packs/388-glassline-stoep-part05.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part06](packs/388-glassline-stoep-part06.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part07](packs/388-glassline-stoep-part07.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [388-glassline-stoep-part08](packs/388-glassline-stoep-part08.zip) | GLASSLINE & STOEP: original detailed exterior joinery and finish studies, Cape/Jozi/Durban (part of 14-output collection) | 1 |
+| [389-stoep-stall-market-pickup-part01](packs/389-stoep-stall-market-pickup-part01.zip) | STOEP STALL: 13 original market pickup fixtures, bags, basket wire/reed, signage, shelf and customer counter | 13 |
+| [389-stoep-stall-market-pickup-part02](packs/389-stoep-stall-market-pickup-part02.zip) | STOEP STALL: 1 composed indoor collection study | 1 |
+| [389-stoep-stall-market-pickup-part03](packs/389-stoep-stall-market-pickup-part03.zip) | STOEP STALL: 1 composed shaded public market study | 1 |
+| [390-vlaktekant-rolbal-part01](packs/390-vlaktekant-rolbal-part01.zip) | VLAKTEKANT ROLBAL: 14 original Free State bowls club props, sideline furniture, score boards, tea service | 14 |
+| [390-vlaktekant-rolbal-part02](packs/390-vlaktekant-rolbal-part02.zip) | VLAKTEKANT ROLBAL: 1 original composed Free State community-club sideline art study | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10553 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+| [wave53-391-vlei-line-part01](packs/wave53-391-vlei-line-part01.zip) | VLEI LINE, North West original community football caretaker fixtures (part 01) | 7 |
+| [wave53-391-vlei-line-part02](packs/wave53-391-vlei-line-part02.zip) | VLEI LINE, North West original community football caretaker fixtures (part 02) | 7 |
+| [wave53-392-grain-shade-modules](packs/wave53-392-grain-shade-modules.zip) | GRAIN & SHADE, Limpopo Vhembe-inspired 14 carved timber craft and public visitor furnishing modules | 14 |
+| [wave53-392-grain-shade-studies](packs/wave53-392-grain-shade-studies.zip) | GRAIN & SHADE, two original composed visitor studies with open curved shades and craft surfaces | 2 |
+| [wave53-393-fold-makhanda-a](packs/wave53-393-fold-makhanda-a.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part a) | 6 |
+| [wave53-393-fold-makhanda-b](packs/wave53-393-fold-makhanda-b.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part b) | 7 |
+| [wave53-393-fold-makhanda-c](packs/wave53-393-fold-makhanda-c.zip) | FOLD 393 Makhanda, original laundry finishing/textile and public service furnishings (part c) | 1 |
+| [wave53-394-story-lab-part01](packs/wave53-394-story-lab-part01.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 01) | 1 |
+| [wave53-394-story-lab-part02](packs/wave53-394-story-lab-part02.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 02) | 3 |
+| [wave53-394-story-lab-part03](packs/wave53-394-story-lab-part03.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 03) | 1 |
+| [wave53-394-story-lab-part04](packs/wave53-394-story-lab-part04.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 04) | 4 |
+| [wave53-394-story-lab-part05](packs/wave53-394-story-lab-part05.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 05) | 4 |
+| [wave53-394-story-lab-part06](packs/wave53-394-story-lab-part06.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 06) | 1 |
+| [wave53-394-story-lab-part07](packs/wave53-394-story-lab-part07.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 07) | 1 |
+| [wave53-394-story-lab-part08](packs/wave53-394-story-lab-part08.zip) | STORY LAB Durban, original public library creative-literacy furniture and room study assets (part 08) | 1 |
+| [wave53-395-second-step-part01](packs/wave53-395-second-step-part01.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 01) | 5 |
+| [wave53-395-second-step-part02](packs/wave53-395-second-step-part02.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 02) | 8 |
+| [wave53-395-second-step-part03](packs/wave53-395-second-step-part03.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 03) | 1 |
+| [wave53-395-second-step-part04](packs/wave53-395-second-step-part04.zip) | SECOND STEP Gauteng original footwear care and service furnishings (part 04) | 1 |
+| [wave53-396-sterpad-part01](packs/wave53-396-sterpad-part01.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 01) | 14 |
+| [wave53-396-sterpad-part02](packs/wave53-396-sterpad-part02.zip) | STERPAD, Sutherland-inspired original dark-sky public visitor courtyard art (part 02) | 1 |
+| [397-veld-letter](packs/397-veld-letter.zip) | Eastern Free State correspondence and letter-writing public amenity | 14 |
+| [398-veld-rain](packs/398-veld-rain.zip) | Mpumalanga Lowveld rain garden public visual furniture and planting | 14 |
+| [399-turn-tile-part01](packs/399-turn-tile-part01.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 1/3) | 7 |
+| [399-turn-tile-part02](packs/399-turn-tile-part02.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 2/3) | 7 |
+| [399-turn-tile-part03](packs/399-turn-tile-part03.zip) | Tshwane community tabletop recreation and portable game-day furniture (part 3/3) | 1 |
+| [400-paw-stoep-part01](packs/400-paw-stoep-part01.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 1/3) | 7 |
+| [400-paw-stoep-part02](packs/400-paw-stoep-part02.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 2/3) | 8 |
+| [400-paw-stoep-part03](packs/400-paw-stoep-part03.zip) | Gauteng public animal welfare visitor and volunteer venue scenery (part 3/3) | 1 |
+| [401-tide-note-part01](packs/401-tide-note-part01.zip) | Eastern Cape public coastal leisure promenade scenery (part 1/3) | 8 |
+| [401-tide-note-part02](packs/401-tide-note-part02.zip) | Eastern Cape public coastal leisure promenade scenery (part 2/3) | 6 |
+| [401-tide-note-part03](packs/401-tide-note-part03.zip) | Eastern Cape public coastal leisure promenade scenery (part 3/3) | 1 |
+| [402-second-bell-part01](packs/402-second-bell-part01.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 1/2) | 14 |
+| [402-second-bell-part02](packs/402-second-bell-part02.zip) | Northern Cape anonymous uniform exchange and volunteer support furnishings (part 2/2) | 1 |
+| [403-sheet-service-part01](packs/403-sheet-service-part01.zip) | SHEET & SERVICE — corrugated zinc roof, yard utilities, recycling and refuse objects | 15 |
+| [404-veld-lines-part01](packs/404-veld-lines-part01.zip) | VELD LINES — original native South African trees and shrub forms (1/4) | 3 |
+| [404-veld-lines-part02](packs/404-veld-lines-part02.zip) | VELD LINES — original native South African trees and shrub forms (2/4) | 2 |
+| [404-veld-lines-part03](packs/404-veld-lines-part03.zip) | VELD LINES — original native South African trees and shrub forms (3/4) | 4 |
+| [404-veld-lines-part04](packs/404-veld-lines-part04.zip) | VELD LINES — original native South African trees and shrub forms (4/4) | 5 |
+| [405-dune-drift-part01](packs/405-dune-drift-part01.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 5 |
+| [405-dune-drift-part02](packs/405-dune-drift-part02.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 3 |
+| [405-dune-drift-part03](packs/405-dune-drift-part03.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 4 |
+| [405-dune-drift-part04](packs/405-dune-drift-part04.zip) | DUNE DRIFT — 14 indigenous coastal dune, strandveld shrub and flower forms | 2 |
+| [406-gutter-stoep-part01](packs/406-gutter-stoep-part01.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 8 |
+| [406-gutter-stoep-part02](packs/406-gutter-stoep-part02.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 8 |
+| [406-gutter-stoep-part03](packs/406-gutter-stoep-part03.zip) | GUTTER & STOEP — original ordinary South African street maintenance, corrugated, drain and refuse art | 1 |
+| [407-eastern-threads-part01](packs/407-eastern-threads-part01.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part02](packs/407-eastern-threads-part02.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part03](packs/407-eastern-threads-part03.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part04](packs/407-eastern-threads-part04.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part05](packs/407-eastern-threads-part05.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 2 |
+| [407-eastern-threads-part06](packs/407-eastern-threads-part06.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 3 |
+| [407-eastern-threads-part07](packs/407-eastern-threads-part07.zip) | EASTERN THREADS — indigenous Eastern forest and Midlands tree/bark/branch studies | 1 |
+| [408-fynbos-stone-part01](packs/408-fynbos-stone-part01.zip) | FYNBOS & STONE — South African mountain fynbos and understory vegetation | 7 |
+| [408-fynbos-stone-part02](packs/408-fynbos-stone-part02.zip) | FYNBOS & STONE — South African mountain fynbos and understory vegetation | 5 |
+| [409-corner-carry-part01](packs/409-corner-carry-part01.zip) | CORNER & CARRY — detailed South African everyday street commerce props | 8 |
+| [409-corner-carry-part02](packs/409-corner-carry-part02.zip) | CORNER & CARRY — detailed South African everyday street commerce props | 4 |
+| [410-poort-plek-part01](packs/410-poort-plek-part01.zip) | POORT & PLEK — regional stone and small-town scenic roadside rest assets | 13 |
+| [410-poort-plek-part02](packs/410-poort-plek-part02.zip) | POORT & PLEK — regional stone and small-town scenic roadside rest assets | 1 |
+| [411-dak-dorp-part01](packs/411-dak-dorp-part01.zip) | South African rooftop and everyday service modules | 9 |
+| [411-dak-dorp-part02](packs/411-dak-dorp-part02.zip) | South African rooftop and everyday service modules | 5 |
+| [412-northern-canopy-part01](packs/412-northern-canopy-part01.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part02](packs/412-northern-canopy-part02.zip) | South African regional woodland and broadleaf plants | 3 |
+| [412-northern-canopy-part03](packs/412-northern-canopy-part03.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part04](packs/412-northern-canopy-part04.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part05](packs/412-northern-canopy-part05.zip) | South African regional woodland and broadleaf plants | 2 |
+| [412-northern-canopy-part06](packs/412-northern-canopy-part06.zip) | South African regional woodland and broadleaf plants | 1 |
+| [413-inkstoep-part01](packs/413-inkstoep-part01.zip) | South African independent print and sign workshop objects | 7 |
+| [413-inkstoep-part02](packs/413-inkstoep-part02.zip) | South African independent print and sign workshop objects | 7 |
+
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10990 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 
@@ -646,3 +753,7 @@ Living Ground is split for transport into six ZIPs (49-living-ground-part01 thro
 [MZANZI Daily Journeys Wave 49](references/SA-MZANZI-DAILY-JOURNEYS-WAVE49.md) ([model index](references/SA-WAVE49-DAILY-JOURNEYS-INDEX.csv)): 98 unique original editable static candidates for cycling, regional food, travel goods, coastal recreation, domestic character and community learning spaces. Art only; runtime integration untested.
 
 [MZANZI Local Enterprise Wave 50](references/SA-MZANZI-LOCAL-ENTERPRISE-WAVE50.md) ([model index](references/SA-WAVE50-LOCAL-ENTERPRISE-INDEX.csv)): 98 unique original editable static candidates for public nightlife, taxi business, ordinary couriers, personal possessions, civic service and small-town commerce. Art only; runtime integration untested.
+
+[MZANZI Everyday Places Wave 53](references/SA-MZANZI-EVERYDAY-PLACES-WAVE53.md) ([model index](references/SA-WAVE53-EVERYDAY-PLACES-INDEX.csv)): 90 original editable native GLBs across six distinct regional everyday public-life families, 4,153,050 independently decoded triangles, exact reexports and actual rendered previews; static art only.
+
+[MZANZI Community Amenities Wave 54](references/SA-MZANZI-COMMUNITY-AMENITIES-WAVE54.md) ([model index](references/SA-WAVE54-COMMUNITY-AMENITIES-INDEX.csv)): 89 original editable native GLBs across six South African community daily-life, outdoor and public-service families. All are static design-time candidates; 3,735,548 independently decoded triangles, zero degenerate/nonfinite, exact reexports and source/rights/placement proof.

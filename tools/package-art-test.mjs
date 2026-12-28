@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../projects/templates/open-world/package-art.js',import.meta.url)).toString('base64');
+const m=await import('data:text/javascript;base64,'+source);
+const ids=new Set;
+for(let r=0;r<5;r++)for(let x=14;x<496;x+=11)ids.add(m.shelfArtFor(3,r,x).id);
+assert.equal(ids.size,28);
+for(let k=0;k<8;k++)if(k!==3)assert.equal(m.shelfArtFor(k,0,12),null);
+assert.equal(m.heldTextureId('Cold drink','can'),'fizzytaxi');
+for(const [n,s] of [['Water','can'],['Maas','can'],['Biltong','stick'],['Rooibos','cup'],['Cold drink','cup'],['Pilchards','can']])assert.equal(m.heldTextureId(n,s),null);
+const calls=[];const ctx=new Proxy({},{get:(_,k)=>(...v)=>calls.push([k,...v])});
+assert(!m.paintShelfLabel(ctx,null,3,2,32,5,6,12,25));assert.equal(calls.length,0);
+assert(m.paintShelfLabel(ctx,{},3,2,32,5,6,12,25));assert.equal(calls[0][0],'save');assert.equal(calls.at(-1)[0],'restore');
+const draw=calls.find(v=>v[0]==='drawImage');assert.deepEqual(draw.slice(-4),[5,6,12,25]);
+let loaded=0,instances=0,last;
+globalThis.document={baseURI:'https://example.invalid/game'};globalThis.Image=class {constructor(){instances++;last=this;}};
+m.loadShelfAtlas(()=>loaded++);m.loadShelfAtlas(()=>loaded++);assert.equal(instances,1);last.naturalWidth=1024;last.naturalHeight=2048;last.onload();assert.equal(loaded,2);m.loadShelfAtlas(()=>loaded++);assert.equal(loaded,3);assert.equal(instances,1);
+const failed=await import('data:text/javascript;base64,'+Buffer.from(source+'').toString()); // independent module URL below
+const bad=await import('data:text/javascript;base64,'+Buffer.from(Buffer.from(source,'base64').toString()+'\n// fresh').toString('base64'));
+let wrongly=0;bad.loadShelfAtlas(()=>wrongly++);last.naturalWidth=512;last.naturalHeight=2048;last.onload();bad.loadShelfAtlas(()=>wrongly++);assert.equal(wrongly,0);assert.equal(instances,2);
+console.log('PASS 28 deterministic shelf cells, non-room3 exclusions, existing Cold drink can only, clipped draw fallback, single async cache, corrupt-size rejection');

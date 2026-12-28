@@ -1,0 +1,6 @@
+# Rounded moulded housing: all 5 authored sections approx within 0.1 mm.
+# Remove tolerance (or set it to 0) for the original corner-exact loft.
+# Compare with model inspect and a real 1:1 view --mode wire.
+units("mm")
+case = loft_sections([[-72,rrect(456,238,24,segs=14)],[-59,rrect(476,250,25,segs=14)],[-12,rrect(481,255,28,segs=14)],[41,rrect(477,251,25,segs=14)],[54,rrect(458,234,21,segs=14)]],samples=64,steps=6,tolerance=0.1)
+ | rot(90,0,0) | move(0,153,0) | mat("fleet paint","#527969",roughness=.32,metallic=.4,coat=.5)

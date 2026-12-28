@@ -3,6 +3,7 @@
 // so coast, shoaling and foam follow the real DEM. Wind/sea/tide come from the shared Environment. Beyond the window, the cheap far plane in the manager takes over.
 import * as THREE from 'three';
 import { Water } from '../../../src/core/water.js';
+import { GROUND } from './ground.js';
 
 const N = 384, S = 4000, W = N + 1, REBUILD = 720, ROWS = 48;   // 10.4 m texels over a 4 km window; rebuilt after 720 m of travel, 48 rows per frame
 
@@ -15,7 +16,7 @@ export class GeoOcean {
     this.tex = new THREE.DataTexture(this.h, W, W, THREE.RedFormat, THREE.FloatType); this.tex.minFilter = this.tex.magFilter = THREE.NearestFilter; this.tex.needsUpdate = true;
     this.src = { uniforms: { uHeight: { value: this.tex }, uN: { value: N }, uS: { value: S }, uTC: { value: new THREE.Vector2() } }, hAt: (x, z) => this.seen(x, z) };
     const a = geo.a; this.water = new Water(a.shared, this.src, a.env); this.water.renderer = a.renderer; this.mesh = this.water.mesh; geo.group.add(this.mesh); this.mesh.visible = true;
-    this.stats = { rebuilds: 0 };
+    this.water.u.uDrift = GROUND.uDrift; this.water.mat.depthWrite = true;   /* the air, the clouds and the mirrors ask how far off a thing is: without this the open sea was as far as the sky, and hazed like it */ this.stats = { rebuilds: 0 };   // the clouds that shade the land shade the sea
   }
   /* render-space ground height (same space the shader uses); window is stored in world metres so floating-origin rebases never invalidate it */
   hAt(x, z) { return this.geo.heightAt(x + this.geo.origin.x, z + this.geo.origin.z); }
@@ -29,7 +30,7 @@ export class GeoOcean {
   start(wx, wz) { this.job = { gen: this.geo.heightGen, cx: Math.round(wx / (S/N)) * (S/N), cz: Math.round(wz / (S/N)) * (S/N), row: 0, h: new Float32Array(W * W) }; }
   step() {
     const j = this.job, g = this.geo, cell = S / N, x0 = j.cx - S / 2, z0 = j.cz - S / 2, end = Math.min(W, j.row + ROWS);
-    for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) { const x = x0 + c * cell, z = z0 + r * cell, h = g.heightAt(x, z); j.h[r * W + c] = h > -.4 && h < 2.4 && dry(g, x, z) ? 2.4 : h; }
+    for (let r = j.row; r < end; r++) for (let c = 0; c < W; c++) { const x = x0 + c * cell, z = z0 + r * cell, h = g.heightAt(x, z); j.h[r * W + c] = h > -.4 && h < 2.4 && dry(g, x, z) ? 2.4 : h === -12 ? -25 : h; }   // -12 is only what stands in where nobody has mapped the sea bed: next to charted deep water it would show as a pale square
     j.row = end;
     if (end >= W) { this.h.set(j.h); this.tex.needsUpdate = true; this.cx = j.cx; this.cz = j.cz; this.gen = j.gen; this.job = null; this.ready = true; this.stats.rebuilds++; }
   }
@@ -41,7 +42,7 @@ export class GeoOcean {
     if (!this.job && (!this.ready || stale || far)) { if (stale) this.genT = now + 1000; const keep = this.ready && !far; this.start(keep ? this.cx : wx, keep ? this.cz : wz); }
     if (this.job) this.step();
     this.src.uniforms.uTC.value.set(this.cx - o.x, this.cz - o.z);
-    this.water.u.uTC.value.copy(this.src.uniforms.uTC.value);
+    this.water.u.uTC.value.copy(this.src.uniforms.uTC.value); this.water.u.uOff.value.set(o.x, o.z);
     const env = g.a.env, f = g.focus(); this.water.rain = g.a.weather?.rain || 0; (this.water.focus ||= { x: 0, z: 0 }).x = f.x - o.x; this.water.focus.z = f.z - o.z; this.water.update(dt, cam, env.p, env);
   }
   dispose() { this.water.wake.dispose(); this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }

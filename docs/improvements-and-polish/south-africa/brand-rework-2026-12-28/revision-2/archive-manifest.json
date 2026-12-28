@@ -1,0 +1,22 @@
+{
+  "MZANZI-EVERYDAY-PANTRY-ART.zip": {
+    "bytes": 9593927,
+    "sha256": "3faaf1119d95026a6d138c4a13aa02f871f40193f76dca16b3e35b35d188da02"
+  },
+  "MZANZI-FINANCIAL-IDENTITIES.zip": {
+    "bytes": 2562949,
+    "sha256": "666e08c2e9a53f3e4849cf46a651aeba531449a6b1ba624521e2505bd37bd8fe"
+  },
+  "MZANZI-original-retail-fascias.zip": {
+    "bytes": 1258279,
+    "sha256": "842765f540a1c18eb56bb364a40ce328937690a789ead2494618da5c7f8dad5a"
+  },
+  "MZANZI-retail-wave2-fascias.zip": {
+    "bytes": 1018706,
+    "sha256": "b0c2a782c7651d5bcd33968104c47c142b71a1137d5ad287e2300559c6afca02"
+  },
+  "MZANZI-street-campaigns.zip": {
+    "bytes": 782619,
+    "sha256": "17baf3f0d585ea9e3946bb92ba33ef899f516e84f5288fab9bbda44895ed7eb4"
+  }
+}

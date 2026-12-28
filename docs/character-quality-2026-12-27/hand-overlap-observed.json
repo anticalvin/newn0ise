@@ -1,0 +1,773 @@
+{
+  "sources": {
+    "human": "9a25293986752392133f3fc04bd517c398fd5d85",
+    "hands": "27bdc4326c3fe87386c6d8af4d64d745f0734ba4",
+    "joints": "a21b1a125be9d54528434d48180b2091f7fd21f2",
+    "manifest": "a1471f65f12ee7aafa15523e3439a045523ee372",
+    "packed": "c68deb961132cb4aefaf6d63aa2cafee730cba4e"
+  },
+  "blobs": {
+    "t/macrodetails~african-female-old.bin": "ccd3128e4455f567cb705a382d612e3388612cda",
+    "t/macrodetails~african-female-young.bin": "10c4435ccb3b0d08ecd272a6b7ccd0c0412e775f",
+    "t/macrodetails~african-male-old.bin": "31b3a2c8e965be8046928cc35d06e1221095adbf",
+    "t/macrodetails~african-male-young.bin": "2326d98b7aadc153fcc8ea2425cc960355fb551f",
+    "t/macrodetails~asian-female-old.bin": "5304ac424c4c34dcbe6ba2bcc41bf40f7fb643bd",
+    "t/macrodetails~asian-female-young.bin": "72d9bba82e95044fef50d32f5aa550df576e8f4e",
+    "t/macrodetails~asian-male-old.bin": "be62cc91c43b41d58735e64371cd7a8cfeb91ae4",
+    "t/macrodetails~asian-male-young.bin": "aa187d653186d70f238d92ee8aa0f07581b1a59a",
+    "t/macrodetails~caucasian-female-old.bin": "026d13560af438dd19db499b7a1cbb0210fd652c",
+    "t/macrodetails~caucasian-female-young.bin": "c73132b5c9f517dfab686e5d2cc6dc78f046c008",
+    "t/macrodetails~caucasian-male-old.bin": "5b040172c0bf30443cab1def5e38d42d6f904870",
+    "t/macrodetails~caucasian-male-young.bin": "a4c09feea813b72251d1ffb9dd1a3a0ad41d620b",
+    "t/pelvis~bulge-incr.bin": "500203c1ff283f3c993ad7adf89e67d889ac0a3b"
+  },
+  "groups": {
+    "R2": 528,
+    "R3": 529,
+    "R4": 527,
+    "R5": 527,
+    "R1": 363,
+    "L2": 528,
+    "L3": 529,
+    "L4": 527,
+    "L5": 527,
+    "L1": 363
+  },
+  "rows": [
+    {
+      "id": "male-25",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L2-3": {
+            "n": 48,
+            "maxMm": 3.679,
+            "trianglesA": 19,
+            "trianglesB": 25
+          },
+          "L3-4": {
+            "n": 89,
+            "maxMm": 4.039,
+            "trianglesA": 43,
+            "trianglesB": 53
+          },
+          "R2-3": {
+            "n": 48,
+            "maxMm": 3.679,
+            "trianglesA": 19,
+            "trianglesB": 25
+          },
+          "R3-4": {
+            "n": 89,
+            "maxMm": 4.039,
+            "trianglesA": 43,
+            "trianglesB": 53
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 77,
+            "maxMm": 4.349,
+            "trianglesA": 35,
+            "trianglesB": 50
+          },
+          "R3-4": {
+            "n": 77,
+            "maxMm": 4.349,
+            "trianglesA": 35,
+            "trianglesB": 50
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L2-3": {
+            "n": 20,
+            "maxMm": 3.689,
+            "trianglesA": 10,
+            "trianglesB": 7
+          },
+          "L3-4": {
+            "n": 57,
+            "maxMm": 5.068,
+            "trianglesA": 27,
+            "trianglesB": 30
+          },
+          "R2-3": {
+            "n": 20,
+            "maxMm": 3.689,
+            "trianglesA": 10,
+            "trianglesB": 7
+          },
+          "R3-4": {
+            "n": 57,
+            "maxMm": 5.068,
+            "trianglesA": 27,
+            "trianglesB": 30
+          }
+        },
+        "fist-0.5": {
+          "L3-4": {
+            "n": 7,
+            "maxMm": 1.45,
+            "trianglesA": 2,
+            "trianglesB": 6
+          },
+          "R3-4": {
+            "n": 7,
+            "maxMm": 1.45,
+            "trianglesA": 2,
+            "trianglesB": 6
+          }
+        },
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 41,
+            "maxMm": 4.446,
+            "trianglesA": 15,
+            "trianglesB": 25
+          },
+          "R3-4": {
+            "n": 41,
+            "maxMm": 4.446,
+            "trianglesA": 15,
+            "trianglesB": 25
+          }
+        },
+        "point-0.5": {
+          "L3-4": {
+            "n": 5,
+            "maxMm": 2.121,
+            "trianglesA": 4,
+            "trianglesB": 2
+          },
+          "R3-4": {
+            "n": 5,
+            "maxMm": 2.121,
+            "trianglesA": 4,
+            "trianglesB": 2
+          }
+        },
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L2-3": {
+            "n": 48,
+            "maxMm": 3.679,
+            "trianglesA": 19,
+            "trianglesB": 25
+          },
+          "L3-4": {
+            "n": 89,
+            "maxMm": 4.039,
+            "trianglesA": 43,
+            "trianglesB": 53
+          },
+          "R2-3": {
+            "n": 48,
+            "maxMm": 3.679,
+            "trianglesA": 19,
+            "trianglesB": 25
+          },
+          "R3-4": {
+            "n": 89,
+            "maxMm": 4.039,
+            "trianglesA": 43,
+            "trianglesB": 53
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 77,
+            "maxMm": 4.35,
+            "trianglesA": 35,
+            "trianglesB": 50
+          }
+        }
+      }
+    },
+    {
+      "id": "male-45",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L2-3": {
+            "n": 37,
+            "maxMm": 3.63,
+            "trianglesA": 18,
+            "trianglesB": 18
+          },
+          "L3-4": {
+            "n": 81,
+            "maxMm": 3.895,
+            "trianglesA": 37,
+            "trianglesB": 49
+          },
+          "R2-3": {
+            "n": 37,
+            "maxMm": 3.63,
+            "trianglesA": 18,
+            "trianglesB": 18
+          },
+          "R3-4": {
+            "n": 81,
+            "maxMm": 3.895,
+            "trianglesA": 37,
+            "trianglesB": 49
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 72,
+            "maxMm": 4.45,
+            "trianglesA": 32,
+            "trianglesB": 46
+          },
+          "R3-4": {
+            "n": 72,
+            "maxMm": 4.45,
+            "trianglesA": 32,
+            "trianglesB": 46
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L3-4": {
+            "n": 45,
+            "maxMm": 4.315,
+            "trianglesA": 20,
+            "trianglesB": 27
+          },
+          "R3-4": {
+            "n": 45,
+            "maxMm": 4.315,
+            "trianglesA": 20,
+            "trianglesB": 27
+          }
+        },
+        "fist-0.5": {
+          "L3-4": {
+            "n": 3,
+            "maxMm": 1.398,
+            "trianglesA": 2,
+            "trianglesB": 2
+          },
+          "R3-4": {
+            "n": 3,
+            "maxMm": 1.398,
+            "trianglesA": 2,
+            "trianglesB": 2
+          }
+        },
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 30,
+            "maxMm": 4.089,
+            "trianglesA": 14,
+            "trianglesB": 19
+          },
+          "R3-4": {
+            "n": 30,
+            "maxMm": 4.089,
+            "trianglesA": 14,
+            "trianglesB": 19
+          }
+        },
+        "point-0.5": {},
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L2-3": {
+            "n": 37,
+            "maxMm": 3.63,
+            "trianglesA": 18,
+            "trianglesB": 18
+          },
+          "L3-4": {
+            "n": 81,
+            "maxMm": 3.895,
+            "trianglesA": 37,
+            "trianglesB": 49
+          },
+          "R2-3": {
+            "n": 37,
+            "maxMm": 3.63,
+            "trianglesA": 18,
+            "trianglesB": 18
+          },
+          "R3-4": {
+            "n": 81,
+            "maxMm": 3.895,
+            "trianglesA": 37,
+            "trianglesB": 49
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 72,
+            "maxMm": 4.45,
+            "trianglesA": 32,
+            "trianglesB": 46
+          }
+        }
+      }
+    },
+    {
+      "id": "male-65",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L2-3": {
+            "n": 11,
+            "maxMm": 2.743,
+            "trianglesA": 6,
+            "trianglesB": 5
+          },
+          "L3-4": {
+            "n": 77,
+            "maxMm": 3.744,
+            "trianglesA": 37,
+            "trianglesB": 44
+          },
+          "R2-3": {
+            "n": 11,
+            "maxMm": 2.743,
+            "trianglesA": 6,
+            "trianglesB": 5
+          },
+          "R3-4": {
+            "n": 77,
+            "maxMm": 3.744,
+            "trianglesA": 37,
+            "trianglesB": 44
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 62,
+            "maxMm": 6.526,
+            "trianglesA": 26,
+            "trianglesB": 38
+          },
+          "R3-4": {
+            "n": 62,
+            "maxMm": 6.526,
+            "trianglesA": 26,
+            "trianglesB": 38
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L3-4": {
+            "n": 38,
+            "maxMm": 3.007,
+            "trianglesA": 16,
+            "trianglesB": 21
+          },
+          "R3-4": {
+            "n": 38,
+            "maxMm": 3.007,
+            "trianglesA": 16,
+            "trianglesB": 21
+          }
+        },
+        "fist-0.5": {},
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 26,
+            "maxMm": 3.321,
+            "trianglesA": 11,
+            "trianglesB": 17
+          },
+          "R3-4": {
+            "n": 26,
+            "maxMm": 3.321,
+            "trianglesA": 11,
+            "trianglesB": 17
+          }
+        },
+        "point-0.5": {},
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L2-3": {
+            "n": 11,
+            "maxMm": 2.743,
+            "trianglesA": 6,
+            "trianglesB": 5
+          },
+          "L3-4": {
+            "n": 77,
+            "maxMm": 3.744,
+            "trianglesA": 37,
+            "trianglesB": 44
+          },
+          "R2-3": {
+            "n": 11,
+            "maxMm": 2.743,
+            "trianglesA": 6,
+            "trianglesB": 5
+          },
+          "R3-4": {
+            "n": 77,
+            "maxMm": 3.744,
+            "trianglesA": 37,
+            "trianglesB": 44
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 62,
+            "maxMm": 6.526,
+            "trianglesA": 26,
+            "trianglesB": 38
+          }
+        }
+      }
+    },
+    {
+      "id": "female-25",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L3-4": {
+            "n": 95,
+            "maxMm": 3.362,
+            "trianglesA": 41,
+            "trianglesB": 54
+          },
+          "R3-4": {
+            "n": 95,
+            "maxMm": 3.362,
+            "trianglesA": 41,
+            "trianglesB": 54
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 72,
+            "maxMm": 4.772,
+            "trianglesA": 32,
+            "trianglesB": 43
+          },
+          "R3-4": {
+            "n": 72,
+            "maxMm": 4.772,
+            "trianglesA": 32,
+            "trianglesB": 43
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L3-4": {
+            "n": 26,
+            "maxMm": 2.485,
+            "trianglesA": 14,
+            "trianglesB": 13
+          },
+          "R3-4": {
+            "n": 26,
+            "maxMm": 2.485,
+            "trianglesA": 14,
+            "trianglesB": 13
+          }
+        },
+        "fist-0.5": {},
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 23,
+            "maxMm": 2.076,
+            "trianglesA": 8,
+            "trianglesB": 17
+          },
+          "R3-4": {
+            "n": 23,
+            "maxMm": 2.076,
+            "trianglesA": 8,
+            "trianglesB": 17
+          }
+        },
+        "point-0.5": {},
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L3-4": {
+            "n": 95,
+            "maxMm": 3.362,
+            "trianglesA": 41,
+            "trianglesB": 54
+          },
+          "R3-4": {
+            "n": 95,
+            "maxMm": 3.362,
+            "trianglesA": 41,
+            "trianglesB": 54
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 72,
+            "maxMm": 4.772,
+            "trianglesA": 32,
+            "trianglesB": 43
+          }
+        }
+      }
+    },
+    {
+      "id": "female-45",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L3-4": {
+            "n": 91,
+            "maxMm": 3.304,
+            "trianglesA": 41,
+            "trianglesB": 50
+          },
+          "R3-4": {
+            "n": 91,
+            "maxMm": 3.304,
+            "trianglesA": 41,
+            "trianglesB": 50
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 65,
+            "maxMm": 5.322,
+            "trianglesA": 26,
+            "trianglesB": 38
+          },
+          "R3-4": {
+            "n": 65,
+            "maxMm": 5.322,
+            "trianglesA": 26,
+            "trianglesB": 38
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L3-4": {
+            "n": 22,
+            "maxMm": 1.713,
+            "trianglesA": 11,
+            "trianglesB": 14
+          },
+          "R3-4": {
+            "n": 22,
+            "maxMm": 1.713,
+            "trianglesA": 11,
+            "trianglesB": 14
+          }
+        },
+        "fist-0.5": {},
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 18,
+            "maxMm": 2.36,
+            "trianglesA": 7,
+            "trianglesB": 12
+          },
+          "R3-4": {
+            "n": 18,
+            "maxMm": 2.36,
+            "trianglesA": 7,
+            "trianglesB": 12
+          }
+        },
+        "point-0.5": {},
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L3-4": {
+            "n": 91,
+            "maxMm": 3.304,
+            "trianglesA": 41,
+            "trianglesB": 50
+          },
+          "R3-4": {
+            "n": 91,
+            "maxMm": 3.304,
+            "trianglesA": 41,
+            "trianglesB": 50
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 65,
+            "maxMm": 5.322,
+            "trianglesA": 26,
+            "trianglesB": 38
+          }
+        }
+      }
+    },
+    {
+      "id": "female-65",
+      "poses": {
+        "Bind": {},
+        "open": {},
+        "flat": {},
+        "relaxed": {},
+        "soft": {},
+        "grip": {},
+        "fist": {
+          "L3-4": {
+            "n": 84,
+            "maxMm": 3.38,
+            "trianglesA": 36,
+            "trianglesB": 46
+          },
+          "R3-4": {
+            "n": 84,
+            "maxMm": 3.38,
+            "trianglesA": 36,
+            "trianglesB": 46
+          }
+        },
+        "peace": {},
+        "point": {
+          "L3-4": {
+            "n": 53,
+            "maxMm": 5.057,
+            "trianglesA": 20,
+            "trianglesB": 33
+          },
+          "R3-4": {
+            "n": 53,
+            "maxMm": 5.057,
+            "trianglesA": 20,
+            "trianglesB": 33
+          }
+        },
+        "grace": {}
+      },
+      "spread": {
+        "fist-0.25": {
+          "L3-4": {
+            "n": 19,
+            "maxMm": 1.979,
+            "trianglesA": 7,
+            "trianglesB": 15
+          },
+          "R3-4": {
+            "n": 19,
+            "maxMm": 1.979,
+            "trianglesA": 7,
+            "trianglesB": 15
+          }
+        },
+        "fist-0.5": {},
+        "fist-0.75": {},
+        "fist-1": {},
+        "point-0.25": {
+          "L3-4": {
+            "n": 14,
+            "maxMm": 1.671,
+            "trianglesA": 5,
+            "trianglesB": 11
+          },
+          "R3-4": {
+            "n": 14,
+            "maxMm": 1.671,
+            "trianglesA": 5,
+            "trianglesB": 11
+          }
+        },
+        "point-0.5": {},
+        "point-0.75": {},
+        "point-1": {}
+      },
+      "full": {
+        "Normal": {},
+        "Hero": {
+          "L3-4": {
+            "n": 84,
+            "maxMm": 3.38,
+            "trianglesA": 36,
+            "trianglesB": 46
+          },
+          "R3-4": {
+            "n": 84,
+            "maxMm": 3.38,
+            "trianglesA": 36,
+            "trianglesB": 46
+          }
+        },
+        "Point": {
+          "R3-4": {
+            "n": 53,
+            "maxMm": 5.057,
+            "trianglesA": 20,
+            "trianglesB": 33
+          }
+        }
+      }
+    }
+  ]
+}

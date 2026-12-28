@@ -1,0 +1,8 @@
+# Original decorative building directory plaque. No external font or textures.
+body = rbox(.38,.29,.025,.013,segs=12) | mat("dark enamel","#2d4245",roughness=.46,metallic=.12,coat=.35)
+header = text3d("BAY",.039,.0015,weight=.13,style="block",quality=4) | move(0,.108,.01325) | mat("warm lettering","#e1d6b9",roughness=.54)
+numerals = text3d("28",.125,.0015,weight=.13,style="block",quality=4) | move(0,.002,.01325) | mat("aqua enamel","#94c9bf",roughness=.36)
+footer = text3d("OPEN",.028,.0015,weight=.13,style="block",quality=4) | move(0,-.11,.01325) | mat("warm lettering")
+fixed_to("header","body")
+fixed_to("numerals","body")
+fixed_to("footer","body")

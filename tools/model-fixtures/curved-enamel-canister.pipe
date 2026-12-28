@@ -1,0 +1,30 @@
+# Original static enamel street-cafe canister: actual raised multi-color art
+# continuously wraps more than half of the cylindrical support, not a decal.
+units("mm")
+enamel = material("deep lagoon enamel","#254f57",metallic=.12,roughness=.31,coat=.38,coat_rough=.2)
+cream = material("bone enamel","#efe3c9",metallic=.05,roughness=.42,coat=.12)
+ochre = material("sand ochre enamel","#d6a34e",metallic=.09,roughness=.4)
+red = material("oxide red enamel","#a74332",metallic=.1,roughness=.46)
+steel = material("rolled satin brass","#b48c54",metallic=.86,roughness=.34,pattern="brushed",scale=8,bump=.015)
+lid = material("dark cap enamel","#203137",roughness=.37,metallic=.18,coat=.3)
+body = cyl(82,185,segs=256)|mat(enamel)
+base_ring = torus(80,2.5,segs=256,tsegs=16)|move(0,-91.5,0)|mat(steel)
+cap = cyl(84,12,segs=256)|move(0,96,0)|mat(lid)
+cap_roll = torus(82.5,1.65,segs=256,tsegs=16)|move(0,101.8,0)|mat(steel)
+upper_trim = torus(81.7,.65,segs=256,tsegs=12)|move(0,70,0)|mat(steel)
+lower_trim = torus(81.7,.65,segs=256,tsegs=12)|move(0,-70,0)|mat(steel)
+fn route_point(i)=[82*sin(-110+1.1*i),0,82*cos(-110+1.1*i)]
+_route=map(range(201),route_point)
+_normal=[sin(-110),0,cos(-110)]
+brand=text3d("BAY & BASIN",22,0.95,weight=.13,style="round",quality=3)|curve_art(_route,offset=40,lift=-.03,normal=_normal,detail=2.2)|mat(cream)
+line=text3d("CAPE COAST ROAST",15,.65,weight=.13,style="block",quality=3)|curve_art(_route,offset=13,lift=-.03,normal=_normal,detail=2.0)|mat(ochre)
+# Three separate filled SVG path layers share a canvas; none overlap.
+# The two outside filled bands wrap past ±90 degrees and keep their colors.
+badge = svg_panel([0,0,340,28], [
+ ["M2 4 H116 V10 H2 Z M224 4 H338 V10 H224 Z M2 18 H116 V24 H2 Z M224 18 H338 V24 H224 Z",ochre],
+ ["M119 4 L139 4 L149 14 L139 24 L119 24 L129 14 Z M191 4 L211 4 L221 14 L211 24 L191 24 L201 14 Z",red],
+ ["M150 14 L170 1 L190 14 L170 27 Z M161 14 L170 8 L179 14 L170 20 Z",cream]
+ ],298,.8)|curve_art(_route,offset=-15,lift=-.03,normal=_normal,detail=2.2,sampling="slices")
+edition=text3d("28",26,.9,weight=.105,style="block",quality=3)|curve_art(_route,offset=-45,lift=-.03,normal=_normal,detail=1.4)|mat(cream)
+fixed_to(["brand","line","badge","edition","base_ring","upper_trim","lower_trim","cap"],"body",tol=.2)
+fixed_to("cap_roll","cap",tol=.3)

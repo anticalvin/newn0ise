@@ -1,0 +1,8 @@
+# Original modeling-workbench study: a stamped lacquered inspection panel and
+# cloth prop, with real sculpted edges and a physically settled woven drape.
+# Dimensions are real scene metres.
+_panel = box(.8,.7,.016)
+panel = _panel | sculpt_stroke([[-.29,.06,.008],[-.1,.075,.008],[.1,.055,.008],[.29,.06,.008]], .036,-.0038,profile="crease",facing=[0,0,1]) | sculpt_stroke([[-.22,-.18,.008],[-.09,-.2,.008],[.15,-.19,.008],[.25,-.16,.008]],.04,.006,facing=[0,0,1]) | sculpt_stroke([[.27,.23,.008]],.035,-.004,facing=[0,0,1]) | mat("panelfinish","#316967",metallic=0.65,roughness=.29,coat=.85) | move(-.65,.35,0)
+support = sphere(.30,segs=48) | mat("black marble") | move(.72,.30,0)
+drape = drape_sheet(1.5,1.4,.86,nx=48,nz=48,steps=220,margin=.008,spheres=[[0,.3,0,.3]]) | subdivide(1) | solidify(.002) | mat("spice cloth","#b5694f",look="linen") | move(.72,0,0)
+layered("support","drape")

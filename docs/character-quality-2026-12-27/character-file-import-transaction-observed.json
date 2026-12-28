@@ -1,0 +1,143 @@
+{
+  "schema": "character-file-import-transaction-rd/v1",
+  "fixture": {
+    "oldSeed": 111,
+    "incomingSeed": 222,
+    "adultAgeYears": [
+      25,
+      45
+    ],
+    "nativeVersion": 3,
+    "rawFile": "character.n0human.json",
+    "baseAssetHash": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
+    "bones": 163
+  },
+  "outcome": {
+    "rawSaveOpen": {
+      "stateSeed": 111,
+      "head": "none",
+      "primarySeed": 111,
+      "primaryHead": "none",
+      "startupSeed": 111,
+      "pending": false,
+      "backup": false,
+      "apply": 0,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: Not an n0ise character file."
+    },
+    "nativeSuccess": {
+      "stateSeed": 222,
+      "head": "none",
+      "primarySeed": 222,
+      "primaryHead": "none",
+      "startupSeed": 222,
+      "pending": false,
+      "backup": false,
+      "apply": 1,
+      "outfit": 1,
+      "pose": 1,
+      "expr": 1,
+      "toast": "Loaded character.n0character.json"
+    },
+    "damagedBeforePagehide": {
+      "stateSeed": 222,
+      "head": "null",
+      "primarySeed": 111,
+      "primaryHead": "none",
+      "startupSeed": 111,
+      "pending": false,
+      "backup": false,
+      "apply": 0,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: Cannot read properties of null (reading 'style')"
+    },
+    "damagedAfterPagehide": {
+      "stateSeed": 222,
+      "head": "null",
+      "primarySeed": 222,
+      "primaryHead": "null",
+      "startupSeed": 222,
+      "pending": false,
+      "backup": false,
+      "apply": 0,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: Cannot read properties of null (reading 'style')"
+    },
+    "validRefitRejectedBeforePagehide": {
+      "stateSeed": 222,
+      "head": "none",
+      "primarySeed": 111,
+      "primaryHead": "none",
+      "startupSeed": 111,
+      "pending": false,
+      "backup": false,
+      "apply": 1,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: fixture refit failure"
+    },
+    "validRefitRejectedAfterPagehide": {
+      "stateSeed": 222,
+      "head": "none",
+      "primarySeed": 222,
+      "primaryHead": "none",
+      "startupSeed": 222,
+      "pending": false,
+      "backup": false,
+      "apply": 1,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: fixture refit failure"
+    },
+    "validMidRefitBeforePagehide": {
+      "stateSeed": 222,
+      "head": "none",
+      "primarySeed": 111,
+      "primaryHead": "none",
+      "startupSeed": 111,
+      "pending": false,
+      "backup": false,
+      "apply": 1,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": null
+    },
+    "validMidRefitAfterPagehide": {
+      "stateSeed": 222,
+      "head": "none",
+      "primarySeed": 222,
+      "primaryHead": "none",
+      "startupSeed": 222,
+      "pending": false,
+      "backup": false,
+      "apply": 1,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": null
+    },
+    "wrongVersion": {
+      "stateSeed": 111,
+      "head": "none",
+      "primarySeed": 111,
+      "primaryHead": "none",
+      "startupSeed": 111,
+      "pending": false,
+      "backup": false,
+      "apply": 0,
+      "outfit": 0,
+      "pose": 0,
+      "expr": 0,
+      "toast": "Could not load that file: Unsupported character version 99."
+    }
+  }
+}

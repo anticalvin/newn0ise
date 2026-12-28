@@ -1,0 +1,10 @@
+# Homeware decorative steel panel study. Same shape, color, roughness and
+# finish grain; only opt-in directional highlight strength/orientation differ.
+# The curved upper caps demonstrate reflection elongation in actual geometry.
+base = material("satin base","#b3b7bb",look="brushed steel",roughness=.28,scale=.24,bump=.000025,grain="y")
+horizontal = material("satin across","#b3b7bb",look="brushed steel",roughness=.28,scale=.24,bump=.000025,grain="y",anisotropy=.84,anisotropy_angle=0)
+vertical = material("satin upright","#b3b7bb",look="brushed steel",roughness=.28,scale=.24,bump=.000025,grain="y",anisotropy=.84,anisotropy_angle=90)
+# Homeware cabinet pull escutcheons, purely decorative solid panels.
+isotropic = superquad(.42,.64,.10,round_v=.6,round_h=.8,segs=90) | mat(base) | move(-.51,.35,0)
+across = superquad(.42,.64,.10,round_v=.6,round_h=.8,segs=90) | mat(horizontal) | move(0,.35,0)
+upright = superquad(.42,.64,.10,round_v=.6,round_h=.8,segs=90) | mat(vertical) | move(.51,.35,0)

@@ -1,0 +1,161 @@
+date,entry,category,resource,primary_source,other_sources,digest_file,state
+2026-12-11,1,Core / engine,ozz-animation,https://github.com/guillaumeblanc/ozz-animation,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,2,Core / engine,Yuka,https://github.com/Mugen87/yuka,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,3,Core / engine,PMTiles,https://github.com/protomaps/PMTiles,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,4,Core / engine,meshoptimizer,https://github.com/zeux/meshoptimizer,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,5,Core / engine,Perfetto,https://perfetto.dev/docs/getting-started/other-formats,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,6,Studio / design,Graphite,https://github.com/GraphiteEditor/Graphite,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,7,Studio / design,tldraw,https://github.com/tldraw/tldraw,https://tldraw.dev/community/license,2026-12-11.md,historical candidate — verify current source
+2026-12-11,8,Studio / design,Rive,https://rive.app/docs/runtimes/state-machines,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,9,Studio / design,OpenColorIO,https://github.com/AcademySoftwareFoundation/OpenColorIO,,2026-12-11.md,historical candidate — verify current source
+2026-12-11,10,Studio / design,Theatre.js,https://www.theatrejs.com/docs/latest/manual/sequences,,2026-12-11.md,historical candidate — verify current source
+2026-12-12,1,Core / engine,Recast TileCache,https://github.com/isaac-mason/recast-navigation-js,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,2,Core / engine,OGC 3D Tiles,https://github.com/CesiumGS/3d-tiles/blob/main/specification/Specification.adoc,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,3,Core / engine,KTX2 / Basis Universal,https://github.com/mrdoob/three.js/blob/dev/docs/pages/KTX2Loader.html,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,4,Core / engine,inkjs,https://github.com/y-lohse/inkjs,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,5,Core / engine,Steam Audio’s occlusion model,https://valvesoftware.github.io/steam-audio/doc/capi/guide.html#occlusion-and-transmission,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,6,Studio / design,Paper.js path operations,https://paperjs.org/reference/path/,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,7,Studio / design,fontkit,https://github.com/foliojs/fontkit,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,8,Studio / design,MaterialX,https://materialx.org/Specification.html,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,9,Studio / design,Design Tokens format,https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/,,2026-12-12.md,historical candidate — verify current source
+2026-12-12,10,Studio / design,WebCodecs,https://www.w3.org/TR/webcodecs/,,2026-12-12.md,historical candidate — verify current source
+2026-12-13,1,Core / engine,Box2D’s determinism write-up,https://box2d.org/posts/2024/08/determinism/,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,2,Core / engine,Engine Simulator,https://github.com/ange-yaghi/engine-sim,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,3,Core / engine,glTF GPU instancing,https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing/README.md,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,4,Core / engine,OpenSfM,https://opensfm.org/docs/using.html,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,5,Core / engine,VRM SpringBone,https://vrm.dev/en/api/springbone/vrm1/,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,6,Studio / design,Little CMS,https://github.com/mm2/Little-CMS,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,7,Studio / design,OpenTimelineIO,https://github.com/AcademySoftwareFoundation/OpenTimelineIO,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,8,Studio / design,libavoid,https://www.adaptagrams.org/documentation/libavoid.html,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,9,Studio / design,OpenUSD Variant Sets,https://openusd.org/release/tut_authoring_variants.html,,2026-12-13.md,historical candidate — verify current source
+2026-12-13,10,Studio / design,Automerge,https://github.com/automerge/automerge,,2026-12-13.md,historical candidate — verify current source
+2026-12-14,1,Core / engine,opening_hours.js,https://github.com/opening-hours/opening_hours.js,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,2,Core / engine,TrenchBroom,https://github.com/TrenchBroom/TrenchBroom,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,3,Core / engine,FMOD’s event authoring guide,https://www.fmod.com/docs/2.03/studio/authoring-events.html,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,4,Core / engine,Spector.js,https://github.com/BabylonJS/Spector.js,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,5,Core / engine,Mesh2Motion,https://github.com/Mesh2Motion/mesh2motion-app,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,6,Studio / design,OpenRaster,https://wiki.freedesktop.org/Specifications/OpenRaster/Draft/LayersStack/,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,7,Studio / design,Paged.js,https://github.com/pagedjs/pagedjs,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,8,Studio / design,OpenSubdiv,https://github.com/PixarAnimationStudios/OpenSubdiv,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,9,Studio / design,Open Brush,https://github.com/icosa-foundation/open-brush,,2026-12-14.md,historical candidate — verify current source
+2026-12-14,10,Studio / design,GEGL,https://gegl.org/,,2026-12-14.md,historical candidate — verify current source
+2026-12-15,1,Core / engine,Khronos glTF Validator,https://github.com/KhronosGroup/glTF-Validator,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,2,Core / engine,GeographicLib,https://geographiclib.sourceforge.io/,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,3,Core / engine,ASAM OpenDRIVE,https://www.asam.net/standards/detail/opendrive/,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,4,Core / engine,Tiled Object Templates,https://doc.mapeditor.org/en/stable/manual/using-templates/,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,5,Core / engine,glTF Animation Pointer,https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_animation_pointer/README.md,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,6,Studio / design,JSCAD’s parameter controls,https://github.com/jscad/OpenJSCAD.org/blob/master/jsdoc/tutorials/03_usingParameters.md,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,7,Studio / design,Manifold,https://github.com/elalish/manifold,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,8,Studio / design,Color.js gamut mapping,https://colorjs.io/docs/gamut-mapping.html,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,9,Studio / design,Pointer Events coalesced samples,https://www.w3.org/TR/pointerevents3/#coalesced-events,,2026-12-15.md,historical candidate — verify current source
+2026-12-15,10,Studio / design,PNG physical dimensions,https://www.w3.org/TR/png-3/#11pHYs,,2026-12-15.md,historical candidate — verify current source
+2026-12-16,1,Core / engine,Wave Function Collapse,https://github.com/mxgmn/WaveFunctionCollapse,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,2,Core / engine,Unreal Smart Objects,https://dev.epicgames.com/documentation/unreal-engine/smart-objects-in-unreal-engine---overview?lang=en-US&amp%3Butm_source=chatgpt.com,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,3,Core / engine,Godot’s root-motion workflow,https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html#root-motion,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,4,Core / engine,Unity’s Addressables build layout,https://docs.unity3d.com/kr/Packages/com.unity.addressables%401.21/api/UnityEditor.AddressableAssets.Build.Layout.BuildLayout.html,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,5,Core / engine,Gamepad haptics,https://www.w3.org/TR/gamepad/#gamepadhapticactuator-interface,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,6,Studio / design,xatlas,https://github.com/jpcy/xatlas,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,7,Studio / design,Krita’s Multibrush,https://docs.krita.org/en/reference_manual/tools/multibrush.html,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,8,Studio / design,Penpot Inspect,https://help.penpot.app/user-guide/dev-tools/,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,9,Studio / design,Inkscape Live Path Effects,https://wiki.inkscape.org/wiki/LivePathEffects,,2026-12-16.md,historical candidate — verify current source
+2026-12-16,10,Studio / design,SVG Filter Effects,https://www.w3.org/TR/filter-effects-1/#feDisplacementMapElement,,2026-12-16.md,historical candidate — verify current source
+2026-12-17,1,Core / engine,Flatbush,https://github.com/mourner/flatbush,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,2,Core / engine,Godot’s interactive music transitions,https://docs.godotengine.org/en/4.5/classes/class_audiostreaminteractive.html,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,3,Core / engine,EnTT’s continuous loader,https://skypjack.github.io/entt/md_docs_2md_2entity.html,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,4,Core / engine,Rhubarb Lip Sync,https://github.com/DanielSWolf/rhubarb-lip-sync,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,5,Core / engine,Jolt’s physics sample suite,https://github.com/jrouwe/JoltPhysics/blob/master/Docs/Samples.md,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,6,Studio / design,HarfBuzzJS,https://github.com/harfbuzz/harfbuzzjs,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,7,Studio / design,Mediabunny,https://github.com/Vanilagy/mediabunny,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,8,Studio / design,Maker.js,https://maker.js.org/docs/exporting/,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,9,Studio / design,Tweakpane’s state export,https://tweakpane.github.io/docs/misc/,,2026-12-17.md,historical candidate — verify current source
+2026-12-17,10,Studio / design,msdfgen,https://github.com/Chlumsky/msdfgen,,2026-12-17.md,historical candidate — verify current source
+2026-12-18,1,Core / engine,Cinemachine Deoccluder,https://github.com/Unity-Technologies/com.unity.cinemachine/blob/main/com.unity.cinemachine/Documentation~/CinemachineDeoccluder.md,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,2,Core / engine,Unreal Significance Manager,https://dev.epicgames.com/documentation/en-us/unreal-engine/significance-manager-in-unreal-engine,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,3,Core / engine,Godot AudioStreamRandomizer,https://docs.godotengine.org/en/stable/classes/class_audiostreamrandomizer.html,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,4,Core / engine,O3DE Motion Matching,https://github.com/o3de/o3de/blob/development/Gems/MotionMatching/README.md,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,5,Core / engine,Unity lighting scenarios,https://docs.unity.com/en-us/engine/6000.5/manual/lighting-overview/lighting/probevolumes/probe-volumes-change-lighting-at-runtime/bakedifferentlightingsetups,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,6,Studio / design,Cavalry Duplicator,https://cavalry.studio/docs/nodes/shapes/duplicator/,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,7,Studio / design,Skia PathOps,https://api.skia.org/SkPathOps_8h.html,https://skia.org/docs/user/modules/canvaskit/,2026-12-18.md,historical candidate — verify current source
+2026-12-18,8,Studio / design,Yoga,https://github.com/react/yoga,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,9,Studio / design,Rough.js,https://github.com/rough-stuff/rough,,2026-12-18.md,historical candidate — verify current source
+2026-12-18,10,Studio / design,pica,https://github.com/nodeca/pica,,2026-12-18.md,historical candidate — verify current source
+2026-12-21,1,Core / engine,Mistreevous,https://github.com/nikkorn/mistreevous,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,2,Core / engine,Miniplex,https://github.com/hmans/miniplex,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,3,Core / engine,SunCalc,https://github.com/mourner/suncalc,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,4,Core / engine,Howler sound sprites,https://github.com/goldfire/howler.js#documentation,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,5,Core / engine,three-mesh-bvh,https://github.com/gkjohnson/three-mesh-bvh,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,6,Studio / design,Pretext,https://github.com/chenglou/pretext,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,7,Studio / design,Bezier.js,https://github.com/Pomax/bezierjs,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,8,Studio / design,PDFKit,https://pdfkit.org/docs/vector.html,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,9,Studio / design,FontTools,https://fonttools.readthedocs.io/en/latest/subset/,,2026-12-21.md,historical candidate — verify current source
+2026-12-21,10,Studio / design,svgdom,https://github.com/svgdotjs/svgdom,,2026-12-21.md,historical candidate — verify current source
+2026-12-22,1,Core / engine,Godot HLOD,https://docs.godotengine.org/en/stable/tutorials/3d/visibility_ranges.html,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,2,Core / engine,Godot BlendSpace2D,https://docs.godotengine.org/en/stable/tutorials/animation/animation_tree.html,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,3,Core / engine,Cinemachine Impulse,https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineImpulse.html,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,4,Core / engine,Valhalla Meili,https://valhalla.github.io/valhalla/meili/,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,5,Core / engine,W3C Gamepad layout,https://www.w3.org/TR/gamepad/,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,6,Studio / design,VTracer,https://github.com/visioncortex/vtracer,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,7,Studio / design,OpenPBR Surface,https://github.com/AcademySoftwareFoundation/OpenPBR,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,8,Studio / design,OpenEXR,https://openexr.com/en/latest/TechnicalIntroduction.html,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,9,Studio / design,Blender Repeat Zone,https://docs.blender.org/manual/en/5.0/modeling/geometry_nodes/utilities/repeat_zone.html,,2026-12-22.md,historical candidate — verify current source
+2026-12-22,10,Studio / design,OpenType Font Variations,https://learn.microsoft.com/en-us/typography/opentype/spec/fvar,,2026-12-22.md,historical candidate — verify current source
+2026-12-23,1,Core / engine,JSTS,https://github.com/bjornharrtell/jsts,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,2,Core / engine,RVO2 / ORCA,https://github.com/snape/RVO2,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,3,Core / engine,CityJSON,https://www.cityjson.org/specs/,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,4,Core / engine,OpenTripPlanner,https://docs.opentripplanner.org/en/latest/,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,5,Core / engine,Godot decal system,https://docs.godotengine.org/en/stable/tutorials/3d/using_decals.html,https://threejs.org/docs/pages/DecalGeometry.html,2026-12-23.md,historical candidate — verify current source
+2026-12-23,6,Studio / design,Flubber,https://github.com/veltman/flubber,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,7,Studio / design,OpenType COLR v1,https://learn.microsoft.com/en-us/typography/opentype/spec/colr,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,8,Studio / design,Krita wrap-around mode,https://docs.krita.org/en/reference_manual/main_menu/view_menu.html,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,9,Studio / design,glTF material anisotropy,https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_anisotropy/README.md,,2026-12-23.md,historical candidate — verify current source
+2026-12-23,10,Studio / design,Intel Open Image Denoise,https://www.openimagedenoise.org/documentation.html,,2026-12-23.md,historical candidate — verify current source
+2026-12-24,1,Core / engine,Runtime Data Layers,https://dev.epicgames.com/documentation/unreal-engine/world-partition-data-layers-in-unreal-engine,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,2,Core / engine,GPU geometry clipmaps,https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-2-terrain-rendering-using-gpu-based-geometry,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,3,Core / engine,Poisson disk sampling,https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,4,Core / engine,Octahedral impostors,https://github.com/agargaro/octahedral-impostor,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,5,Core / engine,WebGL2 occlusion queries,https://registry.khronos.org/webgl/specs/latest/2.0/,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,6,Studio / design,CSS Motion Path,https://www.w3.org/TR/motion-1/,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,7,Studio / design,resvg,https://github.com/linebender/resvg,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,8,Studio / design,OpenFX parameters,https://openfx.readthedocs.io/en/latest/Reference/ofxParameter.html,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,9,Studio / design,MeshTransmissionMaterial,https://github.com/pmndrs/drei-vanilla#meshtransmissionmaterial,,2026-12-24.md,historical candidate — verify current source
+2026-12-24,10,Studio / design,MikkTSpace,https://github.com/mmikk/MikkTSpace,,2026-12-24.md,historical candidate — verify current source
+2026-12-25,1,Core / engine,Epic Motion Warping,https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-warping-in-unreal-engine,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,2,Core / engine,Intersection reservations,https://www.cs.utexas.edu/~pstone/Papers/bib2html/b2hd-JAIR08-dresner.html,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,3,Core / engine,Polylabel,https://github.com/mapbox/polylabel,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,4,Core / engine,Tiled terrain sets,https://doc.mapeditor.org/en/stable/manual/terrain/,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,5,Core / engine,Unreal Mass Gameplay,https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-mass-gameplay-in-unreal-engine,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,6,Studio / design,MaxRects Packer,https://github.com/soimy/maxrects-packer,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,7,Studio / design,Lottie specification,https://lottie.github.io/lottie-spec/dev/specs/format/,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,8,Studio / design,Material Maker,https://github.com/RodZill4/material-maker,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,9,Studio / design,Wuffs,https://github.com/google/wuffs,,2026-12-25.md,historical candidate — verify current source
+2026-12-25,10,Studio / design,Polygonjs,https://github.com/polygonjs/polygonjs,,2026-12-25.md,historical candidate — verify current source
+2026-12-26,1,Core / engine,Curvature,https://github.com/apoch/curvature,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,2,Core / engine,Virtual Textures,https://github.com/shlomnissan/virtual-textures,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,3,Core / engine,Houdini's city-building PDG,https://www.sidefx.com/tutorials/foundations-build-a-city-with-pdg/,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,4,Core / engine,Cesium mesh feature IDs,https://github.com/CesiumGS/3d-tiles-samples/tree/main/glTF,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,5,Core / engine,GPU Gems procedural tree wind,https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-6-gpu-generated-procedural-wind-animations-trees,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,6,Studio / design,Web custom clipboard formats,https://developer.chrome.com/blog/web-custom-formats-for-the-async-clipboard-api,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,7,Studio / design,fontmake,https://github.com/googlefonts/fontmake,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,8,Studio / design,libvips,https://github.com/libvips/libvips/blob/master/doc/how-it-works.md,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,9,Studio / design,C2PA Rust SDK,https://github.com/contentauth/c2pa-rs,,2026-12-26.md,historical candidate — verify current source
+2026-12-26,10,Studio / design,LibRaw,https://github.com/LibRaw/LibRaw,,2026-12-26.md,historical candidate — verify current source
+2026-12-27,1,Core / engine,Snapshot interpolation,https://gafferongames.com/post/snapshot_interpolation/,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,2,Core / engine,D* Lite,https://idm-lab.org/bib/abstracts/Koen06e.html,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,3,Core / engine,Godot SkeletonModifier3D,https://docs.godotengine.org/en/stable/classes/class_skeletonmodifier3d.html,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,4,Core / engine,GPU Gems: Texture Bombing,https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-20-texture-bombing,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,5,Core / engine,MapLibre Tile specification,https://github.com/maplibre/maplibre-tile-spec,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,6,Studio / design,d3-contour,https://github.com/d3/d3-contour,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,7,Studio / design,KHR_materials_variants,https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_variants/README.md,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,8,Studio / design,OpenCV.js sparse optical flow,https://docs.opencv.org/4.7.0/db/d7f/tutorial_js_lucas_kanade.html,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,9,Studio / design,Web Animations effect composition,https://www.w3.org/TR/web-animations-1/,,2026-12-27.md,historical candidate — verify current source
+2026-12-27,10,Studio / design,Font Bakery,https://github.com/fonttools/fontbakery,,2026-12-27.md,historical candidate — verify current source
+2026-12-28,1,Core / engine,Godot UndoRedo,https://docs.godotengine.org/en/4.5/classes/class_undoredo.html,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,2,Core / engine,Unity Animation Events,https://docs.unity.com/en-us/engine/6000.0/manual/animation-section/animation-mecanim/animation-clips/animation-events-on-imported-clips,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,3,Core / engine,OpenUSD PointInstancer,https://openusd.org/25.11/api/class_usd_geom_point_instancer.html,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,4,Core / engine,Unreal Visual Logger,https://dev.epicgames.com/documentation/en-us/unreal-engine/visual-logger-in-unreal-engine,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,5,Core / engine,Rapier snapshot/restore,https://rapier.rs/docs/user_guides/javascript/serialization/,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,6,Studio / design,Inkscape gradient meshes,https://wiki.inkscape.org/wiki/Mesh_Gradients,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,7,Studio / design,Cryptomatte,https://github.com/Psyop/Cryptomatte,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,8,Studio / design,CSS easing points,https://www.w3.org/TR/css-easing-2/,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,9,Studio / design,SVG vector effects,https://www.w3.org/TR/SVG2/coords.html#VectorEffects,,2026-12-28.md,historical candidate — verify current source
+2026-12-28,10,Studio / design,W3C contrast proof,https://www.w3.org/WAI/WCAG22/Techniques/general/G18,,2026-12-28.md,historical candidate — verify current source

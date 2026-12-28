@@ -40,5 +40,7 @@ export function nextTurn(r, i) {
   for (let k = Math.max(1, i + 1); k < P.length - 1; k++) { const nm = clean(r.names[k + 1]); let d = brg(P[k], P[k + 1]) - brg(P[Math.max(0, k - 1)], P[k]); d = Math.atan2(Math.sin(d), Math.cos(d)); const bend = Math.abs(d) > 0.6; if (nm && nm !== cur && (bend || cur)) return { d: r.at[k] - r.at[i], turn: bend ? d > 0 ? 'Right' : 'Left' : 'Straight on', name: nm }; if (nm) cur = nm; }
   return { d: r.at.at(-1) - r.at[i], turn: 'Arrive', name: '' };
 }
+/* The selected place is not necessarily the final mapped road vertex. Never invent a connecting route. */
+export function roadEnd(r,p) { const end=r?.points?.at(-1); if(!end)return null; const [lon,lat]=end; return {lon,lat,offset:Math.hypot((lon-p.lon)*Math.cos(p.lat*Math.PI/180)*111320,(lat-p.lat)*110570)}; }
 export const far = m => m < 950 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : m < 9500 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 1000) + ' km';
 export const clock = s => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : Math.floor(s / 3600) + ' h ' + String(Math.round(s % 3600 / 60)).padStart(2, '0');

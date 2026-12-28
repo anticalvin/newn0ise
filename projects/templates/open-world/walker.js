@@ -73,12 +73,13 @@ export class Walker {
       const px = r.x - nx, pz = r.z - nz, n = Math.hypot(px, pz); if (n > 1e-5) { const ax = px / n, az = pz / n, into = -(this.vx * ax + this.vz * az); if (into > 0) { this.vx += ax * into; this.vz += az * into; this.speed = Math.hypot(this.vx, this.vz); if (!this.touch && into > 1.5) this.bump = { x: -ax, z: -az, force: into }; if (into > .05) this.touch = .3; } }
     }
     nx = r.x; nz = r.z;
-    const g0 = w.groundAt(this.x, this.z, this.y), g1 = w.groundAt(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
+    const support = (x,z,y) => w.walkGroundAt ? w.walkGroundAt(x,z,y) : w.groundAt(x,z,y);
+    const g0 = support(this.x, this.z, this.y), g1 = support(nx, nz, this.y), run1 = Math.hypot(nx - this.x, nz - this.z);
     if ((!w.ocean && g1 < -1.1) || (this.onGround && run1 > 1e-4 && (g1 - g0) / run1 > 1.1 && g1 - g0 > 0.5)) { this.vx = this.vz = 0; this.speed = 0; }   // deep sea or a cliff: stop
     else if (this.cliffs && w.near && this.onGround && this.speed > 0.3 && this.probe(g0, w)) { /* outdoors only: the side of a staircase is no ledge. A mantle began, or the rock is too steep to walk */ if (!this.m) { this.vx *= 0.2; this.vz *= 0.2; this.speed = 0; } }
     else { this.x = nx; this.z = nz; }
     this.grade += ((run1 > 1e-3 ? clamp((g1 - g0) / run1, -1, 1) : 0) - this.grade) * (1 - Math.exp(-4 * dt));
-    const floor = w.groundAt(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
+    const floor = support(this.x, this.z, this.y), ground = w.topAt ? Math.max(floor, w.topAt(this.x, this.z, this.y)) : floor;
     const fresh = (w.freshAt || w.waterAt)?.call(w, this.x, this.z) ?? null, sea = fresh !== null ? fresh : w.ocean && ground < 0 ? w.ocean.heightAt(this.x,this.z) : -Infinity, bed = fresh !== null ? ground - fresh : ground;
     const pool = w.waterAt ? .45 : 0;   /* a roof pool is waist deep: you swim in it as soon as you push off */
     this.swimming = bed < (this.swimming ? -.75 : -1.05) + pool && this.y < sea+.12;

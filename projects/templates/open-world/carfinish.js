@@ -39,12 +39,12 @@ export function finishCar(m, kind = 'fleet', lamps = false) {
         float fr=paint*(.085+.915*pow(1.-nv,5.))*(1.-.7*low)*(1.+.35*uCarWet)+pane*(.1+.9*pow(1.-nv,5.))+bright*.22; fr=min(fr,.96);
         vec3 seen=carStreet(cr,clamp(length(fwidth(cr))*2.+smoothstep(.45,.9,cn.y)*.95,0.,1.)); float sd=max(dot(cr,uCarSun),0.); seen+=uCarSunC*mtnSun*(pow(sd,900.)*7.+pow(sd,60.)*.28)*(paint+pane)*(1.-low);
         outgoingLight=outgoingLight*(1.-fr)+seen*fr;
-        ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(5.,4.4,3.4)+red*vec3(2.2,.09,.05));' : ''}
+        ${fleet && lamps ? 'float hot=(1.-paint)*step(.8,vCarC.r)*step(.8,vCarC.g)*step(.45,vCarC.b), red=(1.-paint)*step(.35,vCarC.r)*step(vCarC.g,.05); outgoingLight+=uCarNight*(hot*vec3(1.4,1.18,.92)+red*vec3(.75,.035,.02));' : ''}
         ${kind === 'glass' ? 'diffuseColor.a=max(diffuseColor.a,fr);' : ''}
       }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => (key ? key() : '') + 'car-3-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => (key ? key() : '') + 'car-4-' + kind + lamps + (before ? before.toString().length : 0); m.needsUpdate = true; return m;
 }
 /* the car you drive is built from many meshes: only its paint and its glass change */
 export function finishOwnCar(root) { const u = root.userData, seen = new Set(); root.traverse(o => { for (const m of [].concat(o.material || [])) { if (!m || seen.has(m)) continue; seen.add(m); if (!m.isMeshPhysicalMaterial) continue; finishCar(m, m.transparent ? 'glass' : 'paint'); } }); return u; }

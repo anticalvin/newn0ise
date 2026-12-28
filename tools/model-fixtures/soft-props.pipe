@@ -1,0 +1,4 @@
+# Original stitched prop studies. No pressure rating, buoyancy or functional claim.
+# Actual sewn geometry, seeded folds and softly coloured material, all scene m.
+cushion = soft_panel(.85,.7,.22,nx=112,nz=96,rounding=.28,seam=.021,edge=.003,gather=.095,pleats=22,seed=37) | mat("ocean cushion","#2f7c82",look="velvet",roughness=.56) | rot(0,-18,0) | ground() | move(-.95,0,.05)
+pool_float = soft_ring(.8,.39,.25,around=240,across=64,seam=.015,edge=.003,gather=.095,pleats=28,seed=19) | mat("hibiscus vinyl","#d24b99",roughness=.24,coat=.76,coat_rough=.10) | ground() | move(.64,0,0)

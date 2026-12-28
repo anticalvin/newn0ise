@@ -1,0 +1,20 @@
+# LAGOON · original desk organizer and note tray. Neutral game prop / image-compositing example.
+# Front-facing raised colored tags overlap the tray/drawer (for matte occlusion).
+units("m")
+base = rbox(0.43, 0.032, 0.28, 0.012) | move(0,0.026,0) | mat("chalk base","#d6c8ac",roughness=0.64)
+tray_back = rbox(0.41,0.16,0.025,0.006) | move(0,0.114,-0.126) | mat("petrol enamel","#35605c",roughness=0.34,metallic=0.38)
+tray_left = rbox(0.025,0.16,0.23,0.007) | move(-0.194,0.114,0) | mat("petrol enamel")
+tray_right = rbox(0.025,0.16,0.23,0.007) | move(0.194,0.114,0) | mat("petrol enamel")
+drawer = rbox(0.36,0.097,0.21,0.008) | move(0,0.084,0.009) | mat("linen grey","#8f9385",roughness=0.76)
+drawer_face = rbox(0.37,0.088,0.025,0.008) | move(0,0.084,0.126) | mat("linen grey")
+assembly pull()
+  mount = rbox(0.112,0.025,0.012,0.006) | mat("dark brass","#91764a",roughness=0.34,metallic=0.65)
+  left = rbox(0.018,0.022,0.022,0.005) | move(-0.043,0,0.013) | mat("dark brass")
+  right = rbox(0.018,0.022,0.022,0.005) | move(0.043,0,0.013) | mat("dark brass")
+  bar = rbox(0.105,0.014,0.017,0.005) | move(0,0,0.024) | mat("dark brass")
+end
+handle = pull() | move(0,0.087,0.146)
+note_ochre = rbox(0.12,0.004,0.084,0.0015) | rot(0,-15,0) | move(-0.085,0.141,0.016) | mat("ochre paper","#e3ad4a",roughness=0.83)
+note_rose = rbox(0.11,0.004,0.079,0.0015) | rot(0,14,0) | move(0.058,0.145,0.038) | mat("rose paper","#a6594a",roughness=0.84)
+stamp = cyl(0.022,0.036,48) | move(0.128,0.15,-0.048) | mat("walnut","#835a3d",roughness=0.55)
+stamp_top = cyl(0.032,0.012,48) | move(0.128,0.174,-0.048) | mat("walnut")

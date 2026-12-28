@@ -1,0 +1,16 @@
+# Original game-art detail demo. Compare the actual silhouette and grille apertures in hero, front,
+# side, and close-up views; both shapes are real, closed, mesh geometry at scene-unit scale.
+# Separate pieces deliberately spaced so the grille's openings can be inspected on their own.
+paintwork = material("paintwork", "#315d48", metallic=0.65, roughness=0.24, coat=0.9, coat_rough=0.05)
+brushed = material("detail steel", "#8a959d", metallic=1, roughness=0.36)
+# Stacked X/Z profiles along length (local Y); the rotated result reads as a compact molded housing.
+housing = loft_sections([[0,rrect(0.62,0.26,0.06,segs=16)],[0.12,rrect(0.74,0.36,0.09,segs=16),0,0.03],[0.38,rrect(0.70,0.30,0.08,segs=16),0.02,0.01],[0.54,ellipse(0.23,0.09,segs=64),0.04,0.05]], samples=80, steps=12)
+  | rot(90,0,0)
+  | ground()
+  | move(-0.62,0,-0.24)
+  | mat(paintwork)
+# Actual 12×8 apertures, not painted squares or transparent pixels on a sheet.
+grille = open_grid(0.66,0.42,12,8,0.006,0.012,border=0.012)
+  | ground()
+  | move(0.54,0,0.08)
+  | mat(brushed)

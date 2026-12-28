@@ -44,12 +44,12 @@ export const HEARTHS = { firedrum: [6.5, .75, .95], 'NIGHT19-caged-floor-lantern
 export function hearths(tex, list, size = 1000) {
   const { data: d, width: n } = tex.image, k = n / size; for (const [x, z, R, v] of list) for (let j = Math.max(0, Math.floor((z - R) * k)); j <= Math.min(n - 1, Math.ceil((z + R) * k)); j++) for (let i = Math.max(0, Math.floor((x - R) * k)); i <= Math.min(n - 1, Math.ceil((x + R) * k)); i++) { const q = (((i + .5) / k - x) ** 2 + ((j + .5) / k - z) ** 2) / (R * R); if (q >= 1) continue; const p = (j * n + i) * 4; d[p] = 255 - (255 - d[p]) * (1 - v * (1 - q) ** 2); } tex.needsUpdate = true; return tex;
 }
-/* The bulbs: soft round points that never shrink below a pixel or two, so a night skyline is real lamps in real streets. */
+/* The bulbs: optical glow only, independent of the ground-light map. Retain a tiny distant point, but limit close-up glare and peak radiance before bloom (including on direct-render tiers). */
 export function bulbCloud(lamps, material) {
   const pos = new Float32Array(lamps.length * 3), tone = new Float32Array(lamps.length * 2);
   lamps.forEach((l, i) => { pos.set(headOf(l), i * 3); tone[i * 2] = LAMPS[l[4] || 0].white; tone[i * 2 + 1] = 1 + (l[4] || 0) * .55; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('tone', new THREE.BufferAttribute(tone, 2)); return new THREE.Points(g, material);
 }
 export const bulbMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: { value: 0 }, uPx: { value: 900 } },
-  vertexShader: 'uniform float uPx; attribute vec2 tone; varying float vK; varying vec3 vC; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; float s = uPx * 1.7 * tone.y / max(1., -p.z); vK = clamp(s / 2.2, .6, 1.) * exp(p.z * .0002); vC = mix(vec3(1., .68, .34), vec3(.92, .95, 1.), tone.x); gl_PointSize = clamp(s, 2.2, 120.); }',
-  fragmentShader: 'uniform float uNight; varying float vK; varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., 0., d); gl_FragColor = vec4(vC * (a * a * .42 + pow(a, 9.) * 3.2) * uNight * vK, 1.); }' });
+  vertexShader: 'uniform float uPx; attribute vec2 tone; varying float vK; varying vec3 vC; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; float s = uPx * .65 * tone.y / max(1., -p.z); vK = clamp(s / 2.2, .6, 1.) * exp(p.z * .0002); vC = mix(vec3(1., .68, .34), vec3(.92, .95, 1.), tone.x); gl_PointSize = clamp(s, 2.2, min(42., max(2.2, uPx * .025))); }',
+  fragmentShader: 'uniform float uNight; varying float vK; varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = 1. - smoothstep(0., 1., d); gl_FragColor = vec4(vC * (a * a * .22 + pow(a, 9.) * 1.2) * uNight * vK, 1.); }' });
