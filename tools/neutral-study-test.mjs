@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { compileNeutralStudy, validateNeutralStudy, createNeutralPreview, createNeutralTransport, putNeutralKey } from '../src/neutral-study.js';
-import { neutralPhoneFixture,fixtureSnapshot,fixtureScreenCrossings } from './neutral-study-fixture.mjs';
+import { neutralPhoneFixture,neutralFixture,fixtureSnapshot,fixtureScreenCrossings } from './neutral-study-fixture.mjs';
 const near=(a,b,eps=2e-7)=>assert.ok(Math.abs(a-b)<=eps,`${a} != ${b}`);
 const clone=x=>JSON.parse(JSON.stringify(x));
 
@@ -70,4 +70,19 @@ test('schema rejects ambiguous, malformed or mismatched neutral authoring input 
   const extra=new THREE.Bone();extra.name='wrist.R';f.rig.add(extra);assert.throws(()=>createNeutralPreview(d,f),/ambiguous/);
   const c=clone(d);c.prop.kind='camera';c.prop.anchors[1].id='surface.lens';assert.equal(validateNeutralStudy(c).prop.kind,'camera');
   const p=clone(d);p.prop.kind='parcel';p.prop.anchors[1].id='parcel.base';assert.equal(validateNeutralStudy(p).prop.kind,'parcel');
+});
+
+test('browser-shared neutral camera and parcel are real separate fixtures with bounded support readouts',()=>{
+  for(const [kind,hx,hy,front] of [['camera',.040,.025,.0135],['parcel',.056,.040,.0345]]){
+    const f=neutralFixture(kind),p=createNeutralPreview(f.data,f);assert.equal(f.data.prop.kind,kind);
+    const mesh=p.rig.getObjectByName('articulated-sleeve-and-palm'),v=new THREE.Vector3();let peak=0,crossings=0;
+    for(let i=0;i<=120;i++){const c=p.seek(i*15).contacts[0];peak=Math.max(peak,c.error_m);assert.ok(c.withinTolerance);
+      const toProp=p.placement.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+      for(let j=0;j<mesh.geometry.attributes.position.count;j++){mesh.getVertexPosition(j,v);v.applyMatrix4(toProp);if(Math.abs(v.x)<hx&&Math.abs(v.y)<hy&&v.z>front)crossings++;}
+    }
+    assert.ok(peak<.003);assert.equal(crossings,0);p.seek(650);
+    const snapshot=fixtureSnapshot(p.root);assert.ok(snapshot.parts.some(x=>x.name.startsWith(kind+'-')));
+    assert.ok(snapshot.parts.reduce((sum,x)=>sum+x.mesh.idx.length/3,0)>4000);p.dispose();
+  }
+  assert.deepEqual(neutralPhoneFixture().data,neutralFixture('phone').data);
 });

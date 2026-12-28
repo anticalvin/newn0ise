@@ -4,6 +4,7 @@ import { parse, ScriptError } from './lang.js';
 import * as G from './geom.js';
 import * as S from './shapes.js';
 import { openGrid, loftSections } from './section-detail.js';
+import { trimPath } from './trim-path.js';
 import { withSurfaceNormals } from './normal-policy.js';
 import * as O from './ops.js';
 import { boolean, CsgError } from './csg.js';
@@ -158,6 +159,7 @@ def('loft_sections', 'stations:list! samples:int=48 steps:int=6 smooth:bool=true
 def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });
 def('path', 'bend:num=0 *points:vec3', 'A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.', (c, bend, pts) => S.makePath(pts, bend), { group: 'Build' });
 def('sweep', '@profile path:path! twist:num=0', 'Drag a 2D profile along a path to make a pipe, rail or handle.', (c, p, path, tw) => solid(S.sweep(p, path, { twist: tw })), { group: 'Build' });
+def('trim_path', '@profile curve:any! sections:list=null closed:bool=false step:num=0 steps:int=8 smooth:bool=true normal:vec3=null clearance:num=0', 'Continuous decorative molding or fabric piping from an origin-visible profile along path() or sampled 3D points. sections=[[fraction,scaleX,scaleY,rollDegrees],…] at arc length 0–1, positive scales, roll in degrees; closed loops need equal endpoint scales and whole-turn roll difference, welded without duplicate caps. step limits path sampling distance, steps control variable scale interpolation, smooth=false is linear, normal sets the initial profile vertical direction. Refuses tight local turns, folded bands and nonlocal close centerline approaches using conservative profile-radius clearance. Not an automatic body-conform or optical/physical simulation.', (c,p,curve,sections,closed,step,steps,smooth,normal,clearance)=>solid(trimPath(p,curve,{sections,closed,step,steps,smooth,normal,clearance,maxTris:c.opts.maxTris,check:()=>c.check()})), {group:'Build'});
 // --- booleans and finishing
 def('union', '@solid other:solid!', 'Merge two solids into one.', (c, a, b) => boolOp(c, 'union', a, b, 'union'), { group: 'Combine', consumes: true });
 def('cut', '@solid tool:solid! at:list=null', 'Cut the tool out of the shape. at=[[x,y,z], …] repeats the tool at each position.', (c, a, tool, at) => solid(inherit(tool, a, t => cutMany(c, a.mesh, placedTools(t, at), 'cut'))), { group: 'Combine', consumes: true });

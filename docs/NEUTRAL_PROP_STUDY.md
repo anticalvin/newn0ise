@@ -83,3 +83,7 @@ node tools/neutral-study-demo.mjs --from neutral-review/neutral-phone.study.json
 The demo accepts only its supplied exact neutral rig/phone identities. It authors an illustrative 1.8s lift–hold–lower clip with 27 snapshots; samples 121 absolute times, audits marker error, independently counts sleeve/palm vertices crossing the screen's visible front plane, and renders the actual posed indexed, multi-material skinned mesh and phone via the existing CPU photo renderer at six times from two locked physical views. It writes editable study JSON, stock clip JSON plus alias mapping, review sheet and report (including frame pixel hashes, source unchanged checks, and exact reverse-scrub verification). Existing output paths are refused, report written last. A fixture vertex probe is not triangle collision proof; the actual fixed-angle sheet matters. Use this together with the #619 character/lighting/real-browser acceptance matrix before extending to full user rigs.
 
 This is a standalone headless proof; no claim of GPU shader parity, real-user skin fit, physical grasp, legacy GLB recovery, integrated editor UI, live Device timing, or successful game deployment.
+
+## Optional browser authoring bench
+
+Open the explicitly separate [neutral-study page](../neutral-study.html) on a built local checkout. See [browser bench guide](NEUTRAL_STUDY_BROWSER.md) for actual cloned fixture previews, timeline and local JSON editing. It is not linked into production navigation or a saved project/game.
