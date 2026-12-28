@@ -94,7 +94,18 @@ test('actual canister assembly: all curved art samples seat on the existing body
 
 test('legacy face_art and trim_path exports retain exact previous byte hashes and new function is discoverable',()=>{
   const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-  for(const [name,hash] of [['decorative-status-panel','0dc36dbc20a179d6e9f5a00541d356d3f46d66497668a6488a37ba7c28643ef2'],['nonplanar-trim-ornament','1bababcb4a8e3d08249cad5bb137dc9df4f15bb14cab14ca4b9574d2289ce089']]){
+  // Independently measured prior phase8 GLBs (424ace1), not current output:
+  // Node 22.23.5 and 24.24.0 differ by 1 ULP in four sRGB JSON scalars;
+  // their actual geometry, embedded images and *entire BIN chunk* are identical.
+  // Select the exact full-file baseline from the engine's conversion of the
+  // three original color bytes; an unmeasured signature is a hard failure.
+  const sig=JSON.stringify([40,85,227].map(v=>Math.pow((v/255+.055)/1.055,2.4)));
+  const statusHash={
+    '[0.021219010376003558,0.09084171118340767,0.7681511472475071]':'3f01d44af686daa89c7cf2e7c5ffda08525ddd03ece2fb1dac4caedf05e0628e',
+    '[0.021219010376003555,0.09084171118340768,0.768151147247507]':'0dc36dbc20a179d6e9f5a00541d356d3f46d66497668a6488a37ba7c28643ef2',
+  }[sig];
+  assert.ok(statusHash,`Unmeasured engine color-conversion signature ${process.version}: ${sig}`);
+  for(const [name,hash] of [['decorative-status-panel',statusHash],['nonplanar-trim-ornament','1bababcb4a8e3d08249cad5bb137dc9df4f15bb14cab14ca4b9574d2289ce089']]){
     const r=ok(fixture(name));assert.equal(sha(toGLB(r,{textureSize:128})),hash);
   }
   const f=functionTable().find(f=>f.name==='curve_art');assert.ok(f);assert.ok(JSON.stringify(f).includes('arc length'));
