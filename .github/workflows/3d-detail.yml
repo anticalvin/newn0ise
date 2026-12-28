@@ -1,0 +1,24 @@
+name: 3D detail browser
+on:
+  pull_request:
+    paths:
+      - '3d.html'
+      - 'src/studio3d.js'
+      - 'src/sculpt.js'
+      - 'src/detail-camera.js'
+      - 'src/sculpt-precision.js'
+      - 'tools/editor-detail-browser.mjs'
+      - 'tools/cdp.mjs'
+      - '.github/workflows/3d-detail.yml'
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  detail-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node tools/editor-detail-browser.mjs

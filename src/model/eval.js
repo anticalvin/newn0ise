@@ -3,6 +3,7 @@
 import { parse, ScriptError } from './lang.js';
 import * as G from './geom.js';
 import * as S from './shapes.js';
+import { openGrid, loftSections } from './section-detail.js';
 import * as O from './ops.js';
 import { boolean, CsgError } from './csg.js';
 import { selectEdges, selectFaces, FACE_SELECTORS, EDGE_SELECTORS, SelectError } from './select.js';
@@ -11,8 +12,9 @@ import * as L from './lib.js';
 import * as A from './assembly.js';
 import { buildVolume } from './volume.js';
 import * as X from './solids.js';
-import { LOOKS, PATTERNS, findLook, lookNames } from './surfaces.js';
+import { LOOKS, PATTERNS, WEATHER, findLook, lookNames } from './surfaces.js';
 import { placeOnSurface, SHAPES } from './inserts.js';
+import { sculptStroke, drapeSheet } from './sculptdetail.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -124,7 +126,7 @@ def('circle', 'r:num! segs:int=32', '2D circle.', (c, r, s) => S.circle(r, s), {
 def('ellipse', 'a:num! b:num! segs:int=32', '2D ellipse.', (c, a, b, s) => S.ellipse(a, b, s), { group: 'Profiles' });
 def('ngon', 'r:num! n:int!', '2D regular polygon with n sides.', (c, r, n) => S.ngon(r, n), { group: 'Profiles' });
 def('star', 'outer:num! inner:num! points:int!', '2D star.', (c, a, b, n) => S.star(a, b, n), { group: 'Profiles' });
-def('rrect', 'w:num! h:num! r:num!', '2D rectangle with rounded corners.', (c, w, h, r) => S.rrect(w, h, r), { group: 'Profiles' });
+def('rrect', 'w:num! h:num! r:num! segs:int=6', '2D rectangle with rounded corners; segs controls 3–120 steps per corner (6 by default, 16–32 for close-ups).', (c, w, h, r, segs) => { if (segs > 120) throw new S.ShapeError('rrect(): segs must be at most 120.'); return S.rrect(w, h, r, segs); }, { group: 'Profiles' });
 def('gear', 'teeth:int! radius:num! depth:num!', '2D gear outline: flat-topped teeth around a pitch radius.', (c, t, r, d) => S.gearProfile(t, r, d), { group: 'Profiles' });
 def('poly', 'points:pts!', '2D polygon from [[x, z], …] points, in order around the outline. It must not cross itself.', (c, pts) => {
   if (pts.length < 3 || pts.some(p => p.length !== 2)) throw new ScriptError('poly(): give at least three points, each like [x, z].', 0, 0, 'TYPE'); return S.profile(pts.map(p => [p[0], p[1]]));
@@ -146,6 +148,8 @@ def('outline_volume', 'points:pts! depth:num=0 roundness:num=0 bias:num=0 mode:s
 }, { group: 'Build' });
 def('extrude', '@profile h:num! scale:num=1 twist:num=0', 'Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).', (c, p, h, s, tw) => solid(S.extrude(p, h, { scale: s, twist: tw })), { group: 'Build' });
 def('loft', 'h:num! *profiles:profile', 'Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).', (c, h, ps) => solid(S.loft(h, ps)), { group: 'Build' });
+def('open_grid', 'w:num! h:num! cols:int! rows:int! bar:num! depth:num! border:num=0', 'A rectangular metal grille or lattice in the X/Y plane with depth along Z. cols and rows count real see-through holes, bar is the width of internal bars, border defaults to bar width. The bars meet without overlapping faces. Example open_grid(1.2,0.8,10,6,0.012,0.018) | mat("steel").', (c,w,h,cols,rows,bar,depth,border) => solid(openGrid(w,h,cols,rows,bar,depth,border,c.opts.maxTris)), { group: 'Build' });
+def('loft_sections', 'stations:list! samples:int=48 steps:int=6 smooth:bool=true', 'Blend 2–32 profiles at explicit increasing Y heights. Each station is [y,profile] or [y,profile,xOffset,zOffset]. All outlines must be convex or star-shaped about their centre. The shared radial samples preserve corners, align sections without twisting, and smoothly interpolate without overshoot (straight tangent at the caps); smooth=false is linear. Example loft_sections([[0,rrect(1,0.6,0.12)],[0.3,rrect(0.95,0.5,0.1)],[0.7,ellipse(0.38,0.16),0.05,0]]).', (c,stations,samples,steps,smooth) => solid(loftSections(stations,samples,steps,smooth,c.opts.maxTris)), { group: 'Build' });
 def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });
 def('path', 'bend:num=0 *points:vec3', 'A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.', (c, bend, pts) => S.makePath(pts, bend), { group: 'Build' });
 def('sweep', '@profile path:path! twist:num=0', 'Drag a 2D profile along a path to make a pipe, rail or handle.', (c, p, path, tw) => solid(S.sweep(p, path, { twist: tw })), { group: 'Build' });
@@ -192,20 +196,37 @@ const matSpec = (c, a, explicit) => {
   if (!col) { if (have && !rich) return { ...have, kind: 'material' }; col = lib ? parseColor(lib[1]) : have ? have.color : DEFAULT_MATERIAL.color; }
   const useLib = lib && (color == null || a.look != null), g = (v, d, z) => v != null ? v : useLib && d != null ? d : z, e = g(emit, o.emit, 0), em = typeof e === 'number' ? col.map(v => v * e) : (parseColor(e) || [0, 0, 0]), c01 = v => Math.max(0, Math.min(1, v));
   const rec = { kind: 'material', name, color: col, metallic: c01(g(metallic, lib && lib[2], 0)), roughness: Math.max(0.04, Math.min(1, g(roughness, lib && lib[3], 0.6))), emissive: em, opacity: c01(g(opacity, o.opacity, 1)), explicit: explicit || !have };
-  const pat = a.pattern == null ? (useLib ? o.pattern : null) : a.pattern; if (pat && pat !== 'none') {
+  const weather = a.weather == null ? null : String(a.weather).toLowerCase();
+  if (weather && weather !== 'none' && !Object.hasOwn(WEATHER, weather)) throw new ScriptError(`mat(): unknown weather "${a.weather}". Choose ${Object.keys(WEATHER).join(', ')} or none.`, 0, 0, 'TYPE');
+  const wearAmount = a.wear ?? 0.35, hasWeather = weather && weather !== 'none' && wearAmount > 0;
+  if (!weather && [a.wear, a.wear_color, a.wear_depth, a.wear_seed, a.wear_metallic].some(v => v != null)) throw new ScriptError('mat(): choose weather="chips", "scuffs", "dust" or "runoff" before setting wear controls.', 0, 0, 'ARGS');
+  if (a.wear != null && (a.wear < 0 || a.wear > 1)) throw new ScriptError('mat(): wear must be between 0 and 1.', 0, 0, 'TYPE');
+  if (a.wear_depth != null && a.wear_depth < 0) throw new ScriptError('mat(): wear_depth must not be negative.', 0, 0, 'TYPE');
+  if (a.wear_seed != null && (!Number.isInteger(a.wear_seed) || Math.abs(a.wear_seed) > 2147483647)) throw new ScriptError('mat(): wear_seed must be a signed 32-bit integer.', 0, 0, 'TYPE');
+  if (a.wear_metallic != null && (weather !== 'chips' || a.wear_metallic < 0 || a.wear_metallic > 1)) throw new ScriptError('mat(): wear_metallic (0 to 1) is for chipped surfaces only.', 0, 0, 'TYPE');
+  let pat = a.pattern == null ? (useLib ? o.pattern : null) : a.pattern;
+  if (hasWeather && (!pat || pat === 'none')) pat = 'plain';
+  if (pat && pat !== 'none') {
     if (!PATTERNS[pat]) throw new ScriptError(`mat(): there is no pattern called "${pat}".`, 0, 0, 'NAME', near(pat, Object.keys(PATTERNS), 'Patterns'));
     const c2 = a.color2 != null ? parseColor(a.color2) : useLib && o.color2 && color == null ? parseColor(o.color2) : o.color2 && useLib ? shift(col, parseColor(lib[1]), parseColor(o.color2)) : col.map(v => v * 0.72); if (!c2) throw new ScriptError(`mat(): "${a.color2}" is not a colour.`, 0, 0, 'TYPE');
     const u = (MM[c.unit] || 1000) / 1000; rec.pattern = { kind: pat, color2: c2, scale: Math.max(1e-5, a.scale != null ? a.scale * u : (useLib && o.pattern === pat && o.scale) || 0.5), bump: Math.max(0, a.bump != null ? a.bump * u : ((useLib && o.pattern === pat && o.bump) || 0) / 1000), ...(a.grain ? { grain: a.grain } : {}) };
     if (a.scale != null && a.bump == null && o.scale) rec.pattern.bump *= rec.pattern.scale / o.scale;
+    if (hasWeather) {
+      const w = WEATHER[weather], wc = parseColor(a.wear_color == null ? w.color : a.wear_color);
+      if (!wc) throw new ScriptError(`mat(): "${a.wear_color}" is not a wear colour.`, 0, 0, 'TYPE');
+      if (weather === 'runoff' && !a.grain) rec.pattern.grain = 'y'; // gravity-oriented V on upright faces
+      rec.pattern.weather = { kind: weather, amount: wearAmount, color: wc, depth: a.wear_depth == null ? w.depth : a.wear_depth * u, seed: a.wear_seed ?? 0, metallic: a.wear_metallic ?? 1 };
+      if (rec.pattern.weather.depth > rec.pattern.scale * 0.1) throw new ScriptError('mat(): wear_depth should be at most 10% of the texture repeat; use geometry for large damage.', 0, 0, 'TYPE');
+    }
   }
   const put = (k, v, z) => { if (v != null && v !== z) rec[k] = v; }; put('coat', c01(g(a.coat, o.coat, 0)), 0); if (rec.coat) rec.coatRoughness = c01(g(a.coat_rough, o.coat_rough, 0.05)); put('glass', c01(g(a.glass, o.glass, 0)), 0); if (rec.glass) rec.ior = Math.max(1, Math.min(2.5, g(a.ior, o.ior, 1.5))); put('sheen', c01(g(a.sheen, o.sheen, 0)), 0); put('iridescence', c01(g(a.iridescence, o.iridescence, 0)), 0);
   return rec;
 };
 const shift = (col, from, to) => col.map((v, i) => Math.max(0, Math.min(1, v * (from[i] > 0.02 ? to[i] / from[i] : 1))));   // a look recoloured keeps the relation between its two colours
 const near = (n, list, what) => { const w = String(n).toLowerCase(), hit = list.filter(x => x.includes(w) || w.split(/\W+/).some(q => q.length > 2 && x.includes(q))).slice(0, 8); return hit.length ? `Close ones: ${hit.join(', ')}.` : `${what}: ${list.slice(0, 14).join(', ')}… (node tools/n0.mjs model looks lists all).`; };
-const MATP = 'color:any=null metallic:num=null roughness:num=null emit:any=null opacity:num=null look:str=null pattern:str=null color2:any=null scale:num=null bump:num=null grain:str=null coat:num=null coat_rough:num=null glass:num=null ior:num=null sheen:num=null iridescence:num=null', MATK = MATP.split(' ').map(x => x.split(':')[0]);
+const MATP = 'color:any=null metallic:num=null roughness:num=null emit:any=null opacity:num=null look:str=null pattern:str=null color2:any=null scale:num=null bump:num=null grain:str=null coat:num=null coat_rough:num=null glass:num=null ior:num=null sheen:num=null iridescence:num=null weather:str=null wear:num=null wear_color:any=null wear_depth:num=null wear_seed:num=null wear_metallic:num=null', MATK = MATP.split(' ').map(x => x.split(':')[0]);
 const matArgs = (name, v) => ({ name, ...Object.fromEntries(MATK.map((k, i) => [k, v[i]])) });
-def('mat', '@solid name:mat! ' + MATP, 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. A name used before reuses that material, or pass one made with material().', (c, a, name, ...v) => {
+def('mat', '@solid name:mat! ' + MATP, 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. weather="chips|scuffs|dust|runoff" layers seeded wear (0..1) over any base, wear_color= tint, wear_depth= relief in scene units, wear_seed= repeatable integer, wear_metallic= exposed substrate for chips. The weather mask changes colour, roughness, metal, normal and clearcoat maps; it does not sculpt geometry. A name used before reuses that material, or pass one made with material().', (c, a, name, ...v) => {
   if (typeof name !== 'string') return solid(G.setMaterial(a.mesh, c.mat(name)));
   const p = matArgs(name, v); if (!p.color && !p.look && !findLook(name) && !c.materials.some(m => m.name === name)) throw new ScriptError(`mat(): "${name}" is new, so it needs a colour: mat("${name}", "#rrggbb").`, 0, 0, 'ARGS', near(name, lookNames(), 'Or use a library look'));
   return solid(G.setMaterial(a.mesh, c.mat(matSpec(c, p, p.color != null))));
@@ -236,6 +257,8 @@ const wrap = fn => (...a) => { try { return fn(...a); } catch (e) { return libEr
 def('subdivide', '@solid levels:int=1', 'Smooth and round a solid into an organic form (Loop subdivision). Each level makes four times the triangles and shrinks the shape a little. Start from a coarse shape: box(1,1,1) | subdivide(2) is a pillow.', wrap((c, a, n) => { if (n < 0 || n > 5) throw new ScriptError('subdivide(): levels should be between 0 and 5.', 0, 0, 'TYPE'); return solid(L.subdivide(a.mesh, n, c.opts.maxTris)); }), { group: 'Detail' });
 def('refine', '@solid edge:num! even:any=true', 'Split triangles until no edge is longer than this, without smoothing. Do this before twist, bend, taper or displace so there are enough points to move. even=false splits only the long edges, which keeps round shapes light.', wrap((c, a, e, even) => solid(even === false ? L.refineLong(a.mesh, e, c.opts.maxTris) : L.refine(a.mesh, e, c.opts.maxTris))), { group: 'Detail' });
 def('displace', '@solid amount:num! freq:num=1 seed:int=0', 'Push the surface in and out with smooth noise along its normals: rock, bark, skin. Needs a refined or subdivided mesh. freq is bumps per unit.', wrap((c, a, amp, f, seed) => solid(L.displace(a.mesh, amp, f, seed))), { group: 'Detail' });
+def('sculpt_stroke', '@solid points:pts! radius:num! amount:num! profile:str=smooth facing:any=null spacing:num=0', 'Emboss, press in or crease a real surface along actual [x,y,z] brush points (one point stamps a dimple). radius is half width, amount is signed depth, at most half radius. profile="crease" rolls the shoulders on the sides. facing=[0,0,1] protects the opposite side of a thin panel. Refines only near the stroke; spacing=0 picks a fine automatic resolution. Use before moving the finished part; verify thin-wall clearance.', wrap((c, a, pts, r, amount, profile, facing, spacing) => solid(sculptStroke(a.mesh, pts, r, amount, { profile, facing, spacing, maxTris:c.opts.maxTris, check:()=>c.check() }))), { group: 'Detail' });
+def('drape_sheet', 'w:num! d:num! height:num! nx:int=28 nz:int=28 steps:int=180 floor:num=0 pin:str=none spheres:list=null bend:num=0.0002 margin:num=null', 'Bake a rectangular sheet falling under gravity onto spherical supports and a floor using the shared cloth constraint solver. spheres=[[x,y,z,r],…]; pin can hold one edge (north,south,east,west) or corners. Set nx/nz for real mesh resolution, steps for settling, and bend for softness. Returns an open sheet; use solidify() for thickness. Checks continuous clearance on the baked thin surface; increase margin before thickening. No self-collision or arbitrary mesh collision.', wrap((c, w, d, height, nx, nz, steps, floor, pin, spheres, bend, margin) => solid(drapeSheet(w,d,height,{nx,nz,steps,floor,pin,spheres:spheres||[],bend,margin:margin ?? .002*Math.min(w,d),gravity:-9.81*1000/MM[c.unit],maxTris:c.opts.maxTris,check:()=>c.check()}))), { group: 'Build' });
 def('twist', '@solid degrees:num! axis:str=y', 'Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.', wrap((c, a, d, ax) => solid(L.twist(a.mesh, d, ax))), { group: 'Detail' });
 def('taper', '@solid top:num! bottom:num=1 axis:str=y', 'Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.', wrap((c, a, t, b, ax) => solid(L.taper(a.mesh, t, b, ax))), { group: 'Detail' });
 def('bend', '@solid degrees:num! axis:str=y', 'Curve the shape along an axis (y bends toward +x). refine() first for a smooth curve.', wrap((c, a, d, ax) => solid(L.bend(a.mesh, d, ax))), { group: 'Detail' });

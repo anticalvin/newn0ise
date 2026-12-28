@@ -1,0 +1,21 @@
+# Separate physical sample panels for scene art: natural finishes, no fake geometry.
+# Newly assembled green painted metal and independently worn variants.
+# Y up; all dimensions and relief in metres.
+paint_clean = material("clean_fleet", "#2f6152", look="fleet paint", scale=0.48, coat=0.9, coat_rough=0.05)
+paint_chips = material("aged_fleet", "#2f6152", look="fleet paint", scale=0.48, coat=0.9, coat_rough=0.05, weather="chips", wear=0.36, wear_color="#a0a5a2", wear_depth=0.0002, wear_seed=26)
+paint_scuffs = material("scuffed_fleet", "#2f6152", look="fleet paint", scale=0.48, coat=0.9, coat_rough=0.05, weather="scuffs", wear=0.55, wear_color="#88938a", wear_depth=0.00008, wear_seed=19)
+metal = material("cage_finish", look="galvanised steel")
+rubber = material("tactile_rubber", look="moulded rubber", weather="dust", wear=0.27, wear_color="#776c5d", wear_seed=31)
+vinyl = material("seat_vinyl", "#453a4b", look="embossed vinyl", weather="scuffs", wear=0.38, wear_color="#705d76", wear_seed=55)
+wall = material("aged_cast", look="concrete", weather="runoff", wear=0.27, wear_color="#57584d", wear_seed=18)
+glass_look = material("clear_glass", look="smoked glass")
+
+# All panels independently selectable, with rounded edges and meaningful material names.
+clean = rbox(0.58, 0.58, 0.055, 0.025) | mat(paint_clean) | move(-0.96, 0.67, 0)
+chipped = rbox(0.58, 0.58, 0.055, 0.025) | mat(paint_chips) | move(-0.32, 0.67, 0)
+scuffed = rbox(0.58, 0.58, 0.055, 0.025) | mat(paint_scuffs) | move(0.32, 0.67, 0)
+galvanized = rbox(0.58, 0.58, 0.055, 0.025) | mat(metal) | move(0.96, 0.67, 0)
+rubber_pad = rbox(0.58, 0.58, 0.055, 0.025) | mat(rubber) | move(-0.96, 0, 0)
+vinyl_pad = rbox(0.58, 0.58, 0.055, 0.025) | mat(vinyl) | move(-0.32, 0, 0)
+cast_aged = rbox(0.58, 0.58, 0.055, 0.025) | mat(wall) | move(0.32, 0, 0)
+glass_tile = rbox(0.58, 0.58, 0.055, 0.025) | mat(glass_look) | move(0.96, 0, 0)
