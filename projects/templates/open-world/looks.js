@@ -42,6 +42,15 @@ export const CAST = [
   { sex: 'male', tag: 'medic', years: .5, top: ['namuhekam_male_polo_shirt', '#2f7d5c'], bottom: ['elvs_emt_uniform_pants_male', '#1d4a3c'], shoes: ['punkduck_comfortable_sneakers', '#22262a'], hair: ['short01', '#17130f'], dyes: ['#2f7d5c'] },
   { sex: 'female', tag: 'medic', years: .5, top: ['toigo_basic_tucked_t-shirt', '#2f7d5c'], bottom: ['elvs_emt_uniform_pants_female', '#1d4a3c'], shoes: ['punkduck_comfortable_sneakers', '#22262a'], hair: ['ponytail01', '#1d1712'], dyes: ['#2f7d5c'] },
   { sex: 'male', top: ['cut_tee_crew', '#39556b'], bottom: ['cut_jeans_faded', '#ffffff'], shoes: ['punkduck_comfortable_sneakers', '#dcdad2'], hair: ['afro01', '#120f0c'] },
+  // styled head to toe in the character builder (src/styled.js): caps, shades, chains, watches, bags
+  { sex: 'male', also: 'crew', styled: 'corner' },
+  { sex: 'female', styled: 'market', hair: ['afro01', '#17130f'] },
+  { sex: 'male', also: 'crew', styled: 'southside' },
+  { sex: 'male', styled: 'coast', years: .74, build: .66 },
+  { sex: 'female', styled: 'protea', hair: ['long01', '#1d1712'] },
+  { sex: 'male', styled: 'strip' },
+  { sex: 'female', styled: 'marine', hair: ['bob01', '#2a1a10'] },
+  { sex: 'male', also: 'crew', styled: 'hotprop' }
 ];
 /* which of them somebody may be */
 export const tagOf = still => still?.kind === 'rough' ? 'rough' : /crew|site|dock|trench/.test(still?.scene || '') ? 'work' : null;
