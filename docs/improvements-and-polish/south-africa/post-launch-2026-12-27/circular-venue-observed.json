@@ -1,0 +1,555 @@
+{
+  "sources": {
+    "projects/templates/open-world/armed.js": "3df75cf61116b7e878d4e370dfa099a2c5ed57da",
+    "projects/templates/open-world/blocks.js": "4213dbb6ced5887899d064fa66b2a86f8da5b9bc",
+    "projects/templates/open-world/body.js": "d1c55595102146c484c0580de37bd416d9a616af",
+    "projects/templates/open-world/buildings.js": "c3c166615033e364ce243a1b622529f4bd64b218",
+    "projects/templates/open-world/cage.js": "25c53b0c6392c85e34b714d789f4c9a258d11ef6",
+    "projects/templates/open-world/can-brand-material.js": "eb56ff886cf78212051e33bada839b83ba8d5d3e",
+    "projects/templates/open-world/cash-confusers-brand.js": "eda8d57c3141709138dc417f89155bc45ad861cc",
+    "projects/templates/open-world/chase.js": "92aba883fa226e1a14325719ed6ca71a2fc4bdf2",
+    "projects/templates/open-world/climate.js": "7cfcae19dc43bf489fa54cad125a350d5d9fd482",
+    "projects/templates/open-world/counters.js": "f8615739ab3b0bee38dec6afebca78b70f980083",
+    "projects/templates/open-world/cover.js": "da20cd4e533358e20d63f3195c92d8be6a7e8f11",
+    "projects/templates/open-world/cracks.js": "4aebf36da447e3b5d58eff6572d20a3365c50dce",
+    "projects/templates/open-world/daily-rules.js": "a76f8b2164c25098d62a0f45d09ad7e53cd709a2",
+    "projects/templates/open-world/debris.js": "3b18a26cdd8d4095d15f71fd9a7e07dbdaa0775f",
+    "projects/templates/open-world/dust.js": "f828df6f633ad3689abbcc05d0b3f6cbfaf465cd",
+    "projects/templates/open-world/errands.js": "409ce68e99df3344762685f2424d8dbd7c39208d",
+    "projects/templates/open-world/faces.js": "8a58043b7925f0192bf6cc0691713bce569ef31c",
+    "projects/templates/open-world/finish.js": "48fc99ca18344883c1e5e9cf8b55c907e8a2ede7",
+    "projects/templates/open-world/garage.js": "5a2b9aee3541a3366b7c503e182d6d0bc40a612d",
+    "projects/templates/open-world/garden.js": "9b405fdc8398a73d5383f938270203afa7283084",
+    "projects/templates/open-world/goods.js": "aaa4a5fdb8a88731ed2e3e2d0d1ea04816cea694",
+    "projects/templates/open-world/graffiti.js": "a1ca31a1035e69623fb2187fef34a4cdf4c37074",
+    "projects/templates/open-world/ground.js": "5a999b53d3f6479c130047ace3d23b0e580ac423",
+    "projects/templates/open-world/grounds.js": "172a1c3c6658c06cce522c3debb3d3601f2652d4",
+    "projects/templates/open-world/gym.js": "089e9e1f9aab94d3a67747f089cf7cdb48416962",
+    "projects/templates/open-world/hallwall.js": "4e61f9b9fe215c7d2ab05a4bee0db4d252f4d36a",
+    "projects/templates/open-world/homeplan.js": "10793eb4930d71d5d35a40896a6d83c0cc17764b",
+    "projects/templates/open-world/junctions.js": "a3d9b896ea334e4a60fedb800e5ea0a8d08deda9",
+    "projects/templates/open-world/kitmore.js": "bb81b82fd485d48498a92587c42c592a6e9e0736",
+    "projects/templates/open-world/leafy.js": "d0de99badf3ca31a792769f0bafc530dd9e337a3",
+    "projects/templates/open-world/lighting.js": "b04a6d3005fb875dd167d147a1a933cbf6d460ee",
+    "projects/templates/open-world/locale.js": "294bad76a8e1e72f58fe4a6c5d5443063641f27c",
+    "projects/templates/open-world/lots.js": "9d4a42a448c9dff37166f9630f19d215c82b1a58",
+    "projects/templates/open-world/mood.js": "81281afd096120e4d70ae77610b7b60cf331ca65",
+    "projects/templates/open-world/native-package-surfaces.js": "5fb8f38cfb958eb9ad0c9ba98a2e10f927585dac",
+    "projects/templates/open-world/package-art.js": "a8c320974ff7a95304d67d2a2da04268f63709c1",
+    "projects/templates/open-world/quests.js": "a48854731ffbf7ef7d26e7cc1b1a4d08de8eff54",
+    "projects/templates/open-world/resale.js": "11da4cd0380ef3c08db92d2c6d86e1878758ce55",
+    "projects/templates/open-world/roads.js": "26ad0acd08897acfdb84d6eafa57d72a6573e22d",
+    "projects/templates/open-world/scenes.js": "a4236b2a11bd6dbdbfa543cf9e0e26fcae56d0fc",
+    "projects/templates/open-world/seats.js": "57928a7b466a25e83c31914f4fb9076048a464c6",
+    "projects/templates/open-world/settle.js": "3c2d498500a3eabcead21c747de65aa482dd6af7",
+    "projects/templates/open-world/shopdepth.js": "94693b80252633a6a7138d3219b250fca3aa10ba",
+    "projects/templates/open-world/smash.js": "6a22117bd5f9e3a8b5dce760bc57880be00e22c3",
+    "projects/templates/open-world/stage.js": "e7431d3527d2deebcbdd3814ad7b7e7ee1c9f623",
+    "projects/templates/open-world/stalls.js": "902ebe7f26990ce33a8d7e67e8569b388bc2c2fa",
+    "projects/templates/open-world/style.js": "607629502b91301968bbb69fbfa8b87d5167879b",
+    "projects/templates/open-world/surface.js": "20b54bd73314de3edc4593f9087ba0f67e4dc475",
+    "projects/templates/open-world/tempo.js": "7ef8d4e3945cbba1e5da9de24e1a86a8506d2357",
+    "projects/templates/open-world/variants.js": "fd2b513ca601fec66e84050a9b20e30001e5844e",
+    "projects/templates/open-world/wear.js": "045e1328a13c65365e77cb69f40de49800b5b1a8",
+    "projects/templates/open-world/yardkit.js": "1eebaa2c9b0e4d2373234ed6168273e2e8e25817",
+    "projects/templates/open-world/yardpacks.js": "8c84084c91e56e468a56a26c59f427d739a37d19",
+    "src/core/game-storage.js": "4d328540a406e86a154157158739096b86ddfd41",
+    "src/core/gunmodels.js": "8ea16f17e5bafc1f99eb8ab42e35a599302e53ea",
+    "src/core/moves.js": "8d1d8bd8312a0ea04cb7e947db826335372a639b",
+    "src/core/vehclasses.js": "7b6a91843ecfced94b795cbbe84379ded7649946"
+  },
+  "scope": "Native SCENES, Errands.aim/use/act, Goods; synthetic spots, instrumented shell, payment and save; not actual geographic placement or runtime rendering.",
+  "vendors": [
+    {
+      "name": "buyback",
+      "near": true,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1315"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "speaker",
+          "at": "car",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "Cold drink"
+      ],
+      "cash": 1315,
+      "saves": 1
+    },
+    {
+      "name": "buyback",
+      "near": false,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1020"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "speaker",
+        "Cold drink"
+      ],
+      "cash": 1020,
+      "saves": 1
+    },
+    {
+      "name": "trolleyman",
+      "near": true,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1315"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "speaker",
+          "at": "car",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "Cold drink"
+      ],
+      "cash": 1315,
+      "saves": 1
+    },
+    {
+      "name": "trolleyman",
+      "near": false,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1020"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "speaker",
+        "Cold drink"
+      ],
+      "cash": 1020,
+      "saves": 1
+    },
+    {
+      "name": "paperround",
+      "near": true,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1315"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "speaker",
+          "at": "car",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "Cold drink"
+      ],
+      "cash": 1315,
+      "saves": 1
+    },
+    {
+      "name": "paperround",
+      "near": false,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1020"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "speaker",
+        "Cold drink"
+      ],
+      "cash": 1020,
+      "saves": 1
+    },
+    {
+      "name": "scrapbuyer",
+      "near": true,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1315"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "speaker",
+          "at": "car",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "Cold drink"
+      ],
+      "cash": 1315,
+      "saves": 1
+    },
+    {
+      "name": "scrapbuyer",
+      "near": false,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1020"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "speaker",
+        "Cold drink"
+      ],
+      "cash": 1020,
+      "saves": 1
+    },
+    {
+      "name": "scrap",
+      "near": true,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1315"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "speaker",
+          "at": "car",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "Cold drink"
+      ],
+      "cash": 1315,
+      "saves": 1
+    },
+    {
+      "name": "scrap",
+      "near": false,
+      "action": "scrap",
+      "menu": [
+        [
+          "life:spot:sell",
+          "Sell the lot",
+          "R 1020"
+        ],
+        [
+          "close",
+          "Not today"
+        ]
+      ],
+      "seed": 1,
+      "sold": [
+        {
+          "def": "camera",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "ring",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "novel",
+          "at": "bag",
+          "by": "bought"
+        },
+        {
+          "def": "bottle",
+          "at": "bag",
+          "by": "bought"
+        }
+      ],
+      "remaining": [
+        "speaker",
+        "Cold drink"
+      ],
+      "cash": 1020,
+      "saves": 1
+    }
+  ],
+  "recycling": {
+    "name": "recycling",
+    "seeds": 128,
+    "empty": 44,
+    "givesCash": 42,
+    "itemIds": {
+      "phone": 9,
+      "radio": 6,
+      "kettle": 6,
+      "plate": 8,
+      "novel": 3,
+      "bottle": 2,
+      "marble": 5,
+      "clock": 3
+    },
+    "secondAvailable": 0
+  },
+  "afterHours": {
+    "aim": null,
+    "hour": 19
+  }
+}
