@@ -93,9 +93,9 @@ export const WEATHER = {
   dust: { description: 'Dry, matte dust collects in irregular patches', color: '#a49177', depth: 0.00006 },
   runoff: { description: 'Directional aged streaks or rain residue', color: '#58534b', depth: 0.00008 },
 };
-function wearAt(w, u, v) {
+function wearAt(w, u, v, amount = w.amount) {
   u = fr(u); v = fr(v);
-  const s = w.seed, amount = w.amount, mode = w.kind;
+  const s = w.seed, mode = w.kind;
   if (amount <= 0) return 0;
   if (amount >= 1) return 1;
   let n;
@@ -120,7 +120,16 @@ function wearAt(w, u, v) {
 // Absolute sRGB, roughness, metallic, physical height (metres), relative clearcoat mask,
 // and absolute clearcoat roughness. Used by both procedural texture baking and headless photography.
 export function sampleWeathered(m, u, v) {
-  const p = m.pattern, w = p.weather, q = sample(p.kind, u, v), k = wearAt(w, u, v), base = p.color2 || m.color;
+  const p = m.pattern, w = p.weather, a = w.atlas;
+  // Keep the old tiled material calculation bit-identical when no atlas is selected.
+  // The base pattern maintains its physical repeat size inside the atlas; only the
+  // wear mask is art-directed, and UVs at the atlas boundary stay clamped.
+  let mask = 1;
+  if (a) { u = cl(u); v = cl(v); mask = zoneMask(w, u, v); u = (u - 0.5) * a[0] / p.scale; v = (v - 0.5) * a[1] / p.scale; }
+  // Chip/scuff density thins towards the edge instead of fading a solid grey
+  // substrate through the coating. Dry dust/runoff can blend softly.
+  const discrete = a && (w.kind === 'chips' || w.kind === 'scuffs');
+  const q = sample(p.kind, u, v), k = discrete ? wearAt(w, u, v, w.amount * mask) : wearAt(w, u, v) * mask, base = p.color2 || m.color;
   const c = m.color.map((v, i) => cl(mix(v, base[i], cl(q.k)) * q.s));
   const mode = w.kind, recess = mode === 'chips' || mode === 'scuffs';
   // The exposed substrate can be metal (chips) or the same base under a dull abrasion (scuffs).
@@ -156,9 +165,16 @@ function bakeWeathered(m, N) {
     orm[i * 3] = 255; orm[i * 3 + 1] = by(q.roughness); orm[i * 3 + 2] = by(q.metallic);
     if (coat) { coat[i * 3] = by(q.coatMask); coat[i * 3 + 1] = by(q.coatRoughness); coat[i * 3 + 2] = 255; }
   }
-  const g = N / (2 * p.scale);
+  const g = N / (2 * p.scale), a = p.weather.atlas;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * g, dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * g, l = Math.hypot(dx, dy, 1);
+    const i = y * N + x;
+    let dx, dy;
+    if (a) {
+      const l = Math.max(0, x - 1), r = Math.min(N - 1, x + 1), up = Math.max(0, y - 1), down = Math.min(N - 1, y + 1);
+      dx = (H[y * N + r] - H[y * N + l]) * N / (a[0] * Math.max(1, r - l));
+      dy = (H[up * N + x] - H[down * N + x]) * N / (a[1] * Math.max(1, down - up));
+    } else { dx = (H[y * N + (x + 1) % N] - H[y * N + (x + N - 1) % N]) * g; dy = (H[((y + N - 1) % N) * N + x] - H[((y + 1) % N) * N + x]) * g; }
+    const l = Math.hypot(dx, dy, 1);
     normal[i * 3] = by(-dx / l * 0.5 + 0.5); normal[i * 3 + 1] = by(-dy / l * 0.5 + 0.5); normal[i * 3 + 2] = by(1 / l * 0.5 + 0.5);
   }
   return { size: N, color, orm, normal: p.bump > 0 || p.weather.depth > 0 ? normal : null, ...(coat ? { coat } : {}) };
@@ -168,3 +184,24 @@ export const faceAxis = n => { const a = Math.abs(n[0]), b = Math.abs(n[1]), c =
 export const longAxis = b => b[1] >= b[0] * 1.02 && b[1] >= b[2] * 1.02 ? 1 : b[0] >= b[2] ? 0 : 2;
 // position in metres on a face -> [u, v] in metres. v follows the part's long side, so timber grain runs along a plank.
 export function uvAt(p, axis, long) { const s = axis > 2 ? -1 : 1; if (axis % 3 === 1) return long === 0 ? [p[2], p[0] * s] : [p[0], -p[2] * s]; if (axis % 3 === 0) return long === 2 ? [p[1], p[2] * s] : [-p[2] * s, p[1]]; return long === 0 ? [p[1], -p[0] * s] : [p[0] * s, p[1]]; }
+
+// An atlas is centered on the part's projected local bounding box center. Its
+// dimensions and all projected positions are in metres; its mask never repeats.
+export function projectedUV(pattern, point, axis, grain, center) {
+  const uv = uvAt(point, axis, grain), a = pattern.weather?.atlas;
+  if (!a) return [uv[0] / pattern.scale, uv[1] / pattern.scale];
+  const c = uvAt(center, axis, grain);
+  return [(uv[0] - c[0]) / a[0] + 0.5, (uv[1] - c[1]) / a[1] + 0.5];
+}
+// Localized art direction: overlapping masks max-combine, never multiply or
+// wrap. Radii and centers are normalized in the non-repeating atlas.
+export function zoneMask(weather, u, v) {
+  if (!weather.atlas) return 1;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  let mask = 0;
+  for (const [x, y, rx, ry, strength] of weather.zones) {
+    const d = Math.hypot((u - x) / rx, (v - y) / ry);
+    mask = Math.max(mask, strength * (1 - sm(0.38, 1, d)));
+  }
+  return mask;
+}

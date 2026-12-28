@@ -106,6 +106,90 @@ function radiusAt(s, a) {
   if (!(Number.isFinite(t) && t > MIN)) fail('loft_sections', 'a profile ray misses the outline or is collapsed.');
   return t;
 }
+
+// Opt-in balanced sampling: measure the average *fractional perimeter* of all
+// stations on their common rays. This spaces the initial points by the actual
+// curved/flat boundary rather than angular distance, which is especially
+// important for long, thin housings. Rays are still shared by every section.
+const pointAt = (s,a) => { const r=radiusAt(s,a%TAU); return [r*Math.cos(a), r*Math.sin(a)]; };
+const dist2 = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+const upperBound = (a,x) => {let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<=x)lo=m+1;else hi=m;}return lo;};
+function sharedPerimeter(sections) {
+  const rays=[...new Set([0,...sections.flatMap(s=>s.rays),TAU])].sort((a,b)=>a-b);
+  const weights=sections.map(s=>1/(sections.length*s.pts.reduce((sum,p,i)=>sum+dist2(p,s.pts[(i+1)%s.pts.length]),0)));
+  const arc=new Float64Array(rays.length);
+  for(let j=0;j<sections.length;j++) {
+    const s=sections[j],w=weights[j];let prev=pointAt(s,0);
+    for(let k=1;k<rays.length;k++){const p=pointAt(s,rays[k]);arc[k]+=dist2(prev,p)*w;prev=p;}
+  }
+  for(let k=1;k<arc.length;k++)arc[k]+=arc[k-1];
+  const total=arc.at(-1);
+  if(!(total>0)||!Number.isFinite(total))fail('loft_sections','balanced perimeter is outside finite precision.');
+  const insideArc=(a,k)=>arc[k]+sections.reduce((sum,s,j)=>sum+dist2(pointAt(s,rays[k]),pointAt(s,a))*weights[j],0);
+  const atAngle=a=>a===TAU?1:insideArc(a,upperBound(rays,a)-1)/total;
+  const atFraction=f=>{
+    const goal=f*total,k=upperBound(arc,goal)-1;
+    if(k<0)return 0;if(k>=rays.length-1)return TAU;
+    let lo=rays[k],hi=rays[k+1];
+    // On each vertex-to-vertex angular interval every profile lies on a
+    // straight edge, so this cumulative perimeter is monotone in the angle.
+    for(let n=0;n<28;n++){const a=(lo+hi)/2;if(insideArc(a,k)<goal)lo=a;else hi=a;}
+    return (lo+hi)/2;
+  };
+  return {atAngle,atFraction};
+}
+const segmentDistance=(v,a,b)=>{
+  const dx=b[0]-a[0],dy=b[1]-a[1],q=dx*dx+dy*dy;
+  const t=q>0?Math.max(0,Math.min(1,((v[0]-a[0])*dx+(v[1]-a[1])*dy)/q)):0;
+  return Math.hypot(v[0]-a[0]-t*dx,v[1]-a[1]-t*dy);
+};
+// Between consecutive sampled directions the authored station boundary is a
+// polygonal chain with the same endpoints as the new chord. Distance to a
+// segment is convex: testing all authored corners bounds the whole chain;
+// continuity of its projection back onto the chord bounds the reverse error
+// as well. This tolerance is about the *authored stations*, not a guarantee
+// on the interpolated surface between stations or an unseen CAD reference.
+function worstCorner(sections,a,b) {
+  let error=0,ray=0;
+  for(const s of sections) {
+    const A=pointAt(s,a),B=pointAt(s,b);
+    for(let k=upperBound(s.rays,a);k<s.rays.length&&s.rays[k]<b;k++) {
+      const d=segmentDistance(s.pts[k],A,B);
+      if(d>error){error=d;ray=s.rays[k];}
+    }
+  }
+  return {error,ray};
+}
+function balancedAngles(sections,samples,tolerance,limit) {
+  let n=samples;
+  const checkLimit=()=>{if(n>limit)fail('loft_sections','balanced sampling exceeds the common-ray or triangle limit.','Raise tolerance, reduce samples/steps or split the model into parts.');};
+  checkLimit();
+  if(sections.some(s=>![s.x,s.y,s.z].every(v=>Number.isFinite(Math.fround(v)))||s.pts.some(p=>!p.every(v=>Number.isFinite(Math.fround(v))))))fail('loft_sections','balanced sampling is outside finite GLB precision.');
+  const arc=sharedPerimeter(sections),seeds=[0,...Array.from({length:samples-1},(_,i)=>arc.atFraction((i+1)/samples)),TAU];
+  const out=[0];
+  // Keep gaps well below pi even on asymmetric or extremely elongated star
+  // sections. Iterative splitting has a strict vertex/triangle budget.
+  const maxSpan=Math.PI*.75;
+  for(let k=1;k<seeds.length;k++) {
+    const pending=[[seeds[k-1],seeds[k]]];
+    while(pending.length){
+      const [a,b]=pending.pop(),w=worstCorner(sections,a,b);
+      const split=b-a>maxSpan?(a+b)/2:(w.error>tolerance?w.ray:null);
+      if(split===null){out.push(b);continue;}
+      if(!(split>a&&split<b))fail('loft_sections','balanced sampling cannot resolve the requested contour tolerance.');
+      n++;checkLimit();pending.push([split,b],[a,split]);
+    }
+  }
+  // Remove a redundant short interval born from a corner close to a seed,
+  // but only if the combined interval maintains the stated contour error and
+  // reasonable sampling density. Do not silently drop the base sample count.
+  const fraction=out.map(arc.atAngle),maxArc=1.6/samples,shortArc=.4/samples;
+  for(let k=1;k+1<out.length&&out.length>samples+1;) {
+    if(Math.min(fraction[k]-fraction[k-1],fraction[k+1]-fraction[k])<shortArc&&fraction[k+1]-fraction[k-1]<=maxArc&&out[k+1]-out[k-1]<=maxSpan&&worstCorner(sections,out[k-1],out[k+1]).error<=tolerance){out.splice(k,1);fraction.splice(k,1);k=Math.max(1,k-1);}
+    else k++;
+  }
+  out.pop();return out;
+}
 // PCHIP-like monotone cubic Hermite interpolation. Every coordinate stays in the
 // interval's endpoint range, so radii cannot overshoot through zero or cause pinches.
 function slopes(ys, values) {
@@ -129,13 +213,15 @@ function interp(v, m, ys, i, t, smooth) {
   return Math.min(Math.max(q,Math.min(a,b)),Math.max(a,b)); // numerical safety
 }
 
-export function loftSections(stations, samples=48, steps=6, smooth=true, maxTris=400000) {
+export function loftSections(stations, samples=48, steps=6, smooth=true, maxTris=400000, tolerance=0) {
   const name = 'loft_sections';
   if (!Array.isArray(stations) || stations.length<2 || stations.length>32) fail(name, 'give 2–32 ordered stations.');
   count(name,samples,'samples',4,256); count(name,steps,'steps per interval',1,64);
   const sections=stations.map(section), ys=sections.map(s=>s.y);
   for (let i=1;i<ys.length;i++) if (!(ys[i]-ys[i-1] > MIN) || !(Math.fround(ys[i])>Math.fround(ys[i-1]))) fail(name,'stations must have strictly increasing, distinguishable heights.', 'Order the stations by y and do not repeat heights.');
-  const angles=sampleAngles(sections,samples), n=angles.length, layers=(sections.length-1)*steps+1;
+  if(!Number.isFinite(tolerance)||tolerance<0)fail(name,'tolerance must be a finite non-negative distance in model units.');
+  const layers=(sections.length-1)*steps+1;
+  const angles=tolerance>0?balancedAngles(sections,samples,tolerance,Math.min(2048,Math.floor(maxTris/(2*layers)))):sampleAngles(sections,samples), n=angles.length;
   budget(name, 2*n*layers, maxTris);
   const channels=[sections.map(s=>s.x), sections.map(s=>s.z), ...angles.map(a=>sections.map(s=>radiusAt(s,a)))];
   const derivatives=channels.map(v=>slopes(ys,v)), pos=[], idx=[];
@@ -149,9 +235,12 @@ export function loftSections(stations, samples=48, steps=6, smooth=true, maxTris
   };
   for (let i=0;i<sections.length-1;i++) for (let k=0;k<steps;k++) pushLayer(i,k/steps);
   pushLayer(sections.length-2,1);
+  const edge=(u,v)=>(pos[u*3]-pos[v*3])**2+(pos[u*3+1]-pos[v*3+1])**2+(pos[u*3+2]-pos[v*3+2])**2;
   for(let k=0;k<layers-1;k++) for(let j=0;j<n;j++) {
     const a=k*n+j,b=k*n+(j+1)%n,c=(k+1)*n+(j+1)%n,d=(k+1)*n+j;
-    idx.push(a,d,c,a,c,b);
+    // In balanced mode use the shorter diagonal of the side quad. The legacy
+    // mode retains its exact vertex/index bytes and fan convention.
+    if(tolerance>0&&edge(b,d)<edge(a,c))idx.push(a,d,b,b,d,c);else idx.push(a,d,c,a,c,b);
   }
   const cap0=pos.length/3, cap1=cap0+1, last=(layers-1)*n;
   pos.push(sections[0].x,ys[0],sections[0].z,sections.at(-1).x,ys.at(-1),sections.at(-1).z);

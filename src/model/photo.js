@@ -4,10 +4,10 @@
 //   span is the vertical field in scene units at target; orthographic makes it a constant scale.
 //   photoSheet(result, [views], opts) -> {png, width, height, views}
 import { cornerNormals, UNIT_M } from './export.js';
-import { hasPattern, sample, sampleWeathered, faceAxis, longAxis, uvAt } from './surfaces.js';
+import { hasPattern, sample, sampleWeathered, faceAxis, longAxis, uvAt, projectedUV } from './surfaces.js';
 import { encodePNG } from './png.js';
 import { textStrokes } from './solids.js';
-import { bbox } from './geom.js';
+import { bbox, triNormal } from './geom.js';
 
 export const VIEWS = { hero: [35, 22], front: [0, 4], back: [180, 4], right: [90, 4], left: [-90, 4], top: [0, 89.5], bottom: [0, -89.5], low: [30, -8], high: [40, 48], hero_left: [-35, 22], hero_back: [145, 22] };
 export const PHOTO_MODES = ['lit', 'clay', 'parts', 'normal', 'wire', 'albedo', 'roughness', 'metallic', 'uv', 'depth'];
@@ -95,7 +95,16 @@ function renderPhoto(result, o, region, cache) {
       if (C.some(c => c[2] < near)) return null; // crosses near plane; cannot bound from only original corners
       const P = C.map(screen); return { minX: Math.min(...P.map(c => c[0])), maxX: Math.max(...P.map(c => c[0])), minY: Math.min(...P.map(c => c[1])), maxY: Math.max(...P.map(c => c[1])) };
     };
-    all.forEach((p, pi) => { const CN = cornerNormals(p.mesh, 38), nt = p.mesh.idx.length / 3; T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0, screenBounds: region ? projected(p) : null }); });
+    all.forEach((p, pi) => {
+      const CN = cornerNormals(p.mesh, 38), nt = p.mesh.idx.length / 3, local = p.local || p.mesh;
+      let atlas = null;
+      if (local.mat.some(i => result.materials[i]?.pattern?.weather?.atlas)) {
+        const b = bbox(local), axes = new Uint8Array(nt);
+        for (let t = 0; t < nt; t++) if (result.materials[local.mat[t]]?.pattern?.weather?.atlas) axes[t] = faceAxis(triNormal(local,t));
+        atlas = { mesh: local, axes, long: longAxis(b.size), center: b.center.map(v => v * scaleM), frames: new Map() };
+      }
+      T.push({ p, pi, CN, off: T.length ? T.at(-1).off + T.at(-1).nt : 0, nt, long: longAxis(bbox(p.mesh).size), inst: 0, screenBounds: region ? projected(p) : null, ...(atlas ? { atlas } : {}) });
+    });
     if (cache) cache.T = T;
   }
   const cut = o.section ? { k: 'xyz'.indexOf(o.section[0]), v: +o.section[1], s: o.section[2] === '-' ? -1 : 1 } : null, gone = P => cut && (P[cut.k] - cut.v) * cut.s > 0;
@@ -139,6 +148,27 @@ function renderPhoto(result, o, region, cache) {
   let depthMin = Infinity, depthMax = -Infinity;
   if (mode === 'depth') for (const z of depth) if (Number.isFinite(z)) { depthMin = Math.min(depthMin, z); depthMax = Math.max(depthMax, z); }
   const encode = CHANNELS.has(mode) ? x => Math.round(255 * cl(x)) : tone;
+  // A localized atlas follows the part's local mesh, even for rotated/mirrored
+  // assembly instances. The flattened mesh preserves vertex IDs (its indices
+  // can be reversed by a mirror), so use the actual rasterized corner indices.
+  const atlasAt = (q,t,c0,c1,c2,p,z) => {
+    const a = q.atlas, ax = a.axes[t], lg = ['x','y','z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : a.long, ix = q.p.mesh.idx, pos = a.mesh.pos;
+    const i0 = ix[t*3]*3, i1 = ix[t*3+1]*3, i2 = ix[t*3+2]*3;
+    const P = [0,1,2].map(k => (c0*pos[i0+k]+c1*pos[i1+k]+c2*pos[i2+k])*scaleM), dims = p.weather.atlas,
+      uv = projectedUV(p,P,ax,lg,a.center), key = ax*3+lg;
+    let frame = a.frames.get(key);
+    if (!frame) {
+      const local = [0,1,2].map(k => { const e = [0,0,0]; e[k]=1; return uvAt(e,ax,lg); });
+      const M = q.p.matrix, dirs = [0,1].map(i => {
+        const v=local.map(e=>e[i]);
+        return M ? [M[0]*v[0]+M[4]*v[1]+M[8]*v[2], M[1]*v[0]+M[5]*v[1]+M[9]*v[2], M[2]*v[0]+M[6]*v[1]+M[10]*v[2]] : v;
+      });
+      frame={dirs:dirs.map(unit), scales:dirs.map(v=>Math.max(1e-10,Math.hypot(...v)))}; a.frames.set(key,frame);
+    }
+    const f=pxW(z)*scaleM;
+    const feet=[f/(dims[0]*frame.scales[0]),f/(dims[1]*frame.scales[1])];
+    return {uv,feet,dirs:frame.dirs,baseFoot:Math.max(feet[0]*dims[0],feet[1]*dims[1])/p.scale};
+  };
   function shade(g, c1, c2, x, y, z, vd) {
     const q = owner(g), t = g - q.off, m = q.p.mesh, c0 = 1 - c1 - c2, A = V(m, t, 0), Bq = V(m, t, 1), C = V(m, t, 2), P = [0, 1, 2].map(k => c0 * A[k] + c1 * Bq[k] + c2 * C[k]), fn = [q.CN.face[t * 3], q.CN.face[t * 3 + 1], q.CN.face[t * 3 + 2]], cn = q.CN.corner; let n = unit([0, 1, 2].map(k => c0 * cn[t * 9 + k] + c1 * cn[t * 9 + 3 + k] + c2 * cn[t * 9 + 6 + k]));
     const back = dot3(fn, vd) > 0; if (back && cut && !CHANNELS.has(mode)) return { cap: true, P, q }; if (back) n = n.map(v => -v); let mt = result.materials[m.mat[t]] || result.materials[0]; if (mode === 'clay') mt = { color: [0.74, 0.72, 0.69], metallic: 0, roughness: 0.75, emissive: [0, 0, 0], opacity: 1 }; if (mode === 'parts') mt = { color: pal(q.pi + 1), metallic: 0, roughness: 0.8, emissive: [0, 0, 0], opacity: 1 };
@@ -149,13 +179,26 @@ function renderPhoto(result, o, region, cache) {
       // checker regions and use scene-projected UV scale, exactly as GLB does.
       if (!hasPattern(mt)) return { rgb: [0.53, 0.32, 0.62], q, P, n };
       const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long;
-      const [u, v] = uvAt(P.map(c => c * scaleM), ax, lg).map(c => c / p.scale);
-      const foot = pxW(z) * scaleM / p.scale, line = Math.min(fract(u), 1 - fract(u), fract(v), 1 - fract(v)) < Math.max(0.018, foot * 0.75);
+      const localized = p.weather?.atlas ? atlasAt(q,t,c0,c1,c2,p,z) : null;
+      const [u, v] = localized ? localized.uv : uvAt(P.map(c => c * scaleM), ax, lg).map(c => c / p.scale);
+      const foot = localized ? Math.max(...localized.feet) : pxW(z) * scaleM / p.scale, line = Math.min(fract(u), 1 - fract(u), fract(v), 1 - fract(v)) < Math.max(0.018, foot * 0.75);
       const checker = (Math.floor(u * 2) + Math.floor(v * 2)) & 1;
       const rgb = foot > 0.2 ? [0.63, 0.65, 0.64] : line ? [0.12, 0.16, 0.18] : checker ? [0.92, 0.75, 0.36] : [0.27, 0.65, 0.81];
       return { rgb, q, P, n };
     }
-    if (hasPattern(mt) && mt.pattern.weather) {
+    if (hasPattern(mt) && mt.pattern.weather?.atlas) {
+      const p=mt.pattern, a=atlasAt(q,t,c0,c1,c2,p,z), [u,v]=a.uv, [fu,fv]=a.feet, dims=p.weather.atlas,
+        fade=Math.max(0,1-a.baseFoot*9), read=(u,v)=>sampleWeathered(mt,u,v),
+        taps=Math.max(a.baseFoot,fu,fv)<0.006 ? [[0,0]] : [[-0.36,-0.12],[0.12,-0.36],[0.36,0.12],[-0.12,0.36],[0,0],[-0.30,0.30],[0.30,-0.30]],
+        values=taps.map(d=>read(u+d[0]*fu*1.6,v+d[1]*fv*1.6)), avg=f=>values.reduce((s,x)=>s+f(x),0)/values.length;
+      col=[0,1,2].map(k=>avg(s=>s.color[k])); rough=avg(s=>s.roughness); metal=avg(s=>s.metallic); coat*=avg(s=>s.coatMask); coatRoughness=avg(s=>s.coatRoughness);
+      if (!CHANNELS.has(mode) && (p.bump>0 || p.weather.depth>0) && fade>0) {
+        const eu=Math.max(fu,1/512),ev=Math.max(fv,1/512), u0=cl(u-eu),u1=cl(u+eu),v0=cl(v-ev),v1=cl(v+ev),
+          hu=(read(u1,v).height-read(u0,v).height)/Math.max(1e-12,(u1-u0)*dims[0])*fade,
+          hv=(read(u,v1).height-read(u,v0).height)/Math.max(1e-12,(v1-v0)*dims[1])*fade;
+        n=unit(n.map((v,k)=>v-a.dirs[0][k]*hu-a.dirs[1][k]*hv));
+      }
+    } else if (hasPattern(mt) && mt.pattern.weather) {
       const p = mt.pattern, ax = faceAxis(fn), lg = ['x', 'y', 'z'].includes(p.grain) ? 'xyz'.indexOf(p.grain) : q.long, at = uvAt(P.map(v => v * scaleM), ax, lg), u = at[0] / p.scale, v = at[1] / p.scale, foot = pxW(z) * scaleM / p.scale, fade = Math.max(0, 1 - foot * 9);
       const read = (u, v) => sampleWeathered(mt, u, v), taps = foot < 0.006 ? [[0,0]] : [[-0.36, -0.12], [0.12, -0.36], [0.36, 0.12], [-0.12, 0.36], [0, 0], [-0.3, 0.3], [0.3, -0.3]], values = taps.map(d => read(u + d[0] * foot * 1.6, v + d[1] * foot * 1.6)), avg = f => values.reduce((s, a) => s + f(a), 0) / values.length;
       col = [0, 1, 2].map(k => avg(s => s.color[k])); rough = avg(s => s.roughness); metal = avg(s => s.metallic); coat *= avg(s => s.coatMask); coatRoughness = avg(s => s.coatRoughness);

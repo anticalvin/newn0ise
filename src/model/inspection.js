@@ -34,9 +34,9 @@ export function inspectionReport(result, { only, hide, textureSize = 512 } = {})
       info.triangles++; info.area += ar; counts.set(id, info);
     }
     const materials = [...counts].map(([id, n]) => {
-      const m = result.materials[id] || result.materials[0], p = hasPattern(m) ? m.pattern : null;
+      const m = result.materials[id] || result.materials[0], p = hasPattern(m) ? m.pattern : null, atlas = p?.weather?.atlas;
       return { id, name: m.name, color: vec(m.color), roughness: f(m.roughness), metallic: f(m.metallic), opacity: f(m.opacity), triangles: n.triangles, area_m2: f(n.area * m2),
-        pattern: p ? { kind: p.kind, repeat_m: f(p.scale), bump_m: f(p.bump), grain: p.grain || null, ...(p.weather ? { weather: { kind: p.weather.kind, amount: p.weather.amount, depth_m: f(p.weather.depth), seed: p.weather.seed } } : {}), estimated_texels_per_m: f(textureSize / p.scale) } : null };
+        pattern: p ? { kind: p.kind, repeat_m: f(p.scale), bump_m: f(p.bump), grain: p.grain || null, ...(p.weather ? { weather: { kind: p.weather.kind, amount: p.weather.amount, depth_m: f(p.weather.depth), seed: p.weather.seed, ...(atlas ? { atlas_m: vec(atlas), zones: p.weather.zones.map(vec), wrapping: 'clamp', projection: 'part_local' } : {}) } } : {}), estimated_texels_per_m: f(textureSize / (atlas ? Math.max(...atlas) : p.scale)), ...(atlas ? { estimated_texels_per_m_uv: atlas.map(v => f(textureSize / v)) } : {}) } : null };
     });
     return { name: p.name, bounds: { min: vec(b.min), max: vec(b.max), target: vec(b.min.map((x, k) => (x + b.max[k]) / 2)), size_m: vec(b.size.map(x => x * scale)) },
       vertices: a.vertices, triangles: a.triangles, components: a.components, watertight: a.watertight, genus: a.watertight ? a.genus : null, boundaryEdges: a.boundaryEdges, nonManifoldEdges: a.nonManifoldEdges, inverted: a.inverted,

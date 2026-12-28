@@ -12,11 +12,12 @@ import * as L from './lib.js';
 import * as A from './assembly.js';
 import { buildVolume } from './volume.js';
 import * as X from './solids.js';
-import { LOOKS, PATTERNS, WEATHER, findLook, lookNames } from './surfaces.js';
+import { LOOKS, PATTERNS, WEATHER, findLook, lookNames, faceAxis, longAxis, projectedUV } from './surfaces.js';
 import { placeOnSurface, SHAPES } from './inserts.js';
 import { svgPanel, faceArt } from './face-art.js';
 import { sculptStroke, drapeSheet } from './sculptdetail.js';
 import { softPanel, softRing } from './softskin.js';
+import { stitchLine } from './stitchline.js';
 
 const SELECTORS = [...new Set([...FACE_SELECTORS, ...EDGE_SELECTORS])];
 const NAMED_COLORS = { white: '#f2f2f0', black: '#161616', grey: '#8a8a8a', gray: '#8a8a8a', red: '#c0392b', green: '#3f8f4e', blue: '#2f6fb3', yellow: '#e0b83a', orange: '#d9792b', brown: '#6b4a2f', wood: '#a07040', steel: '#9aa7b4', gold: '#d4af37', glass: '#bfe3ee', concrete: '#9a9a96', brick: '#a4523c', plaster: '#e8e2d6', copper: '#b87333' };
@@ -151,7 +152,7 @@ def('outline_volume', 'points:pts! depth:num=0 roundness:num=0 bias:num=0 mode:s
 def('extrude', '@profile h:num! scale:num=1 twist:num=0', 'Push a 2D profile up along Y into a solid. scale tapers the top, twist turns it (degrees).', (c, p, h, s, tw) => solid(S.extrude(p, h, { scale: s, twist: tw })), { group: 'Build' });
 def('loft', 'h:num! *profiles:profile', 'Blend between 2D profiles stacked evenly over a height: loft(2, circle(1), rect(0.5, 0.5)).', (c, h, ps) => solid(S.loft(h, ps)), { group: 'Build' });
 def('open_grid', 'w:num! h:num! cols:int! rows:int! bar:num! depth:num! border:num=0', 'A rectangular metal grille or lattice in the X/Y plane with depth along Z. cols and rows count real see-through holes, bar is the width of internal bars, border defaults to bar width. The bars meet without overlapping faces. Example open_grid(1.2,0.8,10,6,0.012,0.018) | mat("steel").', (c,w,h,cols,rows,bar,depth,border) => solid(openGrid(w,h,cols,rows,bar,depth,border,c.opts.maxTris)), { group: 'Build' });
-def('loft_sections', 'stations:list! samples:int=48 steps:int=6 smooth:bool=true', 'Blend 2–32 profiles at explicit increasing Y heights. Each station is [y,profile] or [y,profile,xOffset,zOffset]. All outlines must be convex or star-shaped about their centre. The shared radial samples preserve corners, align sections without twisting, and smoothly interpolate without overshoot (straight tangent at the caps); smooth=false is linear. Example loft_sections([[0,rrect(1,0.6,0.12)],[0.3,rrect(0.95,0.5,0.1)],[0.7,ellipse(0.38,0.16),0.05,0]]).', (c,stations,samples,steps,smooth) => solid(loftSections(stations,samples,steps,smooth,c.opts.maxTris)), { group: 'Build' });
+def('loft_sections', 'stations:list! samples:int=48 steps:int=6 smooth:bool=true tolerance:num=0', 'Blend 2–32 profiles at explicit increasing Y heights. Each station is [y,profile] or [y,profile,xOffset,zOffset]. All outlines must be convex or star-shaped about their centre. Default rays preserve every corner exactly; tolerance>0 opts into balanced perimeter sampling with bounded contour error at authored stations (distance in model units), reducing sliver triangles. All rays align the sections without twisting; smooth interpolation has no radial overshoot and smooth=false is linear. Example loft_sections([[0,rrect(1,0.6,0.12)],[0.3,rrect(0.95,0.5,0.1)],[0.7,ellipse(0.38,0.16),0.05,0]],tolerance=0.0002).', (c,stations,samples,steps,smooth,tolerance) => solid(loftSections(stations,samples,steps,smooth,c.opts.maxTris,tolerance)), { group: 'Build' });
 def('revolve', 'points:pts! segs:int=32 angle:num=360 ring:bool=false smooth:int=0', 'Spin a side profile around the Y axis. points are [radius, height] pairs. By default the ends close onto the axis (a vase, a ball); ring=true treats the points as a closed outline that stays away from the axis (a hollow shade, a washer). smooth=8 rounds the profile through your points with a spline, so a vase is not faceted.', (c, pts, segs, a, ring, sm) => solid(S.revolve(sm > 0 ? L.spline(pts, Math.min(32, sm), ring) : pts, segs, a, ring)), { group: 'Build' });
 def('path', 'bend:num=0 *points:vec3', 'A 3D route for sweep(): path([0,0,0], [0,2,0], [1,3,0], bend=0.4). bend rounds the corners.', (c, bend, pts) => S.makePath(pts, bend), { group: 'Build' });
 def('sweep', '@profile path:path! twist:num=0', 'Drag a 2D profile along a path to make a pipe, rail or handle.', (c, p, path, tw) => solid(S.sweep(p, path, { twist: tw })), { group: 'Build' });
@@ -201,11 +202,25 @@ const matSpec = (c, a, explicit) => {
   const weather = a.weather == null ? null : String(a.weather).toLowerCase();
   if (weather && weather !== 'none' && !Object.hasOwn(WEATHER, weather)) throw new ScriptError(`mat(): unknown weather "${a.weather}". Choose ${Object.keys(WEATHER).join(', ')} or none.`, 0, 0, 'TYPE');
   const wearAmount = a.wear ?? 0.35, hasWeather = weather && weather !== 'none' && wearAmount > 0;
-  if (!weather && [a.wear, a.wear_color, a.wear_depth, a.wear_seed, a.wear_metallic].some(v => v != null)) throw new ScriptError('mat(): choose weather="chips", "scuffs", "dust" or "runoff" before setting wear controls.', 0, 0, 'ARGS');
+  if (!weather && [a.wear, a.wear_color, a.wear_depth, a.wear_seed, a.wear_metallic, a.wear_atlas, a.wear_zones].some(v => v != null)) throw new ScriptError('mat(): choose weather="chips", "scuffs", "dust" or "runoff" before setting wear controls.', 0, 0, 'ARGS');
   if (a.wear != null && (a.wear < 0 || a.wear > 1)) throw new ScriptError('mat(): wear must be between 0 and 1.', 0, 0, 'TYPE');
   if (a.wear_depth != null && a.wear_depth < 0) throw new ScriptError('mat(): wear_depth must not be negative.', 0, 0, 'TYPE');
   if (a.wear_seed != null && (!Number.isInteger(a.wear_seed) || Math.abs(a.wear_seed) > 2147483647)) throw new ScriptError('mat(): wear_seed must be a signed 32-bit integer.', 0, 0, 'TYPE');
   if (a.wear_metallic != null && (weather !== 'chips' || a.wear_metallic < 0 || a.wear_metallic > 1)) throw new ScriptError('mat(): wear_metallic (0 to 1) is for chipped surfaces only.', 0, 0, 'TYPE');
+  const atlasRequested = a.wear_atlas != null || a.wear_zones != null;
+  let atlas, zones;
+  if (atlasRequested) {
+    if (!weather || weather === 'none') throw new ScriptError('mat(): localized wear needs a weather mode.', 0, 0, 'TYPE');
+    if (a.grain != null && !['x','y','z'].includes(a.grain)) throw new ScriptError('mat(): localized wear grain must be x, y or z.', 0, 0, 'TYPE');
+    const u = (MM[c.unit] || 1000) / 1000;
+    if (!Array.isArray(a.wear_atlas) || a.wear_atlas.length !== 2 || !a.wear_atlas.every(v => Number.isFinite(v) && v * u >= 0.0001 && v * u <= 100)) throw new ScriptError('mat(): wear_atlas is [width,height] in scene units (0.0001 to 100 metres per side).', 0, 0, 'TYPE');
+    atlas = a.wear_atlas.map(v => v * u);
+    if (!Array.isArray(a.wear_zones) || a.wear_zones.length < 1 || a.wear_zones.length > 16) throw new ScriptError('mat(): wear_zones needs 1 to 16 rows [u,v,radiusU,radiusV,strength=1], with normalized coordinates.', 0, 0, 'TYPE');
+    zones = a.wear_zones.map(z => {
+      if (!Array.isArray(z) || ![4,5].includes(z.length) || !z.every(Number.isFinite) || z[0] < 0 || z[0] > 1 || z[1] < 0 || z[1] > 1 || z[2] < 0.005 || z[2] > 1 || z[3] < 0.005 || z[3] > 1 || (z[4] != null && (z[4] < 0 || z[4] > 1))) throw new ScriptError('mat(): wear_zones centers and strengths must be 0..1; normalized radii 0.005..1.', 0, 0, 'TYPE');
+      return [...z.slice(0,4), z[4] ?? 1];
+    });
+  }
   let pat = a.pattern == null ? (useLib ? o.pattern : null) : a.pattern;
   if (hasWeather && (!pat || pat === 'none')) pat = 'plain';
   if (pat && pat !== 'none') {
@@ -216,8 +231,13 @@ const matSpec = (c, a, explicit) => {
     if (hasWeather) {
       const w = WEATHER[weather], wc = parseColor(a.wear_color == null ? w.color : a.wear_color);
       if (!wc) throw new ScriptError(`mat(): "${a.wear_color}" is not a wear colour.`, 0, 0, 'TYPE');
-      if (weather === 'runoff' && !a.grain) rec.pattern.grain = 'y'; // gravity-oriented V on upright faces
+      if ((weather === 'runoff' || atlas) && !a.grain) rec.pattern.grain = 'y'; // gravity-oriented V on upright faces
       rec.pattern.weather = { kind: weather, amount: wearAmount, color: wc, depth: a.wear_depth == null ? w.depth : a.wear_depth * u, seed: a.wear_seed ?? 0, metallic: a.wear_metallic ?? 1 };
+      if (atlas) {
+        if (atlas.some(v => v / rec.pattern.scale > 32)) throw new ScriptError('mat(): wear_atlas covers at most 32 base pattern repeats per side; increase scale or use a smaller separate part.', 0, 0, 'TYPE');
+        if (rec.pattern.weather.depth > Math.min(...atlas) * 0.1) throw new ScriptError('mat(): wear_depth must be at most 10% of either atlas side. Use geometry for larger damage.', 0, 0, 'TYPE');
+        rec.pattern.weather.atlas = atlas; rec.pattern.weather.zones = zones;
+      }
       if (rec.pattern.weather.depth > rec.pattern.scale * 0.1) throw new ScriptError('mat(): wear_depth should be at most 10% of the texture repeat; use geometry for large damage.', 0, 0, 'TYPE');
     }
   }
@@ -226,9 +246,9 @@ const matSpec = (c, a, explicit) => {
 };
 const shift = (col, from, to) => col.map((v, i) => Math.max(0, Math.min(1, v * (from[i] > 0.02 ? to[i] / from[i] : 1))));   // a look recoloured keeps the relation between its two colours
 const near = (n, list, what) => { const w = String(n).toLowerCase(), hit = list.filter(x => x.includes(w) || w.split(/\W+/).some(q => q.length > 2 && x.includes(q))).slice(0, 8); return hit.length ? `Close ones: ${hit.join(', ')}.` : `${what}: ${list.slice(0, 14).join(', ')}… (node tools/n0.mjs model looks lists all).`; };
-const MATP = 'color:any=null metallic:num=null roughness:num=null emit:any=null opacity:num=null look:str=null pattern:str=null color2:any=null scale:num=null bump:num=null grain:str=null coat:num=null coat_rough:num=null glass:num=null ior:num=null sheen:num=null iridescence:num=null weather:str=null wear:num=null wear_color:any=null wear_depth:num=null wear_seed:num=null wear_metallic:num=null', MATK = MATP.split(' ').map(x => x.split(':')[0]);
+const MATP = 'color:any=null metallic:num=null roughness:num=null emit:any=null opacity:num=null look:str=null pattern:str=null color2:any=null scale:num=null bump:num=null grain:str=null coat:num=null coat_rough:num=null glass:num=null ior:num=null sheen:num=null iridescence:num=null weather:str=null wear:num=null wear_color:any=null wear_depth:num=null wear_seed:num=null wear_metallic:num=null wear_atlas:list=null wear_zones:list=null', MATK = MATP.split(' ').map(x => x.split(':')[0]);
 const matArgs = (name, v) => ({ name, ...Object.fromEntries(MATK.map((k, i) => [k, v[i]])) });
-def('mat', '@solid name:mat! ' + MATP, 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. weather="chips|scuffs|dust|runoff" layers seeded wear (0..1) over any base, wear_color= tint, wear_depth= relief in scene units, wear_seed= repeatable integer, wear_metallic= exposed substrate for chips. The weather mask changes colour, roughness, metal, normal and clearcoat maps; it does not sculpt geometry. A name used before reuses that material, or pass one made with material().', (c, a, name, ...v) => {
+def('mat', '@solid name:mat! ' + MATP, 'Give the whole shape a material: mat("steel", "#9aa7b4", metallic=1, roughness=0.3). A library look needs only its name: mat("oak"), mat("brushed steel"), mat("brick"), mat("glass"); or mat("seat", "#224466", look="leather") for that look in your colour. pattern= adds a surface (wood, brick, weave…), color2= its second colour, scale= the size of one repeat, bump= how deep it is. coat, glass, sheen and iridescence go from 0 to 1. weather="chips|scuffs|dust|runoff" layers seeded wear (0..1) over any base, wear_color= tint, wear_depth= relief in scene units, wear_seed= repeatable integer, wear_metallic= exposed substrate for chips. wear_atlas=[width,height] in scene units plus wear_zones=[[u,v,radiusU,radiusV,strength=1],…] create a localized non-repeating mask around your part (use paint on selected faces). The weather mask changes colour, roughness, metal, normal and clearcoat maps; it does not sculpt geometry. A name used before reuses that material, or pass one made with material().', (c, a, name, ...v) => {
   if (typeof name !== 'string') return solid(G.setMaterial(a.mesh, c.mat(name)));
   const p = matArgs(name, v); if (!p.color && !p.look && !findLook(name) && !c.materials.some(m => m.name === name)) throw new ScriptError(`mat(): "${name}" is new, so it needs a colour: mat("${name}", "#rrggbb").`, 0, 0, 'ARGS', near(name, lookNames(), 'Or use a library look'));
   return solid(G.setMaterial(a.mesh, c.mat(matSpec(c, p, p.color != null))));
@@ -263,6 +283,7 @@ def('sculpt_stroke', '@solid points:pts! radius:num! amount:num! profile:str=smo
 def('drape_sheet', 'w:num! d:num! height:num! nx:int=28 nz:int=28 steps:int=180 floor:num=0 pin:str=none spheres:list=null bend:num=0.0002 margin:num=null', 'Bake a rectangular sheet falling under gravity onto spherical supports and a floor using the shared cloth constraint solver. spheres=[[x,y,z,r],…]; pin can hold one edge (north,south,east,west) or corners. Set nx/nz for real mesh resolution, steps for settling, and bend for softness. Returns an open sheet; use solidify() for thickness. Checks continuous clearance on the baked thin surface; increase margin before thickening. No self-collision or arbitrary mesh collision.', wrap((c, w, d, height, nx, nz, steps, floor, pin, spheres, bend, margin) => solid(drapeSheet(w,d,height,{nx,nz,steps,floor,pin,spheres:spheres||[],bend,margin:margin ?? .002*Math.min(w,d),gravity:-9.81*1000/MM[c.unit],maxTris:c.opts.maxTris,check:()=>c.check()}))), { group: 'Build' });
 def('soft_panel', 'w:num! d:num! h:num! nx:int=64 nz:int=64 rounding:num=0.32 seam:num=null edge:num=null gather:num=0.075 pleats:int=24 fullness:num=1 seed:int=0 steps:int=500', 'Bake two joined soft skins with a relaxed visual bulge, a real sewn edge band and seeded gathers. Centred in X/Z; w,d,h are total size. rounding=0..0.45, seam and edge are scene lengths, gather=0..0.22, pleats = edge wrinkle count, fullness=0.65..1.8. Fixed bounded 2D relaxation, not real pressure/stress. Watertight prop geometry; use gathered vinyl or fabric materials.', wrap((c,w,d,h,nx,nz,rounding,seam,edge,gather,pleats,fullness,seed,steps)=>solid(softPanel(w,d,h,{nx,nz,rounding,seam,edge,gather,pleats,fullness,seed,steps,maxTris:c.opts.maxTris,check:()=>c.check()}))), {group:'Build'});
 def('soft_ring', 'outer:num! inner:num! h:num! around:int=160 across:int=48 seam:num=null edge:num=null gather:num=0.075 pleats:int=20 fullness:num=1 seed:int=0 steps:int=500', 'An annular sewn soft prop: two relaxed skins joined around real inner and outer rims. outer and inner are radii; h is total vertical thickness. The middle is open geometry. seam/edge lengths, gathered wrinkle fraction, pleat count, and seed detail; around must be divisible by four, across even. Static visual prop only, not a physical pressure or buoyancy simulation.', wrap((c,outer,inner,h,around,across,seam,edge,gather,pleats,fullness,seed,steps)=>solid(softRing(outer,inner,h,{around,across,seam,edge,gather,pleats,fullness,seed,steps,maxTris:c.opts.maxTris,check:()=>c.check()}))), {group:'Build'});
+def('stitch_line', 'curve:any! pitch:num! length:num! radius:num! rise:num=null lift:num=null normal:vec3=[0,1,0] normals:list=null closed:bool=false rows:int=1 row_gap:num=null lateral:num=0 arc_steps:int=8 radial:int=10 cap_steps:int=3', 'Decorative raised rounded thread stitches at even arc-length spacing along path() or sampled [x,y,z] points. Supply a consistent surface normal or per-point normals for a curved edge. Rise and lift are scene lengths, rows (1..4) and row_gap/lateral shift across the curve, closed=true wraps without duplicate end. Each thread is real capped geometry: mat() supplies its own colour. Refuses undersized gaps, overly sharp turns and excessive density. Separate visual layer: does not sew through or conform automatically to a body; inspect clearance.', wrap((c,curve,pitch,length,radius,rise,lift,normal,normals,closed,rows,row_gap,lateral,arc_steps,radial,cap_steps)=>solid(stitchLine(curve,pitch,length,radius,{rise:rise??radius*1.5,lift:lift??radius,normal,normals,closed,rows,rowGap:row_gap??radius*5,lateral,arcSteps:arc_steps,radial,capSteps:cap_steps,maxTris:c.opts.maxTris,check:()=>c.check()}))), {group:'Detail'});
 def('twist', '@solid degrees:num! axis:str=y', 'Turn the shape more and more along an axis: degrees per unit of length. refine() first for a smooth result.', wrap((c, a, d, ax) => solid(L.twist(a.mesh, d, ax))), { group: 'Detail' });
 def('taper', '@solid top:num! bottom:num=1 axis:str=y', 'Scale the cross-section along an axis: taper(0.5) narrows the top to half. refine() first for smooth results.', wrap((c, a, t, b, ax) => solid(L.taper(a.mesh, t, b, ax))), { group: 'Detail' });
 def('bend', '@solid degrees:num! axis:str=y', 'Curve the shape along an axis (y bends toward +x). refine() first for a smooth curve.', wrap((c, a, d, ax) => solid(L.bend(a.mesh, d, ax))), { group: 'Detail' });
@@ -568,6 +589,30 @@ export function evaluate(src, options = {}) {
     result.assemblies = assemblies.map(a => ({ name: a.name, label: a.label, parts: a.parts.map(p => p.name), anchors: Object.fromEntries(A.anchorList(a.asm).map(an => [an.name, A.originOf(an.m).map(x => Math.round(x * 1e6) / 1e6)])) }));
     result.parts = parts; result.unit = ctx.unit; result.materials = ctx.materials;
     for (const p of parts) { const b = G.bbox(p.mesh); p.bbox = { min: b.min, max: b.max, size: b.size }; p.materials = [...new Set(p.mesh.mat)]; }
+    if (result.ok && ctx.materials.some(m => m.pattern?.weather?.atlas)) {
+      // Atlas coverage is deliberate, not an implicit stretch or a silently repeating edge.
+      // Local assembly meshes are the ones exported; ordinary parts use their final mesh.
+      const atlasError = (() => {
+        const seen = new Set(), unit = (MM[ctx.unit] || 1000) / 1000;
+        for (const p of parts) {
+          const m = p.local || p.mesh;
+          if (seen.has(m)) continue; seen.add(m);
+          if (!m.mat.some(i => ctx.materials[i]?.pattern?.weather?.atlas)) continue;
+          const box = G.bbox(m), center = box.center.map(v => v * unit), long = longAxis(box.size);
+          for (let t = 0; t < m.mat.length; t++) {
+            const material = ctx.materials[m.mat[t]], pat = material?.pattern;
+            if (!pat?.weather?.atlas) continue;
+            const ax = faceAxis(G.triNormal(m,t)), lg = ['x','y','z'].includes(pat.grain) ? 'xyz'.indexOf(pat.grain) : long;
+            for (let k = 0; k < 3; k++) {
+              const v = G.vtx(m,m.idx[t * 3+k]).map(v => v * unit), uv = projectedUV(pat,v,ax,lg,center);
+              if (uv.some(v => v < -1e-6 || v > 1 + 1e-6)) return new ScriptError(`mat(): wear_atlas on "${p.name}" (${material.name}) is too small for its projected face. Enlarge width or height, change grain, or paint only the intended face.`, 0, 0, 'TYPE');
+            }
+          }
+        }
+        return null;
+      })();
+      if (atlasError) fail(atlasError);
+    }
     if (ctx.approx) { const w = { code: 'APPROXIMATE', level: 'warn', message: 'A cut needed a tiny nudge to come out clean (the tool shares a face with the shape). Make the tool longer than the shape, or move it slightly.' }; result.warnings.push(w); }
     const relations = [...ctx.relations, ...defRels];   // attach() between top-level assemblies implies contact is allowed
     for (const at of ctx.attaches) { const s = assemblies.find(x => x.asm.uid === at.subject), o = assemblies.find(x => x.asm.uid === at.owner); if (s && o && s !== o) relations.push({ kind: 'attached', a: [s.name], b: [o.name], tol: null }); }
