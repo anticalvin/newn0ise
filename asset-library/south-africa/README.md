@@ -516,8 +516,9 @@ Reusable native models, GLBs, source files, previews and curated brand artwork f
 | [hero-field-note-14-sleeve](packs/hero-field-note-14-sleeve.zip) | Matching FIELD NOTE 14 padded textile carry sleeve with decorative stitched seam | 1 |
 | [hero-kleinwerk-city-care-van](packs/hero-kleinwerk-city-care-van.zip) | Original KLEINWERK City Care municipal service van with open service-bay art, actual metallic cargo grids, detailed cabin and livery | 1 |
 | [hero-next-stop-rank-info](packs/hero-next-stop-rank-info.zip) | NEXT STOP original fictional rank-information kiosk, fare board, stocked open service counter, bench and continuous trim (static hero) | 1 |
+| [hero-groundline-hall-12](packs/hero-groundline-hall-12.zip) | GROUNDLINE HALL 12 original community-hall PA speaker and compact amplifier, detailed perforated metal face and used carpet finish (static hero art) | 1 |
 
-[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10565 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
+[Catalog](catalog.json) lists each exact SHA-256, byte count, original source pack, geometry output hashes, and validation status. Older vehicle studies in 02 are archived, not current choices. The preferred refined models are in 03. The 16 architecture Wave 02 outputs already live inside 01; do not duplicate that pack. The total of 10566 distinct GLB outputs includes two archived studies and assemblies; it is not a count of unique gameplay objects.
 
 ## Agent workflow
 

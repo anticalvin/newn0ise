@@ -70869,9 +70869,30 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-groundline-hall-12",
+      "file": "packs/hero-groundline-hall-12.zip",
+      "source": "groundline-hall-12-full.zip",
+      "description": "GROUNDLINE HALL 12 original community-hall PA speaker and compact amplifier, detailed perforated metal face and used carpet finish (static hero art)",
+      "validation": "48 watertight named parts, 288356 triangle references, 1379 genuine ray-verified apertures, 1128 pair checks with 36 reviewed decorative contacts, byte-identical native export",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 7459524,
+      "sha256": "237ba3bb3ae9f84009eee00b48b5779357c6a027ed16d3f3b89ec7542e3aac2d",
+      "files": 11,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "groundline-hall-12.glb",
+          "sha256": "51adbe6ef960a312242f613e7ef5fa0ebb4d80c4f38f587d431f4b3cb4facdcb",
+          "bytes": 15840716,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10565,
+  "glbTotal": 10566,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
