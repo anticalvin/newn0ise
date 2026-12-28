@@ -1,0 +1,7 @@
+# Original nonfunctional decorative tabletop speaker-grille study.
+# Actual through-holes sit in front of a separate recessed textile backing.
+face = perforated_panel(.30,.18,18,11,circle(.005,24),.003,border=.010,stagger=true) | mat("powdered grille metal","#6c8079",metallic=.72,roughness=.41,pattern="brushed",scale=.06,bump=.000025,anisotropy=.35)
+rim = open_grid(.30,.18,1,1,.012,.006,border=.012) | move(0,0,-.0045) | mat("charcoal frame","#292e2e",roughness=.61,metallic=.2)
+backing = rbox(.30,.18,.006,.002,segs=7) | move(0,0,-.0105) | mat("dark textile","#26302e",roughness=.83,pattern="weave",color2="#34413c",scale=.010,bump=.00005)
+fixed_to("face","rim")
+fixed_to("rim","backing")
