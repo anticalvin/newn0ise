@@ -70722,9 +70722,51 @@
         }
       ],
       "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-koppie-run-scooter-rev-b",
+      "file": "packs/hero-koppie-run-scooter-rev-b.zip",
+      "source": "KOPPIE-RUN-REV-B-REPO.zip",
+      "description": "Optional Koppie Run hero scooter revision: precision lettering only, original #620 retained",
+      "validation": "Four labels only changed with quality=4; 138 of 142 parts exact positional/normal/UV/index/material, 22 material definitions and 35 image payloads unchanged; total 310376 tris (+1.51%); exact GLB reexport phase6 candidate. Static art, no runtime changes.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8797806,
+      "sha256": "9f35068d773b13d1a9e016373ea6f45b8533363880f135cc9a10bed601d510f0",
+      "files": 16,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "models/koppie-run-hero-scooter-revb.glb",
+          "sha256": "f71d0ffb8a193185aada3ffd154dc2b318ee6d360927832a8eb07ba281173095",
+          "bytes": 14350884,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
+    },
+    {
+      "id": "hero-block-line-barber-station",
+      "file": "packs/hero-block-line-barber-station.zip",
+      "source": "block-line-barber-station.zip",
+      "description": "Original South African-inspired BLOCK LINE barbershop hero station, furniture, quilted chair, signage and grooming props",
+      "validation": "120 named parts,198388 triangle references,313 closed components; 7140 independent pair tests,63 intended cosmetic joints, zero unintended crossings; exact native exports. Static art, no functional device or runtime integration.",
+      "provenance": "Original n0ise CLI models; see pack notices",
+      "bytes": 8815993,
+      "sha256": "fb0b56af6869c6e08c4cf91be888ae820c68c90757a613bf045538097b04cd76",
+      "files": 11,
+      "glbCount": 1,
+      "glbs": [
+        {
+          "member": "block-line-station.glb",
+          "sha256": "bc4268907757984cd58268a51f4abbe85bd90316e0b1f3ce2722676348dc8de4",
+          "bytes": 8138020,
+          "status": "candidate-not-integrated"
+        }
+      ],
+      "runtimeIntegrated": false
     }
   ],
-  "glbTotal": 10558,
+  "glbTotal": 10560,
   "archivedSuperseded": 2,
   "brandFamilies": 97,
   "sourceRoot": "asset-library/south-africa",
